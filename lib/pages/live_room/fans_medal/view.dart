@@ -1,10 +1,10 @@
-import 'package:PiliPlus/common/widgets/image/network_img_layer.dart';
-import 'package:PiliPlus/common/widgets/loading_widget/loading_widget.dart';
-import 'package:PiliPlus/models/common/image_type.dart';
-import 'package:PiliPlus/models_new/live/live_fans_medal/item.dart';
-import 'package:PiliPlus/pages/live_room/controller.dart';
-import 'package:PiliPlus/pages/member/widget/medal_widget.dart';
-import 'package:PiliPlus/utils/num_utils.dart';
+import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
+import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart';
+import 'package:pilinarafuture/models/common/image_type.dart';
+import 'package:pilinarafuture/models_new/live/live_fans_medal/item.dart';
+import 'package:pilinarafuture/pages/live_room/controller.dart';
+import 'package:pilinarafuture/pages/member/widget/medal_widget.dart';
+import 'package:pilinarafuture/utils/num_utils.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 

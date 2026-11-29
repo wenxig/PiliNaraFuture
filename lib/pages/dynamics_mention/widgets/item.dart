@@ -1,6 +1,6 @@
-import 'package:PiliPlus/common/widgets/image/network_img_layer.dart';
-import 'package:PiliPlus/models_new/dynamic/dyn_mention/item.dart';
-import 'package:PiliPlus/utils/num_utils.dart';
+import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
+import 'package:pilinarafuture/models_new/dynamic/dyn_mention/item.dart';
+import 'package:pilinarafuture/utils/num_utils.dart';
 import 'package:material_ui/material_ui.dart';
 
 class DynMentionItem extends StatelessWidget {

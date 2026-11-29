@@ -1,6 +1,6 @@
-import 'package:PiliPlus/models_new/download/bili_download_entry_info.dart';
-import 'package:PiliPlus/models_new/download/download_info.dart';
-import 'package:PiliPlus/pages/common/multi_select/base.dart'
+import 'package:pilinarafuture/models_new/download/bili_download_entry_info.dart';
+import 'package:pilinarafuture/models_new/download/download_info.dart';
+import 'package:pilinarafuture/pages/common/multi_select/base.dart'
     show MultiSelectData;
 
 /// 文件夹条目的类型：单条缓存、一个视频（分P 视频 / PGC 一季）、一个合集。

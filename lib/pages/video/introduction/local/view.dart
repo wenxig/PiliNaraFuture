@@ -1,13 +1,13 @@
 import 'dart:io';
 
-import 'package:PiliPlus/common/style.dart';
-import 'package:PiliPlus/common/widgets/badge.dart';
-import 'package:PiliPlus/common/widgets/image/network_img_layer.dart';
-import 'package:PiliPlus/models_new/download/bili_download_entry_info.dart';
-import 'package:PiliPlus/pages/video/introduction/local/controller.dart';
-import 'package:PiliPlus/utils/duration_utils.dart';
-import 'package:PiliPlus/utils/extension/num_ext.dart';
-import 'package:PiliPlus/utils/path_utils.dart';
+import 'package:pilinarafuture/common/style.dart';
+import 'package:pilinarafuture/common/widgets/badge.dart';
+import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
+import 'package:pilinarafuture/models_new/download/bili_download_entry_info.dart';
+import 'package:pilinarafuture/pages/video/introduction/local/controller.dart';
+import 'package:pilinarafuture/utils/duration_utils.dart';
+import 'package:pilinarafuture/utils/extension/num_ext.dart';
+import 'package:pilinarafuture/utils/path_utils.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as path;

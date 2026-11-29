@@ -1,7 +1,7 @@
-import 'package:PiliPlus/common/widgets/dialog/dialog.dart';
-import 'package:PiliPlus/common/widgets/flutter/list_tile.dart';
-import 'package:PiliPlus/utils/storage.dart';
-import 'package:PiliPlus/utils/storage_key.dart';
+import 'package:pilinarafuture/common/widgets/dialog/dialog.dart';
+import 'package:pilinarafuture/common/widgets/flutter/list_tile.dart';
+import 'package:pilinarafuture/utils/storage.dart';
+import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:material_ui/material_ui.dart' hide ListTile;
 

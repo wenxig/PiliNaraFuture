@@ -1,5 +1,5 @@
-import 'package:PiliPlus/pages/member_video/video_filter.dart';
-import 'package:PiliPlus/pages/member_video/widgets/member_video_filter_dialog.dart';
+import 'package:pilinarafuture/pages/member_video/video_filter.dart';
+import 'package:pilinarafuture/pages/member_video/widgets/member_video_filter_dialog.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 

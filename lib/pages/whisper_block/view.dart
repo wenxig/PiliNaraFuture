@@ -1,13 +1,13 @@
-import 'package:PiliPlus/common/assets.dart';
-import 'package:PiliPlus/common/widgets/dialog/dialog.dart';
-import 'package:PiliPlus/common/widgets/loading_widget/loading_widget.dart';
-import 'package:PiliPlus/common/widgets/scaffold/simple_scaffold.dart';
-import 'package:PiliPlus/common/widgets/view_insets_safe_area.dart';
-import 'package:PiliPlus/grpc/bilibili/app/im/v1.pb.dart'
+import 'package:pilinarafuture/common/assets.dart';
+import 'package:pilinarafuture/common/widgets/dialog/dialog.dart';
+import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart';
+import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
+import 'package:pilinarafuture/common/widgets/view_insets_safe_area.dart';
+import 'package:pilinarafuture/grpc/bilibili/app/im/v1.pb.dart'
     show KeywordBlockingItem;
-import 'package:PiliPlus/http/loading_state.dart';
-import 'package:PiliPlus/pages/search/widgets/search_text.dart';
-import 'package:PiliPlus/pages/whisper_block/controller.dart';
+import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/pages/search/widgets/search_text.dart';
+import 'package:pilinarafuture/pages/whisper_block/controller.dart';
 import 'package:flutter/services.dart' show LengthLimitingTextInputFormatter;
 import 'package:flutter_svg/svg.dart';
 import 'package:get/get.dart';

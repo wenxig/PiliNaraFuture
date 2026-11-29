@@ -1,27 +1,27 @@
 import 'dart:math' as math;
 
-import 'package:PiliPlus/common/assets.dart';
-import 'package:PiliPlus/common/widgets/badge.dart';
-import 'package:PiliPlus/common/widgets/emote_tooltip.dart';
-import 'package:PiliPlus/common/widgets/gesture/tap_gesture_recognizer.dart';
-import 'package:PiliPlus/common/widgets/image/cached_network_svg_image.dart';
-import 'package:PiliPlus/common/widgets/image/network_img_layer.dart';
-import 'package:PiliPlus/common/widgets/image_grid/image_grid_view.dart';
-import 'package:PiliPlus/common/widgets/image_viewer/hero.dart';
-import 'package:PiliPlus/http/constants.dart';
-import 'package:PiliPlus/models/common/image_preview_type.dart';
-import 'package:PiliPlus/models/dynamics/article_content_model.dart'
+import 'package:pilinarafuture/common/assets.dart';
+import 'package:pilinarafuture/common/widgets/badge.dart';
+import 'package:pilinarafuture/common/widgets/emote_tooltip.dart';
+import 'package:pilinarafuture/common/widgets/gesture/tap_gesture_recognizer.dart';
+import 'package:pilinarafuture/common/widgets/image/cached_network_svg_image.dart';
+import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
+import 'package:pilinarafuture/common/widgets/image_grid/image_grid_view.dart';
+import 'package:pilinarafuture/common/widgets/image_viewer/hero.dart';
+import 'package:pilinarafuture/http/constants.dart';
+import 'package:pilinarafuture/models/common/image_preview_type.dart';
+import 'package:pilinarafuture/models/dynamics/article_content_model.dart'
     show ArticleContentModel, Rich, Style, Word, Node;
-import 'package:PiliPlus/models/dynamics/result.dart';
-import 'package:PiliPlus/pages/article/widgets/sliver_list_ext.dart';
-import 'package:PiliPlus/pages/dynamics/widgets/vote.dart';
-import 'package:PiliPlus/utils/app_scheme.dart';
-import 'package:PiliPlus/utils/extension/num_ext.dart';
-import 'package:PiliPlus/utils/extension/theme_ext.dart';
-import 'package:PiliPlus/utils/image_utils.dart';
-import 'package:PiliPlus/utils/num_utils.dart';
-import 'package:PiliPlus/utils/page_utils.dart';
-import 'package:PiliPlus/utils/parse_string.dart';
+import 'package:pilinarafuture/models/dynamics/result.dart';
+import 'package:pilinarafuture/pages/article/widgets/sliver_list_ext.dart';
+import 'package:pilinarafuture/pages/dynamics/widgets/vote.dart';
+import 'package:pilinarafuture/utils/app_scheme.dart';
+import 'package:pilinarafuture/utils/extension/num_ext.dart';
+import 'package:pilinarafuture/utils/extension/theme_ext.dart';
+import 'package:pilinarafuture/utils/image_utils.dart';
+import 'package:pilinarafuture/utils/num_utils.dart';
+import 'package:pilinarafuture/utils/page_utils.dart';
+import 'package:pilinarafuture/utils/parse_string.dart';
 import 'package:cached_network_image_ce/cached_network_image.dart';
 import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;

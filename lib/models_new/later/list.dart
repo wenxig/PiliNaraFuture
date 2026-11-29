@@ -1,12 +1,12 @@
-import 'package:PiliPlus/common/widgets/badge.dart';
-import 'package:PiliPlus/common/widgets/progress_bar/video_progress_indicator.dart';
-import 'package:PiliPlus/models/model_owner.dart';
-import 'package:PiliPlus/models_new/later/bangumi.dart';
-import 'package:PiliPlus/models_new/later/rights.dart';
-import 'package:PiliPlus/models_new/later/stat.dart';
-import 'package:PiliPlus/models_new/video/video_detail/dimension.dart';
-import 'package:PiliPlus/pages/common/multi_select/base.dart';
-import 'package:PiliPlus/utils/duration_utils.dart';
+import 'package:pilinarafuture/common/widgets/badge.dart';
+import 'package:pilinarafuture/common/widgets/progress_bar/video_progress_indicator.dart';
+import 'package:pilinarafuture/models/model_owner.dart';
+import 'package:pilinarafuture/models_new/later/bangumi.dart';
+import 'package:pilinarafuture/models_new/later/rights.dart';
+import 'package:pilinarafuture/models_new/later/stat.dart';
+import 'package:pilinarafuture/models_new/video/video_detail/dimension.dart';
+import 'package:pilinarafuture/pages/common/multi_select/base.dart';
+import 'package:pilinarafuture/utils/duration_utils.dart';
 import 'package:material_ui/material_ui.dart'
     show ColorScheme, Widget, Positioned;
 

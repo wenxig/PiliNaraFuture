@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # patch.sh — lib/scripts/patch.ps1 的 iOS shell 移植版 + 本地 iOS 26 隔离
 # 给没装 PowerShell(pwsh) 的环境用,行为对齐 patch.ps1 的 iOS 分支:
-#   1. 给 PiliPlus 仓库应用 iOS 仓库内 patch(bottom_sheet_ios_piliplus / geetest_ios)
+#   1. 给 PiliNaraFuture 仓库应用 iOS 仓库内 patch(bottom_sheet_ios_pilinarafuture / geetest_ios)
 #   2. 给 Flutter SDK 本体应用 lib/scripts 下的全部 iOS patch
 #   3. 给 ~/.pub-cache 里的 material_ui / cupertino_ui 包应用上游 material/cupertino patch
 #   4. 给 ~/.pub-cache 里的插件源码应用 iOS 26 API 隔离 patch(本机 Xcode 16.4 专用)
@@ -67,9 +67,9 @@ apply_pub() { # apply_pub <patch路径> <包目录> <描述>
   fi
 }
 
-# ── 1. PiliPlus 仓库内 patch(iOS 必需) ──────────────────────────
+# ── 1. PiliNaraFuture 仓库内 patch(iOS 必需) ──────────────────────────
 echo "[1/4] 仓库内 patch:"
-for p in bottom_sheet_ios_piliplus geetest_ios; do
+for p in bottom_sheet_ios_pilinarafuture geetest_ios; do
   apply "$repo_root/lib/scripts/$p.patch" "$repo_root" "$p.patch"
 done
 

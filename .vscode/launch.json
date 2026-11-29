@@ -5,18 +5,18 @@
     "version": "0.2.0",
     "configurations": [
         {
-            "name": "PiliNara",
+            "name": "PiliNaraFuture",
             "request": "launch",
             "type": "dart"
         },
         {
-            "name": "PiliNara (profile mode)",
+            "name": "PiliNaraFuture (profile mode)",
             "request": "launch",
             "type": "dart",
             "flutterMode": "profile"
         },
         {
-            "name": "PiliNara (release mode)",
+            "name": "PiliNaraFuture (release mode)",
             "request": "launch",
             "type": "dart",
             "flutterMode": "release"

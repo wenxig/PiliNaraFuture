@@ -1,10 +1,10 @@
 import 'dart:async';
 import 'dart:io' show Platform;
 
-import 'package:PiliPlus/common/constants.dart';
-import 'package:PiliPlus/common/widgets/dialog/simple_dialog_option.dart';
-import 'package:PiliPlus/grpc/audio.dart';
-import 'package:PiliPlus/grpc/bilibili/app/listener/v1.pb.dart'
+import 'package:pilinarafuture/common/constants.dart';
+import 'package:pilinarafuture/common/widgets/dialog/simple_dialog_option.dart';
+import 'package:pilinarafuture/grpc/audio.dart';
+import 'package:pilinarafuture/grpc/bilibili/app/listener/v1.pb.dart'
     show
         DetailItem,
         PlayURLResp,
@@ -14,38 +14,38 @@ import 'package:PiliPlus/grpc/bilibili/app/listener/v1.pb.dart'
         ListOrder,
         DashItem,
         ResponseUrl;
-import 'package:PiliPlus/http/browser_ua.dart';
-import 'package:PiliPlus/http/constants.dart';
-import 'package:PiliPlus/http/loading_state.dart';
-import 'package:PiliPlus/models/common/audio_normalization.dart';
-import 'package:PiliPlus/models/video/play/url.dart' as http_model show Volume;
-import 'package:PiliPlus/pages/common/common_intro_controller.dart'
+import 'package:pilinarafuture/http/browser_ua.dart';
+import 'package:pilinarafuture/http/constants.dart';
+import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/models/common/audio_normalization.dart';
+import 'package:pilinarafuture/models/video/play/url.dart' as http_model show Volume;
+import 'package:pilinarafuture/pages/common/common_intro_controller.dart'
     show FavMixin;
-import 'package:PiliPlus/pages/dynamics_repost/view.dart';
-import 'package:PiliPlus/pages/main_reply/view.dart';
-import 'package:PiliPlus/pages/sponsor_block/block_mixin.dart';
-import 'package:PiliPlus/pages/video/controller.dart';
-import 'package:PiliPlus/pages/video/introduction/ugc/widgets/triple_mixin.dart';
-import 'package:PiliPlus/plugin/pl_player/controller.dart';
-import 'package:PiliPlus/plugin/pl_player/models/play_repeat.dart';
-import 'package:PiliPlus/plugin/pl_player/models/play_status.dart';
-import 'package:PiliPlus/services/service_locator.dart';
-import 'package:PiliPlus/services/shutdown_timer_service.dart';
-import 'package:PiliPlus/utils/accounts.dart';
-import 'package:PiliPlus/utils/android/android_helper.dart';
-import 'package:PiliPlus/utils/connectivity_utils.dart';
-import 'package:PiliPlus/utils/extension/iterable_ext.dart';
-import 'package:PiliPlus/utils/extension/num_ext.dart';
-import 'package:PiliPlus/utils/global_data.dart';
-import 'package:PiliPlus/utils/id_utils.dart';
-import 'package:PiliPlus/utils/page_utils.dart';
-import 'package:PiliPlus/utils/platform_utils.dart';
-import 'package:PiliPlus/utils/share_utils.dart';
-import 'package:PiliPlus/utils/storage.dart';
-import 'package:PiliPlus/utils/storage_key.dart';
-import 'package:PiliPlus/utils/storage_pref.dart';
-import 'package:PiliPlus/utils/utils.dart';
-import 'package:PiliPlus/utils/video_utils.dart';
+import 'package:pilinarafuture/pages/dynamics_repost/view.dart';
+import 'package:pilinarafuture/pages/main_reply/view.dart';
+import 'package:pilinarafuture/pages/sponsor_block/block_mixin.dart';
+import 'package:pilinarafuture/pages/video/controller.dart';
+import 'package:pilinarafuture/pages/video/introduction/ugc/widgets/triple_mixin.dart';
+import 'package:pilinarafuture/plugin/pl_player/controller.dart';
+import 'package:pilinarafuture/plugin/pl_player/models/play_repeat.dart';
+import 'package:pilinarafuture/plugin/pl_player/models/play_status.dart';
+import 'package:pilinarafuture/services/service_locator.dart';
+import 'package:pilinarafuture/services/shutdown_timer_service.dart';
+import 'package:pilinarafuture/utils/accounts.dart';
+import 'package:pilinarafuture/utils/android/android_helper.dart';
+import 'package:pilinarafuture/utils/connectivity_utils.dart';
+import 'package:pilinarafuture/utils/extension/iterable_ext.dart';
+import 'package:pilinarafuture/utils/extension/num_ext.dart';
+import 'package:pilinarafuture/utils/global_data.dart';
+import 'package:pilinarafuture/utils/id_utils.dart';
+import 'package:pilinarafuture/utils/page_utils.dart';
+import 'package:pilinarafuture/utils/platform_utils.dart';
+import 'package:pilinarafuture/utils/share_utils.dart';
+import 'package:pilinarafuture/utils/storage.dart';
+import 'package:pilinarafuture/utils/storage_key.dart';
+import 'package:pilinarafuture/utils/storage_pref.dart';
+import 'package:pilinarafuture/utils/utils.dart';
+import 'package:pilinarafuture/utils/video_utils.dart';
 import 'package:fixnum/fixnum.dart' show Int64;
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';

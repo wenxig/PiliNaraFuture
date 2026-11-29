@@ -1,4 +1,4 @@
-import 'package:PiliPlus/plugin/pl_player/models/two_finger_tap_detector.dart';
+import 'package:pilinarafuture/plugin/pl_player/models/two_finger_tap_detector.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

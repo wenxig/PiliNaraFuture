@@ -1,2 +1,2 @@
--keep class com.example.pilinara.AndroidHelper { public *; }
--keep class com.example.pilinara.AndroidHelper$ToDart { public *; }
+-keep class io.github.wenxig.pilinarafuture.AndroidHelper { public *; }
+-keep class io.github.wenxig.pilinarafuture.AndroidHelper$ToDart { public *; }

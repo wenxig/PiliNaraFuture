@@ -1,14 +1,14 @@
 import 'dart:async' show unawaited;
 
-import 'package:PiliPlus/common/widgets/dialog/dialog.dart';
-import 'package:PiliPlus/http/loading_state.dart';
-import 'package:PiliPlus/models_new/download/bili_download_entry_info.dart';
-import 'package:PiliPlus/pages/common/multi_select/base.dart'
+import 'package:pilinarafuture/common/widgets/dialog/dialog.dart';
+import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/models_new/download/bili_download_entry_info.dart';
+import 'package:pilinarafuture/pages/common/multi_select/base.dart'
     show BaseMultiSelectMixin;
-import 'package:PiliPlus/pages/common/search/common_search_controller.dart';
-import 'package:PiliPlus/services/download/download_library_service.dart';
-import 'package:PiliPlus/services/download/download_service.dart';
-import 'package:PiliPlus/utils/storage.dart';
+import 'package:pilinarafuture/pages/common/search/common_search_controller.dart';
+import 'package:pilinarafuture/services/download/download_library_service.dart';
+import 'package:pilinarafuture/services/download/download_service.dart';
+import 'package:pilinarafuture/utils/storage.dart';
 import 'package:flutter/widgets.dart' show Text;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';

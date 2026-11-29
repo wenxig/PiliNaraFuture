@@ -1,4 +1,4 @@
-package com.example.pilinara
+package io.github.wenxig.pilinarafuture
 
 import android.os.Build
 import android.os.Bundle

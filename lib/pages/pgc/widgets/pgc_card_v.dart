@@ -1,11 +1,11 @@
-import 'package:PiliPlus/common/style.dart';
-import 'package:PiliPlus/common/widgets/badge.dart';
-import 'package:PiliPlus/common/widgets/image/image_save.dart';
-import 'package:PiliPlus/common/widgets/image/network_img_layer.dart';
-import 'package:PiliPlus/models/common/badge_type.dart';
-import 'package:PiliPlus/models_new/fav/fav_pgc/list.dart';
-import 'package:PiliPlus/utils/page_utils.dart';
-import 'package:PiliPlus/utils/platform_utils.dart';
+import 'package:pilinarafuture/common/style.dart';
+import 'package:pilinarafuture/common/widgets/badge.dart';
+import 'package:pilinarafuture/common/widgets/image/image_save.dart';
+import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
+import 'package:pilinarafuture/models/common/badge_type.dart';
+import 'package:pilinarafuture/models_new/fav/fav_pgc/list.dart';
+import 'package:pilinarafuture/utils/page_utils.dart';
+import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:material_ui/material_ui.dart';
 
 // 视频卡片 - 垂直布局

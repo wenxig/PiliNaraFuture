@@ -2,14 +2,14 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart' show debugPrint, kDebugMode, visibleForTesting;
 
-import 'package:PiliPlus/services/thread_ripper/classify.dart';
-import 'package:PiliPlus/services/thread_ripper/contracts.dart';
-import 'package:PiliPlus/services/thread_ripper/media_proxy_server.dart';
-import 'package:PiliPlus/services/thread_ripper/media_transport.dart';
-import 'package:PiliPlus/services/thread_ripper/media_transport_dio.dart';
-import 'package:PiliPlus/services/thread_ripper/proxy_url.dart';
-import 'package:PiliPlus/services/thread_ripper/scheduler.dart';
-import 'package:PiliPlus/utils/storage_pref.dart';
+import 'package:pilinarafuture/services/thread_ripper/classify.dart';
+import 'package:pilinarafuture/services/thread_ripper/contracts.dart';
+import 'package:pilinarafuture/services/thread_ripper/media_proxy_server.dart';
+import 'package:pilinarafuture/services/thread_ripper/media_transport.dart';
+import 'package:pilinarafuture/services/thread_ripper/media_transport_dio.dart';
+import 'package:pilinarafuture/services/thread_ripper/proxy_url.dart';
+import 'package:pilinarafuture/services/thread_ripper/scheduler.dart';
+import 'package:pilinarafuture/utils/storage_pref.dart';
 
 /// 应用级 Thread Ripper 装配：回环代理 + 每视频调度会话 + 描述符注册。
 ///

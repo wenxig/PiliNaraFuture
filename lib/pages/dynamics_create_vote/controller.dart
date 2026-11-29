@@ -1,10 +1,10 @@
-import 'package:PiliPlus/common/widgets/dialog/dialog.dart';
-import 'package:PiliPlus/http/dynamics.dart';
-import 'package:PiliPlus/http/loading_state.dart';
-import 'package:PiliPlus/http/msg.dart';
-import 'package:PiliPlus/models/dynamics/vote_model.dart';
-import 'package:PiliPlus/utils/accounts.dart';
-import 'package:PiliPlus/utils/utils.dart';
+import 'package:pilinarafuture/common/widgets/dialog/dialog.dart';
+import 'package:pilinarafuture/http/dynamics.dart';
+import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/http/msg.dart';
+import 'package:pilinarafuture/models/dynamics/vote_model.dart';
+import 'package:pilinarafuture/utils/accounts.dart';
+import 'package:pilinarafuture/utils/utils.dart';
 import 'package:flutter/widgets.dart' show Text;
 import 'package:get/get.dart';
 

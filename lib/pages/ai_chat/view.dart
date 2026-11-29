@@ -1,13 +1,13 @@
 import 'dart:io';
 
-import 'package:PiliPlus/pages/ai_chat/controller.dart';
-import 'package:PiliPlus/pages/ai_chat/models.dart';
-import 'package:PiliPlus/pages/common/slide/common_slide_page.dart';
-import 'package:PiliPlus/pages/video/controller.dart';
-import 'package:PiliPlus/services/ai_chat/ai_chat_service.dart';
-import 'package:PiliPlus/utils/storage_pref.dart';
-import 'package:PiliPlus/common/widgets/flutter/text_field/controller.dart';
-import 'package:PiliPlus/common/widgets/flutter/text_field/text_field.dart';
+import 'package:pilinarafuture/pages/ai_chat/controller.dart';
+import 'package:pilinarafuture/pages/ai_chat/models.dart';
+import 'package:pilinarafuture/pages/common/slide/common_slide_page.dart';
+import 'package:pilinarafuture/pages/video/controller.dart';
+import 'package:pilinarafuture/services/ai_chat/ai_chat_service.dart';
+import 'package:pilinarafuture/utils/storage_pref.dart';
+import 'package:pilinarafuture/common/widgets/flutter/text_field/controller.dart';
+import 'package:pilinarafuture/common/widgets/flutter/text_field/text_field.dart';
 import 'package:material_ui/material_ui.dart' hide TextField;
 import 'package:flutter/services.dart';
 import 'package:flutter/foundation.dart' show clampDouble;

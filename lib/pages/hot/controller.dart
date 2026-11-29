@@ -1,9 +1,9 @@
-import 'package:PiliPlus/http/loading_state.dart';
-import 'package:PiliPlus/http/video.dart';
-import 'package:PiliPlus/models/model_hot_video_item.dart';
-import 'package:PiliPlus/pages/common/common_controller.dart'
+import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/http/video.dart';
+import 'package:pilinarafuture/models/model_hot_video_item.dart';
+import 'package:pilinarafuture/pages/common/common_controller.dart'
     show RefreshImplMixin;
-import 'package:PiliPlus/pages/common/common_list_controller.dart';
+import 'package:pilinarafuture/pages/common/common_list_controller.dart';
 
 class HotController
     extends CommonListController<List<HotVideoItemModel>, HotVideoItemModel>

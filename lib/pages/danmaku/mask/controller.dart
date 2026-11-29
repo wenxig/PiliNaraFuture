@@ -1,13 +1,13 @@
 import 'dart:async' show Future, unawaited;
 import 'dart:ui' as ui;
 
-import 'package:PiliPlus/http/init.dart';
-import 'package:PiliPlus/models_new/video/video_play_info/dm_mask.dart';
-import 'package:PiliPlus/pages/danmaku/mask/parser.dart';
-import 'package:PiliPlus/utils/accounts/account.dart';
-import 'package:PiliPlus/utils/storage.dart';
-import 'package:PiliPlus/utils/storage_key.dart';
-import 'package:PiliPlus/utils/storage_pref.dart';
+import 'package:pilinarafuture/http/init.dart';
+import 'package:pilinarafuture/models_new/video/video_play_info/dm_mask.dart';
+import 'package:pilinarafuture/pages/danmaku/mask/parser.dart';
+import 'package:pilinarafuture/utils/accounts/account.dart';
+import 'package:pilinarafuture/utils/storage.dart';
+import 'package:pilinarafuture/utils/storage_key.dart';
+import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:path_parsing/path_parsing.dart';

@@ -1,6 +1,6 @@
 import 'dart:math';
 
-import 'package:PiliPlus/services/thread_ripper/contracts.dart';
+import 'package:pilinarafuture/services/thread_ripper/contracts.dart';
 
 /// 每视频会话的 descriptor 注册表：token → [MediaDescriptor]。
 ///

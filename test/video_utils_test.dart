@@ -1,5 +1,5 @@
-import 'package:PiliPlus/models/common/video/cdn_type.dart';
-import 'package:PiliPlus/utils/video_utils.dart';
+import 'package:pilinarafuture/models/common/video/cdn_type.dart';
+import 'package:pilinarafuture/utils/video_utils.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

@@ -1,12 +1,12 @@
 import 'dart:math';
 
-import 'package:PiliPlus/http/loading_state.dart';
-import 'package:PiliPlus/models/common/search/article_search_type.dart';
-import 'package:PiliPlus/models/search/result.dart';
-import 'package:PiliPlus/pages/search/widgets/search_text.dart';
-import 'package:PiliPlus/pages/search_panel/controller.dart';
-import 'package:PiliPlus/utils/recommend_filter.dart';
-import 'package:PiliPlus/utils/extension/context_ext.dart';
+import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/models/common/search/article_search_type.dart';
+import 'package:pilinarafuture/models/search/result.dart';
+import 'package:pilinarafuture/pages/search/widgets/search_text.dart';
+import 'package:pilinarafuture/pages/search_panel/controller.dart';
+import 'package:pilinarafuture/utils/recommend_filter.dart';
+import 'package:pilinarafuture/utils/extension/context_ext.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 

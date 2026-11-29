@@ -1,14 +1,14 @@
-import 'package:PiliPlus/common/widgets/custom_icon.dart';
-import 'package:PiliPlus/models/common/dynamic/dynamics_type.dart';
-import 'package:PiliPlus/models/dynamics/result.dart'
+import 'package:pilinarafuture/common/widgets/custom_icon.dart';
+import 'package:pilinarafuture/models/common/dynamic/dynamics_type.dart';
+import 'package:pilinarafuture/models/dynamics/result.dart'
     show DynamicsDataModel, ItemModulesModel;
-import 'package:PiliPlus/pages/main/controller.dart';
-import 'package:PiliPlus/pages/setting/models/model.dart';
-import 'package:PiliPlus/utils/global_data.dart';
-import 'package:PiliPlus/utils/storage.dart';
-import 'package:PiliPlus/utils/storage_key.dart';
-import 'package:PiliPlus/utils/storage_pref.dart';
-import 'package:PiliPlus/utils/user_whitelist.dart';
+import 'package:pilinarafuture/pages/main/controller.dart';
+import 'package:pilinarafuture/pages/setting/models/model.dart';
+import 'package:pilinarafuture/utils/global_data.dart';
+import 'package:pilinarafuture/utils/storage.dart';
+import 'package:pilinarafuture/utils/storage_key.dart';
+import 'package:pilinarafuture/utils/storage_pref.dart';
+import 'package:pilinarafuture/utils/user_whitelist.dart';
 import 'package:flutter/services.dart' show FilteringTextInputFormatter;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';

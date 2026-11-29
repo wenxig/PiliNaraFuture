@@ -1,7 +1,7 @@
 import 'dart:io';
 
-import 'package:PiliPlus/utils/json_file_handler.dart';
-import 'package:PiliPlus/utils/storage_pref.dart';
+import 'package:pilinarafuture/utils/json_file_handler.dart';
+import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:catcher_2/catcher_2.dart';
 import 'package:catcher_2/utils/log_printer.dart';
 import 'package:flutter/foundation.dart';

@@ -2,9 +2,9 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:PiliPlus/http/browser_ua.dart';
-import 'package:PiliPlus/http/constants.dart';
-import 'package:PiliPlus/services/thread_ripper/direct_fetcher.dart';
+import 'package:pilinarafuture/http/browser_ua.dart';
+import 'package:pilinarafuture/http/constants.dart';
+import 'package:pilinarafuture/services/thread_ripper/direct_fetcher.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// 本地 mock 上游 CDN；所有请求都只走 127.0.0.1，不访问真实网络。

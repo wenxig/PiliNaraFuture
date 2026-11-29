@@ -3,7 +3,7 @@
 
 import 'dart:typed_data';
 
-import 'package:PiliPlus/utils/danmaku_merge/models.dart';
+import 'package:pilinarafuture/utils/danmaku_merge/models.dart';
 
 class DanmakuMergeTaskPayload {
   const DanmakuMergeTaskPayload({

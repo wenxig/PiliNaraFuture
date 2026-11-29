@@ -1,16 +1,16 @@
 import 'dart:async' show StreamSubscription, Timer;
 
-import 'package:PiliPlus/http/loading_state.dart';
-import 'package:PiliPlus/http/search.dart';
-import 'package:PiliPlus/models/common/search/article_search_type.dart';
-import 'package:PiliPlus/models/common/search/search_type.dart';
-import 'package:PiliPlus/models/common/search/user_search_type.dart';
-import 'package:PiliPlus/models/common/search/video_search_type.dart';
-import 'package:PiliPlus/models/search/result.dart';
-import 'package:PiliPlus/pages/common/common_list_controller.dart';
-import 'package:PiliPlus/pages/search_result/controller.dart';
-import 'package:PiliPlus/pages/setting/widgets/list_editor_dialog.dart';
-import 'package:PiliPlus/utils/extension/scroll_controller_ext.dart';
+import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/http/search.dart';
+import 'package:pilinarafuture/models/common/search/article_search_type.dart';
+import 'package:pilinarafuture/models/common/search/search_type.dart';
+import 'package:pilinarafuture/models/common/search/user_search_type.dart';
+import 'package:pilinarafuture/models/common/search/video_search_type.dart';
+import 'package:pilinarafuture/models/search/result.dart';
+import 'package:pilinarafuture/pages/common/common_list_controller.dart';
+import 'package:pilinarafuture/pages/search_result/controller.dart';
+import 'package:pilinarafuture/pages/setting/widgets/list_editor_dialog.dart';
+import 'package:pilinarafuture/utils/extension/scroll_controller_ext.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';

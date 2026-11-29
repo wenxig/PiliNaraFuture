@@ -1,6 +1,6 @@
-import 'package:PiliPlus/services/thread_ripper/classify.dart';
-import 'package:PiliPlus/services/thread_ripper/contracts.dart' show ContentRange;
-import 'package:PiliPlus/services/thread_ripper/outcome.dart';
+import 'package:pilinarafuture/services/thread_ripper/classify.dart';
+import 'package:pilinarafuture/services/thread_ripper/contracts.dart' show ContentRange;
+import 'package:pilinarafuture/services/thread_ripper/outcome.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

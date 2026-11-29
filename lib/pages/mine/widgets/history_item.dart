@@ -1,9 +1,9 @@
-import 'package:PiliPlus/common/widgets/badge.dart';
-import 'package:PiliPlus/common/widgets/image/network_img_layer.dart';
-import 'package:PiliPlus/models/common/badge_type.dart';
-import 'package:PiliPlus/models_new/history/list.dart';
-import 'package:PiliPlus/pages/history/widgets/item.dart' show onPushHistory;
-import 'package:PiliPlus/utils/duration_utils.dart';
+import 'package:pilinarafuture/common/widgets/badge.dart';
+import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
+import 'package:pilinarafuture/models/common/badge_type.dart';
+import 'package:pilinarafuture/models_new/history/list.dart';
+import 'package:pilinarafuture/pages/history/widgets/item.dart' show onPushHistory;
+import 'package:pilinarafuture/utils/duration_utils.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// 观看记录快捷卡片（我的页横向列表）

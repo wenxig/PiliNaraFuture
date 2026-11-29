@@ -18,11 +18,11 @@ import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart' show visibleForTesting;
 
-import 'package:PiliPlus/services/thread_ripper/classify.dart';
-import 'package:PiliPlus/services/thread_ripper/contracts.dart';
-import 'package:PiliPlus/services/thread_ripper/host_model.dart';
-import 'package:PiliPlus/services/thread_ripper/media_transport.dart';
-import 'package:PiliPlus/services/thread_ripper/outcome.dart';
+import 'package:pilinarafuture/services/thread_ripper/classify.dart';
+import 'package:pilinarafuture/services/thread_ripper/contracts.dart';
+import 'package:pilinarafuture/services/thread_ripper/host_model.dart';
+import 'package:pilinarafuture/services/thread_ripper/media_transport.dart';
+import 'package:pilinarafuture/services/thread_ripper/outcome.dart';
 
 const int kKiB = 1024;
 const int kMiB = 1024 * kKiB;

@@ -1,27 +1,27 @@
 import 'dart:io';
 
-import 'package:PiliPlus/common/widgets/loading_widget/http_error.dart';
-import 'package:PiliPlus/common/widgets/video_card/video_card_h.dart';
-import 'package:PiliPlus/http/loading_state.dart';
-import 'package:PiliPlus/models/common/search/search_type.dart';
-import 'package:PiliPlus/models/search/result.dart';
-import 'package:PiliPlus/models/search/search_esports.dart';
-import 'package:PiliPlus/models_new/match/match_info/contest.dart';
-import 'package:PiliPlus/models_new/match/match_info/season.dart';
-import 'package:PiliPlus/models_new/match/match_info/team.dart';
-import 'package:PiliPlus/pages/search_panel/all/controller.dart';
-import 'package:PiliPlus/pages/search_panel/all/view.dart';
-import 'package:PiliPlus/pages/search_panel/all/widgets/activity.dart';
-import 'package:PiliPlus/pages/search_panel/all/widgets/esports.dart';
-import 'package:PiliPlus/pages/search_panel/all/widgets/user.dart';
-import 'package:PiliPlus/pages/search_panel/controller.dart';
-import 'package:PiliPlus/pages/search_panel/pgc/widgets/item.dart';
-import 'package:PiliPlus/pages/search_panel/video/controller.dart';
-import 'package:PiliPlus/pages/search_panel/video/view.dart';
-import 'package:PiliPlus/pages/setting/widgets/list_editor_dialog.dart';
-import 'package:PiliPlus/utils/global_data.dart';
-import 'package:PiliPlus/utils/recommend_filter.dart';
-import 'package:PiliPlus/utils/storage.dart';
+import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
+import 'package:pilinarafuture/common/widgets/video_card/video_card_h.dart';
+import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/models/common/search/search_type.dart';
+import 'package:pilinarafuture/models/search/result.dart';
+import 'package:pilinarafuture/models/search/search_esports.dart';
+import 'package:pilinarafuture/models_new/match/match_info/contest.dart';
+import 'package:pilinarafuture/models_new/match/match_info/season.dart';
+import 'package:pilinarafuture/models_new/match/match_info/team.dart';
+import 'package:pilinarafuture/pages/search_panel/all/controller.dart';
+import 'package:pilinarafuture/pages/search_panel/all/view.dart';
+import 'package:pilinarafuture/pages/search_panel/all/widgets/activity.dart';
+import 'package:pilinarafuture/pages/search_panel/all/widgets/esports.dart';
+import 'package:pilinarafuture/pages/search_panel/all/widgets/user.dart';
+import 'package:pilinarafuture/pages/search_panel/controller.dart';
+import 'package:pilinarafuture/pages/search_panel/pgc/widgets/item.dart';
+import 'package:pilinarafuture/pages/search_panel/video/controller.dart';
+import 'package:pilinarafuture/pages/search_panel/video/view.dart';
+import 'package:pilinarafuture/pages/setting/widgets/list_editor_dialog.dart';
+import 'package:pilinarafuture/utils/global_data.dart';
+import 'package:pilinarafuture/utils/recommend_filter.dart';
+import 'package:pilinarafuture/utils/storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:hive_ce/hive.dart';
@@ -148,7 +148,7 @@ void main() {
   late Directory tempDir;
 
   setUpAll(() async {
-    tempDir = await Directory.systemTemp.createTemp('pilinara-search-test-');
+    tempDir = await Directory.systemTemp.createTemp('pilinarafuture-search-test-');
     Hive.init(tempDir.path);
     GStorage.setting = await Hive.openBox('setting');
     GStorage.localCache = await Hive.openBox('localCache');

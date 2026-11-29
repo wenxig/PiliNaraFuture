@@ -1,4 +1,4 @@
-import 'package:PiliPlus/utils/extension/string_ext.dart';
+import 'package:pilinarafuture/utils/extension/string_ext.dart';
 
 final class DmMask {
   const DmMask({

@@ -1,5 +1,5 @@
-import 'package:PiliPlus/pages/common/publish/common_publish_page.dart';
-import 'package:PiliPlus/utils/feed_back.dart';
+import 'package:pilinarafuture/pages/common/publish/common_publish_page.dart';
+import 'package:pilinarafuture/utils/feed_back.dart';
 import 'package:material_ui/material_ui.dart';
 
 abstract class CommonTextPubPage extends CommonPublishPage<String> {

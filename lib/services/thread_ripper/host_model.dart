@@ -16,9 +16,9 @@ library;
 
 import 'dart:math' as math;
 
-import 'package:PiliPlus/services/thread_ripper/classify.dart' show SignatureFamily;
+import 'package:pilinarafuture/services/thread_ripper/classify.dart' show SignatureFamily;
 
-import 'package:PiliPlus/services/thread_ripper/outcome.dart';
+import 'package:pilinarafuture/services/thread_ripper/outcome.dart';
 
 /// What a request of `bytes` to a host is expected to take.
 class HostEstimate {

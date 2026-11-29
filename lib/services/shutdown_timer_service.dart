@@ -2,13 +2,13 @@
 
 import 'dart:async' show Timer;
 
-import 'package:PiliPlus/models/common/enum_with_label.dart';
-import 'package:PiliPlus/pages/video/introduction/ugc/widgets/menu_row.dart';
-import 'package:PiliPlus/plugin/pl_player/controller.dart';
-import 'package:PiliPlus/utils/device_utils.dart';
-import 'package:PiliPlus/utils/duration_utils.dart';
-import 'package:PiliPlus/utils/page_utils.dart';
-import 'package:PiliPlus/utils/theme_utils.dart';
+import 'package:pilinarafuture/models/common/enum_with_label.dart';
+import 'package:pilinarafuture/pages/video/introduction/ugc/widgets/menu_row.dart';
+import 'package:pilinarafuture/plugin/pl_player/controller.dart';
+import 'package:pilinarafuture/utils/device_utils.dart';
+import 'package:pilinarafuture/utils/duration_utils.dart';
+import 'package:pilinarafuture/utils/page_utils.dart';
+import 'package:pilinarafuture/utils/theme_utils.dart';
 import 'package:collection/collection.dart';
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoPicker;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';

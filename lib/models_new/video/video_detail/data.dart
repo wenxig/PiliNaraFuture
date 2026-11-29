@@ -1,15 +1,15 @@
-import 'package:PiliPlus/models/model_owner.dart';
-import 'package:PiliPlus/models_new/download/bili_download_entry_info.dart';
-import 'package:PiliPlus/models_new/video/video_detail/argue_info.dart';
-import 'package:PiliPlus/models_new/video/video_detail/desc_v2.dart';
-import 'package:PiliPlus/models_new/video/video_detail/dimension.dart';
-import 'package:PiliPlus/models_new/video/video_detail/page.dart';
-import 'package:PiliPlus/models_new/video/video_detail/rights.dart';
-import 'package:PiliPlus/models_new/video/video_detail/staff.dart';
-import 'package:PiliPlus/models_new/video/video_detail/stat.dart';
-import 'package:PiliPlus/models_new/video/video_detail/ugc_season.dart';
-import 'package:PiliPlus/models/common/list_order.dart';
-import 'package:PiliPlus/utils/parse_string.dart';
+import 'package:pilinarafuture/models/model_owner.dart';
+import 'package:pilinarafuture/models_new/download/bili_download_entry_info.dart';
+import 'package:pilinarafuture/models_new/video/video_detail/argue_info.dart';
+import 'package:pilinarafuture/models_new/video/video_detail/desc_v2.dart';
+import 'package:pilinarafuture/models_new/video/video_detail/dimension.dart';
+import 'package:pilinarafuture/models_new/video/video_detail/page.dart';
+import 'package:pilinarafuture/models_new/video/video_detail/rights.dart';
+import 'package:pilinarafuture/models_new/video/video_detail/staff.dart';
+import 'package:pilinarafuture/models_new/video/video_detail/stat.dart';
+import 'package:pilinarafuture/models_new/video/video_detail/ugc_season.dart';
+import 'package:pilinarafuture/models/common/list_order.dart';
+import 'package:pilinarafuture/utils/parse_string.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
 
 class VideoDetailData {

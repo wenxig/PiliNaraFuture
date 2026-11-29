@@ -1,12 +1,12 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:PiliPlus/models/common/video/cdn_type.dart';
-import 'package:PiliPlus/services/thread_ripper/media_proxy_server.dart';
-import 'package:PiliPlus/services/thread_ripper/thread_ripper_manager.dart';
-import 'package:PiliPlus/utils/storage.dart';
-import 'package:PiliPlus/utils/storage_pref.dart';
-import 'package:PiliPlus/utils/video_utils.dart';
+import 'package:pilinarafuture/models/common/video/cdn_type.dart';
+import 'package:pilinarafuture/services/thread_ripper/media_proxy_server.dart';
+import 'package:pilinarafuture/services/thread_ripper/thread_ripper_manager.dart';
+import 'package:pilinarafuture/utils/storage.dart';
+import 'package:pilinarafuture/utils/storage_pref.dart';
+import 'package:pilinarafuture/utils/video_utils.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive.dart';
 

@@ -1,8 +1,8 @@
 import 'dart:math' as math;
 
-import 'package:PiliPlus/grpc/bilibili/community/service/dm/v1.pb.dart';
-import 'package:PiliPlus/grpc/dm.dart';
-import 'package:PiliPlus/http/loading_state.dart';
+import 'package:pilinarafuture/grpc/bilibili/community/service/dm/v1.pb.dart';
+import 'package:pilinarafuture/grpc/dm.dart';
+import 'package:pilinarafuture/http/loading_state.dart';
 import 'package:characters/characters.dart';
 import 'package:flutter/foundation.dart' show kDebugMode, debugPrint;
 

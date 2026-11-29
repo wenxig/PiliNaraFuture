@@ -62,8 +62,8 @@ jobs:
           flutter build ios --release --no-codesign --dart-define-from-file=pili_release.json --no-pub
           ln -sf ./build/ios/iphoneos Payload
           # make AltSign happy...
-          find Payload/Runner.app/Frameworks -type d -name "*.framework" -exec codesign --force --sign - --preserve-metadata=identifier,entitlements {} \;
-          zip -r9 PiliNara_ios_${{env.version}}${{ inputs.file_suffix }}.ipa Payload/runner.app
+          find Payload/PiliNaraFuture.app/Frameworks -type d -name "*.framework" -exec codesign --force --sign - --preserve-metadata=identifier,entitlements {} \;
+          zip -r9 PiliNaraFuture_ios_${{env.version}}${{ inputs.file_suffix }}.ipa Payload/PiliNaraFuture.app
 
       - name: Release
         if: ${{ inputs.tag != '' }}
@@ -73,11 +73,11 @@ jobs:
           name: ${{ env.release_tag }}
           target_commitish: ${{ github.sha }}
           files: |
-            PiliNara_ios_*.ipa
+            PiliNaraFuture_ios_*.ipa
             release-manifest.json
 
       - name: Upload ios release
         uses: actions/upload-artifact@v7
         with:
           name: ${{ inputs.artifact_name }}
-          path: PiliNara_ios_*.ipa
+          path: PiliNaraFuture_ios_*.ipa

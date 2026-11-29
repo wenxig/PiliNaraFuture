@@ -5,8 +5,8 @@ library;
 
 import 'dart:async';
 
-import 'package:PiliPlus/services/thread_ripper/classify.dart' show MediaAbortedError;
-import 'package:PiliPlus/services/thread_ripper/outcome.dart' show AbortReason;
+import 'package:pilinarafuture/services/thread_ripper/classify.dart' show MediaAbortedError;
+import 'package:pilinarafuture/services/thread_ripper/outcome.dart' show AbortReason;
 
 /// One ranged GET the scheduler asks a transport to perform.
 class MediaFetchRequest {

@@ -1,10 +1,10 @@
-import 'package:PiliPlus/common/widgets/scroll_physics.dart'
+import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show platformClampingPhysics;
-import 'package:PiliPlus/models/common/super_chat_time_type.dart';
-import 'package:PiliPlus/models/common/super_chat_type.dart';
-import 'package:PiliPlus/pages/live_room/controller.dart';
-import 'package:PiliPlus/pages/live_room/superchat/superchat_card.dart';
-import 'package:PiliPlus/pages/search/controller.dart';
+import 'package:pilinarafuture/models/common/super_chat_time_type.dart';
+import 'package:pilinarafuture/models/common/super_chat_type.dart';
+import 'package:pilinarafuture/pages/live_room/controller.dart';
+import 'package:pilinarafuture/pages/live_room/superchat/superchat_card.dart';
+import 'package:pilinarafuture/pages/search/controller.dart';
 import 'package:get/get_state_manager/src/rx_flutter/rx_obx_widget.dart';
 import 'package:material_ui/material_ui.dart';
 

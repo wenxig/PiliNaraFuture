@@ -1,5 +1,5 @@
-import 'package:PiliPlus/models/common/list_order.dart';
-import 'package:PiliPlus/models_new/video/video_detail/episode.dart';
+import 'package:pilinarafuture/models/common/list_order.dart';
+import 'package:pilinarafuture/models_new/video/video_detail/episode.dart';
 
 class SectionItem {
   int? seasonId;

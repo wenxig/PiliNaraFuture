@@ -1,15 +1,15 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart' show ValueChanged;
-import 'package:PiliPlus/common/widgets/scroll_physics.dart' show ReloadMixin;
-import 'package:PiliPlus/http/dynamics.dart';
-import 'package:PiliPlus/http/loading_state.dart';
-import 'package:PiliPlus/http/reply.dart';
-import 'package:PiliPlus/models/dynamics/result.dart';
-import 'package:PiliPlus/models_new/dynamic/dyn_mention/item.dart';
-import 'package:PiliPlus/pages/common/dyn/common_dyn_controller.dart';
-import 'package:PiliPlus/pages/common/reply/reply_controller.dart';
-import 'package:PiliPlus/utils/id_utils.dart';
+import 'package:pilinarafuture/common/widgets/scroll_physics.dart' show ReloadMixin;
+import 'package:pilinarafuture/http/dynamics.dart';
+import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/http/reply.dart';
+import 'package:pilinarafuture/models/dynamics/result.dart';
+import 'package:pilinarafuture/models_new/dynamic/dyn_mention/item.dart';
+import 'package:pilinarafuture/pages/common/dyn/common_dyn_controller.dart';
+import 'package:pilinarafuture/pages/common/reply/reply_controller.dart';
+import 'package:pilinarafuture/utils/id_utils.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
 

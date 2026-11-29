@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 
-import 'package:PiliPlus/plugin/pl_player/models/double_tap_type.dart';
+import 'package:pilinarafuture/plugin/pl_player/models/double_tap_type.dart';
 
 class DoubleTapSeekLayout {
   static const int defaultBackwardPercent = 25;

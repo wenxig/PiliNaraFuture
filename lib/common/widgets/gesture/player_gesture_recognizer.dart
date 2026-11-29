@@ -1,4 +1,4 @@
-import 'package:PiliPlus/common/widgets/gesture/device_kind_scale_gesture_recognizer.dart';
+import 'package:pilinarafuture/common/widgets/gesture/device_kind_scale_gesture_recognizer.dart';
 import 'package:flutter/gestures.dart'
     show RecognizerCallback, GestureRecognizer;
 

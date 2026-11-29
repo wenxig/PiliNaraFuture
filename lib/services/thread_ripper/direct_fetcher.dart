@@ -9,8 +9,8 @@ library;
 import 'dart:async';
 import 'dart:io';
 
-import 'package:PiliPlus/http/browser_ua.dart';
-import 'package:PiliPlus/http/constants.dart';
+import 'package:pilinarafuture/http/browser_ua.dart';
+import 'package:pilinarafuture/http/constants.dart';
 
 /// 一次媒体请求的响应：状态码、响应头（小写键）与原始字节流。
 ///

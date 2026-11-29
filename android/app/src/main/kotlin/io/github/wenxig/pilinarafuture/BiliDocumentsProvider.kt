@@ -1,4 +1,4 @@
-package com.example.pilinara
+package io.github.wenxig.pilinarafuture
 
 import android.annotation.SuppressLint
 import android.content.Context

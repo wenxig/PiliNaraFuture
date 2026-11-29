@@ -1,4 +1,4 @@
-import 'package:PiliPlus/models/common/video/author_play_speed.dart';
+import 'package:pilinarafuture/models/common/video/author_play_speed.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

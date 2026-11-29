@@ -1,16 +1,16 @@
 import 'dart:math';
 
-import 'package:PiliPlus/http/loading_state.dart';
-import 'package:PiliPlus/models/common/search/video_search_type.dart';
-import 'package:PiliPlus/models/search/result.dart';
-import 'package:PiliPlus/pages/search/widgets/search_text.dart';
-import 'package:PiliPlus/pages/search_panel/controller.dart';
-import 'package:PiliPlus/utils/app_scheme.dart';
-import 'package:PiliPlus/utils/url_utils.dart';
-import 'package:PiliPlus/utils/recommend_filter.dart';
-import 'package:PiliPlus/utils/date_utils.dart';
-import 'package:PiliPlus/utils/extension/context_ext.dart';
-import 'package:PiliPlus/utils/id_utils.dart';
+import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/models/common/search/video_search_type.dart';
+import 'package:pilinarafuture/models/search/result.dart';
+import 'package:pilinarafuture/pages/search/widgets/search_text.dart';
+import 'package:pilinarafuture/pages/search_panel/controller.dart';
+import 'package:pilinarafuture/utils/app_scheme.dart';
+import 'package:pilinarafuture/utils/url_utils.dart';
+import 'package:pilinarafuture/utils/recommend_filter.dart';
+import 'package:pilinarafuture/utils/date_utils.dart';
+import 'package:pilinarafuture/utils/extension/context_ext.dart';
+import 'package:pilinarafuture/utils/id_utils.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';

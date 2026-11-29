@@ -1,4 +1,4 @@
-import 'package:PiliPlus/models_new/emote/package.dart';
+import 'package:pilinarafuture/models_new/emote/package.dart';
 
 class EmoteModelData {
   List<Package>? packages;

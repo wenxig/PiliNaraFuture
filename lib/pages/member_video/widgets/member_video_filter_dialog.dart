@@ -1,8 +1,8 @@
 import 'dart:math';
 
-import 'package:PiliPlus/pages/member_video/video_filter.dart';
-import 'package:PiliPlus/utils/extension/context_ext.dart';
-import 'package:PiliPlus/utils/num_utils.dart';
+import 'package:pilinarafuture/pages/member_video/video_filter.dart';
+import 'package:pilinarafuture/utils/extension/context_ext.dart';
+import 'package:pilinarafuture/utils/num_utils.dart';
 import 'package:material_ui/material_ui.dart';
 
 // 用户空间视频列表过滤设置弹窗：触控滑块设置播放量区间 + 显式确认按钮应用。

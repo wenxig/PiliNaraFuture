@@ -1,5 +1,5 @@
-import 'package:PiliPlus/common/skeleton/skeleton.dart';
-import 'package:PiliPlus/utils/global_data.dart';
+import 'package:pilinarafuture/common/skeleton/skeleton.dart';
+import 'package:pilinarafuture/utils/global_data.dart';
 import 'package:material_ui/material_ui.dart';
 
 class DynamicCardSkeleton extends StatelessWidget {

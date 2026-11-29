@@ -4,11 +4,11 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:PiliPlus/grpc/bilibili/community/service/dm/v1.pb.dart';
-import 'package:PiliPlus/utils/danmaku_merge/clusterer.dart';
-import 'package:PiliPlus/utils/danmaku_merge/models.dart';
-import 'package:PiliPlus/utils/danmaku_merge/pinyin_encoder.dart';
-import 'package:PiliPlus/utils/danmaku_merge/similarity_matcher.dart';
+import 'package:pilinarafuture/grpc/bilibili/community/service/dm/v1.pb.dart';
+import 'package:pilinarafuture/utils/danmaku_merge/clusterer.dart';
+import 'package:pilinarafuture/utils/danmaku_merge/models.dart';
+import 'package:pilinarafuture/utils/danmaku_merge/pinyin_encoder.dart';
+import 'package:pilinarafuture/utils/danmaku_merge/similarity_matcher.dart';
 
 Future<void> main(List<String> args) async {
   if (args.isEmpty) {

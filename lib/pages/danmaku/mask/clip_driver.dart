@@ -1,5 +1,5 @@
-import 'package:PiliPlus/pages/danmaku/mask/controller.dart';
-import 'package:PiliPlus/pages/danmaku/mask/geometry.dart';
+import 'package:pilinarafuture/pages/danmaku/mask/controller.dart';
+import 'package:pilinarafuture/pages/danmaku/mask/geometry.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 

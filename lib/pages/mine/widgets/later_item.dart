@@ -1,10 +1,10 @@
-import 'package:PiliPlus/common/widgets/badge.dart';
-import 'package:PiliPlus/common/widgets/image/network_img_layer.dart';
-import 'package:PiliPlus/models/common/badge_type.dart';
-import 'package:PiliPlus/models_new/later/list.dart';
-import 'package:PiliPlus/pages/later/widgets/video_card_h_later.dart'
+import 'package:pilinarafuture/common/widgets/badge.dart';
+import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
+import 'package:pilinarafuture/models/common/badge_type.dart';
+import 'package:pilinarafuture/models_new/later/list.dart';
+import 'package:pilinarafuture/pages/later/widgets/video_card_h_later.dart'
     show onPushLater;
-import 'package:PiliPlus/utils/duration_utils.dart';
+import 'package:pilinarafuture/utils/duration_utils.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// 稍后再看快捷卡片（我的页横向列表）

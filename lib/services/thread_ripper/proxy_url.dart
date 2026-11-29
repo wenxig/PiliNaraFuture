@@ -9,7 +9,7 @@ library;
 
 import 'dart:convert';
 
-import 'package:PiliPlus/services/thread_ripper/contracts.dart';
+import 'package:pilinarafuture/services/thread_ripper/contracts.dart';
 
 /// 为 [descriptor] 生成指向本地代理的 URL。
 ///

@@ -8,7 +8,7 @@
 /// Make-Bilibili-Great-Than-Ever-Before `src/core/player/range.ts`。
 library;
 
-import 'package:PiliPlus/services/thread_ripper/contracts.dart';
+import 'package:pilinarafuture/services/thread_ripper/contracts.dart';
 
 final RegExp _rangeHeaderRegex = RegExp(r'^bytes=(.*)$', caseSensitive: false);
 final RegExp _rangeSpecRegex = RegExp(r'^(\d*)-(\d*)$');

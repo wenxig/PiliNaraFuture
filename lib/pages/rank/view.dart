@@ -1,8 +1,8 @@
-import 'package:PiliPlus/common/widgets/flutter/vertical_tabs.dart';
-import 'package:PiliPlus/models/common/rank_type.dart';
-import 'package:PiliPlus/pages/rank/controller.dart';
-import 'package:PiliPlus/pages/rank/zone/view.dart';
-import 'package:PiliPlus/utils/storage_pref.dart';
+import 'package:pilinarafuture/common/widgets/flutter/vertical_tabs.dart';
+import 'package:pilinarafuture/models/common/rank_type.dart';
+import 'package:pilinarafuture/pages/rank/controller.dart';
+import 'package:pilinarafuture/pages/rank/zone/view.dart';
+import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 

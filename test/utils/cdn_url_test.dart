@@ -1,8 +1,8 @@
 import 'dart:io';
 
-import 'package:PiliPlus/models/common/video/cdn_type.dart';
-import 'package:PiliPlus/utils/storage.dart';
-import 'package:PiliPlus/utils/video_utils.dart';
+import 'package:pilinarafuture/models/common/video/cdn_type.dart';
+import 'package:pilinarafuture/utils/storage.dart';
+import 'package:pilinarafuture/utils/video_utils.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive.dart';
 

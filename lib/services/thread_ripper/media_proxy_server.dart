@@ -16,11 +16,11 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart' show visibleForTesting;
 
-import 'package:PiliPlus/services/thread_ripper/contracts.dart';
-import 'package:PiliPlus/services/thread_ripper/direct_fetcher.dart';
-import 'package:PiliPlus/services/thread_ripper/proxy_url.dart';
-import 'package:PiliPlus/services/thread_ripper/range_semantics.dart';
-import 'package:PiliPlus/services/thread_ripper/session_registry.dart';
+import 'package:pilinarafuture/services/thread_ripper/contracts.dart';
+import 'package:pilinarafuture/services/thread_ripper/direct_fetcher.dart';
+import 'package:pilinarafuture/services/thread_ripper/proxy_url.dart';
+import 'package:pilinarafuture/services/thread_ripper/range_semantics.dart';
+import 'package:pilinarafuture/services/thread_ripper/session_registry.dart';
 
 /// 透传时原样回拷给播放器的上游响应头（dart:io 归一化小写键）。
 const _passthroughHeaderNames = [

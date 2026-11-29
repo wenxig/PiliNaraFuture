@@ -1,5 +1,5 @@
-import 'package:PiliPlus/services/ai_chat/ai_chat_service.dart';
-import 'package:PiliPlus/utils/storage_pref.dart';
+import 'package:pilinarafuture/services/ai_chat/ai_chat_service.dart';
+import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';

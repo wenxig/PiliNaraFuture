@@ -1,4 +1,4 @@
-import 'package:PiliPlus/utils/update.dart';
+import 'package:pilinarafuture/utils/update.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -18,7 +18,7 @@ void main() {
 
     test('extracts version code from legacy asset names', () {
       final versionCode = Update.extractVersionCodeFromAssets([
-        {'name': 'PiliNara_android_2.0.9-da5fd1055+5461_arm64-v8a.apk'},
+        {'name': 'PiliNaraFuture_android_2.0.9-da5fd1055+5461_arm64-v8a.apk'},
       ]);
 
       expect(versionCode, 5461);
@@ -43,7 +43,7 @@ void main() {
       final release = {
         'tag_name': 'v2.0.9+1-20260618',
         'assets': [
-          {'name': 'PiliNara_android_2.0.9-da5fd1055+5461_arm64-v8a.apk'},
+          {'name': 'PiliNaraFuture_android_2.0.9-da5fd1055+5461_arm64-v8a.apk'},
         ],
       };
 
@@ -61,7 +61,7 @@ void main() {
         {
           'tag_name': 'v2.0.9+1-20260618',
           'assets': [
-            {'name': 'PiliNara_android_2.0.9-da5fd1055+5461_arm64-v8a.apk'},
+            {'name': 'PiliNaraFuture_android_2.0.9-da5fd1055+5461_arm64-v8a.apk'},
           ],
         },
         manifest: {
@@ -82,7 +82,7 @@ void main() {
         {
           'tag_name': 'v2.0.9+1-20260618',
           'assets': [
-            {'name': 'PiliNara_windows_2.0.9_x64_portable.zip'},
+            {'name': 'PiliNaraFuture_windows_2.0.9_x64_portable.zip'},
           ],
         },
         manifest: null,

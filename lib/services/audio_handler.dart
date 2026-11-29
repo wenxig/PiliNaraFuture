@@ -2,27 +2,27 @@ import 'dart:io' show File, Platform;
 import 'dart:ui' show PlatformDispatcher;
 
 import 'package:get/get.dart';
-import 'package:PiliPlus/pages/audio/controller.dart';
+import 'package:pilinarafuture/pages/audio/controller.dart';
 
-import 'package:PiliPlus/common/constants.dart';
-import 'package:PiliPlus/grpc/bilibili/app/listener/v1.pb.dart' show DetailItem;
-import 'package:PiliPlus/models_new/download/bili_download_entry_info.dart';
-import 'package:PiliPlus/models_new/live/live_room_info_h5/data.dart';
-import 'package:PiliPlus/models_new/pgc/pgc_info_model/episode.dart';
-import 'package:PiliPlus/models_new/video/video_detail/data.dart';
-import 'package:PiliPlus/models_new/video/video_detail/page.dart';
-import 'package:PiliPlus/pages/common/common_intro_controller.dart';
-import 'package:PiliPlus/pages/live_room/controller.dart';
-import 'package:PiliPlus/pages/video/introduction/local/controller.dart';
-import 'package:PiliPlus/pages/video/introduction/pgc/controller.dart';
-import 'package:PiliPlus/pages/video/introduction/ugc/controller.dart';
-import 'package:PiliPlus/plugin/pl_player/controller.dart';
-import 'package:PiliPlus/plugin/pl_player/models/play_status.dart';
-import 'package:PiliPlus/utils/android/bindings.g.dart';
-import 'package:PiliPlus/utils/device_utils.dart';
-import 'package:PiliPlus/utils/image_utils.dart';
-import 'package:PiliPlus/utils/path_utils.dart';
-import 'package:PiliPlus/utils/storage_pref.dart';
+import 'package:pilinarafuture/common/constants.dart';
+import 'package:pilinarafuture/grpc/bilibili/app/listener/v1.pb.dart' show DetailItem;
+import 'package:pilinarafuture/models_new/download/bili_download_entry_info.dart';
+import 'package:pilinarafuture/models_new/live/live_room_info_h5/data.dart';
+import 'package:pilinarafuture/models_new/pgc/pgc_info_model/episode.dart';
+import 'package:pilinarafuture/models_new/video/video_detail/data.dart';
+import 'package:pilinarafuture/models_new/video/video_detail/page.dart';
+import 'package:pilinarafuture/pages/common/common_intro_controller.dart';
+import 'package:pilinarafuture/pages/live_room/controller.dart';
+import 'package:pilinarafuture/pages/video/introduction/local/controller.dart';
+import 'package:pilinarafuture/pages/video/introduction/pgc/controller.dart';
+import 'package:pilinarafuture/pages/video/introduction/ugc/controller.dart';
+import 'package:pilinarafuture/plugin/pl_player/controller.dart';
+import 'package:pilinarafuture/plugin/pl_player/models/play_status.dart';
+import 'package:pilinarafuture/utils/android/bindings.g.dart';
+import 'package:pilinarafuture/utils/device_utils.dart';
+import 'package:pilinarafuture/utils/image_utils.dart';
+import 'package:pilinarafuture/utils/path_utils.dart';
+import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:audio_service/audio_service.dart';
 import 'package:audio_service_mpris/audio_service_mpris.dart';
 import 'package:collection/collection.dart';
@@ -33,9 +33,9 @@ import 'package:path/path.dart' as path;
 Future<VideoPlayerServiceHandler> initAudioService() {
   if (Platform.isLinux) {
     AudioServiceMpris.init(
-      dBusName: 'com.example.pilinara.audio',
+      dBusName: 'io.github.wenxig.pilinarafuture.audio',
       identity: Constants.appName,
-      desktopEntry: 'com.example.pilinara',
+      desktopEntry: 'io.github.wenxig.pilinarafuture',
       canGoNext: true,
       canGoPrevious: true,
       canPlay: true,
@@ -46,7 +46,7 @@ Future<VideoPlayerServiceHandler> initAudioService() {
   return AudioService.init(
     builder: VideoPlayerServiceHandler.new,
     config: const AudioServiceConfig(
-      androidNotificationChannelId: 'com.example.pilinara.audio',
+      androidNotificationChannelId: 'io.github.wenxig.pilinarafuture.audio',
       androidNotificationChannelName: 'Audio Service ${Constants.appName}',
       androidNotificationOngoing: true,
       androidStopForegroundOnPause: true,

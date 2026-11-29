@@ -1,5 +1,5 @@
-import 'package:PiliPlus/models_new/download/bili_download_entry_info.dart';
-import 'package:PiliPlus/pages/common/multi_select/base.dart'
+import 'package:pilinarafuture/models_new/download/bili_download_entry_info.dart';
+import 'package:pilinarafuture/pages/common/multi_select/base.dart'
     show MultiSelectData;
 
 /// 一个「视频页」：PGC 的一季、UGC 合集里的单个视频、或单P/分P 视频本身。

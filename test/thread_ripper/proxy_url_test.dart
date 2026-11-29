@@ -1,7 +1,7 @@
 import 'dart:convert';
 
-import 'package:PiliPlus/services/thread_ripper/contracts.dart';
-import 'package:PiliPlus/services/thread_ripper/proxy_url.dart';
+import 'package:pilinarafuture/services/thread_ripper/contracts.dart';
+import 'package:pilinarafuture/services/thread_ripper/proxy_url.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

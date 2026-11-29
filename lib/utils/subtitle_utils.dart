@@ -1,11 +1,11 @@
 import 'dart:typed_data' show Uint8List;
 
-import 'package:PiliPlus/common/constants.dart';
-import 'package:PiliPlus/http/init.dart';
-import 'package:PiliPlus/models/common/enum_with_label.dart';
-import 'package:PiliPlus/utils/accounts/account.dart';
-import 'package:PiliPlus/utils/extension/string_ext.dart';
-import 'package:PiliPlus/utils/path_utils.dart';
+import 'package:pilinarafuture/common/constants.dart';
+import 'package:pilinarafuture/http/init.dart';
+import 'package:pilinarafuture/models/common/enum_with_label.dart';
+import 'package:pilinarafuture/utils/accounts/account.dart';
+import 'package:pilinarafuture/utils/extension/string_ext.dart';
+import 'package:pilinarafuture/utils/path_utils.dart';
 import 'package:collection/collection.dart' show IterableExtension;
 import 'package:dio/dio.dart' show Options;
 

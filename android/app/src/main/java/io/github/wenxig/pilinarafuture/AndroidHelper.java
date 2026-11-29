@@ -1,7 +1,7 @@
-package com.example.pilinara;
+package io.github.wenxig.pilinarafuture;
 
-import static com.example.pilinara.MediaHelper.getCustomRemoteAction;
-import static com.example.pilinara.MediaHelper.getRemoteAction;
+import static io.github.wenxig.pilinarafuture.MediaHelper.getCustomRemoteAction;
+import static io.github.wenxig.pilinarafuture.MediaHelper.getRemoteAction;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;

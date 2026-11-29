@@ -1,5 +1,5 @@
-import 'package:PiliPlus/plugin/pl_player/models/double_tap_seek_layout.dart';
-import 'package:PiliPlus/plugin/pl_player/models/double_tap_type.dart';
+import 'package:pilinarafuture/plugin/pl_player/models/double_tap_seek_layout.dart';
+import 'package:pilinarafuture/plugin/pl_player/models/double_tap_type.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

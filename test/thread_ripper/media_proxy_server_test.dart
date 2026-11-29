@@ -1,9 +1,9 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:PiliPlus/services/thread_ripper/contracts.dart';
-import 'package:PiliPlus/services/thread_ripper/media_proxy_server.dart';
-import 'package:PiliPlus/services/thread_ripper/proxy_url.dart';
+import 'package:pilinarafuture/services/thread_ripper/contracts.dart';
+import 'package:pilinarafuture/services/thread_ripper/media_proxy_server.dart';
+import 'package:pilinarafuture/services/thread_ripper/proxy_url.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// 恒返回固定 AcceleratedResponse 的假加速器。

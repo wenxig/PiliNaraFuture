@@ -1,7 +1,7 @@
-import 'package:PiliPlus/models/common/video/source_type.dart';
-import 'package:PiliPlus/models_new/download/bili_download_entry_info.dart';
-import 'package:PiliPlus/models_new/download/download_playback.dart';
-import 'package:PiliPlus/utils/page_utils.dart';
+import 'package:pilinarafuture/models/common/video/source_type.dart';
+import 'package:pilinarafuture/models_new/download/bili_download_entry_info.dart';
+import 'package:pilinarafuture/models_new/download/download_playback.dart';
+import 'package:pilinarafuture/utils/page_utils.dart';
 
 Future<void> openDownloadEntry({
   required BiliDownloadEntryInfo entry,

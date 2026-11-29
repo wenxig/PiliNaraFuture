@@ -1,12 +1,12 @@
 import 'dart:async' show unawaited;
 
-import 'package:PiliPlus/models_new/download/bili_download_entry_info.dart';
-import 'package:PiliPlus/models_new/download/download_folder.dart';
-import 'package:PiliPlus/models_new/download/download_info.dart';
-import 'package:PiliPlus/services/download/download_library_service.dart';
-import 'package:PiliPlus/services/download/download_service.dart';
-import 'package:PiliPlus/utils/storage.dart';
-import 'package:PiliPlus/utils/storage_key.dart';
+import 'package:pilinarafuture/models_new/download/bili_download_entry_info.dart';
+import 'package:pilinarafuture/models_new/download/download_folder.dart';
+import 'package:pilinarafuture/models_new/download/download_info.dart';
+import 'package:pilinarafuture/services/download/download_library_service.dart';
+import 'package:pilinarafuture/services/download/download_service.dart';
+import 'package:pilinarafuture/utils/storage.dart';
+import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:collection/collection.dart';
 import 'package:get/get.dart';
 

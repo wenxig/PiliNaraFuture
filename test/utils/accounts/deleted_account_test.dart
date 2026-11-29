@@ -1,9 +1,9 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:PiliPlus/utils/accounts.dart';
-import 'package:PiliPlus/utils/accounts/account.dart';
-import 'package:PiliPlus/utils/storage.dart';
+import 'package:pilinarafuture/utils/accounts.dart';
+import 'package:pilinarafuture/utils/accounts/account.dart';
+import 'package:pilinarafuture/utils/storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive.dart';
 
@@ -20,7 +20,7 @@ void main() {
   late Directory tempDir;
 
   setUpAll(() async {
-    tempDir = await Directory.systemTemp.createTemp('pilinara-account-test-');
+    tempDir = await Directory.systemTemp.createTemp('pilinarafuture-account-test-');
     Hive.init(tempDir.path);
     GStorage.regAdapter();
     // LoginAccountAdapter.write 会经 LoginAccount.buvid 读 Pref，

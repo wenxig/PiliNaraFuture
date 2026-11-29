@@ -1,5 +1,5 @@
-import 'package:PiliPlus/common/widgets/floating_navigation_bar.dart';
-import 'package:PiliPlus/models/common/floating_nav_bar_style.dart';
+import 'package:pilinarafuture/common/widgets/floating_navigation_bar.dart';
+import 'package:pilinarafuture/models/common/floating_nav_bar_style.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide NavigationIndicator;
 

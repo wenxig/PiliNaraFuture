@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.example.pilinara;
+package io.github.wenxig.pilinarafuture;
 
 import android.app.PendingIntent;
 import android.app.RemoteAction;

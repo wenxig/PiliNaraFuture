@@ -1,4 +1,4 @@
-import 'package:PiliPlus/models_new/download/bili_download_entry_info.dart';
+import 'package:pilinarafuture/models_new/download/bili_download_entry_info.dart';
 
 /// 离线缓存的播放范围：全部缓存、一个合集（含 PGC 一季）、或一个手动文件夹。
 enum DownloadPlaylistScope {

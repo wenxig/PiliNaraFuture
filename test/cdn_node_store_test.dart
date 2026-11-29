@@ -1,4 +1,4 @@
-import 'package:PiliPlus/utils/cdn_node_store.dart';
+import 'package:pilinarafuture/utils/cdn_node_store.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

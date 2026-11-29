@@ -1,4 +1,4 @@
-import 'package:PiliPlus/pages/danmaku/mask/controller.dart';
+import 'package:pilinarafuture/pages/danmaku/mask/controller.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// 弹幕遮挡区的几何映射。

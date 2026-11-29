@@ -1,4 +1,4 @@
-import 'package:PiliPlus/models_new/sponsor_block/segment_item.dart';
+import 'package:pilinarafuture/models_new/sponsor_block/segment_item.dart';
 
 class DownloadPlaybackMeta {
   final int version;

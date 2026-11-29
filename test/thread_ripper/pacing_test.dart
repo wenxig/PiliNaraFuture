@@ -1,9 +1,9 @@
 import 'dart:math' as math;
 import 'dart:typed_data';
 
-import 'package:PiliPlus/services/thread_ripper/contracts.dart';
-import 'package:PiliPlus/services/thread_ripper/media_transport.dart';
-import 'package:PiliPlus/services/thread_ripper/scheduler.dart';
+import 'package:pilinarafuture/services/thread_ripper/contracts.dart';
+import 'package:pilinarafuture/services/thread_ripper/media_transport.dart';
+import 'package:pilinarafuture/services/thread_ripper/scheduler.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 class FakeClock {

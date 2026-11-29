@@ -1,8 +1,8 @@
-import 'package:PiliPlus/common/widgets/flutter/list_tile.dart';
-import 'package:PiliPlus/grpc/reply.dart';
-import 'package:PiliPlus/pages/setting/models/model.dart';
-import 'package:PiliPlus/pages/setting/models/reply_settings.dart';
-import 'package:PiliPlus/utils/storage_pref.dart';
+import 'package:pilinarafuture/common/widgets/flutter/list_tile.dart';
+import 'package:pilinarafuture/grpc/reply.dart';
+import 'package:pilinarafuture/pages/setting/models/model.dart';
+import 'package:pilinarafuture/pages/setting/models/reply_settings.dart';
+import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:material_ui/material_ui.dart' hide ListTile;
 
 class ReplySetting extends StatefulWidget {

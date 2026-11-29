@@ -1,14 +1,14 @@
-import 'package:PiliPlus/common/style.dart' as common_style;
-import 'package:PiliPlus/models/dynamics/eva3_comment.dart';
-import 'package:PiliPlus/models/dynamics/eva3_opus.dart';
-import 'package:PiliPlus/models/dynamics/eva3_toy.dart';
-import 'package:PiliPlus/models/dynamics/eva3_user.dart';
-import 'package:PiliPlus/models/dynamics/eva3_video.dart';
-import 'package:PiliPlus/models/dynamics/eva3_vote.dart';
-import 'package:PiliPlus/models/dynamics/result.dart';
-import 'package:PiliPlus/models/dynamics/vote_model.dart';
-import 'package:PiliPlus/utils/color_utils.dart';
-import 'package:PiliPlus/utils/parse_int.dart';
+import 'package:pilinarafuture/common/style.dart' as common_style;
+import 'package:pilinarafuture/models/dynamics/eva3_comment.dart';
+import 'package:pilinarafuture/models/dynamics/eva3_opus.dart';
+import 'package:pilinarafuture/models/dynamics/eva3_toy.dart';
+import 'package:pilinarafuture/models/dynamics/eva3_user.dart';
+import 'package:pilinarafuture/models/dynamics/eva3_video.dart';
+import 'package:pilinarafuture/models/dynamics/eva3_vote.dart';
+import 'package:pilinarafuture/models/dynamics/result.dart';
+import 'package:pilinarafuture/models/dynamics/vote_model.dart';
+import 'package:pilinarafuture/utils/color_utils.dart';
+import 'package:pilinarafuture/utils/parse_int.dart';
 
 class ArticleContentModel {
   int? align;

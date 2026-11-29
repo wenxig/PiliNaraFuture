@@ -4,7 +4,7 @@
 import 'dart:collection';
 import 'dart:math' show max;
 
-import 'package:PiliPlus/utils/danmaku_merge/models.dart';
+import 'package:pilinarafuture/utils/danmaku_merge/models.dart';
 
 class DanmakuSimilarityMatcher {
   static const int _hashMod = 1007;

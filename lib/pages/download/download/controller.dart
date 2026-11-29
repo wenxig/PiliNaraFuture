@@ -1,11 +1,11 @@
-import 'package:PiliPlus/models_new/download/download_folder.dart';
-import 'package:PiliPlus/models_new/download/download_info.dart';
-import 'package:PiliPlus/pages/common/multi_select/base.dart'
+import 'package:pilinarafuture/models_new/download/download_folder.dart';
+import 'package:pilinarafuture/models_new/download/download_info.dart';
+import 'package:pilinarafuture/pages/common/multi_select/base.dart'
     show BaseMultiSelectMixin;
-import 'package:PiliPlus/pages/download/utils/cache_delete_confirm.dart';
-import 'package:PiliPlus/services/download/download_folder_service.dart';
-import 'package:PiliPlus/services/download/download_library_service.dart';
-import 'package:PiliPlus/services/download/download_service.dart';
+import 'package:pilinarafuture/pages/download/utils/cache_delete_confirm.dart';
+import 'package:pilinarafuture/services/download/download_folder_service.dart';
+import 'package:pilinarafuture/services/download/download_library_service.dart';
+import 'package:pilinarafuture/services/download/download_service.dart';
 import 'package:get/get.dart';
 
 /// 离线缓存首页的多选态与删除。

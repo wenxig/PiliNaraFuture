@@ -1,8 +1,8 @@
-import 'package:PiliPlus/common/widgets/custom_icon.dart';
-import 'package:PiliPlus/models/common/enum_with_label.dart';
-import 'package:PiliPlus/pages/dynamics/view.dart';
-import 'package:PiliPlus/pages/home/view.dart';
-import 'package:PiliPlus/pages/mine/view.dart';
+import 'package:pilinarafuture/common/widgets/custom_icon.dart';
+import 'package:pilinarafuture/models/common/enum_with_label.dart';
+import 'package:pilinarafuture/pages/dynamics/view.dart';
+import 'package:pilinarafuture/pages/home/view.dart';
+import 'package:pilinarafuture/pages/mine/view.dart';
 import 'package:material_ui/material_ui.dart';
 
 enum NavigationBarType implements EnumWithLabel {

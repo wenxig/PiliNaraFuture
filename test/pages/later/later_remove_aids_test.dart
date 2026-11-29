@@ -1,5 +1,5 @@
-import 'package:PiliPlus/models_new/later/list.dart';
-import 'package:PiliPlus/pages/later/controller.dart';
+import 'package:pilinarafuture/models_new/later/list.dart';
+import 'package:pilinarafuture/pages/later/controller.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

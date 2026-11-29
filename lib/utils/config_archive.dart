@@ -3,20 +3,20 @@ import 'dart:convert';
 import 'dart:io' show Directory, File;
 import 'dart:typed_data';
 
-import 'package:PiliPlus/build_config.dart';
-import 'package:PiliPlus/common/constants.dart';
-import 'package:PiliPlus/grpc/bilibili/main/community/reply/v1.pb.dart'
+import 'package:pilinarafuture/build_config.dart';
+import 'package:pilinarafuture/common/constants.dart';
+import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
     show ReplyInfo;
-import 'package:PiliPlus/pages/my_reply/view.dart';
-import 'package:PiliPlus/pages/search/controller.dart';
-import 'package:PiliPlus/utils/accounts.dart';
-import 'package:PiliPlus/utils/device_utils.dart';
-import 'package:PiliPlus/utils/font_utils.dart';
-import 'package:PiliPlus/utils/global_data.dart';
-import 'package:PiliPlus/utils/parse_int.dart';
-import 'package:PiliPlus/utils/storage.dart';
-import 'package:PiliPlus/utils/storage_key.dart';
-import 'package:PiliPlus/utils/storage_pref.dart';
+import 'package:pilinarafuture/pages/my_reply/view.dart';
+import 'package:pilinarafuture/pages/search/controller.dart';
+import 'package:pilinarafuture/utils/accounts.dart';
+import 'package:pilinarafuture/utils/device_utils.dart';
+import 'package:pilinarafuture/utils/font_utils.dart';
+import 'package:pilinarafuture/utils/global_data.dart';
+import 'package:pilinarafuture/utils/parse_int.dart';
+import 'package:pilinarafuture/utils/storage.dart';
+import 'package:pilinarafuture/utils/storage_key.dart';
+import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:archive/archive.dart';
 import 'package:get/get.dart';
 import 'package:path/path.dart' as path;
@@ -157,7 +157,7 @@ abstract final class ConfigArchive {
         final tmpFile = File(
           path.join(
             Directory.systemTemp.path,
-            'pilinara_font_import${path.extension(fontEntry.name)}',
+            'pilinarafuture_font_import${path.extension(fontEntry.name)}',
           ),
         );
         await tmpFile.writeAsBytes(fontEntry.content);

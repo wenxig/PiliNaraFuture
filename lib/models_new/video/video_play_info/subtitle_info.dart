@@ -1,4 +1,4 @@
-import 'package:PiliPlus/models_new/video/video_play_info/subtitle.dart';
+import 'package:pilinarafuture/models_new/video/video_play_info/subtitle.dart';
 
 class SubtitleInfo {
   List<Subtitle>? subtitles;

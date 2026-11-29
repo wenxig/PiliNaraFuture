@@ -1,6 +1,6 @@
-import 'package:PiliPlus/models_new/download/download_folder.dart';
-import 'package:PiliPlus/pages/download/widgets/folder_card.dart';
-import 'package:PiliPlus/services/download/download_folder_service.dart';
+import 'package:pilinarafuture/models_new/download/download_folder.dart';
+import 'package:pilinarafuture/pages/download/widgets/folder_card.dart';
+import 'package:pilinarafuture/services/download/download_folder_service.dart';
 import 'package:collection/collection.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';

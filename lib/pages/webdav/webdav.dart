@@ -1,10 +1,10 @@
 import 'dart:convert';
 
-import 'package:PiliPlus/common/constants.dart';
-import 'package:PiliPlus/common/widgets/pair.dart';
-import 'package:PiliPlus/utils/device_utils.dart';
-import 'package:PiliPlus/utils/storage.dart';
-import 'package:PiliPlus/utils/storage_pref.dart';
+import 'package:pilinarafuture/common/constants.dart';
+import 'package:pilinarafuture/common/widgets/pair.dart';
+import 'package:pilinarafuture/utils/device_utils.dart';
+import 'package:pilinarafuture/utils/storage.dart';
+import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:webdav_client/webdav_client.dart' as webdav;
 
@@ -72,14 +72,8 @@ class WebDav {
     }
   }
 
-  String _getFileName() {
-    return 'pilinara_settings_${DeviceUtils.platformName}.json';
-  }
-
-  /// 改名前的备份文件名，恢复时回退读取，避免升级后读不到既有备份
-  String _getLegacyFileName() {
-    return 'piliplus_settings_${DeviceUtils.platformName}.json';
-  }
+  String _getFileName() =>
+      'pilinarafuture_settings_${DeviceUtils.platformName}.json';
 
   Future<void> backup() async {
     // Keep the payload bound to the same settings snapshot as the connection.
@@ -114,12 +108,18 @@ class WebDav {
       return;
     }
     try {
-      final base = '${config.directory}/';
       List<int> data;
       try {
-        data = await client.read('$base${_getFileName()}');
+        data = await client.read('${config.directory}/${_getFileName()}');
       } catch (_) {
-        data = await client.read('$base${_getLegacyFileName()}');
+        final legacyDirectory =
+            config.directory.replaceFirst(RegExp(r'[^/]+$'), 'PiliNara');
+        final suffix = 'settings_${DeviceUtils.platformName}.json';
+        try {
+          data = await client.read('$legacyDirectory/pilinara_$suffix');
+        } catch (_) {
+          data = await client.read('$legacyDirectory/piliplus_$suffix');
+        }
       }
       await GStorage.importAllSettings(utf8.decode(data));
       SmartDialog.showToast('恢复成功');

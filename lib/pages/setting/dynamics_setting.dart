@@ -1,6 +1,6 @@
-import 'package:PiliPlus/common/widgets/flutter/list_tile.dart';
-import 'package:PiliPlus/pages/setting/models/model.dart';
-import 'package:PiliPlus/pages/setting/models/dynamics_settings.dart';
+import 'package:pilinarafuture/common/widgets/flutter/list_tile.dart';
+import 'package:pilinarafuture/pages/setting/models/model.dart';
+import 'package:pilinarafuture/pages/setting/models/dynamics_settings.dart';
 import 'package:material_ui/material_ui.dart' hide ListTile;
 
 class DynamicsSetting extends StatefulWidget {

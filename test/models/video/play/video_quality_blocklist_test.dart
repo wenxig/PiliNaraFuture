@@ -1,5 +1,5 @@
-import 'package:PiliPlus/models/common/video/base_quality.dart';
-import 'package:PiliPlus/models/video/play/url.dart';
+import 'package:pilinarafuture/models/common/video/base_quality.dart';
+import 'package:pilinarafuture/models/video/play/url.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// 构造播放数据。[acceptQuality] 对应接口 accept_quality（降序），

@@ -1,11 +1,11 @@
-import 'package:PiliPlus/common/widgets/dialog/dialog.dart';
-import 'package:PiliPlus/common/widgets/flutter/refresh_indicator.dart';
-import 'package:PiliPlus/common/widgets/loading_widget/http_error.dart';
-import 'package:PiliPlus/http/loading_state.dart';
-import 'package:PiliPlus/models_new/fav/fav_article/item.dart';
-import 'package:PiliPlus/pages/fav/article/controller.dart';
-import 'package:PiliPlus/pages/fav/article/widget/item.dart';
-import 'package:PiliPlus/utils/grid.dart';
+import 'package:pilinarafuture/common/widgets/dialog/dialog.dart';
+import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
+import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
+import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/models_new/fav/fav_article/item.dart';
+import 'package:pilinarafuture/pages/fav/article/controller.dart';
+import 'package:pilinarafuture/pages/fav/article/widget/item.dart';
+import 'package:pilinarafuture/utils/grid.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 

@@ -1,21 +1,21 @@
 import 'dart:math' show max;
 
-import 'package:PiliPlus/models/common/video/base_quality.dart';
-import 'package:PiliPlus/models/common/video/cdn_type.dart';
-import 'package:PiliPlus/models/common/video/video_decode_type.dart';
-import 'package:PiliPlus/models/video/play/url.dart'
+import 'package:pilinarafuture/models/common/video/base_quality.dart';
+import 'package:pilinarafuture/models/common/video/cdn_type.dart';
+import 'package:pilinarafuture/models/common/video/video_decode_type.dart';
+import 'package:pilinarafuture/models/video/play/url.dart'
     show AudioItem, VideoItem, FormatItem;
-import 'package:PiliPlus/models_new/live/live_room_play_info/codec.dart';
-import 'package:PiliPlus/utils/cdn_node_store.dart';
-import 'package:PiliPlus/services/thread_ripper/classify.dart'
+import 'package:pilinarafuture/models_new/live/live_room_play_info/codec.dart';
+import 'package:pilinarafuture/utils/cdn_node_store.dart';
+import 'package:pilinarafuture/services/thread_ripper/classify.dart'
     show
         isAkamaiHost,
         normalizeUpgcxcodeUri,
         signatureFamilyOf,
         SignatureFamily;
-import 'package:PiliPlus/services/thread_ripper/thread_ripper_manager.dart';
-import 'package:PiliPlus/utils/extension/iterable_ext.dart';
-import 'package:PiliPlus/utils/storage_pref.dart';
+import 'package:pilinarafuture/services/thread_ripper/thread_ripper_manager.dart';
+import 'package:pilinarafuture/utils/extension/iterable_ext.dart';
+import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:flutter/foundation.dart'
     show debugPrint, kDebugMode, visibleForTesting;
 

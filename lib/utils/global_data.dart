@@ -1,5 +1,5 @@
 import 'package:get/get.dart';
-import 'package:PiliPlus/utils/storage_pref.dart';
+import 'package:pilinarafuture/utils/storage_pref.dart';
 
 class GlobalData {
   int imgQuality = Pref.picQuality;

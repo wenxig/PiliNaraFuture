@@ -1,12 +1,12 @@
-import 'package:PiliPlus/common/constants.dart';
-import 'package:PiliPlus/grpc/bilibili/main/community/reply/v1.pb.dart';
-import 'package:PiliPlus/grpc/bilibili/pagination.pb.dart';
-import 'package:PiliPlus/grpc/grpc_req.dart';
-import 'package:PiliPlus/grpc/url.dart';
-import 'package:PiliPlus/http/loading_state.dart';
-import 'package:PiliPlus/utils/global_data.dart';
-import 'package:PiliPlus/utils/storage_pref.dart';
-import 'package:PiliPlus/utils/user_whitelist.dart';
+import 'package:pilinarafuture/common/constants.dart';
+import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart';
+import 'package:pilinarafuture/grpc/bilibili/pagination.pb.dart';
+import 'package:pilinarafuture/grpc/grpc_req.dart';
+import 'package:pilinarafuture/grpc/url.dart';
+import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/utils/global_data.dart';
+import 'package:pilinarafuture/utils/storage_pref.dart';
+import 'package:pilinarafuture/utils/user_whitelist.dart';
 import 'package:fixnum/fixnum.dart';
 
 abstract final class ReplyGrpc {

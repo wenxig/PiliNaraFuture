@@ -1,4 +1,4 @@
-import 'package:PiliPlus/models/model_hot_video_item.dart';
+import 'package:pilinarafuture/models/model_hot_video_item.dart';
 
 class PopularPreciousData {
   int? mediaId;

@@ -52,7 +52,7 @@ enlargedFontSize = baseFontSize * enlargeRate
 
 To test the feature:
 
-1. Enable danmaku merging in PiliPlus settings
+1. Enable danmaku merging in PiliNaraFuture settings
 2. Play a video with many duplicate danmaku (popular videos work well)
 3. Observe that merged danmaku appear progressively larger based on count:
    - Count ≤ 5: Normal size
@@ -63,7 +63,7 @@ To test the feature:
 
 ### Modified Files
 
-**PiliPlus:**
+**PiliNaraFuture:**
 - `lib/pages/danmaku/controller.dart`: Font size calculation logic
 - `lib/pages/danmaku/view.dart`: Pass fontSize to renderer
 - `pubspec.yaml`: Changed canvas_danmaku to local package

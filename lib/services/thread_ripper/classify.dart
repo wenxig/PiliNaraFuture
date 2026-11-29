@@ -3,8 +3,8 @@
 /// parts of `src/core/player/cdn-classify.ts` the engine needs.
 library;
 
-import 'package:PiliPlus/services/thread_ripper/contracts.dart' show ContentRange;
-import 'package:PiliPlus/services/thread_ripper/outcome.dart';
+import 'package:pilinarafuture/services/thread_ripper/contracts.dart' show ContentRange;
+import 'package:pilinarafuture/services/thread_ripper/outcome.dart';
 
 /// Thrown by a [MediaTransport] when a request was canceled from outside the
 /// scheduler (no scheduler-set abort reason). `classifyError` maps it to

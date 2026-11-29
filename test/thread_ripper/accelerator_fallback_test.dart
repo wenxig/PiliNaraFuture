@@ -2,9 +2,9 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:PiliPlus/services/thread_ripper/contracts.dart';
-import 'package:PiliPlus/services/thread_ripper/media_proxy_server.dart';
-import 'package:PiliPlus/services/thread_ripper/session_registry.dart';
+import 'package:pilinarafuture/services/thread_ripper/contracts.dart';
+import 'package:pilinarafuture/services/thread_ripper/media_proxy_server.dart';
+import 'package:pilinarafuture/services/thread_ripper/session_registry.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// 回归（CRITICAL 修复）：加速流在任何字节写出前失败时，代理必须在

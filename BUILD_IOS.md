@@ -1,4 +1,4 @@
-# iOS 构建说明（PiliNara fork）
+# iOS 构建说明（PiliNaraFuture fork）
 
 本 fork 不升级到 Xcode 26 / iOS 26 SDK，本机构建环境长期保持 Xcode 16.4 / iOS 18.5 SDK。上游面向 iOS 26 的改动，凡在本环境编译不过的，一律用**版本钉死 + 隔离 patch** 处理，不破坏仓库代码对 iOS 26 SDK 的兼容。
 
@@ -73,7 +73,7 @@ bash lib/scripts/patch.sh ios
 
 `patch.sh` 做三件事（全部幂等，重复运行安全）：
 
-1. **仓库内 patch**（iOS 必需，改 PiliPlus 业务源码）：`bottom_sheet_ios_piliplus.patch`、`geetest_ios.patch`（后者会新增 `gt3_flutter_plugin` 依赖 + `lib/pages/login/geetest/geetest_plugin.dart`）。
+1. **仓库内 patch**（iOS 必需，改 PiliNaraFuture 业务源码）：`bottom_sheet_ios_pilinarafuture.patch`、`geetest_ios.patch`（后者会新增 `gt3_flutter_plugin` 依赖 + `lib/pages/login/geetest/geetest_plugin.dart`）。
 2. **Flutter SDK 本体 patch**（20+ 个，与 `patch.ps1` 的 iOS 集合一致）：`modal_barrier`…`navigator` 等。用 `git apply` 应用到 fvm 的 3.47.0 工作区。
 3. **pub-cache 插件 iOS 26 隔离 patch**：`device_info_ios26_isolate.patch`，用 `patch` 命令应用到 `~/.pub-cache/.../device_info_plus-13.0.0/`，注释掉 `FPPDeviceInfoPlusPlugin.m` 里的 `@available(iOS 26.1)` 块，固定 `isiOSAppOnVision=NO`。
 
@@ -115,21 +115,21 @@ rm -rf build/ios
 fvm flutter build ios --release --no-codesign --dart-define-from-file=pili_release.json
 ```
 
-成功标志：`✓ Built build/ios/iphoneos/Runner.app`。
+成功标志：`✓ Built build/ios/iphoneos/PiliNaraFuture.app`。
 
 ### Step 6 — 打包成 IPA
 
 ```bash
 # 给 framework 逐个 ad-hoc 签名（AltSign/Sideloadly 重签需要）
-find build/ios/iphoneos/Runner.app/Frameworks -type d -name "*.framework" \
+find build/ios/iphoneos/PiliNaraFuture.app/Frameworks -type d -name "*.framework" \
   -exec codesign --force --sign - --preserve-metadata=identifier,entitlements {} \;
 
 rm -rf /tmp/Payload && mkdir -p /tmp/Payload
-cp -R build/ios/iphoneos/Runner.app /tmp/Payload/
-ditto -c -k --sequesterRsrc --keepParent /tmp/Payload build/PiliNara_ios_unsigned.ipa
+cp -R build/ios/iphoneos/PiliNaraFuture.app /tmp/Payload/
+ditto -c -k --sequesterRsrc --keepParent /tmp/Payload build/PiliNaraFuture_ios_unsigned.ipa
 ```
 
-产物：`build/PiliNara_ios_unsigned.ipa`（约 25M）。
+产物：`build/PiliNaraFuture_ios_unsigned.ipa`（约 25M）。
 
 ---
 
@@ -137,11 +137,11 @@ ditto -c -k --sequesterRsrc --keepParent /tmp/Payload build/PiliNara_ios_unsigne
 
 | 项 | 值 |
 |---|---|
-| 路径 | `build/PiliNara_ios_unsigned.ipa` |
+| 路径 | `build/PiliNaraFuture_ios_unsigned.ipa` |
 | 大小 | ~25M |
 | 架构 | arm64（真机，非模拟器） |
 | 最低系统 | iOS 15.0 |
-| Bundle ID | `com.example.pilinara` |
+| Bundle ID | `io.github.wenxig.pilinarafuture` |
 | 版本 | `CFBundleShortVersionString=2.1.0`，`CFBundleVersion=1` |
 | 签名状态 | **未签名** + frameworks 已 ad-hoc 签 |
 
@@ -219,7 +219,7 @@ ditto -c -k --sequesterRsrc --keepParent /tmp/Payload build/PiliNara_ios_unsigne
 | `ios/Podfile.lock` | pod install 更新 | `git checkout -- ios/Podfile.lock` |
 | `ios/Runner.xcodeproj/project.pbxproj` | `IPHONEOS_DEPLOYMENT_TARGET` 14→15（Flutter 自动改，无签名绕过改动） | `git checkout -- ios/Runner.xcodeproj/project.pbxproj` |
 | `ios/Runner/SceneDelegate.swift` | `#if compiler(>=6.2)` 包裹 | 仓库改动，保留 |
-| `lib/.../common_slide_page.dart`、`geetest_webview_dialog.dart`、新增 `geetest_plugin.dart` | 应用 `bottom_sheet_ios_piliplus` / `geetest_ios` patch | `git checkout` / `rm` |
+| `lib/.../common_slide_page.dart`、`geetest_webview_dialog.dart`、新增 `geetest_plugin.dart` | 应用 `bottom_sheet_ios_pilinarafuture` / `geetest_ios` patch | `git checkout` / `rm` |
 | `lib/scripts/patch.sh`、`lib/scripts/device_info_ios26_isolate.patch` | 本机一键构建脚本 + pub-cache 隔离 patch | 仓库改动，保留 |
 | `~/.pub-cache` 内 `device_info_plus-13.0.0` 源码 | 应用 `device_info_ios26_isolate.patch` | `rm -rf ~/.pub-cache/hosted/*/device_info_plus-13.0.0 && flutter pub get` 重拉 |
 | `/Users/tune/fvm/versions/3.47.0` 工作区 | ~42 文件 dirty（SDK patch） | `git -C <sdk> reset --hard` 还原，需重打 |

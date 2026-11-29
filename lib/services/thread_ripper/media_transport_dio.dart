@@ -22,10 +22,10 @@ library;
 import 'dart:async';
 import 'dart:io' show HttpClient;
 
-import 'package:PiliPlus/http/browser_ua.dart';
-import 'package:PiliPlus/http/constants.dart';
-import 'package:PiliPlus/services/thread_ripper/classify.dart' show MediaAbortedError;
-import 'package:PiliPlus/services/thread_ripper/media_transport.dart';
+import 'package:pilinarafuture/http/browser_ua.dart';
+import 'package:pilinarafuture/http/constants.dart';
+import 'package:pilinarafuture/services/thread_ripper/classify.dart' show MediaAbortedError;
+import 'package:pilinarafuture/services/thread_ripper/media_transport.dart';
 import 'package:dio/dio.dart';
 import 'package:dio/io.dart';
 
