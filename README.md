@@ -1,4 +1,4 @@
-# PiliNara fork 差异说明
+# PiliNaraFuture 差异说明
 
 ## 用户可见差异
 
