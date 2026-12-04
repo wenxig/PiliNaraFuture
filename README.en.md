@@ -30,6 +30,15 @@
 
 Download a build from [Releases](https://github.com/wenxig/PiliNaraFuture/releases), or clone the repository and build it locally.
 
+## What's different
+
+- **Android page restoration.** When you return from Recents after Android has reclaimed the app process, the app tries to restore your home tab and supported pages, including videos, live streams, search results, favorites, and history. You can turn off page restoration in Settings.
+- **Read status for creator updates.** The app remembers which creators' updates you've read for each signed-in account and shows the unread indicator again when a creator posts something new.
+- **Settings migration.** Import compatible older settings from **About → Import/Export Settings**. Settings exports omit AI API keys and WebDAV passwords.
+- **Local diagnostics.** View network request and audio session failures under **About → Error Logs**. The log file has a size limit.
+
+See the full feature list in [upstream PiliNara](https://github.com/Starfallan/PiliNara).
+
 ## Disclaimer
 
 PiliNaraFuture is a personal project developed for educational purposes, intended only for learning and testing. Please delete it within 24 hours of downloading.

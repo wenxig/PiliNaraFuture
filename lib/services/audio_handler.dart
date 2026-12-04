@@ -91,6 +91,7 @@ class VideoPlayerServiceHandler extends BaseAudioHandler with SeekHandler {
   bool Function()? isPlaying;
   Future<void>? Function()? onPlay;
   Future<void>? Function()? onPause;
+  Future<void>? Function()? onInterruptionPause;
   Future<void>? Function(Duration position)? onSeek;
   void Function()? onSkipToNext;
   void Function()? onSkipToPrevious;
@@ -100,6 +101,7 @@ class VideoPlayerServiceHandler extends BaseAudioHandler with SeekHandler {
     isPlaying = null;
     onPlay = null;
     onPause = null;
+    onInterruptionPause = null;
     onSeek = null;
     onSkipToNext = null;
     onSkipToPrevious = null;

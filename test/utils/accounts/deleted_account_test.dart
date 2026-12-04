@@ -20,7 +20,9 @@ void main() {
   late Directory tempDir;
 
   setUpAll(() async {
-    tempDir = await Directory.systemTemp.createTemp('pilinarafuture-account-test-');
+    tempDir = await Directory.systemTemp.createTemp(
+      'pilinarafuture-account-test-',
+    );
     Hive.init(tempDir.path);
     GStorage.regAdapter();
     // LoginAccountAdapter.write 会经 LoginAccount.buvid 读 Pref，
@@ -73,4 +75,24 @@ void main() {
       expect(Accounts.account.containsKey('123'), isFalse);
     },
   );
+
+  test('quarantines damaged records and retains valid logins', () async {
+    final damaged = _account();
+    final valid = LoginAccount(
+      BiliCookieJar.fromJson({
+        'DedeUserID': '456',
+        'bili_jct': 'csrf',
+        'SESSDATA': 'session',
+      }),
+      null,
+      null,
+    );
+    await Accounts.account.putAll({'123': damaged, '456': valid});
+
+    await Accounts.quarantineInvalid();
+
+    final quarantine = Hive.box<LoginAccount>('accountQuarantine');
+    expect(quarantine.keys, ['123']);
+    expect(Accounts.account.keys, ['456']);
+  });
 }

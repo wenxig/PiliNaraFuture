@@ -10,6 +10,7 @@ import 'package:pilinarafuture/utils/accounts/account_type_adapter.dart';
 import 'package:pilinarafuture/utils/accounts/cookie_jar_adapter.dart';
 import 'package:pilinarafuture/utils/path_utils.dart';
 import 'package:pilinarafuture/utils/set_int_adapter.dart';
+import 'package:pilinarafuture/utils/settings_transfer.dart';
 import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/utils.dart';
@@ -80,6 +81,7 @@ abstract final class GStorage {
       ).then((res) => watchProgress = res),
     ]);
 
+    await Accounts.quarantineInvalid();
     if (Pref.saveReply) {
       reply = await Hive.openBox<Uint8List>(
         'reply',
@@ -107,41 +109,33 @@ abstract final class GStorage {
     final settingData = Map<String, dynamic>.from(setting.toMap())
       ..removeWhere((key, _) => nonExportableSettingKeys.contains(key));
 
-    return Utils.jsonEncoder.convert({
-      setting.name: settingData,
-      video.name: video.toMap(),
-      localCache.name: localCacheData,
-    });
+    return Utils.jsonEncoder.convert(
+      SettingsTransfer.export(settingData, video.toMap(), localCacheData),
+    );
   }
 
   static Future<void> importAllSettings(String data) =>
       importAllJsonSettings(jsonDecode(data));
 
-  static Future<List<void>> importAllJsonSettings(
-    Map<String, dynamic> map,
-  ) {
-    final futures = <Future<void>>[
-      setting.clear().then((_) => setting.putAll(map[setting.name])),
-      video.clear().then((_) => video.putAll(map[video.name])),
-    ];
-
-    // 导入 localCache 数据（如果存在）
-    if (map.containsKey(localCache.name)) {
-      final localCacheMap = map[localCache.name] as Map<String, dynamic>;
-      for (final entry in localCacheMap.entries) {
-        if (!exportableLocalCacheKeys.contains(entry.key)) {
-          continue;
-        }
-        futures.add(
-          localCache.put(
-            entry.key,
-            _decodeLocalCacheValue(entry.key, entry.value),
-          ),
-        );
-      }
+  static Future<void> importAllJsonSettings(Map<String, dynamic> map) async {
+    final data = SettingsTransfer.normalize(map);
+    final cache = <String, dynamic>{
+      for (final entry in data.localCache?.entries ?? const <MapEntry<String, dynamic>>[])
+        if (exportableLocalCacheKeys.contains(entry.key))
+          entry.key: _decodeLocalCacheValue(entry.key, entry.value),
+    };
+    final settingsToRemove = setting.keys.where(
+      (key) => !data.settings.containsKey(key) &&
+          !SettingsTransfer.privateKeys.contains(key),
+    ).toList();
+    await setting.putAll(data.settings);
+    await setting.deleteAll(settingsToRemove);
+    if (data.video case final videos?) {
+      final toRemove = video.keys.where((key) => !videos.containsKey(key)).toList();
+      await video.putAll(videos);
+      await video.deleteAll(toRemove);
     }
-
-    return Future.wait(futures);
+    await localCache.putAll(cache);
   }
 
   static void regAdapter() {
@@ -207,7 +201,7 @@ abstract final class GStorage {
       localCache.close(),
       setting.close(),
       video.close(),
-      Accounts.account.close(),
+      Accounts.close(),
       watchProgress.close(),
       ?reply?.close(),
     ]);

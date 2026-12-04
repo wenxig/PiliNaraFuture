@@ -78,6 +78,15 @@ class LoginAccount extends Account {
   @override
   bool activated = false;
 
+  bool get isValid {
+    final cookies = cookieJar.domainCookies['bilibili.com']?['/'];
+    final mid = int.tryParse(cookies?['DedeUserID']?.cookie.value ?? '');
+    return mid != null &&
+        mid > 0 &&
+        cookies?['bili_jct']?.cookie.value.isNotEmpty == true &&
+        cookies?['SESSDATA']?.cookie.value.isNotEmpty == true;
+  }
+
   @override
   late final int mid = int.parse(_midStr);
 

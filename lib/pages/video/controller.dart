@@ -62,6 +62,7 @@ import 'package:pilinarafuture/plugin/pl_player/models/play_status.dart';
 import 'package:pilinarafuture/services/download/download_library_service.dart';
 import 'package:pilinarafuture/services/download/download_service.dart';
 import 'package:pilinarafuture/services/pip_overlay_service.dart';
+import 'package:pilinarafuture/services/route_restore_service.dart';
 import 'package:pilinarafuture/services/thread_ripper/thread_ripper_manager.dart';
 import 'package:pilinarafuture/utils/accounts.dart';
 import 'package:pilinarafuture/utils/connectivity_utils.dart';
@@ -1161,6 +1162,12 @@ class VideoDetailController extends GetxController
     bool reinitializePlayer = true,
     bool autoFullScreenFlag = false,
   }) async {
+    RouteRestoreService.instance.updateVideo(
+      args,
+      aid: aid,
+      cid: cid.value,
+      epId: epId,
+    );
     if (isFileSource) {
       return initPlayerIfNeeded(autoFullScreenFlag);
     }

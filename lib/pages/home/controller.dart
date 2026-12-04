@@ -7,6 +7,7 @@ import 'package:pilinarafuture/models/common/home_tab_type.dart';
 import 'package:pilinarafuture/pages/common/common_controller.dart';
 import 'package:pilinarafuture/pages/main/controller.dart';
 import 'package:pilinarafuture/services/account_service.dart';
+import 'package:pilinarafuture/services/route_restore_service.dart';
 import 'package:pilinarafuture/utils/storage.dart';
 import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
@@ -75,11 +76,19 @@ class HomeController extends GetxController
       this.tabs = HomeTabType.values;
     }
 
+    final restoration = RouteRestoreService.instance;
+    final restoredIndex = this.tabs.indexWhere(
+      (tab) => tab.name == restoration.homeTab,
+    );
     tabController = TabController(
-      initialIndex: max(0, this.tabs.indexOf(HomeTabType.rcmd)),
+      initialIndex: restoredIndex >= 0
+          ? restoredIndex
+          : max(0, this.tabs.indexOf(HomeTabType.rcmd)),
       length: this.tabs.length,
       vsync: this,
-    );
+    )..addListener(() {
+      restoration.updateTabs(home: this.tabs[tabController.index].name);
+    });
   }
 
   @override

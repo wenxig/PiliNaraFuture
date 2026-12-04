@@ -202,6 +202,7 @@ class AudioController extends GetxController
     videoPlayerServiceHandler
       ?..onPlay = onPlay
       ..onPause = onPause
+      ..onInterruptionPause = (() => onPause(isInterrupt: true))
       ..onSeek = onSeek
       ..onSkipToNext = playNext
       ..onSkipToPrevious = playPrev
@@ -229,10 +230,10 @@ class AudioController extends GetxController
     await audioSessionHandler?.setActive(true);
   }
 
-  Future<void>? onPause() async {
+  Future<void>? onPause({bool isInterrupt = false}) async {
     if (player == null) return;
     await player?.pause();
-    await audioSessionHandler?.setActive(false);
+    if (!isInterrupt) await audioSessionHandler?.setActive(false);
   }
 
   Future<void>? playOrPause() {
@@ -850,6 +851,7 @@ class AudioController extends GetxController
       handler!
         ..onPlay = null
         ..onPause = null
+        ..onInterruptionPause = null
         ..onSeek = null
         ..onSkipToNext = null
         ..onSkipToPrevious = null

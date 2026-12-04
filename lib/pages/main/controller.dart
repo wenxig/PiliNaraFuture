@@ -13,6 +13,7 @@ import 'package:pilinarafuture/models/common/nav_bar_config.dart';
 import 'package:pilinarafuture/pages/dynamics/controller.dart';
 import 'package:pilinarafuture/pages/home/controller.dart';
 import 'package:pilinarafuture/pages/mine/controller.dart';
+import 'package:pilinarafuture/services/route_restore_service.dart';
 import 'package:pilinarafuture/pages/mine/view.dart';
 import 'package:pilinarafuture/services/account_service.dart';
 import 'package:pilinarafuture/utils/extension/get_ext.dart';
@@ -80,6 +81,11 @@ class MainController extends GetxController
     }
 
     setNavBarConfig();
+    final restoredTab = RouteRestoreService.instance.mainTab;
+    final restoredIndex = navigationBars.indexWhere(
+      (tab) => tab.name == restoredTab,
+    );
+    if (restoredIndex >= 0) selectedIndex.value = restoredIndex;
 
     controller = mainTabBarView
         ? TabController(
@@ -297,6 +303,7 @@ class MainController extends GetxController
     final currentNav = navigationBars[value];
     if (value != selectedIndex.value) {
       selectedIndex.value = value;
+      RouteRestoreService.instance.updateTabs(main: currentNav.name);
       if (mainTabBarView) {
         controller.animateTo(value);
       } else {

@@ -1,6 +1,7 @@
 import 'package:pilinarafuture/http/init.dart';
 import 'package:pilinarafuture/models/common/account_type.dart';
 import 'package:pilinarafuture/pages/mine/controller.dart';
+import 'package:pilinarafuture/services/logger.dart';
 import 'package:pilinarafuture/utils/accounts/account.dart';
 import 'package:pilinarafuture/utils/login_utils.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
@@ -8,6 +9,7 @@ import 'package:hive_ce/hive.dart';
 
 abstract final class Accounts {
   static late final Box<LoginAccount> account;
+  static Box<LoginAccount>? _quarantine;
   static final List<Account> accountMode = List.filled(
     AccountType.values.length,
     AnonymousAccount(),
@@ -36,7 +38,9 @@ abstract final class Accounts {
   }
 
   static Future<void> refresh() {
+    accountMode.fillRange(0, accountMode.length, AnonymousAccount());
     for (final a in account.values) {
+      if (!a.isValid) continue;
       for (final t in a.type) {
         accountMode[t.index] = a;
       }
@@ -48,8 +52,40 @@ abstract final class Accounts {
     );
   }
 
+  static Future<void> quarantineInvalid() async {
+    final invalid = account
+        .toMap()
+        .entries
+        .where((entry) => !entry.value.isValid)
+        .toList();
+    try {
+      if (invalid.isEmpty && !await Hive.boxExists('accountQuarantine')) return;
+      final quarantine = _quarantine ??= await Hive.openBox<LoginAccount>(
+        'accountQuarantine',
+      );
+      for (final entry in invalid) {
+        await quarantine.put(entry.key, entry.value);
+        // Preserve a replacement imported while the box write was in flight.
+        if (identical(account.get(entry.key), entry.value)) {
+          await account.delete(entry.key);
+        }
+      }
+    } catch (error) {
+      await LoggerUtils.recordDiagnostic(
+        '损坏的登录记录隔离失败',
+        {'errorType': error.runtimeType.toString()},
+        enabled: Pref.enableLog,
+      );
+    }
+  }
+
+  static Future<void> close() async {
+    await Future.wait([account.close(), ?_quarantine?.close()]);
+    _quarantine = null;
+  }
+
   static Future<void> clear() async {
-    await account.clear();
+    await Future.wait([account.clear(), ?_quarantine?.clear()]);
     for (int i = 0; i < AccountType.values.length; i++) {
       accountMode[i] = AnonymousAccount();
     }
@@ -98,6 +134,9 @@ abstract final class Accounts {
     final res = json.map(
       (key, value) => MapEntry(key, LoginAccount.fromJson(value)),
     );
+    if (res.values.any((account) => !account.isValid)) {
+      throw const FormatException('登录备份包含无效的账号记录');
+    }
     await Accounts.account.putAll(res);
     await Accounts.refresh();
     MineController.anonymity.value = !Accounts.heartbeat.isLogin;

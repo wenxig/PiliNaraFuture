@@ -16,6 +16,7 @@ import 'package:pilinarafuture/services/download/download_folder_service.dart';
 import 'package:pilinarafuture/services/download/download_library_service.dart';
 import 'package:pilinarafuture/services/download/download_service.dart';
 import 'package:pilinarafuture/services/logger.dart';
+import 'package:pilinarafuture/services/route_restore_service.dart';
 import 'package:pilinarafuture/services/route_stack_observer.dart';
 import 'package:pilinarafuture/services/service_locator.dart';
 import 'package:pilinarafuture/utils/cache_manager.dart';
@@ -102,9 +103,13 @@ void main() async {
   try {
     await GStorage.init();
   } catch (e) {
+    await LoggerUtils.recordDiagnostic('应用存储初始化失败', {
+      'errorType': e.runtimeType.toString(),
+    });
     await Utils.copyText(e.toString(), needToast: false);
     if (kDebugMode) debugPrint('GStorage init error: $e');
     DeviceUtils.exitApp();
+    return;
   }
   ScaledWidgetsFlutterBinding.instance.scaleFactor = Pref.uiScale;
   await Future.wait([
@@ -180,6 +185,8 @@ void main() async {
   if (Pref.dynamicColor) {
     await MyApp.initPlatformState();
   }
+
+  await RouteRestoreService.instance.load();
 
   if (Pref.enableLog) {
     // 异常捕获 logo记录
@@ -326,6 +333,7 @@ class MyApp extends StatelessWidget {
       navigatorObservers: [
         routeObserver,
         routeStackObserver,
+        RouteRestoreService.instance,
         FlutterSmartDialog.observer,
       ],
       scrollBehavior: PlatformUtils.isDesktop

@@ -255,14 +255,8 @@ abstract final class ConfigArchive {
     ],
   });
 
-  static Future<void> _importSettings(Map<String, dynamic> data) async {
-    // 先校验结构，避免 clear 后 putAll 失败导致旧设置丢失
-    if (data[GStorage.setting.name] is! Map ||
-        data[GStorage.video.name] is! Map) {
-      throw ArgumentError('设置数据格式不正确');
-    }
-    await GStorage.importAllJsonSettings(data);
-  }
+  static Future<void> _importSettings(Map<String, dynamic> data) =>
+      GStorage.importAllJsonSettings(data);
 
   static void _importBlacklist(List<dynamic> list) {
     // 就地覆盖，保持已有引用

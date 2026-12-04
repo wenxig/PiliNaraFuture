@@ -16,6 +16,7 @@ import 'package:pilinarafuture/pages/home/controller.dart';
 import 'package:pilinarafuture/pages/setting/models/model.dart';
 import 'package:pilinarafuture/pages/setting/widgets/slider_dialog.dart';
 import 'package:pilinarafuture/services/download/download_service.dart';
+import 'package:pilinarafuture/services/route_restore_service.dart';
 import 'package:pilinarafuture/utils/accounts.dart';
 import 'package:pilinarafuture/utils/android/bindings.g.dart';
 import 'package:pilinarafuture/utils/desktop/window_controller.dart';
@@ -297,6 +298,15 @@ List<SettingsModel> get extraSettings => [
       }
     },
   ),
+  if (Platform.isAndroid)
+    SwitchModel(
+      title: '恢复上次页面',
+      subtitle: '从最近任务返回时，如果应用进程已被系统回收，尝试恢复上次打开的页面',
+      leading: const Icon(Icons.restore),
+      setKey: SettingBoxKey.enableAndroidRouteRestore,
+      defaultVal: true,
+      onChanged: (_) => RouteRestoreService.instance.savePreferenceChange(),
+    ),
 ];
 
 void _showDownPathDialog(BuildContext context, VoidCallback setState) {

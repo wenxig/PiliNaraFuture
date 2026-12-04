@@ -1,5 +1,6 @@
 package io.github.wenxig.pilinarafuture
 
+import android.content.Intent
 import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
@@ -10,6 +11,8 @@ import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : AudioServiceActivity() {
     private lateinit var methodChannel: MethodChannel
+    private var savedNavigation: String? = null
+    private var navigation: String? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -17,6 +20,14 @@ class MainActivity : AudioServiceActivity() {
         methodChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "PiliNaraFuture")
         methodChannel.setMethodCallHandler { call, result ->
             when (call.method) {
+                "getSavedNavigation" -> {
+                    result.success(savedNavigation)
+                    savedNavigation = null
+                }
+                "setNavigation" -> {
+                    navigation = call.arguments as? String
+                    result.success(null)
+                }
                 else -> result.notImplemented()
             }
         }
@@ -30,11 +41,24 @@ class MainActivity : AudioServiceActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        val savedAt = savedInstanceState?.getLong("navigationSavedAt") ?: 0L
+        if (intent?.action != Intent.ACTION_VIEW &&
+            System.currentTimeMillis() - savedAt in 0..86_400_000L
+        ) {
+            savedNavigation = savedInstanceState?.getString("navigation")
+            navigation = savedNavigation
+        }
         super.onCreate(savedInstanceState)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             window.attributes.layoutInDisplayCutoutMode =
                 LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
         }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString("navigation", navigation)
+        outState.putLong("navigationSavedAt", System.currentTimeMillis())
     }
 
     override fun onUserLeaveHint() {

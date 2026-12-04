@@ -50,6 +50,18 @@ class PiliLogger extends Logger {
 abstract final class LoggerUtils {
   static File? _logFile;
 
+  static Future<void> recordDiagnostic(
+    String event,
+    Map<String, Object?> details, {
+    bool enabled = true,
+  }) async {
+    if (enabled) {
+      await JsonFileHandler.record(
+        Report(event, null, DateTime.now(), const {}, const {}, details, null),
+      );
+    }
+  }
+
   static Future<File> getLogsPath() async {
     if (_logFile != null) return _logFile!;
 

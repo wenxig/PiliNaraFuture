@@ -1214,6 +1214,9 @@ abstract final class Pref {
   static bool get enableLog =>
       _setting.get(SettingBoxKey.enableLog, defaultValue: true);
 
+  static bool get enableAndroidRouteRestore =>
+      _setting.get(SettingBoxKey.enableAndroidRouteRestore, defaultValue: true);
+
   static bool get disableAudioCDN =>
       _setting.get(SettingBoxKey.disableAudioCDN, defaultValue: false);
 

@@ -7,6 +7,7 @@ import 'package:pilinarafuture/http/constants.dart';
 import 'package:pilinarafuture/http/loading_state.dart';
 import 'package:pilinarafuture/http/retry_interceptor.dart';
 import 'package:pilinarafuture/http/user.dart';
+import 'package:pilinarafuture/services/logger.dart';
 import 'package:pilinarafuture/utils/accounts.dart';
 import 'package:pilinarafuture/utils/accounts/account.dart';
 import 'package:pilinarafuture/utils/accounts/account_manager/account_mgr.dart';
@@ -58,10 +59,17 @@ class Request {
     }
   }
 
-  static Future<void> buvidActive(Account account) async {
-    // 这样线程不安全, 但仍按预期进行
-    if (account.activated) return;
-    account.activated = true;
+  static final _activations = Map<Account, Future<void>>.identity();
+
+  static Future<void> buvidActive(Account account) {
+    if (account.activated) return Future.value();
+    return _activations.putIfAbsent(
+      account,
+      () => _activateBuvid(account).whenComplete(() => _activations.remove(account)),
+    );
+  }
+
+  static Future<void> _activateBuvid(Account account) async {
     try {
       // final html = await Request().get(Api.dynamicSpmPrefix,
       //     options: Options(extra: {'account': account}));
@@ -88,7 +96,7 @@ class Request {
         },
       });
 
-      await Request().post(
+      final response = await dio.post(
         Api.activateBuvidApi,
         data: {'payload': jsonData},
         options: Options(
@@ -96,7 +104,19 @@ class Request {
           contentType: Headers.jsonContentType,
         ),
       );
-    } catch (_) {}
+      final data = response.data;
+      if (data is Map && data['code'] == 0) {
+        account.activated = true;
+      } else {
+        await LoggerUtils.recordDiagnostic(
+          '账号设备激活被拒绝',
+          {'statusCode': response.statusCode},
+          enabled: Pref.enableLog,
+        );
+      }
+    } on DioException {
+      // The request interceptor records the failure. Leave activation retryable.
+    }
   }
 
   static Dio _cloneHttp11Dio() {
@@ -133,43 +153,49 @@ class Request {
   }
 
   static (IOHttpClientAdapter, ConnectionManager?) _createPool() {
-    final bool enableSystemProxy;
-    late final String systemProxyHost;
-    late final int? systemProxyPort;
+    Uri? proxy;
+    String? proxyError;
     if (Pref.enableSystemProxy) {
-      systemProxyHost = Pref.systemProxyHost;
-      systemProxyPort = int.tryParse(Pref.systemProxyPort);
-      enableSystemProxy = systemProxyPort != null && systemProxyHost.isNotEmpty;
-    } else {
-      enableSystemProxy = false;
+      final host = Pref.systemProxyHost.trim();
+      final port = int.tryParse(Pref.systemProxyPort.trim());
+      if (host.isEmpty ||
+          RegExp(r'[\s/?#@]').hasMatch(host) ||
+          port == null || port < 1 || port > 65535) {
+        proxyError = '系统代理地址或端口无效';
+      } else {
+        try {
+          proxy = Uri(scheme: 'http', host: host, port: port);
+        } on FormatException {
+          proxyError = '系统代理地址或端口无效';
+        }
+      }
     }
+    final allowBadCertificates = Pref.badCertificateCallback;
 
     final http11Adapter = IOHttpClientAdapter(
-      createHttpClient: enableSystemProxy
-          ? () => HttpClient()
-              ..idleTimeout = const Duration(seconds: 15)
-              ..autoUncompress = false
-              ..findProxy = ((_) => 'PROXY $systemProxyHost:$systemProxyPort')
-              ..badCertificateCallback = (cert, host, port) => true
-          : () => HttpClient()
-              ..idleTimeout = const Duration(seconds: 15)
-              ..autoUncompress = false, // Http2Adapter没有自动解压, 统一行为
+      createHttpClient: () {
+        if (proxyError case final error?) throw StateError(error);
+        final client = HttpClient()
+          ..idleTimeout = const Duration(seconds: 15)
+          ..autoUncompress = false;
+        if (proxy case final address?) {
+          client.findProxy = (_) => 'PROXY ${address.host}:${address.port}';
+        }
+        client.badCertificateCallback =
+            allowBadCertificates ? (cert, host, port) => true : null;
+        return client;
+      },
     );
 
     final connectionManager = _enableHttp2
         ? ConnectionManager(
             idleTimeout: const Duration(seconds: 15),
-            onClientCreate: enableSystemProxy
-                ? (_, config) => config
-                    ..proxy = Uri(
-                      scheme: 'http',
-                      host: systemProxyHost,
-                      port: systemProxyPort,
-                    )
-                    ..onBadCertificate = (_) => true
-                : Pref.badCertificateCallback
-                ? (_, config) => config.onBadCertificate = (_) => true
-                : null,
+            onClientCreate: (_, config) {
+              if (proxyError case final error?) throw StateError(error);
+              config
+                ..proxy = proxy
+                ..onBadCertificate = allowBadCertificates ? (_) => true : null;
+            },
           )
         : null;
     return (http11Adapter, connectionManager);
@@ -229,6 +255,17 @@ class Request {
         RetryInterceptor(dio, Pref.retryCount, Pref.retryDelay),
       );
     }
+    dio.interceptors.add(InterceptorsWrapper(onError: (error, handler) {
+      if (error.type != DioExceptionType.cancel && Pref.enableLog) {
+        unawaited(LoggerUtils.recordDiagnostic('网络请求失败', {
+          'method': error.requestOptions.method,
+          'host': error.requestOptions.uri.host,
+          'statusCode': error.response?.statusCode,
+          'errorType': error.type.name,
+        }));
+      }
+      handler.next(error);
+    }));
 
     // 日志拦截器 输出请求、响应内容
     if (kDebugMode) {

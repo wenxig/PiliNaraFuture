@@ -7,6 +7,8 @@ import 'package:pilinarafuture/models/dynamics/up.dart';
 import 'package:pilinarafuture/pages/common/common_data_controller.dart';
 import 'package:pilinarafuture/pages/dynamics_tab/controller.dart';
 import 'package:pilinarafuture/services/account_service.dart';
+import 'package:pilinarafuture/services/dynamic_up_read_service.dart';
+import 'package:pilinarafuture/services/logger.dart';
 import 'package:pilinarafuture/utils/accounts.dart';
 import 'package:pilinarafuture/utils/extension/scroll_controller_ext.dart';
 import 'package:pilinarafuture/utils/extension/string_ext.dart';
@@ -26,6 +28,10 @@ class DynamicsController
   late int _page = 1;
   late bool _isEnd = false;
   Set<UpItem>? _cacheUpList;
+  final _upRead = DynamicUpReadService();
+  int _upListGeneration = 0;
+  int _requestedAccount = 0;
+  Future<void>? _upListRequest;
   late int hostMid = -1, currentMid = -1;
   late bool showLiveUp = Pref.expandDynLivePanel;
   late final _showAllUp = Pref.dynamicsShowAllFollowedUp;
@@ -81,6 +87,15 @@ class DynamicsController
 
     currentMid = mid;
     _jumpToTab(mid);
+  }
+
+  void markUpRead(UpItem item) {
+    if (item.hasUpdate != true || item.mid <= 0) return;
+    item.hasUpdate = false;
+    _upRead.markRead(Accounts.main.mid, item.mid).catchError(
+      (Object error, StackTrace stackTrace) =>
+          logger.e('保存动态已读状态失败', error: error, stackTrace: stackTrace),
+    );
   }
 
   Future<void> singleRefresh() {
@@ -171,7 +186,18 @@ class DynamicsController
   }
 
   @override
-  void onChangeAccount(bool isLogin) => onReload();
+  Future<void> onChangeAccount(bool isLogin) async {
+    _upListGeneration++;
+    final account = Accounts.main.mid;
+    loadingState.value = LoadingState<FollowUpModel>.loading();
+    try {
+      await _upListRequest;
+    } on Exception {
+      // An in-flight request for the old account need not delay the reload.
+    }
+    if (isClosed || account != Accounts.main.mid) return;
+    await singleRefresh();
+  }
 
   @override
   Future<LoadingState<FollowUpModel>> customGetData() {
@@ -191,14 +217,33 @@ class DynamicsController
   }
 
   @override
-  Future<void> queryData([bool isRefresh = true]) {
-    if (!isRefresh && _isEnd) return Future.value();
-    return super.queryData(isRefresh);
+  Future<void> queryData([bool isRefresh = true]) async {
+    if (isLoading || (!isRefresh && _isEnd)) return;
+    _requestedAccount = Accounts.main.mid;
+    try {
+      await (_upListRequest = super.queryData(isRefresh));
+    } finally {
+      _upListRequest = null;
+      isLoading = false;
+    }
   }
 
   @override
   bool customHandleResponse(bool isRefresh, Success<FollowUpModel> response) {
+    if (_requestedAccount != Accounts.main.mid || isClosed) return true;
     final res = response.response;
+    if (isRefresh) _upListGeneration++;
+    if (res.upList case final items? when items.isNotEmpty) {
+      final generation = _upListGeneration;
+      final account = Accounts.main.mid;
+      _upRead.filterRead(
+        account,
+        items,
+        isCurrent: () => !isClosed && generation == _upListGeneration &&
+            account == Accounts.main.mid,
+        onChange: loadingState.refresh,
+      );
+    }
 
     if (_showAllUp) {
       if (res.upList?.isNotEmpty != true) {
