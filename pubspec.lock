@@ -241,11 +241,9 @@ packages:
   canvas_danmaku:
     dependency: "direct main"
     description:
-      path: "."
-      ref: "feat/mask-region"
-      resolved-ref: dd95b61aaea4a6e1ad56ce13e4188b9edf57160f
-      url: "https://github.com/Starfallan/canvas_danmaku.git"
-    source: git
+      path: "packages/canvas_danmaku"
+      relative: true
+    source: path
     version: "0.2.6"
   catcher_2:
     dependency: "direct main"

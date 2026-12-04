@@ -480,6 +480,26 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
   // 关联弹幕控制器
   DanmakuController<DanmakuExtra>? danmakuController;
 
+  (int, int)? _danmakuLikeScope;
+  final _videoDanmaku = <int, VideoDanmaku>{};
+
+  VideoDanmaku videoDanmaku(
+    int cid,
+    int id,
+    String mid, {
+    int like = 0,
+    bool isHot = false,
+  }) {
+    VideoDanmaku create() => VideoDanmaku(id: id, mid: mid, like: like, isHot: isHot);
+    if (id <= 0) return create();
+    final scope = (cid, Accounts.main.mid);
+    if (_danmakuLikeScope != scope) {
+      _videoDanmaku.clear();
+      _danmakuLikeScope = scope;
+    }
+    return _videoDanmaku.putIfAbsent(id, create);
+  }
+
   /// 弹幕遮挡区（弹幕层坐标系）。PLVideoPlayer 的几何驱动写入，PlDanmaku 消费；
   /// 两端都以此对象为交接点，画布重建（切 P）时 PlDanmaku 从这里补读。
   final ValueNotifier<Path?> danmakuMaskPath = ValueNotifier(null);

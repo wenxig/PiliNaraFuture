@@ -32,6 +32,7 @@ Download a build from [Releases](https://github.com/wenxig/PiliNaraFuture/releas
 
 ## What's different
 
+- **Danmaku likes** appear before the comment and any leading merge count. Popular comments show a gold thumbs-up, filled if you liked them and outlined otherwise. Other comments show a solid white thumbs-up only if you liked them.
 - **Android page restoration.** When you return from Recents after Android has reclaimed the app process, the app tries to restore your home tab and supported pages, including videos, live streams, search results, favorites, and history. You can turn off page restoration in Settings.
 - **Read status for creator updates.** The app remembers which creators' updates you've read for each signed-in account and shows the unread indicator again when a creator posts something new.
 - **Settings migration.** Import compatible older settings from **About → Import/Export Settings**. Settings exports omit AI API keys and WebDAV passwords.

@@ -1,0 +1,10 @@
+name: canvas_danmaku
+description: Video danmaku renderer based on Starfallan/canvas_danmaku at dd95b61.
+version: 0.2.6
+publish_to: none
+environment:
+  sdk: '>=3.8.0 <4.0.0'
+dependencies:
+  flutter:
+    sdk: flutter
+  material_ui: any

@@ -60,6 +60,31 @@ abstract final class DanmakuHttp {
     }
   }
 
+  static Future<Map<int, ({bool liked, int count})>> likeStats(
+    int cid,
+    Iterable<int> ids,
+  ) async {
+    final response = await Request().get(
+      Api.danmakuLikeStats,
+      queryParameters: {'oid': cid, 'ids': ids.join(',')},
+      options: Options(extra: {'account': Accounts.main}),
+    );
+    final result = <int, ({bool liked, int count})>{};
+    if (response.data case {'code': 0, 'data': final Map data}) {
+      for (final entry in data.entries) {
+        final id = int.tryParse(entry.key.toString());
+        if (id == null) continue;
+        if (entry.value case {
+          'user_like': final int liked,
+          'likes': final int count,
+        }) {
+          result[id] = (liked: liked == 1, count: count);
+        }
+      }
+    }
+    return result;
+  }
+
   static Future<LoadingState<void>> danmakuLike({
     required bool isLike,
     required int cid,

@@ -286,23 +286,19 @@ class HeaderControl extends StatefulWidget {
       id: extra.id,
     );
     if (res.isSuccess) {
-      extra.isLike = isLike;
-      if (isLike) {
-        extra.like++;
-      } else {
-        extra.like--;
-      }
+      final delta = isLike == extra.isLike ? 0 : (isLike ? 1 : -1);
+      extra.setLike(isLike, extra.like + delta);
       SmartDialog.showToast('${isLike ? '' : '取消'}点赞成功');
       return true;
     } else {
       res.toast();
       if (res case Error(:final code)) {
         if (code == 65006) {
-          extra.isLike = true;
+          extra.setLike(true, extra.like);
           return true;
         }
         if (code == 65004) {
-          extra.isLike = false;
+          extra.setLike(false, extra.like);
           return true;
         }
       }

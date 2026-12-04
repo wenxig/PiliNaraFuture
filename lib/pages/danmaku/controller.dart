@@ -6,6 +6,8 @@ import 'dart:math' show log;
 import 'package:pilinarafuture/grpc/bilibili/community/service/dm/v1.pb.dart';
 import 'package:pilinarafuture/grpc/dm.dart';
 import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/http/danmaku.dart';
+import 'package:pilinarafuture/pages/danmaku/danmaku_model.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/data_source.dart';
 import 'package:pilinarafuture/plugin/pl_player/utils/danmaku_options.dart';
@@ -322,6 +324,7 @@ class PlDanmakuController {
   }
 
   void _storeDanmaku(List<DanmakuElem> elems) {
+    _lastLikeWindow = null;
     final filters = _plPlayerController.filters;
     final shouldFilter = filters.count != 0;
     final danmakuWeight = DanmakuOptions.danmakuWeight;
@@ -379,7 +382,55 @@ class PlDanmakuController {
         return null;
       }
     }
-    return _dmSegMap[progress ~/ 100];
+    final tick = progress ~/ 100;
+    if (Accounts.main.isLogin && _lastLikeWindow != tick ~/ 50) {
+      _lastLikeWindow = tick ~/ 50;
+      unawaited(_loadLikeWindow(tick).catchError(Utils.reportError));
+    }
+    return _dmSegMap[tick];
+  }
+
+  VideoDanmaku metadataFor(DanmakuElem e) => _plPlayerController.videoDanmaku(
+    _cid,
+    e.id.toInt(),
+    e.midHash,
+    like: e.likeCount.toInt(),
+    isHot: (e.attr & 4) != 0, // DMAttrHighLike, bit 2
+  );
+
+  int? _lastLikeWindow;
+  final _pendingLikes = <VideoDanmaku>{};
+
+  // Look ahead ten seconds, so seeking doesn't fetch stats for skipped segments.
+  Future<void> _loadLikeWindow(int tick) async {
+    final account = Accounts.main;
+    final items = <VideoDanmaku>[];
+    for (var i = tick; i < tick + 100; i++) {
+      final elems = _dmSegMap[i];
+      if (elems == null) continue;
+      for (final e in elems) {
+        final item = metadataFor(e);
+        if (item.id > 0 && !item.hasLikeStats && _pendingLikes.add(item)) {
+          items.add(item);
+        }
+      }
+    }
+    try {
+      for (var offset = 0; offset < items.length; offset += 50) {
+        if (_disposed || account != Accounts.main) return;
+        final batch = items.skip(offset).take(50);
+        final stats = await DanmakuHttp.likeStats(_cid, batch.map((e) => e.id));
+        if (_disposed || account != Accounts.main) return;
+        for (final item in batch) {
+          final stat = stats[item.id];
+          if (!item.hasLikeStats && stat != null) {
+            item.setLike(stat.liked, stat.count);
+          }
+        }
+      }
+    } finally {
+      _pendingLikes.removeAll(items);
+    }
   }
 
   bool _shouldPrefetchNextSegment(int progress, int segmentIndex) {

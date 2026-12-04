@@ -1,3 +1,7 @@
+import 'package:canvas_danmaku/canvas_danmaku.dart';
+import 'package:flutter/widgets.dart';
+import 'package:pilinarafuture/common/widgets/custom_icon.dart';
+
 sealed class DanmakuExtra {
   Object get mid;
   Object get id;
@@ -5,7 +9,9 @@ sealed class DanmakuExtra {
   const DanmakuExtra();
 }
 
-class VideoDanmaku extends DanmakuExtra {
+class VideoDanmaku extends DanmakuExtra
+    with ChangeNotifier
+    implements DanmakuLeadingIcon {
   @override
   final int id;
   @override
@@ -13,13 +19,36 @@ class VideoDanmaku extends DanmakuExtra {
 
   int like;
 
-  bool isLike;
+  final bool isHot;
+  bool _isLike = false;
+  bool get isLike => _isLike;
+  bool hasLikeStats = false;
+
+  // A confirmed user action takes precedence over any outstanding stats request.
+  void setLike(bool liked, int count) {
+    hasLikeStats = true;
+    like = count < 0 ? 0 : count;
+    if (_isLike == liked) return;
+    _isLike = liked;
+    notifyListeners();
+  }
+
+  @override
+  ({IconData icon, Color color})? get leadingIcon {
+    if (!isHot && !isLike) return null;
+    return (
+      icon: isLike
+          ? CustomIcons.player_dm_tip_like_solid
+          : CustomIcons.player_dm_tip_like,
+      color: isHot ? const Color(0xffffd700) : const Color(0xffffffff),
+    );
+  }
 
   VideoDanmaku({
     required this.id,
     required this.mid,
     this.like = 0,
-    this.isLike = false,
+    this.isHot = false,
   });
 }
 

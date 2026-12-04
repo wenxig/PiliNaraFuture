@@ -445,10 +445,8 @@ class _SendDanmakuPanelState extends CommonTextPubPageState<SendDanmakuPanel> {
       SmartDialog.showToast('发送成功');
       VideoDanmaku? extra;
       if (response.dmid case final dmid?) {
-        extra = VideoDanmaku(
-          id: dmid,
-          mid: PlPlayerController.instance!.midHash,
-        );
+        final player = PlPlayerController.instance!;
+        extra = player.videoDanmaku(widget.cid, dmid, player.midHash);
       }
       widget.onSuccess(
         DanmakuContentItem(

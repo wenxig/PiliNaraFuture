@@ -160,11 +160,7 @@ class _PlDanmakuState extends State<PlDanmaku> {
                 DmUtils.decimalToColor(e.color),
                 e.fontsize.toDouble(),
                 jsonDecode(e.content.replaceAll('\n', '\\n')),
-                extra: VideoDanmaku(
-                  id: e.id.toInt(),
-                  mid: e.midHash,
-                  like: e.likeCount.toInt(),
-                ),
+                extra: _plDanmakuController.metadataFor(e),
               ),
             );
           } catch (_) {}
@@ -205,11 +201,7 @@ class _PlDanmakuState extends State<PlDanmaku> {
               countPosition: countPosition,
               fontSize: itemFontSize,
               selfSend: e.isSelf,
-              extra: VideoDanmaku(
-                id: e.id.toInt(),
-                mid: e.midHash,
-                like: e.likeCount.toInt(),
-              ),
+              extra: _plDanmakuController.metadataFor(e),
             ),
           );
         }

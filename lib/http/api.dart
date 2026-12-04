@@ -981,6 +981,7 @@ abstract final class Api {
   static const String liveDmReport =
       '${HttpString.liveBaseUrl}/xlive/web-ucenter/v1/dMReport/Report';
 
+  static const String danmakuLikeStats = '/x/v2/dm/thumbup/stats';
   static const String danmakuLike = '/x/v2/dm/thumbup/add';
 
   static const String danmakuReport = '/x/dm/report/add';
