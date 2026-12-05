@@ -1,0 +1,34 @@
+packages:
+  - packages/*
+  - script/*
+
+catalog:
+  '@semantic-release/changelog': ^8.0.0-beta.1
+  '@semantic-release/release-notes-generator': ^15.0.0-beta.4
+  semantic-release: ^26.0.2-beta.1
+  '@commitlint/cli': ^21.3.0
+  '@commitlint/config-conventional': ^21.3.0
+  '@types/node': 26.6.11
+  commitlint-plugin-cspell: ^0.9.5
+  cspell: ^10.7.0
+  tsrs: 7.1.0-beta.tsrs9
+  typescript: npm:typescript-native-bridge@6.0.3-bridge.22.tsgo.7.0.2
+  vite: npm:@voidzero-dev/vite-plus-core@8.4.0
+  vite-plus: ^1.9.0
+  commander: ^15.1.0
+  semver: ^7.8.6
+  '@types/semver': ^7.8.0
+
+minimumReleaseAgeExclude:
+  - '@typescript-native-bridge/darwin-arm64@6.0.3-bridge.22.tsgo.7.0.2'
+  - '@typescript-native-bridge/darwin-x64@6.0.3-bridge.22.tsgo.7.0.2'
+  - '@typescript-native-bridge/linux-arm64@6.0.3-bridge.22.tsgo.7.0.2'
+  - '@typescript-native-bridge/linux-arm@6.0.3-bridge.22.tsgo.7.0.2'
+  - '@typescript-native-bridge/linux-x64@6.0.3-bridge.22.tsgo.7.0.2'
+  - '@typescript-native-bridge/win32-arm64@6.0.3-bridge.22.tsgo.7.0.2'
+  - '@typescript-native-bridge/win32-x64@6.0.3-bridge.22.tsgo.7.0.2'
+  - typescript-native-bridge@6.0.3-bridge.22.tsgo.7.0.2
+
+overrides:
+  typescript: 'catalog:'
+  vite@*: 'catalog:'

@@ -1,0 +1,236 @@
+name: 构建和发布
+
+on:
+  push:
+    branches:
+      - 'main'
+      - 'next'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release/${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/next'
+    runs-on: ubuntu-latest
+    outputs:
+      has-release: ${{ steps.release-plan.outputs.has-release }}
+      version: ${{ steps.release-plan.outputs.version }}
+    env:
+      HUSKY: 0
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Setup Vite+
+        uses: voidzero-dev/setup-vp@v1.22.0
+        with:
+          node-version-file: .node-version
+          cache: true
+          node-manager: true
+          run-install: true
+          version-file: package.json
+
+      - run: vp run releaser
+
+      - name: Resolve semantic release plan
+        id: release-plan
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node packages/releaser/dist/cli.mjs release plan
+
+      - name: No release required
+        if: steps.release-plan.outputs.has-release != 'true'
+        run: echo 'No releasable Conventional Commit was found.'
+
+  android:
+    needs: plan
+    if: needs.plan.outputs.has-release == 'true'
+    uses: ./.github/workflows/android_reusable.yml
+    with:
+      ref: ${{ github.sha }}
+      release_version: ${{ needs.plan.outputs.version }}
+    secrets:
+      SIGN_KEYSTORE_BASE64: ${{ secrets.SIGN_KEYSTORE_BASE64 }}
+      KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+      KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+      KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+
+  ios:
+    needs: plan
+    if: needs.plan.outputs.has-release == 'true'
+    uses: ./.github/workflows/ios.yml
+    with:
+      ref: ${{ github.sha }}
+      release_version: ${{ needs.plan.outputs.version }}
+      artifact_name: release-ios
+      file_suffix: _unsigned
+
+  desktop:
+    needs: plan
+    if: needs.plan.outputs.has-release == 'true'
+    name: Build ${{ matrix.target }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { target: linux-x64, runner: ubuntu-24.04, platform: linux }
+          - { target: linux-arm64, runner: ubuntu-24.04-arm, platform: linux }
+          - { target: macos, runner: macos-26, platform: macos }
+          - { target: windows-x64, runner: windows-latest, platform: windows }
+          - { target: windows-NewLibmpv, runner: windows-latest, platform: windows }
+    runs-on: ${{ matrix.runner }}
+    env:
+      RELEASE_VERSION: ${{ needs.plan.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - if: matrix.platform == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang cmake ninja-build libgtk-3-dev libayatana-appindicator3-dev \
+            libwebkit2gtk-4.1-dev libasound2-dev libmpv-dev rpm squashfs-tools zsync
+      - if: matrix.target != 'linux-arm64'
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version-file: pubspec.yaml
+          # Windows applies patches strictly and needs a pristine Flutter SDK.
+          cache: ${{ matrix.platform != 'windows' }}
+      # The pinned Flutter release has no prebuilt Linux arm64 SDK archive.
+      - if: matrix.target == 'linux-arm64'
+        run: |
+          sdk=$(awk '/^  flutter: [0-9]/{print $2; exit}' pubspec.yaml)
+          git clone --depth 1 --branch "$sdk" https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          echo "FLUTTER_ROOT=$RUNNER_TEMP/flutter" >> "$GITHUB_ENV"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+      - name: Select NewLibmpv Windows binaries
+        if: matrix.target == 'windows-NewLibmpv'
+        shell: python
+        run: |
+          from pathlib import Path
+          import re
+          path = Path('pubspec.yaml')
+          # Pin the Windows native library from the historical NewLibmpv build.
+          text, count = re.subn(
+              r'(\n  media_kit_libs_windows_video:\n    git:\n      url: [^\n]+\n      path: [^\n]+\n      ref: )native\b',
+              r'\g<1>b0187daeb076cbe29c3d332f0626cca5a34f1624', path.read_text(encoding='utf-8'))
+          if count != 1:
+              raise ValueError('Expected one Windows media-kit dependency override')
+          path.write_text(text, encoding='utf-8')
+      - name: Prepare build metadata
+        shell: pwsh
+        run: lib/scripts/build.ps1 ${{ matrix.platform }}
+      - name: Apply Flutter and package patches
+        shell: pwsh
+        run: lib/scripts/patch.ps1 ${{ matrix.platform }}
+        continue-on-error: ${{ matrix.platform != 'windows' }}
+      - if: matrix.platform == 'linux'
+        run: |
+          flutter build linux --release --dart-define-from-file=pili_release.json
+          bash lib/scripts/package-linux.sh
+      - if: matrix.platform == 'macos'
+        run: |
+          flutter build macos --release --dart-define-from-file=pili_release.json
+          mkdir -p dist/release "$RUNNER_TEMP/dmg"
+          cp -R build/macos/Build/Products/Release/PiliNaraFuture.app "$RUNNER_TEMP/dmg/"
+          ln -s /Applications "$RUNNER_TEMP/dmg/Applications"
+          hdiutil create -volname PiliNaraFuture -format UDZO \
+            -srcfolder "$RUNNER_TEMP/dmg" \
+            "dist/release/PiliNaraFuture_macos_$version.dmg"
+      - if: matrix.platform == 'windows'
+        shell: pwsh
+        env:
+          SUFFIX: ${{ matrix.target == 'windows-NewLibmpv' && '_NewLibmpv' || '' }}
+        run: |
+          dart pub global activate fastforge
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          choco install innosetup -y
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Copy-Item windows/packaging/exe/ChineseSimplified.isl "${env:ProgramFiles(x86)}/Inno Setup 6/Languages/"
+          dart pub global run fastforge:main package --platform windows --targets exe --flutter-build-args="dart-define-from-file=pili_release.json" --skip-clean
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $setup = @(Get-ChildItem dist -Recurse -Filter *.exe)
+          if ($setup.Count -ne 1) { throw "Expected one Inno Setup installer" }
+          New-Item -ItemType Directory -Force dist/release
+          $prefix = "dist/release/PiliNaraFuture_windows_${env:version}_x64${env:SUFFIX}"
+          Move-Item $setup[0].FullName "${prefix}_setup.exe"
+          Compress-Archive build/windows/x64/runner/Release/* "${prefix}_portable.zip"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release-${{ matrix.target }}
+          path: dist/release/*
+          if-no-files-found: error
+          compression-level: 0
+
+  release:
+    needs: [plan, android, ios, desktop]
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+    if: needs.plan.outputs.has-release == 'true'
+    runs-on: ubuntu-latest
+    env:
+      HUSKY: 0
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Setup Vite+
+        uses: voidzero-dev/setup-vp@v1.22.0
+        with:
+          node-version-file: .node-version
+          cache: true
+          node-manager: true
+          run-install: true
+          version-file: package.json
+
+      - run: vp run releaser
+
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: release-*
+          merge-multiple: true
+          path: dist/release
+
+      - name: Verify all release assets and generate the update manifest
+        env:
+          RELEASE_VERSION: ${{ needs.plan.outputs.version }}
+        run: |
+          code=$(git rev-list --count HEAD)
+          version="$RELEASE_VERSION+$code"
+          cd dist/release
+          for file in \
+            PiliNaraFuture_android_"$version"_{arm64-v8a,armeabi-v7a,x86_64}.apk \
+            "PiliNaraFuture_ios_${version}_unsigned.ipa" \
+            "PiliNaraFuture_macos_${version}.dmg" \
+            PiliNaraFuture_windows_"${version}"_x64{,_NewLibmpv}_{portable.zip,setup.exe} \
+            PiliNaraFuture_linux_"${version}"_{amd64,arm64}.{tar.gz,deb,rpm,AppImage}; do
+            test -s "$file" || { echo "Missing or empty: $file" >&2; exit 1; }
+          done
+          jq -n --arg version "$RELEASE_VERSION" --argjson code "$code" --arg sha "$GITHUB_SHA" \
+            '{schema_version: 1, version_name: $version, version_code: $code,
+              commit_hash: $sha, release_tag: $version}' > release-manifest.json
+
+      - name: Publish semantic release
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_VERSION: ${{ needs.plan.outputs.version }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          node packages/releaser/dist/cli.mjs release run

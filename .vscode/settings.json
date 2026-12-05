@@ -1,12 +1,17 @@
 {
-"editor.formatOnSave": true,
-"editor.formatOnSaveMode": "modifications",
-"[dart]": {
-    "editor.formatOnType": false
-},
-
-"editor.codeActionsOnSave": {
-    "source.organizeImports": "never",
-    "source.fixAll": "never"
-}
+  "editor.defaultFormatter": "oxc.oxc-vscode",
+  "editor.formatOnSave": true,
+  "editor.formatOnSaveMode": "file",
+  "editor.codeActionsOnSave": {
+    "source.fixAll.oxc": "explicit"
+  },
+  "[markdown]": {
+    "editor.defaultFormatter": "DavidAnson.vscode-markdownlint"
+  },
+  "js/ts.tsdk.path": "node_modules/typescript/lib",
+  "js/ts.tsdk.promptToUseWorkspaceVersion": true,
+  "js/ts.experimental.useTsgo": false,
+  "[json]": {
+    "editor.defaultFormatter": "oxc.oxc-vscode"
+  }
 }

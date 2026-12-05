@@ -1,36 +1,37 @@
 name: Sync Upstream And Build
 
 on:
-  schedule:
-    # 每天 UTC 03:20 检查一次上游；只有检测到新提交时才继续打包。
-    - cron: '20 3 * * *'
   workflow_dispatch:
-    inputs:
-      target_branch:
-        description: 'Target branch to sync into'
-        required: false
-        default: 'main'
-        type: string
-      build_android:
-        description: 'Build Android split APKs'
-        required: false
-        default: true
-        type: boolean
-      build_ios:
-        description: 'Build iOS unsigned IPA'
-        required: false
-        default: true
-        type: boolean
-      force_build:
-        description: 'Build even if upstream has no new commits'
-        required: false
-        default: false
-        type: boolean
-      create_release:
-        description: 'Create GitHub Release after successful build'
-        required: false
-        default: true
-        type: boolean
+  # schedule:
+  #   # 每天 UTC 03:20 检查一次上游；只有检测到新提交时才继续打包。
+  #   - cron: '20 3 * * *'
+  # workflow_dispatch:
+  #   inputs:
+  #     target_branch:
+  #       description: 'Target branch to sync into'
+  #       required: false
+  #       default: 'main'
+  #       type: string
+  #     build_android:
+  #       description: 'Build Android split APKs'
+  #       required: false
+  #       default: true
+  #       type: boolean
+  #     build_ios:
+  #       description: 'Build iOS unsigned IPA'
+  #       required: false
+  #       default: true
+  #       type: boolean
+  #     force_build:
+  #       description: 'Build even if upstream has no new commits'
+  #       required: false
+  #       default: false
+  #       type: boolean
+  #     create_release:
+  #       description: 'Create GitHub Release after successful build'
+  #       required: false
+  #       default: true
+  #       type: boolean
 
 permissions:
   contents: write
@@ -152,7 +153,9 @@ jobs:
 
   android:
     needs: sync
-    if: ${{ needs.sync.outputs.should_build == 'true' && (github.event_name == 'schedule' || github.event.inputs.build_android == 'true') }}
+    if:
+      ${{ needs.sync.outputs.should_build == 'true' && (github.event_name == 'schedule' ||
+      github.event.inputs.build_android == 'true') }}
     uses: ./.github/workflows/android_reusable.yml
     permissions: write-all
     with:
@@ -165,7 +168,9 @@ jobs:
 
   ios:
     needs: sync
-    if: ${{ needs.sync.outputs.should_build == 'true' && (github.event_name == 'schedule' || github.event.inputs.build_ios == 'true') }}
+    if:
+      ${{ needs.sync.outputs.should_build == 'true' && (github.event_name == 'schedule' ||
+      github.event.inputs.build_ios == 'true') }}
     uses: ./.github/workflows/ios.yml
     permissions: write-all
     with:
@@ -177,7 +182,10 @@ jobs:
   release:
     name: Create Release
     needs: [sync, android, ios]
-    if: ${{ always() && needs.sync.outputs.should_build == 'true' && (needs.android.result == 'success' || needs.ios.result == 'success') && (github.event_name == 'schedule' || github.event.inputs.create_release != 'false') }}
+    if:
+      ${{ always() && needs.sync.outputs.should_build == 'true' && (needs.android.result ==
+      'success' || needs.ios.result == 'success') && (github.event_name == 'schedule' ||
+      github.event.inputs.create_release != 'false') }}
     runs-on: ubuntu-latest
     permissions:
       contents: write

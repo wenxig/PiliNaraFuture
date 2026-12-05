@@ -1,0 +1,24 @@
+{
+  "name": "pilinarafuture",
+  "version": "2.2.0+1",
+  "private": true,
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/wenxig/pilinarafuture.git"
+  },
+  "type": "module",
+  "devDependencies": {
+    "@commitlint/cli": "catalog:",
+    "@commitlint/config-conventional": "catalog:",
+    "@pilinarafuture/releaser": "workspace:*",
+    "@semantic-release/changelog": "catalog:",
+    "@semantic-release/release-notes-generator": "catalog:",
+    "commitlint-plugin-cspell": "catalog:",
+    "cspell": "catalog:",
+    "semantic-release": "catalog:",
+    "tsrs": "catalog:",
+    "typescript": "catalog:",
+    "vite-plus": "catalog:"
+  },
+  "packageManager": "pnpm@12.26.0"
+}

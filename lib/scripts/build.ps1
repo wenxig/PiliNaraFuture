@@ -12,10 +12,16 @@ try {
     $updatedContent = foreach ($line in (Get-Content -Path 'pubspec.yaml' -Encoding UTF8)) {
         if ($line -match '^\s*version:\s*([\d\.]+)') {
             $versionName = $matches[1]
-            if ($Arg -eq 'android') {
+            if ($env:RELEASE_VERSION) {
+                $versionName = $env:RELEASE_VERSION
+            } elseif ($Arg -eq 'android') {
                 $versionName += '-' + $commitHash.Substring(0, 9)
             }
-            "version: $versionName+$versionCode"
+            $nativeVersion = $versionName
+            if ($env:RELEASE_VERSION -and $Arg -in 'ios', 'macos', 'windows') {
+                $nativeVersion = $versionName.Split('-')[0]
+            }
+            "version: $nativeVersion+$versionCode"
         }
         else {
             $line
@@ -39,7 +45,7 @@ try {
 
     $data | ConvertTo-Json -Compress | Out-File 'pili_release.json' -Encoding UTF8
 
-    $releaseTag = $env:RELEASE_TAG
+    $releaseTag = if ($env:RELEASE_VERSION) { $env:RELEASE_VERSION } else { $env:RELEASE_TAG }
     if ([string]::IsNullOrWhiteSpace($releaseTag)) {
         $releaseTag = "$versionCode"
     }
