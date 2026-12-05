@@ -1,9 +1,23 @@
+import { existsSync } from 'node:fs'
+
 import { defineConfig } from 'vite-plus'
 import type { OxfmtConfig } from 'vite-plus/fmt'
 import type { OxlintConfig } from 'vite-plus/lint'
 
 import fmt from './.oxfmtrc.json' with { type: 'json' }
 import lint from './.oxlintrc.json' with { type: 'json' }
+
+const desktopDevices: Partial<Record<NodeJS.Platform, string>> = {
+  darwin: 'macos',
+  linux: 'linux',
+  win32: 'windows',
+}
+const desktopDevice = desktopDevices[process.platform]
+const flutterSdk =
+  process.platform === 'win32'
+    ? './.fvm/flutter_sdk/bin/flutter.bat'
+    : './.fvm/flutter_sdk/bin/flutter'
+const flutter = existsSync(new URL(flutterSdk, import.meta.url)) ? flutterSdk : 'flutter'
 
 export default defineConfig({
   staged: { '*': ['vp exec cspell --no-must-find-files', 'vp check --fix'] },
@@ -12,6 +26,9 @@ export default defineConfig({
   run: {
     cache: { tasks: true, scripts: false },
     tasks: {
+      ...(desktopDevice && {
+        dev: { command: `${flutter} run -d ${desktopDevice} --debug`, cache: false },
+      }),
       'releaser': {
         command: 'vp run --filter @pilinarafuture/releaser build',
         cache: { output: ['packages/releaser/dist/**'] },

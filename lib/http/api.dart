@@ -794,6 +794,8 @@ abstract final class Api {
 
   static const String doVote = '/x/vote/do_vote';
 
+  static const String gradeDanmaku = '/x/v2/dm/command/grade/post';
+
   static const String liveFeedIndex =
       '${HttpString.liveBaseUrl}/xlive/app-interface/v2/index/feed';
 

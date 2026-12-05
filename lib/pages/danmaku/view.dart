@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'package:pilinarafuture/pages/danmaku/featured_overlay.dart';
+
 import 'package:pilinarafuture/grpc/bilibili/community/service/dm/v1.pb.dart';
 import 'package:pilinarafuture/pages/danmaku/controller.dart';
 import 'package:pilinarafuture/pages/danmaku/danmaku_model.dart';
@@ -15,6 +17,7 @@ import 'package:get/get.dart';
 
 /// 传入播放器控制器，监听播放进度，加载对应弹幕
 class PlDanmaku extends StatefulWidget {
+  final int? aid;
   final int cid;
   final PlPlayerController playerController;
   final bool isPipMode;
@@ -24,6 +27,7 @@ class PlDanmaku extends StatefulWidget {
 
   const PlDanmaku({
     super.key,
+    this.aid,
     required this.cid,
     required this.playerController,
     this.isPipMode = false,
@@ -168,11 +172,12 @@ class _PlDanmakuState extends State<PlDanmaku> {
           final displayCount = e.count > Pref.mergeDanmakuMarkThreshold
               ? e.count
               : null;
-          final preferredCountPosition = switch (Pref.mergeDanmakuMarkPosition) {
-            0 => DanmakuCountPosition.hidden,
-            2 => DanmakuCountPosition.tail,
-            _ => DanmakuCountPosition.head,
-          };
+          final preferredCountPosition =
+              switch (Pref.mergeDanmakuMarkPosition) {
+                0 => DanmakuCountPosition.hidden,
+                2 => DanmakuCountPosition.tail,
+                _ => DanmakuCountPosition.head,
+              };
           final countPosition = displayCount == null
               ? DanmakuCountPosition.hidden
               : preferredCountPosition;
@@ -186,7 +191,7 @@ class _PlDanmakuState extends State<PlDanmaku> {
             itemFontSize = e.fontsize.toDouble() * scale;
           }
           // If itemFontSize is null, canvas_danmaku uses global fontSize from DanmakuOption
-          
+
           _controller!.addDanmaku(
             DanmakuContentItem(
               e.content,
@@ -211,7 +216,9 @@ class _PlDanmakuState extends State<PlDanmaku> {
 
   @override
   void dispose() {
-    playerController.danmakuMaskPath.removeListener(_onMaskPathChanged); // 未注册也安全
+    playerController.danmakuMaskPath.removeListener(
+      _onMaskPathChanged,
+    ); // 未注册也安全
     if (kDebugMode) {
       debugPrint(
         '[PlDanmaku] dispose state=${identityHashCode(this)} cid=${widget.cid}',
@@ -237,24 +244,39 @@ class _PlDanmakuState extends State<PlDanmaku> {
             ? playerController.danmakuOpacity.value
             : 0,
         duration: const Duration(milliseconds: 100),
-        child: DanmakuScreen<DanmakuExtra>(
-          createdController: (e) {
-            if (kDebugMode) {
-              debugPrint(
-                '[PlDanmaku] created canvas controller state=${identityHashCode(this)} '
-                'cid=${widget.cid} controller=${identityHashCode(e)}',
-              );
-            }
-            playerController.danmakuController = _controller = e;
-            if (!widget.isPipMode) {
-              e.setMask(playerController.danmakuMaskPath.value);
-            }
-          },
-          option: option,
-          size: widget.size,
+        child: Stack(
+          children: [
+            DanmakuScreen<DanmakuExtra>(
+              createdController: (e) {
+                if (kDebugMode) {
+                  debugPrint(
+                    '[PlDanmaku] created canvas controller state=${identityHashCode(this)} '
+                    'cid=${widget.cid} controller=${identityHashCode(e)}',
+                  );
+                }
+                playerController.danmakuController = _controller = e;
+                if (!widget.isPipMode) {
+                  e.setMask(playerController.danmakuMaskPath.value);
+                }
+              },
+              option: option,
+              size: widget.size,
+            ),
+            if (widget.aid case final aid?
+                when !widget.isFileSource &&
+                    !widget.isPipMode &&
+                    playerController.enableShowDanmaku.value &&
+                    playerController.danmakuOpacity.value > 0)
+              Positioned.fill(
+                child: FeaturedDanmakuOverlay(
+                  aid: aid,
+                  cid: widget.cid,
+                  player: playerController,
+                ),
+              ),
+          ],
         ),
       ),
     );
   }
 }
-

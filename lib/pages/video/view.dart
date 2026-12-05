@@ -1995,6 +1995,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
                         () => PlDanmaku(
                           key: ValueKey(videoDetailController.cid.value),
                           isPipMode: isPipMode,
+                          aid: videoDetailController.aid,
                           cid: videoDetailController.cid.value,
                           playerController: plPlayerController!,
                           isFullScreen: plPlayerController!.isFullScreen.value,

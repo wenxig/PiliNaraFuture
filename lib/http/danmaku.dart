@@ -6,6 +6,50 @@ import 'package:pilinarafuture/utils/accounts.dart';
 import 'package:dio/dio.dart';
 
 abstract final class DanmakuHttp {
+  static Future<LoadingState<void>> grade({
+    required int aid,
+    required int cid,
+    required int progress,
+    required int gradeId,
+    required int score,
+  }) async {
+    if (score < 2 || score > 10 || score.isOdd) {
+      return const Error('评分必须为 2 到 10 的偶数');
+    }
+
+    final response = await Request().post(
+      Api.gradeDanmaku,
+      data: {
+        'aid': aid,
+        'cid': cid,
+        'progress': progress,
+        'grade_id': gradeId,
+        'grade_score': score,
+        'polaris_app_id': 100,
+        'polaris_platform': 5,
+        'spmid': '333.788.0.0',
+        'from_spmid': '333.788.0.0',
+        'csrf': Accounts.main.csrf,
+      },
+      options: Options(
+        contentType: Headers.formUrlEncodedContentType,
+        extra: {'account': Accounts.main},
+      ),
+    );
+
+    if (response.data is Map && response.data['code'] == 0) {
+      return const Success(null);
+    }
+    return Error(
+      response.data is Map
+          ? response.data['message']?.toString() ?? '评分失败'
+          : '评分失败',
+      code: response.data is Map && response.data['code'] is int
+          ? response.data['code'] as int
+          : null,
+    );
+  }
+
   static Future<LoadingState<DanmakuPost>> shootDanmaku({
     int type = 1, //弹幕类选择(1：视频弹幕 2：漫画弹幕)
     required int oid, // 视频cid
