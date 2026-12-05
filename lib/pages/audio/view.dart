@@ -3,7 +3,6 @@ import 'dart:math' show min;
 import 'package:pilinarafuture/common/assets.dart';
 import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/button/icon_button.dart';
-import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/gesture/tap_gesture_recognizer.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
@@ -138,22 +137,6 @@ class _AudioPageState extends State<AudioPage> {
               }
               return const SizedBox.shrink();
             }),
-          Builder(
-            builder: (context) {
-              return StaticPopupMenuButton<ListOrder>(
-                tooltip: '排序',
-                icon: const Icon(Icons.sort, size: 22),
-                initialValue: _controller.order,
-                onSelected: (value) {
-                  _controller.onChangeOrder(value);
-                  (context as Element).markNeedsBuild();
-                },
-                itemBuilder: (context) => ListOrder.values
-                    .map((e) => PopupMenuItem(value: e, child: Text(e.title)))
-                    .toList(),
-              );
-            },
-          ),
           IconButton(
             tooltip: '定时关闭',
             onPressed: () => shutdownTimerService
@@ -486,7 +469,7 @@ class _AudioPageState extends State<AudioPage> {
       ),
       builder: (context) {
         final colorScheme = ColorScheme.of(context);
-        return Column(
+        final settings = Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -555,11 +538,29 @@ class _AudioPageState extends State<AudioPage> {
                         )
                         .toList(),
                   ),
+                  const Text('列表顺序'),
+                  StatefulBuilder(
+                    builder: (context, setState) => Wrap(
+                      spacing: 8,
+                      runSpacing: 4,
+                      children: [
+                        for (final order in ListOrder.values)
+                          ChoiceChip(
+                            label: Text(order.title),
+                            selected: order == _controller.order,
+                            onSelected: (_) => setState(
+                              () => _controller.onChangeOrder(order),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
                 ],
               ),
             ),
           ],
         );
+        return SingleChildScrollView(child: settings);
       },
     );
   }

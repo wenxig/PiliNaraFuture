@@ -1,0 +1,356 @@
+import 'dart:convert';
+
+import 'package:dio/dio.dart';
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:pilinarafuture/grpc/bilibili/community/service/dm/v1.pb.dart';
+import 'package:pilinarafuture/http/dynamics.dart';
+import 'package:pilinarafuture/http/danmaku.dart';
+import 'package:pilinarafuture/http/init.dart';
+import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/models/dynamics/vote_model.dart';
+import 'package:pilinarafuture/plugin/pl_player/controller.dart';
+import 'package:pilinarafuture/utils/accounts.dart';
+
+part 'grade_card.dart';
+
+class FeaturedDanmakuOverlay extends StatefulWidget {
+  const FeaturedDanmakuOverlay({
+    super.key,
+    required this.aid,
+    required this.cid,
+    required this.player,
+  });
+  final int aid, cid;
+  final PlPlayerController player;
+  @override
+  State<FeaturedDanmakuOverlay> createState() => _FeaturedDanmakuOverlayState();
+}
+
+class _FeaturedDanmakuOverlayState extends State<FeaturedDanmakuOverlay> {
+  final cues = <FeaturedDanmakuCue>[];
+  FeaturedDanmakuCue? active;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.player.addPositionListener(update);
+    load();
+  }
+
+  Future<void> load() async {
+    try {
+      final response = await Request().get(
+        '/x/v2/dm/web/view',
+        queryParameters: {'type': 1, 'pid': widget.aid, 'oid': widget.cid},
+        options: Options(
+          responseType: ResponseType.bytes,
+          extra: {'account': Accounts.main},
+        ),
+      );
+      if (!mounted) return;
+      for (final command in DmWebViewReply.fromBuffer(
+        response.data,
+      ).commandDms) {
+        final cue = FeaturedDanmakuCue.parse(
+          command,
+          submitGrade: (id, score) {
+            if (!Accounts.main.isLogin) {
+              return Future.value(const Error('请先登录后评分'));
+            }
+            return DanmakuHttp.grade(
+              aid: widget.aid,
+              cid: widget.cid,
+              progress: widget.player.positionInMilliseconds,
+              gradeId: id,
+              score: score,
+            );
+          },
+        );
+        if (cue != null) cues.add(cue);
+      }
+      update(Duration(milliseconds: widget.player.positionInMilliseconds));
+    } catch (e) {
+      debugPrint('Loading featured danmaku: $e');
+    }
+  }
+
+  void update(Duration position) {
+    final ms = position.inMilliseconds;
+    final next = cues
+        .where((cue) => !cue.dismissed && ms >= cue.start && ms < cue.end)
+        .firstOrNull;
+    if (next != active) setState(() => active = next);
+  }
+
+  @override
+  void dispose() {
+    widget.player.removePositionListener(update);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cue = active;
+    if (cue == null) return const SizedBox.shrink();
+    return Align(
+      alignment: cue.alignment,
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: cue.build(() {
+          cue.dismissed = true;
+          update(
+            Duration(milliseconds: widget.player.positionInMilliseconds),
+          );
+        }),
+      ),
+    );
+  }
+}
+
+abstract class FeaturedDanmakuCue {
+  static FeaturedDanmakuCue? parse(
+    CommandDm command, {
+    Future<LoadingState<void>> Function(int, int)? submitGrade,
+  }) {
+    try {
+      return switch (command.command) {
+        '#GRADE#' when submitGrade != null => _GradeCue(
+          command.progress,
+          jsonDecode(command.extra),
+          submitGrade,
+        ),
+        '#VOTE#' => _VoteCue(command.progress, jsonDecode(command.extra)),
+        _ => null,
+      };
+    } catch (_) {
+      return null;
+    }
+  }
+
+  final int start;
+  int end;
+  final Alignment alignment;
+  bool dismissed = false;
+
+  Widget build(VoidCallback onClose);
+
+  FeaturedDanmakuCue(this.start, Map<String, dynamic> data)
+    : end = start + (data['duration'] as int? ?? 5000),
+      alignment = Alignment(
+        ((data['posX_2'] as num? ?? 50) / 50 - 1).clamp(-1, 1),
+        ((data['posY_2'] as num? ?? 50) / 50 - 1).clamp(-1, 1),
+      );
+}
+
+class _VoteCue extends FeaturedDanmakuCue {
+  _VoteCue(super.start, super.data)
+    : id = data['vote_id'] as int,
+      title = data['question'] as String,
+      total = data['cnt'] as int,
+      selected = data['my_vote'] as int? ?? 0,
+      options = [
+        for (final o in data['options'] as List)
+          Option.fromJson({
+            'opt_idx': o['idx'] as int,
+            'opt_desc': o['desc'] as String,
+            'cnt': o['cnt'] as int,
+          }),
+      ];
+
+  @override
+  Widget build(VoidCallback onClose) =>
+      _VoteCard(key: ObjectKey(this), cue: this, onClose: onClose);
+
+  final int id;
+  final String title;
+  int total, selected;
+  List<Option> options;
+  bool pending = false;
+}
+
+class _VoteCard extends StatefulWidget {
+  const _VoteCard({super.key, required this.cue, required this.onClose});
+  final _VoteCue cue;
+  final VoidCallback onClose;
+  @override
+  State<_VoteCard> createState() => _VoteCardState();
+}
+
+class _VoteCardState extends State<_VoteCard> {
+  Future<void> vote(int index) async {
+    final cue = widget.cue;
+    if (cue.pending || cue.selected != 0) return;
+    if (!Accounts.main.isLogin) {
+      SmartDialog.showToast('请先登录后投票');
+      return;
+    }
+    cue.pending = true;
+    try {
+      final result = await DynamicsHttp.doVote(voteId: cue.id, votes: [index]);
+      if (result case Success(:final response)) {
+        cue
+          ..selected = index
+          ..total = response.joinNum
+          ..options = response.options;
+      } else {
+        result.toast();
+      }
+    } catch (e) {
+      SmartDialog.showToast('投票失败，请重试');
+    } finally {
+      cue.pending = false;
+      if (mounted) setState(() {});
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cue = widget.cue;
+    final voted = cue.selected != 0;
+    return DefaultTextStyle(
+      style: const TextStyle(color: Colors.white, fontSize: 13),
+      child: Container(
+        width: 224,
+        padding: const EdgeInsets.all(9),
+        decoration: BoxDecoration(
+          color: const Color(0xd4303033),
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    cue.title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                AnimatedOpacity(
+                  opacity: voted ? 1 : 0,
+                  duration: const Duration(milliseconds: 350),
+                  child: Text('${cue.total}人'),
+                ),
+                GestureDetector(
+                  onTap: widget.onClose,
+                  child: const Padding(
+                    padding: EdgeInsets.all(4),
+                    child: Icon(Icons.close, size: 16, color: Colors.white70),
+                  ),
+                ),
+              ],
+            ),
+            for (final option in cue.options)
+              _VoteRow(
+                key: ValueKey(option.optIdx),
+                option: option,
+                total: cue.total,
+                voted: voted,
+                selected: cue.selected == option.optIdx,
+                onTap: () => vote(option.optIdx!),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _VoteRow extends StatelessWidget {
+  const _VoteRow({
+    super.key,
+    required this.option,
+    required this.total,
+    required this.voted,
+    required this.selected,
+    required this.onTap,
+  });
+  final Option option;
+  final int total;
+  final bool voted, selected;
+  final VoidCallback onTap;
+  @override
+  Widget build(BuildContext context) {
+    final primary = Theme.of(context).colorScheme.primary;
+    final fraction = total > 0 ? (option.cnt / total).clamp(0.0, 1.0) : 0.0;
+    return Padding(
+      padding: const EdgeInsets.only(top: 5),
+      child: GestureDetector(
+        onTap: voted ? null : onTap,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(4),
+          child: ColoredBox(
+            color: const Color(0xbb202023),
+            child: TweenAnimationBuilder<double>(
+              tween: Tween(end: voted ? 1.0 : 0.0),
+              duration: const Duration(milliseconds: 750),
+              builder: (context, t, _) {
+                final shrink = Curves.easeOut.transform((t / 0.65).clamp(0, 1));
+                final roll = Curves.easeOut.transform(
+                  ((t - 0.45) / 0.55).clamp(0, 1),
+                );
+                return SizedBox(
+                  height: 30,
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      FractionallySizedBox(
+                        alignment: Alignment.centerLeft,
+                        widthFactor: 1 - (1 - fraction) * shrink,
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              colors: selected
+                                  ? [primary, primary.withValues(alpha: 0.8)]
+                                  : const [
+                                      Color(0xff656569),
+                                      Color(0xff555558),
+                                    ],
+                            ),
+                          ),
+                        ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                option.optDesc ?? '',
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            if (voted) ...[
+                              Opacity(
+                                opacity: shrink,
+                                child: Text('${option.cnt}票'),
+                              ),
+                              ClipRect(
+                                child: Align(
+                                  widthFactor: roll,
+                                  child: FractionalTranslation(
+                                    translation: Offset(0, 1 - roll),
+                                    child: Text(
+                                      '  ${(fraction * 100).round()}%',
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              },
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
