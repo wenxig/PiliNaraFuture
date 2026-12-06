@@ -115,20 +115,9 @@ jobs:
           git clone --depth 1 --branch "$sdk" https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
           echo "FLUTTER_ROOT=$RUNNER_TEMP/flutter" >> "$GITHUB_ENV"
           echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
-      - name: Select NewLibmpv Windows binaries
+      - name: Select matching NewLibmpv player and native libraries
         if: matrix.target == 'windows-NewLibmpv'
-        shell: python
-        run: |
-          from pathlib import Path
-          import re
-          path = Path('pubspec.yaml')
-          # Pin the Windows native library from the historical NewLibmpv build.
-          text, count = re.subn(
-              r'(\n  media_kit_libs_windows_video:\n    git:\n      url: [^\n]+\n      path: [^\n]+\n      ref: )native\b',
-              r'\g<1>b0187daeb076cbe29c3d332f0626cca5a34f1624', path.read_text(encoding='utf-8'))
-          if count != 1:
-              raise ValueError('Expected one Windows media-kit dependency override')
-          path.write_text(text, encoding='utf-8')
+        run: git apply lib/scripts/newlibmpv.patch
       - name: Prepare build metadata
         shell: pwsh
         run: lib/scripts/build.ps1 ${{ matrix.platform }}
