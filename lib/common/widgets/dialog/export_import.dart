@@ -223,12 +223,12 @@ Future<void> _exportAllDataToArchive() async {
       return;
     }
     try {
-      final out = OutputFileStream(path);
+      final out = OutputFileStream(path.toFilePath());
       ConfigArchive.export(out);
       await out.close();
     } catch (e) {
       SmartDialog.showToast('导出失败：$e');
-      File(path).tryDel();
+      File.fromUri(path).tryDel();
       return;
     }
   } else {

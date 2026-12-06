@@ -73,7 +73,7 @@ index 6f8fee0..203d992 100644
  class _TabBarState extends State<TabBar> {
    TabBarScrollController? _internalScrollController;
    TabController? _controller;
-@@ -1747,6 +1757,38 @@ class _TabBarState extends State<TabBar> {
+@@ -1747,6 +1757,40 @@ class _TabBarState extends State<TabBar> {
      }
    }
  
@@ -87,6 +87,7 @@ index 6f8fee0..203d992 100644
 +    required List<EdgeInsetsGeometry> labelPaddings,
 +    Color? dividerColor,
 +    double? dividerHeight,
++    required double? minimumIndicatorWidth,
 +    required bool showDivider,
 +    double? devicePixelRatio,
 +    required TabIndicatorAnimation indicatorAnimation,
@@ -102,6 +103,7 @@ index 6f8fee0..203d992 100644
 +      labelPaddings: labelPaddings,
 +      dividerColor: dividerColor,
 +      dividerHeight: dividerHeight,
++      minimumIndicatorWidth: minimumIndicatorWidth,
 +      showDivider: showDivider,
 +      devicePixelRatio: devicePixelRatio,
 +      indicatorAnimation: indicatorAnimation,

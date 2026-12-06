@@ -151,12 +151,11 @@ abstract final class FontUtils {
   @pragma('vm:notify-debugger-on-exception')
   static Future<String?> pickFonts() async {
     try {
-final result = await FilePicker.pickFiles(
+      final files = await FilePicker.pickFiles(
         type: .custom,
         allowedExtensions: _kFontExts,
       );
-      final files = result?.files;
-      if (files == null || files.isEmpty) return null;
+      if (files.isEmpty) return null;
 
       String? firstFont;
       var failed = 0;

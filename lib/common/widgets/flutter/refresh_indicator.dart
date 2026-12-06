@@ -12,7 +12,7 @@ import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show BouncingScrollPhysicsExt;
 import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
-import 'package:extended_nested_scroll_view/refresh.dart';
+import 'package:piliplus_share/refresh_scroll_physics_mixin.dart';
 import 'package:flutter/foundation.dart' show clampDouble;
 import 'package:material_ui/material_ui.dart' hide RefreshIndicator;
 

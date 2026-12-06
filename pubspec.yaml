@@ -156,6 +156,10 @@ dependencies:
   permission_handler_android: ^14.1.1
   permission_handler_apple: ^9.6.5
   permission_handler_platform_interface: ^4.5.0
+  piliplus_share:
+    git:
+      url: https://github.com/bggRGjQaUbCoE/piliplus_share.git
+      ref: main
   pretty_qr_code: ^3.6.0
   protobuf: ^6.1.0
   re_highlight: ^0.0.3
