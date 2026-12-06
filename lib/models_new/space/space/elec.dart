@@ -4,17 +4,11 @@ class Elec {
   int? total;
   List<ElecItem>? list;
 
-  Elec({
-    this.total,
-    this.list,
-  });
-
-  factory Elec.fromJson(Map<String, dynamic> json) => Elec(
-    total: json['total'] as int?,
-    list: (json['list'] as List<dynamic>?)
-        ?.map((e) => ElecItem.fromJson(e))
-        .toList(),
-  );
+  Elec.fromJson(Map<String, dynamic> json)
+    : total = json['total'] as int?,
+      list = (json['list'] as List<dynamic>?)
+          ?.map((e) => ElecItem.fromJson(e))
+          .toList();
 }
 
 class ElecItem extends Owner {

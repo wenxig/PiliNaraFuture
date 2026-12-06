@@ -5,18 +5,11 @@ class SearchArchiveData {
   SearchArchiveList? list;
   Page? page;
 
-  SearchArchiveData({
-    this.list,
-    this.page,
-  });
-
-  factory SearchArchiveData.fromJson(Map<String, dynamic> json) =>
-      SearchArchiveData(
-        list: json['list'] == null
-            ? null
-            : SearchArchiveList.fromJson(json['list'] as Map<String, dynamic>),
-        page: json['page'] == null
-            ? null
-            : Page.fromJson(json['page'] as Map<String, dynamic>),
-      );
+  SearchArchiveData.fromJson(Map<String, dynamic> json)
+    : list = json['list'] == null
+          ? null
+          : SearchArchiveList.fromJson(json['list'] as Map<String, dynamic>),
+      page = json['page'] == null
+          ? null
+          : Page.fromJson(json['page'] as Map<String, dynamic>);
 }

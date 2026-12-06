@@ -11,29 +11,16 @@ class SpaceAudioItem {
   int? ctime;
   Statistic? statistic;
 
-  SpaceAudioItem({
-    this.id,
-    this.uid,
-    this.title,
-    this.cover,
-    this.aid,
-    this.bvid,
-    this.cid,
-    this.ctime,
-    this.statistic,
-  });
-
-  factory SpaceAudioItem.fromJson(Map<String, dynamic> json) => SpaceAudioItem(
-    id: json['id'] as int?,
-    uid: json['uid'] as int?,
-    title: json['title'] as String?,
-    cover: json['cover'] as String?,
-    aid: json['aid'] as int?,
-    bvid: json['bvid'] as String?,
-    cid: json['cid'] as int?,
-    ctime: json['ctime'] as int?,
-    statistic: json['statistic'] == null
-        ? null
-        : Statistic.fromJson(json['statistic'] as Map<String, dynamic>),
-  );
+  SpaceAudioItem.fromJson(Map<String, dynamic> json)
+    : id = json['id'] as int?,
+      uid = json['uid'] as int?,
+      title = json['title'] as String?,
+      cover = json['cover'] as String?,
+      aid = json['aid'] as int?,
+      bvid = json['bvid'] as String?,
+      cid = json['cid'] as int?,
+      ctime = json['ctime'] as int?,
+      statistic = json['statistic'] == null
+          ? null
+          : Statistic.fromJson(json['statistic'] as Map<String, dynamic>);
 }

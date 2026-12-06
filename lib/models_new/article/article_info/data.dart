@@ -8,22 +8,12 @@ class ArticleInfoData {
   String? title;
   List<String>? originImageUrls;
 
-  ArticleInfoData({
-    this.favorite,
-    this.coin,
-    this.stats,
-    this.title,
-    this.originImageUrls,
-  });
-
-  factory ArticleInfoData.fromJson(Map<String, dynamic> json) =>
-      ArticleInfoData(
-        favorite: json['favorite'] as bool?,
-        coin: json['coin'] as int?,
-        stats: json['stats'] == null
-            ? null
-            : Stats.fromJson(json['stats'] as Map<String, dynamic>),
-        title: json['title'] as String?,
-        originImageUrls: (json['origin_image_urls'] as List?)?.fromCast(),
-      );
+  ArticleInfoData.fromJson(Map<String, dynamic> json)
+    : favorite = json['favorite'] as bool?,
+      coin = json['coin'] as int?,
+      stats = json['stats'] == null
+          ? null
+          : Stats.fromJson(json['stats'] as Map<String, dynamic>),
+      title = json['title'] as String?,
+      originImageUrls = (json['origin_image_urls'] as List?)?.fromCast();
 }

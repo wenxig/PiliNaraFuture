@@ -7,22 +7,13 @@ class SpaceOpusItemModel {
   Stat? stat;
   Cover? cover;
 
-  SpaceOpusItemModel({
-    this.content,
-    this.opusId,
-    this.stat,
-    this.cover,
-  });
-
-  factory SpaceOpusItemModel.fromJson(Map<String, dynamic> json) =>
-      SpaceOpusItemModel(
-        content: json['content'] as String?,
-        opusId: json['opus_id'] as String?,
-        stat: json['stat'] == null
-            ? null
-            : Stat.fromJson(json['stat'] as Map<String, dynamic>),
-        cover: json['cover'] == null
-            ? null
-            : Cover.fromJson(json['cover'] as Map<String, dynamic>),
-      );
+  SpaceOpusItemModel.fromJson(Map<String, dynamic> json)
+    : content = json['content'] as String?,
+      opusId = json['opus_id'] as String?,
+      stat = json['stat'] == null
+          ? null
+          : Stat.fromJson(json['stat'] as Map<String, dynamic>),
+      cover = json['cover'] == null
+          ? null
+          : Cover.fromJson(json['cover'] as Map<String, dynamic>);
 }

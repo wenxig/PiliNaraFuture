@@ -182,13 +182,7 @@ class DynamicItemModel {
 class Fallback {
   String? id;
 
-  Fallback({
-    this.id,
-  });
-
-  factory Fallback.fromJson(Map<String, dynamic> json) => Fallback(
-    id: json['id'],
-  );
+  Fallback.fromJson(Map<String, dynamic> json) : id = json['id'];
 }
 
 // 单个动态详情
@@ -531,30 +525,18 @@ class Decorate {
   String? cardUrl;
   Fan? fan;
 
-  Decorate({
-    this.cardUrl,
-    this.fan,
-  });
-
-  factory Decorate.fromJson(Map<String, dynamic> json) => Decorate(
-    cardUrl: json["card_url"],
-    fan: json["fan"] == null ? null : Fan.fromJson(json["fan"]),
-  );
+  Decorate.fromJson(Map<String, dynamic> json)
+    : cardUrl = json["card_url"],
+      fan = json["fan"] == null ? null : Fan.fromJson(json["fan"]);
 }
 
 class Fan {
   String? color;
   String? numStr;
 
-  Fan({
-    this.color,
-    this.numStr,
-  });
-
-  factory Fan.fromJson(Map<String, dynamic> json) => Fan(
-    color: json["color"],
-    numStr: json["num_str"] ?? json['num_desc'],
-  );
+  Fan.fromJson(Map<String, dynamic> json)
+    : color = json["color"],
+      numStr = json["num_str"] ?? json['num_desc'];
 }
 
 // 单个动态详情 - 动态信息
@@ -629,19 +611,12 @@ class AddMatch {
   String? jumpUrl;
   MatchInfo? matchInfo;
 
-  AddMatch({
-    this.button,
-    this.jumpUrl,
-    this.matchInfo,
-  });
-
-  factory AddMatch.fromJson(Map<String, dynamic> json) => AddMatch(
-    button: json["button"] == null ? null : Button.fromJson(json["button"]),
-    jumpUrl: json["jump_url"],
-    matchInfo: json["match_info"] == null
-        ? null
-        : MatchInfo.fromJson(json["match_info"]),
-  );
+  AddMatch.fromJson(Map<String, dynamic> json)
+    : button = json["button"] == null ? null : Button.fromJson(json["button"]),
+      jumpUrl = json["jump_url"],
+      matchInfo = json["match_info"] == null
+          ? null
+          : MatchInfo.fromJson(json["match_info"]);
 }
 
 class MatchInfo {
@@ -652,42 +627,26 @@ class MatchInfo {
   dynamic subTitle;
   String? title;
 
-  MatchInfo({
-    this.centerBottom,
-    this.centerTop,
-    this.leftTeam,
-    this.rightTeam,
-    this.subTitle,
-    this.title,
-  });
-
-  factory MatchInfo.fromJson(Map<String, dynamic> json) => MatchInfo(
-    centerBottom: json["center_bottom"],
-    centerTop: json["center_top"],
-    leftTeam: json["left_team"] == null
-        ? null
-        : TTeam.fromJson(json["left_team"]),
-    rightTeam: json["right_team"] == null
-        ? null
-        : TTeam.fromJson(json["right_team"]),
-    subTitle: json["sub_title"],
-    title: json["title"],
-  );
+  MatchInfo.fromJson(Map<String, dynamic> json)
+    : centerBottom = json["center_bottom"],
+      centerTop = json["center_top"],
+      leftTeam = json["left_team"] == null
+          ? null
+          : TTeam.fromJson(json["left_team"]),
+      rightTeam = json["right_team"] == null
+          ? null
+          : TTeam.fromJson(json["right_team"]),
+      subTitle = json["sub_title"],
+      title = json["title"];
 }
 
 class TTeam {
   String? name;
   String? pic;
 
-  TTeam({
-    this.name,
-    this.pic,
-  });
-
-  factory TTeam.fromJson(Map<String, dynamic> json) => TTeam(
-    name: json["name"],
-    pic: json["pic"],
-  );
+  TTeam.fromJson(Map<String, dynamic> json)
+    : name = json["name"],
+      pic = json["pic"];
 }
 
 class AddCommon {
@@ -698,23 +657,13 @@ class AddCommon {
   String? jumpUrl;
   String? title;
 
-  AddCommon({
-    this.button,
-    this.cover,
-    this.desc1,
-    this.desc2,
-    this.jumpUrl,
-    this.title,
-  });
-
-  factory AddCommon.fromJson(Map<String, dynamic> json) => AddCommon(
-    button: json["button"] == null ? null : Button.fromJson(json["button"]),
-    cover: json["cover"],
-    desc1: json["desc1"],
-    desc2: json["desc2"],
-    jumpUrl: json["jump_url"],
-    title: json["title"],
-  );
+  AddCommon.fromJson(Map<String, dynamic> json)
+    : button = json["button"] == null ? null : Button.fromJson(json["button"]),
+      cover = json["cover"],
+      desc1 = json["desc1"],
+      desc2 = json["desc2"],
+      jumpUrl = json["jump_url"],
+      title = json["title"];
 }
 
 class UpowerLottery {
@@ -724,45 +673,24 @@ class UpowerLottery {
   String? jumpUrl;
   String? title;
 
-  UpowerLottery({
-    this.button,
-    this.desc,
-    this.hint,
-    this.jumpUrl,
-    this.title,
-  });
-
-  factory UpowerLottery.fromJson(Map<String, dynamic> json) => UpowerLottery(
-    button: json["button"] == null ? null : Button.fromJson(json["button"]),
-    desc: json["desc"] == null ? null : Desc.fromJson(json["desc"]),
-    hint: json["hint"] == null ? null : Hint.fromJson(json["hint"]),
-    jumpUrl: json["jump_url"],
-    title: json["title"],
-  );
+  UpowerLottery.fromJson(Map<String, dynamic> json)
+    : button = json["button"] == null ? null : Button.fromJson(json["button"]),
+      desc = json["desc"] == null ? null : Desc.fromJson(json["desc"]),
+      hint = json["hint"] == null ? null : Hint.fromJson(json["hint"]),
+      jumpUrl = json["jump_url"],
+      title = json["title"];
 }
 
 class Hint {
   String? text;
 
-  Hint({
-    this.text,
-  });
-
-  factory Hint.fromJson(Map<String, dynamic> json) => Hint(
-    text: json["text"],
-  );
+  Hint.fromJson(Map<String, dynamic> json) : text = json["text"];
 }
 
 class JumpStyle {
   String? text;
 
-  JumpStyle({
-    this.text,
-  });
-
-  factory JumpStyle.fromJson(Map<String, dynamic> json) => JumpStyle(
-    text: json["text"],
-  );
+  JumpStyle.fromJson(Map<String, dynamic> json) : text = json["text"];
 }
 
 class Vote {
@@ -1051,45 +979,28 @@ class Medialist {
 class SubscriptionNew {
   LiveRcmd? liveRcmd;
 
-  SubscriptionNew({
-    this.liveRcmd,
-  });
-
-  factory SubscriptionNew.fromJson(Map<String, dynamic> json) =>
-      SubscriptionNew(
-        liveRcmd: json["live_rcmd"] == null
-            ? null
-            : LiveRcmd.fromJson(json["live_rcmd"]),
-      );
+  SubscriptionNew.fromJson(Map<String, dynamic> json)
+    : liveRcmd = json["live_rcmd"] == null
+          ? null
+          : LiveRcmd.fromJson(json["live_rcmd"]);
 }
 
 class LiveRcmd {
   LiveRcmdContent? content;
 
-  LiveRcmd({
-    this.content,
-  });
-
-  factory LiveRcmd.fromJson(Map<String, dynamic> json) => LiveRcmd(
-    content: json["content"] == null
-        ? null
-        : LiveRcmdContent.fromJson(jsonDecode(json["content"])),
-  );
+  LiveRcmd.fromJson(Map<String, dynamic> json)
+    : content = json["content"] == null
+          ? null
+          : LiveRcmdContent.fromJson(jsonDecode(json["content"]));
 }
 
 class LiveRcmdContent {
   LivePlayInfo? livePlayInfo;
 
-  LiveRcmdContent({
-    this.livePlayInfo,
-  });
-
-  factory LiveRcmdContent.fromJson(Map<String, dynamic> json) =>
-      LiveRcmdContent(
-        livePlayInfo: json["live_play_info"] == null
-            ? null
-            : LivePlayInfo.fromJson(json["live_play_info"]),
-      );
+  LiveRcmdContent.fromJson(Map<String, dynamic> json)
+    : livePlayInfo = json["live_play_info"] == null
+          ? null
+          : LivePlayInfo.fromJson(json["live_play_info"]);
 }
 
 class LivePlayInfo {
@@ -1100,25 +1011,15 @@ class LivePlayInfo {
   String? areaName;
   WatchedShow? watchedShow;
 
-  LivePlayInfo({
-    this.roomId,
-    this.liveStatus,
-    this.title,
-    this.cover,
-    this.areaName,
-    this.watchedShow,
-  });
-
-  factory LivePlayInfo.fromJson(Map<String, dynamic> json) => LivePlayInfo(
-    roomId: safeToInt(json["room_id"]),
-    liveStatus: safeToInt(json["live_status"]),
-    title: json["title"],
-    cover: json["cover"],
-    areaName: json["area_name"],
-    watchedShow: json["watched_show"] == null
-        ? null
-        : WatchedShow.fromJson(json["watched_show"]),
-  );
+  LivePlayInfo.fromJson(Map<String, dynamic> json)
+    : roomId = safeToInt(json["room_id"]),
+      liveStatus = safeToInt(json["live_status"]),
+      title = json["title"],
+      cover = json["cover"],
+      areaName = json["area_name"],
+      watchedShow = json["watched_show"] == null
+          ? null
+          : WatchedShow.fromJson(json["watched_show"]);
 }
 
 class DynamicTopicModel {

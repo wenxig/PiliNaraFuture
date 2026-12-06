@@ -5,17 +5,9 @@ class PageItem {
   // String? title;
   Dimension? dimension;
 
-  PageItem({
-    required this.cid,
-    // this.title,
-    this.dimension,
-  });
-
-  factory PageItem.fromJson(Map<String, dynamic> json) => PageItem(
-    cid: json['cid'],
-    // title: json['part'],
-    dimension: json['dimension'] == null
-        ? null
-        : Dimension.fromJson(json['dimension']),
-  );
+  PageItem.fromJson(Map<String, dynamic> json)
+    : cid = json['cid'],
+      dimension = json['dimension'] == null
+          ? null
+          : Dimension.fromJson(json['dimension']);
 }

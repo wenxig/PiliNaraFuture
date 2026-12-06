@@ -1,13 +1,10 @@
 class Eva3User {
   Eva3UserInfo? info;
 
-  Eva3User({this.info});
-
-  factory Eva3User.fromJson(Map<String, dynamic> json) => Eva3User(
-    info: json['info'] == null
-        ? null
-        : Eva3UserInfo.fromJson(json['info'] as Map<String, dynamic>),
-  );
+  Eva3User.fromJson(Map<String, dynamic> json)
+    : info = json['info'] == null
+          ? null
+          : Eva3UserInfo.fromJson(json['info'] as Map<String, dynamic>);
 }
 
 class Eva3UserInfo {
@@ -16,19 +13,13 @@ class Eva3UserInfo {
   String? like;
   String? desc;
 
-  Eva3UserInfo({
-    this.user,
-    this.follower,
-    this.like,
-    this.desc,
-  });
-
-  factory Eva3UserInfo.fromJson(Map<String, dynamic> json) => Eva3UserInfo(
-    user: json['user'] == null ? null : Eva3UserDetail.fromJson(json['user']),
-    follower: json['follower'],
-    like: json['like'],
-    desc: json['desc'],
-  );
+  Eva3UserInfo.fromJson(Map<String, dynamic> json)
+    : user = json['user'] == null
+          ? null
+          : Eva3UserDetail.fromJson(json['user']),
+      follower = json['follower'],
+      like = json['like'],
+      desc = json['desc'];
 }
 
 class Eva3UserDetail {
@@ -36,15 +27,8 @@ class Eva3UserDetail {
   String? name;
   String? face;
 
-  Eva3UserDetail({
-    this.mid,
-    this.name,
-    this.face,
-  });
-
-  factory Eva3UserDetail.fromJson(Map<String, dynamic> json) => Eva3UserDetail(
-    mid: json['mid'],
-    name: json['name'],
-    face: json['face'],
-  );
+  Eva3UserDetail.fromJson(Map<String, dynamic> json)
+    : mid = json['mid'],
+      name = json['name'],
+      face = json['face'];
 }

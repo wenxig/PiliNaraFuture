@@ -57,30 +57,17 @@ class TopTitle {
   String? subTitle;
   SubTitleColorFormat? subTitleColorFormat;
 
-  TopTitle({
-    this.title,
-    this.subTitle,
-    this.subTitleColorFormat,
-  });
-
-  factory TopTitle.fromJson(Map<String, dynamic> json) => TopTitle(
-    title: json["title"],
-    subTitle: json["sub_title"],
-    subTitleColorFormat: json["sub_title_color_format"] == null
-        ? null
-        : SubTitleColorFormat.fromJson(json["sub_title_color_format"]),
-  );
+  TopTitle.fromJson(Map<String, dynamic> json)
+    : title = json["title"],
+      subTitle = json["sub_title"],
+      subTitleColorFormat = json["sub_title_color_format"] == null
+          ? null
+          : SubTitleColorFormat.fromJson(json["sub_title_color_format"]);
 }
 
 class SubTitleColorFormat {
   List<String>? colors;
 
-  SubTitleColorFormat({
-    this.colors,
-  });
-
-  factory SubTitleColorFormat.fromJson(Map<String, dynamic> json) =>
-      SubTitleColorFormat(
-        colors: (json["colors"] as List?)?.fromCast(),
-      );
+  SubTitleColorFormat.fromJson(Map<String, dynamic> json)
+    : colors = (json["colors"] as List?)?.fromCast();
 }

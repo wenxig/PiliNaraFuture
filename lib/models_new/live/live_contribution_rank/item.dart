@@ -7,22 +7,12 @@ class LiveContributionRankItem {
   int? score;
   UinfoMedal? uinfoMedal;
 
-  LiveContributionRankItem({
-    this.uid,
-    this.name,
-    this.face,
-    this.score,
-    this.uinfoMedal,
-  });
-
-  factory LiveContributionRankItem.fromJson(Map<String, dynamic> json) =>
-      LiveContributionRankItem(
-        uid: json['uid'] as int?,
-        name: json['name'] as String?,
-        face: json['face'] as String?,
-        score: json['score'] as int?,
-        uinfoMedal: json['uinfo']?['medal'] == null
-            ? null
-            : UinfoMedal.fromJson(json['uinfo']['medal']),
-      );
+  LiveContributionRankItem.fromJson(Map<String, dynamic> json)
+    : uid = json['uid'] as int?,
+      name = json['name'] as String?,
+      face = json['face'] as String?,
+      score = json['score'] as int?,
+      uinfoMedal = json['uinfo']?['medal'] == null
+          ? null
+          : UinfoMedal.fromJson(json['uinfo']['medal']);
 }

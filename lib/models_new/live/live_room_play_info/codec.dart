@@ -8,26 +8,16 @@ class CodecItem {
   String baseUrl;
   List<UrlInfo> urlInfo;
 
-  CodecItem({
-    this.codecName,
-    required this.currentQn,
-    required this.acceptQn,
-    required this.baseUrl,
-    required this.urlInfo,
-  });
-
-  factory CodecItem.fromJson(
+  CodecItem.fromJson(
     Map<String, dynamic> json,
     List<LiveQuality>? liveQn,
-  ) => CodecItem(
-    codecName: json['codec_name'],
-    currentQn: LiveQuality.fromFormat(json['current_qn'] as int, liveQn),
-    acceptQn: (json['accept_qn'] as List)
-        .map((e) => LiveQuality.fromFormat(e, liveQn))
-        .toList(),
-    baseUrl: json['base_url'] as String,
-    urlInfo: (json['url_info'] as List<dynamic>)
-        .map((e) => UrlInfo.fromJson(e as Map<String, dynamic>))
-        .toList(),
-  );
+  ) : codecName = json['codec_name'],
+      currentQn = LiveQuality.fromFormat(json['current_qn'] as int, liveQn),
+      acceptQn = (json['accept_qn'] as List)
+          .map((e) => LiveQuality.fromFormat(e, liveQn))
+          .toList(),
+      baseUrl = json['base_url'] as String,
+      urlInfo = (json['url_info'] as List<dynamic>)
+          .map((e) => UrlInfo.fromJson(e as Map<String, dynamic>))
+          .toList();
 }

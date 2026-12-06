@@ -7,23 +7,14 @@ class TimelineResult {
   List<Episode>? episodes;
   int? isToday;
 
-  TimelineResult({
-    this.date,
-    this.dateTs,
-    this.dayOfWeek,
-    this.episodes,
-    this.isToday,
-  });
-
-  factory TimelineResult.fromJson(Map<String, dynamic> json) => TimelineResult(
-    date: json['date'] as String?,
-    dateTs: json['date_ts'] as int?,
-    dayOfWeek: json['day_of_week'] as int?,
-    episodes: (json['episodes'] as List<dynamic>?)
-        ?.map((e) => Episode.fromJson(e as Map<String, dynamic>))
-        .toList(),
-    isToday: json['is_today'] as int?,
-  );
+  TimelineResult.fromJson(Map<String, dynamic> json)
+    : date = json['date'] as String?,
+      dateTs = json['date_ts'] as int?,
+      dayOfWeek = json['day_of_week'] as int?,
+      episodes = (json['episodes'] as List<dynamic>?)
+          ?.map((e) => Episode.fromJson(e as Map<String, dynamic>))
+          .toList(),
+      isToday = json['is_today'] as int?;
 
   void addAll(TimelineResult other) {
     if (dateTs == other.dateTs) {

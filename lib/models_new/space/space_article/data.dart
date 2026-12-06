@@ -5,14 +5,10 @@ class SpaceArticleData {
   List<SpaceArticleItem>? item;
   int? listsCount;
 
-  SpaceArticleData({this.count, this.item, this.listsCount});
-
-  factory SpaceArticleData.fromJson(Map<String, dynamic> json) =>
-      SpaceArticleData(
-        count: json['count'] as int?,
-        item: (json['item'] as List<dynamic>?)
-            ?.map((e) => SpaceArticleItem.fromJson(e as Map<String, dynamic>))
-            .toList(),
-        listsCount: json['lists_count'] as int?,
-      );
+  SpaceArticleData.fromJson(Map<String, dynamic> json)
+    : count = json['count'] as int?,
+      item = (json['item'] as List<dynamic>?)
+          ?.map((e) => SpaceArticleItem.fromJson(e as Map<String, dynamic>))
+          .toList(),
+      listsCount = json['lists_count'] as int?;
 }

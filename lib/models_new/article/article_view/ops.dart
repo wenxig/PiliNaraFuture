@@ -19,11 +19,8 @@ class ArticleOps {
 class Attributes {
   String? clazz;
 
-  Attributes({this.clazz});
-
-  factory Attributes.fromJson(Map<String, dynamic> json) => Attributes(
-    clazz: json['class'] as String?,
-  );
+  Attributes.fromJson(Map<String, dynamic> json)
+    : clazz = json['class'] as String?;
 }
 
 class Insert {
