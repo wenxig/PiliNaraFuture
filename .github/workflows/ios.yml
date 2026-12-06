@@ -43,13 +43,13 @@ jobs:
       RELEASE_VERSION: ${{ inputs.release_version }}
     steps:
       - name: Checkout code
-        uses: actions/checkout@v7
+        uses: actions/checkout@v7.0.1
         with:
           ref: ${{ inputs.ref != '' && inputs.ref || github.ref }}
           fetch-depth: 0
 
       - name: Setup flutter
-        uses: subosito/flutter-action@v2
+        uses: subosito/flutter-action@v2.23.0
         with:
           channel: stable
           flutter-version-file: pubspec.yaml
@@ -73,7 +73,7 @@ jobs:
 
       - name: Release
         if: ${{ inputs.tag != '' }}
-        uses: softprops/action-gh-release@v3
+        uses: softprops/action-gh-release@v3.0.5
         with:
           tag_name: ${{ env.release_tag }}
           name: ${{ env.release_tag }}
@@ -83,7 +83,7 @@ jobs:
             release-manifest.json
 
       - name: Upload ios release
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@v7.0.2
         with:
           if-no-files-found: error
           compression-level: 0

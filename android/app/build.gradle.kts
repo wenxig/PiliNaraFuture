@@ -19,8 +19,8 @@ if (!isBuiltInKotlinEnabled) {
 
 android {
     namespace = "io.github.wenxig.pilinarafuture"
-    compileSdk = 37
-    ndkVersion = flutter.ndkVersion
+    compileSdkVersion("android-37.2")
+    ndkVersion = "30.0.16248370"
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

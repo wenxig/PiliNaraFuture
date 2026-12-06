@@ -11,7 +11,7 @@ catalog:
   '@types/node': 26.6.11
   commitlint-plugin-cspell: ^0.9.5
   cspell: ^10.7.0
-  tsrs: 7.1.0-beta.tsrs9
+  tsrs: 7.1.0-rc.1
   typescript: npm:typescript-native-bridge@6.0.3-bridge.22.tsgo.7.0.2
   vite: npm:@voidzero-dev/vite-plus-core@8.4.0
   vite-plus: ^1.9.0
@@ -28,6 +28,15 @@ minimumReleaseAgeExclude:
   - '@typescript-native-bridge/win32-arm64@6.0.3-bridge.22.tsgo.7.0.2'
   - '@typescript-native-bridge/win32-x64@6.0.3-bridge.22.tsgo.7.0.2'
   - typescript-native-bridge@6.0.3-bridge.22.tsgo.7.0.2
+  - '@tsrs/darwin-arm64@7.1.0-rc.1'
+  - '@tsrs/darwin-x64@7.1.0-rc.1'
+  - '@tsrs/linux-arm64-gnu@7.1.0-rc.1'
+  - '@tsrs/linux-arm64-musl@7.1.0-rc.1'
+  - '@tsrs/linux-x64-gnu@7.1.0-rc.1'
+  - '@tsrs/linux-x64-musl@7.1.0-rc.1'
+  - '@tsrs/win32-arm64@7.1.0-rc.1'
+  - '@tsrs/win32-x64@7.1.0-rc.1'
+  - tsrs@7.1.0-rc.1
 
 overrides:
   typescript: 'catalog:'
