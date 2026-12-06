@@ -1,3 +1,9 @@
+## [2.3.1](https://github.com/wenxig/pilinarafuture/compare/2.3.0...2.3.1) (2026-12-06)
+
+### Bug Fixes
+
+* 修复用户获取问题 ([e76b5b3](https://github.com/wenxig/pilinarafuture/commit/e76b5b3cbc6a1f6948e324126d9f2cd938a17364))
+
 # [2.3.0](https://github.com/wenxig/pilinarafuture/compare/2.2.0...2.3.0) (2026-12-06)
 
 ### Bug Fixes
