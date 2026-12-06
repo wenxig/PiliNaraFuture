@@ -17,21 +17,22 @@ import 'package:pilinarafuture/models_new/video/video_tag/data.dart';
 import 'package:pilinarafuture/utils/accounts.dart';
 import 'package:pilinarafuture/utils/accounts/account.dart';
 import 'package:pilinarafuture/utils/app_sign.dart';
-import 'package:pilinarafuture/utils/global_data.dart';
 import 'package:pilinarafuture/utils/wbi_sign.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 
 abstract final class UserHttp {
-
-  static Future<LoadingState<UserInfoData>> userInfo() async {
-    final res = await Request().get(Api.userInfo);
+  static Future<LoadingState<UserInfoData>> userInfo({
+    required Account account,
+  }) async {
+    final res = await Request().get(
+      Api.userInfo,
+      options: Options(extra: {'account': account}),
+    );
     if (res.data['code'] == 0) {
-      UserInfoData data = UserInfoData.fromJson(res.data['data']);
-      GlobalData().coins = data.money;
-      return Success(data);
+      return Success(UserInfoData.fromJson(res.data['data']));
     } else {
-      return Error(res.data['message']);
+      return Error(res.data['message'], code: res.data['code']);
     }
   }
 

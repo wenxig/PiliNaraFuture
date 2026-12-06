@@ -313,7 +313,10 @@ class _MediaPageState extends CommonPageState<MinePage>
                         children: [
                           Flexible(
                             child: Text(
-                              userInfo.uname ?? '点击登录',
+                              userInfo.uname ??
+                                  (controller.isLogin
+                                      ? 'UID ${userInfo.mid}'
+                                      : '点击登录'),
                               style: theme.textTheme.titleMedium!.copyWith(
                                 height: 1,
                                 color: isVip && userInfo.vipType == 2

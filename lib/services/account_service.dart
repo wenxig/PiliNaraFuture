@@ -1,23 +1,58 @@
 import 'dart:async';
 
+import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/http/user.dart';
 import 'package:pilinarafuture/models/user/info.dart';
+import 'package:pilinarafuture/utils/accounts.dart';
+import 'package:pilinarafuture/utils/global_data.dart';
+import 'package:pilinarafuture/utils/storage.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
 
 class AccountService extends GetxService {
+  final userInfo = UserInfoData().obs;
   final RxString face = ''.obs;
   final RxBool isLogin = false.obs;
 
   @override
   void onInit() {
     super.onInit();
-    UserInfoData? userInfo = Pref.userInfoCache;
-    if (userInfo != null) {
-      face.value = userInfo.face ?? '';
-      isLogin.value = true;
+    syncMainAccount();
+  }
+
+  void syncMainAccount() {
+    final main = Accounts.main;
+    final cache = Pref.userInfoCache;
+    userInfo.value = main.isLogin && cache?.mid == main.mid
+        ? cache!
+        : UserInfoData(mid: main.isLogin ? main.mid : null);
+    face.value = userInfo.value.face ?? '';
+    if (main.isLogin && isLogin.value) {
+      isLogin.refresh();
     } else {
-      face.value = '';
-      isLogin.value = false;
+      isLogin.value = main.isLogin;
+    }
+  }
+
+  Future<void> refreshProfile() async {
+    final main = Accounts.main;
+    if (!main.isLogin) return;
+    final result = await UserHttp.userInfo(account: main);
+    if (!identical(main, Accounts.main)) return;
+    switch (result) {
+      case Success(:final response) when response.isLogin == true:
+        if (response.mid != main.mid) return;
+        userInfo.value = response;
+        face.value = response.face ?? '';
+        GlobalData().coins = response.money;
+        if (response != Pref.userInfoCache) {
+          await GStorage.userInfo.put('userInfoCache', response);
+        }
+      case Success() || Error(code: -101):
+        await Accounts.deleteAll({main});
+      default:
+        SmartDialog.showToast(result.toString());
     }
   }
 }

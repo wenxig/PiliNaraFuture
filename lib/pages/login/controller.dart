@@ -15,6 +15,7 @@ import 'package:pilinarafuture/models/login/model.dart';
 import 'package:pilinarafuture/pages/login/geetest/geetest_webview_dialog.dart';
 import 'package:pilinarafuture/utils/accounts.dart';
 import 'package:pilinarafuture/utils/accounts/account.dart';
+import 'package:pilinarafuture/utils/login_utils.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/utils/theme_utils.dart';
 import 'package:dio/dio.dart';
@@ -776,11 +777,19 @@ class LoginPageController extends GetxController
   }
 
   Future<void> _saveAccount(LoginAccount account) async {
-    await Future.wait([?account.onChange(), AnonymousAccount().delete()]);
-    for (int i = 0; i < AccountType.values.length; i++) {
-      if (Accounts.accountMode[i].mid == account.mid) {
-        Accounts.accountMode[i] = account;
+    for (final type in AccountType.values) {
+      if (Accounts.get(type).mid == account.mid) {
+        account.type.add(type);
       }
+    }
+    await Future.wait([?account.onChange(), AnonymousAccount().delete()]);
+    for (final type in account.type) {
+      if (Accounts.get(type).mid == account.mid) {
+        Accounts.accountMode[type.index] = account;
+      }
+    }
+    if (identical(Accounts.main, account)) {
+      await LoginUtils.onLoginMain();
     }
   }
 

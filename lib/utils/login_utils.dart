@@ -1,8 +1,6 @@
 import 'dart:async' show FutureOr;
 import 'dart:io' show Platform;
 
-import 'package:pilinarafuture/http/loading_state.dart';
-import 'package:pilinarafuture/http/user.dart';
 import 'package:pilinarafuture/main.dart' show webViewEnvironment;
 import 'package:pilinarafuture/services/account_service.dart';
 import 'package:pilinarafuture/utils/accounts.dart';
@@ -10,12 +8,10 @@ import 'package:pilinarafuture/utils/accounts/account.dart';
 import 'package:pilinarafuture/utils/linux_cookie_manager.dart';
 import 'package:pilinarafuture/utils/request_utils.dart';
 import 'package:pilinarafuture/utils/storage.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 import 'package:collection/collection.dart';
 import 'package:crypto/crypto.dart' show Digest;
 import 'package:flutter_inappwebview/flutter_inappwebview.dart' as web;
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
 
 abstract final class LoginUtils {
@@ -43,46 +39,14 @@ abstract final class LoginUtils {
   }
 
   static Future<void> onLoginMain() async {
-    final account = Accounts.main;
-    final res = await UserHttp.userInfo();
-    if (res case Success(:final response)) {
-      setWebCookie(account);
-      RequestUtils.syncHistoryStatus();
-      if (response.isLogin == true) {
-        final accountService = Get.find<AccountService>()
-          ..face.value = response.face!;
-
-        if (accountService.isLogin.value) {
-          accountService.isLogin.refresh();
-        } else {
-          accountService.isLogin.value = true;
-        }
-
-        SmartDialog.showToast('main登录成功');
-        if (response != Pref.userInfoCache) {
-          await GStorage.userInfo.put('userInfoCache', response);
-        }
-      }
-    } else {
-      // 获取用户信息失败
-      final errMsg = res.toString();
-      if (errMsg == '账号未登录') {
-        await Accounts.deleteAll({account});
-        SmartDialog.showNotify(
-          msg: '登录失败，请检查cookie是否正确，$errMsg',
-          notifyType: .warning,
-        );
-      } else {
-        SmartDialog.showToast(errMsg);
-      }
-    }
+    final service = Get.find<AccountService>()..syncMainAccount();
+    setWebCookie();
+    RequestUtils.syncHistoryStatus();
+    await service.refreshProfile();
   }
 
   static Future<void> onLogoutMain() {
-    Get.find<AccountService>()
-      ..face.value = ''
-      ..isLogin.value = false;
-
+    Get.find<AccountService>().syncMainAccount();
     return Future.wait([
       if (Platform.isLinux)
         LinuxCookieManager.deleteAllCookies()
