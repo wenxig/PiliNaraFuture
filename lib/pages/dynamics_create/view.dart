@@ -29,7 +29,6 @@ import 'package:pilinarafuture/pages/emote/controller.dart';
 import 'package:pilinarafuture/pages/emote/view.dart';
 import 'package:pilinarafuture/utils/accounts.dart';
 import 'package:pilinarafuture/utils/date_utils.dart';
-import 'package:pilinarafuture/utils/extension/chat_bottom_panel_ext.dart';
 import 'package:pilinarafuture/utils/extension/context_ext.dart';
 import 'package:pilinarafuture/utils/grid.dart';
 import 'package:pilinarafuture/utils/request_utils.dart';

@@ -4,12 +4,9 @@ class AreaList {
   String? name;
   List<AreaItem>? areaList;
 
-  AreaList({this.name, this.areaList});
-
-  factory AreaList.fromJson(Map<String, dynamic> json) => AreaList(
-    name: json['name'] ?? '',
-    areaList: (json['area_list'] as List<dynamic>?)
-        ?.map((e) => AreaItem.fromJson(e as Map<String, dynamic>))
-        .toList(),
-  );
+  AreaList.fromJson(Map<String, dynamic> json)
+    : name = json['name'] ?? '',
+      areaList = (json['area_list'] as List<dynamic>?)
+          ?.map((e) => AreaItem.fromJson(e as Map<String, dynamic>))
+          .toList();
 }

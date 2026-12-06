@@ -6,7 +6,6 @@ import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/view_sliver_safe_area.dart';
 import 'package:pilinarafuture/utils/device_utils.dart';
-import 'package:pilinarafuture/utils/dlna_utils.dart';
 import 'package:pilinarafuture/utils/permission_handler.dart';
 import 'package:dlna_dart/dlna.dart';
 import 'package:get/get.dart';
@@ -146,7 +145,6 @@ class _DLNAPageState extends State<DLNAPage> {
             subtitle: Text(key),
             onTap: () async {
               if (isCurr) return;
-              normalizeLegacyDlnaControlUrls(device);
               _lastDevice?.pause();
               _lastDevice = device;
               _lastDeviceKey = key;

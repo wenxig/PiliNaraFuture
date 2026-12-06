@@ -3,15 +3,8 @@ class TopicCreator {
   String? face;
   String? name;
 
-  TopicCreator({
-    this.uid,
-    this.face,
-    this.name,
-  });
-
-  factory TopicCreator.fromJson(Map<String, dynamic> json) => TopicCreator(
-    uid: json['uid'] as int?,
-    face: json['face'] as String?,
-    name: json['name'] as String?,
-  );
+  TopicCreator.fromJson(Map<String, dynamic> json)
+    : uid = json['uid'] as int?,
+      face = json['face'] as String?,
+      name = json['name'] as String?;
 }

@@ -15,27 +15,17 @@
  * along with PiliPlus.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-import 'dart:collection' show HashSet;
 import 'dart:math' as math;
 
-import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/rendering.dart'
     show
         ContainerRenderObjectMixin,
         MultiChildLayoutParentData,
         RenderBoxContainerDefaultsMixin,
-        RenderObjectWithLayoutCallbackMixin,
-        Constraints,
-        LayoutCallback,
         BoxHitTestResult,
-        ContainerParentDataMixin,
-        InformationCollector,
-        DiagnosticsDebugCreator,
         RenderObjectVisitor,
         SemanticsConfiguration;
 import 'package:material_ui/material_ui.dart';
-
-/// ref [LayoutBuilder]
 
 const kFooterId = Object();
 
@@ -78,14 +68,6 @@ class OpusGridDelegate {
       childCrossAxisExtent: childCrossAxisExtent,
     );
   }
-
-  bool shouldRelayout(OpusGridDelegate oldDelegate) {
-    return oldDelegate.maxCrossAxisExtent != maxCrossAxisExtent ||
-        oldDelegate.mainAxisSpacing != mainAxisSpacing ||
-        oldDelegate.crossAxisSpacing != crossAxisSpacing ||
-        oldDelegate.childAspectRatio != childAspectRatio ||
-        oldDelegate.mainAxisExtent != mainAxisExtent;
-  }
 }
 
 class OpusGridDelegateFixedMainAxisExtent extends OpusGridDelegate {
@@ -115,78 +97,72 @@ class OpusGridDelegateFixedMainAxisExtent extends OpusGridDelegate {
   }
 }
 
-class OpusGridBuilder extends RenderObjectWidget {
+class OpusGridBuilder extends StatelessWidget {
   const OpusGridBuilder({
     super.key,
-    this.expand = false,
-    required this.childCount,
     required this.gridDelegate,
     required this.builder,
   });
 
-  final bool expand;
-  final int childCount;
   final OpusGridDelegate gridDelegate;
   final List<Widget> Function(BuildContext context, OpusGridInfo opusGridInfo)
   builder;
 
-  @protected
-  bool updateShouldRebuild(OpusGridBuilder oldWidget) => true;
-
   @override
-  OpusGridRenderObjectElement createElement() =>
-      OpusGridRenderObjectElement(this);
-
-  @override
-  RenderObject createRenderObject(BuildContext context) {
-    return RenderOpusGrid(
-      expand: expand,
-      childCount: childCount,
-      gridDelegate: gridDelegate,
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final info = gridDelegate.calcCrossAxisCount(constraints);
+        return _OpusGrid(
+          info: info,
+          mainAxisSpacing: gridDelegate.mainAxisSpacing,
+          crossAxisSpacing: gridDelegate.crossAxisSpacing,
+          children: builder(context, info),
+        );
+      },
     );
   }
+}
+
+class _OpusGrid extends MultiChildRenderObjectWidget {
+  const _OpusGrid({
+    required this.info,
+    required this.mainAxisSpacing,
+    required this.crossAxisSpacing,
+    required super.children,
+  });
+
+  final OpusGridInfo info;
+  final double mainAxisSpacing;
+  final double crossAxisSpacing;
+
+  @override
+  RenderOpusGrid createRenderObject(BuildContext context) =>
+      RenderOpusGrid(info, mainAxisSpacing, crossAxisSpacing);
 
   @override
   void updateRenderObject(BuildContext context, RenderOpusGrid renderObject) {
-    super.updateRenderObject(context, renderObject);
-    renderObject
-      .._expand = expand
-      .._childCount = childCount
-      ..gridDelegate = gridDelegate;
+    if (info != renderObject.info ||
+        mainAxisSpacing != renderObject.mainAxisSpacing ||
+        crossAxisSpacing != renderObject.crossAxisSpacing) {
+      renderObject
+        ..info = info
+        ..mainAxisSpacing = mainAxisSpacing
+        ..crossAxisSpacing = crossAxisSpacing
+        ..markNeedsLayout();
+    }
   }
 }
 
 class RenderOpusGrid extends RenderBox
     with
         ContainerRenderObjectMixin<RenderBox, MultiChildLayoutParentData>,
-        RenderBoxContainerDefaultsMixin<RenderBox, MultiChildLayoutParentData>,
-        RenderObjectWithLayoutCallbackMixin {
-  RenderOpusGrid({
-    required this._expand,
-    required this._childCount,
-    required this._gridDelegate,
-  });
+        RenderBoxContainerDefaultsMixin<RenderBox, MultiChildLayoutParentData> {
+  RenderOpusGrid(this.info, this.mainAxisSpacing, this.crossAxisSpacing);
 
-  bool _expand;
-  int _childCount;
-  OpusGridInfo? _opusGridInfo;
-
-  OpusGridDelegate _gridDelegate;
-  OpusGridDelegate get gridDelegate => _gridDelegate;
-  set gridDelegate(OpusGridDelegate value) {
-    if (_gridDelegate == value) return;
-    final shouldRelayout = value.shouldRelayout(_gridDelegate);
-    _gridDelegate = value;
-    if (shouldRelayout) markNeedsLayout();
-  }
-
-  bool noNeedsRebuild(OpusGridInfo opusGridInfo, bool? lastExpand) {
-    return lastExpand == _expand &&
-        _opusGridInfo != null &&
-        ((opusGridInfo.crossAxisCount == _opusGridInfo!.crossAxisCount) ||
-            (opusGridInfo.crossAxisCount >= _childCount &&
-                _opusGridInfo!.crossAxisCount >= _childCount));
-  }
+  OpusGridInfo info;
+  double mainAxisSpacing;
+  double crossAxisSpacing;
 
   @override
   void setupParentData(RenderBox child) {
@@ -195,27 +171,9 @@ class RenderOpusGrid extends RenderBox
     }
   }
 
-  LayoutCallback<Constraints>? _callback;
-
-  void _updateCallback(LayoutCallback<Constraints> value) {
-    if (value == _callback) {
-      return;
-    }
-    _callback = value;
-    scheduleLayoutCallback();
-  }
-
-  @override
-  void layoutCallback() => _callback!(constraints);
-
-  @protected
-  BoxConstraints get layoutInfo => constraints;
-
   @override
   void performLayout() {
     final BoxConstraints constraints = this.constraints;
-    runLayoutCallback();
-    final info = _opusGridInfo!;
     final crossAxisCount = info.crossAxisCount;
     final childWidth = info.childCrossAxisExtent;
     final childHeight = info.childMainAxisExtent;
@@ -232,8 +190,7 @@ class RenderOpusGrid extends RenderBox
     void calcGridHeight() {
       final row = ((hasFooter ? childCount - 1 : childCount) / crossAxisCount)
           .ceil();
-      gridHeight =
-          row * childHeight + gridDelegate.crossAxisSpacing * (row - 1);
+      gridHeight = row * childHeight + crossAxisSpacing * (row - 1);
     }
 
     int index = 0;
@@ -251,10 +208,8 @@ class RenderOpusGrid extends RenderBox
       } else {
         child.layout(childConstraints);
         childParentData.offset = Offset(
-          (childWidth + gridDelegate.mainAxisSpacing) *
-              (index % crossAxisCount),
-          (childHeight + gridDelegate.crossAxisSpacing) *
-              (index ~/ crossAxisCount),
+          (childWidth + mainAxisSpacing) * (index % crossAxisCount),
+          (childHeight + crossAxisSpacing) * (index ~/ crossAxisCount),
         );
       }
       child = childParentData.nextSibling;
@@ -293,283 +248,4 @@ class RenderOpusGrid extends RenderBox
       ..explicitChildNodes = true
       ..isSemanticBoundary = true;
   }
-}
-
-class OpusGridRenderObjectElement extends RenderObjectElement {
-  OpusGridRenderObjectElement(OpusGridBuilder super.widget);
-
-  @override
-  RenderOpusGrid get renderObject {
-    return super.renderObject as RenderOpusGrid;
-  }
-
-  @protected
-  @visibleForTesting
-  Iterable<Element> get children =>
-      _children!.where((Element child) => !_forgottenChildren.contains(child));
-
-  List<Element>? _children;
-  // We keep a set of forgotten children to avoid O(n^2) work walking _children
-  // repeatedly to remove children.
-  final Set<Element> _forgottenChildren = HashSet<Element>();
-
-  @override
-  void insertRenderObjectChild(RenderObject child, IndexedSlot<Element?> slot) {
-    final ContainerRenderObjectMixin<
-      RenderObject,
-      ContainerParentDataMixin<RenderObject>
-    >
-    renderObject = this.renderObject;
-    assert(renderObject.debugValidateChild(child));
-    renderObject.insert(child, after: slot.value?.renderObject);
-    assert(renderObject == this.renderObject);
-  }
-
-  @override
-  void moveRenderObjectChild(
-    RenderObject child,
-    IndexedSlot<Element?> oldSlot,
-    IndexedSlot<Element?> newSlot,
-  ) {
-    final ContainerRenderObjectMixin<
-      RenderObject,
-      ContainerParentDataMixin<RenderObject>
-    >
-    renderObject = this.renderObject;
-    assert(child.parent == renderObject);
-    renderObject.move(child, after: newSlot.value?.renderObject);
-    assert(renderObject == this.renderObject);
-  }
-
-  @override
-  void removeRenderObjectChild(RenderObject child, Object? slot) {
-    final ContainerRenderObjectMixin<
-      RenderObject,
-      ContainerParentDataMixin<RenderObject>
-    >
-    renderObject = this.renderObject;
-    assert(child.parent == renderObject);
-    renderObject.remove(child);
-    assert(renderObject == this.renderObject);
-  }
-
-  @override
-  void visitChildren(ElementVisitor visitor) {
-    if (_children == null) return;
-    for (final Element child in _children!) {
-      if (!_forgottenChildren.contains(child)) {
-        visitor(child);
-      }
-    }
-  }
-
-  @override
-  void forgetChild(Element child) {
-    if (_children == null) return;
-    assert(_children!.contains(child));
-    assert(!_forgottenChildren.contains(child));
-    _forgottenChildren.add(child);
-    super.forgetChild(child);
-  }
-
-  bool _debugCheckHasAssociatedRenderObject(Element newChild) {
-    assert(() {
-      if (newChild.renderObject == null) {
-        FlutterError.reportError(
-          FlutterErrorDetails(
-            exception: FlutterError.fromParts(<DiagnosticsNode>[
-              ErrorSummary(
-                'The children of `MultiChildRenderObjectElement` must each has an associated render object.',
-              ),
-              ErrorHint(
-                'This typically means that the `${newChild.widget}` or its children\n'
-                'are not a subtype of `RenderObjectWidget`.',
-              ),
-              newChild.describeElement(
-                'The following element does not have an associated render object',
-              ),
-              DiagnosticsDebugCreator(DebugCreator(newChild)),
-            ]),
-          ),
-        );
-      }
-      return true;
-    }());
-    return true;
-  }
-
-  @override
-  Element inflateWidget(Widget newWidget, Object? newSlot) {
-    final Element newChild = super.inflateWidget(newWidget, newSlot);
-    assert(_debugCheckHasAssociatedRenderObject(newChild));
-    return newChild;
-  }
-
-  @override
-  void mount(Element? parent, Object? newSlot) {
-    super.mount(parent, newSlot);
-    renderObject._updateCallback(_rebuildWithConstraints);
-  }
-
-  @override
-  void update(OpusGridBuilder newWidget) {
-    super.update(newWidget);
-    final multiChildRenderObjectWidget = widget as OpusGridBuilder;
-    assert(widget == newWidget);
-    renderObject._updateCallback(_rebuildWithConstraints);
-    if (newWidget.updateShouldRebuild(multiChildRenderObjectWidget)) {
-      _needsBuild = true;
-      renderObject.scheduleLayoutCallback();
-    }
-  }
-
-  @override
-  void markNeedsBuild() {
-    // Calling super.markNeedsBuild is not needed. This Element does not need
-    // to performRebuild since this call already does what performRebuild does,
-    // So the element is clean as soon as this method returns and does not have
-    // to be added to the dirty list or marked as dirty.
-    renderObject.scheduleLayoutCallback();
-    _needsBuild = true;
-  }
-
-  @override
-  void performRebuild() {
-    // This gets called if markNeedsBuild() is called on us.
-    // That might happen if, e.g., our builder uses Inherited widgets.
-
-    // Force the callback to be called, even if the layout constraints are the
-    // same. This is because that callback may depend on the updated widget
-    // configuration, or an inherited widget.
-    renderObject.scheduleLayoutCallback();
-    _needsBuild = true;
-    super.performRebuild(); // Calls widget.updateRenderObject (a no-op in this case).
-  }
-
-  @override
-  void unmount() {
-    renderObject._callback = null;
-    super.unmount();
-  }
-
-  // The LayoutInfoType that was used to invoke the layout callback with last time,
-  // during layout. The `_previousLayoutInfo` value is compared to the new one
-  // to determine whether [LayoutBuilderBase.builder] needs to be called.
-  BoxConstraints? _previousLayoutInfo;
-  bool _needsBuild = true;
-
-  bool? expand;
-  void _rebuildWithConstraints(Constraints _) {
-    final BoxConstraints layoutInfo = renderObject.layoutInfo;
-    final widget = this.widget as OpusGridBuilder;
-    final opusGridInfo = widget.gridDelegate.calcCrossAxisCount(layoutInfo);
-    if (renderObject.noNeedsRebuild(opusGridInfo, expand)) {
-      renderObject._opusGridInfo = opusGridInfo;
-      return;
-    }
-    expand = renderObject._expand;
-
-    @pragma('vm:notify-debugger-on-exception')
-    void updateChildCallback() {
-      List<Widget> built;
-      try {
-        assert(layoutInfo == renderObject.layoutInfo);
-        built = widget.builder(this, renderObject._opusGridInfo = opusGridInfo);
-      } catch (e, stack) {
-        built = [
-          ErrorWidget.builder(
-            _reportException(
-              ErrorDescription('building $widget'),
-              e,
-              stack,
-              informationCollector: () => <DiagnosticsNode>[
-                if (kDebugMode) DiagnosticsDebugCreator(DebugCreator(this)),
-              ],
-            ),
-          ),
-        ];
-      }
-      try {
-        if (_children == null) {
-          final children = List<Element>.filled(
-            built.length,
-            _NullElement.instance,
-          );
-          Element? previousChild;
-          for (var i = 0; i < children.length; i += 1) {
-            final Element newChild = inflateWidget(
-              built[i],
-              IndexedSlot<Element?>(i, previousChild),
-            );
-            children[i] = newChild;
-            previousChild = newChild;
-          }
-          _children = children;
-        } else {
-          _children = updateChildren(
-            _children!,
-            built,
-            forgottenChildren: _forgottenChildren,
-          );
-        }
-      } catch (e, stack) {
-        built = [
-          ErrorWidget.builder(
-            _reportException(
-              ErrorDescription('building $widget'),
-              e,
-              stack,
-              informationCollector: () => <DiagnosticsNode>[
-                if (kDebugMode) DiagnosticsDebugCreator(DebugCreator(this)),
-              ],
-            ),
-          ),
-        ];
-        _children = updateChildren([], built);
-      } finally {
-        _needsBuild = false;
-        _previousLayoutInfo = layoutInfo;
-        _forgottenChildren.clear();
-      }
-    }
-
-    final VoidCallback? callback =
-        _needsBuild || (layoutInfo != _previousLayoutInfo)
-        ? updateChildCallback
-        : null;
-    owner!.buildScope(this, callback);
-  }
-}
-
-FlutterErrorDetails _reportException(
-  DiagnosticsNode context,
-  Object exception,
-  StackTrace stack, {
-  InformationCollector? informationCollector,
-}) {
-  final details = FlutterErrorDetails(
-    exception: exception,
-    stack: stack,
-    library: 'widgets library',
-    context: context,
-    informationCollector: informationCollector,
-  );
-  FlutterError.reportError(details);
-  return details;
-}
-
-class _NullElement extends Element {
-  _NullElement() : super(const _NullWidget());
-
-  static _NullElement instance = _NullElement();
-
-  @override
-  bool get debugDoingBuild => throw UnimplementedError();
-}
-
-class _NullWidget extends Widget {
-  const _NullWidget();
-
-  @override
-  Element createElement() => throw UnimplementedError();
 }

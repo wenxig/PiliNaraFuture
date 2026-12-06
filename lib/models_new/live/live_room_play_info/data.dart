@@ -9,28 +9,16 @@ class RoomPlayInfoData {
   int? liveTime;
   PlayurlInfo? playurlInfo;
 
-  RoomPlayInfoData({
-    this.roomId,
-    this.shortId,
-    this.uid,
-    this.isPortrait,
-    this.liveStatus,
-    this.liveTime,
-    this.playurlInfo,
-  });
-
-  factory RoomPlayInfoData.fromJson(Map<String, dynamic> json) =>
-      RoomPlayInfoData(
-        roomId: json['room_id'] as int?,
-        shortId: json['short_id'] as int?,
-        uid: json['uid'] as int?,
-        isPortrait: json['is_portrait'] as bool?,
-        liveStatus: json['live_status'] as int?,
-        liveTime: json['live_time'] as int?,
-        playurlInfo: json['playurl_info'] == null
-            ? null
-            : PlayurlInfo.fromJson(
-                json['playurl_info'] as Map<String, dynamic>,
-              ),
-      );
+  RoomPlayInfoData.fromJson(Map<String, dynamic> json)
+    : roomId = json['room_id'] as int?,
+      shortId = json['short_id'] as int?,
+      uid = json['uid'] as int?,
+      isPortrait = json['is_portrait'] as bool?,
+      liveStatus = json['live_status'] as int?,
+      liveTime = json['live_time'] as int?,
+      playurlInfo = json['playurl_info'] == null
+          ? null
+          : PlayurlInfo.fromJson(
+              json['playurl_info'] as Map<String, dynamic>,
+            );
 }

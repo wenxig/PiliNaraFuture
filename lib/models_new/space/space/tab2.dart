@@ -54,24 +54,14 @@ class SpaceTab2SubItem {
   int? seasonId;
   int? seriesId;
 
-  SpaceTab2SubItem({
-    this.title,
-    this.param,
-    this.filter,
-    this.seasonId,
-    this.seriesId,
-  });
-
-  factory SpaceTab2SubItem.fromJson(Map<String, dynamic> json) =>
-      SpaceTab2SubItem(
-        title: json["title"],
-        param: json["param"],
-        filter: (json["filter"] as List?)
-            ?.map((e) => SpaceTabFilter.fromJson(e))
-            .toList(),
-        seasonId: json["season_id"],
-        seriesId: json["series_id"],
-      );
+  SpaceTab2SubItem.fromJson(Map<String, dynamic> json)
+    : title = json["title"],
+      param = json["param"],
+      filter = (json["filter"] as List?)
+          ?.map((e) => SpaceTabFilter.fromJson(e))
+          .toList(),
+      seasonId = json["season_id"],
+      seriesId = json["series_id"];
 }
 
 @immutable

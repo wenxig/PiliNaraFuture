@@ -13,12 +13,12 @@ import 'package:pilinarafuture/models_new/space/space_fav/list.dart';
 import 'package:pilinarafuture/pages/member/controller.dart';
 import 'package:pilinarafuture/pages/member_article/widget/item.dart';
 import 'package:pilinarafuture/pages/member_audio/widgets/item.dart';
+import 'package:pilinarafuture/pages/member_coin_arc/controller.dart';
 import 'package:pilinarafuture/pages/member_coin_arc/view.dart';
 import 'package:pilinarafuture/pages/member_comic/widgets/item.dart';
 import 'package:pilinarafuture/pages/member_contribute/controller.dart';
 import 'package:pilinarafuture/pages/member_home/widgets/fav_item.dart';
 import 'package:pilinarafuture/pages/member_home/widgets/video_card_v_member_home.dart';
-import 'package:pilinarafuture/pages/member_like_arc/view.dart';
 import 'package:pilinarafuture/pages/member_opus/widgets/opus_grid.dart';
 import 'package:pilinarafuture/pages/member_pgc/widgets/pgc_card_v_member_pgc.dart';
 import 'package:pilinarafuture/utils/grid.dart';
@@ -252,19 +252,12 @@ class _MemberHomeState extends State<MemberHome>
                   }
                   _ctr.tabController?.animateTo(index);
                 } else {
-                  if (param == 'coinArchive') {
+                  if (param == 'coinArchive' || param == 'likeArchive') {
                     Get.to(
-                      MemberCoinArcPage(
-                        mid: _ctr.mid,
-                        name: _ctr.username,
-                      ),
-                    );
-                    return;
-                  }
-
-                  if (param == 'likeArchive') {
-                    Get.to(
-                      MemberLikeArcPage(
+                      MemberArcPage(
+                        type: param == 'coinArchive'
+                            ? MemberArcType.coins
+                            : MemberArcType.likes,
                         mid: _ctr.mid,
                         name: _ctr.username,
                       ),
@@ -298,7 +291,6 @@ class _MemberHomeState extends State<MemberHome>
       child: Padding(
         padding: const .symmetric(horizontal: Style.safeSpace),
         child: OpusGridBuilder(
-          childCount: archives.length,
           gridDelegate: gridDelegateV,
           builder: (context, opusGridInfo) => archives
               .take(
@@ -326,7 +318,6 @@ class _MemberHomeState extends State<MemberHome>
     yield SliverToBoxAdapter(
       child: OpusGridBuilder(
         gridDelegate: gridDelegateH,
-        childCount: favourites.length,
         builder: (context, opusGridInfo) => favourites
             .take(opusGridInfo.crossAxisCount)
             .map(MemberFavItem.new)
@@ -350,7 +341,6 @@ class _MemberHomeState extends State<MemberHome>
         padding: const .symmetric(horizontal: Style.safeSpace),
         child: OpusGridBuilder(
           gridDelegate: gridDelegateV,
-          childCount: coinArchives.length,
           builder: (context, opusGridInfo) => coinArchives
               .take(opusGridInfo.crossAxisCount)
               .map(VideoCardVMemberHome.new)
@@ -375,7 +365,6 @@ class _MemberHomeState extends State<MemberHome>
         padding: const .symmetric(horizontal: Style.safeSpace),
         child: OpusGridBuilder(
           gridDelegate: gridDelegateV,
-          childCount: likeArchives.length,
           builder: (context, opusGridInfo) => likeArchives
               .take(opusGridInfo.crossAxisCount)
               .map(VideoCardVMemberHome.new)
@@ -398,7 +387,6 @@ class _MemberHomeState extends State<MemberHome>
     yield SliverToBoxAdapter(
       child: OpusGridBuilder(
         gridDelegate: gridDelegateH,
-        childCount: articles.length,
         builder: (context, opusGridInfo) => articles
             .take(opusGridInfo.crossAxisCount)
             .map(MemberArticleItem.new)
@@ -417,7 +405,6 @@ class _MemberHomeState extends State<MemberHome>
     yield SliverToBoxAdapter(
       child: OpusGridBuilder(
         gridDelegate: gridDelegateH,
-        childCount: audios.length,
         builder: (context, opusGridInfo) => audios
             .take(opusGridInfo.crossAxisCount)
             .map(MemberAudioItem.new)
@@ -436,7 +423,6 @@ class _MemberHomeState extends State<MemberHome>
     yield SliverToBoxAdapter(
       child: OpusGridBuilder(
         gridDelegate: gridDelegateH,
-        childCount: comics.length,
         builder: (context, opusGridInfo) => comics
             .take(opusGridInfo.crossAxisCount)
             .map(MemberComicItem.new)
@@ -460,7 +446,6 @@ class _MemberHomeState extends State<MemberHome>
         padding: const .symmetric(horizontal: Style.safeSpace),
         child: OpusGridBuilder(
           gridDelegate: gridDelegatePgc,
-          childCount: seasons.length,
           builder: (context, opusGridInfo) => seasons
               .take(opusGridInfo.crossAxisCount)
               .map(PgcCardVMemberPgc.new)

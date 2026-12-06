@@ -55,7 +55,7 @@ class MineController extends GetxController
     super.onClose();
   }
   // 用户信息 头像、昵称、lv
-  final Rx<UserInfoData> userInfo = UserInfoData().obs;
+  Rx<UserInfoData> get userInfo => accountService.userInfo;
   // 用户状态 动态、关注、粉丝
   final Rx<UserStat> userStat = const UserStat().obs;
 
@@ -135,46 +135,19 @@ class MineController extends GetxController
   void onInit() {
     super.onInit();
     _initTabs();
-    final userInfoCache = Pref.userInfoCache;
-    if (userInfoCache != null) {
-      userInfo.value = userInfoCache;
-      queryUserInfo();
+    if (isLogin) {
+      accountService.refreshProfile();
+      queryUserStatOwner();
       tabCtr().forEach((ctr) => ctr.queryData());
     }
   }
 
   bool get isLogin => accountService.isLogin.value;
 
-  Future<void> queryUserInfo() async {
-    final res = await UserHttp.userInfo();
-    if (res case Success(:final response)) {
-      if (response.isLogin == true) {
-        userInfo.value = response;
-        if (response != Pref.userInfoCache) {
-          GStorage.userInfo.put('userInfoCache', response);
-        }
-        accountService
-          ..face.value = response.face!
-          ..isLogin.value = true;
-      } else {
-        _onLogoutMain();
-        return;
-      }
-    } else {
-      final errMsg = res.toString();
-      SmartDialog.showToast(errMsg);
-      if (errMsg == '账号未登录') {
-        _onLogoutMain();
-        return;
-      }
-    }
-    queryUserStatOwner();
-  }
-
-  void _onLogoutMain() => Accounts.deleteAll({Accounts.main});
-
   Future<void> queryUserStatOwner() async {
+    final main = Accounts.main;
     final res = await UserHttp.userStatOwner();
+    if (!identical(main, Accounts.main)) return;
     if (res case Success(:final response)) {
       userStat.value = response;
     }
@@ -323,21 +296,19 @@ class MineController extends GetxController
     if (!accountService.isLogin.value) {
       return Future.syncValue(null);
     }
-    if (isManual) {
-      queryUserInfo();
-    }
-    return Future.wait(
-      tabCtr().map((ctr) => ctr.onRefresh(isManual: isManual)),
-    );
+    return Future.wait([
+      if (isManual) accountService.refreshProfile(),
+      queryUserStatOwner(),
+      ...tabCtr().map((ctr) => ctr.onRefresh(isManual: isManual)),
+    ]);
   }
 
   @override
   void onChangeAccount(bool isLogin) {
+    userStat.value = const UserStat();
     if (isLogin) {
-      onRefresh();
+      onRefresh(isManual: false);
     } else {
-      userInfo.value = UserInfoData();
-      userStat.value = const UserStat();
       tabCtr().forEach(
         (ctr) => ctr.loadingState.value = LoadingState.loading(),
       );

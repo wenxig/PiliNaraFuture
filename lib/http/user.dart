@@ -17,32 +17,22 @@ import 'package:pilinarafuture/models_new/video/video_tag/data.dart';
 import 'package:pilinarafuture/utils/accounts.dart';
 import 'package:pilinarafuture/utils/accounts/account.dart';
 import 'package:pilinarafuture/utils/app_sign.dart';
-import 'package:pilinarafuture/utils/global_data.dart';
 import 'package:pilinarafuture/utils/wbi_sign.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 
 abstract final class UserHttp {
-  // static Future<dynamic> userStat({required int mid}) async {
-  //   final res = await Request().get(
-  //     Api.userStat,
-  //     queryParameters: {'vmid': mid},
-  //   );
-  //   if (res.data['code'] == 0) {
-  //     return {'status': true, 'data': res.data['data']};
-  //   } else {
-  //     return {'status': false};
-  //   }
-  // }
-
-  static Future<LoadingState<UserInfoData>> userInfo() async {
-    final res = await Request().get(Api.userInfo);
+  static Future<LoadingState<UserInfoData>> userInfo({
+    required Account account,
+  }) async {
+    final res = await Request().get(
+      Api.userInfo,
+      options: Options(extra: {'account': account}),
+    );
     if (res.data['code'] == 0) {
-      UserInfoData data = UserInfoData.fromJson(res.data['data']);
-      GlobalData().coins = data.money;
-      return Success(data);
+      return Success(UserInfoData.fromJson(res.data['data']));
     } else {
-      return Error(res.data['message']);
+      return Error(res.data['message'], code: res.data['code']);
     }
   }
 
@@ -210,25 +200,6 @@ abstract final class UserHttp {
       return const Error(null);
     }
   }
-
-  // 获取用户凭证 失效
-  // static Future thirdLogin() async {
-  //   final res = await Request().get(
-  //     'https://passport.bilibili.com/login/app/third',
-  //     queryParameters: {
-  //       'appkey': Constants.appKey,
-  //       'api': Constants.thirdApi,
-  //       'sign': Constants.thirdSign,
-  //     },
-  //   );
-  //   try {
-  //     if (res.data['code'] == 0 && res.data['data']['has_login'] == 1) {
-  //       Request().get(res.data['data']['confirm_uri']);
-  //     }
-  //   } catch (err) {
-  //     SmartDialog.showNotify(msg: '获取用户凭证: $err', notifyType: NotifyType.error);
-  //   }
-  // }
 
   // 清空稍后再看 // clean_type: null->all, 1->invalid, 2->viewed
   static Future<LoadingState<void>> toViewClear([int? cleanType]) async {

@@ -14,29 +14,31 @@ import 'package:pilinarafuture/utils/utils.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
-class MemberCoinArcPage extends StatefulWidget {
-  const MemberCoinArcPage({
+class MemberArcPage extends StatefulWidget {
+  const MemberArcPage({
     super.key,
     required this.mid,
+    required this.type,
     this.name,
   });
 
+  final MemberArcType type;
   final dynamic mid;
   final String? name;
 
   @override
-  State<MemberCoinArcPage> createState() => _MemberCoinArcPageState();
+  State<MemberArcPage> createState() => _MemberArcPageState();
 }
 
-class _MemberCoinArcPageState extends State<MemberCoinArcPage> {
+class _MemberArcPageState extends State<MemberArcPage> {
   late final mid = Accounts.main.mid;
-  late final MemberCoinArcController _ctr;
+  late final MemberArcController _ctr;
 
   @override
   void initState() {
     super.initState();
     _ctr = Get.put(
-      MemberCoinArcController(mid: widget.mid),
+      MemberArcController(mid: widget.mid, type: widget.type),
       tag: Utils.makeHeroTag(widget.mid),
     );
   }
@@ -47,7 +49,7 @@ class _MemberCoinArcPageState extends State<MemberCoinArcPage> {
     return SimpleScaffold(
       appBar: AppBar(
         title: Text(
-          '${widget.mid == mid ? '我' : '${widget.name}'}的最近投币',
+          '${widget.mid == mid ? '我' : '${widget.name}'}的${widget.type.title}',
         ),
       ),
       body: refreshIndicator(

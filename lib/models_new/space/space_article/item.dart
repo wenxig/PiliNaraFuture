@@ -8,22 +8,12 @@ class SpaceArticleItem {
   String? uri;
   String? publishTimeText;
 
-  SpaceArticleItem({
-    this.title,
-    this.stats,
-    this.originImageUrls,
-    this.uri,
-    this.publishTimeText,
-  });
-
-  factory SpaceArticleItem.fromJson(Map<String, dynamic> json) =>
-      SpaceArticleItem(
-        title: json['title'] as String?,
-        stats: json['stats'] == null
-            ? null
-            : Stats.fromJson(json['stats'] as Map<String, dynamic>),
-        originImageUrls: (json['origin_image_urls'] as List?)?.fromCast(),
-        uri: json['uri'] as String?,
-        publishTimeText: json['publish_time_text'] as String?,
-      );
+  SpaceArticleItem.fromJson(Map<String, dynamic> json)
+    : title = json['title'] as String?,
+      stats = json['stats'] == null
+          ? null
+          : Stats.fromJson(json['stats'] as Map<String, dynamic>),
+      originImageUrls = (json['origin_image_urls'] as List?)?.fromCast(),
+      uri = json['uri'] as String?,
+      publishTimeText = json['publish_time_text'] as String?;
 }

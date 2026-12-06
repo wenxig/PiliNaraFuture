@@ -15,34 +15,18 @@ class ArticleViewData {
   ArticleOpus? opus;
   List<ArticleOps>? ops;
 
-  ArticleViewData({
-    this.id,
-    this.author,
-    this.publishTime,
-    this.originImageUrls,
-    this.type,
-    this.content,
-    this.dynIdStr,
-    this.opus,
-    this.ops,
-  });
-
-  factory ArticleViewData.fromJson(Map<String, dynamic> json) =>
-      ArticleViewData(
-        id: json['id'] as int?,
-        author: json['author'] == null
-            ? null
-            : Avatar.fromJson(json['author'] as Map<String, dynamic>),
-        publishTime: json['publish_time'] as int?,
-        originImageUrls: (json['origin_image_urls'] as List?)?.fromCast(),
-        type: json['type'] as int?,
-        content: json['content'] as String?,
-        dynIdStr: json['dyn_id_str'] as String?,
-        opus: json['opus'] == null
-            ? null
-            : ArticleOpus.fromJson(json['opus'] as Map<String, dynamic>),
-        ops: (json['ops'] as List?)
-            ?.map((e) => ArticleOps.fromJson(e))
-            .toList(),
-      );
+  ArticleViewData.fromJson(Map<String, dynamic> json)
+    : id = json['id'] as int?,
+      author = json['author'] == null
+          ? null
+          : Avatar.fromJson(json['author'] as Map<String, dynamic>),
+      publishTime = json['publish_time'] as int?,
+      originImageUrls = (json['origin_image_urls'] as List?)?.fromCast(),
+      type = json['type'] as int?,
+      content = json['content'] as String?,
+      dynIdStr = json['dyn_id_str'] as String?,
+      opus = json['opus'] == null
+          ? null
+          : ArticleOpus.fromJson(json['opus'] as Map<String, dynamic>),
+      ops = (json['ops'] as List?)?.map((e) => ArticleOps.fromJson(e)).toList();
 }

@@ -5,18 +5,11 @@ class TopicPubSearchData {
   List<TopicItem>? topicItems;
   PageInfo? pageInfo;
 
-  TopicPubSearchData({
-    this.topicItems,
-    this.pageInfo,
-  });
-
-  factory TopicPubSearchData.fromJson(Map<String, dynamic> json) =>
-      TopicPubSearchData(
-        topicItems: (json['topic_items'] as List<dynamic>?)
-            ?.map((e) => TopicItem.fromJson(e as Map<String, dynamic>))
-            .toList(),
-        pageInfo: json['page_info'] == null
-            ? null
-            : PageInfo.fromJson(json['page_info'] as Map<String, dynamic>),
-      );
+  TopicPubSearchData.fromJson(Map<String, dynamic> json)
+    : topicItems = (json['topic_items'] as List<dynamic>?)
+          ?.map((e) => TopicItem.fromJson(e as Map<String, dynamic>))
+          .toList(),
+      pageInfo = json['page_info'] == null
+          ? null
+          : PageInfo.fromJson(json['page_info'] as Map<String, dynamic>);
 }

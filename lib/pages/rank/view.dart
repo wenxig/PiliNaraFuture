@@ -1,4 +1,5 @@
-import 'package:pilinarafuture/common/widgets/flutter/vertical_tabs.dart';
+import 'package:pilinarafuture/pages/main/controller.dart';
+import 'package:pilinarafuture/pages/rank/rank_tabs.dart';
 import 'package:pilinarafuture/models/common/rank_type.dart';
 import 'package:pilinarafuture/pages/rank/controller.dart';
 import 'package:pilinarafuture/pages/rank/zone/view.dart';
@@ -23,10 +24,9 @@ class _RankPageState extends State<RankPage>
   @override
   Widget build(BuildContext context) {
     super.build(context);
-    final theme = Theme.of(context);
     return Row(
       children: [
-        _buildTab(theme),
+        _buildTab(),
         Expanded(
           child: TabBarView(
             physics: const NeverScrollableScrollPhysics(),
@@ -45,15 +45,18 @@ class _RankPageState extends State<RankPage>
     );
   }
 
-  Widget _buildTab(ThemeData theme) {
-    return VerticalTabBar(
-      dividerWidth: 0,
-      isScrollable: true,
-      indicatorWeight: 3,
-      indicatorSize: .tab,
+  Widget _buildTab() {
+    final main = Get.find<MainController>();
+    return RankTabs(
       controller: _rankController.tabController,
-      padding: .only(bottom: MediaQuery.paddingOf(context).bottom + 105),
-      tabs: RankType.values.map((e) => VerticalTab(text: e.label)).toList(),
+      centerOffset: () =>
+          main.useBottomNav &&
+              switch (main.barHideType) {
+                .instant => main.showBottomBar?.value ?? true,
+                .sync => (main.barOffset?.value ?? 0) == 0,
+              }
+          ? 80
+          : 0,
       onTap: (index) {
         if (!_rankController.tabController.indexIsChanging) {
           if (Pref.enableCurrentPageRefresh) {
@@ -62,9 +65,7 @@ class _RankPageState extends State<RankPage>
             _rankController.animateToTop();
           }
         } else {
-          _rankController
-            ..tabIndex.value = index
-            ..tabController.animateTo(index);
+          _rankController.tabIndex.value = index;
         }
       },
     );

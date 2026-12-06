@@ -15,7 +15,6 @@ import 'dart:ui' as ui show BoxHeightStyle, BoxWidthStyle;
 
 import 'package:pilinarafuture/common/widgets/flutter/text_field/controller.dart';
 import 'package:pilinarafuture/common/widgets/flutter/text_field/cupertino/spell_check_suggestions_toolbar.dart';
-import 'package:pilinarafuture/common/widgets/flutter/text_field/cupertino/text_field.dart';
 import 'package:pilinarafuture/common/widgets/flutter/text_field/editable_text.dart';
 import 'package:pilinarafuture/common/widgets/flutter/text_field/spell_check.dart';
 import 'package:pilinarafuture/common/widgets/flutter/text_field/spell_check_suggestions_toolbar.dart';
@@ -29,7 +28,6 @@ import 'package:cupertino_ui/cupertino_ui.dart'
         SystemContextMenu,
         CupertinoSpellCheckSuggestionsToolbar,
         SpellCheckConfiguration,
-        CupertinoTextField,
         TextSelectionGestureDetectorBuilder,
         TextSelectionOverlay,
         TextSelectionGestureDetectorBuilderDelegate;
@@ -920,7 +918,7 @@ class RichTextField extends StatefulWidget {
   /// See also:
   ///  * [SpellCheckConfiguration.misspelledTextStyle], the style configured to
   ///    mark misspelled words with.
-  ///  * [CupertinoRichTextField.cupertinoMisspelledTextStyle], the style configured
+  ///  * [CupertinoTextField.cupertinoMisspelledTextStyle], the style configured
   ///    to mark misspelled words with in the Cupertino style.
   static const TextStyle materialMisspelledTextStyle = TextStyle(
     decoration: TextDecoration.underline,
@@ -938,8 +936,6 @@ class RichTextField extends StatefulWidget {
   ///    [RichTextField].
   ///  * [SpellCheckConfiguration.spellCheckSuggestionsToolbarBuilder], the
   ///    parameter for which this is the default value for [RichTextField].
-  ///  * [CupertinoRichTextField.defaultSpellCheckSuggestionsToolbarBuilder], which
-  ///    is like this but specifies the default for [CupertinoRichTextField].
   @visibleForTesting
   static Widget defaultSpellCheckSuggestionsToolbarBuilder(
     BuildContext context,
@@ -961,23 +957,27 @@ class RichTextField extends StatefulWidget {
     }
   }
 
-  /// Returns a new [SpellCheckConfiguration] where the given configuration has
-  /// had any missing values replaced with their defaults for the Android
-  /// platform.
-  static SpellCheckConfiguration inferAndroidSpellCheckConfiguration(
+  static SpellCheckConfiguration _spellCheckForPlatform(
     SpellCheckConfiguration? configuration,
   ) {
-    if (configuration == null ||
-        configuration == const SpellCheckConfiguration.disabled()) {
+    if (configuration == null || !configuration.spellCheckEnabled) {
       return const SpellCheckConfiguration.disabled();
     }
+    final apple =
+        defaultTargetPlatform == TargetPlatform.iOS ||
+        defaultTargetPlatform == TargetPlatform.macOS;
     return configuration.copyWith(
       misspelledTextStyle:
           configuration.misspelledTextStyle ??
-          RichTextField.materialMisspelledTextStyle,
+          (apple
+              ? CupertinoTextField.cupertinoMisspelledTextStyle
+              : materialMisspelledTextStyle),
+      misspelledSelectionColor:
+          configuration.misspelledSelectionColor ??
+          (apple ? const Color(0x62ff9699) : null),
       spellCheckSuggestionsToolbarBuilder:
           configuration.spellCheckSuggestionsToolbarBuilder ??
-          RichTextField.defaultSpellCheckSuggestionsToolbarBuilder,
+          defaultSpellCheckSuggestionsToolbarBuilder,
     );
   }
 
@@ -1667,23 +1667,9 @@ class RichTextFieldState extends State<RichTextField>
     // Set configuration as disabled if not otherwise specified. If specified,
     // ensure that configuration uses the correct style for misspelled words for
     // the current platform, unless a custom style is specified.
-    final SpellCheckConfiguration spellCheckConfiguration;
-    switch (defaultTargetPlatform) {
-      case TargetPlatform.iOS:
-      case TargetPlatform.macOS:
-        spellCheckConfiguration =
-            CupertinoRichTextField.inferIOSSpellCheckConfiguration(
-              widget.spellCheckConfiguration,
-            );
-      case TargetPlatform.android:
-      case TargetPlatform.fuchsia:
-      case TargetPlatform.linux:
-      case TargetPlatform.windows:
-        spellCheckConfiguration =
-            RichTextField.inferAndroidSpellCheckConfiguration(
-              widget.spellCheckConfiguration,
-            );
-    }
+    final spellCheckConfiguration = RichTextField._spellCheckForPlatform(
+      widget.spellCheckConfiguration,
+    );
 
     TextSelectionControls? textSelectionControls = widget.selectionControls;
     final bool paintCursorAboveText;
