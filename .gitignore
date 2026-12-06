@@ -207,6 +207,3 @@ test/**/*.DS_Store
 # <<< Comet managed project state <<<
 
 node_modules
-
-# Generated from proto/ by tool/generate_proto.mjs
-/lib/grpc/bilibili/**/*.pb*.dart

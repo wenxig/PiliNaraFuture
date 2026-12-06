@@ -12,7 +12,3 @@
 完整特性列表见[上游 PiliNara](https://github.com/Starfallan/PiliNara)。
 
 [下载发布版](https://github.com/wenxig/PiliNaraFuture/releases) · [反馈问题](https://github.com/wenxig/PiliNaraFuture/issues)
-
-## 从源码构建
-
-首次检出或切换到协议有更新的提交后，在项目根目录运行 `node tool/generate_proto.mjs`，再运行 Flutter 的测试、分析或构建命令。脚本使用项目的 Flutter SDK（优先 FVM）和 Node.js 自带的 npx，从 `proto/` 生成 Dart 绑定。`vp run dev`、仓库的 VS Code 启动配置和发布工作流都会自动执行此步骤。

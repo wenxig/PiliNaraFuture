@@ -47,7 +47,7 @@
 export FLUTTER_STORAGE_BASE_URL=https://storage.flutter-io.cn
 export PUB_HOSTED_URL=https://pub.flutter-io.cn
 fvm use 3.47.0
-node tool/generate_proto.mjs
+fvm flutter pub get
 ```
 
 > 下载走 flutter-io.cn 镜像。`flutter` 启动时那条 `fetch --tags` 的 SSL 报错是版本更新检查，非致命，可忽略。

@@ -63,9 +63,6 @@ jobs:
         run: lib/scripts/patch.ps1 iOS
         continue-on-error: true
 
-      - name: Generate Dart protobuf bindings
-        run: node tool/generate_proto.mjs
-
       - name: Build iOS
         run: |
           flutter build ios --release --no-codesign --dart-define-from-file=pili_release.json --pub

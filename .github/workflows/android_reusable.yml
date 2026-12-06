@@ -163,9 +163,6 @@ jobs:
             echo "Cached: $dest"
           done
 
-      - name: Generate Dart protobuf bindings
-        run: node tool/generate_proto.mjs
-
       - name: Build Android APKs
         shell: bash
         run: |

@@ -1,5 +1,0 @@
-version: v2
-plugins:
-  - local: [dart, run, protoc_plugin]
-    out: lib/grpc
-    strategy: all

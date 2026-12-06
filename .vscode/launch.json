@@ -7,20 +7,17 @@
         {
             "name": "PiliNaraFuture",
             "request": "launch",
-            "preLaunchTask": "generate-proto",
             "type": "dart"
         },
         {
             "name": "PiliNaraFuture (profile mode)",
             "request": "launch",
-            "preLaunchTask": "generate-proto",
             "type": "dart",
             "flutterMode": "profile"
         },
         {
             "name": "PiliNaraFuture (release mode)",
             "request": "launch",
-            "preLaunchTask": "generate-proto",
             "type": "dart",
             "flutterMode": "release"
         }
