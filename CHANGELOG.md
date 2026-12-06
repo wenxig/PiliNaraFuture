@@ -1,3 +1,16 @@
+# [2.3.0](https://github.com/wenxig/pilinarafuture/compare/2.2.0...2.3.0) (2026-12-06)
+
+### Bug Fixes
+
+* align Flutter dependencies and patches with 3.50.2 ([f87663c](https://github.com/wenxig/pilinarafuture/commit/f87663c016a54eea2e1b35aa11c20480d124d3c6))
+* **android:** load signing properties with the JDK API ([afc2e95](https://github.com/wenxig/pilinarafuture/commit/afc2e95819a6a563de41ceb1fe58da185533abbd))
+* migrate file selection and scrolling to updated Flutter APIs ([f69e894](https://github.com/wenxig/pilinarafuture/commit/f69e8948dfbabe5edce9d2fd1ccac99fc2f0c5cb))
+* **windows:** pair NewLibmpv with its Direct3D renderer ([71be046](https://github.com/wenxig/pilinarafuture/commit/71be046dedab7bf43fdb0a86ea11365b3d505cb5))
+
+### Features
+
+* 多元化弹幕支持 ([ce2bf1a](https://github.com/wenxig/pilinarafuture/commit/ce2bf1a1b755b67313f6c5341b392710e181e0c0))
+
 # 更新日志
 
 按 Keep a Changelog 的思路编写,留个记录,方便知道每次更新都改了什么,也方便用户查看更新内容.
