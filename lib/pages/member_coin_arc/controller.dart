@@ -4,10 +4,19 @@ import 'package:pilinarafuture/models_new/member/coin_like_arc/data.dart';
 import 'package:pilinarafuture/models_new/member/coin_like_arc/item.dart';
 import 'package:pilinarafuture/pages/common/common_list_controller.dart';
 
-class MemberCoinArcController
+enum MemberArcType {
+  coins('最近投币'),
+  likes('推荐');
+
+  const MemberArcType(this.title);
+  final String title;
+}
+
+class MemberArcController
     extends CommonListController<CoinLikeArcData, CoinLikeArcItem> {
   final dynamic mid;
-  MemberCoinArcController({this.mid});
+  final MemberArcType type;
+  MemberArcController({required this.type, required this.mid});
 
   @override
   void onInit() {
@@ -21,6 +30,8 @@ class MemberCoinArcController
   }
 
   @override
-  Future<LoadingState<CoinLikeArcData>> customGetData() =>
-      MemberHttp.coinArc(mid: mid, page: page);
+  Future<LoadingState<CoinLikeArcData>> customGetData() => switch (type) {
+    MemberArcType.coins => MemberHttp.coinArc(mid: mid, page: page),
+    MemberArcType.likes => MemberHttp.likeArc(mid: mid, page: page),
+  };
 }

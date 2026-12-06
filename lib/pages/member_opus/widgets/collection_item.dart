@@ -33,8 +33,6 @@ class CollectionSection extends StatelessWidget {
     final outline = ColorScheme.of(context).outline;
     final length = collection.allCollections.length;
     return OpusGridBuilder(
-      childCount: length,
-      expand: collection.expand,
       gridDelegate: _kGridDelegate,
       builder: (_, opusGridInfo) {
         final count = opusGridInfo.crossAxisCount;

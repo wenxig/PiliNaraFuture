@@ -847,62 +847,16 @@ class RichTextEditingController extends TextEditingController {
     return position;
   }
 
-  int tapOffsetSimple(int offset) {
-    for (final e in items) {
-      final range = e.range;
-      if (offset >= range.end) {
-        continue;
+  int tapOffset(int offset, {bool Function(TextRange)? afterEmoji}) {
+    for (final item in items) {
+      final range = item.range;
+      if (offset >= range.end) continue;
+      if (offset < range.start) break;
+      if (offset == range.start && item.emote != null) {
+        return afterEmoji?.call(range) == true ? range.end : range.start;
       }
-      if (offset <= range.start) {
-        break;
-      }
-      if (e.isRich) {
-        if (offset * 2 > range.start + range.end) {
-          return range.end;
-        } else {
-          return range.start;
-        }
-      }
-    }
-    return offset;
-  }
-
-  int tapOffset(
-    int offset, {
-    required TextPainter textPainter,
-    required Offset localPos,
-    required Offset lastTapDownPosition,
-  }) {
-    for (final e in items) {
-      final range = e.range;
-      if (offset >= range.end) {
-        continue;
-      }
-      if (offset < range.start) {
-        break;
-      }
-      // emoji tap
-      if (offset == range.start) {
-        if (e.emote != null) {
-          final closestOffset = textPainter.getClosestGlyphForOffset(localPos);
-          if (closestOffset != null) {
-            final offsetRect = closestOffset.graphemeClusterLayoutBounds;
-            final offsetRange = closestOffset.graphemeClusterCodeUnitRange;
-            if (lastTapDownPosition.dx > offsetRect.right) {
-              return offsetRange.end;
-            } else {
-              return offsetRange.start;
-            }
-          }
-        }
-      } else {
-        if (e.isRich) {
-          if (offset * 2 > range.start + range.end) {
-            return range.end;
-          } else {
-            return range.start;
-          }
-        }
+      if (item.isRich) {
+        return offset * 2 > range.start + range.end ? range.end : range.start;
       }
     }
     return offset;

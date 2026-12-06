@@ -15,13 +15,11 @@
  * along with PiliPlus.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-import 'dart:collection' show HashSet;
 import 'dart:math' as math;
 
 import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/image_grid/image_grid_view.dart'
     show ImageModel;
-import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/gestures.dart'
     show TapGestureRecognizer, LongPressGestureRecognizer;
 import 'package:flutter/rendering.dart'
@@ -29,24 +27,16 @@ import 'package:flutter/rendering.dart'
         ContainerRenderObjectMixin,
         MultiChildLayoutParentData,
         RenderBoxContainerDefaultsMixin,
-        RenderObjectWithLayoutCallbackMixin,
-        Constraints,
-        LayoutCallback,
         BoxHitTestResult,
         BoxHitTestEntry,
-        ContainerParentDataMixin,
-        InformationCollector,
-        DiagnosticsDebugCreator,
         RenderObjectVisitor,
         SemanticsConfiguration;
 import 'package:material_ui/material_ui.dart';
 
-/// ref [LayoutBuilder]
-
 const space = 5.0;
 typedef ImageGridInfo = ({int column, int row, Size size});
 
-class ImageGridBuilder extends RenderObjectWidget {
+class ImageGridBuilder extends StatelessWidget {
   const ImageGridBuilder({
     super.key,
     required this.picArr,
@@ -63,16 +53,83 @@ class ImageGridBuilder extends RenderObjectWidget {
   final List<Widget> Function(BuildContext context, ImageGridInfo imageGridInfo)
   builder;
 
-  @protected
-  bool updateShouldRebuild(ImageGridBuilder oldWidget) => true;
+  static ImageGridInfo _calcGridInfo(
+    List<ImageModel> picArr,
+    BoxConstraints layoutInfo,
+  ) {
+    final maxWidth = math.min(525.0, layoutInfo.maxWidth);
+    double imageWidth;
+    double imageHeight;
+    final length = picArr.length;
+    final isSingle = length == 1;
+    final isFour = length == 4;
+    if (length == 2) {
+      imageWidth = imageHeight = (maxWidth - space) / 2;
+    } else {
+      imageHeight = imageWidth = (maxWidth - 2 * space) / 3;
+      if (isSingle) {
+        final img = picArr.first;
+        final width = img.width;
+        final height = img.height;
+        final ratioWH = width / height;
+        final ratioHW = height / width;
+        imageWidth = ratioWH > 1.45
+            ? maxWidth
+            : (ratioWH >= 1 || (height > width && ratioHW < 1.5))
+            ? 2 * imageWidth
+            : 1.5 * imageWidth;
+        if (width != 1) {
+          imageWidth = math.min(imageWidth, width.toDouble());
+        }
+        imageHeight = imageWidth * math.min(ratioHW, Style.imgMaxRatio);
+      }
+    }
+
+    final int column = isFour ? 2 : 3;
+    final int row = isFour ? 2 : (length / 3).ceil();
+
+    return (
+      row: row,
+      column: column,
+      size: Size(imageWidth, imageHeight),
+    );
+  }
 
   @override
-  ImageGridRenderObjectElement createElement() =>
-      ImageGridRenderObjectElement(this);
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final info = _calcGridInfo(picArr, constraints);
+        return _ImageGrid(
+          info: info,
+          onTap: onTap,
+          onSecondaryTapUp: onSecondaryTapUp,
+          onLongPressStart: onLongPressStart,
+          children: builder(context, info),
+        );
+      },
+    );
+  }
+}
+
+class _ImageGrid extends MultiChildRenderObjectWidget {
+  const _ImageGrid({
+    required this.info,
+    required this.onTap,
+    required this.onSecondaryTapUp,
+    required this.onLongPressStart,
+    required super.children,
+  });
+
+  final ImageGridInfo info;
+  final ValueChanged<int> onTap;
+  final OnShowMenu? onSecondaryTapUp;
+  final OnShowMenu? onLongPressStart;
 
   @override
   RenderObject createRenderObject(BuildContext context) {
     return RenderImageGrid(
+      info: info,
       onTap: onTap,
       onSecondaryTapUp: onSecondaryTapUp,
       onLongPressStart: onLongPressStart,
@@ -82,6 +139,7 @@ class ImageGridBuilder extends RenderObjectWidget {
   @override
   void updateRenderObject(BuildContext context, RenderImageGrid renderObject) {
     renderObject
+      ..info = info
       ..onTap = onTap
       ..onSecondaryTapUp = onSecondaryTapUp
       ..onLongPressStart = onLongPressStart;
@@ -93,43 +151,45 @@ typedef OnShowMenu = Function(int index, Offset offset);
 class RenderImageGrid extends RenderBox
     with
         ContainerRenderObjectMixin<RenderBox, MultiChildLayoutParentData>,
-        RenderBoxContainerDefaultsMixin<RenderBox, MultiChildLayoutParentData>,
-        RenderObjectWithLayoutCallbackMixin {
+        RenderBoxContainerDefaultsMixin<RenderBox, MultiChildLayoutParentData> {
   RenderImageGrid({
-    required this._onTap,
+    required this._info,
+    required this.onTap,
     required OnShowMenu? onSecondaryTapUp,
     required OnShowMenu? onLongPressStart,
-  }) : _onSecondaryTapUp = onSecondaryTapUp,
-       _onLongPressStart = onLongPressStart {
-    _tapGestureRecognizer = TapGestureRecognizer()..onTap = _handleOnTap;
-    if (onSecondaryTapUp != null) {
-      _tapGestureRecognizer.onSecondaryTapUp = _handleSecondaryTapUp;
-    }
-    if (onLongPressStart != null) {
-      _longPressGestureRecognizer = LongPressGestureRecognizer()
-        ..onLongPressStart = _handleLongPressStart;
-    }
+  }) {
+    _tapGestureRecognizer.onTap = _handleOnTap;
+    this.onSecondaryTapUp = onSecondaryTapUp;
+    this.onLongPressStart = onLongPressStart;
   }
 
-  ValueChanged<int> _onTap;
-  set onTap(ValueChanged<int> value) {
-    _onTap = value;
-  }
+  ValueChanged<int> onTap;
 
   OnShowMenu? _onSecondaryTapUp;
   set onSecondaryTapUp(OnShowMenu? value) {
     _onSecondaryTapUp = value;
+    _tapGestureRecognizer.onSecondaryTapUp = value == null
+        ? null
+        : _handleSecondaryTapUp;
   }
 
   OnShowMenu? _onLongPressStart;
   set onLongPressStart(OnShowMenu? value) {
     _onLongPressStart = value;
+    if (value == null) {
+      _longPressGestureRecognizer?.dispose();
+      _longPressGestureRecognizer = null;
+    } else {
+      (_longPressGestureRecognizer ??= LongPressGestureRecognizer())
+              .onLongPressStart =
+          _handleLongPressStart;
+    }
   }
 
   int? _index;
 
   void _handleOnTap() {
-    _onTap(_index!);
+    onTap(_index!);
   }
 
   void _handleSecondaryTapUp(TapUpDetails details) {
@@ -147,28 +207,17 @@ class RenderImageGrid extends RenderBox
     }
   }
 
-  ImageGridInfo? imageGridInfo;
-  LayoutCallback<Constraints>? _callback;
-
-  void _updateCallback(LayoutCallback<Constraints> value) {
-    if (value == _callback) {
-      return;
-    }
-    _callback = value;
-    scheduleLayoutCallback();
+  ImageGridInfo _info;
+  set info(ImageGridInfo value) {
+    if (_info == value) return;
+    _info = value;
+    markNeedsLayout();
   }
-
-  @override
-  void layoutCallback() => _callback!(constraints);
-
-  @protected
-  BoxConstraints get layoutInfo => constraints;
 
   @override
   void performLayout() {
     final BoxConstraints constraints = this.constraints;
-    runLayoutCallback();
-    final info = imageGridInfo!;
+    final info = _info;
     final row = info.row;
     final column = info.column;
     final width = info.size.width;
@@ -234,7 +283,7 @@ class RenderImageGrid extends RenderBox
     }
   }
 
-  late final TapGestureRecognizer _tapGestureRecognizer;
+  final _tapGestureRecognizer = TapGestureRecognizer();
   LongPressGestureRecognizer? _longPressGestureRecognizer;
 
   @override
@@ -271,289 +320,4 @@ class RenderImageGrid extends RenderBox
 
   @override
   bool get isRepaintBoundary => true; // gif repaint
-}
-
-class ImageGridRenderObjectElement extends RenderObjectElement {
-  ImageGridRenderObjectElement(ImageGridBuilder super.widget);
-
-  @override
-  RenderImageGrid get renderObject {
-    return super.renderObject as RenderImageGrid;
-  }
-
-  @protected
-  @visibleForTesting
-  Iterable<Element> get children =>
-      _children!.where((Element child) => !_forgottenChildren.contains(child));
-
-  List<Element>? _children;
-  // We keep a set of forgotten children to avoid O(n^2) work walking _children
-  // repeatedly to remove children.
-  final Set<Element> _forgottenChildren = HashSet<Element>();
-
-  @override
-  void insertRenderObjectChild(RenderObject child, IndexedSlot<Element?> slot) {
-    final ContainerRenderObjectMixin<
-      RenderObject,
-      ContainerParentDataMixin<RenderObject>
-    >
-    renderObject = this.renderObject;
-    assert(renderObject.debugValidateChild(child));
-    renderObject.insert(child, after: slot.value?.renderObject);
-    assert(renderObject == this.renderObject);
-  }
-
-  @override
-  void moveRenderObjectChild(
-    RenderObject child,
-    IndexedSlot<Element?> oldSlot,
-    IndexedSlot<Element?> newSlot,
-  ) {
-    final ContainerRenderObjectMixin<
-      RenderObject,
-      ContainerParentDataMixin<RenderObject>
-    >
-    renderObject = this.renderObject;
-    assert(child.parent == renderObject);
-    renderObject.move(child, after: newSlot.value?.renderObject);
-    assert(renderObject == this.renderObject);
-  }
-
-  @override
-  void removeRenderObjectChild(RenderObject child, Object? slot) {
-    final ContainerRenderObjectMixin<
-      RenderObject,
-      ContainerParentDataMixin<RenderObject>
-    >
-    renderObject = this.renderObject;
-    assert(child.parent == renderObject);
-    renderObject.remove(child);
-    assert(renderObject == this.renderObject);
-  }
-
-  @override
-  void visitChildren(ElementVisitor visitor) {
-    if (_children == null) return;
-    for (final Element child in _children!) {
-      if (!_forgottenChildren.contains(child)) {
-        visitor(child);
-      }
-    }
-  }
-
-  @override
-  void forgetChild(Element child) {
-    if (_children == null) return;
-    assert(_children!.contains(child));
-    assert(!_forgottenChildren.contains(child));
-    _forgottenChildren.add(child);
-    super.forgetChild(child);
-  }
-
-  bool _debugCheckHasAssociatedRenderObject(Element newChild) {
-    assert(() {
-      if (newChild.renderObject == null) {
-        FlutterError.reportError(
-          FlutterErrorDetails(
-            exception: FlutterError.fromParts(<DiagnosticsNode>[
-              ErrorSummary(
-                'The children of `MultiChildRenderObjectElement` must each has an associated render object.',
-              ),
-              ErrorHint(
-                'This typically means that the `${newChild.widget}` or its children\n'
-                'are not a subtype of `RenderObjectWidget`.',
-              ),
-              newChild.describeElement(
-                'The following element does not have an associated render object',
-              ),
-              DiagnosticsDebugCreator(DebugCreator(newChild)),
-            ]),
-          ),
-        );
-      }
-      return true;
-    }());
-    return true;
-  }
-
-  @override
-  Element inflateWidget(Widget newWidget, Object? newSlot) {
-    final Element newChild = super.inflateWidget(newWidget, newSlot);
-    assert(_debugCheckHasAssociatedRenderObject(newChild));
-    return newChild;
-  }
-
-  @override
-  void mount(Element? parent, Object? newSlot) {
-    super.mount(parent, newSlot);
-    renderObject._updateCallback(_rebuildWithConstraints);
-  }
-
-  @override
-  void update(ImageGridBuilder newWidget) {
-    super.update(newWidget);
-    final multiChildRenderObjectWidget = widget as ImageGridBuilder;
-    assert(widget == newWidget);
-    renderObject._updateCallback(_rebuildWithConstraints);
-    if (newWidget.updateShouldRebuild(multiChildRenderObjectWidget)) {
-      _needsBuild = true;
-      renderObject.scheduleLayoutCallback();
-    }
-  }
-
-  @override
-  void markNeedsBuild() {
-    // Calling super.markNeedsBuild is not needed. This Element does not need
-    // to performRebuild since this call already does what performRebuild does,
-    // So the element is clean as soon as this method returns and does not have
-    // to be added to the dirty list or marked as dirty.
-    renderObject.scheduleLayoutCallback();
-    _needsBuild = true;
-  }
-
-  @override
-  void performRebuild() {
-    // This gets called if markNeedsBuild() is called on us.
-    // That might happen if, e.g., our builder uses Inherited widgets.
-
-    // Force the callback to be called, even if the layout constraints are the
-    // same. This is because that callback may depend on the updated widget
-    // configuration, or an inherited widget.
-    renderObject.scheduleLayoutCallback();
-    _needsBuild = true;
-    super.performRebuild(); // Calls widget.updateRenderObject (a no-op in this case).
-  }
-
-  @override
-  void unmount() {
-    renderObject._callback = null;
-    super.unmount();
-  }
-
-  // The LayoutInfoType that was used to invoke the layout callback with last time,
-  // during layout. The `_previousLayoutInfo` value is compared to the new one
-  // to determine whether [LayoutBuilderBase.builder] needs to be called.
-  BoxConstraints? _previousLayoutInfo;
-  bool _needsBuild = true;
-
-  static ImageGridInfo _calcGridInfo(
-    List<ImageModel> picArr,
-    BoxConstraints layoutInfo,
-  ) {
-    final maxWidth = math.min(525.0, layoutInfo.maxWidth);
-    double imageWidth;
-    double imageHeight;
-    final length = picArr.length;
-    final isSingle = length == 1;
-    final isFour = length == 4;
-    if (length == 2) {
-      imageWidth = imageHeight = (maxWidth - space) / 2;
-    } else {
-      imageHeight = imageWidth = (maxWidth - 2 * space) / 3;
-      if (isSingle) {
-        final img = picArr.first;
-        final width = img.width;
-        final height = img.height;
-        final ratioWH = width / height;
-        final ratioHW = height / width;
-        imageWidth = ratioWH > 1.45
-            ? maxWidth
-            : (ratioWH >= 1 || (height > width && ratioHW < 1.5))
-            ? 2 * imageWidth
-            : 1.5 * imageWidth;
-        if (width != 1) {
-          imageWidth = math.min(imageWidth, width.toDouble());
-        }
-        imageHeight = imageWidth * math.min(ratioHW, Style.imgMaxRatio);
-      }
-    }
-
-    final int column = isFour ? 2 : 3;
-    final int row = isFour ? 2 : (length / 3).ceil();
-
-    return (
-      row: row,
-      column: column,
-      size: Size(imageWidth, imageHeight),
-    );
-  }
-
-  void _rebuildWithConstraints(Constraints _) {
-    final BoxConstraints layoutInfo = renderObject.layoutInfo;
-    @pragma('vm:notify-debugger-on-exception')
-    void updateChildCallback() {
-      List<Widget> built;
-      try {
-        assert(layoutInfo == renderObject.layoutInfo);
-        built = (widget as ImageGridBuilder).builder(
-          this,
-          renderObject.imageGridInfo = _calcGridInfo(
-            (widget as ImageGridBuilder).picArr,
-            layoutInfo,
-          ),
-        );
-      } catch (e, stack) {
-        built = [
-          ErrorWidget.builder(
-            _reportException(
-              ErrorDescription('building $widget'),
-              e,
-              stack,
-              informationCollector: () => <DiagnosticsNode>[
-                if (kDebugMode) DiagnosticsDebugCreator(DebugCreator(this)),
-              ],
-            ),
-          ),
-        ];
-      }
-      try {
-        _children = updateChildren(
-          _children ?? const [],
-          built,
-          forgottenChildren: _forgottenChildren,
-        );
-      } catch (e, stack) {
-        built = [
-          ErrorWidget.builder(
-            _reportException(
-              ErrorDescription('building $widget'),
-              e,
-              stack,
-              informationCollector: () => <DiagnosticsNode>[
-                if (kDebugMode) DiagnosticsDebugCreator(DebugCreator(this)),
-              ],
-            ),
-          ),
-        ];
-        _children = updateChildren([], built);
-      } finally {
-        _needsBuild = false;
-        _previousLayoutInfo = layoutInfo;
-        _forgottenChildren.clear();
-      }
-    }
-
-    final VoidCallback? callback =
-        _needsBuild || (layoutInfo != _previousLayoutInfo)
-        ? updateChildCallback
-        : null;
-    owner!.buildScope(this, callback);
-  }
-}
-
-FlutterErrorDetails _reportException(
-  DiagnosticsNode context,
-  Object exception,
-  StackTrace stack, {
-  InformationCollector? informationCollector,
-}) {
-  final details = FlutterErrorDetails(
-    exception: exception,
-    stack: stack,
-    library: 'widgets library',
-    context: context,
-    informationCollector: informationCollector,
-  );
-  FlutterError.reportError(details);
-  return details;
 }

@@ -17,8 +17,6 @@ void main() {
         await tester.pumpWidget(
           opus
               ? OpusGridBuilder(
-                  childCount: ids.length,
-                  expand: ids.length > 2,
                   gridDelegate: const OpusGridDelegate(
                     maxCrossAxisExtent: 200,
                     childAspectRatio: 1,

@@ -28,8 +28,7 @@ import 'package:pilinarafuture/common/widgets/flutter/text_field/text_selection.
 import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
-import 'package:flutter/rendering.dart'
-    hide RenderEditable, VerticalCaretMovementRun;
+import 'package:flutter/rendering.dart' hide RenderEditable;
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart'
@@ -37,8 +36,7 @@ import 'package:material_ui/material_ui.dart'
         EditableText,
         EditableTextState,
         SpellCheckConfiguration,
-        TextSelectionGestureDetectorBuilder,
-        TextSelectionOverlay;
+        TextSelectionGestureDetectorBuilder;
 
 /// Signature for a widget builder that builds a context menu for the given
 /// [EditableTextState].
@@ -4466,7 +4464,6 @@ class EditableTextState extends State<EditableText>
 
   TextSelectionOverlay _createSelectionOverlay() {
     final selectionOverlay = TextSelectionOverlay(
-      controller: widget.controller,
       clipboardStatus: clipboardStatus,
       context: context,
       value: _value,
@@ -6420,6 +6417,7 @@ class _Editable extends MultiChildRenderObjectWidget {
   @override
   void updateRenderObject(BuildContext context, RenderEditable renderObject) {
     renderObject
+      ..controller = controller
       ..text = inlineSpan
       ..cursorColor = cursorColor
       ..startHandleLayerLink = startHandleLayerLink

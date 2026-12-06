@@ -139,11 +139,8 @@ class _VolumeButtonState extends State<VolumeButton> {
                     ),
                     Expanded(
                       child: VerticalSlider(
-                        year2023: true,
-                        min: 0.0,
                         max: Pref.maxVolume,
                         value: volume,
-                        showValueIndicator: .never,
                         onChanged: widget.controller.setVolume,
                         onChangeEnd: widget.controller.syncVolume,
                       ),
