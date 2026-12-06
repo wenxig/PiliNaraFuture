@@ -128,10 +128,10 @@ fi
 
 # ── 4. pub-cache 插件 iOS 26 API 隔离(本机 Xcode 16.4 专用) ──────────
 echo "[4/4] pub-cache iOS 26 隔离:"
-# device_info_plus 13.0.0 的 iOS 插件调用 NSProcessInfo.isiOSAppOnVision(iOS 26 API),
+# device_info_plus 13.3.0 的 iOS 插件调用 NSProcessInfo.isiOSAppOnVision(iOS 26 API),
 # 本机 iOS 18.5 SDK 无此 selector → 注释掉该块,固定 isiOSAppOnVision=NO。
-dip_pkg="$(find "$HOME/.pub-cache" -maxdepth 3 -type d -name 'device_info_plus-13.0.0' 2>/dev/null | head -1)"
-apply_pub "$repo_root/lib/scripts/device_info_ios26_isolate.patch" "$dip_pkg" "device_info_plus-13.0.0 iOS26"
+dip_pkg="$(find "$HOME/.pub-cache" -maxdepth 3 -type d -name 'device_info_plus-13.3.0' 2>/dev/null | head -1)"
+apply_pub "$repo_root/lib/scripts/device_info_ios26_isolate.patch" "$dip_pkg" "device_info_plus-13.3.0 iOS26"
 
 echo ""
 echo "完成: applied=$applied skipped=$skipped"
