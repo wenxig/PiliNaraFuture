@@ -490,28 +490,11 @@ class OpusGridRenderObjectElement extends RenderObjectElement {
         ];
       }
       try {
-        if (_children == null) {
-          final children = List<Element>.filled(
-            built.length,
-            _NullElement.instance,
-          );
-          Element? previousChild;
-          for (var i = 0; i < children.length; i += 1) {
-            final Element newChild = inflateWidget(
-              built[i],
-              IndexedSlot<Element?>(i, previousChild),
-            );
-            children[i] = newChild;
-            previousChild = newChild;
-          }
-          _children = children;
-        } else {
-          _children = updateChildren(
-            _children!,
-            built,
-            forgottenChildren: _forgottenChildren,
-          );
-        }
+        _children = updateChildren(
+          _children ?? const [],
+          built,
+          forgottenChildren: _forgottenChildren,
+        );
       } catch (e, stack) {
         built = [
           ErrorWidget.builder(
@@ -556,20 +539,4 @@ FlutterErrorDetails _reportException(
   );
   FlutterError.reportError(details);
   return details;
-}
-
-class _NullElement extends Element {
-  _NullElement() : super(const _NullWidget());
-
-  static _NullElement instance = _NullElement();
-
-  @override
-  bool get debugDoingBuild => throw UnimplementedError();
-}
-
-class _NullWidget extends Widget {
-  const _NullWidget();
-
-  @override
-  Element createElement() => throw UnimplementedError();
 }

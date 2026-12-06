@@ -5,7 +5,7 @@ import 'dart:ui' show loadFontFromList;
 import 'package:pilinarafuture/models/common/danmaku/danmaku_font_sync_mode.dart';
 import 'package:pilinarafuture/utils/android/bindings.g.dart';
 import 'package:pilinarafuture/utils/font_name_parser.dart';
-import 'package:pilinarafuture/utils/fontconfig.g.dart';
+import 'package:pilinarafuture/utils/fontconfig.dart';
 import 'package:pilinarafuture/utils/path_utils.dart';
 import 'package:pilinarafuture/utils/storage.dart';
 import 'package:pilinarafuture/utils/storage_key.dart';
@@ -521,21 +521,21 @@ abstract final class FontUtils {
       return false;
     }
 
-    final config = fc.FcInitLoadConfigAndFonts();
+    final config = fc.initLoadConfigAndFonts();
     if (config == nullptr) {
       if (kDebugMode) debugPrint('Fontconfig 初始化失败');
       return false;
     }
 
-    final fontSet = fc.FcConfigGetFonts(config, FcSetName.FcSetSystem);
+    final fontSet = fc.configGetFonts(config, FontConfig.systemFontSet);
     if (fontSet == nullptr) {
       if (kDebugMode) debugPrint('无法获取系统字体集');
-      fc.FcConfigDestroy(config);
+      fc.configDestroy(config);
       return false;
     }
 
     final nfont = fontSet.ref.nfont;
-    final family = FC_FAMILY.toNativeUtf8().cast<Char>();
+    final family = 'family'.toNativeUtf8().cast<Char>();
     for (int i = 0; i < nfont; i++) {
       final pattern = fontSet.ref.fonts[i];
       if (pattern == nullptr) continue;
@@ -543,7 +543,7 @@ abstract final class FontUtils {
       final outPtr = calloc<Pointer<UnsignedChar>>();
 
       try {
-        final result = fc.FcPatternGetString(pattern, family, 0, outPtr);
+        final result = fc.patternGetString(pattern, family, 0, outPtr);
 
         if (result == 0) {
           final strPtr = outPtr.value;
@@ -556,7 +556,7 @@ abstract final class FontUtils {
       }
     }
     calloc.free(family);
-    fc.FcConfigDestroy(config);
+    fc.configDestroy(config);
 
     return true;
   }

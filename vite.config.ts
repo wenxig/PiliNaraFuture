@@ -26,8 +26,13 @@ export default defineConfig({
   run: {
     cache: { tasks: true, scripts: false },
     tasks: {
+      'proto': { command: 'node tool/generate_proto.mjs', cache: false },
       ...(desktopDevice && {
-        dev: { command: `${flutter} run -d ${desktopDevice} --debug`, cache: false },
+        dev: {
+          command: `${flutter} run -d ${desktopDevice} --debug`,
+          dependsOn: ['proto'],
+          cache: false,
+        },
       }),
       'releaser': {
         command: 'vp run --filter @pilinarafuture/releaser build',

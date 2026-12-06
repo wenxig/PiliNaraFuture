@@ -22,15 +22,6 @@ abstract final class ReplyGrpc {
   static bool keepUpLikeReply = Pref.keepUpLikeReply;
   static bool keepUpReplyReply = Pref.keepUpReplyReply;
 
-  // static Future replyInfo({required int rpid}) {
-  //   return _request(
-  //     GrpcUrl.replyInfo,
-  //     ReplyInfoReq(rpid: Int64(rpid)),
-  //     ReplyInfoReply.fromBuffer,
-  //     onSuccess: (response) => response.reply,
-  //   );
-  // }
-
   static bool _hasGoods(Url url) =>
       url.hasExtra() &&
       (url.extra.goodsCmControl == Int64.ONE ||

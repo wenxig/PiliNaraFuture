@@ -17,7 +17,6 @@ import 'package:pilinarafuture/pages/common/publish/common_publish_page.dart';
 import 'package:pilinarafuture/pages/dynamics_mention/view.dart';
 import 'package:pilinarafuture/utils/cache_manager.dart';
 import 'package:pilinarafuture/utils/extension/file_ext.dart';
-import 'package:pilinarafuture/utils/extension/chat_bottom_panel_ext.dart';
 import 'package:pilinarafuture/utils/extension/num_ext.dart';
 import 'package:pilinarafuture/utils/extension/string_ext.dart';
 import 'package:pilinarafuture/utils/extension/theme_ext.dart';

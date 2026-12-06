@@ -70,3 +70,7 @@ Thank you for using PiliNaraFuture.
    <img alt="Star History Chart" src="https://star-history.dera.page/svg?repos=wenxig/PiliNaraFuture" />
  </picture>
 </a>
+
+## Building from source
+
+Run `node tool/generate_proto.mjs` from the project root after checkout or when the files under `proto/` change. This prepares the Dart bindings for Flutter commands using the project Flutter SDK (preferring FVM) and npx from Node.js. The `vp run dev` task, VS Code launch configurations and release workflows run this step automatically.
