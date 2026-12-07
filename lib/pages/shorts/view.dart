@@ -32,13 +32,16 @@ class ShortsPage extends StatefulWidget {
   State<ShortsPage> createState() => _ShortsPageState();
 }
 
-class _ShortsPageState extends State<ShortsPage> {
+class _ShortsPageState extends State<ShortsPage> with WidgetsBindingObserver {
+  bool _foreground =
+      WidgetsBinding.instance.lifecycleState != AppLifecycleState.paused;
   late final ShortsController _c;
   final PageController _page = PageController();
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _c = ShortsController();
     _c.setInitial(
       bvid: widget.initialBvid,
@@ -56,7 +59,15 @@ class _ShortsPageState extends State<ShortsPage> {
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    final active = state == AppLifecycleState.resumed;
+    if (active != _foreground) setState(() => _foreground = active);
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _c.dispose();
     _page.dispose();
     super.dispose();
   }
@@ -74,7 +85,10 @@ class _ShortsPageState extends State<ShortsPage> {
 
   @override
   Widget build(BuildContext context) {
-    final visible = widget.active && (ModalRoute.isCurrentOf(context) ?? true);
+    final visible =
+        _foreground &&
+        widget.active &&
+        (ModalRoute.isCurrentOf(context) ?? true);
     return Stack(
       children: [
         Positioned.fill(
@@ -158,7 +172,12 @@ class _ShortsPageState extends State<ShortsPage> {
         ),
         if (ModalRoute.of(context)?.settings.name == '/shorts' ||
             widget.initialBvid != null)
-          const SafeArea(child: BackButton(color: Colors.white)),
+          const SafeArea(
+            child: Material(
+              type: MaterialType.transparency,
+              child: BackButton(color: Colors.white),
+            ),
+          ),
       ],
     );
   }

@@ -18,6 +18,10 @@ class ShortsController {
   final RxnString message = RxnString();
   final RxInt activeIndex = 0.obs;
 
+  bool _disposed = false;
+
+  void dispose() => _disposed = true;
+
   int _freshIdx = 0;
   bool _initialDone = false;
   String? _initialBvid;
@@ -54,7 +58,7 @@ class ShortsController {
   Future<void> _confirmInitial() async {
     final bvid = _initialBvid;
     if (bvid == null || bvid.isEmpty) return;
-    if (!await ShortsGate.confirm(bvid)) return;
+    if (!await ShortsGate.confirm(bvid) || _disposed) return;
     final aid = _initialAid ?? IdUtils.bv2av(bvid);
     items.add(
       ShortsVideo(
@@ -69,13 +73,14 @@ class ShortsController {
   }
 
   Future<void> loadMore() async {
-    if (loading.value) return;
+    if (_disposed || loading.value) return;
     loading.value = true;
     message.value = null;
     try {
       var added = 0;
       for (var round = 0; added == 0 && round < _maxRounds; round++) {
         final res = await VideoHttp.rcmdVideoListApp(freshIdx: _freshIdx);
+        if (_disposed) return;
         _freshIdx++;
         final List<RcmdVideoItemAppModel> candidates = switch (res) {
           Success(:final response) =>
@@ -99,6 +104,7 @@ class ShortsController {
             ],
             eagerError: false,
           );
+          if (_disposed) return;
           for (var j = 0; j < batch.length; j++) {
             if (!checks[j] || items.any((item) => item.bvid == batch[j].bvid))
               continue;
@@ -130,7 +136,7 @@ class ShortsController {
   }
 
   Future<void> refresh() async {
-    if (loading.value) return;
+    if (_disposed || loading.value) return;
     items.clear();
     _freshIdx = 0;
 

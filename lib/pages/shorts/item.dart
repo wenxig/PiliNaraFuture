@@ -209,7 +209,9 @@ class _ShortsItemState extends State<ShortsItem> with TickerProviderStateMixin {
         userAgent: BrowserUa.pc,
         referer: HttpString.baseUrl,
       );
+      if (_muted) await player.setVolume(0);
       await player.open(Media(source.url));
+      if (_player != player || !mounted) return;
       try {
         await player.play();
       } catch (_) {}
@@ -407,7 +409,6 @@ class _ShortsItemState extends State<ShortsItem> with TickerProviderStateMixin {
         'videoType': VideoType.ugc,
         'isVertical': true,
         'heroTag': 'shorts_${widget.video.bvid}',
-        'shortsForceDetail': true,
       },
     );
   }
