@@ -15,12 +15,14 @@ import 'package:material_ui/material_ui.dart';
 class ShortsPage extends StatefulWidget {
   const ShortsPage({
     super.key,
+    this.active = true,
     this.initialBvid,
     this.initialAid,
     this.initialTitle,
     this.initialCover,
   });
 
+  final bool active;
   final String? initialBvid;
   final int? initialAid;
   final String? initialTitle;
@@ -44,7 +46,13 @@ class _ShortsPageState extends State<ShortsPage> {
       title: widget.initialTitle,
       cover: widget.initialCover,
     );
-    _c.init();
+    if (widget.active) _c.init();
+  }
+
+  @override
+  void didUpdateWidget(ShortsPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.active && !oldWidget.active) _c.init();
   }
 
   @override
@@ -66,7 +74,8 @@ class _ShortsPageState extends State<ShortsPage> {
 
   @override
   Widget build(BuildContext context) {
-    return ColoredBox(
+    final visible = widget.active && (ModalRoute.isCurrentOf(context) ?? true);
+    return Material(
       color: Colors.black,
       child: Obx(() {
         final items = _c.items.toList();
@@ -133,7 +142,7 @@ class _ShortsPageState extends State<ShortsPage> {
           itemBuilder: (context, i) => ShortsItem(
             key: ValueKey(items[i].bvid),
             video: items[i],
-            isActive: active == i,
+            isActive: visible && active == i,
             onReject: _onReject,
             controller: _c,
           ),

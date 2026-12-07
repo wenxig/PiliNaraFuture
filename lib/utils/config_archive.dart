@@ -75,7 +75,7 @@ abstract final class ConfigArchive {
     }
 
     zip
-      ..add(ArchiveFile.string(searchFileName, _exportSearch()))
+      ..add(ArchiveFile.string(searchFileName, exportSearch()))
       ..add(ArchiveFile.string(metaFileName, _buildMeta()))
       ..endEncode();
     return;
@@ -140,7 +140,7 @@ abstract final class ConfigArchive {
     await apply(accountFileName, Accounts.importJsonAccount);
     await apply(blacklistFileName, _importBlacklist);
     await apply(replyFileName, _importReply);
-    await apply(searchFileName, _importSearch);
+    await apply(searchFileName, importSearch);
 
     // 字体文件按扩展名存放，先在归档里找带字体后缀的那一项
     final fontEntry = archive.files.cast<ArchiveFile?>().firstWhere(
@@ -226,7 +226,7 @@ abstract final class ConfigArchive {
     );
   }
 
-  static String _exportSearch() {
+  static String exportSearch() {
     final list = GStorage.historyWord.get(_searchCacheKey);
     return jsonEncode(list ?? const <String>[]);
   }
@@ -272,9 +272,9 @@ abstract final class ConfigArchive {
     box.putAll(MyReply.json2ReplyProto(list));
   }
 
-  static void _importSearch(List<dynamic> list) {
+  static Future<void> importSearch(List<dynamic> list) async {
     final history = List<String>.from(list);
-    GStorage.historyWord.put(_searchCacheKey, history);
+    await GStorage.historyWord.put(_searchCacheKey, history);
     // 同步刷新内存单例，避免被旧列表覆盖
     if (Get.isRegistered<BaseSearchController>()) {
       Get.find<BaseSearchController>().historyList.assignAll(history);

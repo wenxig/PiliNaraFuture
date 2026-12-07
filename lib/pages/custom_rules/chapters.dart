@@ -4,7 +4,6 @@ import 'package:pilinarafuture/utils/link_opener.dart';
 import 'package:pilinarafuture/utils/rules/rule_engine.dart';
 import 'package:pilinarafuture/utils/rules/rule_model.dart';
 import 'package:pilinarafuture/utils/utils.dart';
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 

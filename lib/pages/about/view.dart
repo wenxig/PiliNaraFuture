@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/pages/quick_nav/view.dart';
+
 import 'dart:async';
 import 'dart:io';
 
@@ -112,6 +114,11 @@ class _AboutPageState extends State<AboutPage> {
               cacheWidth: 150.cacheSize(context),
               Assets.logo,
             ),
+          ),
+          ListTile(
+            onTap: () => showQuickNav(context),
+            leading: const Icon(Icons.apps_outlined),
+            title: const Text('快捷导航'),
           ),
           ListTile(
             title: Text(

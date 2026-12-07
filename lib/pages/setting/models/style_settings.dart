@@ -86,6 +86,14 @@ List<SettingsModel> get styleSettings => [
     needReboot: true,
   ),
   SwitchModel(
+    title: '横屏也用底部导航栏',
+    subtitle: '横屏和宽屏时保留底栏，切换后即时生效',
+    leading: const Icon(Icons.call_to_action_outlined),
+    setKey: 'alwaysBottomNav',
+    defaultVal: false,
+    onChanged: _onNavLayoutChanged,
+  ),
+  SwitchModel(
     title: '自动侧边栏切换',
     subtitle: '屏幕较宽时（如折叠屏展开）自动改用侧边栏。点击自定义触发宽度。',
     leading: const Icon(Icons.vertical_split_outlined),
@@ -134,6 +142,15 @@ List<SettingsModel> get styleSettings => [
     getSubtitle: () => '当前：${Pref.pageTransition.name}',
     onTap: _showTransitionDialog,
   ),
+  if (Platform.isIOS || Platform.isMacOS)
+    SwitchModel(
+      title: '二级页面侧滑返回',
+      subtitle: '从屏幕左边缘右滑关闭详情页；关闭则回到以前的无手势模式（即时生效）',
+      leading: const Icon(Icons.swipe_right_alt_outlined),
+      setKey: 'enableSwipeBack',
+      defaultVal: true,
+      onChanged: _onSwipeBackChanged,
+    ),
   if (Platform.isAndroid)
     const SwitchModel(
       title: '预测性返回动画',
@@ -150,13 +167,13 @@ List<SettingsModel> get styleSettings => [
     defaultVal: true,
     needReboot: true,
   ),
-  const SwitchModel(
+  SwitchModel(
     title: 'MD3样式底栏',
-    subtitle: 'Material You设计规范底栏，关闭可变窄',
+    subtitle: 'Material You设计规范底栏，关闭可变窄；切换即时生效',
     leading: Icon(Icons.design_services_outlined),
     setKey: SettingBoxKey.enableMYBar,
     defaultVal: true,
-    needReboot: true,
+    onChanged: _onNavLayoutChanged,
   ),
   const SwitchModel(
     title: '首页背景渐变',
@@ -166,12 +183,13 @@ List<SettingsModel> get styleSettings => [
     defaultVal: false,
     needReboot: true,
   ),
-  const SwitchModel(
+  SwitchModel(
     title: '悬浮底栏',
+    subtitle: '开启为居中胶囊底栏，关闭为贴底满宽底栏；两种形态都会给内容留出空间，切换即时生效',
     leading: Icon(MdiIcons.soundbar),
     setKey: SettingBoxKey.floatingNavBar,
     defaultVal: false,
-    needReboot: true,
+    onChanged: _onNavLayoutChanged,
   ),
   PopupModel(
     title: '悬浮底栏样式',
@@ -747,6 +765,18 @@ void _showSpringDialog(BuildContext context, _) {
       ],
     ),
   );
+}
+
+/// 侧滑开关改完立即重建主题，新打开的二级页面即时生效，不用重启。
+void _onSwipeBackChanged(bool enabled) {
+  ThemeUtils.applyNow();
+}
+
+/// 导航形态开关改完立即重建主框架，不用重启。
+void _onNavLayoutChanged(bool enabled) {
+  if (Get.isRegistered<MainController>()) {
+    Get.find<MainController>().navLayoutTick.value++;
+  }
 }
 
 Future<void> _showTransitionDialog(
