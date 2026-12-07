@@ -109,8 +109,8 @@ jobs:
         uses: subosito/flutter-action@v2.23.0
         with:
           flutter-version-file: pubspec.yaml
-          # Windows applies patches strictly and needs a pristine Flutter SDK.
-          cache: ${{ matrix.platform != 'windows' }}
+          # macOS and Windows must apply patches to a pristine Flutter SDK.
+          cache: ${{ matrix.platform == 'linux' }}
       # The pinned Flutter release has no prebuilt Linux arm64 SDK archive.
       - if: matrix.target == 'linux-arm64'
         run: |
@@ -127,7 +127,7 @@ jobs:
       - name: Apply Flutter and package patches
         shell: pwsh
         run: lib/scripts/patch.ps1 ${{ matrix.platform }}
-        continue-on-error: ${{ matrix.platform != 'windows' }}
+        continue-on-error: ${{ matrix.platform == 'linux' }}
       - if: matrix.platform == 'linux'
         run: |
           flutter build linux --release --dart-define-from-file=pili_release.json
