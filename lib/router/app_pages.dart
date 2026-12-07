@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/pages/custom_rules/search.dart';
 import 'package:pilinarafuture/pages/upload/view.dart';
 import 'package:pilinarafuture/pages/shorts/view.dart';
 import 'package:pilinarafuture/pages/about/view.dart';
@@ -82,6 +83,7 @@ class Routes {
     GetPage(name: '/', page: () => const MainApp()),
     GetPage(name: '/shorts', page: () => const ShortsPage()),
     GetPage(name: '/upload', page: () => const UploadPage()),
+    GetPage(name: '/ruleSearch', page: () => const RuleSearchPage()),
     // 首页(推荐)
     GetPage(name: '/home', page: () => const HomePage()),
     // 热门
