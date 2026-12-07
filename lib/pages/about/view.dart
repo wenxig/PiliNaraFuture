@@ -269,6 +269,11 @@ Commit Hash: ${BuildConfig.commitHash}''',
             ),
           ),
           ListTile(
+            title: const Text('导出 PiliPlus 兼容设置'),
+            leading: const Icon(Icons.file_download_outlined),
+            onTap: () => exportToLocalFile(onExport: GStorage.exportPiliPlusSettings, localFileName: () => 'piliplus_settings'),
+          ),
+          ListTile(
             title: const Text('导入/导出所有数据'),
             dense: false,
             leading: const Icon(Icons.archive_outlined),

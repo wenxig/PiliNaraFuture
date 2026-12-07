@@ -51,9 +51,30 @@ void main() {
     };
     final backup = SettingsTransfer.export(settings, {}, {});
     expect(backup['setting'], isNot(contains('bangumiAppAuth')));
-    for (final input in [backup, {'setting': settings}]) {
-      expect(SettingsTransfer.normalize(input).settings['bangumiAppAuth'], false);
+    for (final input in [
+      backup,
+      {'setting': settings},
+    ]) {
+      expect(
+        SettingsTransfer.normalize(input).settings['bangumiAppAuth'],
+        false,
+      );
     }
+  });
+
+  test('PiliPlus 字重和扁平备份兼容且不带私有设置', () {
+    final legacy = SettingsTransfer.normalize({'fontWeight': 6});
+    expect(legacy.settings['appFontWeightV2'], 6);
+    final backup = SettingsTransfer.forPiliPlus({
+      'setting': {
+        'appFontWeightV2': 4,
+        'aiApiKey': 'private',
+        'customRules': '[]',
+      },
+      'video': {},
+      'localCache': {},
+    });
+    expect(backup['setting'], {'fontWeight': 4});
   });
 
   test('rejects invalid sections before they can be imported', () {

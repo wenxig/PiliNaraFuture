@@ -95,6 +95,10 @@ abstract final class GStorage {
     }
   }
 
+  static String exportPiliPlusSettings() => Utils.jsonEncoder.convert(
+    SettingsTransfer.forPiliPlus(jsonDecode(exportAllSettings()) as Map<String, dynamic>),
+  );
+
   static String exportAllSettings() {
     // 导出需要保存的 localCache 数据，排除临时数据
     final localCacheData = <String, dynamic>{};
