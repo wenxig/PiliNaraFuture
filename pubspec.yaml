@@ -35,6 +35,8 @@ dependencies:
   flutter_localizations:
     sdk: flutter
 
+  anti_deepseek:
+    path: packages/anti_deepseek
   app_links: ^7.2.2
   archive: ^4.7.1
   audio_service:

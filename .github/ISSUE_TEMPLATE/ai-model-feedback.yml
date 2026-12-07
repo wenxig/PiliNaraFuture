@@ -1,0 +1,16 @@
+name: AI 评论过滤模型反馈
+description: 上传应用导出的漏判记录，帮助改进本地评论模型
+title: '[AI 评论过滤] '
+body:
+  - type: textarea
+    id: archive
+    attributes:
+      label: 改进数据 ZIP
+      description: 在「设置 → 其它设置 → ai评论过滤」选择「帮助我们改进模型」，检查导出内容后把 ZIP 拖到此处。提交后，附件中的评论、作者信息和推理结果将公开。
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: 补充说明
+      description: 可以描述哪些特征让你判断这些评论是漏判。

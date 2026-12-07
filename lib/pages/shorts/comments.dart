@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/common/widgets/ai_reply_filter.dart';
+import 'package:pilinarafuture/services/ai_reply/filter.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/http/reply.dart';
 import 'package:pilinarafuture/http/video.dart';
@@ -514,107 +516,124 @@ class _ShortsCommentsState extends State<ShortsComments> {
     final member = r.member;
     final subCount = r.rcount ?? r.count ?? r.replies?.length ?? 0;
     final preview = (r.replies ?? <ReplyItemModel>[]).take(3).toList();
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              _avatar(member?.avatar),
-              const SizedBox(width: 10),
-              Expanded(
+    return AiReplyFilter(
+      sample: ReplySample.http(r),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                _avatar(member?.avatar),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text(
+                        member?.uname ?? '用户',
+                        style: const TextStyle(
+                          color: Colors.white54,
+                          fontSize: 11,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        r.content?.message ?? '',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 13,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Row(
+                        children: <Widget>[
+                          const MarkAiReply(),
+                          const Icon(
+                            Icons.thumb_up_alt_outlined,
+                            size: 12,
+                            color: Colors.white38,
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            NumUtils.numFormat(r.like ?? 0),
+                            style: const TextStyle(
+                              color: Colors.white38,
+                              fontSize: 10,
+                            ),
+                          ),
+                          const SizedBox(width: 14),
+                          const Icon(
+                            Icons.chat_bubble_outline,
+                            size: 12,
+                            color: Colors.white38,
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            NumUtils.numFormat(subCount),
+                            style: const TextStyle(
+                              color: Colors.white38,
+                              fontSize: 10,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            if (preview.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(left: 42, top: 8),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Text(
-                      member?.uname ?? '用户',
-                      style: const TextStyle(
-                        color: Colors.white54,
-                        fontSize: 11,
-                      ),
-                    ),
-                    const SizedBox(height: 3),
-                    Text(
-                      r.content?.message ?? '',
-                      style: const TextStyle(color: Colors.white, fontSize: 13),
-                    ),
-                    const SizedBox(height: 6),
-                    Row(
-                      children: <Widget>[
-                        const Icon(
-                          Icons.thumb_up_alt_outlined,
-                          size: 12,
-                          color: Colors.white38,
-                        ),
-                        const SizedBox(width: 4),
-                        Text(
-                          NumUtils.numFormat(r.like ?? 0),
-                          style: const TextStyle(
-                            color: Colors.white38,
-                            fontSize: 10,
+                  children: preview
+                      .map(
+                        (s) => AiReplyFilter(
+                          sample: ReplySample.http(s),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Padding(
+                                  padding: const EdgeInsets.only(bottom: 3),
+                                  child: Text(
+                                    '${s.member?.uname ?? '用户'}：${s.content?.message ?? ''}',
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      color: Colors.white54,
+                                      fontSize: 11,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              const MarkAiReply(),
+                            ],
                           ),
                         ),
-                        const SizedBox(width: 14),
-                        const Icon(
-                          Icons.chat_bubble_outline,
-                          size: 12,
-                          color: Colors.white38,
-                        ),
-                        const SizedBox(width: 4),
-                        Text(
-                          NumUtils.numFormat(subCount),
-                          style: const TextStyle(
-                            color: Colors.white38,
-                            fontSize: 10,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
+                      )
+                      .toList(),
                 ),
               ),
-            ],
-          ),
-          if (preview.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(left: 42, top: 8),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: preview
-                    .map(
-                      (s) => Padding(
-                        padding: const EdgeInsets.only(bottom: 3),
-                        child: Text(
-                          '${s.member?.uname ?? '用户'}：${s.content?.message ?? ''}',
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: Colors.white54,
-                            fontSize: 11,
-                          ),
-                        ),
-                      ),
-                    )
-                    .toList(),
-              ),
-            ),
-          if (subCount > 0)
-            Padding(
-              padding: const EdgeInsets.only(left: 42, top: 4),
-              child: GestureDetector(
-                onTap: () => _openThread(r),
-                child: Text(
-                  '查看全部 ${NumUtils.numFormat(subCount)} 条回复 ›',
-                  style: const TextStyle(
-                    color: Color(0xFFFB7299),
-                    fontSize: 11,
+            if (subCount > 0)
+              Padding(
+                padding: const EdgeInsets.only(left: 42, top: 4),
+                child: GestureDetector(
+                  onTap: () => _openThread(r),
+                  child: Text(
+                    '查看全部 ${NumUtils.numFormat(subCount)} 条回复 ›',
+                    style: const TextStyle(
+                      color: Color(0xFFFB7299),
+                      fontSize: 11,
+                    ),
                   ),
                 ),
               ),
-            ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -640,49 +659,53 @@ class _ShortsCommentsState extends State<ShortsComments> {
           if (i == 0) return _threadRoot(t);
           if (i == t.items.length + 1) return _threadFooter(t);
           final r = t.items[i - 1];
-          return GestureDetector(
-            onTap: () {
-              t.replyTo = r;
-              setState(() {});
-            },
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(24, 6, 16, 6),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  _avatar(r.member?.avatar, size: 26),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: <Widget>[
-                        Text(
-                          r.member?.uname ?? '用户',
-                          style: const TextStyle(
-                            color: Colors.white54,
-                            fontSize: 11,
+          return AiReplyFilter(
+            sample: ReplySample.http(r),
+            child: GestureDetector(
+              onTap: () {
+                t.replyTo = r;
+                setState(() {});
+              },
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(24, 6, 16, 6),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    const MarkAiReply(),
+                    _avatar(r.member?.avatar, size: 26),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Text(
+                            r.member?.uname ?? '用户',
+                            style: const TextStyle(
+                              color: Colors.white54,
+                              fontSize: 11,
+                            ),
                           ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          r.content?.message ?? '',
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 12,
+                          const SizedBox(height: 2),
+                          Text(
+                            r.content?.message ?? '',
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 12,
+                            ),
                           ),
-                        ),
-                        const SizedBox(height: 3),
-                        Text(
-                          '${NumUtils.numFormat(r.like ?? 0)} 赞 · 点此回复',
-                          style: const TextStyle(
-                            color: Colors.white30,
-                            fontSize: 10,
+                          const SizedBox(height: 3),
+                          Text(
+                            '${NumUtils.numFormat(r.like ?? 0)} 赞 · 点此回复',
+                            style: const TextStyle(
+                              color: Colors.white30,
+                              fontSize: 10,
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           );
@@ -693,36 +716,40 @@ class _ShortsCommentsState extends State<ShortsComments> {
 
   Widget _threadRoot(_Thread t) {
     final r = t.root;
-    return Container(
-      width: double.infinity,
-      margin: const EdgeInsets.fromLTRB(12, 4, 12, 8),
-      padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.05),
-        borderRadius: BorderRadius.circular(10),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          _avatar(r.member?.avatar, size: 30),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Text(
-                  r.member?.uname ?? '用户',
-                  style: const TextStyle(color: Colors.white70, fontSize: 11),
-                ),
-                const SizedBox(height: 3),
-                Text(
-                  r.content?.message ?? '',
-                  style: const TextStyle(color: Colors.white, fontSize: 12),
-                ),
-              ],
+    return AiReplyFilter(
+      sample: ReplySample.http(r),
+      child: Container(
+        width: double.infinity,
+        margin: const EdgeInsets.fromLTRB(12, 4, 12, 8),
+        padding: const EdgeInsets.all(10),
+        decoration: BoxDecoration(
+          color: Colors.white.withValues(alpha: 0.05),
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            const MarkAiReply(),
+            _avatar(r.member?.avatar, size: 30),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(
+                    r.member?.uname ?? '用户',
+                    style: const TextStyle(color: Colors.white70, fontSize: 11),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    r.content?.message ?? '',
+                    style: const TextStyle(color: Colors.white, fontSize: 12),
+                  ),
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
