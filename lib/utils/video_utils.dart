@@ -105,11 +105,10 @@ abstract final class VideoUtils {
     int? bandWidth,
     int? indexEnd,
   }) {
-    final upos = Pref.bangumiUpos;
-    if (isBangumi != null &&
-        upos != null &&
+    final upos = isBangumi == null ? null : Pref.bangumiUpos;
+    if (upos != null &&
         Pref.bangumiRoamingEnabled &&
-        (isBangumi || Pref.bangumiUposForAll)) {
+        (isBangumi == true || Pref.bangumiUposForAll)) {
       defaultCDNService ??= upos;
       applyCustomCDN = false;
     }
