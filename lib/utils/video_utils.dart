@@ -98,19 +98,28 @@ abstract final class VideoUtils {
     String? customHost,
     bool applyCustomCDN = true,
     bool isAudio = false,
+    bool? isBangumi,
     bool useThreadRipper = false,
     int? totalSize,
     String? mimeType,
     int? bandWidth,
     int? indexEnd,
   }) {
+    final upos = Pref.bangumiUpos;
+    if (isBangumi != null &&
+        upos != null &&
+        Pref.bangumiRoamingEnabled &&
+        (isBangumi || Pref.bangumiUposForAll)) {
+      defaultCDNService ??= upos;
+      applyCustomCDN = false;
+    }
     final result = pickCdnUrl(
       urls,
       defaultCDNService: defaultCDNService,
       customHost: customHost,
       applyCustomCDN: applyCustomCDN,
       isAudio: isAudio,
-      bypassCdnPreference: useThreadRipper,
+      bypassCdnPreference: useThreadRipper && Pref.enableThreadRipper,
     );
     if (!useThreadRipper) {
       return result;

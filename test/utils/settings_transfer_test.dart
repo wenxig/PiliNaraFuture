@@ -44,6 +44,18 @@ void main() {
     expect(data.video, {'speed': 2});
   });
 
+  test('restoring roaming servers requires fresh token authorization', () {
+    final settings = {
+      'bangumiRegionServers': {'tw': 'https://example.org'},
+      'bangumiAppAuth': true,
+    };
+    final backup = SettingsTransfer.export(settings, {}, {});
+    expect(backup['setting'], isNot(contains('bangumiAppAuth')));
+    for (final input in [backup, {'setting': settings}]) {
+      expect(SettingsTransfer.normalize(input).settings['bangumiAppAuth'], false);
+    }
+  });
+
   test('rejects invalid sections before they can be imported', () {
     expect(
       () => SettingsTransfer.normalize({'video': {}}),

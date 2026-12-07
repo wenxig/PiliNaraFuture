@@ -15,6 +15,7 @@ abstract final class SettingsTransfer {
     Map<String, dynamic> localCache,
   ) {
     final values = Map<String, dynamic>.of(settings)
+      ..remove(SettingBoxKey.bangumiAppAuth)
       ..removeWhere((key, _) => privateKeys.contains(key));
     if (values[SettingBoxKey.appFontWeightV2] case final int weight) {
       values[_fontWeightV1] = weight;
@@ -67,6 +68,11 @@ abstract final class SettingsTransfer {
         when !settings.containsKey(SettingBoxKey.rcmdMode) &&
             !settings.containsKey(SettingBoxKey.rcmdSource)) {
       settings[SettingBoxKey.rcmdMode] = app ? 0 : 1;
+    }
+    if (settings.containsKey(SettingBoxKey.bangumiAppAuth) ||
+        settings.containsKey(SettingBoxKey.bangumiRegionServers) ||
+        settings.containsKey(SettingBoxKey.bangumiAppUrl)) {
+      settings[SettingBoxKey.bangumiAppAuth] = false;
     }
     settings.removeWhere((key, _) => privateKeys.contains(key));
     return (settings: settings, video: video, localCache: cache);

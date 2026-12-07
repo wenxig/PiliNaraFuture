@@ -23,6 +23,7 @@ import 'package:pilinarafuture/pages/video/introduction/ugc/widgets/action_item.
 import 'package:pilinarafuture/utils/extension/get_ext.dart';
 import 'package:pilinarafuture/utils/num_utils.dart';
 import 'package:pilinarafuture/utils/page_utils.dart';
+import 'package:pilinarafuture/pages/video/widgets/playback_download_speed.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
@@ -299,6 +300,10 @@ class _PgcIntroPageState extends State<PgcIntroPage> {
         children: [
           StatWidget(type: .play, value: item.stat!.view),
           StatWidget(type: .danmaku, value: item.stat!.danmaku),
+          if (!videoDetailCtr.isFileSource)
+            PlaybackDownloadSpeed(
+              controller: videoDetailCtr.plPlayerController,
+            ),
           if (!isPortrait) ...desc(),
         ],
       );

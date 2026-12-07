@@ -967,6 +967,7 @@ class VideoDetailController extends GetxController
     firstVideo = findVideoByQa(currentVideoQa.code, setCodecs: true);
     videoUrl = VideoUtils.getCdnUrl(
       firstVideo.playUrls,
+      isBangumi: !isUgc,
       useThreadRipper: true,
       mimeType: firstVideo.mimeType,
       bandWidth: firstVideo.bandWidth,
@@ -981,6 +982,7 @@ class VideoDetailController extends GetxController
       );
       audioUrl = VideoUtils.getCdnUrl(
         firstAudio.playUrls,
+        isBangumi: !isUgc,
         isAudio: true,
         useThreadRipper: true,
         mimeType: firstAudio.mimeType,
@@ -1003,6 +1005,35 @@ class VideoDetailController extends GetxController
       );
     }
     return null;
+  }
+
+  List<({String video, String? audio})> _pgcBackupSources() {
+    if ((_actualVideoType ?? videoType) != VideoType.pgc ||
+        data.dash?.video?.isNotEmpty != true) {
+      return const [];
+    }
+
+    final audio = data.dash?.audio
+        ?.firstWhereOrNull((item) => item.id == currentAudioQa?.code);
+    final audioCandidates = {
+      if (audioUrl case final url? when url.isNotEmpty) url,
+      ...?audio?.playUrls,
+    };
+    final backups = <({String video, String? audio})>{};
+    for (final video in {videoUrl!, ...firstVideo.playUrls}) {
+      final videoHost = Uri.tryParse(video)?.host;
+      final matchedAudio = audioCandidates.firstWhereOrNull(
+        (url) => Uri.tryParse(url)?.host == videoHost,
+      );
+      final candidate = (video: video, audio: matchedAudio ?? audioUrl);
+      if (candidate != (video: videoUrl!, audio: audioUrl)) {
+        backups.add(candidate);
+      }
+    }
+    for (final audio in audioCandidates) {
+      if (audio != audioUrl) backups.add((video: videoUrl!, audio: audio));
+    }
+    return backups.toList();
   }
 
   Future<void> playerInit({
@@ -1030,6 +1061,7 @@ class VideoDetailController extends GetxController
           : NetworkSource(
               videoSource: videoUrl!,
               audioSource: audioUrl,
+              backups: _pgcBackupSources(),
             ),
       seekTo: seek,
       duration: data.timeLength == null
@@ -1284,6 +1316,7 @@ class VideoDetailController extends GetxController
             for (var i in durl) {
               final video = VideoUtils.getCdnUrl(
                 i.playUrls,
+                isBangumi: !isUgc,
                 useThreadRipper: true,
                 totalSize: i.size,
               );
@@ -1293,6 +1326,7 @@ class VideoDetailController extends GetxController
           } else {
             videoUrl = VideoUtils.getCdnUrl(
               durl.single.playUrls,
+              isBangumi: !isUgc,
               useThreadRipper: true,
               totalSize: durl.single.size,
             );
@@ -1360,6 +1394,7 @@ class VideoDetailController extends GetxController
       _setVideoHeight();
       videoUrl = VideoUtils.getCdnUrl(
         firstVideo.playUrls,
+        isBangumi: !isUgc,
         useThreadRipper: true,
         mimeType: firstVideo.mimeType,
         bandWidth: firstVideo.bandWidth,
@@ -1375,6 +1410,7 @@ class VideoDetailController extends GetxController
         );
         audioUrl = VideoUtils.getCdnUrl(
           firstAudio.playUrls,
+          isBangumi: !isUgc,
           isAudio: true,
           useThreadRipper: true,
           mimeType: firstAudio.mimeType,
@@ -2379,7 +2415,10 @@ class VideoDetailController extends GetxController
         SmartDialog.showToast('不支持投屏');
         return;
       }
-      final url = VideoUtils.getCdnUrl(first.playUrls);
+      final url = VideoUtils.getCdnUrl(
+        first.playUrls,
+        isBangumi: !isUgc,
+      );
 
       String? title;
       try {

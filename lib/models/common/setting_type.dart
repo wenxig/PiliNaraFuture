@@ -8,6 +8,7 @@ import 'package:pilinarafuture/pages/setting/models/recommend_settings.dart';
 import 'package:pilinarafuture/pages/setting/models/reply_settings.dart';
 import 'package:pilinarafuture/pages/setting/models/style_settings.dart';
 import 'package:pilinarafuture/pages/setting/models/video_settings.dart';
+import 'package:pilinarafuture/pages/setting/models/roaming_settings.dart';
 
 enum SettingType {
   privacySetting('隐私设置'),
@@ -18,6 +19,7 @@ enum SettingType {
   dmSetting('弹幕设置'),
   replySetting('评论设置'),
   styleSetting('外观设置'),
+  roamingSetting('哔哩漫游'),
   extraSetting('其它设置'),
   webdavSetting('WebDAV 设置'),
   about('关于'),
@@ -35,6 +37,7 @@ enum SettingType {
     .dmSetting => dmSettings,
     .replySetting => replySettings,
     .styleSetting => styleSettings,
+    .roamingSetting => roamingSettings,
     .extraSetting => extraSettings,
     .webdavSetting || .about => throw UnimplementedError(),
   };
