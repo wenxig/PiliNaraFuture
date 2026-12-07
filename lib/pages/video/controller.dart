@@ -82,6 +82,7 @@ import 'package:pilinarafuture/utils/subtitle_utils.dart';
 import 'package:pilinarafuture/utils/theme_utils.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 import 'package:pilinarafuture/utils/video_utils.dart';
+import 'package:pilinarafuture/services/playback_diagnostics.dart';
 import 'package:collection/collection.dart';
 import 'package:dio/dio.dart' show Options;
 import 'package:extended_nested_scroll_view/extended_nested_scroll_view.dart'
@@ -1264,7 +1265,21 @@ class VideoDetailController extends GetxController
       preferCodecs = isWiFi ? Pref.preferCodecs : Pref.preferCodecsCellular;
     }
 
-    final result = await _getVideoUrl(VideoQuality.hdrVivid.code);
+    final streamTimer = Stopwatch()..start();
+    PlaybackDiagnostics.record('请求播放地址 · ${videoType.name}');
+    final LoadingState<PlayUrlModel> result;
+    try {
+      result = await _getVideoUrl(VideoQuality.hdrVivid.code);
+    } catch (_) {
+      PlaybackDiagnostics.record(
+        '请求播放地址异常 · ${streamTimer.elapsedMilliseconds} ms',
+      );
+      rethrow;
+    }
+    PlaybackDiagnostics.record(
+      '播放地址${result.isSuccess ? '已获取' : '获取失败'} · '
+      '${streamTimer.elapsedMilliseconds} ms',
+    );
 
     if (result case Success(:final response)) {
       data = response;

@@ -5,6 +5,7 @@ import 'package:pilinarafuture/pages/setting/widgets/switch_item.dart';
 import 'package:pilinarafuture/utils/storage.dart';
 import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
+import 'package:pilinarafuture/pages/setting/pages/playback_diagnostics.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -27,7 +28,8 @@ List<SettingsModel> get roamingSettings => [
     title: 'UPOS 服务器设置',
     getSubtitle: () => Pref.bangumiUpos?.desc ?? '跟随音视频设置',
     leading: const Icon(Icons.cloud_outlined),
-    onTap: (context, setState) => _showUpos(context, setState, speedTest: false),
+    onTap: (context, setState) =>
+        _showUpos(context, setState, speedTest: false),
   ),
   NormalModel(
     title: 'UPOS 服务器测速',
@@ -60,6 +62,12 @@ List<SettingsModel> get roamingSettings => [
     ),
   ),
   NormalModel(
+    title: '播放诊断日志',
+    subtitle: '查看、复制或清空最近的播放记录',
+    leading: const Icon(Icons.receipt_long_outlined),
+    onTap: (context, setState) => Get.to(() => const PlaybackDiagnosticsPage()),
+  ),
+  NormalModel(
     title: '番剧漫游（网页解析）',
     getSubtitle: () => Pref.bangumiRoamingUrl.isEmpty ? '未配置' : '已配置解析服务',
     leading: const Icon(Icons.public),
@@ -67,8 +75,7 @@ List<SettingsModel> get roamingSettings => [
   ),
   NormalModel(
     title: '外番搜索服务',
-    getSubtitle: () =>
-        Pref.bangumiSearchUrl.isEmpty ? '跟随地区服务器' : '已配置搜索服务',
+    getSubtitle: () => Pref.bangumiSearchUrl.isEmpty ? '跟随地区服务器' : '已配置搜索服务',
     leading: const Icon(Icons.search),
     onTap: (context, setState) =>
         _showBangumiRoamingDialog(context, setState, search: true),
@@ -116,7 +123,8 @@ Future<void> _showRegionServers(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              for (final MapEntry(key: area, value: label) in Pref.bangumiRegions.entries)
+              for (final MapEntry(key: area, value: label)
+                  in Pref.bangumiRegions.entries)
                 TextFormField(
                   initialValue: values[area],
                   keyboardType: TextInputType.url,
@@ -125,7 +133,8 @@ Future<void> _showRegionServers(
                   validator: (value) {
                     final address = values[area] ?? '';
                     if (address.isNotEmpty &&
-                        BangumiRoaming.appEndpoint(address, area: area) == null) {
+                        BangumiRoaming.appEndpoint(address, area: area) ==
+                            null) {
                       return '请输入有效的 HTTPS 解析地址';
                     }
                     return null;
@@ -139,7 +148,9 @@ Future<void> _showRegionServers(
         TextButton(onPressed: Get.back, child: const Text('取消')),
         TextButton(
           onPressed: () => launchUrl(
-            Uri.parse('https://github.com/yujincheng08/BiliRoaming/wiki/公共解析服务器'),
+            Uri.parse(
+              'https://github.com/yujincheng08/BiliRoaming/wiki/公共解析服务器',
+            ),
             mode: LaunchMode.externalApplication,
           ),
           child: const Text('获取公共解析服务器'),
@@ -157,7 +168,9 @@ Future<void> _showRegionServers(
     ),
   );
   if (result == null ||
-      Pref.bangumiRegions.keys.every((area) => original[area] == result[area])) {
+      Pref.bangumiRegions.keys.every(
+        (area) => original[area] == result[area],
+      )) {
     return;
   }
   await GStorage.setting.put(SettingBoxKey.bangumiAppAuth, false);
@@ -183,14 +196,13 @@ Future<void> _showBangumiRoamingDialog(
           keyboardType: TextInputType.url,
           decoration: InputDecoration(
             hintText: 'https://example.com',
-            helperText: search
-                ? '仅在台、港搜索标签使用，留空关闭'
-                : '仅在番剧详情或播放需要漫游时使用，留空关闭',
+            helperText: search ? '仅在台、港搜索标签使用，留空关闭' : '仅在番剧详情或播放需要漫游时使用，留空关闭',
             helperMaxLines: 2,
           ),
           onChanged: (value) => address = value.trim(),
           validator: (value) {
-            if (address.isNotEmpty && BangumiRoaming.endpoint(address) == null) {
+            if (address.isNotEmpty &&
+                BangumiRoaming.endpoint(address) == null) {
               return '请输入有效的 HTTPS 解析地址';
             }
             return null;

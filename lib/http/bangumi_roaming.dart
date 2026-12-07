@@ -5,6 +5,7 @@ import 'package:pilinarafuture/models_new/pgc/pgc_info_model/result.dart';
 import 'package:pilinarafuture/utils/accounts.dart';
 import 'package:pilinarafuture/utils/app_sign.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
+import 'package:pilinarafuture/services/playback_diagnostics.dart';
 import 'package:dio/dio.dart';
 
 abstract final class BangumiRoaming {
@@ -61,18 +62,21 @@ abstract final class BangumiRoaming {
 
   static bool isRegionRestricted(int? code, String? message) {
     return code == 6002003 ||
-        RegExp(r'(地区|地區|区域|區域).*(限制|不可|无法|無法|不能)|region.*restrict',
-                caseSensitive: false)
-            .hasMatch(message ?? '');
+        RegExp(
+          r'(地区|地區|区域|區域).*(限制|不可|无法|無法|不能)|region.*restrict',
+          caseSensitive: false,
+        ).hasMatch(message ?? '');
   }
 
   static bool hasAreaLimitPanel(Object? plugins) {
     return plugins is List &&
-        plugins.any((plugin) =>
-            plugin is Map &&
-            plugin['name'] == 'AreaLimitPanel' &&
-            plugin['config'] is Map &&
-            plugin['config']['is_block'] == true);
+        plugins.any(
+          (plugin) =>
+              plugin is Map &&
+              plugin['name'] == 'AreaLimitPanel' &&
+              plugin['config'] is Map &&
+              plugin['config']['is_block'] == true,
+        );
   }
 
   static Dio _client() => Dio(
@@ -116,13 +120,20 @@ abstract final class BangumiRoaming {
         final data = body['data'];
         if (data is Map<String, dynamic>) {
           final items = data['result'];
-          return Success(SearchPgcData.fromJson({
-            ...data,
-            if (items is List)
-              'result': items.where((item) =>
-                  item is Map && item['season_id'] is int &&
-                  (item['season_id'] as int) > 0).toList(),
-          }));
+          return Success(
+            SearchPgcData.fromJson({
+              ...data,
+              if (items is List)
+                'result': items
+                    .where(
+                      (item) =>
+                          item is Map &&
+                          item['season_id'] is int &&
+                          (item['season_id'] as int) > 0,
+                    )
+                    .toList(),
+            }),
+          );
         }
       }
       return const Error('外番搜索服务没有返回结果');
@@ -189,8 +200,12 @@ abstract final class BangumiRoaming {
     LoadingState<PlayUrlModel>? failure;
     for (final MapEntry(key: area, value: server) in regionalServers) {
       if (!Pref.bangumiRoamingEnabled) break;
-      final authorized = Pref.bangumiAppAuth &&
-          Pref.bangumiRegionServers[area] == server;
+      final authorized =
+          Pref.bangumiAppAuth && Pref.bangumiRegionServers[area] == server;
+      final timer = Stopwatch()..start();
+      PlaybackDiagnostics.record(
+        '开始漫游解析 · $area · ${authorized ? '安卓' : '网页'}',
+      );
       final result = await _playUrl(
         address: server,
         area: area,
@@ -201,13 +216,19 @@ abstract final class BangumiRoaming {
         avid: avid,
         bvid: bvid,
       );
+      PlaybackDiagnostics.record(
+        '漫游解析${result.isSuccess ? '成功' : '失败'} · $area · '
+        '${timer.elapsedMilliseconds} ms',
+      );
       if (result.isSuccess) return result;
       failure ??= result;
     }
     if (address.isEmpty || !Pref.bangumiRoamingEnabled) {
       return failure ?? const Error('请配置番剧漫游解析服务器');
     }
-    return _playUrl(
+    final timer = Stopwatch()..start();
+    PlaybackDiagnostics.record('开始漫游解析 · 网页备用服务');
+    final result = await _playUrl(
       address: address,
       episodeId: episodeId,
       cid: cid,
@@ -215,6 +236,11 @@ abstract final class BangumiRoaming {
       avid: avid,
       bvid: bvid,
     );
+    PlaybackDiagnostics.record(
+      '网页备用解析${result.isSuccess ? '成功' : '失败'} · '
+      '${timer.elapsedMilliseconds} ms',
+    );
+    return result;
   }
 
   static Future<LoadingState<PlayUrlModel>> _playUrl({
@@ -255,7 +281,8 @@ abstract final class BangumiRoaming {
           'mobi_app': area == 'th' ? 'bstar_a' : 'android_hd',
           'platform': 'android',
           'force_host': '2',
-        } else 'module': 'bangumi',
+        } else
+          'module': 'bangumi',
       };
       final Uri requestUri;
       if (useApp) {
@@ -275,6 +302,7 @@ abstract final class BangumiRoaming {
         return Error('$mode返回了非 JSON 对象');
       }
       final code = int.tryParse(body['code']?.toString() ?? '');
+      PlaybackDiagnostics.record('解析响应 · 状态码 ${code ?? '缺失'}');
       if (code == 0) {
         final result = body['result'];
         final data = body['data'];
@@ -309,10 +337,14 @@ abstract final class BangumiRoaming {
         return const Error('当前漫游线路也受地区限制，无法播放这一集');
       }
       // Display only the numeric status. Server text can contain request data.
-      return Error(code == null
-          ? '$mode响应缺少有效状态码'
-          : '$mode服务拒绝了播放请求（状态码 $code）');
-    } on DioException {
+      return Error(
+        code == null ? '$mode响应缺少有效状态码' : '$mode服务拒绝了播放请求（状态码 $code）',
+      );
+    } on DioException catch (error) {
+      final status = error.response?.statusCode;
+      PlaybackDiagnostics.record(
+        status == null ? '解析网络错误 · ${error.type.name}' : '解析 HTTP 错误 · $status',
+      );
       return Error('无法从番剧漫游解析服务获取视频，请检查地址或线路');
     } on Object {
       return Error('番剧漫游解析服务返回了不兼容的数据');
@@ -320,6 +352,7 @@ abstract final class BangumiRoaming {
       client.close();
     }
   }
+
   static PlayUrlModel? _internationalVideo(Map<String, dynamic> info) {
     final streams = info['stream_list'];
     if (streams is! List) return null;
@@ -341,7 +374,10 @@ abstract final class BangumiRoaming {
     if (videos.isEmpty) return null;
     return PlayUrlModel.fromJson({
       ...info,
-      'accept_quality': formats.map((format) => format['quality']).toSet().toList(),
+      'accept_quality': formats
+          .map((format) => format['quality'])
+          .toSet()
+          .toList(),
       'support_formats': formats,
       'dash': {
         'video': videos,
@@ -349,5 +385,4 @@ abstract final class BangumiRoaming {
       },
     });
   }
-
 }

@@ -2,6 +2,8 @@ package io.github.wenxig.pilinarafuture
 
 import android.content.Intent
 import android.content.res.Configuration
+import android.net.TrafficStats
+import android.os.Process
 import android.os.Build
 import android.os.Bundle
 import android.view.WindowManager.LayoutParams
@@ -20,6 +22,10 @@ class MainActivity : AudioServiceActivity() {
         methodChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "PiliNaraFuture")
         methodChannel.setMethodCallHandler { call, result ->
             when (call.method) {
+                "getAppRxBytes" -> {
+                    val bytes = TrafficStats.getUidRxBytes(Process.myUid())
+                    result.success(bytes.takeIf { it >= 0 })
+                }
                 "getSavedNavigation" -> {
                     result.success(savedNavigation)
                     savedNavigation = null
