@@ -118,8 +118,7 @@ class _ThinkTagParser {
 }
 
 class AiChatService {
-  static Options _options({Duration? receiveTimeout}) {
-    final apiKey = Pref.aiApiKey;
+  static Options _options(String apiKey, {Duration? receiveTimeout}) {
     return Options(
       headers: {
         'Content-Type': 'application/json',
@@ -131,8 +130,8 @@ class AiChatService {
 
   /// 版本路径由用户填写，不自动拼接（各服务商版本段不同：
   /// /v1、/v1beta/openai、/api/v3 等），仅补全 /models、/chat/completions
-  static String _baseUrl() {
-    var url = Pref.aiApiUrl.trimRight();
+  static String _baseUrl(String apiUrl) {
+    var url = apiUrl.trimRight();
     while (url.endsWith('/')) {
       url = url.substring(0, url.length - 1);
     }
@@ -193,8 +192,7 @@ class AiChatService {
       detail = switch (e.type) {
         DioExceptionType.connectionTimeout ||
         DioExceptionType.sendTimeout ||
-        DioExceptionType.receiveTimeout =>
-          '连接超时',
+        DioExceptionType.receiveTimeout => '连接超时',
         DioExceptionType.badCertificate => '证书校验失败',
         DioExceptionType.cancel => '请求已取消',
         _ => '无法连接（${e.message ?? e.error ?? e.type.name}）',
@@ -213,15 +211,20 @@ class AiChatService {
   }
 
   /// Fetch model list from {base}/models
-  static Future<List<String>> fetchModels() async {
-    final baseUrl = _baseUrl();
+  static Future<List<String>> fetchModels({
+    Map<String, String>? profile,
+  }) async {
+    final baseUrl = _baseUrl(
+      profile == null ? Pref.aiApiUrl : profile['url'] ?? '',
+    );
+    final apiKey = profile == null ? Pref.aiApiKey : profile['key'] ?? '';
     if (baseUrl.isEmpty) throw Exception('请先配置 API 地址');
     final url = '$baseUrl/models';
     final Response res;
     try {
       res = await Dio().get(
         url,
-        options: _options(receiveTimeout: const Duration(seconds: 30)),
+        options: _options(apiKey, receiveTimeout: const Duration(seconds: 30)),
       );
     } on DioException catch (e) {
       throw await _requestError(url, e);
@@ -233,12 +236,15 @@ class AiChatService {
           .where((e) => e.isNotEmpty)
           .toList();
     }
-    throw _logged(AiApiException(
-      url: url,
-      statusCode: res.statusCode,
-      detail: '响应不是模型列表，请检查接口地址与版本路径'
-          '${data == null ? '' : '（${_snippet(data.toString(), 200)}）'}',
-    ));
+    throw _logged(
+      AiApiException(
+        url: url,
+        statusCode: res.statusCode,
+        detail:
+            '响应不是模型列表，请检查接口地址与版本路径'
+            '${data == null ? '' : '（${_snippet(data.toString(), 200)}）'}',
+      ),
+    );
   }
 
   /// Stream chat completion from {base}/chat/completions
@@ -250,14 +256,18 @@ class AiChatService {
     required CancelToken cancelToken,
     String? model,
     String? reasoningEffort,
+    Map<String, String>? profile,
   }) async* {
-    final baseUrl = _baseUrl();
+    final baseUrl = _baseUrl(
+      profile == null ? Pref.aiApiUrl : profile['url'] ?? '',
+    );
+    final apiKey = profile == null ? Pref.aiApiKey : profile['key'] ?? '';
     if (baseUrl.isEmpty) throw Exception('请先配置 API 地址');
     final useModel = model ?? Pref.aiModel;
     if (useModel.isEmpty) throw Exception('请先选择模型');
 
     final url = '$baseUrl/chat/completions';
-    final opts = _options(receiveTimeout: const Duration(minutes: 10))
+    final opts = _options(apiKey, receiveTimeout: const Duration(minutes: 10))
       ..responseType = ResponseType.stream;
     final dio = Dio();
     try {
@@ -312,10 +322,11 @@ class AiChatService {
       return text;
     }
 
-    await for (final line in stream
-        .cast<List<int>>()
-        .transform(utf8.decoder)
-        .transform(const LineSplitter())) {
+    await for (final line
+        in stream
+            .cast<List<int>>()
+            .transform(utf8.decoder)
+            .transform(const LineSplitter())) {
       if (cancelToken.isCancelled) return;
       final trimmed = line.trim();
       if (trimmed.isEmpty) continue;
@@ -392,13 +403,16 @@ class AiChatService {
 
     if (!sawData) {
       final contentType = response.headers.value(Headers.contentTypeHeader);
-      throw _logged(AiApiException(
-        url: url,
-        statusCode: response.statusCode,
-        detail: '未返回流式响应，请检查接口地址与版本路径'
-            '${contentType == null ? '' : '（content-type: $contentType）'}'
-            '${nonSse.isEmpty ? '' : '：${_snippet(nonSse.toString())}'}',
-      ));
+      throw _logged(
+        AiApiException(
+          url: url,
+          statusCode: response.statusCode,
+          detail:
+              '未返回流式响应，请检查接口地址与版本路径'
+              '${contentType == null ? '' : '（content-type: $contentType）'}'
+              '${nonSse.isEmpty ? '' : '：${_snippet(nonSse.toString())}'}',
+        ),
+      );
     }
   }
 
@@ -407,7 +421,8 @@ class AiChatService {
   static final List<AiPromptTemplate> defaultTemplates = [
     AiPromptTemplate(
       name: '概貌总结',
-      prompt: '请对这个视频内容进行概貌总结。考虑到视频可能较长，请避免过度省略。\n'
+      prompt:
+          '请对这个视频内容进行概貌总结。考虑到视频可能较长，请避免过度省略。\n'
           '要求：\n'
           '1. 【核心主旨】用 1-2 句话精准概括视频的核心价值与主题。\n'
           '2. 【高光时刻】列出 3-5 个最具争议、最有趣或最重要的核心观点。\n'
@@ -416,7 +431,8 @@ class AiChatService {
     ),
     AiPromptTemplate(
       name: '详细分析',
-      prompt: '请对这个视频进行极具深度的拆解分析。请克服长文本的省略倾向，尽可能保留具体细节、案例和逻辑推演。\n'
+      prompt:
+          '请对这个视频进行极具深度的拆解分析。请克服长文本的省略倾向，尽可能保留具体细节、案例和逻辑推演。\n'
           '要求：\n'
           '1. 【结构脉络】根据视频的话题转换，将其划分为几个清晰的章节，每个章节必须标明时间跨度（如 `[01:00] - [15:30]`）。\n'
           '2. 【深度提取】在每个章节下，详细阐述其核心观点、使用的论据（如有案例请务必写出）。\n'
@@ -463,6 +479,8 @@ class AiChatService {
   }
 
   static void saveTemplates(List<AiPromptTemplate> templates) {
-    Pref.aiPromptTemplates = jsonEncode(templates.map((e) => e.toJson()).toList());
+    Pref.aiPromptTemplates = jsonEncode(
+      templates.map((e) => e.toJson()).toList(),
+    );
   }
 }

@@ -5,6 +5,7 @@ abstract final class SettingsTransfer {
   static const _replySortV2 = 'replyReplySortType';
   static const privateKeys = {
     SettingBoxKey.aiApiKey,
+    SettingBoxKey.aiApiProfiles,
     SettingBoxKey.webdavPassword,
   };
 

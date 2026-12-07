@@ -9,6 +9,7 @@ void main() {
         'replyReplySortType': 1,
         'appRcmd': false,
         'aiApiKey': 'private',
+        'aiApiProfiles': 'private',
         'webdavPassword': 'private',
       },
       'local_cache': {'historyPause': true},
@@ -29,6 +30,7 @@ void main() {
       'reply2SortType': 1,
       'rcmdSources': ['app', 'web'],
       'aiApiKey': 'private',
+      'aiApiProfiles': 'private',
     };
     final exported = SettingsTransfer.export(current, {'speed': 2}, {});
     final settings = exported['setting'] as Map;
@@ -36,6 +38,7 @@ void main() {
     expect(settings, containsPair('replyReplySortType', 1));
     expect(settings, containsPair('rcmdMode', 2));
     expect(settings, isNot(contains('aiApiKey')));
+    expect(settings, isNot(contains('aiApiProfiles')));
     final data = SettingsTransfer.normalize(exported);
     expect(data.settings, containsPair('appFontWeightV2', 5));
     expect(data.video, {'speed': 2});
