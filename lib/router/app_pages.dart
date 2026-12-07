@@ -60,6 +60,7 @@ import 'package:pilinarafuture/pages/setting/pages/display_mode.dart';
 import 'package:pilinarafuture/pages/setting/pages/double_tap_seek_zone_setting.dart';
 import 'package:pilinarafuture/pages/setting/pages/font_setting.dart';
 import 'package:pilinarafuture/pages/setting/pages/logs.dart';
+import 'package:pilinarafuture/pages/setting/pages/loudness_setting.dart';
 import 'package:pilinarafuture/pages/setting/pages/play_speed_set.dart';
 import 'package:pilinarafuture/pages/setting/view.dart';
 import 'package:pilinarafuture/pages/settings_search/view.dart';
@@ -128,6 +129,7 @@ class Routes {
 
     // 历史记录搜索
     GetPage(name: '/playSpeedSet', page: () => const PlaySpeedPage()),
+    GetPage(name: '/loudnessSetting', page: () => const LoudnessSettingPage()),
     // 收藏搜索
     GetPage(name: '/favSearch', page: () => const FavSearchPage()),
     GetPage(name: '/historySearch', page: () => const HistorySearchPage()),

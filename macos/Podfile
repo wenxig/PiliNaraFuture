@@ -24,6 +24,8 @@ end
 
 require File.expand_path(File.join('packages', 'flutter_tools', 'bin', 'podhelper'), flutter_root)
 
+require_relative '../tool/media_kit_audio_filters'
+
 flutter_macos_podfile_setup
 
 target 'Runner' do
@@ -31,6 +33,8 @@ target 'Runner' do
   use_modular_headers!
 
   flutter_install_all_macos_pods File.dirname(File.realpath(__FILE__))
+  use_media_kit_audio_filters(File.join(__dir__, 'Flutter/ephemeral/.symlinks/plugins'), 'macos', 'v0.6.0',
+                              '9c5fa2c63f5410d4394b3ffeb9ef37e0c06b98f682a781f02fe8d71c9a1303d4')
 end
 
 post_install do |installer|
