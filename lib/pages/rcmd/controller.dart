@@ -71,14 +71,11 @@ class RcmdController extends CommonListController<
       return Success(RcmdQuality.improve(lists.single));
     }
 
-    final seen = <String>{};
     final merged = <BaseRcmdVideoItemModel>[];
     for (var index = 0; lists.any((list) => index < list.length); index++) {
       for (final list in lists) {
         if (index >= list.length) continue;
-        final item = list[index];
-        final key = item.aid != null ? 'av${item.aid}' : item.bvid;
-        if (key == null || seen.add(key)) merged.add(item);
+        merged.add(list[index]);
       }
     }
     return Success(RcmdQuality.improve(merged));
