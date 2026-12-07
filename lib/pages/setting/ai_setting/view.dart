@@ -44,15 +44,17 @@ class AiSettingPage extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         children: [
           // 总开关
-          Obx(() => SwitchListTile(
-                title: const Text('启用 AI 视频助手'),
-                subtitle: const Text('关闭后视频详情页不再显示 AI 按钮'),
-                value: controller.enableAiChat.value,
-                onChanged: (value) {
-                  controller.enableAiChat.value = value;
-                  Pref.enableAiChat = value;
-                },
-              )),
+          Obx(
+            () => SwitchListTile(
+              title: const Text('启用 AI 视频助手'),
+              subtitle: const Text('关闭后视频详情页不再显示 AI 按钮'),
+              value: controller.enableAiChat.value,
+              onChanged: (value) {
+                controller.enableAiChat.value = value;
+                Pref.enableAiChat = value;
+              },
+            ),
+          ),
           const SizedBox(height: 16),
 
           // API 配置
@@ -62,7 +64,88 @@ class AiSettingPage extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('API 配置', style: theme.textTheme.titleMedium),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          'API 配置',
+                          style: theme.textTheme.titleMedium,
+                        ),
+                      ),
+                      TextButton.icon(
+                        onPressed: () => _showProfileName(context, controller),
+                        icon: const Icon(Icons.add),
+                        label: const Text('新增'),
+                      ),
+                    ],
+                  ),
+                  Obx(() {
+                    final active = controller.activeProfile.value;
+                    return Row(
+                      children: [
+                        Expanded(
+                          child: DropdownButton<int>(
+                            isExpanded: true,
+                            value: active,
+                            items: [
+                              for (final (index, profile)
+                                  in controller.profiles.indexed)
+                                DropdownMenuItem(
+                                  value: index,
+                                  child: Text(
+                                    profile['name'] ?? 'API 配置',
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                            ],
+                            onChanged: (index) {
+                              if (index != null && index != active) {
+                                controller.selectProfile(index);
+                              }
+                            },
+                          ),
+                        ),
+                        IconButton(
+                          tooltip: '重命名配置',
+                          onPressed: () => _showProfileName(
+                            context,
+                            controller,
+                            currentName: controller.profiles[active]['name'],
+                          ),
+                          icon: const Icon(Icons.edit_outlined),
+                        ),
+                        IconButton(
+                          tooltip: '删除配置',
+                          onPressed: controller.profiles.length > 1
+                              ? () async {
+                                  final confirmed = await showDialog<bool>(
+                                    context: context,
+                                    builder: (context) => AlertDialog(
+                                      title: const Text('删除当前 API 配置？'),
+                                      actions: [
+                                        TextButton(
+                                          onPressed: () =>
+                                              Navigator.pop(context),
+                                          child: const Text('取消'),
+                                        ),
+                                        TextButton(
+                                          onPressed: () =>
+                                              Navigator.pop(context, true),
+                                          child: const Text('删除'),
+                                        ),
+                                      ],
+                                    ),
+                                  );
+                                  if (context.mounted && confirmed == true) {
+                                    controller.deleteProfile();
+                                  }
+                                }
+                              : null,
+                          icon: const Icon(Icons.delete_outline),
+                        ),
+                      ],
+                    );
+                  }),
                   const SizedBox(height: 12),
                   TextField(
                     controller: controller.apiUrlCtl,
@@ -79,7 +162,12 @@ class AiSettingPage extends StatelessWidget {
                     onChanged: controller.saveApiUrl,
                   ),
                   const SizedBox(height: 12),
-                  _ApiKeyField(controller: controller),
+                  Obx(
+                    () => _ApiKeyField(
+                      key: ValueKey(controller.activeProfile.value),
+                      controller: controller,
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -248,8 +336,7 @@ class AiSettingPage extends StatelessWidget {
                                           children: [
                                             Text(
                                               t.name,
-                                              style:
-                                                  theme.textTheme.titleSmall,
+                                              style: theme.textTheme.titleSmall,
                                             ),
                                             const SizedBox(height: 2),
                                             Text(
@@ -258,8 +345,8 @@ class AiSettingPage extends StatelessWidget {
                                               overflow: TextOverflow.ellipsis,
                                               style: theme.textTheme.bodySmall
                                                   ?.copyWith(
-                                                color: colorScheme.outline,
-                                              ),
+                                                    color: colorScheme.outline,
+                                                  ),
                                             ),
                                           ],
                                         ),
@@ -302,14 +389,15 @@ class AiSettingPage extends StatelessWidget {
                 children: [
                   Text('交互与显示', style: theme.textTheme.titleMedium),
                   const SizedBox(height: 8),
-                  Obx(() => SwitchListTile(
-                        contentPadding: EdgeInsets.zero,
-                        title: const Text('禁用 AI 回复自动滚动'),
-                        subtitle: const Text('AI 回复时不主动滚动到最新内容'),
-                        value: !controller.aiAutoScroll.value,
-                        onChanged: (value) =>
-                            controller.saveAiAutoScroll(!value),
-                      )),
+                  Obx(
+                    () => SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('禁用 AI 回复自动滚动'),
+                      subtitle: const Text('AI 回复时不主动滚动到最新内容'),
+                      value: !controller.aiAutoScroll.value,
+                      onChanged: (value) => controller.saveAiAutoScroll(!value),
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -326,8 +414,11 @@ class AiSettingPage extends StatelessWidget {
                 children: [
                   Row(
                     children: [
-                      Icon(Icons.info_outline,
-                          color: colorScheme.primary, size: 20),
+                      Icon(
+                        Icons.info_outline,
+                        color: colorScheme.primary,
+                        size: 20,
+                      ),
                       const SizedBox(width: 8),
                       Text(
                         '使用说明',
@@ -356,6 +447,45 @@ class AiSettingPage extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  Future<void> _showProfileName(
+    BuildContext context,
+    AiSettingController controller, {
+    String? currentName,
+  }) async {
+    var name = currentName ?? '';
+    final result = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(currentName == null ? '新增 API 配置' : '重命名 API 配置'),
+        content: TextFormField(
+          initialValue: name,
+          autofocus: true,
+          decoration: const InputDecoration(labelText: '配置名称'),
+          onChanged: (value) => name = value,
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('取消'),
+          ),
+          TextButton(
+            onPressed: () {
+              final trimmed = name.trim();
+              if (trimmed.isNotEmpty) Navigator.pop(context, trimmed);
+            },
+            child: const Text('保存'),
+          ),
+        ],
+      ),
+    );
+    if (!context.mounted || result == null) return;
+    if (currentName == null) {
+      controller.addProfile(result);
+    } else {
+      controller.renameProfile(result);
+    }
   }
 
   // 模型选择
@@ -605,7 +735,7 @@ class AiSettingPage extends StatelessWidget {
 }
 
 class _ApiKeyField extends StatefulWidget {
-  const _ApiKeyField({required this.controller});
+  const _ApiKeyField({super.key, required this.controller});
   final AiSettingController controller;
 
   @override

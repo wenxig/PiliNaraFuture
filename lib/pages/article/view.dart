@@ -1,4 +1,7 @@
+import 'dart:async';
 import 'dart:math';
+
+import 'package:flutter/services.dart' show SystemUiOverlayStyle;
 
 import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/badge.dart';
@@ -11,11 +14,20 @@ import 'package:pilinarafuture/common/widgets/scaffold/mini_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show tabBarScrollPhysics;
+import 'package:pilinarafuture/pages/article/widgets/reading_settings.dart';
+import 'package:pilinarafuture/utils/font_utils.dart';
+import 'package:pilinarafuture/utils/storage.dart';
+import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:pilinarafuture/common/widgets/sliver/sliver_to_box_adapter.dart';
 import 'package:pilinarafuture/models/common/image_preview_type.dart';
 import 'package:pilinarafuture/models/dynamics/article_content_model.dart' show Pic;
 import 'package:pilinarafuture/models/dynamics/result.dart' show DynamicStat, Tribee;
 import 'package:pilinarafuture/pages/article/controller.dart';
+import 'package:pilinarafuture/pages/article/listen/speech_text.dart';
+import 'package:pilinarafuture/pages/article/listen/view.dart';
+import 'package:pilinarafuture/pages/article/listen/settings.dart';
+import 'package:pilinarafuture/pages/article/listen/settings_view.dart';
+import 'package:pilinarafuture/pages/article/listen/synthesizer.dart';
 import 'package:pilinarafuture/pages/article/widgets/article_ops.dart';
 import 'package:pilinarafuture/pages/article/widgets/html_render.dart';
 import 'package:pilinarafuture/pages/article/widgets/opus_content.dart';
@@ -58,7 +70,66 @@ class _ArticlePageState extends CommonDynPageState<ArticlePage>
   @override
   dynamic get arguments => {'id': controller.id};
 
+  StreamSubscription<dynamic>? _readingSettingsSubscription;
+  ArticleReadingSettings readingSettings = ArticleReadingSettings.load();
+
+  Future<void> _loadReadingFont() async {
+    final family = readingSettings.fontFamily;
+    if (family == null) return;
+    await FontUtils.loadFontIfNecessary(family);
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _showReadingSettings() async {
+    setState(() => readingSettings = ArticleReadingSettings.load());
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: theme.colorScheme.surface,
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.sizeOf(context).height * .9,
+      ),
+      builder: (_) => ArticleReadingSettingsPanel(
+        settings: readingSettings,
+        onSpeechSettings: _showSpeechSettings,
+        onChanged: (value) {
+          setState(() => readingSettings = value);
+          value.save().catchError((Object error) {
+            SmartDialog.showToast('阅读设置保存失败，请重试');
+          });
+        },
+      ),
+    );
+  }
+
   UniqueKey? _centerKey;
+
+  Future<void> _showSpeechSettings() async {
+    final synthesizer = ArticleSynthesizer();
+    SmartDialog.showLoading(msg: '正在打开语音设置…');
+    try {
+      final settings = await ArticleSpeechSettings.load();
+      await SmartDialog.dismiss(status: SmartStatus.loading);
+      if (!mounted) return;
+      await Navigator.push(
+        context,
+        MaterialPageRoute<void>(
+          builder: (_) => ArticleSpeechSettingsPage(
+            settings: settings,
+            synthesizer: synthesizer,
+            onSave: (value) => value.save(),
+          ),
+        ),
+      );
+    } catch (_) {
+      SmartDialog.showToast('语音设置加载失败，请重试');
+    } finally {
+      await SmartDialog.dismiss(status: SmartStatus.loading);
+      await synthesizer.dispose();
+    }
+  }
+
   bool get reverse => _centerKey != null;
 
   @override
@@ -72,23 +143,61 @@ class _ArticlePageState extends CommonDynPageState<ArticlePage>
       _centerKey = UniqueKey();
     }
     super.initState();
+    _loadReadingFont();
+    _readingSettingsSubscription = GStorage.setting
+        .watch(key: SettingBoxKey.articleReadingSettings)
+        .listen((_) {
+          if (!mounted) return;
+          setState(() => readingSettings = ArticleReadingSettings.load());
+          _loadReadingFont();
+        });
+  }
+
+  @override
+  void dispose() {
+    _readingSettingsSubscription?.cancel();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    return fabAnimWrapper(
-      child: SimpleScaffold(
-        appBar: _buildAppBar(),
-        body: Padding(
-          padding: .only(left: padding.left, right: padding.right),
-          child: _buildPage(),
-        ),
-        fab: SlideTransition(
-          position: fabAnimation,
-          child: _buildBottom(),
+    final baseTheme = Theme.of(context);
+    final readerTheme = readingSettings.readerTheme(baseTheme);
+    theme = readerTheme;
+    final page = Theme(
+      data: readerTheme,
+      child: Builder(
+        builder: (_) => fabAnimWrapper(
+          child: SimpleScaffold(
+            backgroundColor: readingSettings.backgroundFor(
+              baseTheme.brightness,
+            ),
+            appBar: _buildAppBar(),
+            body: Padding(
+              padding: .only(left: padding.left, right: padding.right),
+              child: _buildPage(),
+            ),
+            fab: SlideTransition(
+              position: fabAnimation,
+              child: _buildBottom(),
+            ),
+          ),
         ),
       ),
     );
+    final overlay =
+        readerTheme.appBarTheme.systemOverlayStyle ??
+        (baseTheme.brightness == Brightness.dark
+                ? SystemUiOverlayStyle.light
+                : SystemUiOverlayStyle.dark)
+            .copyWith(
+              statusBarColor: Colors.transparent,
+              systemNavigationBarColor: Colors.transparent,
+              systemNavigationBarDividerColor: Colors.transparent,
+              systemStatusBarContrastEnforced: false,
+              systemNavigationBarContrastEnforced: false,
+            );
+    return AnnotatedRegion<SystemUiOverlayStyle>(value: overlay, child: page);
   }
 
   Widget _buildPage() {
@@ -104,7 +213,13 @@ class _ArticlePageState extends CommonDynPageState<ArticlePage>
             physics: const AlwaysScrollableScrollPhysics(),
             slivers: [
               _buildContent(
-                maxWidth - this.padding.horizontal - 2 * padding - 24,
+                max(
+                  1,
+                  maxWidth -
+                      this.padding.horizontal -
+                      2 * padding -
+                      2 * readingSettings.pageMargin,
+                ),
               ),
               SelectionContainer.disabled(
                 child: SliverToBoxAdapter(
@@ -147,11 +262,15 @@ class _ArticlePageState extends CommonDynPageState<ArticlePage>
                     bottom: this.padding.bottom + 100,
                   ),
                   sliver: _buildContent(
-                    (maxWidth - this.padding.horizontal) *
-                            flex /
-                            (flex + flex1) -
-                        padding -
-                        32,
+                    max(
+                      1,
+                      (maxWidth - this.padding.horizontal) *
+                              flex /
+                              (flex + flex1) -
+                          padding -
+                          8 -
+                          2 * readingSettings.pageMargin,
+                    ),
                   ),
                 ),
               ],
@@ -185,39 +304,39 @@ class _ArticlePageState extends CommonDynPageState<ArticlePage>
   }
 
   Widget _buildContent(double maxWidth) => SliverPadding(
-    padding: const .symmetric(horizontal: 12, vertical: 8),
-    sliver: Obx(
-      () {
-        if (controller.isLoaded.value) {
-          final Widget content;
-          late final modules = controller.opusData?.modules;
-          if (controller.opus != null) {
-            // if (kDebugMode) debugPrint('json page');
-            content = OpusContent(
-              opus: controller.opus!,
-              images: controller.images,
-              maxWidth: maxWidth,
-              opusId: controller.id,
+    padding: EdgeInsets.symmetric(
+      horizontal: readingSettings.pageMargin,
+      vertical: 8,
+    ),
+    sliver: Obx(() {
+      if (controller.isLoaded.value) {
+        final Widget content;
+        late final modules = controller.opusData?.modules;
+        if (controller.opus != null) {
+          // if (kDebugMode) debugPrint('json page');
+          content = OpusContent(
+            opus: controller.opus!,
+            images: controller.images,
+            maxWidth: maxWidth,
+            opusId: controller.id,
+            reverse: reverse,
+            readingSettings: readingSettings,
+          );
+        } else if (modules?.moduleBlocked case final moduleBlocked?) {
+          // if (kDebugMode) debugPrint('moduleBlocked');
+          content = SliverToBoxAdapter(
+            child: moduleBlockedItem(context, theme.colorScheme, moduleBlocked),
+          );
+        } else if (controller.articleData?.content != null) {
+          if (controller.articleData?.type == 3) {
+            // json
+            content = ArticleOpus(
               reverse: reverse,
+              ops: controller.articleData?.ops,
+              readingSettings: readingSettings,
+              maxWidth: maxWidth,
             );
-          } else if (modules?.moduleBlocked case final moduleBlocked?) {
-            // if (kDebugMode) debugPrint('moduleBlocked');
-            content = SliverToBoxAdapter(
-              child: moduleBlockedItem(
-                context,
-                theme.colorScheme,
-                moduleBlocked,
-              ),
-            );
-          } else if (controller.articleData?.content != null) {
-            if (controller.articleData?.type == 3) {
-              // json
-              return ArticleOpus(
-                reverse: reverse,
-                ops: controller.articleData?.ops,
-                maxWidth: maxWidth,
-              );
-            }
+          } else {
             // if (kDebugMode) debugPrint('html page');
             final res = parser.parse(controller.articleData!.content!);
             if (res.body!.children.isEmpty) {
@@ -226,6 +345,10 @@ class _ArticlePageState extends CommonDynPageState<ArticlePage>
                   context: context,
                   html: controller.articleData!.content!,
                   maxWidth: maxWidth,
+                  readingSettings: readingSettings,
+                  readingBackground: readingSettings.backgroundFor(
+                    Theme.of(context).brightness,
+                  ),
                 ),
               );
             } else {
@@ -237,50 +360,69 @@ class _ArticlePageState extends CommonDynPageState<ArticlePage>
                     context: context,
                     element: res.body!.children[index],
                     maxWidth: maxWidth,
+                    readingSettings: readingSettings,
+                    readingBackground: readingSettings.backgroundFor(
+                      Theme.of(this.context).brightness,
+                    ),
                   );
                 },
-                separatorBuilder: (_, _) => const SizedBox(height: 10),
+                separatorBuilder: (_, _) =>
+                    SizedBox(height: readingSettings.paragraphSpacing),
               );
             }
-          } else {
-            content = const SliverToBoxAdapter(child: Text('NULL'));
           }
-
-          final isOpus = controller.type != 'read';
-
-          return SliverMainAxisGroup(
-            slivers: [
-              if (isOpus)
-                if (modules?.moduleTop?.display?.album?.pics case final pics?
-                    when pics.isNotEmpty)
-                  SliverToBoxAdapter(child: _buildImageGallery(pics)),
-              if (controller.summary.title != null)
-                SliverToBoxWithVisibilityAdapter(
-                  onVisibilityChanged: controller.showTitle.call,
-                  child: Text(
-                    controller.summary.title!,
-                    style: const TextStyle(fontSize: 17, fontWeight: .bold),
-                  ),
-                ),
-              SliverToBoxAdapter(child: _buildAuthor()),
-              if (isOpus) ...?modules?.moduleTribee?.items?.map(_buildTribee),
-              if (isOpus && modules?.moduleCollection != null)
-                SliverToBoxAdapter(
-                  child: SelectionContainer.disabled(
-                    child: opusCollection(
-                      theme.colorScheme,
-                      modules!.moduleCollection!,
-                    ),
-                  ),
-                ),
-              content,
-            ],
-          );
+        } else {
+          content = const SliverToBoxAdapter(child: Text('NULL'));
         }
 
-        return const SliverToBoxAdapter();
-      },
-    ),
+        final isOpus = controller.type != 'read';
+        final headerPics = modules?.moduleTop?.display?.album?.pics;
+        final cover = controller.summary.cover;
+
+        return SliverMainAxisGroup(
+          slivers: [
+            if (headerPics != null && headerPics.isNotEmpty)
+              SliverToBoxAdapter(child: _buildImageGallery(headerPics))
+            else if (cover != null && cover.isNotEmpty)
+              SliverToBoxAdapter(
+                child: _buildImageGallery([
+                  Pic.fromJson({'url': cover}),
+                ]),
+              ),
+            if (controller.summary.title != null)
+              SliverToBoxWithVisibilityAdapter(
+                onVisibilityChanged: controller.showTitle.call,
+                child: Text(
+                  controller.summary.title!,
+                  style: TextStyle(
+                    fontSize: readingSettings.fontSize * 17 / 16,
+                    height: readingSettings.lineHeight,
+                    fontFamily: readingSettings.fontFamily,
+                    fontWeight: .bold,
+                  ),
+                ),
+              ),
+            SliverToBoxAdapter(child: _buildAuthor()),
+            if (isOpus) ...?modules?.moduleTribee?.items?.map(_buildTribee),
+            if (isOpus && modules?.moduleCollection != null)
+              SliverToBoxAdapter(
+                child: SelectionContainer.disabled(
+                  child: opusCollection(
+                    theme.colorScheme,
+                    modules!.moduleCollection!,
+                  ),
+                ),
+              ),
+            DefaultTextStyle.merge(
+              style: readingSettings.textStyle,
+              child: content,
+            ),
+          ],
+        );
+      }
+
+      return const SliverToBoxAdapter();
+    }),
   );
 
   Widget _buildTribee(Tribee tribee) {
@@ -338,6 +480,39 @@ class _ArticlePageState extends CommonDynPageState<ArticlePage>
       return const SizedBox.shrink();
     }),
     actions: [
+      IconButton(
+        tooltip: '听书',
+        icon: const Icon(Icons.headphones_outlined),
+        onPressed: () {
+          if (!controller.isLoaded.value) return;
+          final chunks = articleSpeechChunks(
+            title: controller.summary.title,
+            opus: controller.opus,
+            ops: controller.articleData?.ops,
+            content: controller.articleData?.content,
+          );
+          if (chunks.isEmpty) {
+            SmartDialog.showToast('当前专栏没有可朗读的正文');
+            return;
+          }
+          Get.to(
+            () => ArticleListeningPage(
+              chunks: chunks,
+              collectionId: controller.opusData?.modules.moduleCollection?.id,
+              articleId: controller.commentId,
+              opusId: controller.type == 'opus' ? controller.id : null,
+              title: controller.summary.title ?? '专栏听书',
+              cover: controller.summary.cover,
+              author: controller.summary.author?.name,
+            ),
+          );
+        },
+      ),
+      IconButton(
+        tooltip: '阅读设置',
+        onPressed: _showReadingSettings,
+        icon: const Icon(Icons.text_fields),
+      ),
       const SizedBox(width: 4),
       if (!isPortrait) ratioWidget(maxWidth),
       IconButton(

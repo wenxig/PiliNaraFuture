@@ -31,8 +31,11 @@ class AudioSessionHandler {
 
   Future<bool> setActive(bool active) => _queue(() {
     if (!active) _resume = null;
+    if (active && _mixOnAndroid) return Future.value(true);
     return _session.setActive(active);
   });
+
+  bool get _mixOnAndroid => Platform.isAndroid && Pref.mixWithOthers;
 
   Future<void> _configureSession() async {
     if (Pref.mixWithOthers && Platform.isIOS) {
@@ -53,14 +56,18 @@ class AudioSessionHandler {
   }
 
   Future<void> reconfigure() => _queue(() async {
-    if (!Platform.isIOS) return;
+    if (!Platform.isIOS && !Platform.isAndroid) return;
     final playing =
         videoPlayerServiceHandler?.isPlaying?.call() ??
         PlPlayerController.instance?.playerStatus.isPlaying ??
         false;
     _resume = null;
     await _session.setActive(false);
-    await _configureSession();
+    if (_mixOnAndroid) {
+      await PlPlayerController.instance?.handleDuck(false);
+      return;
+    }
+    if (Platform.isIOS) await _configureSession();
     if (playing) await _session.setActive(true);
   });
 
@@ -80,6 +87,8 @@ class AudioSessionHandler {
   }
 
   void _onInterrupted(AudioInterruptionEvent event) {
+    // Android may still deliver focus callbacks queued before we released it.
+    if (_mixOnAndroid) return;
     final handler = videoPlayerServiceHandler;
     final player = PlPlayerController.instance;
     if (event.type == AudioInterruptionType.duck) {

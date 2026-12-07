@@ -1,4 +1,6 @@
-## [2.3.1](https://github.com/wenxig/pilinarafuture/compare/2.3.0...2.3.1) (2026-12-06)
+**请谨慎更新，当前版本为预发布版本，可能包含未完成的功能或兼容性问题**
+
+## [2.3.1-next.1](https://github.com/wenxig/pilinarafuture/compare/2.3.0...2.3.1-next.1) (2026-12-06)
 
 ### Bug Fixes
 

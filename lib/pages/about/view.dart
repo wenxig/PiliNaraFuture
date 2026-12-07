@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/pages/quick_nav/view.dart';
+
 import 'dart:async';
 import 'dart:io';
 
@@ -112,6 +114,11 @@ class _AboutPageState extends State<AboutPage> {
               cacheWidth: 150.cacheSize(context),
               Assets.logo,
             ),
+          ),
+          ListTile(
+            onTap: () => showQuickNav(context),
+            leading: const Icon(Icons.apps_outlined),
+            title: const Text('快捷导航'),
           ),
           ListTile(
             title: Text(
@@ -260,6 +267,11 @@ Commit Hash: ${BuildConfig.commitHash}''',
               onExport: GStorage.exportAllSettings,
               onImport: GStorage.importAllJsonSettings,
             ),
+          ),
+          ListTile(
+            title: const Text('导出 PiliPlus 兼容设置'),
+            leading: const Icon(Icons.file_download_outlined),
+            onTap: () => exportToLocalFile(onExport: GStorage.exportPiliPlusSettings, localFileName: () => 'piliplus_settings'),
           ),
           ListTile(
             title: const Text('导入/导出所有数据'),

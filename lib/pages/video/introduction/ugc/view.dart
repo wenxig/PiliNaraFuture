@@ -45,6 +45,7 @@ import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/utils/request_utils.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/utils.dart';
+import 'package:pilinarafuture/pages/video/widgets/playback_download_speed.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:get/get.dart';
@@ -981,8 +982,10 @@ class _UgcIntroPanelState extends State<UgcIntroPanel> {
   );
 
   Widget _buildInfo(VideoStat? stat, int? pubdate) {
-    return Row(
+    return Wrap(
       spacing: 10,
+      runSpacing: 2,
+      crossAxisAlignment: WrapCrossAlignment.center,
       children: [
         StatWidget(
           type: .play,
@@ -1014,6 +1017,10 @@ class _UgcIntroPanelState extends State<UgcIntroPanel> {
               '${introController.total.value}人在看',
               style: TextStyle(fontSize: 12, color: colorScheme.outline),
             ),
+          ),
+        if (!videoDetailCtr.isFileSource)
+          PlaybackDownloadSpeed(
+            controller: videoDetailCtr.plPlayerController,
           ),
       ],
     );

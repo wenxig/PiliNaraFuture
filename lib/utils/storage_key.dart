@@ -1,6 +1,11 @@
 // ignore_for_file: constant_identifier_names
 
 abstract final class SettingBoxKey {
+  static const String articleReadingSettings = 'articleReadingSettings';
+  static const String articleSpeechCacheLimitMb = 'articleSpeechCacheLimitMb';
+  static const String articleSpeechQwenCatalog = 'articleSpeechQwenCatalog';
+  static const String articleSpeechMicrosoftDemoCatalog =
+      'articleSpeechMicrosoftDemoCatalog';
   static const String btmProgressBehavior = 'btmProgressBehavior',
       defaultVideoQa = 'defaultVideoQa',
       defaultVideoQaCellular = 'defaultVideoQaCellular',
@@ -127,10 +132,15 @@ abstract final class SettingBoxKey {
       banWordForZone = 'banWordForZone',
       savedRcmdTip = 'savedRcmdTip',
       openInBrowser = 'openInBrowser',
+  forceInAppLinks = 'forceInAppLinks',
       refreshDisplacement = 'refreshDisplacement',
       showHotRcmd = 'showHotRcmd',
       audioNormalization = 'audioNormalization',
+      lastEnabledAudioNormalization = 'lastEnabledAudioNormalization',
       fallbackNormalization = 'fallbackNormalization',
+      loudnessTarget = 'loudnessTarget',
+      loudnessStrength = 'loudnessStrength',
+      showPlayerLoudnessBtn = 'showPlayerLoudnessBtn',
       superResolutionType = 'superResolutionType',
       preInitPlayer = 'preInitPlayer',
       mainTabBarView = 'mainTabBarView',
@@ -228,6 +238,7 @@ abstract final class SettingBoxKey {
       showRefreshFAB = 'showRefreshFAB';
 
   static const String enableAiChat = 'enableAiChat',
+      aiApiProfiles = 'aiApiProfiles',
       aiApiUrl = 'aiApiUrl',
       aiApiKey = 'aiApiKey',
       aiModel = 'aiModel',
@@ -316,6 +327,15 @@ abstract final class SettingBoxKey {
       danmakuStrokeWidth = 'strokeWidth',
       danmakuFontWeight = 'fontWeight';
 
+  static const String bangumiRoamingEnabled = 'bangumiRoamingEnabled';
+  static const String bangumiRegionServers = 'bangumiRegionServers';
+  static const String bangumiUpos = 'bangumiUpos';
+  static const String bangumiUposForAll = 'bangumiUposForAll';
+  static const String bangumiAppUrl = 'bangumiAppUrl';
+  static const String bangumiAppAuth = 'bangumiAppAuth';
+  static const String bangumiAppArea = 'bangumiAppArea';
+  static const String bangumiSearchUrl = 'bangumiSearchUrl';
+  static const String bangumiRoamingUrl = 'bangumiRoamingUrl';
   static const String systemProxyHost = 'systemProxyHost',
       systemProxyPort = 'systemProxyPort';
 
@@ -352,8 +372,9 @@ abstract final class SettingBoxKey {
       msgBadgeMode = 'msgBadgeMode',
       msgUnReadTypeV2 = 'msgUnReadTypeV2',
       navBarSort = 'navBarSort',
-      // 旧版「我的页卡片编辑」的键，仅用于首次迁移到 mineTabs（见 Pref.mineTabs）
-      mineCardSort = 'mineCardSort',
+          // 旧版「我的页卡片编辑」的键，仅用于首次迁移到 mineTabs（见 Pref.mineTabs）
+          mineCardSort =
+          'mineCardSort',
       tempPlayerConf = 'tempPlayerConf',
       reduceLuxColor = 'reduceLuxColor',
       liveCdnUrl = 'liveCdnUrl',
@@ -362,6 +383,8 @@ abstract final class SettingBoxKey {
       foldDepth = 'foldDepth',
       remarkReplaceName = 'remarkReplaceName',
       appFont = 'appFont',
+  cjkFontFamily = 'cjkFontFamily',
+  latinFontFamily = 'latinFontFamily',
       customAppFont = 'customAppFont',
       customAppFontNames = 'customAppFontNames';
 }
@@ -376,9 +399,10 @@ abstract final class LocalCacheKey {
       danmakuFilterRules = 'danmakuFilterRules',
       lastLocalPlayed = 'lastLocalPlayed',
       downloadFolders = 'downloadFolders',
-      /// 2.1.6 及更早的 fork 用它同时存自动归组，现只在首次启动时读一次，
-      /// 取回用户手工建的文件夹（见 DownloadFolderService 的导入逻辑）。
-      legacyDownloadCollections = 'downloadCollections',
+          /// 2.1.6 及更早的 fork 用它同时存自动归组，现只在首次启动时读一次，
+          /// 取回用户手工建的文件夹（见 DownloadFolderService 的导入逻辑）。
+          legacyDownloadCollections =
+          'downloadCollections',
       mixinKey = 'mixinKey',
       timeStamp = 'timeStamp',
       remarkMids = 'remarkMids',

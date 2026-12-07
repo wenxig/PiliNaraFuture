@@ -1,3 +1,6 @@
+import 'package:pilinarafuture/common/widgets/ai_reply_filter.dart';
+import 'package:pilinarafuture/services/ai_reply/filter.dart';
+
 import 'dart:math';
 
 import 'package:pilinarafuture/common/assets.dart';
@@ -323,11 +326,14 @@ Widget _replyActionBarLayout({
     spacing: 2,
     children: [
       if (!noPad) const SizedBox(width: 36),
-      ...leftButtons,
-      if (rightButton != null) ...[
-        const Spacer(),
-        rightButton,
-      ],
+      Expanded(
+        child: Wrap(
+          spacing: 2,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: leftButtons,
+        ),
+      ),
+      ?rightButton,
       const SizedBox(width: 5),
     ],
   );
@@ -467,9 +473,12 @@ class ReplyItemGrpc extends StatelessWidget {
   Widget build(BuildContext context) {
     final colorScheme = ColorScheme.of(context);
 
-    return reason != null
-        ? _buildPlaceholder(context, colorScheme)
-        : _buildCommon(context, colorScheme);
+    return AiReplyFilter(
+      sample: ReplySample.grpc(replyItem),
+      child: reason != null
+          ? _buildPlaceholder(context, colorScheme)
+          : _buildCommon(context, colorScheme),
+    );
   }
 
   Widget _buildPlaceholder(BuildContext context, ColorScheme colorScheme) {
@@ -495,6 +504,7 @@ class ReplyItemGrpc extends StatelessWidget {
         actions: _replyActionBarLayout(
           noPad: true,
           leftButtons: [
+            const MarkAiReply(),
             _replyTextButton(
               label: collapsed == 0 ? '折叠' : '展开 $collapsed 条评论',
               textStyle: _getActionStyle(colorScheme),
@@ -526,7 +536,7 @@ class ReplyItemGrpc extends StatelessWidget {
         message: _buildMessageWidget(context, colorScheme, replyControl),
         pictures: _buildPictures(),
         actions: replyLevel == 0
-            ? null
+            ? const Align(alignment: Alignment.centerLeft, child: MarkAiReply())
             : _buttonAction(context, colorScheme, replyControl, noPad),
         subReplies: replyLevel == 1 && replyItem.count > Int64.ZERO
             ? _replyItemRow(context, colorScheme, replyItem.replies)
@@ -814,6 +824,7 @@ class ReplyItemGrpc extends StatelessWidget {
     return _replyActionBarLayout(
       noPad: noPad,
       leftButtons: [
+        const MarkAiReply(),
         if (onReply != null)
           _replyTextButton(
             label: '回复',
@@ -898,61 +909,74 @@ class ReplyItemGrpc extends StatelessWidget {
       ),
     );
 
-    return InkWell(
-      borderRadius: borderRadius,
-      onTap: () => replyReply?.call(replyItem, childReply.id.toInt()),
-      onLongPress: showMore,
-      onSecondaryTap: PlatformUtils.isMobile ? null : showMore,
-      child: Padding(
-        padding: padding,
-        child: TextEllipsis.rich(
-          style: TextStyle(
-            height: 1.6,
-            fontSize: 14,
-            color: colorScheme.onSurface.withValues(alpha: 0.85),
-          ),
-          overflow: TextOverflow.ellipsis,
-          maxLines: 2,
-          TextSpan(
-            children: [
-              TextSpan(
-                text: remarkedName(childReply.member.mid.toInt(), childReply.member.name),
-                style: TextStyle(color: colorScheme.primary),
-                recognizer: NoDeadlineTapGestureRecognizer()
-                  ..onTap = () {
-                    feedBack();
-                    Get.toNamed(
-                      '/member?mid=${childReply.member.mid}',
-                    );
-                  },
-              ),
-              if (childReply.mid == upMid) ...[
-                const TextSpan(text: ' '),
-                const WidgetSpan(
-                  alignment: .middle,
-                  child: PBadge(
-                    text: 'UP',
-                    size: .small,
-                    isStack: false,
-                    fontSize: 9,
-                    textScaleFactor: 1,
+    return AiReplyFilter(
+      sample: ReplySample.grpc(childReply),
+      child: Row(
+        children: [
+          Expanded(
+            child: InkWell(
+              borderRadius: borderRadius,
+              onTap: () => replyReply?.call(replyItem, childReply.id.toInt()),
+              onLongPress: showMore,
+              onSecondaryTap: PlatformUtils.isMobile ? null : showMore,
+              child: Padding(
+                padding: padding,
+                child: TextEllipsis.rich(
+                  style: TextStyle(
+                    height: 1.6,
+                    fontSize: 14,
+                    color: colorScheme.onSurface.withValues(alpha: 0.85),
+                  ),
+                  overflow: TextOverflow.ellipsis,
+                  maxLines: 2,
+                  TextSpan(
+                    children: [
+                      TextSpan(
+                        text: remarkedName(
+                          childReply.member.mid.toInt(),
+                          childReply.member.name,
+                        ),
+                        style: TextStyle(color: colorScheme.primary),
+                        recognizer: NoDeadlineTapGestureRecognizer()
+                          ..onTap = () {
+                            feedBack();
+                            Get.toNamed(
+                              '/member?mid=${childReply.member.mid}',
+                            );
+                          },
+                      ),
+                      if (childReply.mid == upMid) ...[
+                        const TextSpan(text: ' '),
+                        const WidgetSpan(
+                          alignment: .middle,
+                          child: PBadge(
+                            text: 'UP',
+                            size: .small,
+                            isStack: false,
+                            fontSize: 9,
+                            textScaleFactor: 1,
+                          ),
+                        ),
+                        const TextSpan(text: ' '),
+                      ],
+                      if (childReply.root == childReply.parent)
+                        const TextSpan(text: ': ')
+                      else if (childReply.mid != upMid)
+                        const TextSpan(text: ' '),
+                      _buildMessage(
+                        context,
+                        colorScheme,
+                        childReply.content,
+                        childReply.replyControl,
+                      ),
+                    ],
                   ),
                 ),
-                const TextSpan(text: ' '),
-              ],
-              if (childReply.root == childReply.parent)
-                const TextSpan(text: ': ')
-              else if (childReply.mid != upMid)
-                const TextSpan(text: ' '),
-              _buildMessage(
-                context,
-                colorScheme,
-                childReply.content,
-                childReply.replyControl,
               ),
-            ],
+            ),
           ),
-        ),
+          const MarkAiReply(),
+        ],
       ),
     );
   }
@@ -1159,7 +1183,9 @@ class ReplyItemGrpc extends StatelessWidget {
             if (tag != null) {
               final seconds = DurationUtils.parseDuration(matchStr);
               if (Get.isRegistered<AudioController>(tag: tag)) {
-                isValid = seconds <= Get.find<AudioController>(tag: tag).duration.value;
+                isValid =
+                    seconds <=
+                    Get.find<AudioController>(tag: tag).duration.value;
               } else {
                 final ctr = Get.find<VideoDetailController>(tag: tag);
                 isValid = seconds * 1000 <= (ctr.data.timeLength ?? 0);
@@ -1177,13 +1203,18 @@ class ReplyItemGrpc extends StatelessWidget {
                       ..onTap = () {
                         try {
                           SmartDialog.showToast('跳转至：$matchStr');
-                          final tag = getTag?.call() ?? Get.arguments?['heroTag'];
-                          final duration = Duration(seconds: DurationUtils.parseDuration(matchStr));
+                          final tag =
+                              getTag?.call() ?? Get.arguments?['heroTag'];
+                          final duration = Duration(
+                            seconds: DurationUtils.parseDuration(matchStr),
+                          );
                           if (Get.isRegistered<AudioController>(tag: tag)) {
-                            Get.find<AudioController>(tag: tag).seekTo(duration);
+                            Get.find<AudioController>(tag: tag)
+                                .seekTo(duration);
                           } else {
                             Get.find<VideoDetailController>(tag: tag)
-                                .plPlayerController.seekTo(duration);
+                                .plPlayerController
+                                .seekTo(duration);
                           }
                         } catch (e) {
                           SmartDialog.showToast('跳转失败: $e');

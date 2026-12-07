@@ -15,6 +15,7 @@ import 'package:pilinarafuture/pages/setting/models/style_settings.dart';
 import 'package:pilinarafuture/pages/setting/models/video_settings.dart';
 import 'package:pilinarafuture/utils/grid.dart';
 import 'package:pilinarafuture/utils/waterfall.dart';
+import 'package:pilinarafuture/pages/setting/models/roaming_settings.dart';
 import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
@@ -31,6 +32,7 @@ class _SettingsSearchPageState
   final _textEditingController = TextEditingController();
   final RxList<SettingsModel> _list = <SettingsModel>[].obs;
   late final _settings = [
+    ...roamingSettings,
     ...extraSettings,
     ...dmSettings,
     ...replySettings,

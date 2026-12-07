@@ -1,5 +1,7 @@
 import 'dart:io' show Platform, Directory;
 
+import 'package:pilinarafuture/pages/setting/pages/ai_reply_setting.dart';
+
 import 'package:pilinarafuture/common/widgets/custom_icon.dart';
 import 'package:pilinarafuture/common/widgets/dialog/simple_dialog_option.dart';
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart'
@@ -39,6 +41,14 @@ import 'package:material_design_icons_flutter/material_design_icons_flutter.dart
 import 'package:material_ui/material_ui.dart' hide RefreshIndicator;
 
 List<SettingsModel> get extraSettings => [
+  NormalModel(
+    title: 'ai评论过滤',
+    leading: const Icon(Icons.smart_toy_outlined),
+    onTap: (context, _) => Navigator.push(
+      context,
+      MaterialPageRoute<void>(builder: (_) => const AiReplySetting()),
+    ),
+  ),
   if (PlatformUtils.isDesktop) ...[
     SwitchModel(
       title: '退出时最小化',

@@ -40,6 +40,10 @@ class MainController extends GetxController
   late final bool hideBottomBar;
   late final barHideType = Pref.barHideType;
   bool useBottomNav = false;
+
+  /// 主框架布局刷新信号。设置里改「横屏也用底部导航栏」时 +1，
+  /// MainApp.build 订阅它并立即重算 useBottomNav，不用重启。
+  final RxInt navLayoutTick = 0.obs;
   late dynamic controller;
   final RxInt selectedIndex = 0.obs;
 
@@ -60,8 +64,8 @@ class MainController extends GetxController
   late final RxnString msgUnReadCount = RxnString(null);
   late int lastCheckUnreadAt = 0;
 
-  final enableMYBar = Pref.enableMYBar;
-  final floatingNavBar = Pref.floatingNavBar;
+  bool get enableMYBar => Pref.enableMYBar;
+  bool get floatingNavBar => Pref.floatingNavBar;
   final Rx<FloatingNavBarStyle> floatingNavBarStyle = Pref.floatingNavBarStyle.obs;
   final useSideBar = Pref.useSideBar;
   final hideSideBarLabel = Pref.hideSideBarLabel;
@@ -341,6 +345,8 @@ class MainController extends GetxController
             case NavigationBarType.mine:
               Get.putOrFind(MineController.new).onRefresh();
               break;
+            case NavigationBarType.shorts:
+              break;
           }
         },
       );
@@ -354,6 +360,8 @@ class MainController extends GetxController
           break;
         case NavigationBarType.mine:
           Get.putOrFind(MineController.new).toTopOrRefresh();
+          break;
+        case NavigationBarType.shorts:
           break;
       }
     }
@@ -370,6 +378,8 @@ class MainController extends GetxController
         break;
       case NavigationBarType.mine:
         Get.putOrFind(MineController.new).toTopAndRefresh();
+        break;
+      case NavigationBarType.shorts:
         break;
     }
   }
