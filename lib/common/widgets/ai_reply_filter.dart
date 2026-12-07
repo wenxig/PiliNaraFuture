@@ -22,21 +22,59 @@ class AiReplyFilter extends StatelessWidget {
           child: child,
         );
         if (decision == null) return content;
-        return FutureBuilder<Json>(
-          key: ObjectKey(decision),
-          future: decision,
-          builder: (context, result) {
-            if (result.connectionState != ConnectionState.done) {
-              return const SizedBox(height: 40);
-            }
-            return result.data?['filtered'] == true
-                ? const SizedBox.shrink()
-                : content;
-          },
+        return ReplyFilterTransition(
+          key: ValueKey((sample.oid, sample.id)),
+          decision: decision,
+          child: content,
         );
       },
     );
   }
+}
+
+class ReplyFilterTransition extends StatelessWidget {
+  const ReplyFilterTransition({
+    super.key,
+    required this.decision,
+    required this.child,
+  });
+
+  final Future<Json> decision;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<Json>(
+    future: decision,
+    builder: (context, result) {
+      final hidden =
+          result.connectionState == ConnectionState.done &&
+          result.data?['filtered'] == true;
+      return TweenAnimationBuilder<double>(
+        tween: Tween(end: hidden ? 0.0 : 1.0),
+        duration: MediaQuery.disableAnimationsOf(context)
+            ? Duration.zero
+            : const Duration(milliseconds: 260),
+        curve: Curves.easeInOut,
+        child: SizedBox(width: double.infinity, child: child),
+        builder: (context, visible, child) {
+          if (visible == 0) return const SizedBox.shrink();
+          return IgnorePointer(
+            ignoring: hidden,
+            child: ClipRect(
+              child: Align(
+                alignment: Alignment.topCenter,
+                heightFactor: visible,
+                child: FractionalTranslation(
+                  translation: Offset(visible - 1, 0),
+                  child: child,
+                ),
+              ),
+            ),
+          );
+        },
+      );
+    },
+  );
 }
 
 class _SampleScope extends InheritedWidget {

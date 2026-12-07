@@ -48,6 +48,12 @@ void main() {
       expect(result['score'], 90);
       expect(result['filtered'], true);
       expect((await filter.evaluate(sample))['filtered'], false);
+      // Returning to a previously evaluated row must not flash it for a frame.
+      bool? cached;
+      filter
+          .evaluate(sample)
+          .then((value) => cached = value['filtered'] as bool);
+      expect(cached, false);
     },
   );
 

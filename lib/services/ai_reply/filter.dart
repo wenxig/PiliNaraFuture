@@ -135,10 +135,23 @@ class ReplyFilter extends ChangeNotifier {
     }
     if (manual && !enabled) return _evaluate(sample, snapshot);
     final key = jsonEncode(sample);
-    if (_cache.length >= 512 && !_cache.containsKey(key)) {
-      _cache.remove(_cache.keys.first);
-    }
-    return _cache.putIfAbsent(key, () => _evaluate(sample, snapshot));
+    final cached = _cache[key];
+    if (cached != null) return cached;
+    if (_cache.length >= 512) _cache.remove(_cache.keys.first);
+    final pending = _evaluate(sample, snapshot);
+    _cache[key] = pending;
+    pending.then(
+      (result) {
+        // A remounted row can apply a known decision on its first frame.
+        if (identical(_cache[key], pending)) {
+          _cache[key] = SynchronousFuture(result);
+        }
+      },
+      onError: (Object error) {
+        if (identical(_cache[key], pending)) _cache.remove(key);
+      },
+    );
+    return pending;
   }
 
   static Json _disabled(Json snapshot) => {

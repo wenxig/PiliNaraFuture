@@ -444,11 +444,10 @@ class _ShortsCommentsState extends State<ShortsComments> {
               ),
       );
     }
-    return ListView.separated(
+    return ListView.builder(
       controller: _scroll,
       padding: const EdgeInsets.symmetric(vertical: 8),
       itemCount: _roots.length + 1,
-      separatorBuilder: (_, __) => const SizedBox(height: 10),
       itemBuilder: (context, i) =>
           i < _roots.length ? _rootTile(_roots[i]) : _footer(),
     );
@@ -519,7 +518,7 @@ class _ShortsCommentsState extends State<ShortsComments> {
     return AiReplyFilter(
       sample: ReplySample.http(r),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16),
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
