@@ -1,6 +1,11 @@
 // ignore_for_file: constant_identifier_names
 
 abstract final class SettingBoxKey {
+  static const String articleReadingSettings = 'articleReadingSettings';
+  static const String articleSpeechCacheLimitMb = 'articleSpeechCacheLimitMb';
+  static const String articleSpeechQwenCatalog = 'articleSpeechQwenCatalog';
+  static const String articleSpeechMicrosoftDemoCatalog =
+      'articleSpeechMicrosoftDemoCatalog';
   static const String btmProgressBehavior = 'btmProgressBehavior',
       defaultVideoQa = 'defaultVideoQa',
       defaultVideoQaCellular = 'defaultVideoQaCellular',

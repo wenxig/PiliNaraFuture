@@ -26,6 +26,19 @@ class MainActivity : AudioServiceActivity() {
                     val bytes = TrafficStats.getUidRxBytes(Process.myUid())
                     result.success(bytes.takeIf { it >= 0 })
                 }
+                "openTtsSettings" -> {
+                    try {
+                        startActivity(Intent("com.android.settings.TTS_SETTINGS"))
+                        result.success(null)
+                    } catch (_: Exception) {
+                        try {
+                            startActivity(Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS))
+                            result.success(null)
+                        } catch (_: Exception) {
+                            result.error("UNAVAILABLE", "系统未提供文字转语音设置入口", null)
+                        }
+                    }
+                }
                 "getSavedNavigation" -> {
                     result.success(savedNavigation)
                     savedNavigation = null
