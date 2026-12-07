@@ -1,14 +1,12 @@
 import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
 import 'package:pilinarafuture/common/widgets/pair.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
-import 'package:pilinarafuture/http/constants.dart';
 import 'package:pilinarafuture/http/loading_state.dart';
 import 'package:pilinarafuture/http/sponsor_block.dart';
 import 'package:pilinarafuture/models/common/sponsor_block/segment_type.dart';
 import 'package:pilinarafuture/models/common/sponsor_block/skip_type.dart';
 import 'package:pilinarafuture/models_new/sponsor_block/user_info.dart';
 import 'package:pilinarafuture/pages/setting/slide_color_picker.dart';
-import 'package:pilinarafuture/utils/accounts/account_manager/account_mgr.dart';
 import 'package:pilinarafuture/utils/filtering_text.dart';
 import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:pilinarafuture/utils/storage.dart';
@@ -31,7 +29,7 @@ class SponsorBlockPage extends StatefulWidget {
 }
 
 class _SponsorBlockPageState extends State<SponsorBlockPage> {
-  final _url = 'https://github.com/hanydd/BilibiliSponsorBlock';
+  final _url = 'https://github.com/Sunwuyuan/BilibiliSponsorBlockNext';
   final _textController = TextEditingController();
   double _blockLimit = Pref.blockLimit;
   final _blockSettings = Pref.blockSettings;
@@ -39,7 +37,6 @@ class _SponsorBlockPageState extends State<SponsorBlockPage> {
   String _userId = Pref.blockUserID;
   bool _blockToast = Pref.blockToast;
   bool _blockSkipWhenSeekIntoSegment = Pref.blockSkipWhenSeekIntoSegment;
-  String _blockServer = Pref.blockServer;
   bool _blockTrack = Pref.blockTrack;
   final _serverStatus = Rxn<bool>();
   final _userInfo = LoadingState<UserInfo>.loading().obs;
@@ -352,7 +349,7 @@ class _SponsorBlockPageState extends State<SponsorBlockPage> {
       return ListTile(
         dense: true,
         onTap: () {
-          _textController.text = _blockServer;
+          _textController.text = Pref.blockServer;
           showDialog(
             context: context,
             builder: (_) => AlertDialog(
@@ -366,9 +363,9 @@ class _SponsorBlockPageState extends State<SponsorBlockPage> {
                 TextButton(
                   onPressed: () {
                     Get.back();
-                    _blockServer = HttpString.sponsorBlockBaseUrl;
-                    setting.put(SettingBoxKey.blockServer, _blockServer);
-                    AccountManager.blockServer = _blockServer;
+                    setting.delete(SettingBoxKey.blockServer);
+                    _checkServerStatus();
+                    _getUserInfo();
                     (context as Element).markNeedsBuild();
                   },
                   child: const Text('重置'),
@@ -385,9 +382,7 @@ class _SponsorBlockPageState extends State<SponsorBlockPage> {
                 TextButton(
                   onPressed: () {
                     Get.back();
-                    _blockServer = _textController.text;
-                    setting.put(SettingBoxKey.blockServer, _blockServer);
-                    AccountManager.blockServer = _blockServer;
+                    setting.put(SettingBoxKey.blockServer, _textController.text);
                     _checkServerStatus();
                     _getUserInfo();
                     (context as Element).markNeedsBuild();
@@ -403,7 +398,7 @@ class _SponsorBlockPageState extends State<SponsorBlockPage> {
           style: titleStyle,
         ),
         subtitle: Text(
-          _blockServer,
+          Pref.blockServer,
           style: subTitleStyle,
         ),
       );

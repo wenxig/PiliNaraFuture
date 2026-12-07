@@ -1,13 +1,126 @@
 import 'dart:convert';
+import 'dart:io';
 
-import 'package:pilinarafuture/http/loading_state.dart';
-
+import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hive_ce/hive.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:pilinarafuture/grpc/bilibili/community/service/dm/v1.pb.dart';
+import 'package:pilinarafuture/grpc/bilibili/community/service/dm/v1.pb.dart'
+    show CommandDm, DmWebViewReply;
+import 'package:pilinarafuture/http/init.dart';
+import 'package:pilinarafuture/http/loading_state.dart';
 import 'package:pilinarafuture/pages/danmaku/featured_overlay.dart';
+import 'package:pilinarafuture/plugin/pl_player/controller.dart';
+import 'package:pilinarafuture/utils/storage.dart';
+
+class _Player extends Fake implements PlPlayerController {
+  late ValueChanged<Duration> positionListener;
+
+  @override
+  int positionInMilliseconds = 0;
+
+  @override
+  void addPositionListener(ValueChanged<Duration> listener) {
+    positionListener = listener;
+  }
+
+  @override
+  void removePositionListener(ValueChanged<Duration> listener) {}
+}
 
 void main() {
+  testWidgets('投票和打分弹幕随全屏状态缩放，关闭按钮可点击', (tester) async {
+    await tester.runAsync(() async {
+      final temp = await Directory.systemTemp.createTemp('featured-danmaku-');
+      Hive.init(temp.path);
+      addTearDown(() async {
+        Request.dio.close();
+        await Hive.close();
+        await temp.delete(recursive: true);
+      });
+      GStorage.setting = await Hive.openBox('setting');
+      Request();
+    });
+    final reply = DmWebViewReply(
+      commandDms: [
+        CommandDm(
+          command: '#VOTE#',
+          extra: jsonEncode({
+            'vote_id': 123,
+            'question': '投票',
+            'cnt': 4,
+            'options': [
+              {'idx': 1, 'desc': '选项', 'cnt': 4},
+            ],
+          }),
+        ),
+        CommandDm(
+          command: '#GRADE#',
+          progress: 5000,
+          extra: jsonEncode({
+            'grade_id': 456,
+            'msg': '打分',
+            'count': 1,
+            'avg_score': 8,
+          }),
+        ),
+      ],
+    );
+    Request.dio.interceptors.add(
+      InterceptorsWrapper(
+        onRequest: (options, handler) {
+          handler.resolve(
+            Response(
+              requestOptions: options,
+              data: options.path == '/x/v2/dm/web/view'
+                  ? reply.writeToBuffer()
+                  : {
+                      'code': 0,
+                      'data': {'b_3': 'test', 'b_4': 'test'},
+                    },
+            ),
+          );
+        },
+      ),
+    );
+
+    final player = _Player();
+    Future<void> showOverlay({required bool fullScreen}) async {
+      await tester.pumpWidget(
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: FeaturedDanmakuOverlay(
+            aid: 1,
+            cid: 2,
+            player: player,
+            isFullScreen: fullScreen,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    final card = find.byType(FittedBox);
+    for (final (position, title) in [(0, '投票'), (5000, '打分')]) {
+      await showOverlay(fullScreen: false);
+      player.positionInMilliseconds = position;
+      player.positionListener(Duration(milliseconds: position));
+      await tester.pump();
+      expect(find.text(title), findsOneWidget);
+      expect(tester.getRect(card).size, tester.getSize(card) * 0.5);
+
+      await showOverlay(fullScreen: true);
+      final fullScreenSize = tester.getRect(card).size;
+      final expectedSize = tester.getSize(card) * (2 / 3);
+      expect(fullScreenSize.width, closeTo(expectedSize.width, 0.001));
+      expect(fullScreenSize.height, closeTo(expectedSize.height, 0.001));
+
+      await tester.tap(find.byIcon(Icons.close));
+      await tester.pump();
+      expect(card, findsNothing);
+    }
+  });
+
   testWidgets('点击第四颗星提交八分，半秒后收拢并显示平均分', (tester) async {
     final submitted = <int>[];
     final cue = FeaturedDanmakuCue.parse(

@@ -20,9 +20,11 @@ class FeaturedDanmakuOverlay extends StatefulWidget {
     required this.aid,
     required this.cid,
     required this.player,
+    required this.isFullScreen,
   });
   final int aid, cid;
   final PlPlayerController player;
+  final bool isFullScreen;
   @override
   State<FeaturedDanmakuOverlay> createState() => _FeaturedDanmakuOverlayState();
 }
@@ -95,14 +97,18 @@ class _FeaturedDanmakuOverlayState extends State<FeaturedDanmakuOverlay> {
     if (cue == null) return const SizedBox.shrink();
     return Align(
       alignment: cue.alignment,
-      child: FittedBox(
-        fit: BoxFit.scaleDown,
-        child: cue.build(() {
-          cue.dismissed = true;
-          update(
-            Duration(milliseconds: widget.player.positionInMilliseconds),
-          );
-        }),
+      child: Transform.scale(
+        scale: widget.isFullScreen ? 2 / 3 : 0.5,
+        alignment: cue.alignment,
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: cue.build(() {
+            cue.dismissed = true;
+            update(
+              Duration(milliseconds: widget.player.positionInMilliseconds),
+            );
+          }),
+        ),
       ),
     );
   }

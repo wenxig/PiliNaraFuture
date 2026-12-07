@@ -613,10 +613,16 @@ abstract final class Pref {
     defaultValue: false,
   );
 
-  static String get blockServer => _setting.get(
-    SettingBoxKey.blockServer,
-    defaultValue: HttpString.sponsorBlockBaseUrl,
-  );
+  static String get blockServer {
+    final stored = _setting.get(SettingBoxKey.blockServer) as String?;
+    final server = stored?.trim().replaceFirst(RegExp(r'/+$'), '');
+    // 旧版本的“重置”会把当时的默认地址写入设置。
+    return switch (server) {
+      null || '' || 'https://www.bsbsb.top' || 'https://bsbsb.top' =>
+        HttpString.sponsorBlockBaseUrl,
+      _ => server,
+    };
+  }
 
   static bool get blockTrack =>
       _setting.get(SettingBoxKey.blockTrack, defaultValue: !kDebugMode);
