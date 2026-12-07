@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/pages/shorts/view.dart';
+
 import 'dart:io';
 
 import 'package:pilinarafuture/common/style.dart';
@@ -74,14 +76,7 @@ class _MainAppState extends PopScopeState<MainApp>
         );
       }
     }
-    if (!_mainController.useSideBar) {
-      final size = MediaQuery.sizeOf(context);
-      if (Pref.autoSideBar) {
-        _mainController.useBottomNav = size.width < Pref.sideBarThreshold;
-      } else {
-        _mainController.useBottomNav = size.isPortrait;
-      }
-    }
+    _syncNavLayout(context);
   }
 
   @override
@@ -165,6 +160,8 @@ class _MainAppState extends PopScopeState<MainApp>
             style: _mainController.floatingNavBarStyle.value,
             onDestinationSelected: _mainController.setIndex,
             selectedIndex: _mainController.selectedIndex.value,
+            // 胶囊离屏幕底边也腾出一点空间（默认 8 → 12）。
+            bottomPadding: 12,
             destinations: _mainController.navigationBars
                 .map(
                   (e) => FloatingNavigationDestination(
@@ -325,77 +322,132 @@ class _MainAppState extends PopScopeState<MainApp>
 
   @override
   Widget build(BuildContext context) {
-    Widget child;
-    if (_mainController.mainTabBarView) {
-      child = TabBarView(
-        controller: _mainController.controller,
-        physics: const NeverScrollableScrollPhysics(),
-        scrollDirection: _mainController.useBottomNav ? .horizontal : .vertical,
-        children: _mainController.navigationBars.map((i) => i.page).toList(),
-      );
-    } else {
-      child = PageView(
-        controller: _mainController.controller,
-        physics: const NeverScrollableScrollPhysics(),
-        children: _mainController.navigationBars.map((i) => i.page).toList(),
-      );
-    }
+    return Obx(() {
+      // 订阅布局 tick：设置里改「横屏也用底部导航栏」时即时重建主框架。
+      _mainController.navLayoutTick.value;
+      _syncNavLayout(context);
 
-    Widget? sideBar;
-    Widget? bottomNav;
-    final EdgeInsets padding;
-    if (_mainController.useBottomNav) {
-      bottomNav = _bottomNav;
-      if (bottomNav != null) {
-        bottomNav = MediaQuery.removePadding(
-          context: context,
-          removeTop: true,
-          child: bottomNav,
+      Widget child;
+      final pages = [
+        for (final type in _mainController.navigationBars)
+          if (type == NavigationBarType.shorts)
+            ShortsPage(
+              active:
+                  _mainController.navigationBars[_mainController
+                      .selectedIndex
+                      .value] ==
+                  type,
+            )
+          else
+            type.page,
+      ];
+      if (_mainController.mainTabBarView) {
+        child = TabBarView(
+          controller: _mainController.controller,
+          physics: const NeverScrollableScrollPhysics(),
+          scrollDirection: _mainController.useBottomNav
+              ? .horizontal
+              : .vertical,
+          children: pages,
+        );
+      } else {
+        child = PageView(
+          controller: _mainController.controller,
+          physics: const NeverScrollableScrollPhysics(),
+          children: pages,
         );
       }
-      padding = _padding.copyWith(bottom: 0);
-    } else {
-      sideBar = DecoratedBox(
-        decoration: BoxDecoration(
-          border: Border(
-            right: BorderSide(
-              color: _colorScheme.outline.withValues(alpha: 0.06),
+
+      Widget? sideBar;
+      Widget? bottomNav;
+      final EdgeInsets padding;
+      if (_mainController.useBottomNav) {
+        bottomNav = _bottomNav;
+        if (bottomNav != null) {
+          bottomNav = MediaQuery.removePadding(
+            context: context,
+            removeTop: true,
+            child: bottomNav,
+          );
+        }
+        // 底栏存在时由 MainLayout 按实测高度避让；没有底栏（单 tab）
+        // 则保留系统底部安全区，别让内容贴到 home indicator。
+        padding = _padding.copyWith(
+          bottom: bottomNav == null ? _padding.bottom : 0,
+        );
+      } else {
+        sideBar = DecoratedBox(
+          decoration: BoxDecoration(
+            border: Border(
+              right: BorderSide(
+                color: _colorScheme.outline.withValues(alpha: 0.06),
+              ),
             ),
           ),
-        ),
-        child: _sideBar(),
+          child: _sideBar(),
+        );
+        padding = .only(top: _padding.top, right: _padding.right);
+      }
+
+      final mainLayout = MainLayout(
+        sideBar: sideBar,
+        bottomNav: bottomNav,
+        // 两种底栏形态都给内容腾出空间：用 layout 阶段实测高度收缩 body。
+        reserveForBottomNav: bottomNav != null,
+        // 悬浮胶囊额外留 10px 呼吸空间；满宽贴底栏完全避开即可。
+        bottomNavGap: bottomNav != null && _mainController.floatingNavBar
+            ? 10.0
+            : 0.0,
+        body: Padding(padding: padding, child: child),
       );
-      padding = .only(top: _padding.top, right: _padding.right);
-    }
-
-    final mainLayout = MainLayout(
-      sideBar: sideBar,
-      bottomNav: bottomNav,
-      body: Padding(padding: padding, child: child),
-    );
-    child = Material(
-      child: Pref.enableGradientBg
-          ? Stack(
-              children: [Positioned.fill(child: _gradientBg()), mainLayout],
-            )
-          : mainLayout,
-    );
-
-    if (PlatformUtils.isMobile) {
-      return AnnotatedRegion<SystemUiOverlayStyle>(
-        value: SystemUiOverlayStyle(
-          statusBarColor: Colors.transparent,
-          statusBarBrightness: _colorScheme.brightness,
-          statusBarIconBrightness: _colorScheme.brightness.reverse,
-          systemStatusBarContrastEnforced: false,
-          systemNavigationBarColor: Colors.transparent,
-          systemNavigationBarIconBrightness: _colorScheme.brightness.reverse,
-        ),
-        child: child,
+      child = Material(
+        child: Pref.enableGradientBg
+            ? Stack(
+                children: [
+                  Positioned.fill(child: _gradientBg()),
+                  mainLayout,
+                ],
+              )
+            : mainLayout,
       );
-    }
 
-    return child;
+      if (PlatformUtils.isMobile) {
+        return AnnotatedRegion<SystemUiOverlayStyle>(
+          value: SystemUiOverlayStyle(
+            statusBarColor: Colors.transparent,
+            statusBarBrightness: _colorScheme.brightness,
+            statusBarIconBrightness: _colorScheme.brightness.reverse,
+            systemStatusBarContrastEnforced: false,
+            systemNavigationBarColor: Colors.transparent,
+            systemNavigationBarIconBrightness: _colorScheme.brightness.reverse,
+          ),
+          child: child,
+        );
+      }
+
+      return child;
+    });
+  }
+
+  /// 决定这一帧用底栏还是侧边栏。
+  ///
+  /// 上游默认：横屏 / 宽屏自动切成左侧边栏（size.isPortrait）。
+  /// 新增开关 alwaysBottomNav 预设开启，横屏也保持图3那种居中胶囊底栏；
+  /// 关掉才回到上游的方向 / 宽度判断。用户手动开启「改用侧边栏」时
+  /// 优先级最高，仍然强制侧边栏。
+  void _syncNavLayout(BuildContext context) {
+    if (_mainController.useSideBar) {
+      _mainController.useBottomNav = false;
+      return;
+    }
+    if (Pref.alwaysBottomNav) {
+      _mainController.useBottomNav = true;
+      return;
+    }
+    final size = MediaQuery.sizeOf(context);
+    _mainController.useBottomNav = Pref.autoSideBar
+        ? size.width < Pref.sideBarThreshold
+        : size.isPortrait;
   }
 
   Widget _gradientBg() {

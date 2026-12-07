@@ -15,6 +15,10 @@ class AiChatController extends GetxController {
   final isRequesting = false.obs;
   final subtitleWarning = false.obs;
   final hasVideoContext = false.obs;
+  final selectedProfile = Rxn<Map<String, String>>();
+
+  Map<String, String> get currentProfile =>
+      selectedProfile.value ?? Pref.aiApiProfiles[Pref.activeAiApiProfile];
 
   final String heroTag;
   late final VideoDetailController _videoCtl;
@@ -70,8 +74,9 @@ class AiChatController extends GetxController {
   String _buildVideoInfo() {
     String info = '';
     try {
-      final videoDetail =
-          Get.find<UgcIntroController>(tag: heroTag).videoDetail.value;
+      final videoDetail = Get.find<UgcIntroController>(tag: heroTag)
+          .videoDetail
+          .value;
       final title = videoDetail.title;
       final desc = videoDetail.desc;
       if (title != null && title.isNotEmpty) {
@@ -119,10 +124,12 @@ class AiChatController extends GetxController {
     _contextLoadIndex = messages.length;
     messages.add(ChatMessage(role: 'system', content: '', isDivider: true));
     if (!hasSubs) {
-      messages.add(ChatMessage(
-        role: 'assistant',
-        content: '⚠️ 已载入视频标题与简介。由于未获取到字幕，AI 分析深度可能受限，请提问。',
-      ));
+      messages.add(
+        ChatMessage(
+          role: 'assistant',
+          content: '⚠️ 已载入视频标题与简介。由于未获取到字幕，AI 分析深度可能受限，请提问。',
+        ),
+      );
     }
   }
 
@@ -165,6 +172,7 @@ class AiChatController extends GetxController {
     required String errorPrefix,
   }) async {
     if (_requestToken != null || isClosed) return;
+    final profile = currentProfile;
     final token = CancelToken();
     _requestToken = token;
     isRequesting.value = true;
@@ -177,7 +185,11 @@ class AiChatController extends GetxController {
       }
       if (prompt == null || !_isCurrentRequest(token)) return;
 
-      final response = ChatMessage(role: 'assistant', content: '', isStreaming: true);
+      final response = ChatMessage(
+        role: 'assistant',
+        content: '',
+        isStreaming: true,
+      );
       _responseMessage = response;
       messages.addAll([
         ChatMessage(
@@ -188,7 +200,7 @@ class AiChatController extends GetxController {
         response,
       ]);
 
-      await _streamResponse(token, response);
+      await _streamResponse(token, response, profile);
     } catch (e) {
       if (_isCurrentRequest(token)) {
         removeEmpty = true;
@@ -226,15 +238,17 @@ class AiChatController extends GetxController {
     isRequesting.value = false;
   }
 
-  Future<void> _streamResponse(CancelToken token, ChatMessage response) async {
+  Future<void> _streamResponse(
+    CancelToken token,
+    ChatMessage response,
+    Map<String, String> profile,
+  ) async {
     subtitleWarning.value = false;
 
     final chatMessages = <Map<String, String>>[
       {
         'role': 'system',
-        'content': hasVideoContext.value
-            ? _systemPromptB
-            : _systemPromptA,
+        'content': hasVideoContext.value ? _systemPromptB : _systemPromptA,
       },
     ];
 
@@ -259,7 +273,9 @@ class AiChatController extends GetxController {
 
     await for (final delta in AiChatService.streamChat(
       messages: chatMessages,
-      reasoningEffort: Pref.aiReasoningEffort,
+      profile: profile,
+      model: profile['model'] ?? '',
+      reasoningEffort: profile['effort'],
       cancelToken: token,
     )) {
       if (!_isCurrentRequest(token)) return;

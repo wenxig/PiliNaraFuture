@@ -4,6 +4,7 @@ import 'package:pilinarafuture/models/common/rcmd_source.dart';
 import 'package:pilinarafuture/models/model_rec_video_item.dart';
 import 'package:pilinarafuture/pages/common/common_list_controller.dart';
 import 'package:pilinarafuture/services/logger.dart';
+import 'package:pilinarafuture/utils/rcmd_quality.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 
 class RcmdController extends CommonListController<
@@ -66,19 +67,18 @@ class RcmdController extends CommonListController<
       }
     }
     if (lists.isEmpty) return error ?? const Error('推荐获取失败');
-    if (sources.length == 1) return Success(lists.single);
+    if (sources.length == 1) {
+      return Success(RcmdQuality.improve(lists.single));
+    }
 
-    final seen = <String>{};
     final merged = <BaseRcmdVideoItemModel>[];
     for (var index = 0; lists.any((list) => index < list.length); index++) {
       for (final list in lists) {
         if (index >= list.length) continue;
-        final item = list[index];
-        final key = item.aid != null ? 'av${item.aid}' : item.bvid;
-        if (key == null || seen.add(key)) merged.add(item);
+        merged.add(list[index]);
       }
     }
-    return Success(merged);
+    return Success(RcmdQuality.improve(merged));
   }
 
   @override

@@ -1,12 +1,15 @@
 import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/custom_height_widget.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
-import 'package:pilinarafuture/common/widgets/scroll_physics.dart' show tabBarView;
+import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
+    show tabBarView;
 import 'package:pilinarafuture/pages/common/common_page.dart';
 import 'package:pilinarafuture/pages/home/controller.dart';
 import 'package:pilinarafuture/pages/home/home_preview_scope.dart';
 import 'package:pilinarafuture/pages/main/controller.dart';
 import 'package:pilinarafuture/pages/mine/controller.dart';
+import 'package:pilinarafuture/pages/quick_nav/view.dart';
+import 'package:pilinarafuture/utils/accounts.dart';
 import 'package:pilinarafuture/utils/extension/get_ext.dart';
 import 'package:pilinarafuture/utils/extension/size_ext.dart';
 import 'package:pilinarafuture/utils/feed_back.dart';
@@ -14,6 +17,16 @@ import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:get/get.dart';
 import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
 import 'package:material_ui/material_ui.dart';
+
+/// 0.2.0-beta：头像统一直接跳个人档案页，不再只是切到「我的」tab。
+/// 未登录则去登录页；与 MineController.onLogin 的行为一致。
+void openMemberProfile() {
+  if (Accounts.main.isLogin) {
+    Get.toNamed('/member?mid=${Accounts.main.mid}');
+  } else {
+    Get.toNamed('/loginPage');
+  }
+}
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key, this.preview = false});
@@ -73,15 +86,23 @@ class _HomePageState extends CommonPageState<HomePage>
           ),
         ),
       );
-      if (_homeController.hideTopBar &&
-          _mainController.barHideType == .instant) {
-        tabBar = Material(
-          color: _colorScheme.surface,
-          child: tabBar,
-        );
-      }
     } else {
       tabBar = const SizedBox(height: 6);
+    }
+
+    // 0.2.0-beta：顶栏快捷栏（搜索 / 通知 / 头像 / 快捷导航）。
+    // 复用标签栏那一行右侧，不额外占高度，也不随 hideTopBar 收起。
+    tabBar = Row(
+      children: [
+        Expanded(child: tabBar),
+        _quickActions(),
+      ],
+    );
+    if (_homeController.hideTopBar && _mainController.barHideType == .instant) {
+      tabBar = Material(
+        color: _colorScheme.surface,
+        child: tabBar,
+      );
     }
     return HomePreviewScope(
       enabled: widget.preview,
@@ -155,6 +176,86 @@ class _HomePageState extends CommonPageState<HomePage>
     );
   }
 
+  /// 统一搜索入口：与侧边栏放大镜**完全一致**的裸路由调用。
+  ///
+  /// 0.2.0-beta 修「按搜索会卡」：之前带 parameters: {hintText: ...}，
+  /// GetX 要额外解析路由参数并写全局 Get.parameters，侧边栏却是裸
+  /// Get.toNamed('/search')，两条路径开销不同，点小按钮就会顿一下。
+  /// 现在所有入口都走裸路由；大搜索框仍显示默认热搜词，只是不传进搜索页。
+  void _openSearch() {
+    Get.toNamed('/search');
+  }
+
+  /// 标签栏右侧的顶栏快捷栏。
+  ///
+  /// 用 Obx 订阅 navLayoutTick：切换底栏 / 侧边栏形态立即跟着变。
+  ///  · 底栏 + 竖屏：搜索 + 快捷导航（大顶栏已有通知与头像，不重复）
+  ///  · 底栏 + 横屏：搜索 + 通知 + 头像 + 快捷导航（补齐横屏缺的入口）
+  ///  · 侧边栏模式：只留快捷导航（侧栏自带搜索 / 通知 / 头像）
+  Widget _quickActions() {
+    return Obx(() {
+      _mainController.navLayoutTick.value;
+      final useBottomNav = _mainController.useBottomNav;
+      final showFull = useBottomNav && !MediaQuery.sizeOf(context).isPortrait;
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (useBottomNav)
+            _iconBtn(
+              tooltip: '搜索',
+              icon: Icons.search_outlined,
+              onPressed: _openSearch,
+            ),
+          if (showFull) msgBadge(_mainController),
+          if (showFull)
+            Padding(
+              padding: const EdgeInsets.only(left: 2),
+              child: userAvatar(
+                colorScheme: _colorScheme,
+                mainController: _mainController,
+              ),
+            ),
+          _iconBtn(
+            tooltip: '快捷导航',
+            icon: Icons.apps_outlined,
+            onPressed: () => showQuickNav(context),
+          ),
+        ],
+      );
+    });
+  }
+
+  Widget _iconBtn({
+    required String tooltip,
+    required IconData icon,
+    required VoidCallback onPressed,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.only(right: 6, bottom: 2),
+      child: SizedBox(
+        width: 36,
+        height: 36,
+        child: IconButton(
+          tooltip: tooltip,
+          style: IconButton.styleFrom(
+            padding: EdgeInsets.zero,
+            backgroundColor: _colorScheme.onSecondaryContainer.withValues(
+              alpha: 0.05,
+            ),
+            shape: const CircleBorder(),
+          ),
+          onPressed: onPressed,
+          icon: Icon(
+            icon,
+            size: 20,
+            color: _colorScheme.onSecondaryContainer,
+            semanticLabel: tooltip,
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget searchBar() {
     const borderRadius = BorderRadius.all(Radius.circular(25));
     return Expanded(
@@ -168,12 +269,7 @@ class _HomePageState extends CommonPageState<HomePage>
             splashColor: _colorScheme.primaryContainer.withValues(
               alpha: 0.3,
             ),
-            onTap: () => Get.toNamed(
-              '/search',
-              parameters: _homeController.enableSearchWord
-                  ? {'hintText': _homeController.defaultSearch.value}
-                  : null,
-            ),
+            onTap: _openSearch,
             child: Row(
               children: [
                 const SizedBox(width: 14),
@@ -206,7 +302,9 @@ class _HomePageState extends CommonPageState<HomePage>
 Widget userAvatar({
   required ColorScheme colorScheme,
   required MainController mainController,
+  VoidCallback? onTap,
 }) {
+  final tap = onTap ?? openMemberProfile;
   return Semantics(
     label: "我的",
     child: Obx(
@@ -225,7 +323,7 @@ Widget userAvatar({
                 child: Material(
                   type: .transparency,
                   child: InkWell(
-                    onTap: mainController.toMinePage,
+                    onTap: tap,
                     splashColor: colorScheme.primaryContainer.withValues(
                       alpha: 0.3,
                     ),
@@ -267,7 +365,7 @@ Widget userAvatar({
               padding: .zero,
               backgroundColor: colorScheme.onInverseSurface,
             ),
-            onPressed: mainController.toMinePage,
+            onPressed: tap,
             icon: Icon(
               Icons.person_rounded,
               size: 22,

@@ -9,6 +9,7 @@ void main() {
         'replyReplySortType': 1,
         'appRcmd': false,
         'aiApiKey': 'private',
+        'aiApiProfiles': 'private',
         'webdavPassword': 'private',
       },
       'local_cache': {'historyPause': true},
@@ -29,6 +30,7 @@ void main() {
       'reply2SortType': 1,
       'rcmdSources': ['app', 'web'],
       'aiApiKey': 'private',
+      'aiApiProfiles': 'private',
     };
     final exported = SettingsTransfer.export(current, {'speed': 2}, {});
     final settings = exported['setting'] as Map;
@@ -36,9 +38,43 @@ void main() {
     expect(settings, containsPair('replyReplySortType', 1));
     expect(settings, containsPair('rcmdMode', 2));
     expect(settings, isNot(contains('aiApiKey')));
+    expect(settings, isNot(contains('aiApiProfiles')));
     final data = SettingsTransfer.normalize(exported);
     expect(data.settings, containsPair('appFontWeightV2', 5));
     expect(data.video, {'speed': 2});
+  });
+
+  test('restoring roaming servers requires fresh token authorization', () {
+    final settings = {
+      'bangumiRegionServers': {'tw': 'https://example.org'},
+      'bangumiAppAuth': true,
+    };
+    final backup = SettingsTransfer.export(settings, {}, {});
+    expect(backup['setting'], isNot(contains('bangumiAppAuth')));
+    for (final input in [
+      backup,
+      {'setting': settings},
+    ]) {
+      expect(
+        SettingsTransfer.normalize(input).settings['bangumiAppAuth'],
+        false,
+      );
+    }
+  });
+
+  test('PiliPlus 字重和扁平备份兼容且不带私有设置', () {
+    final legacy = SettingsTransfer.normalize({'fontWeight': 6});
+    expect(legacy.settings['appFontWeightV2'], 6);
+    final backup = SettingsTransfer.forPiliPlus({
+      'setting': {
+        'appFontWeightV2': 4,
+        'aiApiKey': 'private',
+        'customRules': '[]',
+      },
+      'video': {},
+      'localCache': {},
+    });
+    expect(backup['setting'], {'fontWeight': 4});
   });
 
   test('rejects invalid sections before they can be imported', () {

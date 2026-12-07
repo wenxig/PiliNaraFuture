@@ -16,7 +16,8 @@ class ArticleViewData {
   List<ArticleOps>? ops;
 
   ArticleViewData.fromJson(Map<String, dynamic> json)
-    : id = json['id'] as int?,
+    : title = json['title'] as String?,
+      id = json['id'] as int?,
       author = json['author'] == null
           ? null
           : Avatar.fromJson(json['author'] as Map<String, dynamic>),

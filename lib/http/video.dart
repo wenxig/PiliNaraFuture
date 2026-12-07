@@ -40,6 +40,7 @@ import 'package:pilinarafuture/utils/subtitle_utils.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 import 'package:pilinarafuture/utils/parse_int.dart';
 import 'package:pilinarafuture/utils/wbi_sign.dart';
+import 'package:pilinarafuture/http/bangumi_roaming.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart' show compute;
 import 'package:protobuf/protobuf.dart';
@@ -265,6 +266,28 @@ abstract final class VideoHttp {
     bool voiceBalance = false,
     bool fallback = false,
   }) async {
+    Future<LoadingState<PlayUrlModel>> playbackError(
+      int? code,
+      String? message,
+    ) async {
+      final original = _parseVideoErr(code, message);
+      if (videoType != .pgc ||
+          epid == null ||
+          !Pref.bangumiRoamingEnabled ||
+          (Pref.bangumiRegionServers.isEmpty && Pref.bangumiRoamingUrl.isEmpty) ||
+          !BangumiRoaming.isRegionRestricted(code, message)) {
+        return Error(original);
+      }
+      return BangumiRoaming.playUrl(
+        address: Pref.bangumiRoamingUrl,
+        episodeId: epid.toString(),
+        cid: cid,
+        qn: qn,
+        avid: avid,
+        bvid: bvid,
+      );
+    }
+
     final dmImgStr = Utils.base64EncodeRandomString(16, 64);
     final dmCoverImgStr = Utils.base64EncodeRandomString(32, 128);
     final params = await WbiSign.makSign({
@@ -322,6 +345,9 @@ abstract final class VideoHttp {
                     progress['current_watch_progress'] ??
                     progress['current_progress'];
               }
+            } else if (videoType == .pgc &&
+                BangumiRoaming.hasAreaLimitPanel(result['plugins'])) {
+              return await playbackError(6002003, '当前地区无法播放该番剧');
             } else if (result['arc']?['is_drm'] == true) {
               return await videoUrl(
                 avid: avid,
@@ -339,9 +365,9 @@ abstract final class VideoHttp {
             } else {
               final reason = result['not_playable_reason'];
               if (reason != null) {
-                return Error(_parseVideoErr(reason['code'], reason['message']));
+                return await playbackError(reason['code'], reason['message']);
               } else {
-                return Error(result.toString());
+                return const Error('B 站未返回可播放的视频流');
               }
             }
 
@@ -373,7 +399,7 @@ abstract final class VideoHttp {
           fallback: fallback,
         );
       }
-      return Error(_parseVideoErr(res.data['code'], res.data['message']));
+      return await playbackError(res.data['code'], res.data['message']);
     } catch (e, s) {
       return Error('$e\n\n$s');
     }

@@ -36,6 +36,8 @@ abstract final class GStorage {
 
   /// 不参与导出的设置项：本机临时缓存，换设备/重装后导入无意义
   static const nonExportableSettingKeys = {
+    SettingBoxKey.articleSpeechQwenCatalog,
+    SettingBoxKey.articleSpeechMicrosoftDemoCatalog,
     SettingBoxKey.aiModelListCache,
     SettingBoxKey.aiModelListCacheTime,
   };
@@ -95,6 +97,10 @@ abstract final class GStorage {
     }
   }
 
+  static String exportPiliPlusSettings() => Utils.jsonEncoder.convert(
+    SettingsTransfer.forPiliPlus(jsonDecode(exportAllSettings()) as Map<String, dynamic>),
+  );
+
   static String exportAllSettings() {
     // 导出需要保存的 localCache 数据，排除临时数据
     final localCacheData = <String, dynamic>{};
@@ -119,6 +125,7 @@ abstract final class GStorage {
 
   static Future<void> importAllJsonSettings(Map<String, dynamic> map) async {
     final data = SettingsTransfer.normalize(map);
+    data.settings.removeWhere((key, _) => nonExportableSettingKeys.contains(key));
     final cache = <String, dynamic>{
       for (final entry in data.localCache?.entries ?? const <MapEntry<String, dynamic>>[])
         if (exportableLocalCacheKeys.contains(entry.key))

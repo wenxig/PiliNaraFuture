@@ -12,6 +12,8 @@ import 'package:pilinarafuture/models_new/search/search_rcmd/data.dart';
 import 'package:pilinarafuture/models_new/search/search_trending/data.dart';
 import 'package:pilinarafuture/utils/extension/iterable_ext.dart';
 import 'package:pilinarafuture/utils/wbi_sign.dart';
+import 'package:pilinarafuture/http/bangumi_roaming.dart';
+import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
@@ -60,6 +62,28 @@ abstract final class SearchHttp {
     String? gaiaVtoken,
     required ValueChanged<String> onSuccess,
   }) async {
+    final area = switch (searchType) {
+      .taiwanBangumi => 'tw',
+      .hongKongBangumi => 'hk',
+      _ => null,
+    };
+    if (area != null) {
+      final result = await BangumiRoaming.search(
+        address: !Pref.bangumiRoamingEnabled
+            ? ''
+            : Pref.bangumiSearchUrl.isNotEmpty
+            ? Pref.bangumiSearchUrl
+            : Pref.bangumiRegionServers[area] ?? '',
+        area: area,
+        keyword: keyword,
+        page: page.toString(),
+      );
+      return switch (result) {
+        Success(:final response) => Success(response as R),
+        final Error error => error,
+        _ => const Error('外番搜索失败'),
+      };
+    }
     final params = await WbiSign.makSign({
       'search_type': searchType.name,
       'keyword': keyword,
@@ -104,7 +128,8 @@ abstract final class SearchHttp {
             switch (searchType) {
               .all => SearchVideoData.fromSearchAll(dataData),
               .video => SearchVideoData.fromJson(dataData),
-              .media_bangumi || .media_ft => SearchPgcData.fromJson(dataData),
+              .media_bangumi || .media_ft || .taiwanBangumi || .hongKongBangumi =>
+                SearchPgcData.fromJson(dataData),
               .live_room => SearchLiveData.fromJson(dataData),
               .bili_user => SearchUserData.fromJson(dataData),
               .article => SearchArticleData.fromJson(dataData),
@@ -154,18 +179,48 @@ abstract final class SearchHttp {
     dynamic seasonId,
     dynamic epId,
   }) async {
-    final res = await Request().get(
-      Api.pgcInfo,
-      queryParameters: {
-        'season_id': ?seasonId,
-        'ep_id': ?epId,
-      },
-    );
-    if (res.data['code'] == 0) {
-      return Success(PgcInfoModel.fromJson(res.data['result']));
-    } else {
-      return Error(res.data['message']);
+    final servers = <MapEntry<String?, String>>[
+      if (Pref.bangumiRoamingEnabled) ...[
+        if (Pref.bangumiRoamingUrl.isNotEmpty)
+          MapEntry(null, Pref.bangumiRoamingUrl),
+        ...BangumiRoaming.regionalServers,
+      ],
+    ];
+    try {
+      final res = await Request().get(
+        Api.pgcInfo,
+        queryParameters: {
+          'season_id': ?seasonId,
+          'ep_id': ?epId,
+        },
+      );
+      final code = res.data['code'] as int?;
+      final message = res.data['message'] as String?;
+      if (code == 0) {
+        final info = PgcInfoModel.fromJson(res.data['result']);
+        final (episode, _) = info.findEpisode();
+        if (episode != null || servers.isEmpty) return Success(info);
+      } else if (servers.isEmpty ||
+          (code != -404 &&
+              !BangumiRoaming.isRegionRestricted(code, message))) {
+        return Error(message);
+      }
+    } on DioException catch (error) {
+      // HTTP 412 can also prevent the official details response from loading.
+      if (servers.isEmpty || error.response?.statusCode != 412) rethrow;
     }
+    LoadingState<PgcInfoModel>? failure;
+    for (final MapEntry(key: area, value: address) in servers) {
+      final result = await BangumiRoaming.season(
+        address: address,
+        area: area,
+        seasonId: seasonId,
+        epId: epId,
+      );
+      if (result.isSuccess) return result;
+      failure ??= result;
+    }
+    return failure ?? const Error('番剧漫游未配置解析服务器');
   }
 
   static Future<LoadingState<PgcInfoModel>> pugvInfo({

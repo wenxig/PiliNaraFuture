@@ -542,16 +542,21 @@ abstract final class Pref {
     if (stored is List) {
       final sources = <RcmdSource>[];
       for (final name in stored) {
-        final source = RcmdSource.values.where((e) => e.name == name).firstOrNull;
+        final source = RcmdSource.values
+            .where((e) => e.name == name)
+            .firstOrNull;
         if (source != null && !sources.contains(source)) sources.add(source);
       }
       if (sources.isNotEmpty) return sources;
     }
     // 本地旧模式的 2 是 App+Web，上游旧来源的 2 是 PC。
     switch (_setting.get(SettingBoxKey.rcmdMode)) {
-      case 0: return [RcmdSource.app];
-      case 1: return [RcmdSource.web];
-      case 2: return [RcmdSource.app, RcmdSource.web];
+      case 0:
+        return [RcmdSource.app];
+      case 1:
+        return [RcmdSource.web];
+      case 2:
+        return [RcmdSource.app, RcmdSource.web];
     }
     final legacy = _setting.get(SettingBoxKey.rcmdSource);
     if (legacy is int && legacy >= 0 && legacy < RcmdSource.values.length) {
@@ -562,13 +567,60 @@ abstract final class Pref {
 
   static Future<void> setRcmdSources(List<RcmdSource> sources) async {
     if (sources.isEmpty) return;
-    await _setting.put(SettingBoxKey.rcmdSources,
-        sources.map((e) => e.name).toSet().toList());
+    await _setting.put(
+      SettingBoxKey.rcmdSources,
+      sources.map((e) => e.name).toSet().toList(),
+    );
   }
 
   static bool get removeBlockedRcmd =>
       _setting.get(SettingBoxKey.removeBlockedRcmd, defaultValue: false);
 
+  static const bangumiRegions = {
+    'cn': '中国大陆',
+    'hk': '香港',
+    'tw': '台湾',
+    'th': '泰国/东南亚',
+  };
+
+  static bool get bangumiRoamingEnabled => _setting.get(
+    SettingBoxKey.bangumiRoamingEnabled,
+    defaultValue: bangumiAppAuth ||
+        bangumiRoamingUrl.isNotEmpty ||
+        bangumiSearchUrl.isNotEmpty,
+  );
+
+  static Map<String, String> get bangumiRegionServers {
+    final saved = _setting.get(SettingBoxKey.bangumiRegionServers);
+    if (saved is Map) {
+      return {
+        for (final area in bangumiRegions.keys)
+          if (saved[area] case final String address when address.isNotEmpty)
+            area: address,
+      };
+    }
+    return {bangumiAppArea: bangumiAppUrl};
+  }
+
+  static CDNService? get bangumiUpos {
+    final name = _setting.get(SettingBoxKey.bangumiUpos);
+    return CDNService.values.where((service) => service.name == name).firstOrNull;
+  }
+
+  static bool get bangumiUposForAll =>
+      _setting.get(SettingBoxKey.bangumiUposForAll, defaultValue: false);
+
+  static const defaultBangumiAppUrl = 'https://bili.nepnep.moe';
+  static String get bangumiAppUrl =>
+      _setting.get(SettingBoxKey.bangumiAppUrl, defaultValue: defaultBangumiAppUrl);
+  static bool get bangumiAppAuth =>
+      _setting.get(SettingBoxKey.bangumiAppAuth, defaultValue: false);
+  static String get bangumiAppArea =>
+      _setting.get(SettingBoxKey.bangumiAppArea, defaultValue: 'tw');
+  static String get bangumiSearchUrl =>
+      _setting.get(SettingBoxKey.bangumiSearchUrl, defaultValue: '');
+  static String get bangumiRoamingUrl =>
+      _setting.get(SettingBoxKey.bangumiRoamingUrl, defaultValue: '');
   static String get systemProxyHost =>
       _setting.get(SettingBoxKey.systemProxyHost, defaultValue: '');
 
@@ -613,10 +665,18 @@ abstract final class Pref {
     defaultValue: false,
   );
 
-  static String get blockServer => _setting.get(
-    SettingBoxKey.blockServer,
-    defaultValue: HttpString.sponsorBlockBaseUrl,
-  );
+  static String get blockServer {
+    final stored = _setting.get(SettingBoxKey.blockServer) as String?;
+    final server = stored?.trim().replaceFirst(RegExp(r'/+$'), '');
+    // 旧版本的“重置”会把当时的默认地址写入设置。
+    return switch (server) {
+      null ||
+      '' ||
+      'https://www.bsbsb.top' ||
+      'https://bsbsb.top' => HttpString.sponsorBlockBaseUrl,
+      _ => server,
+    };
+  }
 
   static bool get blockTrack =>
       _setting.get(SettingBoxKey.blockTrack, defaultValue: !kDebugMode);
@@ -799,6 +859,7 @@ abstract final class Pref {
   static bool get openInBrowser =>
       _setting.get(SettingBoxKey.openInBrowser, defaultValue: false);
 
+  /// 容器兼容：外部链接一律用应用内网页（LiveContainer / SideStore 适用）
   static bool get savedRcmdTip =>
       _setting.get(SettingBoxKey.savedRcmdTip, defaultValue: true);
 
@@ -859,10 +920,31 @@ abstract final class Pref {
       _setting.get(SettingBoxKey.mixWithOthers, defaultValue: false);
 
   static String get audioNormalization =>
-      _setting.get(SettingBoxKey.audioNormalization, defaultValue: '0');
+      _setting.get(SettingBoxKey.audioNormalization, defaultValue: 'bewly');
+
+  static String get lastEnabledAudioNormalization {
+    final val = _setting.get(
+      SettingBoxKey.lastEnabledAudioNormalization,
+      defaultValue: 'bewly',
+    );
+    return (val is String && val.isNotEmpty && val != '0') ? val : 'bewly';
+  }
 
   static String get fallbackNormalization =>
       _setting.get(SettingBoxKey.fallbackNormalization, defaultValue: '0');
+
+  static int get loudnessTarget =>
+      (_setting.get(SettingBoxKey.loudnessTarget, defaultValue: -18) as num)
+          .round()
+          .clamp(-24, -14);
+
+  static int get loudnessStrength =>
+      (_setting.get(SettingBoxKey.loudnessStrength, defaultValue: 75) as num)
+          .round()
+          .clamp(0, 100);
+
+  static bool get showPlayerLoudnessBtn =>
+      _setting.get(SettingBoxKey.showPlayerLoudnessBtn, defaultValue: true);
 
   static SuperResolutionType get superResolutionType {
     SuperResolutionType? superResolutionType;
@@ -876,6 +958,7 @@ abstract final class Pref {
   static bool get preInitPlayer =>
       _setting.get(SettingBoxKey.preInitPlayer, defaultValue: false);
 
+  /// 低栏（底部标签栏）为默认
   static bool get mainTabBarView =>
       _setting.get(SettingBoxKey.mainTabBarView, defaultValue: false);
 
@@ -1337,6 +1420,7 @@ abstract final class Pref {
   static bool get p1080 =>
       _setting.get(SettingBoxKey.p1080, defaultValue: true);
 
+  /// 品牌粉 #FB7299（ARGB 4294921369）。elementAtOrNull 越界后走 Color()。
   static int get customColor =>
       _setting.get(SettingBoxKey.customColor, defaultValue: 0);
 
@@ -1379,6 +1463,16 @@ abstract final class Pref {
         SettingBoxKey.pageTransition,
         defaultValue: Transition.native.index,
       )];
+
+  /// 二级页面侧滑返回（iOS / macOS）。预设开启，改完即时生效。
+  /// 直接用字符串字面量做 Hive key，避免与上游 setting key 常量表耦合。
+  static bool get enableSwipeBack =>
+      _setting.get('enableSwipeBack', defaultValue: true);
+
+  /// 横屏 / 宽屏仍然使用底部悬浮胶囊栏，而不是自动切成左侧边栏。
+  /// 预设开启；改完由 MainController.navLayoutTick 即时生效，不用重启。
+  static bool get alwaysBottomNav =>
+      _setting.get('alwaysBottomNav', defaultValue: false);
 
   static bool get enableQuickDouble =>
       _setting.get(SettingBoxKey.enableQuickDouble, defaultValue: true);
@@ -1779,42 +1873,72 @@ abstract final class Pref {
 
   static set enableAiChat(bool value) =>
       _setting.put(SettingBoxKey.enableAiChat, value);
-  static String get aiApiUrl =>
-      _setting.get(SettingBoxKey.aiApiUrl, defaultValue: '');
-
-  static set aiApiUrl(String value) =>
-      _setting.put(SettingBoxKey.aiApiUrl, value);
-
-  static String get aiApiKey =>
-      _setting.get(SettingBoxKey.aiApiKey, defaultValue: '');
-
-  static set aiApiKey(String value) =>
-      _setting.put(SettingBoxKey.aiApiKey, value);
-
-  static String get aiModel =>
-      _setting.get(SettingBoxKey.aiModel, defaultValue: '');
-
-  static set aiModel(String value) =>
-      _setting.put(SettingBoxKey.aiModel, value);
-
-  static List<String> get aiModelListCache {
-    final raw = _setting.get(SettingBoxKey.aiModelListCache, defaultValue: '');
-    if (raw.isEmpty) return [];
+  static Map<String, dynamic>? get _aiApiProfileState {
+    final raw = _setting.get(SettingBoxKey.aiApiProfiles);
+    if (raw is! String) return null;
     try {
-      return (jsonDecode(raw) as List).cast<String>();
-    } catch (_) {
-      return [];
+      final state = jsonDecode(raw);
+      if (state is! Map<String, dynamic>) return null;
+      final profiles = state['profiles'];
+      final active = state['active'];
+      if (profiles is! List ||
+          active is! int ||
+          active < 0 ||
+          active >= profiles.length ||
+          profiles.any(
+            (profile) =>
+                profile is! Map<String, dynamic> ||
+                profile['name'] is! String ||
+                profile.values.any((value) => value is! String),
+          )) {
+        return null;
+      }
+      return state;
+    } on FormatException {
+      return null;
     }
   }
 
-  static set aiModelListCache(List<String> value) =>
-      _setting.put(SettingBoxKey.aiModelListCache, jsonEncode(value));
+  static List<Map<String, String>> get aiApiProfiles {
+    final state = _aiApiProfileState;
+    if (state != null) {
+      return (state['profiles'] as List)
+          .map((profile) => Map<String, String>.from(profile as Map))
+          .toList();
+    }
+    return [
+      {
+        'name': '默认配置',
+        'url': _setting.get(SettingBoxKey.aiApiUrl, defaultValue: ''),
+        'key': _setting.get(SettingBoxKey.aiApiKey, defaultValue: ''),
+        'model': _setting.get(SettingBoxKey.aiModel, defaultValue: ''),
+        'effort': _setting.get(
+          SettingBoxKey.aiReasoningEffort,
+          defaultValue: 'default',
+        ),
+      },
+    ];
+  }
 
-  static int get aiModelListCacheTime =>
-      _setting.get(SettingBoxKey.aiModelListCacheTime, defaultValue: 0);
+  static int get activeAiApiProfile =>
+      _aiApiProfileState?['active'] as int? ?? 0;
 
-  static set aiModelListCacheTime(int value) =>
-      _setting.put(SettingBoxKey.aiModelListCacheTime, value);
+  static void saveAiApiProfiles(
+    List<Map<String, String>> profiles,
+    int active,
+  ) {
+    _setting.put(
+      SettingBoxKey.aiApiProfiles,
+      jsonEncode({'profiles': profiles, 'active': active}),
+    );
+  }
+
+  static Map<String, String> get _activeAiApiProfile =>
+      aiApiProfiles[activeAiApiProfile];
+
+  static String get aiApiUrl => _activeAiApiProfile['url'] ?? '';
+  static String get aiApiKey => _activeAiApiProfile['key'] ?? '';
+  static String get aiModel => _activeAiApiProfile['model'] ?? '';
 
   static String get aiPromptTemplates =>
       _setting.get(SettingBoxKey.aiPromptTemplates, defaultValue: '');
@@ -1830,15 +1954,9 @@ abstract final class Pref {
 
   /// 思考强度（reasoning_effort）：未干预服务商默认行为时为 'default'。
   static String get aiReasoningEffort {
-    final value = _setting.get(
-      SettingBoxKey.aiReasoningEffort,
-      defaultValue: 'default',
-    );
+    final value = _activeAiApiProfile['effort'] ?? 'default';
     return value == 'auto' ? 'default' : value;
   }
-
-  static set aiReasoningEffort(String value) =>
-      _setting.put(SettingBoxKey.aiReasoningEffort, value);
 
   static int get angleDegrees =>
       _setting.get(SettingBoxKey.angleDegrees, defaultValue: 30);
@@ -1877,6 +1995,14 @@ abstract final class Pref {
   static List? get liveStream => _setting.get(SettingBoxKey.liveStream);
 
   static String? get appFont => _setting.get(SettingBoxKey.appFont);
+
+  /// 全局中文字体（CJK 字符优先使用）
+  static String? get cjkFontFamily =>
+      _setting.get(SettingBoxKey.cjkFontFamily);
+
+  /// 全局英文/数字字体（拉丁字符优先使用）
+  static String? get latinFontFamily =>
+      _setting.get(SettingBoxKey.latinFontFamily);
 
   static bool get enableDocProvider =>
       _setting.get(SettingBoxKey.enableDocProvider, defaultValue: false);

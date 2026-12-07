@@ -67,8 +67,7 @@ class _AiChatPageState extends State<AiChatPage>
   /// Mobile: consume Enter to prevent it from bubbling up to PlayerFocus
   /// (which would open the danmaku input panel).
   static KeyEventResult _handleKeyEvent(FocusNode node, KeyEvent event) {
-    if (event is KeyDownEvent &&
-        event.logicalKey == LogicalKeyboardKey.enter) {
+    if (event is KeyDownEvent && event.logicalKey == LogicalKeyboardKey.enter) {
       if (Platform.isAndroid || Platform.isIOS) {
         // On mobile, stop the KeyEvent from propagating to ancestor focus
         // handlers (e.g. PlayerFocus → send danmaku), but let the platform
@@ -76,8 +75,7 @@ class _AiChatPageState extends State<AiChatPage>
         return KeyEventResult.skipRemainingHandlers;
       }
       if (!HardwareKeyboard.instance.isShiftPressed) {
-        final state =
-            node.context?.findAncestorStateOfType<_AiChatPageState>();
+        final state = node.context?.findAncestorStateOfType<_AiChatPageState>();
         if (state != null && !state.chatCtl.isRequesting.value) {
           state._sendCustomPrompt();
         }
@@ -264,8 +262,7 @@ class _AiChatPageState extends State<AiChatPage>
         if (mounted &&
             _scrollCtl.hasClients &&
             _isAtBottom &&
-            _scrollCtl.position.maxScrollExtent -
-                    _scrollCtl.position.pixels >
+            _scrollCtl.position.maxScrollExtent - _scrollCtl.position.pixels >
                 100) {
           setState(() => _isAtBottom = false);
         }
@@ -322,101 +319,114 @@ class _AiChatPageState extends State<AiChatPage>
         borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
         child: Column(
           children: [
-          // Drag handle
-          GestureDetector(
-            onTap: Get.back,
-            child: SizedBox(
-              height: _isCompact ? 24 : 35,
-              child: Center(
-                child: Container(
-                  width: 32,
-                  height: 3,
-                  decoration: BoxDecoration(
-                    color: colorScheme.primary,
-                    borderRadius: const BorderRadius.all(Radius.circular(3)),
+            // Drag handle
+            GestureDetector(
+              onTap: Get.back,
+              child: SizedBox(
+                height: _isCompact ? 24 : 35,
+                child: Center(
+                  child: Container(
+                    width: 32,
+                    height: 3,
+                    decoration: BoxDecoration(
+                      color: colorScheme.primary,
+                      borderRadius: const BorderRadius.all(Radius.circular(3)),
+                    ),
                   ),
                 ),
               ),
             ),
-          ),
 
-          // Title bar
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Row(
-              children: [
-                Icon(Icons.auto_awesome, color: colorScheme.primary, size: _isCompact ? 18 : 22),
-                const SizedBox(width: 8),
-                Text(
-                  'AI 视频助手',
-                  style: (_isCompact ? theme.textTheme.titleSmall : theme.textTheme.titleMedium)?.copyWith(
-                    fontWeight: FontWeight.bold,
+            // Title bar
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.auto_awesome,
+                    color: colorScheme.primary,
+                    size: _isCompact ? 18 : 22,
                   ),
-                 ),
-                 const Spacer(),
-                 Obx(() {
-                  if (chatCtl.messages.isNotEmpty) {
-                    return TextButton.icon(
-                      onPressed: chatCtl.clearMessages,
-                      style: _isCompact
-                          ? TextButton.styleFrom(visualDensity: VisualDensity.compact)
-                          : null,
-                      icon: const Icon(Icons.refresh, size: 18),
-                      label: const Text('重置'),
-                    );
-                  }
-                  return const SizedBox.shrink();
-                }),
-              ],
-            ),
-          ),
-          SizedBox(height: _isCompact ? 4 : 8),
-
-          // Prompt selector + analyze button
-          _collapsibleBar(
-            slideUp: true,
-            child: Column(
-              key: _promptBarKey,
-              children: [
-                _buildPromptBar(theme),
-                Divider(height: 1, color: colorScheme.outlineVariant),
-                Obx(() {
-                  if (!chatCtl.subtitleWarning.value) {
+                  const SizedBox(width: 8),
+                  Text(
+                    'AI 视频助手',
+                    style:
+                        (_isCompact
+                                ? theme.textTheme.titleSmall
+                                : theme.textTheme.titleMedium)
+                            ?.copyWith(
+                              fontWeight: FontWeight.bold,
+                            ),
+                  ),
+                  const Spacer(),
+                  Obx(() {
+                    if (chatCtl.messages.isNotEmpty) {
+                      return TextButton.icon(
+                        onPressed: chatCtl.clearMessages,
+                        style: _isCompact
+                            ? TextButton.styleFrom(
+                                visualDensity: VisualDensity.compact,
+                              )
+                            : null,
+                        icon: const Icon(Icons.refresh, size: 18),
+                        label: const Text('重置'),
+                      );
+                    }
                     return const SizedBox.shrink();
-                  }
-                  return Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 6,
-                    ),
-                    color: colorScheme.errorContainer,
-                    child: Text(
-                      '提示：当前视频文本较长，AI 首次阅读需要几秒钟，请耐心等待',
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: colorScheme.onErrorContainer,
-                      ),
-                    ),
-                  );
-                }),
-              ],
+                  }),
+                ],
+              ),
             ),
-          ),
+            SizedBox(height: _isCompact ? 4 : 8),
 
-          // Content area (slideable)
-          Expanded(
-            child: enableSlide ? slideList() : buildList(),
-          ),
+            // Prompt selector + analyze button
+            _collapsibleBar(
+              slideUp: true,
+              child: Column(
+                key: _promptBarKey,
+                children: [
+                  _buildModelPicker(),
+                  _buildPromptBar(theme),
+                  Divider(height: 1, color: colorScheme.outlineVariant),
+                  Obx(() {
+                    if (!chatCtl.subtitleWarning.value) {
+                      return const SizedBox.shrink();
+                    }
+                    return Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 6,
+                      ),
+                      color: colorScheme.errorContainer,
+                      child: Text(
+                        '提示：当前视频文本较长，AI 首次阅读需要几秒钟，请耐心等待',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: colorScheme.onErrorContainer,
+                        ),
+                      ),
+                    );
+                  }),
+                ],
+              ),
+            ),
 
-          // Input bar
-          Obx(() => _collapsibleBar(
-            slideUp: false,
-            keepVisible: chatCtl.isRequesting.value,
-            child: _buildInputBar(theme),
-          )),
-        ],
-      ),
+            // Content area (slideable)
+            Expanded(
+              child: enableSlide ? slideList() : buildList(),
+            ),
+
+            // Input bar
+            Obx(
+              () => _collapsibleBar(
+                slideUp: false,
+                keepVisible: chatCtl.isRequesting.value,
+                child: _buildInputBar(theme),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -456,10 +466,53 @@ class _AiChatPageState extends State<AiChatPage>
     );
   }
 
+  Future<void> _selectModel() async {
+    final profiles = Pref.aiApiProfiles
+        .where((profile) => (profile['url'] ?? '').trim().isNotEmpty)
+        .toList();
+    if (profiles.isEmpty) {
+      SmartDialog.showToast('请先在 AI 视频总结设置中添加 API 配置');
+      return;
+    }
+
+    final selected = await showDialog<Map<String, String>>(
+      context: context,
+      builder: (context) => _AiModelDialog(
+        profiles: profiles,
+        current: chatCtl.currentProfile,
+      ),
+    );
+    if (mounted && selected != null && !chatCtl.isRequesting.value) {
+      chatCtl.selectedProfile.value = selected;
+    }
+  }
+
+  Widget _buildModelPicker() {
+    return Obx(() {
+      final profile = chatCtl.currentProfile;
+      final model = profile['model'] ?? '';
+      final label = model.isEmpty ? '选择模型' : model;
+      return Align(
+        alignment: Alignment.centerLeft,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: TextButton.icon(
+            onPressed: chatCtl.isRequesting.value ? null : _selectModel,
+            icon: const Icon(Icons.smart_toy_outlined, size: 18),
+            label: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
+          ),
+        ),
+      );
+    });
+  }
+
   Widget _buildPromptBar(ThemeData theme) {
     final colorScheme = theme.colorScheme;
     return Padding(
-      padding: EdgeInsets.symmetric(horizontal: 16, vertical: _isCompact ? 4 : 8),
+      padding: EdgeInsets.symmetric(
+        horizontal: 16,
+        vertical: _isCompact ? 4 : 8,
+      ),
       child: Row(
         children: [
           Expanded(
@@ -514,7 +567,9 @@ class _AiChatPageState extends State<AiChatPage>
                   Padding(
                     padding: const EdgeInsets.only(right: 8),
                     child: IconButton(
-                      onPressed: (requesting || hasContext) ? null : () => chatCtl.loadVideoContext(),
+                      onPressed: (requesting || hasContext)
+                          ? null
+                          : () => chatCtl.loadVideoContext(),
                       icon: Icon(Icons.post_add, size: _isCompact ? 18 : 22),
                       tooltip: '载入上下文',
                     ),
@@ -522,7 +577,9 @@ class _AiChatPageState extends State<AiChatPage>
                 FilledButton.icon(
                   onPressed: requesting ? null : _sendSelectedPrompt,
                   style: _isCompact
-                      ? FilledButton.styleFrom(visualDensity: VisualDensity.compact)
+                      ? FilledButton.styleFrom(
+                          visualDensity: VisualDensity.compact,
+                        )
                       : null,
                   icon: const Icon(Icons.play_arrow, size: 20),
                   label: const Text('分析'),
@@ -558,8 +615,8 @@ class _AiChatPageState extends State<AiChatPage>
                   chatCtl.hasVideoContext.value
                       ? '视频上下文已载入，请输入你的问题'
                       : chatCtl.hasSubtitles
-                          ? '选择提示词后点击「分析」或「载入上下文」'
-                          : '输入问题开始对话',
+                      ? '选择提示词后点击「分析」或「载入上下文」'
+                      : '输入问题开始对话',
                   style: TextStyle(color: colorScheme.outline),
                 ),
               ],
@@ -570,40 +627,40 @@ class _AiChatPageState extends State<AiChatPage>
 
       _scrollToBottom();
 
-       return NotificationListener<ScrollNotification>(
-         onNotification: _onScrollNotification,
-         child: Stack(
-           children: [
-             ListView.builder(
-               controller: _scrollCtl,
-               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-               itemCount: msgs.length,
-               itemBuilder: (context, index) {
-                 final msg = msgs[index];
-                 if (msg.isDivider) return _buildDivider(theme);
-                 if (msg.role == 'user') {
-                   final displayText = msg.templateName != null
-                       ? '/${msg.templateName}'
-                       : msg.content;
-                   return _buildUserMessage(displayText, theme);
-                 }
-                 return _buildAssistantMessage(msg, theme);
-               },
-             ),
-             if (!_isAtBottom)
-               Positioned(
-                 right: 16,
-                 bottom: 16,
-                 child: FloatingActionButton.small(
-                   heroTag: null,
-                   tooltip: '回到最新',
-                   onPressed: _jumpToLatest,
-                   child: const Icon(Icons.keyboard_arrow_down_rounded),
-                 ),
-               ),
-           ],
-         ),
-       );
+      return NotificationListener<ScrollNotification>(
+        onNotification: _onScrollNotification,
+        child: Stack(
+          children: [
+            ListView.builder(
+              controller: _scrollCtl,
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              itemCount: msgs.length,
+              itemBuilder: (context, index) {
+                final msg = msgs[index];
+                if (msg.isDivider) return _buildDivider(theme);
+                if (msg.role == 'user') {
+                  final displayText = msg.templateName != null
+                      ? '/${msg.templateName}'
+                      : msg.content;
+                  return _buildUserMessage(displayText, theme);
+                }
+                return _buildAssistantMessage(msg, theme);
+              },
+            ),
+            if (!_isAtBottom)
+              Positioned(
+                right: 16,
+                bottom: 16,
+                child: FloatingActionButton.small(
+                  heroTag: null,
+                  tooltip: '回到最新',
+                  onPressed: _jumpToLatest,
+                  child: const Icon(Icons.keyboard_arrow_down_rounded),
+                ),
+              ),
+          ],
+        ),
+      );
     });
   }
 
@@ -635,7 +692,8 @@ class _AiChatPageState extends State<AiChatPage>
       alignment: Alignment.centerRight,
       child: Container(
         constraints: BoxConstraints(
-          maxWidth: MediaQuery.sizeOf(context).width * (_isCompact ? 0.92 : 0.8),
+          maxWidth:
+              MediaQuery.sizeOf(context).width * (_isCompact ? 0.92 : 0.8),
         ),
         margin: EdgeInsets.symmetric(vertical: _isCompact ? 2 : 4),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
@@ -672,7 +730,8 @@ class _AiChatPageState extends State<AiChatPage>
         children: [
           Container(
             constraints: BoxConstraints(
-              maxWidth: MediaQuery.sizeOf(context).width * (_isCompact ? 0.95 : 0.85),
+              maxWidth:
+                  MediaQuery.sizeOf(context).width * (_isCompact ? 0.95 : 0.85),
             ),
             margin: EdgeInsets.symmetric(vertical: _isCompact ? 2 : 4),
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
@@ -916,7 +975,9 @@ class _AiChatPageState extends State<AiChatPage>
     final colorScheme = theme.colorScheme;
     final bottomInset = MediaQuery.of(context).viewInsets.bottom;
     final safeBottom = MediaQuery.of(context).viewPadding.bottom;
-    final bottomPadding = bottomInset > 0 ? bottomInset + 4.0 : safeBottom + (_isCompact ? 8.0 : 16.0);
+    final bottomPadding = bottomInset > 0
+        ? bottomInset + 4.0
+        : safeBottom + (_isCompact ? 8.0 : 16.0);
     return Container(
       padding: EdgeInsets.fromLTRB(16, _isCompact ? 4 : 8, 8, bottomPadding),
       decoration: BoxDecoration(
@@ -984,9 +1045,9 @@ class _AiChatPageState extends State<AiChatPage>
 /// Avoids matching IP addresses (192.168.x.x:80) and URLs.
 class TimestampSyntax extends md.InlineSyntax {
   TimestampSyntax()
-      : super(
+    : super(
         r'(?<![.\d])(?:\[| ［|【|[\(])?(\d{1,2})[：:](\d{2})(?:[：:](\d{2}))?(?:\]| ［|】|[\)])?(?![.\d])',
-        );
+      );
 
   @override
   bool onMatch(md.InlineParser parser, Match match) {
@@ -1180,8 +1241,9 @@ class _ReasoningBlockState extends State<_ReasoningBlock> {
     } else {
       // 切换前内层贴底才补偿一次滚动，把最新思考滚进可见区
       final wasAtBottom = _innerCtl.hasClients && _innerFollowing;
-      final growth =
-          _innerCtl.hasClients ? _innerCtl.position.maxScrollExtent : 0.0;
+      final growth = _innerCtl.hasClients
+          ? _innerCtl.position.maxScrollExtent
+          : 0.0;
       msg.isReasoningFullHeight = true;
       if (wasAtBottom && growth > 0) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -1386,6 +1448,143 @@ class _ReasoningBlockState extends State<_ReasoningBlock> {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _AiModelDialog extends StatefulWidget {
+  const _AiModelDialog({required this.profiles, required this.current});
+
+  final List<Map<String, String>> profiles;
+  final Map<String, String> current;
+
+  @override
+  State<_AiModelDialog> createState() => _AiModelDialogState();
+}
+
+class _AiModelDialogState extends State<_AiModelDialog> {
+  int _profileIndex = 0;
+  late final TextEditingController _modelController;
+  String _model = '';
+
+  @override
+  void initState() {
+    super.initState();
+    final index = widget.profiles.indexWhere(
+      (profile) =>
+          profile['name'] == widget.current['name'] &&
+          profile['url'] == widget.current['url'] &&
+          profile['key'] == widget.current['key'],
+    );
+    _profileIndex = index < 0 ? 0 : index;
+    _model = (index < 0 ? _profile['model'] : widget.current['model']) ?? '';
+    _modelController = TextEditingController(text: _model);
+  }
+
+  @override
+  void dispose() {
+    _modelController.dispose();
+    super.dispose();
+  }
+
+  List<String> _models = [];
+  bool _loading = false;
+
+  Map<String, String> get _profile => widget.profiles[_profileIndex];
+
+  Future<void> _fetchModels() async {
+    setState(() => _loading = true);
+    try {
+      final models = await AiChatService.fetchModels(profile: _profile);
+      if (!mounted) return;
+      setState(() => _models = models.toSet().toList());
+      if (models.isEmpty) SmartDialog.showToast('未获取到模型，可手动填写');
+    } catch (_) {
+      if (mounted) SmartDialog.showToast('获取模型失败，可手动填写');
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('切换 AI 模型'),
+      scrollable: true,
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          DropdownButton<int>(
+            value: _profileIndex,
+            isExpanded: true,
+            items: [
+              for (final (index, profile) in widget.profiles.indexed)
+                DropdownMenuItem(
+                  value: index,
+                  child: Text(
+                    profile['name'] ?? 'API 配置',
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+            ],
+            onChanged: _loading
+                ? null
+                : (index) {
+                    if (index == null) return;
+                    setState(() {
+                      _profileIndex = index;
+                      _modelController.text = _model = _profile['model'] ?? '';
+                      _models = [];
+                    });
+                  },
+          ),
+          TextFormField(
+            controller: _modelController,
+            decoration: const InputDecoration(labelText: '模型名称'),
+            onChanged: (value) => setState(() => _model = value),
+          ),
+          TextButton(
+            onPressed: _loading ? null : _fetchModels,
+            child: Text(_loading ? '正在获取模型…' : '获取模型列表'),
+          ),
+          if (_models.isNotEmpty)
+            DropdownButton<String>(
+              isExpanded: true,
+              value: _models.contains(_model) ? _model : null,
+              hint: const Text('从列表选择模型'),
+              items: [
+                for (final model in _models)
+                  DropdownMenuItem(
+                    value: model,
+                    child: Text(model, overflow: TextOverflow.ellipsis),
+                  ),
+              ],
+              onChanged: (model) {
+                if (model == null) return;
+                setState(() {
+                  _modelController.text = _model = model;
+                });
+              },
+            ),
+          const Text('仅用于当前视频的后续分析和追问。'),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('取消'),
+        ),
+        FilledButton(
+          onPressed: _model.trim().isEmpty || _loading
+              ? null
+              : () => Navigator.pop(context, {
+                  ..._profile,
+                  'model': _model.trim(),
+                }),
+          child: const Text('切换'),
+        ),
+      ],
     );
   }
 }
