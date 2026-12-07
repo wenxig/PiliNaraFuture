@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/pages/shorts/view.dart';
+import 'package:pilinarafuture/utils/shorts_gate.dart';
 import 'dart:math';
 
 import 'package:pilinarafuture/common/widgets/fractionally_sized_box.dart';
@@ -27,6 +29,7 @@ import 'package:pilinarafuture/utils/extension/string_ext.dart';
 import 'package:pilinarafuture/utils/feed_back.dart';
 import 'package:pilinarafuture/utils/global_data.dart';
 import 'package:pilinarafuture/utils/id_utils.dart';
+import 'package:pilinarafuture/utils/link_opener.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/utils/reply_scheme_helper.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
@@ -428,7 +431,7 @@ abstract final class PageUtils {
     bool off = false,
   }) {
     if (Pref.openInBrowser) {
-      launchURL(url);
+      LinkOpener.open(url);
     } else {
       Get.offOrToNamed(
         '/webview',
@@ -439,19 +442,12 @@ abstract final class PageUtils {
     }
   }
 
+  /// 外部链接统一入口。保留原签名，内部委托给 [LinkOpener]，
+  /// 以便在 LiveContainer 等容器环境里自动降级到应用内网页。
   static Future<void> launchURL(
     String url, {
     LaunchMode mode = LaunchMode.externalApplication,
-  }) async {
-    try {
-      final uri = Uri.parse(url);
-      if (!await launchUrl(uri, mode: mode)) {
-        SmartDialog.showToast('Could not launch $url');
-      }
-    } catch (e) {
-      SmartDialog.showToast(e.toString());
-    }
-  }
+  }) => LinkOpener.open(url, mode: mode);
 
   static Future<void> handleWebview(
     String url, {
@@ -460,7 +456,7 @@ abstract final class PageUtils {
   }) async {
     if (!inApp && Pref.openInBrowser) {
       if (!await PiliScheme.routePushFromUrl(url, selfHandle: true)) {
-        launchURL(url);
+        LinkOpener.open(url);
       }
     } else {
       PiliScheme.routePushFromUrl(url, parameters: parameters);
@@ -546,6 +542,27 @@ abstract final class PageUtils {
     int? rootRpId,
     int? secondRpId,
   }) {
+    // 竖屏视频自动切到 Shorts 模式（**默认关闭**）。
+    // 预设保留以前的模式：未开启时所有竖屏视频照常走普通详情页，
+    // 需用户在「Shorts 设置」里主动开启才自动切。
+    // 只有「明确竖屏」（dimension.isVertical / isVerticalFromUri）才切，
+    // 未知尺寸一律继续走普通详情页 —— 这是 Shorts 不会刷到横屏的第一道闸。
+    if (!off && progress == null && rootRpId == null && secondRpId == null && extraArguments == null &&
+        videoType == VideoType.ugc &&
+        (dimension?.isVertical ?? isVertical) &&
+        ShortsGate.autoEnabled) {
+      final String? targetBvid = bvid ?? (aid == null ? null : IdUtils.av2bv(aid));
+      if (targetBvid != null) {
+        return Get.to<void>(
+          () => ShortsPage(
+            initialBvid: targetBvid,
+            initialAid: aid ?? IdUtils.bv2av(targetBvid),
+            initialTitle: title,
+            initialCover: cover,
+          ),
+        );
+      }
+    }
     final arguments = {
       'aid': aid ?? IdUtils.bv2av(bvid!),
       'bvid': bvid ?? IdUtils.av2bv(aid!),
