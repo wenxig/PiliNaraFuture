@@ -9,7 +9,11 @@
 - **设置迁移**：在「关于 → 导入/导出设置」中可导入兼容的旧版设置。设置导出文件会省略 AI API 密钥和 WebDAV 密码。
 - **本地诊断**：在「关于 → 错误日志」中可查看网络请求和音频会话失败等诊断信息。日志文件有大小上限。
 - **合并弹幕**支持将相似弹幕合为一条。在合并设置中开启「字号随数量放大」，即可调整多少条重复弹幕开始放大，以及字号增长的速度。
+- **智能音量平衡**：基于 BewlyCat 风格的响度算法，自动对齐不同视频的整体音量、平滑视频内的音量变化，并限制峰值以减少破音。在「播放设置 → 音量均衡」或播放器快捷菜单中可实时调整目标响度和均衡强度。默认目标为 -18 LUFS，强度为 75%，支持视频、纯音频、离线缓存及直播。
+- **iOS 订阅安装**：稳定版发布时自动生成 AltStore / SideStore 订阅源，支持通过订阅安装和检查更新。首次包含该功能的稳定版发布后即可使用，详见 [iOS 订阅安装说明](.docs/ios-altstore.md)。
 
 完整特性列表见[上游 PiliNara](https://github.com/Starfallan/PiliNara)。
+
+智能音量平衡与 iOS 订阅源参考 [ZimingADR/PiliNara](https://github.com/ZimingADR/PiliNara)。
 
 [下载发布版](https://github.com/wenxig/PiliNaraFuture/releases) · [反馈问题](https://github.com/wenxig/PiliNaraFuture/issues)
