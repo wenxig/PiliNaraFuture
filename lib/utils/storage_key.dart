@@ -127,6 +127,7 @@ abstract final class SettingBoxKey {
       banWordForZone = 'banWordForZone',
       savedRcmdTip = 'savedRcmdTip',
       openInBrowser = 'openInBrowser',
+  forceInAppLinks = 'forceInAppLinks',
       refreshDisplacement = 'refreshDisplacement',
       showHotRcmd = 'showHotRcmd',
       audioNormalization = 'audioNormalization',
@@ -377,6 +378,8 @@ abstract final class SettingBoxKey {
       foldDepth = 'foldDepth',
       remarkReplaceName = 'remarkReplaceName',
       appFont = 'appFont',
+  cjkFontFamily = 'cjkFontFamily',
+  latinFontFamily = 'latinFontFamily',
       customAppFont = 'customAppFont',
       customAppFontNames = 'customAppFontNames';
 }

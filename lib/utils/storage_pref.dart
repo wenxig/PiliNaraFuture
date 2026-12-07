@@ -859,6 +859,7 @@ abstract final class Pref {
   static bool get openInBrowser =>
       _setting.get(SettingBoxKey.openInBrowser, defaultValue: false);
 
+  /// 容器兼容：外部链接一律用应用内网页（LiveContainer / SideStore 适用）
   static bool get savedRcmdTip =>
       _setting.get(SettingBoxKey.savedRcmdTip, defaultValue: true);
 
@@ -957,6 +958,7 @@ abstract final class Pref {
   static bool get preInitPlayer =>
       _setting.get(SettingBoxKey.preInitPlayer, defaultValue: false);
 
+  /// 低栏（底部标签栏）为默认
   static bool get mainTabBarView =>
       _setting.get(SettingBoxKey.mainTabBarView, defaultValue: false);
 
@@ -1418,6 +1420,7 @@ abstract final class Pref {
   static bool get p1080 =>
       _setting.get(SettingBoxKey.p1080, defaultValue: true);
 
+  /// 品牌粉 #FB7299（ARGB 4294921369）。elementAtOrNull 越界后走 Color()。
   static int get customColor =>
       _setting.get(SettingBoxKey.customColor, defaultValue: 0);
 
@@ -1460,6 +1463,16 @@ abstract final class Pref {
         SettingBoxKey.pageTransition,
         defaultValue: Transition.native.index,
       )];
+
+  /// 二级页面侧滑返回（iOS / macOS）。预设开启，改完即时生效。
+  /// 直接用字符串字面量做 Hive key，避免与上游 setting key 常量表耦合。
+  static bool get enableSwipeBack =>
+      _setting.get('enableSwipeBack', defaultValue: true);
+
+  /// 横屏 / 宽屏仍然使用底部悬浮胶囊栏，而不是自动切成左侧边栏。
+  /// 预设开启；改完由 MainController.navLayoutTick 即时生效，不用重启。
+  static bool get alwaysBottomNav =>
+      _setting.get('alwaysBottomNav', defaultValue: false);
 
   static bool get enableQuickDouble =>
       _setting.get(SettingBoxKey.enableQuickDouble, defaultValue: true);
@@ -1982,6 +1995,14 @@ abstract final class Pref {
   static List? get liveStream => _setting.get(SettingBoxKey.liveStream);
 
   static String? get appFont => _setting.get(SettingBoxKey.appFont);
+
+  /// 全局中文字体（CJK 字符优先使用）
+  static String? get cjkFontFamily =>
+      _setting.get(SettingBoxKey.cjkFontFamily);
+
+  /// 全局英文/数字字体（拉丁字符优先使用）
+  static String? get latinFontFamily =>
+      _setting.get(SettingBoxKey.latinFontFamily);
 
   static bool get enableDocProvider =>
       _setting.get(SettingBoxKey.enableDocProvider, defaultValue: false);

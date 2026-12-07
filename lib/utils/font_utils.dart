@@ -111,6 +111,8 @@ abstract final class FontUtils {
   static Future<void> _loadActiveFonts() {
     final families = <String>{
       ?Pref.appFont,
+      ?Pref.cjkFontFamily,
+      ?Pref.latinFontFamily,
       if (Pref.enableCustomDanmakuFont &&
           Pref.danmakuFontSyncMode == DanmakuFontSyncMode.custom)
         ?Pref.customDanmakuFontFamily,
