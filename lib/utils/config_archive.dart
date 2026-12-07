@@ -272,8 +272,23 @@ abstract final class ConfigArchive {
     box.putAll(MyReply.json2ReplyProto(list));
   }
 
-  static Future<void> importSearch(List<dynamic> list) async {
-    final history = List<String>.from(list);
+  static List<String> decodeSearch(dynamic data) {
+    final list = switch (data) {
+      {'historyWord': {'cacheList': final List words}} => words,
+      {'historyWord': final Map box} when box.isEmpty => const [],
+      final List words => words,
+      _ => throw const FormatException('搜索记录格式无效'),
+    };
+    return List<String>.from(list);
+  }
+
+  static String exportSearchArchive() => jsonEncode({
+    '_format': 'piliplay_search_history',
+    'historyWord': {'cacheList': GStorage.historyWord.get(_searchCacheKey) ?? const <String>[]},
+  });
+
+  static Future<void> importSearch(dynamic data) async {
+    final history = decodeSearch(data);
     await GStorage.historyWord.put(_searchCacheKey, history);
     // 同步刷新内存单例，避免被旧列表覆盖
     if (Get.isRegistered<BaseSearchController>()) {

@@ -9,9 +9,6 @@ import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart' hide ListTile;
 
-/// 顶栏「快捷导航」：0.2.0-beta 起从「关于」搬过来的 7 个高频入口。
-///
-/// 全部行为与原来的关于页一字不差，只是位置换了；关于页不再重复列。
 void showQuickNav(BuildContext context) {
   showModalBottomSheet<void>(
     context: context,
@@ -71,14 +68,14 @@ class QuickNavSheet extends StatelessWidget {
                       title: const Text('导入/导出搜索记录'),
                       leading: const Icon(Icons.history_outlined),
                       subtitle: const Text(
-                        'historyWord 单独导出，设置导出不含它',
+                        '可导入 PiliPlay 搜索记录或备份中的 search.json',
                         style: TextStyle(fontSize: 12),
                       ),
-                      onTap: () => showImportExportDialog<List<dynamic>>(
+                      onTap: () => showImportExportDialog<dynamic>(
                         context,
                         title: '搜索记录',
                         localFileName: () => 'search_history',
-                        onExport: ConfigArchive.exportSearch,
+                        onExport: ConfigArchive.exportSearchArchive,
                         onImport: ConfigArchive.importSearch,
                       ),
                     ),
