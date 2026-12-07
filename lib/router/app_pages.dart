@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/pages/upload/view.dart';
 import 'package:pilinarafuture/pages/shorts/view.dart';
 import 'package:pilinarafuture/pages/about/view.dart';
 import 'package:pilinarafuture/pages/setting/ai_setting/view.dart';
@@ -80,6 +81,7 @@ class Routes {
   static final List<GetPage<dynamic>> getPages = [
     GetPage(name: '/', page: () => const MainApp()),
     GetPage(name: '/shorts', page: () => const ShortsPage()),
+    GetPage(name: '/upload', page: () => const UploadPage()),
     // 首页(推荐)
     GetPage(name: '/home', page: () => const HomePage()),
     // 热门
