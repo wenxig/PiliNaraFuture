@@ -201,16 +201,10 @@ abstract final class ThemeUtils {
       ),
       pageTransitionsTheme: PageTransitionsTheme(
         builders: {
+          ...const PageTransitionsTheme().builders,
           TargetPlatform.android: Pref.enablePredictiveBack
               ? const PredictiveBackPageTransitionsBuilder()
               : const ZoomPageTransitionsBuilder(),
-          // 二级页面侧滑返回（0.1.2.3-beta 起预设开启）。
-          //
-          // 关键：**不覆盖 iOS / macOS**。PageTransitionsTheme 的默认 builder
-          // 在这两个平台就是 Cupertino 转场，自带边缘侧滑手势。
-          // 0.1.0.1-beta 曾显式把它们改成 ZoomPageTransitionsBuilder 来禁
-          // 侧滑，结果所有二级页面都滑不动了 —— 这才是本次问题的根因。
-          // 只有用户主动关掉开关时，才覆盖回无手势的 Zoom。
           if (!Pref.enableSwipeBack) ...{
             TargetPlatform.iOS: const ZoomPageTransitionsBuilder(),
             TargetPlatform.macOS: const ZoomPageTransitionsBuilder(),
