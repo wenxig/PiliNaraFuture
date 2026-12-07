@@ -215,6 +215,16 @@ jobs:
             '{schema_version: 1, version_name: $version, version_code: $code,
               commit_hash: $sha, release_tag: $version}' > release-manifest.json
 
+      - name: Generate AltStore source for the stable IPA
+        if: github.ref == 'refs/heads/main'
+        env:
+          RELEASE_VERSION: ${{ needs.plan.outputs.version }}
+        run: |
+          code=$(git rev-list --count HEAD)
+          python3 tool/altstore_source.py \
+            "dist/release/PiliNaraFuture_ios_${RELEASE_VERSION}+${code}_unsigned.ipa" \
+            "$GITHUB_REPOSITORY" "$RELEASE_VERSION" > dist/release/altstore.json
+
       - name: Publish semantic release
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
