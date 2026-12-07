@@ -34,9 +34,6 @@ class ShortsInteraction extends ChangeNotifier {
   final ShortsVideo video;
   final ShortsMeta meta = ShortsMeta();
 
-  /// 默认收藏夹 ID 全局缓存一次，不每条视频都去拉。
-  static int? _defaultFolderId;
-
   void applyDetail(VideoDetailData d) {
     final stat = d.stat;
     meta
@@ -126,12 +123,11 @@ class ShortsInteraction extends ChangeNotifier {
   }
 
   Future<int?> _folderId() async {
-    if (_defaultFolderId != null) return _defaultFolderId;
     final res = await FavHttp.allFavFolders(Accounts.main.mid);
     if (res case Success(:final response)) {
       final list = response.list;
       if (list != null && list.isNotEmpty) {
-        return _defaultFolderId = list.first.id;
+        return list.first.id;
       }
     }
     return null;

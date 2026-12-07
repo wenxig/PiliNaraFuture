@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/http/loading_state.dart';
 import 'package:pilinarafuture/http/video.dart';
+import 'package:pilinarafuture/http/browser_ua.dart';
+import 'package:pilinarafuture/http/constants.dart';
 import 'package:pilinarafuture/models/common/video/video_type.dart';
 import 'package:pilinarafuture/models/shorts_video.dart';
 import 'package:pilinarafuture/models/video/play/url.dart';
@@ -203,6 +205,10 @@ class _ShortsItemState extends State<ShortsItem> with TickerProviderStateMixin {
       }
       _player = player;
       _videoController = controller;
+      player.setMediaHeader(
+        userAgent: BrowserUa.pc,
+        referer: HttpString.baseUrl,
+      );
       await player.open(Media(source.url));
       try {
         await player.play();
@@ -385,6 +391,7 @@ class _ShortsItemState extends State<ShortsItem> with TickerProviderStateMixin {
         _ => null,
       };
     }
+    if (!mounted) return;
     if (cid == null) {
       SmartDialog.showToast('取不到 cid，暂时无法打开详情页');
       return;
