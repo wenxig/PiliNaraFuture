@@ -51,7 +51,12 @@ abstract final class MiniJsonPath {
             }
           } else {
             // $.data['key'] 形式
-            final key = inner;
+            final key =
+                inner.length >= 2 &&
+                    (inner.startsWith("'") && inner.endsWith("'") ||
+                        inner.startsWith('"') && inner.endsWith('"'))
+                ? inner.substring(1, inner.length - 1)
+                : inner;
             for (final v in cur) {
               if (v is Map && v.containsKey(key)) next.add(v[key]);
             }
