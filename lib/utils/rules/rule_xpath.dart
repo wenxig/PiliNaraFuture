@@ -38,7 +38,7 @@ abstract final class RuleXPath {
     for (final match in elements(node, path))
       (link && match is XmlElement
               ? match.getAttribute('href') ?? match.innerText
-              : match.innerText)
+              : match.value ?? match.innerText)
           .trim(),
   ];
 }
