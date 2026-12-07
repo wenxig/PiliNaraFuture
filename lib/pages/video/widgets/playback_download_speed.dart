@@ -56,10 +56,7 @@ class _PlaybackDownloadSpeedState extends State<PlaybackDownloadSpeed> {
     if (timer == null || _sampling) return;
     final player = widget.controller.videoPlayerController;
     var rate =
-        player is NativePlayer &&
-            player.completer.isCompleted &&
-            !player.disposed &&
-            !player.state.completed
+        player is NativePlayer && !player.disposed && !player.state.completed
         ? double.tryParse(player.getProperty('cache-speed'))
         : null;
     var appRate = false;
