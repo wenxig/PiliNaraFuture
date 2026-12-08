@@ -6,22 +6,12 @@ on:
       - 'main'
       - 'next'
   workflow_dispatch:
-    inputs:
-      mode:
-        description: 构建模式
-        type: choice
-        default: release
-        options: [release, ios]
-      publish_ios:
-        description: 单独构建 iOS 时，使用构建号作为标签发布 IPA
-        type: boolean
-        default: false
 
 permissions:
   contents: read
 
 concurrency:
-  group: ${{ inputs.mode || 'release' }}/${{ github.workflow }}-${{ github.ref }}
+  group: release/${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -30,7 +20,7 @@ jobs:
       contents: write
       issues: write
       pull-requests: write
-    if: inputs.mode != 'ios' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/next')
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/next'
     runs-on: ubuntu-latest
     outputs:
       has-release: ${{ steps.release-plan.outputs.has-release }}
@@ -223,9 +213,7 @@ jobs:
     runs-on: macos-15
     env:
       RELEASE_VERSION: ${{ needs.plan.outputs.version }}
-      IPA_SUFFIX: _unsigned
-      ARTIFACT_NAME: release-ios
-    steps: &ios_steps
+    steps:
       - name: Checkout code
         uses: actions/checkout@v7.0.1
         with:
@@ -252,37 +240,15 @@ jobs:
           ln -sf ./build/ios/iphoneos Payload
           # make AltSign happy...
           find Payload/PiliNaraFuture.app/Frameworks -type d -name "*.framework" -exec codesign --force --sign - --preserve-metadata=identifier,entitlements {} \;
-          zip -r9 "PiliNaraFuture_ios_${version}${IPA_SUFFIX}.ipa" Payload/PiliNaraFuture.app
-
-      - name: Release
-        if: inputs.mode == 'ios' && inputs.publish_ios
-        uses: softprops/action-gh-release@v3.0.5
-        with:
-          tag_name: ${{ env.release_tag }}
-          name: ${{ env.release_tag }}
-          target_commitish: ${{ github.sha }}
-          files: |
-            PiliNaraFuture_ios_*.ipa
-            release-manifest.json
+          zip -r9 "PiliNaraFuture_ios_${version}_unsigned.ipa" Payload/PiliNaraFuture.app
 
       - name: Upload ios release
         uses: actions/upload-artifact@v7.0.2
         with:
           if-no-files-found: error
           compression-level: 0
-          name: ${{ env.ARTIFACT_NAME }}
+          name: release-ios
           path: PiliNaraFuture_ios_*.ipa
-
-  ios-manual:
-    name: Build iOS
-    if: inputs.mode == 'ios'
-    runs-on: macos-15
-    permissions:
-      contents: write
-    env:
-      IPA_SUFFIX: ''
-      ARTIFACT_NAME: iOS-release
-    steps: *ios_steps
 
   desktop:
     needs: plan

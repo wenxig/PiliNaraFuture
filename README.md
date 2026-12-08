@@ -20,6 +20,6 @@
 - **字体、搜索记录与预设**：支持分别设置拉丁字体和中文字形回退字体、单独导入导出搜索记录，以及手动应用 PiliPlay 推荐预设。预设保存后重启生效。
 - **外观设置**：设置中可切换宽屏底栏和悬浮样式。推荐流会去除重复视频，并限制同一 UP 主连续出现的条数。「关于」页可导出 PiliPlus 兼容设置。
 
-GitHub Actions 的「构建和发布」统一构建 Android、iOS、Linux、macOS 和 Windows。手动运行时选择 `ios` 可单独下载未签名 IPA，勾选 `publish_ios` 可按构建号发布。
+GitHub Actions 的「构建和发布」统一构建 Android、iOS、Linux、macOS 和 Windows。
 
 [下载发布版](https://github.com/wenxig/PiliNaraFuture/releases) · [反馈问题](https://github.com/wenxig/PiliNaraFuture/issues)
