@@ -138,11 +138,10 @@ diff --git a/pubspec.yaml b/pubspec.yaml
 index 1ec95f9f1..e29e474e0 100644
 --- a/pubspec.yaml
 +++ b/pubspec.yaml
-@@ -34,6 +34,7 @@ dependencies:
-     sdk: flutter
-   flutter_localizations:
+@@ -32,5 +32,6 @@
+ dependencies:
+   flutter:
      sdk: flutter
 +  gt3_flutter_plugin: ^0.1.1
- 
-   app_links: ^7.2.2
-   archive: ^4.7.1
+   flutter_localizations:
+     sdk: flutter
