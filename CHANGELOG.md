@@ -1,5 +1,44 @@
 **请谨慎更新，当前版本为预发布版本，可能包含未完成的功能或兼容性问题**
 
+# [2.4.0-next.1](https://github.com/wenxig/pilinarafuture/compare/2.3.1-next.1...2.4.0-next.1) (2026-12-08)
+
+### Bug Fixes
+
+* **cdn:** 普通地址选择按需读取漫游设置 ([57519cb](https://github.com/wenxig/pilinarafuture/commit/57519cb21a2fc145cc06884ff410017e627b17e0))
+* **ci:** 修复 iOS 发布构建的 Xcode 选择和极验补丁 ([7942dca](https://github.com/wenxig/pilinarafuture/commit/7942dca48e4869ac69c05b1a1adcb271aa4dab4c))
+* **ci:** 修复 macOS 发布构建复用已打补丁的 Flutter SDK ([a4d0959](https://github.com/wenxig/pilinarafuture/commit/a4d0959d065f48e27f0bbbe2ef38c1e22971ff3b))
+* **history:** 兼容 PiliPlay 搜索记录与本地数据包 ([ca1d3c9](https://github.com/wenxig/pilinarafuture/commit/ca1d3c9c294cb46624a27ab0c4b3c48602920d8c))
+* **player:** 仅在原生播放器就绪时采样网速 ([6026993](https://github.com/wenxig/pilinarafuture/commit/6026993f31f858e03e024b6ff374b4e2b4ff8a5c))
+* **player:** 修复网速组件在 Windows NewLibmpv 构建中的编译错误 ([0e1942b](https://github.com/wenxig/pilinarafuture/commit/0e1942b882b026700da24115c128e6c6ee297607))
+* **rules:** 按官方规则处理相对 XPath 与属性条件 ([10f6b16](https://github.com/wenxig/pilinarafuture/commit/10f6b16bc12609c9546278a3afb56ddb16ff7860))
+* **rules:** 正确读取 XPath 属性节点值 ([4f1ccb5](https://github.com/wenxig/pilinarafuture/commit/4f1ccb5fc7c472f00dc583977091c98a197f36ee))
+* **shorts:** 使用播放请求头并按当前账号获取收藏夹 ([82f4981](https://github.com/wenxig/pilinarafuture/commit/82f498108ba605403b81ca182ca60c5704a597fc))
+* **shorts:** 页面关闭后停止筛选并在后台释放播放 ([3bc6333](https://github.com/wenxig/pilinarafuture/commit/3bc6333660fab5c45ac3f623b75a45f3cf69d6eb))
+* **theme:** 为苹果平台保留支持侧滑的默认转场 ([701fb17](https://github.com/wenxig/pilinarafuture/commit/701fb17dffe633b512ac679b83cc347189c71d20))
+* 修复空降助手问题 ([d6a855b](https://github.com/wenxig/pilinarafuture/commit/d6a855ba07245cf149df752061591dee0507cc78))
+
+### Features
+
+* **ai:** 支持多套接口配置和视频内切换模型 ([15c08cd](https://github.com/wenxig/pilinarafuture/commit/15c08cdcc6c0e1455e6e0ac65fe5682115510abe))
+* **article:** 移植专栏阅读设置与听书播放 ([8ab5f06](https://github.com/wenxig/pilinarafuture/commit/8ab5f069cecb25121b00987b3dc279cd4eb7c92e))
+* **audio:** 接入智能音量平衡与播放器实时调节 ([92a99d4](https://github.com/wenxig/pilinarafuture/commit/92a99d40366dd57d535bd3e0cb545ec98777c31b))
+* **feed:** 推荐流去重并限制同一作者连续出现 ([2f03e8c](https://github.com/wenxig/pilinarafuture/commit/2f03e8c962eccbd2fb7b6505970fc537772b3029))
+* **icon:** 图标更新 ([c68ae46](https://github.com/wenxig/pilinarafuture/commit/c68ae465f00f60fcded1fe4fa049b47e43a279db))
+* **ios:** 随稳定版发布 AltStore 和 SideStore 订阅源 ([1f78155](https://github.com/wenxig/pilinarafuture/commit/1f7815519ce62d1499b0147b47e7f4f7a4a3e274))
+* **nav:** 接入首页快捷导航、横屏底栏和可选推荐预设 ([d1a5929](https://github.com/wenxig/pilinarafuture/commit/d1a5929718581ef622ebf42a43e7c43c969e2a8f))
+* **player:** 显示实时网速并记录缓冲与线路切换耗时 ([47863af](https://github.com/wenxig/pilinarafuture/commit/47863af872a95712daa72e5ad6db1c041019596e))
+* **reply:** 异步检测评论并侧滑收起命中项 ([1fea2cf](https://github.com/wenxig/pilinarafuture/commit/1fea2cf3ae654693658ebd89f314f373855d4d70))
+* **reply:** 添加本地 AI 评论过滤与漏判反馈导出 ([a8f6914](https://github.com/wenxig/pilinarafuture/commit/a8f6914d2d8ef13c29ba671ba912b464202a6960))
+* **roaming:** 接入地区解析、台港搜索和番剧备用线路 ([0e29d9d](https://github.com/wenxig/pilinarafuture/commit/0e29d9d66b5046e8ab22e5656a02d4b7f6e05663))
+* **rules:** 同步 Kazumi 规则并支持多源搜索与选集 ([9d2b410](https://github.com/wenxig/pilinarafuture/commit/9d2b410d33d6fd3860a467e201f089edef4d5878))
+* **settings:** 导出 PiliPlus 兼容配置并识别旧扁平设置 ([35654c3](https://github.com/wenxig/pilinarafuture/commit/35654c3ea1d3a6b06b1822bce47606133d28a574))
+* **shorts:** 接入竖屏短视频流、互动和分页评论 ([8caa77a](https://github.com/wenxig/pilinarafuture/commit/8caa77a0cac62c9f9d77707f804c33a40a3654f1))
+* **theme:** 支持中英文字体分配和自定义字体启动加载 ([3738f97](https://github.com/wenxig/pilinarafuture/commit/3738f97d92090740a1b0b4aaf20102a50ea748f7))
+* **upload:** 支持本地视频分片上传与原创转载投稿 ([e6696ad](https://github.com/wenxig/pilinarafuture/commit/e6696adae3df7608bfcc6e7e3a5f5ec9cd2c7859))
+* 接入 RogerMod CDN 并完善 Android 音频混播 ([ae57d88](https://github.com/wenxig/pilinarafuture/commit/ae57d88df3d439d3e395fb02247ba70919be5100))
+
+**请谨慎更新，当前版本为预发布版本，可能包含未完成的功能或兼容性问题**
+
 ## [2.3.1-next.1](https://github.com/wenxig/pilinarafuture/compare/2.3.0...2.3.1-next.1) (2026-12-06)
 
 ### Bug Fixes
