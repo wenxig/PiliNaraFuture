@@ -149,61 +149,11 @@ pili_release.json
 
 dist
 
-test.dart
 
-docs/*
-!docs/danmaku_font_scaling.md
-!docs/inapp_pip_implementation.md
-test*.dart
-
-AGENTS.md
-
-CLAUDE.md
-
-CONTEXT.md
-
-.claude
-.vibeskills
-Payload
-outputs/runtime/vibe-sessions
-test*
-# Dart/Flutter 单元测试目录不忽略（test* 规则会吞掉新增测试文件）
-!test/
 /pubspec_overrides.yaml
 .mindfs
-# >>> Comet managed artifacts >>>
-!docs/comet/
-!docs/comet/**
-# <<< Comet managed artifacts <<<
-
 .agents
-docs/comet/.DS_Store
 !/test/
 !/test/**
 test/**/*.DS_Store
-# >>> Comet managed project state >>>
-!/.comet/
-/.comet/*
-!/.comet/config.yaml
-.comet-archive-staging/
-.*.comet-archive-cas-*
-.*.comet-runtime-migration.json*
-.*.comet-runtime-source-*
-.*.comet-runtime-stage-*
-**/comet/changes/*/runtime
-**/comet/archive/*/runtime
-**/.comet/run-state.json
-**/.comet/pending-action.json
-**/.comet/trajectory.jsonl
-**/.comet/context.md
-**/.comet/artifacts.json
-**/.comet/checkpoint.json
-**/.comet/skill-snapshots
-**/.comet/checks
-**/.comet/coordination.json
-**/.comet/subagent-progress.md
-.comet-state.lock
-.comet-state-transaction.json
-# <<< Comet managed project state <<<
-
 node_modules
