@@ -149,26 +149,7 @@ pili_release.json
 
 dist
 
-test.dart
 
-docs/*
-!docs/danmaku_font_scaling.md
-!docs/inapp_pip_implementation.md
-test*.dart
-
-AGENTS.md
-
-CLAUDE.md
-
-CONTEXT.md
-
-.claude
-.vibeskills
-Payload
-outputs/runtime/vibe-sessions
-test*
-# Dart/Flutter 单元测试目录不忽略（test* 规则会吞掉新增测试文件）
-!test/
 /pubspec_overrides.yaml
 .mindfs
 # >>> Comet managed artifacts >>>
