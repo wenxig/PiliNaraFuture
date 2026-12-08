@@ -178,7 +178,7 @@ ditto -c -k --sequesterRsrc --keepParent /tmp/Payload build/PiliNaraFuture_ios_u
 
 ### 第 2 层：CI 守护（`.github/workflows`）
 
-本 fork 已有 `sync_upstream_build.yml`。**关键：上游构建跑在 macOS 26（Xcode 26），本机构建跑在 Xcode 16.4，两边环境不同，CI 通过 ≠ 本机通过**。因此：
+本 fork 的 iOS 构建位于 `release.yaml`。**关键：上游构建跑在 macOS 26（Xcode 26），本机构建跑在 Xcode 16.4，两边环境不同，CI 通过 ≠ 本机通过**。因此：
 
 - CI 的 ios 构建只能证明「上游在 Xcode 26 下可构建」，**不能**作为本 fork 可构建的依据。
 - 若要 CI 守护本机可构建性，需新增一个 **runs-on: macos-14（Xcode 16 / iOS 18.5）的构建 job**，复刻本文档 Step 1–6，作为 PR 检查门禁。建议命名为 `ios-legacy`，仅在 PR 触发时跑。
@@ -188,7 +188,7 @@ ditto -c -k --sequesterRsrc --keepParent /tmp/Payload build/PiliNaraFuture_ios_u
 
 ### 第 3 层：上游同步纪律
 
-`sync_upstream_build.yml` 每天拉 `upstream/main`。上游会持续引入 iOS 26 改动，需要：
+手动运行 `sync_upstream_build.yml` 会拉取 `upstream/main`。上游会持续引入 iOS 26 改动，需要：
 
 1. **每次上游同步后，先在本机验证 Step 1–6 仍能构建**，再合入 main。
 2. 上游若新增 iOS 26 API 依赖（新插件/新 SceneDelegate 方法），同步前先在本地补对应隔离 patch（`lib/scripts/<name>_ios26_isolate.patch` + 在 `patch.sh` 第 3 段加 `apply_pub`），验证通过再合。
