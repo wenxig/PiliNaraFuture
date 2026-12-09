@@ -53,6 +53,7 @@ List<DanmakuElem> decodeSnapshot(List<int> bytes) {
 
 class DanmakuArchive {
   DanmakuArchive(this.path) : db = sqlite3.open(path) {
+    db.execute('PRAGMA auto_vacuum=FULL');
     db.execute('PRAGMA journal_mode=WAL');
     db.execute('PRAGMA foreign_keys=ON');
     db.execute('''
@@ -214,7 +215,7 @@ class DanmakuArchive {
 // One read transaction pins the same WAL snapshot for the entire export.
 Future<int> _writeXml(String path, int cid, String target) async {
   final db = sqlite3.open(path, mode: OpenMode.readOnly);
-  final output = await File(target).open(mode: FileMode.write);
+  RandomAccessFile? output;
   final illegal = RegExp(
     r'[^\u0009\u000A\u000D\u0020-\uD7FF\uE000-\uFFFD\u{10000}-\u{10FFFF}]',
     unicode: true,
@@ -225,6 +226,9 @@ Future<int> _writeXml(String path, int cid, String target) async {
   var count = 0;
   try {
     db.execute('BEGIN');
+    if (db.select('SELECT 1 FROM tasks WHERE cid=?', [cid]).isEmpty)
+      throw StateError('归档已删除');
+    output = await File(target).open(mode: FileMode.write);
     final stmt = db.prepare(
       'SELECT id,data FROM items WHERE cid=? ORDER BY progress,id',
     );
@@ -260,6 +264,6 @@ Future<int> _writeXml(String path, int cid, String target) async {
     return count;
   } finally {
     db.close();
-    await output.close();
+    await output?.close();
   }
 }

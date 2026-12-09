@@ -51,8 +51,13 @@ class _ArchiveState extends State<DanmakuArchivePage> {
             outcome = '已取消';
             if (folder != null) {
               final dest = File(p.join(folder.toFilePath(), name));
-              if (dest.existsSync()) throw const FileSystemException('同名文件已存在');
-              await file.copy(dest.path);
+              await dest.create(exclusive: true);
+              try {
+                await file.openRead().pipe(dest.openWrite());
+              } catch (_) {
+                await dest.delete();
+                rethrow;
+              }
               outcome = '已保存';
             }
           }
