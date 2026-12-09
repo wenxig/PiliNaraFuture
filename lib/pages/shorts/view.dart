@@ -4,14 +4,7 @@ import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Shorts 模式：全屏竖向翻页，只刷竖屏视频。
-///
-/// 「不会刷到横屏」由三层保证（详见 lib/utils/shorts_gate.dart）：
-///   ① 入口只有明确竖屏才自动切进来
-///   ② 列表里每一条都经过服务端 dimension 确认
-///   ③ 播放器给出真实宽高后再判一次，横屏立刻踢出并自动滑下一条
-///
-/// 顶部标识 / 静音 / 设置由每条 [ShortsItem] 自己绘制，这里只负责翻页。
+/// Shorts 模式：全屏竖向翻页播放推荐视频。
 class ShortsPage extends StatefulWidget {
   const ShortsPage({
     super.key,
@@ -80,7 +73,7 @@ class _ShortsPageState extends State<ShortsPage> with WidgetsBindingObserver {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (_page.hasClients) _page.jumpToPage(idx);
     });
-    SmartDialog.showToast('已拦下横屏：${reason ?? '尺寸不符'}');
+    SmartDialog.showToast('已移除无法播放的视频：${reason ?? '播放失败'}');
   }
 
   @override
@@ -106,18 +99,13 @@ class _ShortsPageState extends State<ShortsPage> with WidgetsBindingObserver {
                             const CircularProgressIndicator(),
                             const SizedBox(height: 14),
                             const Text(
-                              '正在筛出竖屏视频…',
+                              '正在加载视频…',
                               style: TextStyle(
                                 color: Colors.white54,
                                 fontSize: 12,
                               ),
                             ),
                             const SizedBox(height: 10),
-                            TextButton.icon(
-                              onPressed: () => _c.showSettingsFromItem(context),
-                              icon: const Icon(Icons.tune_outlined, size: 16),
-                              label: const Text('Shorts 设置'),
-                            ),
                           ],
                         )
                       : Column(
@@ -130,12 +118,12 @@ class _ShortsPageState extends State<ShortsPage> with WidgetsBindingObserver {
                             ),
                             const SizedBox(height: 12),
                             const Text(
-                              'Shorts · 仅竖屏',
+                              'Shorts',
                               style: TextStyle(color: Colors.white70),
                             ),
                             const SizedBox(height: 8),
                             Text(
-                              _c.message.value ?? '暂时没有可确认的竖屏视频',
+                              _c.message.value ?? '暂时没有推荐视频',
                               style: const TextStyle(color: Colors.white54),
                               textAlign: TextAlign.center,
                             ),
@@ -145,11 +133,6 @@ class _ShortsPageState extends State<ShortsPage> with WidgetsBindingObserver {
                               child: const Text('换一批'),
                             ),
                             const SizedBox(height: 6),
-                            TextButton.icon(
-                              onPressed: () => _c.showSettingsFromItem(context),
-                              icon: const Icon(Icons.tune_outlined, size: 16),
-                              label: const Text('Shorts 设置'),
-                            ),
                           ],
                         ),
                 );

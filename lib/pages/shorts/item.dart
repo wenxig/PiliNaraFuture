@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' as ui;
 
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/http/loading_state.dart';
@@ -6,6 +7,7 @@ import 'package:pilinarafuture/http/video.dart';
 import 'package:pilinarafuture/http/browser_ua.dart';
 import 'package:pilinarafuture/http/constants.dart';
 import 'package:pilinarafuture/models/common/video/video_type.dart';
+import 'package:pilinarafuture/models/shorts_background_mode.dart';
 import 'package:pilinarafuture/models/shorts_video.dart';
 import 'package:pilinarafuture/models/video/play/url.dart';
 import 'package:pilinarafuture/pages/shorts/comments.dart';
@@ -13,6 +15,8 @@ import 'package:pilinarafuture/pages/shorts/controller.dart';
 import 'package:pilinarafuture/pages/shorts/interaction.dart';
 import 'package:pilinarafuture/utils/num_utils.dart';
 import 'package:pilinarafuture/utils/shorts_gate.dart';
+import 'package:pilinarafuture/utils/storage.dart';
+import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:pilinarafuture/utils/share_utils.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 import 'package:pilinarafuture/utils/video_utils.dart';
@@ -40,10 +44,7 @@ class _PlaySource {
   }
 }
 
-/// 单条 Shorts：抖音式全屏竖屏播放 + 互动。
-///
-/// 三层「不刷横屏」白名单原样保留（服务端 dimension 二次确认、
-/// 列表逐条确认、libmpv 运行时尺寸闸），这版只补播放与互动。
+/// 单条 Shorts：全屏视频播放 + 互动。
 class ShortsItem extends StatefulWidget {
   const ShortsItem({
     super.key,
@@ -66,6 +67,7 @@ class _ShortsItemState extends State<ShortsItem> with TickerProviderStateMixin {
   Player? _player;
   VideoController? _videoController;
   final List<StreamSubscription> _subs = <StreamSubscription>[];
+  late final StreamSubscription _backgroundModeSub;
   ShortsInteraction? _interaction;
 
   ShortsInteraction get _it => _interaction ??= ShortsInteraction(widget.video);
@@ -94,6 +96,11 @@ class _ShortsItemState extends State<ShortsItem> with TickerProviderStateMixin {
   @override
   void initState() {
     super.initState();
+    _backgroundModeSub = GStorage.setting
+        .watch(key: SettingBoxKey.shortsBackgroundMode)
+        .listen((_) {
+          if (mounted) setState(() {});
+        });
     if (widget.isActive) _prepare();
   }
 
@@ -119,6 +126,7 @@ class _ShortsItemState extends State<ShortsItem> with TickerProviderStateMixin {
   @override
   void dispose() {
     _iconTimer?.cancel();
+    _backgroundModeSub.cancel();
     _heartCtrl.dispose();
     _teardown();
     _position.dispose();
@@ -156,30 +164,26 @@ class _ShortsItemState extends State<ShortsItem> with TickerProviderStateMixin {
     if (_preparing || _player != null || _rejected) return;
     _preparing = true;
     _failed = false;
-    if (mounted) setState(() => _status = '确认竖屏…');
+    if (mounted) setState(() => _status = '加载视频信息…');
 
     try {
-      // ① 服务端 dimension 二次确认 —— 白名单，失败即踢出
+      // 读取视频信息补齐互动数据，尺寸信息不参与 Shorts 筛选。
       final intro = await VideoHttp.videoIntro(bvid: widget.video.bvid);
       if (!mounted || !widget.isActive) return;
       final detail = switch (intro) {
         Success(:final response) => response,
         _ => null,
       };
-      if (detail == null || !ShortsGate.isVerticalDetail(detail)) {
-        _reject('服务端尺寸不是竖屏');
-        return;
-      }
-      _it.applyDetail(detail);
+      if (detail != null) _it.applyDetail(detail);
       // 互动状态与播放并行，不阻塞起播
       _it.loadRelation();
 
-      final cid = detail.cid ?? widget.video.cid;
+      final cid = detail?.cid ?? widget.video.cid;
       if (cid == null) {
         _reject('缺少 cid');
         return;
       }
-      final secs = detail.duration ?? widget.video.duration;
+      final secs = detail?.duration ?? widget.video.duration;
       if (secs > 0) _total.value = Duration(seconds: secs);
 
       if (!mounted) return;
@@ -218,8 +222,6 @@ class _ShortsItemState extends State<ShortsItem> with TickerProviderStateMixin {
       if (_player != player || !mounted) return;
       _isPlaying = true;
 
-      // ④ 运行时尺寸闸：libmpv 给出真实显示宽高后再判一次
-      _subs.add(player.stream.videoParams.listen((_) => _checkRuntime()));
       _subs.add(player.stream.position.listen((d) => _position.value = d));
       _subs.add(
         player.stream.completed.listen((done) {
@@ -233,7 +235,6 @@ class _ShortsItemState extends State<ShortsItem> with TickerProviderStateMixin {
           } catch (_) {}
         }),
       );
-      _checkRuntime();
       if (_total.value.inMilliseconds <= 0 &&
           player.state.duration.inMilliseconds > 0) {
         _total.value = player.state.duration;
@@ -305,21 +306,6 @@ class _ShortsItemState extends State<ShortsItem> with TickerProviderStateMixin {
       return _PlaySource(VideoUtils.getCdnUrl(vUrls), audio);
     }
     return null;
-  }
-
-  void _checkRuntime() {
-    final player = _player;
-    if (player == null || _rejected) return;
-    try {
-      final state = player.state;
-      if (state.track.video.id == 'no') return;
-      final p = state.videoParams;
-      final w = p.dw ?? p.w ?? 0;
-      final h = p.dh ?? p.h ?? 0;
-      if (ShortsGate.isLandscapeRuntime(w, h)) {
-        _reject('实际画面是横屏 ${w}x$h');
-      }
-    } catch (_) {}
   }
 
   // ───────────────────────── 手势 ─────────────────────────
@@ -492,20 +478,28 @@ class _ShortsItemState extends State<ShortsItem> with TickerProviderStateMixin {
   @override
   Widget build(BuildContext context) {
     final vc = _videoController;
+    final showBlurredCover =
+        ShortsGate.backgroundMode == ShortsBackgroundMode.blurredCover &&
+        widget.video.cover.isNotEmpty;
     return ColoredBox(
       color: Colors.black,
       child: Stack(
         fit: StackFit.expand,
         children: <Widget>[
-          // 封面兜底底图
-          if (widget.video.cover.isNotEmpty)
+          if (showBlurredCover)
             Positioned.fill(
-              child: Opacity(
-                opacity: 0.35,
-                child: NetworkImgLayer(
-                  src: widget.video.cover,
-                  width: double.infinity,
-                  height: double.infinity,
+              child: ClipRect(
+                child: ImageFiltered(
+                  imageFilter: ui.ImageFilter.blur(sigmaX: 24, sigmaY: 24),
+                  child: Transform.scale(
+                    scale: 1.15,
+                    child: NetworkImgLayer(
+                      src: widget.video.cover,
+                      width: double.infinity,
+                      height: double.infinity,
+                      borderRadius: BorderRadius.zero,
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -677,7 +671,7 @@ class _ShortsItemState extends State<ShortsItem> with TickerProviderStateMixin {
                           ),
                           SizedBox(width: 5),
                           Text(
-                            'Shorts · 仅竖屏',
+                            'Shorts',
                             style: TextStyle(color: Colors.white, fontSize: 12),
                           ),
                         ],
@@ -692,16 +686,6 @@ class _ShortsItemState extends State<ShortsItem> with TickerProviderStateMixin {
                         size: 20,
                       ),
                       onPressed: _toggleMute,
-                    ),
-                    IconButton(
-                      tooltip: '设置',
-                      icon: const Icon(
-                        Icons.tune_outlined,
-                        color: Colors.white,
-                        size: 20,
-                      ),
-                      onPressed: () =>
-                          widget.controller.showSettingsFromItem(context),
                     ),
                   ],
                 ),

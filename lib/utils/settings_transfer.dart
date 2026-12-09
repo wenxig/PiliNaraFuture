@@ -42,6 +42,7 @@ abstract final class SettingsTransfer {
       'kazumiBuiltinTried',
       'alwaysBottomNav',
       'autoShortsMode',
+      'shortsBackgroundMode',
       'enableSwipeBack',
     };
     values.removeWhere(

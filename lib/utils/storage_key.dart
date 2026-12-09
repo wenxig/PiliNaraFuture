@@ -15,6 +15,8 @@ abstract final class SettingBoxKey {
       defaultAudioQaCellular = 'defaultAudioQaCellular',
       autoPlayEnable = 'autoPlayEnable',
       autoPlayWifiOnly = 'autoPlayWifiOnly',
+      autoShortsMode = 'autoShortsMode',
+      shortsBackgroundMode = 'shortsBackgroundMode',
       fullScreenMode = 'fullScreenMode',
       preferCodecs = 'preferCodecs',
       preferCodecsCellular = 'preferCodecsCellular',

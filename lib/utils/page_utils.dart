@@ -1,5 +1,6 @@
 import 'package:pilinarafuture/pages/shorts/view.dart';
 import 'package:pilinarafuture/utils/shorts_gate.dart';
+
 import 'dart:math';
 
 import 'package:pilinarafuture/common/widgets/fractionally_sized_box.dart';
@@ -542,16 +543,16 @@ abstract final class PageUtils {
     int? rootRpId,
     int? secondRpId,
   }) {
-    // 竖屏视频自动切到 Shorts 模式（**默认关闭**）。
-    // 预设保留以前的模式：未开启时所有竖屏视频照常走普通详情页，
-    // 需用户在「Shorts 设置」里主动开启才自动切。
-    // 只有「明确竖屏」（dimension.isVertical / isVerticalFromUri）才切，
-    // 未知尺寸一律继续走普通详情页 —— 这是 Shorts 不会刷到横屏的第一道闸。
-    if (!off && progress == null && rootRpId == null && secondRpId == null && extraArguments == null &&
+    // 自动进入 Shorts 由播放器设置控制，视频宽高不参与判断。
+    if (!off &&
+        progress == null &&
+        rootRpId == null &&
+        secondRpId == null &&
+        extraArguments == null &&
         videoType == VideoType.ugc &&
-        (dimension?.isVertical ?? isVertical) &&
         ShortsGate.autoEnabled) {
-      final String? targetBvid = bvid ?? (aid == null ? null : IdUtils.av2bv(aid));
+      final String? targetBvid =
+          bvid ?? (aid == null ? null : IdUtils.av2bv(aid));
       if (targetBvid != null) {
         return Get.to<void>(
           () => ShortsPage(
