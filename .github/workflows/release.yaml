@@ -98,15 +98,22 @@ jobs:
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          if [ -n "${SIGN_KEYSTORE_BASE64}" ]; then
-            echo "${SIGN_KEYSTORE_BASE64}" | base64 --decode > android/app/key.jks
-            {
-              printf 'storeFile=key.jks\n'
-              printf 'storePassword=%s\n' "$KEYSTORE_PASSWORD"
-              printf 'keyAlias=%s\n' "$KEY_ALIAS"
-              printf 'keyPassword=%s\n' "$KEY_PASSWORD"
-            } > android/key.properties
-          fi
+          set -euo pipefail
+
+          for name in SIGN_KEYSTORE_BASE64 KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
+            if [[ -z "${!name}" ]]; then
+              echo "Android release signing secret is missing: $name" >&2
+              exit 1
+            fi
+          done
+
+          printf '%s' "$SIGN_KEYSTORE_BASE64" | base64 --decode > android/app/key.jks
+          {
+            printf 'storeFile=key.jks\n'
+            printf 'storePassword=%s\n' "$KEYSTORE_PASSWORD"
+            printf 'keyAlias=%s\n' "$KEY_ALIAS"
+            printf 'keyPassword=%s\n' "$KEY_PASSWORD"
+          } > android/key.properties
 
       - name: Set and Extract version
         shell: pwsh
