@@ -56,23 +56,36 @@ List<int> archivePayload(Response response) {
   return data;
 }
 
-List<DanmakuElem> decodeSnapshot(List<int> bytes) {
-  final reply = DmSegMobileReply.fromBuffer(bytes);
-  if (reply.state != 0 ||
-      (bytes.isNotEmpty && reply.elems.isEmpty && !reply.hasState())) {
-    throw const FormatException('历史弹幕快照无效');
-  }
-  return reply.elems;
-}
-
 class DanmakuDownloadQueue extends ChangeNotifier {
-  static final instance = DanmakuDownloadQueue._();
-  DanmakuDownloadQueue._();
-  late final archive = DanmakuArchive(
-    p.join(appSupportDirPath, 'danmaku.sqlite'),
+  static final instance = DanmakuDownloadQueue(
+    DanmakuArchive(p.join(appSupportDirPath, 'danmaku.sqlite')),
+    fetch: _get,
+    isLoggedIn: () => Accounts.main.isLogin,
   );
-  final archiveRevision = ValueNotifier<int>(0);
-  final _cdn = Dio(
+  DanmakuDownloadQueue(
+    this.archive, {
+    required this.fetch,
+    required this.isLoggedIn,
+    this.now = DateTime.now,
+    this.sleep = Future<void>.delayed,
+  });
+  final DanmakuArchive archive;
+  final Future<List<int>> Function(
+    String path, {
+    Map<String, dynamic>? query,
+    bool cdn,
+  })
+  fetch;
+  final bool Function() isLoggedIn;
+  final DateTime Function() now;
+  final Future<void> Function(Duration) sleep;
+  final archiveRevision = ValueNotifier<int?>(null);
+  void _refreshArchive(int cid) {
+    archiveRevision.value = null;
+    archiveRevision.value = cid;
+  }
+
+  static final _cdn = Dio(
     BaseOptions(
       connectTimeout: const Duration(seconds: 15),
       receiveTimeout: const Duration(seconds: 30),
@@ -86,10 +99,18 @@ class DanmakuDownloadQueue extends ChangeNotifier {
           as int;
   List<Map<String, Object?>> get entries =>
       archive.db.select('SELECT * FROM tasks ORDER BY title,part,cid');
-  String get today => beijingDate(DateTime.now());
+  String get today => beijingDate(now());
 
   void enqueue(int cid, String title, String part) {
     archive.enqueue(cid, title, part, today);
+    notifyListeners();
+    start();
+  }
+
+  void resumeAfterLogin() {
+    archive.db.execute(
+      "UPDATE tasks SET state='queued',failures=0,error='' WHERE state='login'",
+    );
     notifyListeners();
     start();
   }
@@ -113,11 +134,11 @@ class DanmakuDownloadQueue extends ChangeNotifier {
   void remove(int cid) {
     if (activeCid == cid) _epoch++;
     archive.db.execute('DELETE FROM tasks WHERE cid=?', [cid]);
-    archiveRevision.value++;
+    _refreshArchive(cid);
     notifyListeners();
   }
 
-  Future<List<int>> _get(
+  static Future<List<int>> _get(
     String path, {
     Map<String, dynamic>? query,
     bool cdn = false,
@@ -142,9 +163,9 @@ class DanmakuDownloadQueue extends ChangeNotifier {
           "SELECT * FROM tasks WHERE state='queued' ORDER BY updated,cid LIMIT 1",
         );
         if (tasks.isEmpty) break;
-        final wait = until - DateTime.now().millisecondsSinceEpoch;
+        final wait = until - now().millisecondsSinceEpoch;
         if (wait > 0) {
-          await Future<void>.delayed(
+          await sleep(
             Duration(milliseconds: wait.clamp(1, 30000)),
           );
           continue;
@@ -156,9 +177,9 @@ class DanmakuDownloadQueue extends ChangeNotifier {
         notifyListeners();
         var delay = const Duration(seconds: 2);
         try {
-          if (!Accounts.main.isLogin) throw const ArchiveFailure(-101, '等待登录');
+          if (!isLoggedIn()) throw const ArchiveFailure(-101, '等待登录');
           if (task['manifest'] == 0) {
-            final bytes = await _get(
+            final bytes = await fetch(
               '/x/v2/dm/web/view',
               query: {'type': 1, 'oid': cid},
             );
@@ -190,11 +211,11 @@ class DanmakuDownloadQueue extends ChangeNotifier {
             final url = packs.firstOrNull?['url'] as String?;
             final day = task['cursor'] as String;
             final bytes = url == null
-                ? await _get(
+                ? await fetch(
                     '/x/v2/dm/web/history/seg.so',
                     query: {'type': 1, 'oid': cid, 'date': day},
                   )
-                : await _get(url, cdn: true);
+                : await fetch(url, cdn: true);
             if (epoch != _epoch) continue;
             archive.ingest(
               cid,
@@ -202,7 +223,7 @@ class DanmakuDownloadQueue extends ChangeNotifier {
               day: url == null ? day : null,
               pack: url,
             );
-            archiveRevision.value++;
+            _refreshArchive(cid);
           }
         } catch (e) {
           final failures = (task['failures'] as int) + 1;
@@ -210,9 +231,12 @@ class DanmakuDownloadQueue extends ChangeNotifier {
             final fallback = Duration(
               seconds: 30 * (1 << failures.clamp(0, 6)),
             );
-            delay = e.retryAfter != null && e.retryAfter! > delay
-                ? e.retryAfter!
-                : fallback;
+            final server = e.retryAfter;
+            delay = server == null
+                ? fallback
+                : server > delay
+                ? server
+                : delay;
           } else if (failures < 3) {
             delay = Duration(seconds: 2 * failures);
           }
@@ -229,7 +253,7 @@ class DanmakuDownloadQueue extends ChangeNotifier {
           }
         } finally {
           archive.db.execute('UPDATE scheduler SET until_ms=?', [
-            DateTime.now().add(delay).millisecondsSinceEpoch,
+            now().add(delay).millisecondsSinceEpoch,
           ]);
           activeCid = null;
           notifyListeners();

@@ -42,6 +42,15 @@ String nextHistoryDay(String day, Iterable<DanmakuElem> items) {
   return previousDay(day);
 }
 
+List<DanmakuElem> decodeSnapshot(List<int> bytes) {
+  final reply = DmSegMobileReply.fromBuffer(bytes);
+  if (reply.state != 0 ||
+      (bytes.isNotEmpty && reply.elems.isEmpty && !reply.hasState())) {
+    throw const FormatException('历史弹幕快照无效');
+  }
+  return reply.elems;
+}
+
 class DanmakuArchive {
   DanmakuArchive(this.path) : db = sqlite3.open(path) {
     db.execute('PRAGMA journal_mode=WAL');
@@ -57,6 +66,13 @@ class DanmakuArchive {
         cid INTEGER REFERENCES tasks ON DELETE CASCADE, id TEXT, progress INTEGER,
         data BLOB NOT NULL, PRIMARY KEY(cid,id)) WITHOUT ROWID;
       CREATE INDEX IF NOT EXISTS item_time ON items(cid,progress,id);
+      CREATE TABLE IF NOT EXISTS pack_items(
+        cid INTEGER, url TEXT, id TEXT, PRIMARY KEY(cid,url,id),
+        FOREIGN KEY(cid,id) REFERENCES items(cid,id) ON DELETE CASCADE) WITHOUT ROWID;
+      CREATE TABLE IF NOT EXISTS long_cues(
+        cid INTEGER, id TEXT, end_ms INTEGER, PRIMARY KEY(cid,id),
+        FOREIGN KEY(cid,id) REFERENCES items(cid,id) ON DELETE CASCADE) WITHOUT ROWID;
+      CREATE INDEX IF NOT EXISTS long_cue_end ON long_cues(cid,end_ms);
       CREATE TABLE IF NOT EXISTS packs(
         cid INTEGER REFERENCES tasks ON DELETE CASCADE, url TEXT, done INTEGER DEFAULT 0,
         PRIMARY KEY(cid,url)) WITHOUT ROWID;
@@ -81,6 +97,10 @@ class DanmakuArchive {
     db.execute(
       "INSERT OR IGNORE INTO tasks(cid,title,part,state,cursor,floor,started) VALUES(?,?,?,'queued',?,'2009-01-01',?)",
       [cid, title, part, today, today],
+    );
+    db.execute(
+      "UPDATE tasks SET state='queued',error='',failures=0 WHERE cid=? AND state='cancelled'",
+      [cid],
     );
   }
 
@@ -108,7 +128,34 @@ class DanmakuArchive {
           if (id.isEmpty) throw const FormatException('弹幕缺少 ID');
           final blob = e.writeToBuffer();
           insert.execute([cid, id, e.progress, blob]);
-          if (db.updatedRows != 0) {
+          final added = db.updatedRows != 0;
+          if (pack != null)
+            db.execute('INSERT OR IGNORE INTO pack_items VALUES(?,?,?)', [
+              cid,
+              pack,
+              id,
+            ]);
+          if (added && e.mode == 7) {
+            try {
+              final args = jsonDecode(e.content);
+              if (args is List && args.length > 3) {
+                final duration = double.tryParse(args[3].toString());
+                if (duration != null &&
+                    duration.isFinite &&
+                    duration > 30 &&
+                    duration < 1e9) {
+                  db.execute('INSERT OR IGNORE INTO long_cues VALUES(?,?,?)', [
+                    cid,
+                    id,
+                    e.progress + (duration * 1000).ceil(),
+                  ]);
+                }
+              }
+            } on FormatException {
+              /* retain the original payload */
+            }
+          }
+          if (added) {
             count++;
             bytes += blob.length;
           }
@@ -143,8 +190,10 @@ class DanmakuArchive {
 
   List<DanmakuElem> window(int cid, int start, int end) => db
       .select(
-        'SELECT data FROM items WHERE cid=? AND progress>=? AND progress<? ORDER BY progress,id',
-        [cid, start, end],
+        '''SELECT data FROM items WHERE cid=? AND progress>=? AND progress<?
+        UNION ALL SELECT i.data FROM long_cues l JOIN items i USING(cid,id)
+        WHERE l.cid=? AND l.end_ms>? AND i.progress<?''',
+        [cid, start, end, cid, start, start],
       )
       .map((r) => DanmakuElem.fromBuffer(r['data'] as List<int>))
       .toList();

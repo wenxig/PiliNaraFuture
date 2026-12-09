@@ -17,8 +17,13 @@ import 'package:pilinarafuture/utils/path_utils.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 
 class FullDanmakuPlayback extends StatefulWidget {
-  const FullDanmakuPlayback({super.key, required this.config});
+  const FullDanmakuPlayback({
+    super.key,
+    required this.config,
+    required this.revision,
+  });
   final PlDanmaku config;
+  final int revision;
   @override
   State<FullDanmakuPlayback> createState() => _FullState();
 }
@@ -60,7 +65,7 @@ class _FullState extends State<FullDanmakuPlayback>
     player
       ..addPositionListener(_sync)
       ..addStatusLister(_status);
-    queue.archiveRevision.addListener(_archiveChanged);
+    queue.archiveRevision.addListener(_onRevision);
     _sync(Duration(milliseconds: player.positionInMilliseconds));
     _status(player.playerStatus);
   }
@@ -105,6 +110,10 @@ class _FullState extends State<FullDanmakuPlayback>
         ),
   );
   int get end => (window + 2) * 30000;
+  void _onRevision() {
+    if (queue.archiveRevision.value == widget.config.cid) _archiveChanged();
+  }
+
   void _archiveChanged() {
     local = queue.archive.window(widget.config.cid, start, end);
     _replace();
@@ -120,7 +129,9 @@ class _FullState extends State<FullDanmakuPlayback>
     final token = ++generation;
     retry?.cancel();
     final from = start, to = end;
-    online = [];
+    online = online
+        .where((e) => e.progress < to && (e.progress >= from || e.mode == 7))
+        .toList();
     _archiveChanged();
     try {
       Iterable<DanmakuElem> items;
@@ -162,7 +173,8 @@ class _FullState extends State<FullDanmakuPlayback>
   @override
   void didUpdateWidget(FullDanmakuPlayback old) {
     super.didUpdateWidget(old);
-    if (old.config.notFullscreen != widget.config.notFullscreen) {
+    if (old.config.notFullscreen != widget.config.notFullscreen ||
+        old.revision != widget.revision) {
       scene.dispose();
       scene = _scene();
       scene.replace([...local, ...online]);
@@ -185,7 +197,7 @@ class _FullState extends State<FullDanmakuPlayback>
     player
       ..removePositionListener(_sync)
       ..removeStatusLister(_status);
-    queue.archiveRevision.removeListener(_archiveChanged);
+    queue.archiveRevision.removeListener(_onRevision);
     ticker.dispose();
     clock.dispose();
     scene.dispose();

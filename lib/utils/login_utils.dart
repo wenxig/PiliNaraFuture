@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/services/danmaku/download_queue.dart';
 import 'dart:async' show FutureOr;
 import 'dart:io' show Platform;
 
@@ -39,6 +40,7 @@ abstract final class LoginUtils {
   }
 
   static Future<void> onLoginMain() async {
+    DanmakuDownloadQueue.instance.resumeAfterLogin();
     final service = Get.find<AccountService>()..syncMainAccount();
     setWebCookie();
     RequestUtils.syncHistoryStatus();

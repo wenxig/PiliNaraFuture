@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:ui';
 
@@ -93,6 +94,63 @@ void main() {
       archive.db.select('SELECT floor FROM tasks WHERE cid=42').first['floor'],
       '2026-12-09',
     );
+  });
+
+  test('两个 CID 共享退避，暂停中的旧响应不推进游标，重启后继续', () async {
+    final temp = Directory.systemTemp.createTempSync();
+    final archive = DanmakuArchive('${temp.path}/test.sqlite');
+    addTearDown(() {
+      archive.db.close();
+      temp.deleteSync(recursive: true);
+    });
+    final date = DateTime.utc(2026, 12, 10);
+    var time = date, attempts = 0;
+    final sleeps = <Duration>[];
+    final pending = Completer<List<int>>();
+    final inFlight = Completer<void>();
+    final queue = DanmakuDownloadQueue(
+      archive,
+      isLoggedIn: () => true,
+      now: () => time,
+      sleep: (delay) async {
+        sleeps.add(delay);
+        time = time.add(delay);
+      },
+      fetch: (path, {query, cdn = false}) async {
+        attempts++;
+        if (attempts == 1)
+          throw const ArchiveFailure(429, '限流', Duration(seconds: 90));
+        if (attempts == 2) {
+          inFlight.complete();
+          return pending.future;
+        }
+        return [];
+      },
+    );
+    for (final cid in [10, 11]) {
+      archive.enqueue(cid, '标题', 'P$cid', queue.today);
+    }
+    archive.db.execute('UPDATE tasks SET manifest=1');
+    final run = queue.start();
+    await inFlight.future;
+    expect(time.difference(date).inSeconds, 90);
+    queue.change(10, 'paused');
+    pending.complete([]);
+    await run;
+    expect(queue.entries.first['state'], 'paused');
+    expect(queue.entries.first['visited'], null);
+    expect(queue.entries.last['state'], 'done');
+    final saved = queue.until;
+    final reopened = DanmakuArchive(archive.path);
+    try {
+      expect(
+        reopened.db.select('SELECT until_ms FROM scheduler').first['until_ms'],
+        saved,
+      );
+      expect(saved, greaterThan(time.millisecondsSinceEpoch));
+    } finally {
+      reopened.db.close();
+    }
   });
 
   test('保护弹幕、无效时间与同日满池均回退一天', () {

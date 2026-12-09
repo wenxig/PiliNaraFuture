@@ -44,7 +44,10 @@ class PlDanmaku extends StatelessWidget {
         ? (playerController.enableShowDanmaku.value
               ? Opacity(
                   opacity: playerController.danmakuOpacity.value,
-                  child: FullDanmakuPlayback(config: this),
+                  child: FullDanmakuPlayback(
+                    config: this,
+                    revision: playerController.fullDanmakuSettings.value,
+                  ),
                 )
               : const SizedBox.shrink())
         : _InteractiveDanmaku(this),

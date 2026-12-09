@@ -45,14 +45,13 @@ class _ArchiveState extends State<DanmakuArchivePage> {
               _ => '已交给系统',
             };
           } else {
-            final folder = await FilePicker.getDirectoryPath(
+            final folder = await FilePicker.pickDirectory(
               dialogTitle: '选择导出目录',
             );
             outcome = '已取消';
             if (folder != null) {
-              final dest = File(p.join(folder, name));
-              if (await dest.exists())
-                throw const FileSystemException('同名文件已存在');
+              final dest = File(p.join(folder.toFilePath(), name));
+              if (dest.existsSync()) throw const FileSystemException('同名文件已存在');
               await file.copy(dest.path);
               outcome = '已保存';
             }

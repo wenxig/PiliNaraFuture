@@ -839,9 +839,11 @@ class HeaderControlState extends State<HeaderControl>
                   dense: true,
                   onTap: () {
                     Get.back();
+                    final detail=introController.videoDetail.value;
+                    final part=detail.pages?.firstWhereOrNull((p)=>p.cid==plPlayerController.cid);
                     showSetDanmaku(
-                      title: introController.videoDetail.value.title,
-                      part: introController.videoDetail.value.pages?.firstWhereOrNull((p)=>p.cid==plPlayerController.cid)?.part,
+                      title:detail.title,
+                      part:part==null?null:[if(part.page!=null)'P${part.page}',if(part.part?.isNotEmpty==true)part.part].join(' '),
                       maskController: isFileSource
                           ? null
                           : videoDetailCtr.danmakuMaskController,
