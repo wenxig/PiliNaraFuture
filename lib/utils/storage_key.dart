@@ -299,6 +299,7 @@ abstract final class SettingBoxKey {
       enableDanmakuMask = 'enableDanmakuMask',
       pipNoDanmaku = 'pipNoDanmaku',
       showVipDanmaku = 'showVipDanmaku',
+      fullDanmaku = 'fullDanmaku',
       mergeDanmaku = 'mergeDanmaku',
       mergeDanmakuWindowSeconds = 'mergeDanmakuWindowSeconds',
       mergeDanmakuMaxDistance = 'mergeDanmakuMaxDistance',

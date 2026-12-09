@@ -514,6 +514,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
   final ValueNotifier<Path?> danmakuMaskPath = ValueNotifier(null);
   bool showDanmaku = true;
   Set<int> dmState = <int>{};
+  late final fullDanmaku = (setting.get(SettingBoxKey.fullDanmaku,defaultValue:false) as bool).obs;
   late final mergeDanmaku = Pref.mergeDanmaku;
   late final String midHash = getCrc32(
     ascii.encode(Accounts.main.mid.toString()),

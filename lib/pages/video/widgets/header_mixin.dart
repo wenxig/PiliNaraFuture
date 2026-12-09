@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:pilinarafuture/pages/danmaku/archive_page.dart';
 import 'package:pilinarafuture/services/danmaku/download_queue.dart';
 import 'package:pilinarafuture/common/widgets/button/icon_button.dart';
@@ -185,6 +186,10 @@ mixin HeaderMixin<T extends StatefulWidget> on State<T> {
                     ),
                     const SizedBox(height: 10),
                     if (!isLive) ...[
+                      Obx(()=>SwitchListTile(title:const Text('全弹幕播放'),value:plPlayerController.fullDanmaku.value,onChanged:(value){
+                        plPlayerController.fullDanmaku.value=value;
+                        plPlayerController.setting.put(SettingBoxKey.fullDanmaku,value);
+                      })),
                       if(plPlayerController.cid case final cid?)
                         ListTile(leading:const Icon(Icons.download_outlined),title:const Text('下载历史弹幕'),onTap:(){
                           DanmakuDownloadQueue.instance.enqueue(cid,title??'CID $cid',part??'');
