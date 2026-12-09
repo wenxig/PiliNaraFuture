@@ -118,10 +118,11 @@ class DanmakuArchive {
     });
   }
 
-  void ingest(int cid, List<DanmakuElem> items, {String? day, String? pack}) {
+  int ingest(int cid, List<DanmakuElem> items, {String? day, String? pack}) {
+    var count = 0;
     transaction(() {
       final insert = db.prepare('INSERT OR IGNORE INTO items VALUES(?,?,?,?)');
-      var count = 0, bytes = 0;
+      var bytes = 0;
       try {
         for (final e in items) {
           final id = danmakuId(e);
@@ -163,10 +164,15 @@ class DanmakuArchive {
       } finally {
         insert.close();
       }
-      db.execute(
-        "UPDATE tasks SET count=count+?,bytes=bytes+?,updated=?,failures=0,error='' WHERE cid=?",
-        [count, bytes, DateTime.now().millisecondsSinceEpoch, cid],
-      );
+      if (count > 0 || day != null || pack != null) {
+        db.execute(
+          'UPDATE tasks SET count=count+?,bytes=bytes+?,updated=? WHERE cid=?',
+          [count, bytes, DateTime.now().millisecondsSinceEpoch, cid],
+        );
+      }
+      if (day != null || pack != null) {
+        db.execute("UPDATE tasks SET failures=0,error='' WHERE cid=?", [cid]);
+      }
       if (pack != null)
         db.execute('UPDATE packs SET done=1 WHERE cid=? AND url=?', [
           cid,
@@ -186,6 +192,7 @@ class DanmakuArchive {
         );
       }
     });
+    return count;
   }
 
   List<DanmakuElem> window(int cid, int start, int end) => db
@@ -212,8 +219,9 @@ Future<int> _writeXml(String path, int cid, String target) async {
     r'[^\u0009\u000A\u000D\u0020-\uD7FF\uE000-\uFFFD\u{10000}-\u{10FFFF}]',
     unicode: true,
   );
-  String escape(String s) =>
-      const HtmlEscape().convert(s.replaceAll(illegal, ''));
+  String escape(String s) => const HtmlEscape()
+      .convert(s.replaceAll(illegal, ''))
+      .replaceAll('\r', '&#13;');
   var count = 0;
   try {
     db.execute('BEGIN');

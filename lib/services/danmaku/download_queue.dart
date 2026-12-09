@@ -107,6 +107,19 @@ class DanmakuDownloadQueue extends ChangeNotifier {
     start();
   }
 
+  void collectSegment(int cid, List<DanmakuElem> items) {
+    if (items.isEmpty ||
+        archive.db.select(
+          "SELECT 1 FROM tasks WHERE cid=? AND state IN ('queued','login')",
+          [cid],
+        ).isEmpty)
+      return;
+    if (archive.ingest(cid, items) > 0) {
+      _refreshArchive(cid);
+      notifyListeners();
+    }
+  }
+
   void resumeAfterLogin() {
     archive.db.execute(
       "UPDATE tasks SET state='queued',failures=0,error='' WHERE state='login'",

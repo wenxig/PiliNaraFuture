@@ -5,6 +5,7 @@ import 'dart:math' show log;
 
 import 'package:pilinarafuture/grpc/bilibili/community/service/dm/v1.pb.dart';
 import 'package:pilinarafuture/grpc/dm.dart';
+import 'package:pilinarafuture/services/danmaku/download_queue.dart';
 import 'package:pilinarafuture/http/loading_state.dart';
 import 'package:pilinarafuture/http/danmaku.dart';
 import 'package:pilinarafuture/pages/danmaku/danmaku_model.dart';
@@ -42,15 +43,32 @@ Future<LoadingState<DmSegMobileReply>> originalSegment(
     if (identical(cache[key], request)) cache.remove(key);
   }
 
-  request.then(
-    (r) {
-      if (!r.isSuccess) discard();
-    },
-    onError: (Object e) {
-      discard();
-    },
-  );
+  request
+      .then(
+        (result) {
+          if (result case Success(:final response)) {
+            DanmakuDownloadQueue.instance.collectSegment(cid, response.elems);
+          } else {
+            discard();
+          }
+        },
+        onError: (Object e) {
+          discard();
+        },
+      )
+      .catchError(Utils.reportError);
   return request;
+}
+
+Future<void> collectCachedSegments(PlPlayerController player, int cid) async {
+  final cache = _segments[player];
+  if (cache == null) return;
+  for (final entry in cache.entries.where((e) => e.key.$1 == cid).toList()) {
+    final result = await entry.value;
+    if (result case Success(:final response)) {
+      DanmakuDownloadQueue.instance.collectSegment(cid, response.elems);
+    }
+  }
 }
 
 class PlDanmakuController {

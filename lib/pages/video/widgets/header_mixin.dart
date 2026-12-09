@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/pages/danmaku/controller.dart';
+import 'package:pilinarafuture/utils/utils.dart';
 import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:pilinarafuture/pages/danmaku/archive_page.dart';
 import 'package:pilinarafuture/services/danmaku/download_queue.dart';
@@ -215,6 +217,10 @@ mixin HeaderMixin<T extends StatefulWidget> on State<T> {
                               title ?? 'CID $cid',
                               part ?? '',
                             );
+                            collectCachedSegments(
+                              plPlayerController,
+                              cid,
+                            ).catchError(Utils.reportError);
                             Get.back();
                             Get.to(() => DanmakuArchivePage(cid: cid));
                           },
