@@ -60,7 +60,20 @@ Future<LoadingState<DmSegMobileReply>> originalSegment(
   return request;
 }
 
+Future<List<DanmakuElem>> readLocalDanmaku(FileSource source) async {
+  final file = File(path.join(source.dir, PathUtils.danmakuName));
+  if (!file.existsSync()) return [];
+  return DmSegMobileReply.fromBuffer(await file.readAsBytes()).elems;
+}
+
 Future<void> collectCachedSegments(PlPlayerController player, int cid) async {
+  if (player.dataSource case final FileSource file) {
+    DanmakuDownloadQueue.instance.collectSegment(
+      cid,
+      await readLocalDanmaku(file),
+    );
+    return;
+  }
   final cache = _segments[player];
   if (cache == null) return;
   for (final entry in cache.entries.where((e) => e.key.$1 == cid).toList()) {
@@ -602,16 +615,10 @@ class PlDanmakuController {
   @pragma('vm:notify-debugger-on-exception')
   Future<void> _initFileDm() async {
     try {
-      final file = File(
-        path.join(
-          (_plPlayerController.dataSource as FileSource).dir,
-          PathUtils.danmakuName,
-        ),
+      final elem = await readLocalDanmaku(
+        _plPlayerController.dataSource as FileSource,
       );
-      if (!file.existsSync()) return;
-      final bytes = await file.readAsBytes();
-      if (bytes.isEmpty) return;
-      final elem = DmSegMobileReply.fromBuffer(bytes).elems;
+      if (_disposed) return;
       await handleDanmaku(0, elem);
     } catch (e, s) {
       Utils.reportError(e, s);

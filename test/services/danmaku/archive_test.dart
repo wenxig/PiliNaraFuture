@@ -96,6 +96,38 @@ void main() {
     );
   });
 
+  test('图集批绘同屏一千个独立 ID 并支持拖动回看', () {
+    final items = [
+      for (var i = 0; i < 1000; i++)
+        DanmakuElem(
+          idStr: '$i',
+          content: '同文',
+          progress: 1000,
+          mode: 1 + i % 6,
+          fontsize: 25,
+        ),
+    ];
+    final scene = FullDanmakuScene(const DanmakuOption(), atlasScale: 2)
+      ..replace([...items, items.first]);
+    addTearDown(scene.dispose);
+    for (final ms in [1500, 20000, 1500]) {
+      final recorder = PictureRecorder();
+      final drawn = <String>[];
+      scene.paint(
+        Canvas(recorder),
+        const Size(640, 360),
+        ms,
+        onDraw: drawn.add,
+      );
+      recorder.endRecording().dispose();
+      expect(
+        drawn,
+        unorderedEquals(ms == 1500 ? items.map(danmakuId) : const <String>[]),
+      );
+    }
+    expect(scene.atlasBytes, greaterThan(0));
+  });
+
   test('两个 CID 共享退避，暂停中的旧响应不推进游标，重启后继续', () async {
     final temp = Directory.systemTemp.createTempSync();
     final archive = DanmakuArchive('${temp.path}/test.sqlite');

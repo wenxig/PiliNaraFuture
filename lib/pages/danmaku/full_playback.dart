@@ -1,10 +1,8 @@
 import 'dart:async';
-import 'dart:io';
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/scheduler.dart';
-import 'package:path/path.dart' as path;
 import 'package:pilinarafuture/grpc/bilibili/community/service/dm/v1.pb.dart';
 import 'package:pilinarafuture/pages/danmaku/controller.dart';
 import 'package:pilinarafuture/pages/danmaku/full_canvas.dart';
@@ -13,7 +11,6 @@ import 'package:pilinarafuture/plugin/pl_player/models/data_source.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/play_status.dart';
 import 'package:pilinarafuture/plugin/pl_player/utils/danmaku_options.dart';
 import 'package:pilinarafuture/services/danmaku/download_queue.dart';
-import 'package:pilinarafuture/utils/path_utils.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 
 class FullDanmakuPlayback extends StatefulWidget {
@@ -35,6 +32,13 @@ class _FullState extends State<FullDanmakuPlayback>
   late FullDanmakuScene scene = _scene();
   FullDanmakuScene _scene() => FullDanmakuScene(
     DanmakuOptions.get(notFullscreen: widget.config.notFullscreen),
+    atlasScale:
+        WidgetsBinding
+            .instance
+            .platformDispatcher
+            .implicitView
+            ?.devicePixelRatio ??
+        1,
   );
   final clock = ValueNotifier(0);
   final elapsed = Stopwatch();
@@ -42,15 +46,6 @@ class _FullState extends State<FullDanmakuPlayback>
   int anchor = 0, window = -1, generation = 0;
   List<DanmakuElem> local = [], online = [];
   Future<List<DanmakuElem>>? fileItems;
-  Future<List<DanmakuElem>> _readFile() async {
-    final f = File(
-      path.join((player.dataSource as FileSource).dir, PathUtils.danmakuName),
-    );
-    return await f.exists()
-        ? DmSegMobileReply.fromBuffer(await f.readAsBytes()).elems
-        : [];
-  }
-
   @override
   void initState() {
     super.initState();
@@ -137,7 +132,9 @@ class _FullState extends State<FullDanmakuPlayback>
       Iterable<DanmakuElem> items;
       var failed = false;
       if (widget.config.isFileSource) {
-        items = await (fileItems ??= _readFile());
+        items = await (fileItems ??= readLocalDanmaku(
+          player.dataSource as FileSource,
+        ));
       } else {
         final results = await Future.wait([
           for (
