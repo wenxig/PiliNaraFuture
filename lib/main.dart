@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/services/danmaku/download_queue.dart';
 import 'dart:io';
 
 import 'package:pilinarafuture/build_config.dart';
@@ -148,6 +149,7 @@ void main() async {
   Request();
   Request.setCookie();
   RequestUtils.syncHistoryStatus();
+  DanmakuDownloadQueue.instance.start();
 
   SmartDialog.config.toast = SmartConfigToast(displayType: .onlyRefresh);
 

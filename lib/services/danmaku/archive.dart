@@ -1,0 +1,208 @@
+import 'dart:convert';
+import 'dart:io';
+import 'dart:isolate';
+
+import 'package:pilinarafuture/grpc/bilibili/community/service/dm/v1.pb.dart';
+import 'package:sqlite3/sqlite3.dart';
+
+String danmakuId(DanmakuElem e) => e.idStr.isNotEmpty
+    ? e.idStr
+    : e.id.isZero
+    ? ''
+    : e.id.toString();
+
+String beijingDate(DateTime instant) => instant
+    .toUtc()
+    .add(const Duration(hours: 8))
+    .toIso8601String()
+    .substring(0, 10);
+
+String previousDay(String day) =>
+    DateTime.parse('${day}T00:00:00Z')
+        .subtract(const Duration(days: 1))
+        .toIso8601String()
+        .substring(0, 10);
+
+String nextHistoryDay(String day, Iterable<DanmakuElem> items) {
+  int? earliest;
+  for (final item in items) {
+    final seconds = item.ctime.toInt();
+    if ((item.attr & 1) == 0 &&
+        seconds >= 1230768000 &&
+        seconds < 253402214400 &&
+        (earliest == null || seconds < earliest))
+      earliest = seconds;
+  }
+  if (earliest != null) {
+    final next = beijingDate(
+      DateTime.fromMillisecondsSinceEpoch(earliest * 1000, isUtc: true),
+    );
+    if (next.compareTo(day) < 0) return next;
+  }
+  return previousDay(day);
+}
+
+class DanmakuArchive {
+  DanmakuArchive(this.path) : db = sqlite3.open(path) {
+    db.execute('PRAGMA journal_mode=WAL');
+    db.execute('PRAGMA foreign_keys=ON');
+    db.execute('''
+      CREATE TABLE IF NOT EXISTS tasks(
+        cid INTEGER PRIMARY KEY, title TEXT NOT NULL, part TEXT NOT NULL,
+        state TEXT NOT NULL, cursor TEXT NOT NULL, floor TEXT NOT NULL,
+        started TEXT NOT NULL, covered TEXT, visited TEXT, updated INTEGER DEFAULT 0,
+        count INTEGER DEFAULT 0, bytes INTEGER DEFAULT 0, failures INTEGER DEFAULT 0,
+        error TEXT DEFAULT '', manifest INTEGER DEFAULT 0);
+      CREATE TABLE IF NOT EXISTS items(
+        cid INTEGER REFERENCES tasks ON DELETE CASCADE, id TEXT, progress INTEGER,
+        data BLOB NOT NULL, PRIMARY KEY(cid,id)) WITHOUT ROWID;
+      CREATE INDEX IF NOT EXISTS item_time ON items(cid,progress,id);
+      CREATE TABLE IF NOT EXISTS packs(
+        cid INTEGER REFERENCES tasks ON DELETE CASCADE, url TEXT, done INTEGER DEFAULT 0,
+        PRIMARY KEY(cid,url)) WITHOUT ROWID;
+      CREATE TABLE IF NOT EXISTS scheduler(until_ms INTEGER);
+      INSERT INTO scheduler SELECT 0 WHERE NOT EXISTS(SELECT 1 FROM scheduler);
+    ''');
+  }
+  final String path;
+  final Database db;
+  void transaction(void Function() action) {
+    db.execute('BEGIN IMMEDIATE');
+    try {
+      action();
+      db.execute('COMMIT');
+    } catch (_) {
+      db.execute('ROLLBACK');
+      rethrow;
+    }
+  }
+
+  void enqueue(int cid, String title, String part, String today) {
+    db.execute(
+      "INSERT OR IGNORE INTO tasks(cid,title,part,state,cursor,floor,started) VALUES(?,?,?,'queued',?,'2009-01-01',?)",
+      [cid, title, part, today, today],
+    );
+  }
+
+  void update(int cid, String today) {
+    final rows = db.select(
+      "SELECT covered FROM tasks WHERE cid=? AND state='done'",
+      [cid],
+    );
+    if (rows.isEmpty) return;
+    transaction(() {
+      db.execute(
+        "UPDATE tasks SET state='queued',cursor=?,floor=?,started=?,manifest=0,failures=0,error='' WHERE cid=?",
+        [today, previousDay(rows.first['covered'] as String), today, cid],
+      );
+    });
+  }
+
+  void ingest(int cid, List<DanmakuElem> items, {String? day, String? pack}) {
+    transaction(() {
+      final insert = db.prepare('INSERT OR IGNORE INTO items VALUES(?,?,?,?)');
+      var count = 0, bytes = 0;
+      try {
+        for (final e in items) {
+          final id = danmakuId(e);
+          if (id.isEmpty) throw const FormatException('弹幕缺少 ID');
+          final blob = e.writeToBuffer();
+          insert.execute([cid, id, e.progress, blob]);
+          if (db.updatedRows != 0) {
+            count++;
+            bytes += blob.length;
+          }
+        }
+      } finally {
+        insert.close();
+      }
+      db.execute(
+        "UPDATE tasks SET count=count+?,bytes=bytes+?,updated=?,failures=0,error='' WHERE cid=?",
+        [count, bytes, DateTime.now().millisecondsSinceEpoch, cid],
+      );
+      if (pack != null)
+        db.execute('UPDATE packs SET done=1 WHERE cid=? AND url=?', [
+          cid,
+          pack,
+        ]);
+      if (day != null) {
+        final next = nextHistoryDay(day, items);
+        final floor =
+            db.select('SELECT floor FROM tasks WHERE cid=?', [
+                  cid,
+                ]).first['floor']
+                as String;
+        final done = items.isEmpty || next.compareTo(floor) < 0;
+        db.execute(
+          "UPDATE tasks SET cursor=?,visited=?,state=?,covered=CASE WHEN ? THEN started ELSE covered END WHERE cid=?",
+          [next, day, done ? 'done' : 'queued', done ? 1 : 0, cid],
+        );
+      }
+    });
+  }
+
+  List<DanmakuElem> window(int cid, int start, int end) => db
+      .select(
+        'SELECT data FROM items WHERE cid=? AND progress>=? AND progress<? ORDER BY progress,id',
+        [cid, start, end],
+      )
+      .map((r) => DanmakuElem.fromBuffer(r['data'] as List<int>))
+      .toList();
+
+  Future<int> exportXml(int cid, String target) {
+    final source = path;
+    return Isolate.run(() => _writeXml(source, cid, target));
+  }
+}
+
+// One read transaction pins the same WAL snapshot for the entire export.
+Future<int> _writeXml(String path, int cid, String target) async {
+  final db = sqlite3.open(path, mode: OpenMode.readOnly);
+  final output = await File(target).open(mode: FileMode.write);
+  final illegal = RegExp(
+    r'[^\u0009\u000A\u000D\u0020-\uD7FF\uE000-\uFFFD\u{10000}-\u{10FFFF}]',
+    unicode: true,
+  );
+  String escape(String s) =>
+      const HtmlEscape().convert(s.replaceAll(illegal, ''));
+  var count = 0;
+  try {
+    db.execute('BEGIN');
+    final stmt = db.prepare(
+      'SELECT id,data FROM items WHERE cid=? ORDER BY progress,id',
+    );
+    try {
+      final buffer = StringBuffer(
+        '<?xml version="1.0" encoding="UTF-8"?><i><chatid>$cid</chatid>\n',
+      );
+      final rows = stmt.selectCursor([cid]);
+      while (rows.moveNext()) {
+        final row = rows.current;
+        final e = DanmakuElem.fromBuffer(row['data'] as List<int>);
+        final p = [
+          (e.progress / 1000).toStringAsFixed(3),
+          e.mode,
+          e.fontsize,
+          e.color,
+          e.ctime,
+          e.pool,
+          e.midHash,
+          row['id'],
+        ].join(',');
+        buffer.writeln('<d p="${escape(p)}">${escape(e.content)}</d>');
+        count++;
+        if (buffer.length >= 65536) {
+          await output.writeString(buffer.toString());
+          buffer.clear();
+        }
+      }
+      await output.writeString('${buffer.toString()}</i>');
+    } finally {
+      stmt.close();
+    }
+    return count;
+  } finally {
+    db.close();
+    await output.close();
+  }
+}

@@ -840,6 +840,8 @@ class HeaderControlState extends State<HeaderControl>
                   onTap: () {
                     Get.back();
                     showSetDanmaku(
+                      title: introController.videoDetail.value.title,
+                      part: introController.videoDetail.value.pages?.firstWhereOrNull((p)=>p.cid==plPlayerController.cid)?.part,
                       maskController: isFileSource
                           ? null
                           : videoDetailCtr.danmakuMaskController,

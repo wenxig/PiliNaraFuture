@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/pages/danmaku/archive_page.dart';
+import 'package:pilinarafuture/services/danmaku/download_queue.dart';
 import 'package:pilinarafuture/common/widgets/button/icon_button.dart';
 import 'package:pilinarafuture/models/common/audio_normalization.dart';
 import 'package:pilinarafuture/pages/video/introduction/ugc/widgets/menu_row.dart';
@@ -52,7 +54,7 @@ mixin HeaderMixin<T extends StatefulWidget> on State<T> {
   }
 
   /// 弹幕功能
-  void showSetDanmaku({bool isLive = false, DanmakuMaskController? maskController}) {
+  void showSetDanmaku({bool isLive = false, String? title,String? part, DanmakuMaskController? maskController}) {
     // 屏蔽类型
     const blockTypesList = [
       (value: 2, label: '滚动'),
@@ -183,6 +185,12 @@ mixin HeaderMixin<T extends StatefulWidget> on State<T> {
                     ),
                     const SizedBox(height: 10),
                     if (!isLive) ...[
+                      if(plPlayerController.cid case final cid?)
+                        ListTile(leading:const Icon(Icons.download_outlined),title:const Text('下载历史弹幕'),onTap:(){
+                          DanmakuDownloadQueue.instance.enqueue(cid,title??'CID $cid',part??'');
+                          Get.back();
+                          Get.to(()=>DanmakuArchivePage(cid:cid));
+                        }),
                       Row(
                         mainAxisAlignment: .spaceBetween,
                         children: [

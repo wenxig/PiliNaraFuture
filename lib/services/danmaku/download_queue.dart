@@ -1,0 +1,242 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
+import 'package:path/path.dart' as p;
+import 'package:pilinarafuture/grpc/bilibili/community/service/dm/v1.pb.dart'
+    hide Response;
+import 'package:pilinarafuture/http/init.dart';
+import 'package:pilinarafuture/services/danmaku/archive.dart';
+import 'package:pilinarafuture/utils/accounts.dart';
+import 'package:pilinarafuture/utils/path_utils.dart';
+
+class ArchiveFailure implements Exception {
+  const ArchiveFailure(this.code, this.message, [this.retryAfter]);
+  final int code;
+  final String message;
+  final Duration? retryAfter;
+  bool get limited => const {-352, -412, -509, 412, 429}.contains(code);
+  @override
+  String toString() => message;
+}
+
+List<int> archivePayload(Response response) {
+  final status = response.statusCode ?? 0;
+  if (status != 200) {
+    final retry = response.headers.value('retry-after');
+    Duration? delay;
+    if (retry != null) {
+      final seconds = int.tryParse(retry);
+      if (seconds != null) {
+        delay = Duration(seconds: seconds);
+      } else {
+        try {
+          delay = HttpDate.parse(retry).difference(DateTime.now());
+        } on FormatException {
+          /* use backoff */
+        }
+      }
+    }
+    throw ArchiveFailure(status, '请求失败（HTTP $status）', delay);
+  }
+  final data = response.data;
+  final type = response.headers.value('content-type')?.toLowerCase() ?? '';
+  if (data is! List<int>) throw const FormatException('弹幕响应格式错误');
+  if (type.contains('json') || (data.isNotEmpty && data.first == 123)) {
+    final json = jsonDecode(utf8.decode(data));
+    throw ArchiveFailure(
+      json['code'] as int? ?? -1,
+      json['message']?.toString() ?? '历史弹幕请求失败',
+    );
+  }
+  if (!type.contains('octet-stream') && !type.contains('protobuf'))
+    throw const FormatException('需要 protobuf 弹幕响应');
+  return data;
+}
+
+List<DanmakuElem> decodeSnapshot(List<int> bytes) {
+  final reply = DmSegMobileReply.fromBuffer(bytes);
+  if (reply.state != 0 ||
+      (bytes.isNotEmpty && reply.elems.isEmpty && !reply.hasState())) {
+    throw const FormatException('历史弹幕快照无效');
+  }
+  return reply.elems;
+}
+
+class DanmakuDownloadQueue extends ChangeNotifier {
+  static final instance = DanmakuDownloadQueue._();
+  DanmakuDownloadQueue._();
+  late final archive = DanmakuArchive(
+    p.join(appSupportDirPath, 'danmaku.sqlite'),
+  );
+  final archiveRevision = ValueNotifier<int>(0);
+  final _cdn = Dio(
+    BaseOptions(
+      connectTimeout: const Duration(seconds: 15),
+      receiveTimeout: const Duration(seconds: 30),
+    ),
+  );
+  bool _running = false;
+  int? activeCid;
+  int _epoch = 0;
+  int get until =>
+      archive.db.select('SELECT until_ms FROM scheduler').first['until_ms']
+          as int;
+  List<Map<String, Object?>> get entries =>
+      archive.db.select('SELECT * FROM tasks ORDER BY title,part,cid');
+  String get today => beijingDate(DateTime.now());
+
+  void enqueue(int cid, String title, String part) {
+    archive.enqueue(cid, title, part, today);
+    notifyListeners();
+    start();
+  }
+
+  void change(int cid, String state) {
+    if (activeCid == cid) _epoch++;
+    archive.db.execute(
+      "UPDATE tasks SET state=?,error='',failures=0 WHERE cid=?",
+      [state, cid],
+    );
+    notifyListeners();
+    start();
+  }
+
+  void update(int cid) {
+    archive.update(cid, today);
+    notifyListeners();
+    start();
+  }
+
+  void remove(int cid) {
+    if (activeCid == cid) _epoch++;
+    archive.db.execute('DELETE FROM tasks WHERE cid=?', [cid]);
+    archiveRevision.value++;
+    notifyListeners();
+  }
+
+  Future<List<int>> _get(
+    String path, {
+    Map<String, dynamic>? query,
+    bool cdn = false,
+  }) async {
+    final options = Options(
+      responseType: ResponseType.bytes,
+      validateStatus: (_) => true,
+      extra: cdn ? null : {'account': Accounts.main},
+    );
+    final response = cdn
+        ? await _cdn.get(path, options: options)
+        : await Request().get(path, options: options, queryParameters: query);
+    return archivePayload(response);
+  }
+
+  Future<void> start() async {
+    if (_running) return;
+    _running = true;
+    try {
+      while (true) {
+        final tasks = archive.db.select(
+          "SELECT * FROM tasks WHERE state='queued' ORDER BY updated,cid LIMIT 1",
+        );
+        if (tasks.isEmpty) break;
+        final wait = until - DateTime.now().millisecondsSinceEpoch;
+        if (wait > 0) {
+          await Future<void>.delayed(
+            Duration(milliseconds: wait.clamp(1, 30000)),
+          );
+          continue;
+        }
+        final task = tasks.first;
+        final cid = task['cid'] as int;
+        final epoch = _epoch;
+        activeCid = cid;
+        notifyListeners();
+        var delay = const Duration(seconds: 2);
+        try {
+          if (!Accounts.main.isLogin) throw const ArchiveFailure(-101, '等待登录');
+          if (task['manifest'] == 0) {
+            final bytes = await _get(
+              '/x/v2/dm/web/view',
+              query: {'type': 1, 'oid': cid},
+            );
+            final manifest = DmWebViewReply.fromBuffer(bytes);
+            if (epoch != _epoch) continue;
+            archive.transaction(() {
+              for (final raw in manifest.specialDms) {
+                final url = Uri.parse(
+                  raw.startsWith('//') ? 'https:$raw' : raw,
+                );
+                if (!url.host.endsWith('.hdslb.com') ||
+                    !{'http', 'https'}.contains(url.scheme))
+                  throw const FormatException('无效的专包地址');
+                archive.db.execute(
+                  'INSERT OR IGNORE INTO packs(cid,url) VALUES(?,?)',
+                  [cid, url.replace(scheme: 'https').toString()],
+                );
+              }
+              archive.db.execute(
+                'UPDATE tasks SET manifest=1,failures=0 WHERE cid=?',
+                [cid],
+              );
+            });
+          } else {
+            final packs = archive.db.select(
+              'SELECT url FROM packs WHERE cid=? AND done=0 LIMIT 1',
+              [cid],
+            );
+            final url = packs.firstOrNull?['url'] as String?;
+            final day = task['cursor'] as String;
+            final bytes = url == null
+                ? await _get(
+                    '/x/v2/dm/web/history/seg.so',
+                    query: {'type': 1, 'oid': cid, 'date': day},
+                  )
+                : await _get(url, cdn: true);
+            if (epoch != _epoch) continue;
+            archive.ingest(
+              cid,
+              decodeSnapshot(bytes),
+              day: url == null ? day : null,
+              pack: url,
+            );
+            archiveRevision.value++;
+          }
+        } catch (e) {
+          final failures = (task['failures'] as int) + 1;
+          if (e is ArchiveFailure && e.limited) {
+            final fallback = Duration(
+              seconds: 30 * (1 << failures.clamp(0, 6)),
+            );
+            delay = e.retryAfter != null && e.retryAfter! > delay
+                ? e.retryAfter!
+                : fallback;
+          } else if (failures < 3) {
+            delay = Duration(seconds: 2 * failures);
+          }
+          if (epoch == _epoch) {
+            final state = e is ArchiveFailure && e.code == -101
+                ? 'login'
+                : failures >= 3
+                ? 'failed'
+                : 'queued';
+            archive.db.execute(
+              'UPDATE tasks SET state=?,error=?,failures=? WHERE cid=?',
+              [state, e.toString(), failures, cid],
+            );
+          }
+        } finally {
+          archive.db.execute('UPDATE scheduler SET until_ms=?', [
+            DateTime.now().add(delay).millisecondsSinceEpoch,
+          ]);
+          activeCid = null;
+          notifyListeners();
+        }
+      }
+    } finally {
+      _running = false;
+    }
+  }
+}
