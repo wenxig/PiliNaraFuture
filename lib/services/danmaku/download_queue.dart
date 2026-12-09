@@ -8,6 +8,7 @@ import 'package:path/path.dart' as p;
 import 'package:pilinarafuture/grpc/bilibili/community/service/dm/v1.pb.dart'
     hide Response;
 import 'package:pilinarafuture/http/init.dart';
+import 'package:pilinarafuture/http/retry_interceptor.dart';
 import 'package:pilinarafuture/services/danmaku/archive.dart';
 import 'package:pilinarafuture/utils/accounts.dart';
 import 'package:pilinarafuture/utils/path_utils.dart';
@@ -159,7 +160,12 @@ class DanmakuDownloadQueue extends ChangeNotifier {
     final options = Options(
       responseType: ResponseType.bytes,
       validateStatus: (_) => true,
-      extra: cdn ? null : {'account': Accounts.main},
+      extra: cdn
+          ? null
+          : {
+              'account': Accounts.main,
+              RetryInterceptor.skipTransportRetry: true,
+            },
     );
     final response = cdn
         ? await _cdn.get(path, options: options)

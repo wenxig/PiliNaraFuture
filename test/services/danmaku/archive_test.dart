@@ -185,6 +185,100 @@ void main() {
     }
   });
 
+  test('断网三次后保留游标，重新打开数据库、登录后从原日期继续', () async {
+    final temp = Directory.systemTemp.createTempSync();
+    final path = '${temp.path}/archive.sqlite';
+    var store = DanmakuArchive(path);
+    addTearDown(() {
+      store.db.close();
+      temp.deleteSync(recursive: true);
+    });
+    var time = DateTime.utc(2026, 12, 9, 20);
+    final calls = <String>[];
+    final ctime = Int64(
+      DateTime.utc(2014, 2, 1).millisecondsSinceEpoch ~/ 1000,
+    );
+    final sparse = DanmakuElem(idStr: 'shared', ctime: ctime, content: '第一分 P');
+    final burst = [
+      for (var i = 0; i < 1000; i++)
+        DanmakuElem(
+          idStr: i == 0 ? 'shared' : 'hot$i',
+          ctime: Int64(time.millisecondsSinceEpoch ~/ 1000),
+          content: '第二分 P',
+        ),
+    ];
+    var offline = true, expired = false;
+    DanmakuDownloadQueue openQueue() => DanmakuDownloadQueue(
+      store,
+      isLoggedIn: () => true,
+      now: () => time,
+      sleep: (delay) async {
+        time = time.add(delay);
+      },
+      fetch: (path, {query, cdn = false}) async {
+        final cid = query!['oid'];
+        final day = query['date'];
+        if (day == null) return DmWebViewReply().writeToBuffer();
+        calls.add('$cid/$day');
+        if (cid == 1 && day == '2014-02-01') {
+          if (offline) throw const SocketException('offline');
+          if (expired) throw const ArchiveFailure(-101, '等待登录');
+          return DmSegMobileReply(elems: [sparse]).writeToBuffer();
+        }
+        return DmSegMobileReply(
+          elems: day == '2026-12-10' ? (cid == 1 ? [sparse] : burst) : [],
+        ).writeToBuffer();
+      },
+    );
+    var queue = openQueue();
+    for (final cid in [1, 2]) {
+      store.enqueue(cid, '视频', 'P$cid', queue.today);
+    }
+    await queue.start();
+    expect(calls.where((s) => s == '1/2014-02-01'), hasLength(3));
+    expect(queue.entries.first['state'], 'failed');
+    expect(queue.entries.first['cursor'], '2014-02-01');
+    expect(queue.entries.last['count'], 1000);
+    expect(queue.entries.last['visited'], '2026-12-09');
+    final oldUntil = queue.until;
+    store.db.close();
+    store = DanmakuArchive(path);
+    queue = openQueue();
+    expect(queue.until, oldUntil);
+    offline = false;
+    expired = true;
+    store.db.execute("UPDATE tasks SET state='queued' WHERE cid=1");
+    await queue.start();
+    expect(queue.entries.first['state'], 'login');
+    expect(queue.entries.first['count'], 1);
+    expired = false;
+    final done = Completer<void>();
+    queue.addListener(() {
+      if (!done.isCompleted &&
+          queue.activeCid == null &&
+          queue.entries.first['state'] == 'done')
+        done.complete();
+    });
+    queue.resumeAfterLogin();
+    await done.future;
+    expect(calls.sublist(calls.length - 2), ['1/2014-02-01', '1/2014-01-31']);
+    expect(store.window(1, 0, 1).single.content, '第一分 P');
+    for (final (cid, count) in [(1, 1), (2, 1000)]) {
+      final out = File('${temp.path}/$cid.xml');
+      expect(await store.exportXml(cid, out.path), count);
+      final rows = XmlDocument.parse(out.readAsStringSync())
+          .findAllElements('d');
+      expect(
+        rows.map((e) => e.getAttribute('p')!.split(',').last).toSet(),
+        hasLength(count),
+      );
+      expect(
+        rows.every((r) => r.innerText == (cid == 1 ? '第一分 P' : '第二分 P')),
+        isTrue,
+      );
+    }
+  });
+
   test('保护弹幕、无效时间与同日满池均回退一天', () {
     for (final e in [
       DanmakuElem(attr: 1, ctime: Int64(1500000000)),

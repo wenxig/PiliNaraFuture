@@ -4,6 +4,8 @@ import 'package:dio/dio.dart';
 import 'package:http2/http2.dart';
 
 class RetryInterceptor extends Interceptor {
+  // Callers with their own persisted retry schedule handle transport failures.
+  static const skipTransportRetry = 'skipTransportRetry';
   final Dio _client;
   final int _count;
   final int _delay;
@@ -51,6 +53,9 @@ class RetryInterceptor extends Interceptor {
       }
       return handler.next(err);
     } else {
+      if (err.requestOptions.extra[skipTransportRetry] == true) {
+        return handler.next(err);
+      }
       switch (err.type) {
         case DioExceptionType.connectionError:
         case DioExceptionType.connectionTimeout:
