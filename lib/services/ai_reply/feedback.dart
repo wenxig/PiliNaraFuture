@@ -13,6 +13,23 @@ abstract final class ReplyFeedback {
       Hive.openBox<String>('aiReplyFeedback');
   static bool _exporting = false;
 
+  static Future<bool> isMarked(ReplySample sample) async {
+    for (final value in (await records).values) {
+      try {
+        final record = jsonDecode(value);
+        final comment = record is Map ? record['comment'] : null;
+        if (comment is Map &&
+            comment['oid']?.toString() == sample.oid &&
+            comment['rpid']?.toString() == sample.id) {
+          return true;
+        }
+      } catch (_) {
+        continue;
+      }
+    }
+    return false;
+  }
+
   static Future<void> mark(ReplySample sample, Future<Json> decision) async {
     final time = DateTime.now().toUtc().toIso8601String();
     final entry = {

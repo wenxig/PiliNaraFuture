@@ -6,6 +6,7 @@ import 'package:pilinarafuture/models/common/audio_normalization.dart';
 import 'package:pilinarafuture/models/common/super_chat_type.dart';
 import 'package:pilinarafuture/models/common/super_resolution_type.dart';
 import 'package:pilinarafuture/models/common/super_chat_time_type.dart';
+import 'package:pilinarafuture/models/shorts_background_mode.dart';
 import 'package:pilinarafuture/models/common/video/subtitle_pref_type.dart';
 import 'package:pilinarafuture/pages/setting/models/model.dart';
 import 'package:pilinarafuture/pages/setting/pages/fullscreen_sc.dart';
@@ -23,6 +24,7 @@ import 'package:pilinarafuture/utils/extension/num_ext.dart';
 import 'package:pilinarafuture/utils/ios/pip_helper.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/utils/storage.dart';
+import 'package:pilinarafuture/utils/shorts_gate.dart';
 import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
@@ -73,6 +75,21 @@ List<SettingsModel> get playSettings => [
     leading: Icon(Icons.motion_photos_auto_outlined),
     setKey: SettingBoxKey.autoPlayEnable,
     defaultVal: false,
+  ),
+  const SwitchModel(
+    title: '视频自动进入 Shorts',
+    subtitle: '开启后，从视频详情打开的视频会进入 Shorts 连续播放',
+    leading: Icon(Icons.smart_display_outlined),
+    setKey: SettingBoxKey.autoShortsMode,
+    defaultVal: false,
+  ),
+  PopupModel(
+    title: 'Shorts 背景填充模式',
+    leading: const Icon(Icons.wallpaper_outlined),
+    value: () => ShortsGate.backgroundMode,
+    items: ShortsBackgroundMode.values,
+    onSelected: (value, setState) =>
+        ShortsGate.setBackgroundMode(value).whenComplete(setState),
   ),
   if (PlatformUtils.isMobile)
     const SwitchModel(

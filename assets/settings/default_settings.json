@@ -6,6 +6,7 @@
     "audioDelayMs": 0,
     "autoAudioOnlyInBackground": false,
     "autoShortsMode": false,
+    "shortsBackgroundMode": 0,
     "alwaysBottomNav": true,
     "enableSwipeBack": true,
     "autoClearCache": true,

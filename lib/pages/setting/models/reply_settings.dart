@@ -4,6 +4,7 @@ import 'package:pilinarafuture/common/widgets/custom_icon.dart';
 import 'package:pilinarafuture/grpc/reply.dart';
 import 'package:pilinarafuture/models/common/reply/reply_sort_type.dart';
 import 'package:pilinarafuture/pages/setting/models/model.dart';
+import 'package:pilinarafuture/pages/setting/pages/ai_reply_setting.dart';
 import 'package:pilinarafuture/pages/setting/widgets/slider_dialog.dart';
 import 'package:pilinarafuture/pages/video/reply/widgets/reply_item_grpc.dart';
 import 'package:pilinarafuture/utils/storage.dart';
@@ -18,6 +19,14 @@ import 'package:material_design_icons_flutter/material_design_icons_flutter.dart
 import 'package:material_ui/material_ui.dart' hide RefreshIndicator;
 
 List<SettingsModel> get replySettings => [
+  NormalModel(
+    title: 'AI 评论过滤',
+    leading: const Icon(Icons.smart_toy_outlined),
+    onTap: (context, _) => Navigator.push(
+      context,
+      MaterialPageRoute<void>(builder: (_) => const AiReplySetting()),
+    ),
+  ),
   NormalModel(
     title: '线程式评论折叠阈值',
     getSubtitle: () => '当前：「${Pref.foldDepth}」，0为不折叠',
@@ -191,7 +200,6 @@ List<SettingsModel> get replySettings => [
     setUidsMap: UserWhitelist.save,
     onUpdate: () {},
   ),
-
 ];
 
 void _showReplyLengthDialog(BuildContext context, VoidCallback setState) {

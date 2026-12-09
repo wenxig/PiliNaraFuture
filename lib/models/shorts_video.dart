@@ -1,6 +1,4 @@
-/// Shorts 流里的单条视频。
-///
-/// 只有经过 [ShortsGate.confirm] 确认竖屏的条目才会被放进列表。
+/// Shorts 流里的单条视频，不限制视频宽高比。
 class ShortsVideo {
   const ShortsVideo({
     required this.bvid,

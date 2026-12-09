@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pilinarafuture/services/ai_reply/feedback.dart';
@@ -90,28 +92,86 @@ class _SampleScope extends InheritedWidget {
       sample != oldWidget.sample || decision != oldWidget.decision;
 }
 
-class MarkAiReply extends StatelessWidget {
+class MarkAiReply extends StatefulWidget {
   const MarkAiReply({super.key});
+
+  @override
+  State<MarkAiReply> createState() => _MarkAiReplyState();
+}
+
+class _MarkAiReplyState extends State<MarkAiReply> {
+  (String, String)? _sampleKey;
+  bool? _marked;
+  bool _saving = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final scope = context.dependOnInheritedWidgetOfExactType<_SampleScope>();
+    if (scope == null) return;
+    final key = (scope.sample.oid, scope.sample.id);
+    if (key == _sampleKey) return;
+    _sampleKey = key;
+    _marked = null;
+    _saving = false;
+    unawaited(_loadMarked(scope.sample, key));
+  }
+
+  Future<void> _loadMarked(ReplySample sample, (String, String) key) async {
+    try {
+      final marked = await ReplyFeedback.isMarked(sample);
+      if (mounted && _sampleKey == key) setState(() => _marked = marked);
+    } catch (_) {
+      if (mounted && _sampleKey == key) setState(() => _marked = false);
+    }
+  }
+
+  Future<void> _mark(BuildContext context, _SampleScope scope) async {
+    final key = _sampleKey;
+    setState(() => _saving = true);
+    try {
+      await ReplyFeedback.mark(
+        scope.sample,
+        scope.decision ??
+            ReplyFilter.instance.evaluate(scope.sample, manual: true),
+      );
+      if (!context.mounted || key != _sampleKey) return;
+      setState(() => _marked = true);
+      final messenger = ScaffoldMessenger.maybeOf(context);
+      if (messenger != null) {
+        messenger.showSnackBar(
+          const SnackBar(content: Text('已保存到本地改进记录')),
+        );
+      } else {
+        SmartDialog.showToast('已保存到本地改进记录');
+      }
+    } catch (error) {
+      SmartDialog.showToast('记录保存失败：$error');
+    } finally {
+      if (mounted && key == _sampleKey) setState(() => _saving = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    final scope = context.dependOnInheritedWidgetOfExactType<_SampleScope>()!;
+    final scope = context.dependOnInheritedWidgetOfExactType<_SampleScope>();
+    if (scope == null) return const SizedBox.shrink();
     return IconButton(
-      tooltip: '标记为 AI 评论',
+      tooltip: _marked == true ? '已标记为 AI 评论' : '标记为 AI 评论',
       visualDensity: VisualDensity.compact,
       iconSize: 17,
-      icon: const Icon(Icons.smart_toy_outlined),
-      onPressed: () async {
-        try {
-          await ReplyFeedback.mark(
-            scope.sample,
-            scope.decision ??
-                ReplyFilter.instance.evaluate(scope.sample, manual: true),
-          );
-          SmartDialog.showToast('已保存到本地改进记录');
-        } catch (e) {
-          SmartDialog.showToast('记录保存失败：$e');
-        }
-      },
+      icon: _saving
+          ? const SizedBox.square(
+              dimension: 17,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            )
+          : Icon(
+              _marked == true ? Icons.smart_toy : Icons.smart_toy_outlined,
+              color: _marked == true ? ColorScheme.of(context).primary : null,
+            ),
+      onPressed: _saving || _marked != false
+          ? null
+          : () => _mark(context, scope),
     );
   }
 }

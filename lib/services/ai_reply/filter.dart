@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:ffi' show Abi;
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
@@ -61,12 +62,10 @@ class ReplyFilter extends ChangeNotifier {
   static final instance = ReplyFilter();
   static const defaults = {
     'enabled': false,
-    'threshold': 75,
-    'text': 75,
-    'username': 15,
-    'image': 10,
+    'textLowThreshold': 50,
+    'textHighThreshold': 73,
+    'imageThreshold': 50,
     'logging': true,
-    'normalize': false,
   };
   static final supported = const {
     Abi.androidArm64,
@@ -103,16 +102,19 @@ class ReplyFilter extends ChangeNotifier {
         }
       }
     }
-    if (cfg['text'] + cfg['username'] + cfg['image'] != 100) {
-      for (final key in ['text', 'username', 'image']) {
-        cfg[key] = defaults[key];
-      }
+    if (cfg['textLowThreshold'] >= cfg['textHighThreshold']) {
+      cfg['textLowThreshold'] = defaults['textLowThreshold'];
+      cfg['textHighThreshold'] = defaults['textHighThreshold'];
     }
     return cfg;
   }
 
   Future<void> update(Json changes) async {
     final next = {...config, ...changes};
+    if (next['textLowThreshold'] >= next['textHighThreshold']) {
+      next['textLowThreshold'] = defaults['textLowThreshold'];
+      next['textHighThreshold'] = defaults['textHighThreshold'];
+    }
     final save = GStorage.setting.put('aiReplyFilter', next);
     config = next;
     _invalidate();
@@ -160,88 +162,135 @@ class ReplyFilter extends ChangeNotifier {
       for (final key in ['text', 'username', 'image'])
         key: {'skipped': supported ? '过滤未启用' : '设备架构不支持'},
     },
-    'score': null,
+    'confidence': null,
     'filtered': false,
   };
 
   Future<Json> _evaluate(ReplySample sample, Json cfg) async {
     final decisions = <String, Json>{};
-    String? input(String key, String value) {
-      if (cfg[key] == 0 || value.trim().isEmpty) {
-        decisions[key] = {'skipped': cfg[key] == 0 ? '权重为零' : '缺少输入'};
-        return null;
-      }
-      return value;
-    }
+    var filtered = false;
+    String reason = '正文置信度不高，保留评论';
+    double? confidence;
 
-    final text = input('text', sample.text);
-    final name = input('username', sample.username);
-    final avatar = input('image', sample.avatar);
-    String? path;
-    if (avatar != null) {
-      if (cfg['avatarInstalled'] == true) {
-        try {
-          path =
-              (await CacheManager.manager
-                      .getSingleFile(avatar.http2https)
-                      .timeout(const Duration(seconds: 10)))
-                  .path;
-        } catch (e) {
-          decisions['image'] = {'error': e.toString()};
-        }
-      } else {
-        decisions['image'] = {'skipped': '未下载头像模型'};
-      }
-    }
-    try {
-      decisions.addAll(
-        await _worker.predict(
-          text: text,
-          username: name,
-          avatar: path,
-          encoder: model.file.path,
-        ),
+    if (sample.text.trim().isEmpty) {
+      decisions['text'] = {'skipped': '评论正文为空'};
+      decisions['username'] = {'skipped': '正文置信度未达到复核范围'};
+      decisions['image'] = {'skipped': '正文置信度未达到复核范围'};
+    } else {
+      final textDecision = await _predict(
+        'text',
+        () => _worker.predict(text: sample.text),
       );
-    } catch (e) {
-      for (final key in ['text', 'username', 'image']) {
-        decisions.putIfAbsent(key, () => {'error': e.toString()});
+      decisions['text'] = textDecision;
+      final score = textDecision['score'];
+      final modelThreshold = textDecision['threshold'];
+      if (score is num &&
+          modelThreshold is num &&
+          score.isFinite &&
+          modelThreshold.isFinite) {
+        confidence = textConfidence(
+          score.toDouble(),
+          modelThreshold.toDouble(),
+        );
+        textDecision['confidence'] = confidence;
+      }
+
+      if (confidence == null) {
+        decisions['username'] = {'skipped': '正文模型未返回有效置信度'};
+        decisions['image'] = {'skipped': '正文模型未返回有效置信度'};
+        reason = '正文模型未返回有效结果，保留评论';
+      } else if (confidence > cfg['textHighThreshold']) {
+        filtered = true;
+        reason = '正文置信度超过直接过滤阈值';
+        decisions['username'] = {'skipped': '正文置信度已超过直接过滤阈值'};
+        decisions['image'] = {'skipped': '正文置信度已超过直接过滤阈值'};
+      } else if (confidence == cfg['textHighThreshold']) {
+        reason = '正文置信度等于直接过滤阈值，保留评论';
+        decisions['username'] = {'skipped': reason};
+        decisions['image'] = {'skipped': reason};
+      } else if (confidence <= cfg['textLowThreshold']) {
+        decisions['username'] = {'skipped': '正文置信度未超过复核阈值'};
+        decisions['image'] = {'skipped': '正文置信度未超过复核阈值'};
+      } else {
+        final usernameDecision = sample.username.trim().isEmpty
+            ? <String, dynamic>{'skipped': '用户名为空'}
+            : await _predict(
+                'username',
+                () => _worker.predict(username: sample.username),
+              );
+        decisions['username'] = usernameDecision;
+        if (usernameDecision['label'] == 'avatar_match') {
+          filtered = true;
+          reason = '用户名模型判定匹配';
+          decisions['image'] = {'skipped': '用户名模型已判定匹配'};
+        } else {
+          final imageDecision = await _predictImage(sample, cfg);
+          decisions['image'] = imageDecision;
+          final probability = imageDecision['present'];
+          if (probability is num && probability.isFinite) {
+            final imageConfidence = probability.clamp(0, 1).toDouble() * 100;
+            imageDecision['confidence'] = imageConfidence;
+            filtered = imageConfidence > cfg['imageThreshold'];
+            reason = filtered ? '头像置信度超过过滤阈值' : '头像置信度未超过过滤阈值';
+          } else {
+            reason = '头像模型未返回有效结果，保留评论';
+          }
+        }
       }
     }
-    final score = weightedScore(decisions, cfg);
     final result = {
       'time': DateTime.now().toUtc().toIso8601String(),
       'config': cfg,
       'decisions': decisions,
-      'score': score,
-      'filtered':
-          cfg['enabled'] == true && score != null && score >= cfg['threshold'],
+      'confidence': confidence,
+      'reason': reason,
+      'filtered': cfg['enabled'] == true && filtered,
     };
     if (cfg['logging'] == true && config['logging'] == true) {
       logs.value = [
-        {'rpid': sample.id, ...result},
+        {'rpid': sample.id, 'comment': sample.toJson(), ...result},
         ...logs.value.take(99),
       ];
     }
     return result;
   }
 
-  static double? weightedScore(Decisions decisions, Json cfg) {
-    final votes = {
-      if (decisions['text']?['likeDeepSeek'] case final bool match)
-        'text': match ? 1.0 : 0.0,
-      if (decisions['username']?['label'] case final String label)
-        'username': label == 'avatar_match' ? 1.0 : 0.0,
-      if (decisions['image']?['present'] case final num p)
-        'image': p.clamp(0, 1).toDouble(),
-    };
-    var weighted = 0.0;
-    var weight = 0;
-    for (final entry in votes.entries) {
-      final w = cfg[entry.key] as int;
-      weighted += entry.value * w;
-      weight += w;
+  static double textConfidence(double score, double modelThreshold) {
+    final margin = score - modelThreshold;
+    if (margin >= 0) {
+      return 100 / (1 + math.exp(-margin));
     }
-    if (weight == 0) return null;
-    return cfg['normalize'] == true ? weighted * 100 / weight : weighted;
+    final odds = math.exp(margin);
+    return 100 * odds / (1 + odds);
+  }
+
+  Future<Json> _predict(
+    String key,
+    Future<Decisions> Function() inference,
+  ) async {
+    try {
+      final prediction = (await inference())[key];
+      return prediction == null
+          ? {'error': '模型未返回结果'}
+          : Map<String, dynamic>.of(prediction);
+    } catch (error) {
+      return {'error': error.toString()};
+    }
+  }
+
+  Future<Json> _predictImage(ReplySample sample, Json cfg) async {
+    if (sample.avatar.trim().isEmpty) return {'skipped': '头像为空'};
+    if (cfg['avatarInstalled'] != true) return {'skipped': '未下载头像模型'};
+    try {
+      final file = await CacheManager.manager
+          .getSingleFile(sample.avatar.http2https)
+          .timeout(const Duration(seconds: 10));
+      return await _predict(
+        'image',
+        () => _worker.predict(avatar: file.path, encoder: model.file.path),
+      );
+    } catch (error) {
+      return {'error': error.toString()};
+    }
   }
 }
