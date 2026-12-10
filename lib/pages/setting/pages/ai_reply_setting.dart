@@ -64,6 +64,20 @@ class _AiReplySettingState extends State<AiReplySetting> {
     if (result != null) await filter.update({key: result});
   }
 
+  Future<void> _pickBaseline(String current) async {
+    final selected = await showDatePicker(
+      context: context,
+      initialDate: DateTime.parse(current),
+      firstDate: DateTime(1900),
+      lastDate: DateTime(9999, 12, 31),
+    );
+    if (selected != null) {
+      await filter.update({
+        'baselineDate': selected.toIso8601String().split('T').first,
+      });
+    }
+  }
+
   Future<void> _export() async {
     setState(() => exporting = true);
     try {
@@ -98,6 +112,26 @@ class _AiReplySettingState extends State<AiReplySetting> {
                   onChanged: ReplyFilter.supported
                       ? (value) => filter.update({'enabled': value})
                       : null,
+                ),
+                SwitchListTile(
+                  title: const Text('启用时间基线'),
+                  subtitle: const Text('AI 过滤开启时，早于基线日期的评论直接放行'),
+                  value: config['baselineEnabled'] as bool,
+                  onChanged: (value) =>
+                      filter.update({'baselineEnabled': value}),
+                ),
+                ListTile(
+                  title: const Text('基线日期'),
+                  trailing: Text(config['baselineDate'] as String),
+                  enabled: config['baselineEnabled'] as bool,
+                  onTap: () => _pickBaseline(config['baselineDate'] as String),
+                ),
+                SwitchListTile(
+                  title: const Text('跟随外部保留规则'),
+                  subtitle: const Text('白名单及符合已启用的 UP 主保留规则的评论跳过 AI 检测'),
+                  value: config['followRetention'] as bool,
+                  onChanged: (value) =>
+                      filter.update({'followRetention': value}),
                 ),
                 ListTile(
                   title: const Text('正文复核阈值'),

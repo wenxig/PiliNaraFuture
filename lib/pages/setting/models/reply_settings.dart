@@ -1,7 +1,6 @@
 import 'package:pilinarafuture/utils/platform_utils.dart';
 
 import 'package:pilinarafuture/common/widgets/custom_icon.dart';
-import 'package:pilinarafuture/grpc/reply.dart';
 import 'package:pilinarafuture/models/common/reply/reply_sort_type.dart';
 import 'package:pilinarafuture/pages/setting/models/model.dart';
 import 'package:pilinarafuture/pages/setting/pages/ai_reply_setting.dart';
@@ -116,13 +115,12 @@ List<SettingsModel> get replySettings => [
         .put(SettingBoxKey.reply2SortType, value.index)
         .whenComplete(setState),
   ),
-  SwitchModel(
+  const SwitchModel(
     title: '屏蔽带货评论',
     subtitle: '过滤包含商品推广的评论',
-    leading: const Icon(CustomIcons.shopping_bag_not_interested),
+    leading: Icon(CustomIcons.shopping_bag_not_interested),
     setKey: SettingBoxKey.antiGoodsReply,
     defaultVal: false,
-    onChanged: (value) => ReplyGrpc.antiGoodsReply = value,
   ),
   const NormalModel(
     title: '屏蔽评论@数量',
@@ -134,7 +132,6 @@ List<SettingsModel> get replySettings => [
     title: '屏蔽只包含@的评论',
     leading: Icon(Icons.alternate_email),
     setKey: SettingBoxKey.blockAtOnlyReply,
-    onChanged: _onBlockAtOnlyReplyChanged,
   ),
   const SwitchModel(
     title: '屏蔽复制简介评论',
@@ -142,53 +139,43 @@ List<SettingsModel> get replySettings => [
     setKey: SettingBoxKey.filterIntro,
     defaultVal: false,
   ),
-  SwitchModel(
+  const SwitchModel(
     title: '保留 UP 主自己的评论',
     subtitle: '保留 UP 主发布的评论，黑名单和带货屏蔽仍会生效',
-    leading: const Icon(Icons.person_outline),
+    leading: Icon(Icons.person_outline),
     setKey: SettingBoxKey.keepUpOwnerReply,
     defaultVal: true,
-    onChanged: (value) => ReplyGrpc.keepUpOwnerReply = value,
   ),
-  SwitchModel(
+  const SwitchModel(
     title: '保留置顶评论',
     subtitle: '保留 UP 主置顶的评论，黑名单和带货屏蔽仍会生效',
-    leading: const Icon(Icons.vertical_align_top_outlined),
+    leading: Icon(Icons.vertical_align_top_outlined),
     setKey: SettingBoxKey.keepUpTopReply,
     defaultVal: true,
-    onChanged: (value) => ReplyGrpc.keepUpTopReply = value,
   ),
-  SwitchModel(
+  const SwitchModel(
     title: '保留 UP 主觉得很赞的评论',
     subtitle: '保留 UP 主点赞的评论，黑名单和带货屏蔽仍会生效',
-    leading: const Icon(Icons.thumb_up_outlined),
+    leading: Icon(Icons.thumb_up_outlined),
     setKey: SettingBoxKey.keepUpLikeReply,
     defaultVal: false,
-    onChanged: (value) => ReplyGrpc.keepUpLikeReply = value,
   ),
-  SwitchModel(
+  const SwitchModel(
     title: '保留 UP 主参与回复的评论',
     subtitle: '保留 UP 主回复过的评论，黑名单和带货屏蔽仍会生效',
-    leading: const Icon(Icons.mark_chat_read_outlined),
+    leading: Icon(Icons.mark_chat_read_outlined),
     setKey: SettingBoxKey.keepUpReplyReply,
     defaultVal: false,
-    onChanged: (value) => ReplyGrpc.keepUpReplyReply = value,
   ),
   getListBanWordModel(
     title: '评论关键词过滤',
     key: SettingBoxKey.banWordForReply,
-    onChanged: (value) {
-      ReplyGrpc.replyRegExp = value;
-      ReplyGrpc.enableFilter = value.isNotEmpty;
-    },
+    onChanged: (_) {},
   ),
   getListUidWithNameModel(
     title: '评论屏蔽用户',
     getUidsMap: () => Pref.replyBlockedMids,
-    setUidsMap: (mids) {
-      Pref.replyBlockedMids = mids;
-      ReplyGrpc.replyBlockedMids = mids;
-    },
+    setUidsMap: (mids) => Pref.replyBlockedMids = mids,
     onUpdate: () {},
   ),
   getListUidWithNameModel(
@@ -257,7 +244,6 @@ Future<void> _showReplyAtBlockDialog(
 ) async {
   void onChanged([int? value]) {
     Get.back();
-    ReplyGrpc.blockReplyAtCount = value;
     GStorage.setting
         .put(SettingBoxKey.blockReplyAtCount, value)
         .whenComplete(setState);
@@ -302,9 +288,6 @@ Future<void> _showReplyAtBlockDialog(
     ),
   );
 }
-
-void _onBlockAtOnlyReplyChanged(bool value) =>
-    ReplyGrpc.blockAtOnlyReply = value;
 
 Future<void> _showReplyDepthDialog(
   BuildContext context,

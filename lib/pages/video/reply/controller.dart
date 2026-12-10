@@ -92,6 +92,7 @@ class VideoReplyController extends ReplyController<MainListReply>
     type: replyType,
     mode: mode,
     offset: nextOffset,
+    intro: () => intro,
   );
 
   @override

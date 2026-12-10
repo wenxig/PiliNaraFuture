@@ -1,66 +1,27 @@
+import 'dart:async';
 import 'dart:convert';
+
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
-import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
-    show ReplyInfo;
-import 'package:pilinarafuture/models_new/reply/reply.dart';
-import 'package:pilinarafuture/models_new/reply/picture.dart';
 import 'package:pilinarafuture/services/ai_reply/model.dart';
+import 'package:pilinarafuture/services/ai_reply/rules.dart';
 import 'package:pilinarafuture/services/ai_reply/worker.dart';
 import 'package:pilinarafuture/utils/cache_manager.dart';
 import 'package:pilinarafuture/utils/extension/string_ext.dart';
 import 'package:pilinarafuture/utils/storage.dart';
 
-typedef Json = Map<String, dynamic>;
+import 'package:pilinarafuture/utils/storage_key.dart';
 
-class ReplySample {
-  final String id, oid, uid, username, avatar, text;
-  final List<String> pictures;
-  const ReplySample(
-    this.id,
-    this.oid,
-    this.uid,
-    this.username,
-    this.avatar,
-    this.text,
-    this.pictures,
-  );
-  factory ReplySample.grpc(ReplyInfo r) => ReplySample(
-    '${r.id}',
-    '${r.oid}',
-    '${r.mid}',
-    r.member.name,
-    r.member.face,
-    r.content.message,
-    [for (final p in r.content.pictures) p.imgSrc],
-  );
-  factory ReplySample.http(ReplyItemModel r) => ReplySample(
-    r.rpidStr ?? '${r.rpid}',
-    r.oidStr ?? '${r.oid}',
-    r.midStr ?? '${r.mid}',
-    r.member?.uname ?? '',
-    r.member?.avatar ?? '',
-    r.content?.message ?? '',
-    [
-      for (final p in r.content?.pictures ?? const <ReplyPicture>[]) ?p.imgSrc,
-    ],
-  );
-  Json toJson() => {
-    'rpid': id,
-    'oid': oid,
-    'mid': uid,
-    'username': username,
-    'avatar': avatar,
-    'text': text,
-    'pictures': pictures,
-  };
-}
+export 'rules.dart' show ReplySample, Json;
 
 class ReplyFilter extends ChangeNotifier {
   static final instance = ReplyFilter();
   static const defaults = {
     'enabled': false,
+    'baselineEnabled': true,
+    'baselineDate': '2026-06-01',
+    'followRetention': true,
     'textLowThreshold': 50,
     'textHighThreshold': 73,
     'imageThreshold': 50,
@@ -75,8 +36,63 @@ class ReplyFilter extends ChangeNotifier {
   final logs = ValueNotifier<List<Json>>([]);
   late Json config = _readConfig();
 
+  late ReplyRules _rules = ReplyRules();
+  final _subscriptions = <StreamSubscription<dynamic>>[];
+  static const _ruleSettings = {
+    SettingBoxKey.banWordForReply,
+    SettingBoxKey.replyMinLevel,
+    SettingBoxKey.keepUpOwnerReply,
+    SettingBoxKey.keepUpTopReply,
+    SettingBoxKey.keepUpLikeReply,
+    SettingBoxKey.keepUpReplyReply,
+    SettingBoxKey.antiGoodsReply,
+    SettingBoxKey.blockAtOnlyReply,
+    SettingBoxKey.blockReplyAtCount,
+    SettingBoxKey.filterIntro,
+  };
   ReplyFilter() {
+    void refreshRules(dynamic event) {
+      _rules = ReplyRules();
+      _invalidate();
+    }
+
+    _subscriptions.add(
+      GStorage.setting
+          .watch()
+          .where((e) => _ruleSettings.contains(e.key))
+          .listen(refreshRules),
+    );
+    _subscriptions.add(
+      GStorage.localCache
+          .watch()
+          .where(
+            (e) => const {
+              LocalCacheKey.replyBlockedMids,
+              LocalCacheKey.whitelistMids,
+              LocalCacheKey.blackMids,
+            }.contains(e.key),
+          )
+          .listen(refreshRules),
+    );
     model.installed.addListener(_invalidate);
+  }
+
+  @override
+  void dispose() {
+    for (final subscription in _subscriptions) {
+      unawaited(subscription.cancel());
+    }
+    model.installed.removeListener(_invalidate);
+    super.dispose();
+  }
+
+  static bool validDate(Object? value) {
+    if (value is! String || value.length != 10) return false;
+    final date = DateTime.tryParse(value);
+    return date != null &&
+        date.year >= 1900 &&
+        date.year <= 9999 &&
+        date.toIso8601String().split('T').first == value;
   }
 
   Json _readConfig() {
@@ -86,7 +102,8 @@ class ReplyFilter extends ChangeNotifier {
       for (final key in defaults.keys) {
         final v = saved[key];
         if (defaults[key] is int && v is int && v >= 0 && v <= 100 ||
-            defaults[key] is bool && v is bool) {
+            defaults[key] is bool && v is bool ||
+            key == 'baselineDate' && validDate(v)) {
           cfg[key] = v;
         }
       }
@@ -115,21 +132,52 @@ class ReplyFilter extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<Json> evaluate(ReplySample sample, {bool manual = false}) {
+  int? get _baseline => enabled && config['baselineEnabled'] == true
+      ? DateTime.parse(config['baselineDate'] as String)
+                .millisecondsSinceEpoch ~/
+            1000
+      : null;
+
+  Future<void> prune<T>(
+    List<T> rows,
+    ReplySample Function(T) sample, {
+    String? intro,
+    void Function(T)? onRemoved,
+  }) => Future.microtask(() {
+    final baseline = _baseline;
+    rows.removeWhere((row) {
+      final remove =
+          _rules
+              .match(sample(row), baseline: baseline, intro: intro)
+              ?.filtered ==
+          true;
+      if (remove) onRemoved?.call(row);
+      return remove;
+    });
+  });
+
+  Future<Json> evaluate(
+    ReplySample sample, {
+    bool manual = false,
+    String? intro,
+  }) {
     final snapshot = {
       ...config,
       'modelVersion': ReplyAvatarModel.version,
       'avatarInstalled': model.installed.value,
     };
-    if (!supported || (!enabled && !manual)) {
-      return Future.value(_disabled(snapshot));
+    final baseline = _baseline;
+    final rules = _rules;
+    if (manual) {
+      return _infer(sample, snapshot, manual: true);
     }
-    if (manual && !enabled) return _evaluate(sample, snapshot);
-    final key = jsonEncode(sample);
+    final key = jsonEncode([sample, intro]);
     final cached = _cache[key];
     if (cached != null) return cached;
     if (_cache.length >= 512) _cache.remove(_cache.keys.first);
-    final pending = _evaluate(sample, snapshot);
+    final pending = Future.microtask(
+      () => _evaluate(sample, snapshot, rules, baseline, intro),
+    );
     _cache[key] = pending;
     pending.then(
       (result) {
@@ -155,7 +203,40 @@ class ReplyFilter extends ChangeNotifier {
     'filtered': false,
   };
 
-  Future<Json> _evaluate(ReplySample sample, Json cfg) async {
+  Future<Json> _evaluate(
+    ReplySample sample,
+    Json cfg,
+    ReplyRules rules,
+    int? baseline,
+    String? intro,
+  ) async {
+    final rule = rules.match(sample, baseline: baseline, intro: intro);
+    if (rule != null &&
+        (rule.filtered ||
+            rule == ReplyRule.baseline ||
+            cfg['followRetention'] == true)) {
+      return {
+        'config': cfg,
+        'reason': rule.reason,
+        'filtered': rule.filtered,
+        'decisions': {
+          for (final stage in ['text', 'username', 'image'])
+            stage: {'skipped': rule.reason},
+        },
+        'confidence': null,
+      };
+    }
+    return _infer(sample, cfg);
+  }
+
+  Future<Json> _infer(
+    ReplySample sample,
+    Json cfg, {
+    bool manual = false,
+  }) async {
+    if (!supported || (cfg['enabled'] != true && !manual)) {
+      return _disabled(cfg);
+    }
     final decisions = <String, Json>{};
     var filtered = false;
     String reason = '正文置信度不高，保留评论';

@@ -474,7 +474,7 @@ class ReplyItemGrpc extends StatelessWidget {
     final colorScheme = ColorScheme.of(context);
 
     return AiReplyFilter(
-      sample: ReplySample.grpc(replyItem),
+      sample: ReplySample.grpc(replyItem, upMid: upMid?.toInt()),
       child: reason != null
           ? _buildPlaceholder(context, colorScheme)
           : _buildCommon(context, colorScheme),
@@ -910,7 +910,7 @@ class ReplyItemGrpc extends StatelessWidget {
     );
 
     return AiReplyFilter(
-      sample: ReplySample.grpc(childReply),
+      sample: ReplySample.grpc(childReply, upMid: upMid?.toInt()),
       child: Row(
         children: [
           Expanded(
@@ -1496,7 +1496,6 @@ class ReplyItemGrpc extends StatelessWidget {
               final mids = Map<int, String>.from(Pref.replyBlockedMids);
               mids[mid] = name;
               Pref.replyBlockedMids = mids;
-              ReplyGrpc.replyBlockedMids = mids;
               Get.back();
               SmartDialog.showToast('已屏蔽 $name');
             },

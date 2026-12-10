@@ -408,6 +408,8 @@ class _ShortsItemState extends State<ShortsItem> with TickerProviderStateMixin {
         borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
       ),
       builder: (_) => ShortsComments(
+        upMid: _it.meta.mid,
+        intro: _it.meta.desc.trim(),
         aid: widget.video.aid,
         count: _it.meta.reply,
         onSent: _it.bumpReply,

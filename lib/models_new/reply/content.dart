@@ -2,6 +2,7 @@ import 'package:pilinarafuture/models_new/reply/picture.dart';
 
 class ReplyContent {
   String? message;
+  final bool hasEmotes;
   List<dynamic>? members;
   Map? jumpUrl;
   int? maxLine;
@@ -9,7 +10,8 @@ class ReplyContent {
   double? pictureScale;
 
   ReplyContent.fromJson(Map<String, dynamic> json)
-    : message = json['message'] as String?,
+    : hasEmotes = json['emote'] is Map && (json['emote'] as Map).isNotEmpty,
+      message = json['message'] as String?,
       members = json['members'] as List<dynamic>?,
       jumpUrl = json['jump_url'],
       maxLine = json['max_line'] as int?,

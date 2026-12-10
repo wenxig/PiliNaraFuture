@@ -1,5 +1,4 @@
 import 'package:pilinarafuture/common/widgets/flutter/list_tile.dart';
-import 'package:pilinarafuture/grpc/reply.dart';
 import 'package:pilinarafuture/pages/setting/models/model.dart';
 import 'package:pilinarafuture/pages/setting/models/reply_settings.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
@@ -109,7 +108,6 @@ class _ReplySettingState extends State<ReplySetting> {
                     final level = v.round();
                     setState(() => _level = level);
                     Pref.replyMinLevel = level;
-                    ReplyGrpc.replyMinLevel = level;
                   },
                 ),
               ),

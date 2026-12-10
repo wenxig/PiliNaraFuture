@@ -11,6 +11,8 @@ import 'package:pilinarafuture/services/ai_reply/filter.dart';
 import 'package:pilinarafuture/services/ai_reply/worker.dart';
 import 'package:pilinarafuture/utils/path_utils.dart';
 import 'package:pilinarafuture/utils/storage.dart';
+import 'package:pilinarafuture/utils/storage_key.dart';
+import 'package:pilinarafuture/models_new/reply/reply.dart';
 
 void main() {
   late Directory directory;
@@ -19,6 +21,7 @@ void main() {
     appSupportDirPath = directory.path;
     Hive.init(directory.path);
     GStorage.setting = await Hive.openBox('setting');
+    GStorage.localCache = await Hive.openBox('localCache');
     await ReplyFeedback.records;
   });
   tearDownAll(() async {
@@ -77,6 +80,83 @@ void main() {
           .evaluate(sample)
           .then((value) => cached = value['filtered'] as bool);
       expect(cached, false);
+    },
+  );
+
+  test('baseline uses local midnight before every blocking rule', () async {
+    await GStorage.setting.put('aiReplyFilter', {
+      'enabled': true,
+      'baselineDate': '2026-02-31',
+    });
+    await GStorage.setting.put(SettingBoxKey.banWordForReply, 'keyword');
+    final filter = ReplyFilter();
+    addTearDown(filter.dispose);
+    expect(filter.config['baselineEnabled'], true);
+    expect(filter.config['baselineDate'], '2026-06-01');
+    final boundary = DateTime(2026, 6).millisecondsSinceEpoch ~/ 1000;
+    ReplySample at(int? seconds) =>
+        ReplySample('1', '2', '3', '', '', 'keyword', [], ctime: seconds);
+    final before = at(boundary - 1);
+    final exact = at(boundary);
+    final rows = [before, exact, at(null), at(0)];
+    await filter.prune(rows, (r) => r);
+    expect(rows, [before]);
+    expect(
+      (await filter.evaluate(before))['decisions']['text']['skipped'],
+      '早于时间基线',
+    );
+    expect((await filter.evaluate(exact))['filtered'], true);
+    await filter.update({'baselineDate': '2026-06-02'});
+    expect((await filter.evaluate(exact))['filtered'], false);
+    await filter.update({'baselineEnabled': false});
+    expect((await filter.evaluate(before))['filtered'], true);
+    await GStorage.setting.delete(SettingBoxKey.banWordForReply);
+  });
+
+  test(
+    'external retention skips model stages and respects higher priority blocks',
+    () async {
+      await GStorage.setting.put('aiReplyFilter', {'enabled': true});
+      await GStorage.setting.putAll({
+        SettingBoxKey.keepUpLikeReply: true,
+        SettingBoxKey.keepUpReplyReply: true,
+      });
+      final filter = ReplyFilter();
+      addTearDown(filter.dispose);
+      expect(filter.config['followRetention'], true);
+      for (final (upMid, pinned, like, reply, reason) in [
+        (42, false, false, false, 'UP 主自己的评论'),
+        (1, true, false, false, '置顶评论'),
+        (1, false, true, false, 'UP 主点赞'),
+        (1, false, false, true, 'UP 主参与回复'),
+      ]) {
+        final r = ReplySample.http(
+          ReplyItemModel.fromJson({
+            'mid': 42,
+            'up_action': {'like': like, 'reply': reply},
+          }),
+          upMid: upMid,
+          pinned: pinned,
+        );
+        final decision = await filter.evaluate(r);
+        expect(decision['filtered'], false);
+        expect(decision['decisions']['text']['skipped'], reason);
+      }
+      await GStorage.localCache.put(LocalCacheKey.whitelistMids, {789: '保留'});
+      expect((await filter.evaluate(sample))['reason'], '评论白名单');
+      await filter.update({'followRetention': false});
+      expect(
+        (await filter.evaluate(sample))['decisions']['text']['likeDeepSeek'],
+        true,
+      );
+      await GStorage.localCache.put(LocalCacheKey.replyBlockedMids, {
+        789: '屏蔽',
+      });
+      expect((await filter.evaluate(sample))['reason'], '评论屏蔽用户');
+      await GStorage.localCache.deleteAll([
+        LocalCacheKey.whitelistMids,
+        LocalCacheKey.replyBlockedMids,
+      ]);
     },
   );
 
