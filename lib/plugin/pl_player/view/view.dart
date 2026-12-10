@@ -1790,7 +1790,7 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
           color: Colors.white,
         ),
         onLongPress:
-            (PlatformUtils.isAndroid || kDebugMode) && !plPlayerController.isLive
+            (PlatformUtils.isAndroid || (kDebugMode && !kIsWeb)) && !plPlayerController.isLive
             ? _screenshotWebp
             : null,
         onTap: plPlayerController.takeScreenshot,
