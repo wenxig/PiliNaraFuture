@@ -41,6 +41,17 @@ abstract final class PiliScheme {
   static final _prefixRegex = RegExp(r'^\S+://');
 
   static void init() {
+    if (kIsWeb) {
+      final source = Uri.tryParse(Uri.base.queryParameters['source'] ?? '');
+      if (source != null && source.scheme == 'https' &&
+          const {'bilibili.com', 'www.bilibili.com'}.contains(source.host) &&
+          source.pathSegments.any((part) => part.isNotEmpty)) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          routePush(source, selfHandle: true);
+        });
+      }
+      return;
+    }
     // Register our protocol only on Windows platform
     // registerProtocolHandler('bilibili');
     appLinks = AppLinks();
