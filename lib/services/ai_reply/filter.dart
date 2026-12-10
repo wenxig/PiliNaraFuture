@@ -25,6 +25,8 @@ class ReplyFilter extends ChangeNotifier {
     'textLowThreshold': 50,
     'textHighThreshold': 73,
     'imageThreshold': 50,
+    'preset': '正文先行',
+    'customRules': ['username', 'image', 'text'],
     'logging': true,
   };
   static final supported = ReplyInferenceWorker.supported;
@@ -107,6 +109,17 @@ class ReplyFilter extends ChangeNotifier {
           cfg[key] = v;
         }
       }
+      if (saved['preset'] is String && presets.containsKey(saved['preset'])) {
+        cfg['preset'] = saved['preset'];
+      }
+      if (saved['customRules'] is List) {
+        final rules = (saved['customRules'] as List).cast<String>();
+        if (rules.length == 3 &&
+            rules.toSet().length == 3 &&
+            rules.every(const {'text', 'username', 'image'}.contains)) {
+          cfg['customRules'] = rules;
+        }
+      }
     }
     if (cfg['textLowThreshold'] >= cfg['textHighThreshold']) {
       cfg['textLowThreshold'] = defaults['textLowThreshold'];
@@ -114,6 +127,45 @@ class ReplyFilter extends ChangeNotifier {
     }
     return cfg;
   }
+
+  static const presets = <String, Json>{
+    '正文先行': {
+      'rules': ['text', 'username', 'image'],
+    },
+    '激进': {
+      'rules': ['username', 'text', 'image'],
+    },
+    '发送者先行': {
+      'rules': ['username', 'image', 'text'],
+    },
+    '纯正文': {
+      'rules': ['text'],
+    },
+    '自定义': {'rules': []},
+  };
+
+  Future<void> selectPreset(String preset) async {
+    final changes = <String, dynamic>{'preset': preset};
+    if (preset == '正文先行') {
+      changes.addAll({
+        'textLowThreshold': 50,
+        'textHighThreshold': 73,
+        'imageThreshold': 50,
+      });
+    } else if (preset == '激进') {
+      changes.addAll({'textHighThreshold': 65, 'imageThreshold': 65});
+    } else if (preset == '发送者先行') {
+      changes.addAll({'textHighThreshold': 75, 'imageThreshold': 50});
+    } else if (preset == '纯正文') {
+      changes.addAll({'textHighThreshold': 73});
+    }
+    await update(changes);
+  }
+
+  Future<void> reorderCustomRules(List<String> rules) => update({
+    'preset': '自定义',
+    'customRules': rules,
+  });
 
   Future<void> update(Json changes) async {
     final next = {...config, ...changes};
@@ -242,70 +294,81 @@ class ReplyFilter extends ChangeNotifier {
     String reason = '正文置信度不高，保留评论';
     double? confidence;
 
+    final preset = cfg['preset'] as String? ?? '正文先行';
+    final plan = preset == '自定义'
+        ? (cfg['customRules'] as List).cast<String>()
+        : (presets[preset]!['rules'] as List).cast<String>();
     if (sample.text.trim().isEmpty) {
       decisions['text'] = {'skipped': '评论正文为空'};
       decisions['username'] = {'skipped': '正文置信度未达到复核范围'};
       decisions['image'] = {'skipped': '正文置信度未达到复核范围'};
-    } else {
-      final textDecision = await _predict(
-        'text',
-        () => _worker.predict(text: sample.text),
-      );
-      decisions['text'] = textDecision;
-      final score = textDecision['score'];
-      final modelThreshold = textDecision['threshold'];
-      if (score is num &&
-          modelThreshold is num &&
-          score.isFinite &&
-          modelThreshold.isFinite) {
-        confidence = textConfidence(
-          score.toDouble(),
-          modelThreshold.toDouble(),
-        );
-        textDecision['confidence'] = confidence;
-      }
-
-      if (confidence == null) {
-        decisions['username'] = {'skipped': '正文模型未返回有效置信度'};
-        decisions['image'] = {'skipped': '正文模型未返回有效置信度'};
-        reason = '正文模型未返回有效结果，保留评论';
-      } else if (confidence > cfg['textHighThreshold']) {
+    } else if (preset == '发送者先行') {
+      final senderMatched = await _senderFirst(sample, cfg, decisions);
+      if (senderMatched) {
         filtered = true;
-        reason = '正文置信度超过直接过滤阈值';
-        decisions['username'] = {'skipped': '正文置信度已超过直接过滤阈值'};
-        decisions['image'] = {'skipped': '正文置信度已超过直接过滤阈值'};
-      } else if (confidence == cfg['textHighThreshold']) {
-        reason = '正文置信度等于直接过滤阈值，保留评论';
-        decisions['username'] = {'skipped': reason};
-        decisions['image'] = {'skipped': reason};
-      } else if (confidence <= cfg['textLowThreshold']) {
-        decisions['username'] = {'skipped': '正文置信度未超过复核阈值'};
-        decisions['image'] = {'skipped': '正文置信度未超过复核阈值'};
+        reason = '发送者模型判定匹配';
       } else {
-        final usernameDecision = sample.username.trim().isEmpty
-            ? <String, dynamic>{'skipped': '用户名为空'}
-            : await _predict(
-                'username',
-                () => _worker.predict(username: sample.username),
-              );
-        decisions['username'] = usernameDecision;
-        if (usernameDecision['label'] == 'avatar_match') {
-          filtered = true;
-          reason = '用户名模型判定匹配';
-          decisions['image'] = {'skipped': '用户名模型已判定匹配'};
+        final textDecision = await _predict(
+          'text',
+          () => _worker.predict(text: sample.text),
+        );
+        decisions['text'] = textDecision;
+        confidence = _confidence(textDecision);
+        if (confidence != null) textDecision['confidence'] = confidence;
+        filtered =
+            confidence != null &&
+            confidence > (cfg['textHighThreshold'] as int);
+        reason = filtered ? '正文置信度超过过滤阈值' : '正文置信度未超过过滤阈值';
+      }
+    } else {
+      final stages = plan;
+      for (final stage in stages) {
+        if (stage == 'text') {
+          final textDecision = await _predict(
+            'text',
+            () => _worker.predict(text: sample.text),
+          );
+          decisions['text'] = textDecision;
+          confidence = _confidence(textDecision);
+          if (confidence != null) textDecision['confidence'] = confidence;
+          filtered =
+              confidence != null &&
+              confidence > (cfg['textHighThreshold'] as int);
+          reason = filtered ? '正文置信度超过过滤阈值' : '正文置信度未超过过滤阈值';
+          if (filtered) {
+            decisions['username'] = {'skipped': '正文置信度已超过直接过滤阈值'};
+            decisions['image'] = {'skipped': '正文置信度已超过直接过滤阈值'};
+          }
+          if (preset == '正文先行' &&
+              confidence != null &&
+              confidence <= (cfg['textLowThreshold'] as int)) {
+            break;
+          }
+        } else if (stage == 'username') {
+          final decision = sample.username.trim().isEmpty
+              ? <String, dynamic>{'skipped': '用户名为空'}
+              : await _predict(
+                  'username',
+                  () => _worker.predict(username: sample.username),
+                );
+          decisions['username'] = decision;
+          filtered = decision['label'] == 'avatar_match';
+          reason = filtered ? '用户名模型判定匹配' : '用户名模型未判定匹配';
         } else {
-          final imageDecision = await _predictImage(sample, cfg);
-          decisions['image'] = imageDecision;
-          final probability = imageDecision['present'];
+          final decision = await _predictImage(sample, cfg);
+          decisions['image'] = decision;
+          final probability = decision['present'];
           if (probability is num && probability.isFinite) {
-            final imageConfidence = probability.clamp(0, 1).toDouble() * 100;
-            imageDecision['confidence'] = imageConfidence;
-            filtered = imageConfidence > cfg['imageThreshold'];
+            final score = probability.clamp(0, 1).toDouble() * 100;
+            decision['confidence'] = score;
+            filtered = score > (cfg['imageThreshold'] as int);
             reason = filtered ? '头像置信度超过过滤阈值' : '头像置信度未超过过滤阈值';
-          } else {
-            reason = '头像模型未返回有效结果，保留评论';
           }
         }
+        if (filtered) break;
+      }
+      for (final stage in ['text', 'username', 'image']) {
+        decisions.putIfAbsent(stage, () => {'skipped': '规则未运行'});
       }
     }
     final result = {
@@ -323,6 +386,44 @@ class ReplyFilter extends ChangeNotifier {
       ];
     }
     return result;
+  }
+
+  double? _confidence(Json decision) {
+    final score = decision['score'];
+    final threshold = decision['threshold'];
+    if (score is! num ||
+        threshold is! num ||
+        !score.isFinite ||
+        !threshold.isFinite) {
+      return null;
+    }
+    return textConfidence(score.toDouble(), threshold.toDouble());
+  }
+
+  Future<bool> _senderFirst(
+    ReplySample sample,
+    Json cfg,
+    Map<String, Json> decisions,
+  ) async {
+    final usernameFuture = sample.username.trim().isEmpty
+        ? Future<Json>.value({'skipped': '用户名为空'})
+        : _predict(
+            'username',
+            () => _worker.predict(username: sample.username),
+          );
+    final imageFuture = _predictImage(sample, cfg);
+    final username = await usernameFuture;
+    final image = await imageFuture;
+    decisions['username'] = username;
+    decisions['image'] = image;
+    final value = image['present'];
+    final threshold = username['label'] == 'avatar_match' ? 50 : 70;
+    if (value is num && value.isFinite) {
+      final score = value.clamp(0, 1).toDouble() * 100;
+      image['confidence'] = score;
+      if (score > threshold) return true;
+    }
+    return false;
   }
 
   static double textConfidence(double score, double modelThreshold) {

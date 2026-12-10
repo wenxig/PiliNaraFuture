@@ -101,6 +101,52 @@ class _AiReplySettingState extends State<AiReplySetting> {
             final config = filter.config;
             return ListView(
               children: [
+                ListTile(
+                  title: const Text('过滤预设'),
+                  subtitle: const Text('选择检测顺序和阈值'),
+                  trailing: DropdownButton<String>(
+                    value: config['preset'] as String,
+                    items: ReplyFilter.presets.keys
+                        .map(
+                          (name) =>
+                              DropdownMenuItem(value: name, child: Text(name)),
+                        )
+                        .toList(),
+                    onChanged: (value) {
+                      if (value != null) filter.selectPreset(value);
+                    },
+                  ),
+                ),
+                if (config['preset'] == '自定义') ...[
+                  const ListTile(title: Text('自定义规则顺序'), dense: true),
+                  ReorderableListView(
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    onReorderItem: (oldIndex, newIndex) {
+                      final rules = (config['customRules'] as List)
+                          .cast<String>()
+                          .toList();
+                      final rule = rules.removeAt(oldIndex);
+                      rules.insert(newIndex, rule);
+                      filter.reorderCustomRules(rules);
+                    },
+                    children: [
+                      for (final key
+                          in (config['customRules'] as List).cast<String>())
+                        ListTile(
+                          key: ValueKey(key),
+                          title: Text(
+                            {
+                              'text': '正文判定',
+                              'username': '用户名判定',
+                              'image': '头像判定',
+                            }[key]!,
+                          ),
+                          trailing: const Icon(Icons.drag_handle),
+                        ),
+                    ],
+                  ),
+                ],
                 SwitchListTile(
                   title: const Text('启用 AI 评论过滤'),
                   subtitle: Text(
