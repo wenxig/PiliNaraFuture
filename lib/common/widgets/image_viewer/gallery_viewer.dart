@@ -46,8 +46,8 @@ import 'package:flutter/gestures.dart' show LongPressGestureRecognizer;
 import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart' hide Image;
-import 'package:media_kit/media_kit.dart';
-import 'package:media_kit_video/media_kit_video.dart';
+import 'package:pilinarafuture/plugin/pl_player/platform/player.dart';
+import 'package:pilinarafuture/plugin/pl_player/platform/video.dart';
 
 ///
 /// created by dom on 2026/02/14

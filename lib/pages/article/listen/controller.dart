@@ -14,7 +14,7 @@ import 'package:flutter/services.dart';
 import 'package:audio_service/audio_service.dart';
 import 'package:audio_session/audio_session.dart';
 import 'package:flutter/foundation.dart';
-import 'package:media_kit/media_kit.dart';
+import 'package:pilinarafuture/plugin/pl_player/platform/player.dart';
 
 class ArticleListeningController extends ChangeNotifier {
   ArticleListeningController({

@@ -3,6 +3,9 @@ import 'dart:async';
 import 'package:catcher_2/model/report.dart';
 import 'package:catcher_2/model/report_handler.dart';
 import 'package:flutter/widgets.dart';
+
+import 'dart:ui' show PlatformDispatcher;
+
 import 'package:logger/logger.dart';
 
 export 'package:catcher_2/model/report.dart';

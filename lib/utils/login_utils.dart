@@ -1,5 +1,6 @@
 import 'package:pilinarafuture/services/danmaku/download_queue.dart';
 import 'dart:async' show FutureOr;
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:pilinarafuture/utils/platform_utils.dart';
 
 import 'package:pilinarafuture/main.dart' show webViewEnvironment;
@@ -17,7 +18,7 @@ import 'package:get/get.dart';
 
 abstract final class LoginUtils {
   static FutureOr setWebCookie([Account? account]) {
-    if (PlatformUtils.isLinux) return null;
+    if (kIsWeb || PlatformUtils.isLinux) return null;
     final cookies = (account ?? Accounts.main).cookieJar.toList();
     final webManager = web.CookieManager.instance(
       webViewEnvironment: webViewEnvironment,
@@ -50,7 +51,9 @@ abstract final class LoginUtils {
   static Future<void> onLogoutMain() {
     Get.find<AccountService>().syncMainAccount();
     return Future.wait([
-      if (PlatformUtils.isLinux)
+      if (kIsWeb)
+        Future<void>.value()
+      else if (PlatformUtils.isLinux)
         LinuxCookieManager.deleteAllCookies()
       else
         web.CookieManager.instance(

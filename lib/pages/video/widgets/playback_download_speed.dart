@@ -6,7 +6,7 @@ import 'package:pilinarafuture/utils/utils.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart'
     show MissingPluginException, PlatformException;
-import 'package:media_kit/media_kit.dart' show NativePlayer;
+import 'package:pilinarafuture/plugin/pl_player/platform/player.dart' show NativePlayer;
 
 class PlaybackDownloadSpeed extends StatefulWidget {
   const PlaybackDownloadSpeed({

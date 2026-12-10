@@ -49,7 +49,7 @@ import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:media_kit/media_kit.dart';
+import 'package:pilinarafuture/plugin/pl_player/platform/player.dart';
 import 'package:nativeapi/nativeapi.dart' as nativeapi show Size, Rectangle;
 import 'package:path/path.dart' as path;
 import 'package:path_provider/path_provider.dart';
@@ -91,17 +91,19 @@ Future<void> _initDownPath() async {
 }
 
 Future<void> _initTmpPath() async {
-  tmpDirPath = (await getTemporaryDirectory()).path;
+  tmpDirPath = kIsWeb ? '' : (await getTemporaryDirectory()).path;
 }
 
 Future<void> _initAppPath() async {
-  appSupportDirPath = (await getApplicationSupportDirectory()).path;
+  appSupportDirPath = kIsWeb
+      ? ''
+      : (await getApplicationSupportDirectory()).path;
 }
 
 void main() async {
   ScaledWidgetsFlutterBinding.ensureInitialized();
-  MediaKit.ensureInitialized();
-  await _initAppPath();
+  initializeMediaPlayback();
+  if (!kIsWeb) await _initAppPath();
   try {
     await GStorage.init();
   } catch (e) {
@@ -125,7 +127,7 @@ void main() async {
     ..lazyPut(DownloadService.new)
     ..put(DownloadFolderService())
     ..put(DownloadLibraryService());
-  HttpOverrides.global = _CustomHttpOverrides();
+  if (!kIsWeb) HttpOverrides.global = _CustomHttpOverrides();
 
   if (PlatformUtils.isMobile) {
     if (PlatformUtils.isAndroid) MaxScreenSize.init();
@@ -186,7 +188,7 @@ void main() async {
     }
   }
 
-  if (Pref.dynamicColor) {
+  if (Pref.dynamicColor && !kIsWeb) {
     await MyApp.initPlatformState();
   }
 
@@ -200,10 +202,10 @@ void main() async {
         format: DateFormatUtils.longFormatDs,
       ),
       'Commit Hash': BuildConfig.commitHash,
-      'MPV Api Version':
+      if (!kIsWeb) 'MPV Api Version':
           '${NativePlayer.apiVersion >> 16}.${NativePlayer.apiVersion & 0xFFFF}',
     };
-    final fileHandler = await JsonFileHandler.init();
+    final fileHandler = kIsWeb ? null : await JsonFileHandler.init();
 
     Catcher2(
       [?fileHandler, const ConsoleHandler()],

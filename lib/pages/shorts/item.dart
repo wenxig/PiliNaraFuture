@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'dart:async';
 import 'dart:ui' as ui;
 
@@ -23,8 +24,8 @@ import 'package:pilinarafuture/utils/video_utils.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:media_kit/media_kit.dart';
-import 'package:media_kit_video/media_kit_video.dart';
+import 'package:pilinarafuture/plugin/pl_player/platform/player.dart';
+import 'package:pilinarafuture/plugin/pl_player/platform/video.dart';
 
 /// 播放源。dash 时带音频轨，用项目 pl_player 已验证的 edl:// 合并，
 /// 修掉上一版「dash 回退只有视频轨、可能没声音」的问题。
@@ -214,7 +215,7 @@ class _ShortsItemState extends State<ShortsItem> with TickerProviderStateMixin {
         referer: HttpString.baseUrl,
       );
       if (_muted) await player.setVolume(0);
-      await player.open(Media(source.url));
+      await player.open(kIsWeb ? Media(source.video, extras: {if (source.audio case final url?) 'audio': url}) : Media(source.url));
       if (_player != player || !mounted) return;
       try {
         await player.play();

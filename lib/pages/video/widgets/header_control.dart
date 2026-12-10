@@ -68,7 +68,7 @@ import 'package:hive_ce/hive.dart';
 import 'package:intl/intl.dart' show DateFormat;
 import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
 import 'package:material_ui/material_ui.dart' hide showBottomSheet;
-import 'package:media_kit/media_kit.dart' show NativePlayer;
+import 'package:pilinarafuture/plugin/pl_player/platform/player.dart' show NativePlayer;
 
 class _BatteryInfo {
   const _BatteryInfo({
