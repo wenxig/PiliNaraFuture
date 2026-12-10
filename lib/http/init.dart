@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'browser_transport_stub.dart'
+    if (dart.library.js_interop) 'browser_transport.dart';
 
 import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/http/api.dart';
@@ -21,7 +23,7 @@ import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:dio/dio.dart';
 import 'package:dio/io.dart';
 import 'package:dio_http2_adapter/dio_http2_adapter.dart';
-import 'package:flutter/foundation.dart' show kDebugMode, listEquals;
+import 'package:flutter/foundation.dart' show kDebugMode, kIsWeb, listEquals;
 
 class Request {
   static final gzip = ZLibDecoder(gzip: true);
@@ -29,7 +31,7 @@ class Request {
 
   static final Request _instance = Request._internal();
   static late AccountManager accountManager;
-  static final _enableHttp2 = Pref.enableHttp2;
+  static final _enableHttp2 = !kIsWeb && Pref.enableHttp2;
   static late final Dio dio;
   static Dio? _http11Dio;
   static Dio get http11Dio =>
@@ -234,7 +236,7 @@ class Request {
       //响应流上前后两次接受到数据的间隔，单位为毫秒。
       receiveTimeout: const Duration(milliseconds: 10000),
       //Http请求头.
-      headers: {
+      headers: kIsWeb ? null : {
         'user-agent': 'Dart/3.6 (dart:io)', // Http2Adapter不会自动添加标头
         if (!_enableHttp2) 'connection': 'keep-alive',
         'accept-encoding': 'br,gzip',
@@ -243,12 +245,15 @@ class Request {
       persistentConnection: true,
     );
 
-    final (h11, connectionManager) = _createPool();
-
-    dio = Dio(options)
-      ..httpClientAdapter = _enableHttp2
+    dio = Dio(options);
+    if (kIsWeb) {
+      dio.httpClientAdapter = createWebTransport();
+    } else {
+      final (h11, connectionManager) = _createPool();
+      dio.httpClientAdapter = _enableHttp2
           ? Http2Adapter(connectionManager, fallbackAdapter: h11)
           : h11;
+    }
 
     // 先于其他Interceptor
     if (Pref.retryCount != 0) {

@@ -15,7 +15,7 @@
     },
     "rootDir": "../../../",
     "types": [
-      "vite-plus/client"
+      "vite-plus/client", "vite-plugin-monkey/client"
     ]
   },
   "include": [
