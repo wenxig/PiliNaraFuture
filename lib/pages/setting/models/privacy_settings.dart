@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/grpc/bilibili/app/im/v1.pbenum.dart';
+import 'package:pilinarafuture/pages/whisper_settings/view.dart';
 import 'package:pilinarafuture/common/widgets/custom_icon.dart';
 import 'package:pilinarafuture/common/widgets/stateful_builder.dart';
 import 'package:pilinarafuture/models/common/account_type.dart';
@@ -11,6 +13,25 @@ import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart' hide StatefulBuilder;
 
 List<SettingsModel> get privacySettings => [
+  if (Accounts.main.isLogin) ...[
+    NormalModel(
+      title: '空间设置',
+      leading: const Icon(Icons.person_outline),
+      onTap: (context, setState) => Get.toNamed('/spaceSetting'),
+    ),
+    for (final (title, type) in const [
+      ('回复我的通知设置', IMSettingType.SETTING_TYPE_OLD_REPLY_ME),
+      ('@ 我的通知设置', IMSettingType.SETTING_TYPE_OLD_AT_ME),
+      ('收到的赞通知设置', IMSettingType.SETTING_TYPE_OLD_RECEIVE_LIKE),
+    ])
+      NormalModel(
+        title: title,
+        leading: const Icon(Icons.notifications_outlined),
+        onTap: (context, setState) =>
+            Get.to(() => WhisperSettingsPage(imSettingType: type)),
+      ),
+  ],
+
   NormalModel(
     onTap: (context, setState) => Get.toNamed('/blackListPage'),
     title: '黑名单管理',

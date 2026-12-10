@@ -1,4 +1,3 @@
-
 import 'package:pilinarafuture/common/widgets/custom_icon.dart';
 import 'package:pilinarafuture/common/widgets/image_grid/image_grid_view.dart';
 import 'package:pilinarafuture/models/common/audio_normalization.dart';
@@ -33,6 +32,98 @@ import 'package:material_design_icons_flutter/material_design_icons_flutter.dart
 import 'package:material_ui/material_ui.dart';
 
 List<SettingsModel> get playSettings => [
+  sliderSetting(
+    title: '主字幕字号',
+    key: SettingBoxKey.subtitleFontScale,
+    read: () => Pref.subtitleFontScale,
+    min: 0.5,
+    max: 2.5,
+  ),
+  sliderSetting(
+    title: '主字幕全屏字号',
+    key: SettingBoxKey.subtitleFontScaleFS,
+    read: () => Pref.subtitleFontScaleFS,
+    min: 0.5,
+    max: 2.5,
+  ),
+  sliderSetting(
+    title: '主字幕字重',
+    key: SettingBoxKey.subtitleFontWeight,
+    read: () => Pref.subtitleFontWeight,
+    min: 0,
+    max: 8,
+  ),
+  sliderSetting(
+    title: '主字幕描边',
+    key: SettingBoxKey.subtitleStrokeWidth,
+    read: () => Pref.subtitleStrokeWidth,
+    min: 0,
+    max: 5,
+  ),
+  sliderSetting(
+    title: '主字幕背景不透明度',
+    key: SettingBoxKey.subtitleBgOpacity,
+    read: () => Pref.subtitleBgOpacity,
+    min: 0,
+    max: 1,
+  ),
+  sliderSetting(
+    title: '字幕左右边距',
+    key: SettingBoxKey.subtitlePaddingH,
+    read: () => Pref.subtitlePaddingH,
+    min: 0,
+    max: 100,
+  ),
+  sliderSetting(
+    title: '字幕底部边距',
+    key: SettingBoxKey.subtitlePaddingB,
+    read: () => Pref.subtitlePaddingB,
+    min: 0,
+    max: 200,
+  ),
+  sliderSetting(
+    title: '副字幕字号',
+    key: SettingBoxKey.subtitleSecondaryFontScale,
+    read: () => Pref.subtitleSecondaryFontScale,
+    min: 0.5,
+    max: 2.5,
+  ),
+  sliderSetting(
+    title: '副字幕全屏字号',
+    key: SettingBoxKey.subtitleSecondaryFontScaleFS,
+    read: () => Pref.subtitleSecondaryFontScaleFS,
+    min: 0.5,
+    max: 2.5,
+  ),
+  sliderSetting(
+    title: '副字幕字重',
+    key: SettingBoxKey.subtitleSecondaryFontWeight,
+    read: () => Pref.subtitleSecondaryFontWeight,
+    min: 0,
+    max: 8,
+  ),
+  sliderSetting(
+    title: '副字幕描边',
+    key: SettingBoxKey.subtitleSecondaryStrokeWidth,
+    read: () => Pref.subtitleSecondaryStrokeWidth,
+    min: 0,
+    max: 5,
+  ),
+  sliderSetting(
+    title: '副字幕背景不透明度',
+    key: SettingBoxKey.subtitleSecondaryBgOpacity,
+    read: () => Pref.subtitleSecondaryBgOpacity,
+    min: 0,
+    max: 1,
+  ),
+  sliderSetting(
+    title: '主副字幕间距',
+    key: SettingBoxKey.subtitleSecondarySpacing,
+    read: () => Pref.subtitleSecondarySpacing,
+    min: 0,
+    max: 40,
+  ),
+
   NormalModel(
     onTap: (context, setState) => Get.toNamed('/playSpeedSet'),
     leading: const Icon(Icons.speed_outlined),

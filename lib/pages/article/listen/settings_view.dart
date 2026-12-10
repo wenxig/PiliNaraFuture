@@ -1,4 +1,7 @@
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+
 import 'dart:async';
+
 import 'package:pilinarafuture/utils/platform_utils.dart';
 
 import 'package:flutter/services.dart';
@@ -691,4 +694,29 @@ class _ArticleSpeechSettingsPageState extends State<ArticleSpeechSettingsPage> {
       ],
     ),
   );
+}
+
+Future<void> showArticleSpeechSettings(BuildContext context) async {
+  final synthesizer = ArticleSynthesizer();
+  SmartDialog.showLoading(msg: '正在打开语音设置…');
+  try {
+    final settings = await ArticleSpeechSettings.load();
+    await SmartDialog.dismiss(status: SmartStatus.loading);
+    if (!context.mounted) return;
+    await Navigator.push(
+      context,
+      MaterialPageRoute<void>(
+        builder: (_) => ArticleSpeechSettingsPage(
+          settings: settings,
+          synthesizer: synthesizer,
+          onSave: (value) => value.save(),
+        ),
+      ),
+    );
+  } catch (_) {
+    SmartDialog.showToast('语音设置加载失败，请重试');
+  } finally {
+    await SmartDialog.dismiss(status: SmartStatus.loading);
+    await synthesizer.dispose();
+  }
 }

@@ -1,3 +1,6 @@
+import 'package:pilinarafuture/pages/article/widgets/reading_settings.dart';
+import 'package:pilinarafuture/pages/article/listen/settings_view.dart';
+
 import 'dart:io';
 import 'dart:math' as math;
 
@@ -52,6 +55,17 @@ import 'package:material_ui/material_ui.dart' hide StatefulBuilder;
 import 'package:path/path.dart' as path;
 
 List<SettingsModel> get styleSettings => [
+  const NormalModel(
+    title: '专栏阅读设置',
+    leading: Icon(Icons.article_outlined),
+    onTap: _showReadingSettings,
+  ),
+  NormalModel(
+    title: '听书语音设置',
+    leading: const Icon(Icons.record_voice_over_outlined),
+    onTap: (context, setState) => showArticleSpeechSettings(context),
+  ),
+
   if (PlatformUtils.isDesktop) ...[
     const SwitchModel(
       title: '显示窗口标题栏',
@@ -1091,4 +1105,24 @@ Future<void> _showMemberTabDialog(
     await GStorage.setting.put(SettingBoxKey.memberTab, res.index);
     setState();
   }
+}
+
+void _showReadingSettings(BuildContext context, VoidCallback setState) {
+  showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    constraints: BoxConstraints(
+      maxHeight: MediaQuery.sizeOf(context).height * .9,
+    ),
+    builder: (context) => ArticleReadingSettingsPanel(
+      settings: ArticleReadingSettings.load(),
+      onSpeechSettings: () => showArticleSpeechSettings(context),
+      onChanged: (value) {
+        value.save().catchError((Object error) {
+          SmartDialog.showToast('阅读设置保存失败，请重试');
+        });
+      },
+    ),
+  );
 }
