@@ -1,4 +1,4 @@
-import 'dart:io' show Platform;
+import 'package:pilinarafuture/utils/platform_utils.dart';
 
 import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
 import 'package:pilinarafuture/models_new/download/bili_download_entry_info.dart';
@@ -79,7 +79,7 @@ List<PopupMenuEntry<void>> buildGroupCardMenuItems({
     return const <PopupMenuEntry<void>>[];
   }
   return [
-    if (Platform.isAndroid)
+    if (PlatformUtils.isAndroid)
       CustomPopupMenuItem<void>(
         height: 38,
         child: const Text('导出', style: TextStyle(fontSize: 13)),

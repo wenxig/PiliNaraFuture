@@ -4,7 +4,8 @@ import 'package:pilinarafuture/common/widgets/dialog/export_import.dart';
 import 'package:pilinarafuture/common/widgets/keep_alive_wrapper.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
-import 'package:pilinarafuture/common/widgets/scroll_physics.dart' show tabBarView;
+import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
+    show tabBarView;
 import 'package:pilinarafuture/models/common/dm_block_type.dart';
 import 'package:pilinarafuture/models/user/danmaku_block.dart';
 import 'package:pilinarafuture/models/user/danmaku_rule.dart';
@@ -27,13 +28,13 @@ class DanmakuBlockPage extends StatefulWidget {
 
 class _DanmakuBlockPageState extends State<DanmakuBlockPage> {
   final DanmakuBlockController _controller = Get.put(DanmakuBlockController());
-  late PlPlayerController plPlayerController;
+  late PlPlayerController? plPlayerController;
   late EdgeInsets padding;
 
   @override
   void initState() {
     super.initState();
-    plPlayerController = Get.arguments as PlPlayerController;
+    plPlayerController = Get.arguments as PlPlayerController?;
   }
 
   @override
@@ -45,7 +46,7 @@ class _DanmakuBlockPageState extends State<DanmakuBlockPage> {
   @override
   void dispose() {
     final ruleFilter = RuleFilter.fromRuleTypeEntries(_controller.rules);
-    plPlayerController.filters = ruleFilter;
+    plPlayerController?.filters = ruleFilter;
     GStorage.localCache.put(LocalCacheKey.danmakuFilterRules, ruleFilter);
     super.dispose();
   }
@@ -62,7 +63,8 @@ class _DanmakuBlockPageState extends State<DanmakuBlockPage> {
             onPressed: () => showImportExportDialog<List<dynamic>>(
               context,
               title: '弹幕屏蔽规则',
-              onExport: () => Utils.jsonEncoder.convert(_controller.exportRules()),
+              onExport: () =>
+                  Utils.jsonEncoder.convert(_controller.exportRules()),
               onImport: _controller.importDanmakuFilter,
               localFileName: () => 'danmaku_block',
             ),

@@ -1,7 +1,6 @@
-import 'dart:io' show Platform;
+import 'package:pilinarafuture/utils/platform_utils.dart';
 
 import 'package:pilinarafuture/utils/android/android_helper.dart';
-import 'package:pilinarafuture/utils/android/bindings.g.dart';
 
 abstract final class MaxScreenSize {
   static int? _maxWidth;
@@ -9,11 +8,7 @@ abstract final class MaxScreenSize {
 
   static void init() {
     _initScreenSize();
-    if (AndroidHelper.isFoldable) {
-      final func = Runnable.implement($Runnable(run: _initScreenSize));
-      AndroidHelper$ToDart.onConfigurationChanged = func;
-      func.release();
-    }
+    PiliAndroidHelper.watchScreenSize(_initScreenSize);
   }
 
   static void _initScreenSize() {
@@ -25,7 +20,7 @@ abstract final class MaxScreenSize {
   }
 
   static bool isWindowMode({required num width, required num height}) {
-    if (!Platform.isAndroid) return false;
+    if (!PlatformUtils.isAndroid) return false;
     width = width.round();
     height = height.round();
     final hasWidthMatch = width == _maxWidth || width == _maxHeight;

@@ -64,6 +64,20 @@ class _AiReplySettingState extends State<AiReplySetting> {
     if (result != null) await filter.update({key: result});
   }
 
+  Future<void> _pickBaseline(String current) async {
+    final selected = await showDatePicker(
+      context: context,
+      initialDate: DateTime.parse(current),
+      firstDate: DateTime(1900),
+      lastDate: DateTime(9999, 12, 31),
+    );
+    if (selected != null) {
+      await filter.update({
+        'baselineDate': selected.toIso8601String().split('T').first,
+      });
+    }
+  }
+
   Future<void> _export() async {
     setState(() => exporting = true);
     try {
@@ -87,6 +101,52 @@ class _AiReplySettingState extends State<AiReplySetting> {
             final config = filter.config;
             return ListView(
               children: [
+                ListTile(
+                  title: const Text('过滤预设'),
+                  subtitle: const Text('选择检测顺序和阈值'),
+                  trailing: DropdownButton<String>(
+                    value: config['preset'] as String,
+                    items: ReplyFilter.presets.keys
+                        .map(
+                          (name) =>
+                              DropdownMenuItem(value: name, child: Text(name)),
+                        )
+                        .toList(),
+                    onChanged: (value) {
+                      if (value != null) filter.selectPreset(value);
+                    },
+                  ),
+                ),
+                if (config['preset'] == '自定义') ...[
+                  const ListTile(title: Text('自定义规则顺序'), dense: true),
+                  ReorderableListView(
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    onReorderItem: (oldIndex, newIndex) {
+                      final rules = (config['customRules'] as List)
+                          .cast<String>()
+                          .toList();
+                      final rule = rules.removeAt(oldIndex);
+                      rules.insert(newIndex, rule);
+                      filter.reorderCustomRules(rules);
+                    },
+                    children: [
+                      for (final key
+                          in (config['customRules'] as List).cast<String>())
+                        ListTile(
+                          key: ValueKey(key),
+                          title: Text(
+                            {
+                              'text': '正文判定',
+                              'username': '用户名判定',
+                              'image': '头像判定',
+                            }[key]!,
+                          ),
+                          trailing: const Icon(Icons.drag_handle),
+                        ),
+                    ],
+                  ),
+                ],
                 SwitchListTile(
                   title: const Text('启用 AI 评论过滤'),
                   subtitle: Text(
@@ -98,6 +158,26 @@ class _AiReplySettingState extends State<AiReplySetting> {
                   onChanged: ReplyFilter.supported
                       ? (value) => filter.update({'enabled': value})
                       : null,
+                ),
+                SwitchListTile(
+                  title: const Text('启用时间基线'),
+                  subtitle: const Text('AI 过滤开启时，早于基线日期的评论直接放行'),
+                  value: config['baselineEnabled'] as bool,
+                  onChanged: (value) =>
+                      filter.update({'baselineEnabled': value}),
+                ),
+                ListTile(
+                  title: const Text('基线日期'),
+                  trailing: Text(config['baselineDate'] as String),
+                  enabled: config['baselineEnabled'] as bool,
+                  onTap: () => _pickBaseline(config['baselineDate'] as String),
+                ),
+                SwitchListTile(
+                  title: const Text('跟随外部保留规则'),
+                  subtitle: const Text('白名单及符合已启用的 UP 主保留规则的评论跳过 AI 检测'),
+                  value: config['followRetention'] as bool,
+                  onChanged: (value) =>
+                      filter.update({'followRetention': value}),
                 ),
                 ListTile(
                   title: const Text('正文复核阈值'),

@@ -3,7 +3,8 @@ import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:pilinarafuture/services/logger.dart';
-import 'package:catcher_2/catcher_2.dart';
+import 'package:catcher_2/model/report.dart';
+import 'package:catcher_2/model/report_handler.dart';
 
 class JsonFileHandler extends ReportHandler {
   final bool enableDeviceParameters;

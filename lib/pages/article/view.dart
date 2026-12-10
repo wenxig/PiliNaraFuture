@@ -20,14 +20,14 @@ import 'package:pilinarafuture/utils/storage.dart';
 import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:pilinarafuture/common/widgets/sliver/sliver_to_box_adapter.dart';
 import 'package:pilinarafuture/models/common/image_preview_type.dart';
-import 'package:pilinarafuture/models/dynamics/article_content_model.dart' show Pic;
-import 'package:pilinarafuture/models/dynamics/result.dart' show DynamicStat, Tribee;
+import 'package:pilinarafuture/models/dynamics/article_content_model.dart'
+    show Pic;
+import 'package:pilinarafuture/models/dynamics/result.dart'
+    show DynamicStat, Tribee;
 import 'package:pilinarafuture/pages/article/controller.dart';
 import 'package:pilinarafuture/pages/article/listen/speech_text.dart';
 import 'package:pilinarafuture/pages/article/listen/view.dart';
-import 'package:pilinarafuture/pages/article/listen/settings.dart';
 import 'package:pilinarafuture/pages/article/listen/settings_view.dart';
-import 'package:pilinarafuture/pages/article/listen/synthesizer.dart';
 import 'package:pilinarafuture/pages/article/widgets/article_ops.dart';
 import 'package:pilinarafuture/pages/article/widgets/html_render.dart';
 import 'package:pilinarafuture/pages/article/widgets/opus_content.dart';
@@ -106,28 +106,7 @@ class _ArticlePageState extends CommonDynPageState<ArticlePage>
   UniqueKey? _centerKey;
 
   Future<void> _showSpeechSettings() async {
-    final synthesizer = ArticleSynthesizer();
-    SmartDialog.showLoading(msg: '正在打开语音设置…');
-    try {
-      final settings = await ArticleSpeechSettings.load();
-      await SmartDialog.dismiss(status: SmartStatus.loading);
-      if (!mounted) return;
-      await Navigator.push(
-        context,
-        MaterialPageRoute<void>(
-          builder: (_) => ArticleSpeechSettingsPage(
-            settings: settings,
-            synthesizer: synthesizer,
-            onSave: (value) => value.save(),
-          ),
-        ),
-      );
-    } catch (_) {
-      SmartDialog.showToast('语音设置加载失败，请重试');
-    } finally {
-      await SmartDialog.dismiss(status: SmartStatus.loading);
-      await synthesizer.dispose();
-    }
+    await showArticleSpeechSettings(context);
   }
 
   bool get reverse => _centerKey != null;

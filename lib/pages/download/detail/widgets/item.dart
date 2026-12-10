@@ -504,11 +504,11 @@ class DetailItem extends StatelessWidget {
                     onTap: () async {
                       try {
                         final String executable;
-                        if (Platform.isWindows) {
+                        if (PlatformUtils.isWindows) {
                           executable = 'explorer';
-                        } else if (Platform.isMacOS) {
+                        } else if (PlatformUtils.isMacOS) {
                           executable = 'open';
-                        } else if (Platform.isLinux) {
+                        } else if (PlatformUtils.isLinux) {
                           executable = 'xdg-open';
                         } else {
                           throw UnimplementedError();
@@ -528,7 +528,7 @@ class DetailItem extends StatelessWidget {
                     ),
                     onTap: () => Get.toNamed('/member?mid=$mid'),
                   ),
-                if (canDel && Platform.isAndroid)
+                if (canDel && PlatformUtils.isAndroid)
                   CustomPopupMenuItem<void>(
                     height: 38,
                     child: const Text('导出', style: TextStyle(fontSize: 13)),

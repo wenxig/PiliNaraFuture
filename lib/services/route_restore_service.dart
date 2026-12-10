@@ -1,6 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
+import 'package:pilinarafuture/utils/platform_utils.dart';
 
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -24,7 +24,7 @@ class RouteRestoreService extends NavigatorObserver {
   PageRoute<dynamic>? _topPage;
 
   Future<void> load() async {
-    if (!Platform.isAndroid || !Pref.enableAndroidRouteRestore) return;
+    if (!PlatformUtils.isAndroid || !Pref.enableAndroidRouteRestore) return;
     try {
       final raw = await _channel.invokeMethod<String>('getSavedNavigation');
       if (raw == null) return;
@@ -42,7 +42,7 @@ class RouteRestoreService extends NavigatorObserver {
 
   @override
   void didChangeTop(Route<dynamic> topRoute, Route<dynamic>? previousTopRoute) {
-    if (!Platform.isAndroid || topRoute is! PageRoute) return;
+    if (!PlatformUtils.isAndroid || topRoute is! PageRoute) return;
     _topPage = topRoute;
     final pending = _pendingPage;
     _pendingPage = null;
@@ -68,7 +68,7 @@ class RouteRestoreService extends NavigatorObserver {
     required int cid,
     int? epId,
   }) {
-    if (!Platform.isAndroid || !identical(_topPage?.settings.arguments, args)) {
+    if (!PlatformUtils.isAndroid || !identical(_topPage?.settings.arguments, args)) {
       return;
     }
     _page = snapshot(
@@ -81,7 +81,7 @@ class RouteRestoreService extends NavigatorObserver {
   }
 
   void updateTabs({String? main, String? home}) {
-    if (!Platform.isAndroid) return;
+    if (!PlatformUtils.isAndroid) return;
     mainTab = main ?? mainTab;
     homeTab = home ?? homeTab;
     unawaited(_save());

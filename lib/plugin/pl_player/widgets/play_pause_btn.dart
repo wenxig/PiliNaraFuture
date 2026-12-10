@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:media_kit/media_kit.dart';
+import 'package:pilinarafuture/plugin/pl_player/platform/player.dart';
 
 class PlayOrPauseButton extends StatefulWidget {
   final PlPlayerController plPlayerController;

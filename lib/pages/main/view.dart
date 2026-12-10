@@ -1,6 +1,5 @@
 import 'package:pilinarafuture/pages/shorts/view.dart';
 
-import 'dart:io';
 
 import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/floating_navigation_bar.dart';
@@ -11,7 +10,7 @@ import 'package:pilinarafuture/common/widgets/route_aware_mixin.dart';
 import 'package:pilinarafuture/models/common/nav_bar_config.dart';
 import 'package:pilinarafuture/pages/home/view.dart';
 import 'package:pilinarafuture/pages/main/controller.dart';
-import 'package:pilinarafuture/utils/android/bindings.g.dart';
+import 'package:pilinarafuture/utils/android/android_helper.dart';
 import 'package:pilinarafuture/utils/app_scheme.dart';
 import 'package:pilinarafuture/utils/desktop/tray_controller.dart';
 import 'package:pilinarafuture/utils/desktop/window_controller.dart';
@@ -48,14 +47,14 @@ class _MainAppState extends PopScopeState<MainApp>
   void initState() {
     super.initState();
     addObserverMobile(this);
-    if (Platform.isMacOS) {
+    if (PlatformUtils.isMacOS) {
       HardwareKeyboard.instance.addHandler(_handleKeyEvent);
     }
     if (PlatformUtils.isDesktop) {
       WindowController.instance.init();
       TrayController.instance.init();
     }
-    if (!Platform.isMacOS) {
+    if (!PlatformUtils.isMacOS) {
       PiliScheme.init();
     }
   }
@@ -107,7 +106,7 @@ class _MainAppState extends PopScopeState<MainApp>
 
   @override
   void dispose() {
-    if (Platform.isMacOS) {
+    if (PlatformUtils.isMacOS) {
       HardwareKeyboard.instance.removeHandler(_handleKeyEvent);
     }
     if (PlatformUtils.isDesktop) {
@@ -129,8 +128,8 @@ class _MainAppState extends PopScopeState<MainApp>
 
   @pragma('vm:prefer-inline')
   static void _onBack() {
-    if (Platform.isAndroid) {
-      AndroidHelper.back();
+    if (PlatformUtils.isAndroid) {
+      PiliAndroidHelper.back();
     }
   }
 

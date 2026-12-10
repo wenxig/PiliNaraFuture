@@ -1,6 +1,7 @@
 import 'dart:convert' show jsonEncode;
-import 'dart:io' show Cookie, Platform;
+import 'dart:io' show Cookie;
 
+import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/utils/accounts.dart';
 import 'package:pilinarafuture/utils/accounts/account.dart';
 import 'package:flutter/foundation.dart' show debugPrint, kDebugMode;
@@ -20,7 +21,7 @@ abstract final class LinuxCookieManager {
   }
 
   static Future<void> deleteAllCookies() async {
-    if (!Platform.isLinux) return;
+    if (!PlatformUtils.isLinux) return;
     try {
       await LinuxWebViewCookieManager(
         const LinuxWebViewCookieManagerCreationParams(),

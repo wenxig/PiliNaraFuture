@@ -1,8 +1,10 @@
 import 'dart:convert';
-import 'dart:io';
+import 'package:file_picker/file_picker.dart' show PlatformFile;
+import 'package:pilinarafuture/http/upload_chunks.dart';
 
 import 'package:pilinarafuture/utils/accounts.dart';
 import 'package:dio/dio.dart';
+import 'package:pilinarafuture/http/bili_client.dart';
 
 class UploadResult {
   const UploadResult({required this.ok, this.message, this.bvid, this.aid});
@@ -31,7 +33,7 @@ abstract final class CreativeUpload {
 
   static const int defaultChunkSize = 8 * 1024 * 1024;
 
-  static Dio _dio() => Dio(
+  static Dio _dio() => createBiliClient(
     BaseOptions(
       connectTimeout: const Duration(seconds: 20),
       receiveTimeout: const Duration(minutes: 10),
@@ -107,8 +109,7 @@ abstract final class CreativeUpload {
   static String _sep(String base) => base.contains('?') ? '&' : '?';
 
   static Future<UploadResult> upload({
-    required String filePath,
-    required String fileName,
+    required PlatformFile file,
     required String title,
     required int tid,
     required String desc,
@@ -131,11 +132,11 @@ abstract final class CreativeUpload {
       return const UploadResult(ok: false, message: '缺少 bili_jct(csrf)，请重新登录');
     }
 
-    final file = File(filePath);
-    if (!await file.exists()) {
+    final fileName = file.name;
+    final size = await file.length();
+    if (size == null) {
       return const UploadResult(ok: false, message: '文件不存在');
     }
-    final size = await file.length();
     if (size == 0) {
       return const UploadResult(ok: false, message: '文件为空');
     }
@@ -248,49 +249,48 @@ abstract final class CreativeUpload {
         return const UploadResult(ok: false, message: '分片大小无效');
       final chunks = (size / chunkSize).ceil();
       final parts = <Map<String, dynamic>>[];
-      final raf = await file.open();
-      try {
-        for (var i = 0; i < chunks; i++) {
-          final start = i * chunkSize;
-          final end = (start + chunkSize > size) ? size : start + chunkSize;
-          await raf.setPosition(start);
-          final bytes = await raf.read(end - start);
-          final q =
-              'partNumber=${i + 1}'
-              '&uploadId=${Uri.encodeComponent(uploadId)}'
-              '&chunk=$i&chunks=$chunks&size=${end - start}'
-              '&start=$start&end=$end&total=$size';
-          final resp = await dio.put<dynamic>(
-            '$base$sep$q',
-            data: bytes,
-            options: Options(
-              headers: <String, dynamic>{
-                ...common,
-                'X-Upos-Auth': auth,
-                'Content-Type': 'application/octet-stream',
-              },
-              responseType: ResponseType.plain,
-            ),
+      var i = 0;
+      await for (final bytes in uploadChunks(
+        file.readAsByteStream(),
+        size: size,
+        chunkSize: chunkSize,
+      )) {
+        final start = i * chunkSize;
+        final end = start + bytes.length;
+        final q =
+            'partNumber=${i + 1}'
+            '&uploadId=${Uri.encodeComponent(uploadId)}'
+            '&chunk=$i&chunks=$chunks&size=${end - start}'
+            '&start=$start&end=$end&total=$size';
+        final resp = await dio.put<dynamic>(
+          '$base$sep$q',
+          data: bytes,
+          options: Options(
+            headers: <String, dynamic>{
+              ...common,
+              'X-Upos-Auth': auth,
+              'Content-Type': 'application/octet-stream',
+            },
+            responseType: ResponseType.plain,
+          ),
+        );
+        if ((resp.statusCode ?? 0) >= 400) {
+          return UploadResult(
+            ok: false,
+            message: '第 ${i + 1}/$chunks 分片上传失败：HTTP ${resp.statusCode}',
           );
-          if ((resp.statusCode ?? 0) >= 400) {
-            return UploadResult(
-              ok: false,
-              message: '第 ${i + 1}/$chunks 分片上传失败：HTTP ${resp.statusCode}',
-            );
-          }
-          String etag = 'etag';
-          try {
-            final hv = resp.headers.value('etag');
-            if (hv != null && hv.isNotEmpty) etag = hv.replaceAll('"', '');
-          } catch (_) {}
-          parts.add(<String, dynamic>{
-            'partNumber': i + 1,
-            'eTag': etag,
-          });
-          onProgress(0.05 + 0.85 * (i + 1) / chunks);
         }
-      } finally {
-        await raf.close();
+        String etag = 'etag';
+        try {
+          final hv = resp.headers.value('etag');
+          if (hv != null && hv.isNotEmpty) etag = hv.replaceAll('"', '');
+        } catch (_) {}
+        parts.add(<String, dynamic>{
+          'partNumber': i + 1,
+          'eTag': etag,
+        });
+        onProgress(0.05 + 0.85 * (i + 1) / chunks);
+        i++;
       }
 
       // ④ 合并分片

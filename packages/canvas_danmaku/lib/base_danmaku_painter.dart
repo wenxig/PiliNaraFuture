@@ -11,6 +11,8 @@ abstract base class BaseDanmakuPainter extends CustomPainter {
   final int batchThreshold;
   final int tick;
 
+  static void Function(DanmakuItem)? benchmarkDraw;
+
   static final Paint _paint = Paint();
 
   const BaseDanmakuPainter({
@@ -31,6 +33,7 @@ abstract base class BaseDanmakuPainter extends CustomPainter {
     double dx,
     double dy,
   ) {
+    if (const bool.fromEnvironment('DM_BENCHMARK')) benchmarkDraw?.call(item);
     final img = item.image!;
     if (img.width == item.width.ceil()) {
       canvas.drawImage(img, Offset(dx, dy), _paint);

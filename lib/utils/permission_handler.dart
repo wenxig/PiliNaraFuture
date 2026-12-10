@@ -1,5 +1,5 @@
 import 'dart:async';
-import 'dart:io';
+import 'package:pilinarafuture/utils/platform_utils.dart';
 
 import 'package:flutter/foundation.dart';
 import 'package:permission_handler_platform_interface/permission_handler_platform_interface.dart';
@@ -88,7 +88,7 @@ extension PermissionActions on Permission {
   /// This is only implemented on Android, calling this on iOS always returns
   /// [false].
   FutureOr<bool> get shouldShowRequestRationale {
-    if (!Platform.isAndroid) {
+    if (!PlatformUtils.isAndroid) {
       return false;
     }
 

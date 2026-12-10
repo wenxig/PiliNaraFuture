@@ -24,11 +24,15 @@ class ShortsComments extends StatefulWidget {
   const ShortsComments({
     super.key,
     required this.aid,
+    this.upMid,
+    this.intro,
     required this.count,
     required this.onSent,
   });
 
   final int aid;
+  final int? upMid;
+  final String? intro;
   final int count;
   final VoidCallback onSent;
 
@@ -50,6 +54,8 @@ class _ShortsCommentsState extends State<ShortsComments> {
 
   int _page = 1;
   String _nextOffset = '';
+  final _pinned = <ReplyItemModel>{};
+  int? _upMid;
   bool _topAdded = false;
   bool _useMainApi = false;
   int _total = 0;
@@ -84,6 +90,7 @@ class _ShortsCommentsState extends State<ShortsComments> {
   void _resetPaging() {
     _roots.clear();
     _seen.clear();
+    _pinned.clear();
     _page = 1;
     _nextOffset = '';
     _isEnd = false;
@@ -148,10 +155,12 @@ class _ShortsCommentsState extends State<ShortsComments> {
         return false;
       }
 
+      _upMid = data.upper?.mid ?? _upMid;
       // 置顶评论只在第一页合并一次。
       if (!_topAdded) {
         _topAdded = true;
         for (final r in data.topReplies ?? <ReplyItemModel>[]) {
+          _pinned.add(r);
           _addRoot(r);
         }
       }
@@ -188,6 +197,12 @@ class _ShortsCommentsState extends State<ShortsComments> {
       return false;
     }
   }
+
+  ReplySample _sample(ReplyItemModel r) => ReplySample.http(
+    r,
+    upMid: widget.upMid ?? _upMid,
+    pinned: _pinned.contains(r),
+  );
 
   void _addRoot(ReplyItemModel r) {
     final key = r.rpid;
@@ -516,7 +531,8 @@ class _ShortsCommentsState extends State<ShortsComments> {
     final subCount = r.rcount ?? r.count ?? r.replies?.length ?? 0;
     final preview = (r.replies ?? <ReplyItemModel>[]).take(3).toList();
     return AiReplyFilter(
-      sample: ReplySample.http(r),
+      intro: widget.intro,
+      sample: _sample(r),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
         child: Column(
@@ -592,7 +608,7 @@ class _ShortsCommentsState extends State<ShortsComments> {
                   children: preview
                       .map(
                         (s) => AiReplyFilter(
-                          sample: ReplySample.http(s),
+                          sample: _sample(s),
                           child: Row(
                             children: [
                               Expanded(
@@ -659,7 +675,7 @@ class _ShortsCommentsState extends State<ShortsComments> {
           if (i == t.items.length + 1) return _threadFooter(t);
           final r = t.items[i - 1];
           return AiReplyFilter(
-            sample: ReplySample.http(r),
+            sample: _sample(r),
             child: GestureDetector(
               onTap: () {
                 t.replyTo = r;
@@ -716,7 +732,8 @@ class _ShortsCommentsState extends State<ShortsComments> {
   Widget _threadRoot(_Thread t) {
     final r = t.root;
     return AiReplyFilter(
-      sample: ReplySample.http(r),
+      intro: widget.intro,
+      sample: _sample(r),
       child: Container(
         width: double.infinity,
         margin: const EdgeInsets.fromLTRB(12, 4, 12, 8),

@@ -1,4 +1,4 @@
-import 'dart:io';
+import 'package:pilinarafuture/utils/platform_utils.dart';
 
 import 'package:pilinarafuture/models/common/video/base_quality.dart';
 import 'package:pilinarafuture/models/common/video/video_decode_type.dart';
@@ -113,7 +113,7 @@ List<SettingsModel> get videoSettings => [
     setKey: SettingBoxKey.threadRipperBlockPcdn,
     defaultVal: true,
   ),
-  if (Platform.isAndroid || Platform.isIOS)
+  if (PlatformUtils.isAndroid || PlatformUtils.isIOS)
     NormalModel(
       title: '半屏默认画质',
       leading: const Icon(Icons.video_settings_outlined),
@@ -207,7 +207,7 @@ List<SettingsModel> get videoSettings => [
         '首选解码格式：${(Pref.preferCodecsCellular.map((i) => i.name).join(","))}，请根据设备支持情况与需求调整',
     onTap: _showCellularCodecsDialog,
   ),
-  if (kDebugMode || Platform.isAndroid)
+  if (kDebugMode || PlatformUtils.isAndroid)
     NormalModel(
       title: '音频输出设备',
       leading: const Icon(Icons.speaker_outlined),
@@ -218,7 +218,7 @@ List<SettingsModel> get videoSettings => [
     title: '允许与其他应用同时播放',
     subtitle:
         '开启后支持与其他应用的音频同时播放。'
-        '${Platform.isIOS ? '\n开启后锁屏/通知栏/控制中心/车载不会显示正在播放的歌曲且不支持线控和Siri切歌（测试功能）' : ''}',
+        '${PlatformUtils.isIOS ? '\n开启后锁屏/通知栏/控制中心/车载不会显示正在播放的歌曲且不支持线控和Siri切歌（测试功能）' : ''}',
     leading: const Icon(Icons.compare_arrows_outlined),
     setKey: SettingBoxKey.mixWithOthers,
     defaultVal: false,

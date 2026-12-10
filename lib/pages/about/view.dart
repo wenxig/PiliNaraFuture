@@ -1,7 +1,6 @@
 import 'package:pilinarafuture/pages/quick_nav/view.dart';
 
 import 'dart:async';
-import 'dart:io';
 
 import 'package:pilinarafuture/build_config.dart';
 import 'package:pilinarafuture/common/assets.dart';
@@ -14,7 +13,7 @@ import 'package:pilinarafuture/common/widgets/flutter/list_tile.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/services/logger.dart';
 import 'package:pilinarafuture/utils/accounts.dart';
-import 'package:pilinarafuture/utils/android/bindings.g.dart';
+import 'package:pilinarafuture/utils/android/android_helper.dart';
 import 'package:pilinarafuture/utils/app_scheme.dart';
 import 'package:pilinarafuture/utils/cache_manager.dart';
 import 'package:pilinarafuture/utils/date_utils.dart';
@@ -188,9 +187,9 @@ Commit Hash: ${BuildConfig.commitHash}''',
             title: const Text('Upstream Code'),
             subtitle: Text(Constants.upstreamCodeUrl, style: subTitleStyle),
           ),
-          if (Platform.isAndroid)
+          if (PlatformUtils.isAndroid)
             ListTile(
-              onTap: AndroidHelper.openLinkVerifySettings,
+              onTap: PiliAndroidHelper.openLinkVerifySettings,
               leading: const Icon(MdiIcons.linkBoxOutline),
               title: const Text('打开受支持的链接'),
               trailing: Icon(Icons.arrow_forward, size: 16, color: outline),

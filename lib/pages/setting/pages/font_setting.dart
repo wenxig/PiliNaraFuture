@@ -1,4 +1,4 @@
-import 'dart:io';
+import 'package:pilinarafuture/utils/platform_utils.dart';
 
 import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
@@ -223,9 +223,9 @@ class _FontSettingPageState extends State<FontSettingPage> {
                       'abcdefghijklmnopqrstuvwxyz\n'
                       'ABCDEFGHIJKLMNOPQRSTUVWXYZ\n'
                       '1234567890.:,;\'"(!?)+-*/=\n'
-                      '${Platform.isWindows
+                      '${PlatformUtils.isWindows
                           ? "中国智造，惠及全球"
-                          : Platform.isMacOS || Platform.isIOS
+                          : PlatformUtils.isMacOS || PlatformUtils.isIOS
                           ? "汉体书写信息技术标准相容"
                           : "我能吞下玻璃而不伤身体"}\n\n'
                       '注：部分字体可能无法应用',

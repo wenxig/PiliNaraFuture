@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/pages/danmaku/archive_page.dart';
 import 'package:pilinarafuture/common/widgets/custom_icon.dart';
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart'
     show RefreshIndicatorState;
@@ -72,6 +73,11 @@ class MineController extends GetxController
       icon: CustomIcons.folderDownloadOutline,
       title: '离线缓存',
       onTap: () => Get.toNamed('/download'),
+    ),
+    (
+      icon: Icons.subtitles_outlined,
+      title: '弹幕下载管理',
+      onTap: () => Get.to(() => const DanmakuArchivePage()),
     ),
     (
       icon: CustomIcons.history,

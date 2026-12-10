@@ -14,7 +14,7 @@ class ReplyAvatarModel {
   File get file =>
       File('$appSupportDirPath/anti-deepseek/$version/image-clip-encoder.onnx');
   late final installed = ValueNotifier(
-    file.existsSync() && file.lengthSync() == size,
+    !kIsWeb && file.existsSync() && file.lengthSync() == size,
   );
 
   Future<void> download() async {

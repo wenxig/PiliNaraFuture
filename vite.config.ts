@@ -29,6 +29,10 @@ export default defineConfig({
       ...(desktopDevice && {
         dev: { command: `${flutter} run -d ${desktopDevice} --debug`, cache: false },
       }),
+      'build:web': {
+        command: `${flutter} build web --release --no-web-resources-cdn`,
+        cache: false,
+      },
       'releaser': {
         command: 'vp run --filter @pilinarafuture/releaser build',
         cache: { output: ['packages/releaser/dist/**'] },

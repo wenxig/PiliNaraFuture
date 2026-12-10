@@ -6,7 +6,13 @@ import 'package:pilinarafuture/services/ai_reply/feedback.dart';
 import 'package:pilinarafuture/services/ai_reply/filter.dart';
 
 class AiReplyFilter extends StatelessWidget {
-  const AiReplyFilter({super.key, required this.sample, required this.child});
+  const AiReplyFilter({
+    super.key,
+    required this.sample,
+    required this.child,
+    this.intro,
+  });
+  final String? intro;
   final ReplySample sample;
   final Widget child;
 
@@ -17,13 +23,12 @@ class AiReplyFilter extends StatelessWidget {
       listenable: filter,
       builder: (context, _) {
         final enabled = filter.enabled;
-        final decision = enabled ? filter.evaluate(sample) : null;
+        final decision = filter.evaluate(sample, intro: intro);
         final content = _SampleScope(
           sample: sample,
-          decision: decision,
+          decision: enabled ? decision : null,
           child: child,
         );
-        if (decision == null) return content;
         return ReplyFilterTransition(
           key: ValueKey((sample.oid, sample.id)),
           decision: decision,

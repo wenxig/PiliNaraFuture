@@ -62,8 +62,6 @@ void showReplyCopyDialog(
                           SettingBoxKey.banWordForReply,
                           newStored,
                         );
-                        ReplyGrpc.replyRegExp = Pref.compileBanWord(newStored);
-                        ReplyGrpc.enableFilter = true;
                         SmartDialog.showToast('已保存');
                       },
                     );

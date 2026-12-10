@@ -1,5 +1,8 @@
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+
 import 'dart:async';
-import 'dart:io';
+
+import 'package:pilinarafuture/utils/platform_utils.dart';
 
 import 'package:flutter/services.dart';
 
@@ -335,7 +338,7 @@ class _ArticleSpeechSettingsPageState extends State<ArticleSpeechSettingsPage> {
     });
     try {
       final tts = widget.synthesizer.system;
-      if (Platform.isAndroid) {
+      if (PlatformUtils.isAndroid) {
         engines = List<String>.from(
           await tts.getEngines.timeout(const Duration(seconds: 10)) as List,
         );
@@ -510,7 +513,7 @@ class _ArticleSpeechSettingsPageState extends State<ArticleSpeechSettingsPage> {
         ),
         const SizedBox(height: 20),
         if (provider == SpeechProvider.system) ...[
-          if (Platform.isAndroid)
+          if (PlatformUtils.isAndroid)
             DropdownButtonFormField<String>(
               key: ValueKey('engine:$engine'),
               initialValue: engines.contains(engine) ? engine : '',
@@ -572,7 +575,7 @@ class _ArticleSpeechSettingsPageState extends State<ArticleSpeechSettingsPage> {
             icon: const Icon(Icons.play_arrow),
             label: const Text('系统 TTS 试听'),
           ),
-          if (Platform.isAndroid)
+          if (PlatformUtils.isAndroid)
             TextButton.icon(
               onPressed: _openSystemSettings,
               icon: const Icon(Icons.settings),
@@ -691,4 +694,29 @@ class _ArticleSpeechSettingsPageState extends State<ArticleSpeechSettingsPage> {
       ],
     ),
   );
+}
+
+Future<void> showArticleSpeechSettings(BuildContext context) async {
+  final synthesizer = ArticleSynthesizer();
+  SmartDialog.showLoading(msg: '正在打开语音设置…');
+  try {
+    final settings = await ArticleSpeechSettings.load();
+    await SmartDialog.dismiss(status: SmartStatus.loading);
+    if (!context.mounted) return;
+    await Navigator.push(
+      context,
+      MaterialPageRoute<void>(
+        builder: (_) => ArticleSpeechSettingsPage(
+          settings: settings,
+          synthesizer: synthesizer,
+          onSave: (value) => value.save(),
+        ),
+      ),
+    );
+  } catch (_) {
+    SmartDialog.showToast('语音设置加载失败，请重试');
+  } finally {
+    await SmartDialog.dismiss(status: SmartStatus.loading);
+    await synthesizer.dispose();
+  }
 }

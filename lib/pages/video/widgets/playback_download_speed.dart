@@ -1,12 +1,12 @@
 import 'dart:async' show Timer, unawaited;
-import 'dart:io' show Platform;
+import 'package:pilinarafuture/utils/platform_utils.dart';
 
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart'
     show MissingPluginException, PlatformException;
-import 'package:media_kit/media_kit.dart' show NativePlayer;
+import 'package:pilinarafuture/plugin/pl_player/platform/player.dart' show NativePlayer;
 
 class PlaybackDownloadSpeed extends StatefulWidget {
   const PlaybackDownloadSpeed({
@@ -61,7 +61,7 @@ class _PlaybackDownloadSpeedState extends State<PlaybackDownloadSpeed> {
         : null;
     var appRate = false;
     if ((rate == null || !rate.isFinite || rate < 0) &&
-        Platform.isAndroid &&
+        PlatformUtils.isAndroid &&
         player != null &&
         (player.state.playing || player.state.buffering)) {
       _sampling = true;

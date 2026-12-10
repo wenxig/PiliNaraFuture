@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import 'package:pilinarafuture/models/video/play/url.dart' show Volume;
 import 'package:flutter/foundation.dart' show VoidCallback;
-import 'package:media_kit/media_kit.dart' show Player;
+import 'package:pilinarafuture/plugin/pl_player/platform/player.dart' show Player;
 
 class LoudnessActiveSummary {
   const LoudnessActiveSummary({

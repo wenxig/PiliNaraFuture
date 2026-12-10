@@ -1,5 +1,5 @@
 import 'dart:async';
-import 'dart:io' show Platform;
+import 'package:pilinarafuture/utils/platform_utils.dart';
 
 import 'package:pilinarafuture/common/widgets/pip_window.dart';
 import 'package:pilinarafuture/pages/video/controller.dart';
@@ -149,7 +149,7 @@ class PipOverlayService {
     bool enabled,
   ) {
     // 1. 基础条件判断
-    if (!Platform.isAndroid ||
+    if (!PlatformUtils.isAndroid ||
         plPlayerController == null ||
         !plPlayerController.autoPiP ||
         !Pref.enableInAppPipToSystemPip) {

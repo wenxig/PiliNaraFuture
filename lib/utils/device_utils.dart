@@ -1,14 +1,16 @@
-import 'dart:io' show Platform, exit;
+import 'exit_app_native.dart' if (dart.library.js_interop) 'exit_app_web.dart';
 
-import 'package:pilinarafuture/utils/android/bindings.g.dart';
+import 'package:pilinarafuture/utils/android/android_helper.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:flutter/widgets.dart' show WidgetsBinding, Size;
-import 'package:win32/win32.dart' as kernel32;
 
 abstract final class DeviceUtils {
-  static final int sdkInt = AndroidHelper.sdkInt();
+  static final int sdkInt = PlatformUtils.isAndroid
+      ? PiliAndroidHelper.sdkInt
+      : 0;
 
-  static final isChromeOS = Platform.isAndroid && AndroidHelper.isChromeOS;
+  static final isChromeOS =
+      PlatformUtils.isAndroid && PiliAndroidHelper.isChromeOS;
 
   static bool get isTablet {
     return size.shortestSide >= 600;
@@ -25,15 +27,5 @@ abstract final class DeviceUtils {
       ? 'pad'
       : 'phone';
 
-  static void exitApp() {
-    if (Platform.isWindows) {
-      // flutter_inappwebview
-      // 6.2.0-beta.2+ https://github.com/pichillilorenzo/flutter_inappwebview/issues/2482
-      // 6.1.5 https://github.com/pichillilorenzo/flutter_inappwebview/issues/2512#issuecomment-3031039587
-      final hProcess = kernel32.GetCurrentProcess();
-      kernel32.TerminateProcess(hProcess, 0);
-    } else {
-      exit(0);
-    }
-  }
+  static void exitApp() => exitApplication();
 }

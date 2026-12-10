@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/services/danmaku/archive.dart' show initializeArchiveDatabase;
+import 'package:pilinarafuture/services/danmaku/download_queue.dart';
 import 'dart:io';
 
 import 'package:pilinarafuture/build_config.dart';
@@ -37,7 +39,7 @@ import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/theme_utils.dart';
 import 'package:pilinarafuture/utils/utils.dart';
-import 'package:catcher_2/catcher_2.dart';
+import 'package:pilinarafuture/services/error_reporting.dart';
 import 'package:collection/collection.dart';
 import 'package:dynamic_color/dynamic_color.dart' show DynamicColorPlugin;
 import 'package:flutter/foundation.dart';
@@ -47,7 +49,7 @@ import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:media_kit/media_kit.dart';
+import 'package:pilinarafuture/plugin/pl_player/platform/player.dart';
 import 'package:nativeapi/nativeapi.dart' as nativeapi show Size, Rectangle;
 import 'package:path/path.dart' as path;
 import 'package:path_provider/path_provider.dart';
@@ -78,7 +80,7 @@ Future<void> _initDownPath() async {
     } else {
       downloadPath = defDownloadPath;
     }
-  } else if (Platform.isAndroid) {
+  } else if (PlatformUtils.isAndroid) {
     final externalStorageDirPath = (await getExternalStorageDirectory())?.path;
     downloadPath = externalStorageDirPath != null
         ? path.join(externalStorageDirPath, PathUtils.downloadDir)
@@ -89,17 +91,19 @@ Future<void> _initDownPath() async {
 }
 
 Future<void> _initTmpPath() async {
-  tmpDirPath = (await getTemporaryDirectory()).path;
+  tmpDirPath = kIsWeb ? '' : (await getTemporaryDirectory()).path;
 }
 
 Future<void> _initAppPath() async {
-  appSupportDirPath = (await getApplicationSupportDirectory()).path;
+  appSupportDirPath = kIsWeb
+      ? ''
+      : (await getApplicationSupportDirectory()).path;
 }
 
 void main() async {
   ScaledWidgetsFlutterBinding.ensureInitialized();
-  MediaKit.ensureInitialized();
-  await _initAppPath();
+  initializeMediaPlayback();
+  if (!kIsWeb) await _initAppPath();
   try {
     await GStorage.init();
   } catch (e) {
@@ -123,16 +127,16 @@ void main() async {
     ..lazyPut(DownloadService.new)
     ..put(DownloadFolderService())
     ..put(DownloadLibraryService());
-  HttpOverrides.global = _CustomHttpOverrides();
+  if (!kIsWeb) HttpOverrides.global = _CustomHttpOverrides();
 
   if (PlatformUtils.isMobile) {
-    if (Platform.isAndroid) MaxScreenSize.init();
+    if (PlatformUtils.isAndroid) MaxScreenSize.init();
     await Future.wait([
       if (Pref.horizontalScreen) ?fullMode() else ?portraitUpMode(),
       setupServiceLocator(),
-      if (Platform.isIOS) IOSPipHelper.init(),
+      if (PlatformUtils.isIOS) IOSPipHelper.init(),
     ]);
-  } else if (Platform.isWindows) {
+  } else if (PlatformUtils.isWindows) {
     if (await WebViewEnvironment.getAvailableVersion() != null) {
       webViewEnvironment = await WebViewEnvironment.create(
         settings: WebViewEnvironmentSettings(
@@ -141,13 +145,15 @@ void main() async {
       );
     }
     await setupServiceLocator();
-  } else if (Platform.isMacOS || Platform.isLinux) {
+  } else if (PlatformUtils.isMacOS || PlatformUtils.isLinux) {
     await setupServiceLocator();
   }
 
   Request();
   Request.setCookie();
   RequestUtils.syncHistoryStatus();
+  await initializeArchiveDatabase();
+  DanmakuDownloadQueue.instance.start();
 
   SmartDialog.config.toast = SmartConfigToast(displayType: .onlyRefresh);
 
@@ -164,7 +170,7 @@ void main() async {
         systemNavigationBarContrastEnforced: false,
       ),
     );
-    if (Platform.isAndroid) {
+    if (PlatformUtils.isAndroid) {
       FlutterDisplayMode.supported.then((mode) {
         final String? storageDisplay = GStorage.setting.get(
           SettingBoxKey.displayMode,
@@ -182,7 +188,7 @@ void main() async {
     }
   }
 
-  if (Pref.dynamicColor) {
+  if (Pref.dynamicColor && !kIsWeb) {
     await MyApp.initPlatformState();
   }
 
@@ -196,10 +202,10 @@ void main() async {
         format: DateFormatUtils.longFormatDs,
       ),
       'Commit Hash': BuildConfig.commitHash,
-      'MPV Api Version':
+      if (!kIsWeb) 'MPV Api Version':
           '${NativePlayer.apiVersion >> 16}.${NativePlayer.apiVersion & 0xFFFF}',
     };
-    final fileHandler = await JsonFileHandler.init();
+    final fileHandler = kIsWeb ? null : await JsonFileHandler.init();
 
     Catcher2(
       [?fileHandler, const ConsoleHandler()],
@@ -216,7 +222,7 @@ void main() async {
     if (window != null) {
       final showTitleBar = Pref.showWindowTitleBar;
       // macOS 隐藏标题栏时改用 contentUnderTitleBar，保持窗口可拖动
-      final useContentUnderTitleBar = Platform.isMacOS && !showTitleBar;
+      final useContentUnderTitleBar = PlatformUtils.isMacOS && !showTitleBar;
       final (nativeapi.Size minSize, nativeapi.Rectangle bounds) =
           calcWindowBounds();
       window
@@ -351,7 +357,7 @@ class MyApp extends StatelessWidget {
     // 修复 HyperOS 小窗/自由窗口模式下 MediaQuery 异常上报接近整个窗口
     // 高度的安全区 padding，导致内容被顶出屏幕只剩底栏的问题。
     // 参考: https://github.com/flutter/flutter/issues/161086
-    if (Platform.isAndroid) {
+    if (PlatformUtils.isAndroid) {
       final sizeHeight = mediaQuery.size.height;
       final viewPadding = mediaQuery.viewPadding;
       final topAbnormal = viewPadding.top > sizeHeight * 0.4;

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/pages/article/listen/settings.dart';
 import 'package:pilinarafuture/pages/article/listen/speech_cache.dart';
 import 'package:pilinarafuture/pages/article/listen/speech_text.dart';
@@ -13,7 +14,7 @@ import 'package:flutter/services.dart';
 import 'package:audio_service/audio_service.dart';
 import 'package:audio_session/audio_session.dart';
 import 'package:flutter/foundation.dart';
-import 'package:media_kit/media_kit.dart';
+import 'package:pilinarafuture/plugin/pl_player/platform/player.dart';
 
 class ArticleListeningController extends ChangeNotifier {
   ArticleListeningController({
@@ -40,7 +41,7 @@ class ArticleListeningController extends ChangeNotifier {
   final _playerFuture = Player.create(
     configuration: PlayerConfiguration(
       options: {
-        if (Platform.isAndroid) 'ao': Pref.audioOutput,
+        if (PlatformUtils.isAndroid) 'ao': Pref.audioOutput,
         'volume': '100',
       },
     ),
@@ -506,7 +507,7 @@ class ArticleListeningController extends ChangeNotifier {
       try {
         // Android exposes the actual default engine and voice. Resolve both
         // before lookup and synthesize with that same explicit voice.
-        if (!Platform.isAndroid) {
+        if (!PlatformUtils.isAndroid) {
           cacheable = false;
         } else {
           engine = settings.systemEngine.isNotEmpty

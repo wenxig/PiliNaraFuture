@@ -17,7 +17,6 @@
 library;
 
 import 'dart:async';
-import 'dart:io' show Platform;
 import 'dart:math' as math;
 import 'dart:ui' as ui hide TextStyle;
 
@@ -3528,7 +3527,7 @@ class EditableTextState extends State<EditableText>
     _lastKnownRemoteTextEditingValue = remoteValue ?? value;
 
     if (value == _value) {
-      if (remoteValue != null && Platform.isIOS) {
+      if (remoteValue != null && PlatformUtils.isIOS) {
         _updateRemoteEditingValueIfNeeded();
       }
       // This is possible, for example, when the numeric keyboard is input,

@@ -1,3 +1,8 @@
+import 'package:pilinarafuture/pages/danmaku/controller.dart';
+import 'package:pilinarafuture/utils/utils.dart';
+import 'package:pilinarafuture/utils/storage_key.dart';
+import 'package:pilinarafuture/pages/danmaku/archive_page.dart';
+import 'package:pilinarafuture/services/danmaku/download_queue.dart';
 import 'package:pilinarafuture/common/widgets/button/icon_button.dart';
 import 'package:pilinarafuture/models/common/audio_normalization.dart';
 import 'package:pilinarafuture/pages/video/introduction/ugc/widgets/menu_row.dart';
@@ -52,7 +57,12 @@ mixin HeaderMixin<T extends StatefulWidget> on State<T> {
   }
 
   /// 弹幕功能
-  void showSetDanmaku({bool isLive = false, DanmakuMaskController? maskController}) {
+  void showSetDanmaku({
+    bool isLive = false,
+    String? title,
+    String? part,
+    DanmakuMaskController? maskController,
+  }) {
     // 屏蔽类型
     const blockTypesList = [
       (value: 2, label: '滚动'),
@@ -62,20 +72,21 @@ mixin HeaderMixin<T extends StatefulWidget> on State<T> {
       (value: 7, label: '高级'),
     ];
 
-    final danmakuController = plPlayerController.danmakuController;
-
     final isFullScreen = this.isFullScreen;
 
     showBottomSheet(
       (context, setState) {
         final theme = Theme.of(context);
 
-        void setOptions() => danmakuController?.updateOption(
-          DanmakuOptions.get(
-            notFullscreen: !isFullScreen,
-            speed: plPlayerController.playbackSpeed,
-          ),
-        );
+        void setOptions() {
+          plPlayerController.fullDanmakuSettings.value++;
+          plPlayerController.danmakuController?.updateOption(
+            DanmakuOptions.get(
+              notFullscreen: !isFullScreen,
+              speed: plPlayerController.playbackSpeed,
+            ),
+          );
+        }
 
         const EdgeInsets sliderPadding = .symmetric(vertical: 16);
 
@@ -183,6 +194,37 @@ mixin HeaderMixin<T extends StatefulWidget> on State<T> {
                     ),
                     const SizedBox(height: 10),
                     if (!isLive) ...[
+                      Obx(
+                        () => SwitchListTile(
+                          title: const Text('全弹幕播放'),
+                          value: plPlayerController.fullDanmaku.value,
+                          onChanged: (value) {
+                            plPlayerController.fullDanmaku.value = value;
+                            plPlayerController.setting.put(
+                              SettingBoxKey.fullDanmaku,
+                              value,
+                            );
+                          },
+                        ),
+                      ),
+                      if (plPlayerController.cid case final cid?)
+                        ListTile(
+                          leading: const Icon(Icons.download_outlined),
+                          title: const Text('下载历史弹幕'),
+                          onTap: () {
+                            DanmakuDownloadQueue.instance.enqueue(
+                              cid,
+                              title ?? 'CID $cid',
+                              part ?? '',
+                            );
+                            collectCachedSegments(
+                              plPlayerController,
+                              cid,
+                            ).catchError(Utils.reportError);
+                            Get.back();
+                            Get.to(() => DanmakuArchivePage(cid: cid));
+                          },
+                        ),
                       Row(
                         mainAxisAlignment: .spaceBetween,
                         children: [
@@ -566,8 +608,8 @@ mixin HeaderMixin<T extends StatefulWidget> on State<T> {
                   max: PlPlayerController.audioDelayMax.toDouble(),
                   divisions:
                       (PlPlayerController.audioDelayMax -
-                              PlPlayerController.audioDelayMin) ~/
-                          PlPlayerController.audioDelayStep,
+                          PlPlayerController.audioDelayMin) ~/
+                      PlPlayerController.audioDelayStep,
                   value: value.toDouble(),
                   label: value > 0 ? '+$value ms' : '$value ms',
                   onChanged: (value) {
@@ -818,7 +860,8 @@ mixin HeaderMixin<T extends StatefulWidget> on State<T> {
                           child: Slider(
                             min: AudioNormalization.minTargetLufs.toDouble(),
                             max: AudioNormalization.maxTargetLufs.toDouble(),
-                            divisions: AudioNormalization.maxTargetLufs -
+                            divisions:
+                                AudioNormalization.maxTargetLufs -
                                 AudioNormalization.minTargetLufs,
                             value: targetLufs.toDouble(),
                             label: '$targetLufs LUFS',

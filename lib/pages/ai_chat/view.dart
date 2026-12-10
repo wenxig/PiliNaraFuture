@@ -1,4 +1,4 @@
-import 'dart:io';
+import 'package:pilinarafuture/utils/platform_utils.dart';
 
 import 'package:pilinarafuture/pages/ai_chat/controller.dart';
 import 'package:pilinarafuture/pages/ai_chat/models.dart';
@@ -68,7 +68,7 @@ class _AiChatPageState extends State<AiChatPage>
   /// (which would open the danmaku input panel).
   static KeyEventResult _handleKeyEvent(FocusNode node, KeyEvent event) {
     if (event is KeyDownEvent && event.logicalKey == LogicalKeyboardKey.enter) {
-      if (Platform.isAndroid || Platform.isIOS) {
+      if (PlatformUtils.isAndroid || PlatformUtils.isIOS) {
         // On mobile, stop the KeyEvent from propagating to ancestor focus
         // handlers (e.g. PlayerFocus → send danmaku), but let the platform
         // IME process it as text input so the newline gets inserted.

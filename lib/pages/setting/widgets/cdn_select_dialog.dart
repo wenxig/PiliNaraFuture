@@ -14,6 +14,7 @@ import 'package:pilinarafuture/utils/video_utils.dart';
 import 'dart:async';
 
 import 'package:dio/dio.dart';
+import 'package:pilinarafuture/http/bili_client.dart';
 import 'package:flutter/foundation.dart' show kDebugMode, debugPrint;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
@@ -69,7 +70,7 @@ class CdnSpeedTester {
   Dio? _dio;
   final List<CancelToken> _tokens = [];
 
-  Dio get dio => _dio ??= Dio(
+  Dio get dio => _dio ??= createBiliClient(
     BaseOptions(
       connectTimeout: const Duration(seconds: 15),
       receiveTimeout: const Duration(seconds: 15),

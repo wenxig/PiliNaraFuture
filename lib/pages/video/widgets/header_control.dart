@@ -1,6 +1,6 @@
 import 'dart:async' show StreamSubscription, Timer;
 import 'dart:convert' show jsonDecode, utf8;
-import 'dart:io' show Platform, File;
+import 'dart:io' show File;
 import 'dart:typed_data' show Uint8List;
 
 import 'package:pilinarafuture/common/widgets/button/icon_button.dart';
@@ -68,7 +68,7 @@ import 'package:hive_ce/hive.dart';
 import 'package:intl/intl.dart' show DateFormat;
 import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
 import 'package:material_ui/material_ui.dart' hide showBottomSheet;
-import 'package:media_kit/media_kit.dart' show NativePlayer;
+import 'package:pilinarafuture/plugin/pl_player/platform/player.dart' show NativePlayer;
 
 class _BatteryInfo {
   const _BatteryInfo({
@@ -839,7 +839,11 @@ class HeaderControlState extends State<HeaderControl>
                   dense: true,
                   onTap: () {
                     Get.back();
+                    final detail=introController.videoDetail.value;
+                    final part=detail.pages?.firstWhereOrNull((p)=>p.cid==plPlayerController.cid);
                     showSetDanmaku(
+                      title:detail.title,
+                      part:part==null?null:[if(part.page!=null)'P${part.page}',if(part.part?.isNotEmpty==true)part.part].join(' '),
                       maskController: isFileSource
                           ? null
                           : videoDetailCtr.danmakuMaskController,
@@ -1486,7 +1490,7 @@ class HeaderControlState extends State<HeaderControl>
                   final name =
                       '${videoDetail.title}-${videoDetail.owner?.name}(${videoDetail.owner?.mid})-${videoDetailCtr.bvid}-${videoDetailCtr.cid.value}-${item.lanDoc}.${format.name}'
                           .replaceAll(
-                            Platform.isWindows ? RegExp(r'[<>:/\\|?*"]') : '/',
+                            PlatformUtils.isWindows ? RegExp(r'[<>:/\\|?*"]') : '/',
                             '_',
                           );
                   // Reserved characters may not be used in file names. See: https://docs.microsoft.com/en-us/windows/win32/fileio/naming-a-file#naming-conventions
@@ -2231,8 +2235,8 @@ class HeaderControlState extends State<HeaderControl>
                     ),
                   ),
                 ),
-                if ((Platform.isAndroid && PiliAndroidHelper.isPipAvailable) ||
-                    (Platform.isIOS && IOSPipHelper.isAvailable) ||
+                if ((PlatformUtils.isAndroid && PiliAndroidHelper.isPipAvailable) ||
+                    (PlatformUtils.isIOS && IOSPipHelper.isAvailable) ||
                     (PlatformUtils.isDesktop && !isFullScreen))
                   SizedBox(
                     width: btnWidth,

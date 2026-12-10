@@ -1,4 +1,3 @@
-import 'dart:io';
 
 import 'package:pilinarafuture/common/constants.dart';
 import 'package:pilinarafuture/common/dial_prefix.dart';
@@ -212,7 +211,7 @@ class _LoginPageState extends State<LoginPage> {
           icon: const Icon(Icons.login),
           label: const Text('登录'),
         ),
-        if (Platform.isAndroid) ...[
+        if (PlatformUtils.isAndroid) ...[
           const SizedBox(height: 8),
           TextButton.icon(
             onPressed: _openWebLogin,

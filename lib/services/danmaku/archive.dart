@@ -1,0 +1,300 @@
+import 'dart:convert';
+import 'dart:io';
+import 'dart:isolate';
+
+import 'package:pilinarafuture/grpc/bilibili/community/service/dm/v1.pb.dart';
+import 'package:sqlite3/common.dart';
+
+import 'package:pilinarafuture/services/danmaku/archive_database_native.dart'
+    if (dart.library.js_interop) 'package:pilinarafuture/services/danmaku/archive_database_web.dart';
+
+export 'package:pilinarafuture/services/danmaku/archive_database_native.dart'
+    if (dart.library.js_interop) 'package:pilinarafuture/services/danmaku/archive_database_web.dart'
+    show initializeArchiveDatabase;
+
+String danmakuId(DanmakuElem e) => e.idStr.isNotEmpty
+    ? e.idStr
+    : e.id.isZero
+    ? ''
+    : e.id.toString();
+
+String beijingDate(DateTime instant) => instant
+    .toUtc()
+    .add(const Duration(hours: 8))
+    .toIso8601String()
+    .substring(0, 10);
+
+String previousDay(String day) =>
+    DateTime.parse('${day}T00:00:00Z')
+        .subtract(const Duration(days: 1))
+        .toIso8601String()
+        .substring(0, 10);
+
+String nextHistoryDay(String day, Iterable<DanmakuElem> items) {
+  int? earliest;
+  for (final item in items) {
+    final seconds = item.ctime.toInt();
+    if ((item.attr & 1) == 0 &&
+        seconds >= 1230768000 &&
+        seconds < 253402214400 &&
+        (earliest == null || seconds < earliest))
+      earliest = seconds;
+  }
+  if (earliest != null) {
+    final next = beijingDate(
+      DateTime.fromMillisecondsSinceEpoch(earliest * 1000, isUtc: true),
+    );
+    if (next.compareTo(day) < 0) return next;
+  }
+  return previousDay(day);
+}
+
+List<DanmakuElem> decodeSnapshot(List<int> bytes) {
+  final reply = DmSegMobileReply.fromBuffer(bytes);
+  if (reply.state != 0 ||
+      (bytes.isNotEmpty && reply.elems.isEmpty && !reply.hasState())) {
+    throw const FormatException('历史弹幕快照无效');
+  }
+  return reply.elems;
+}
+
+class DanmakuArchive {
+  DanmakuArchive(this.path) : db = openArchiveDatabase(path) {
+    db.execute('PRAGMA auto_vacuum=FULL');
+    db.execute('PRAGMA journal_mode=WAL');
+    db.execute('PRAGMA foreign_keys=ON');
+    db.execute('''
+      CREATE TABLE IF NOT EXISTS tasks(
+        cid INTEGER PRIMARY KEY, title TEXT NOT NULL, part TEXT NOT NULL,
+        state TEXT NOT NULL, cursor TEXT NOT NULL, floor TEXT NOT NULL,
+        started TEXT NOT NULL, covered TEXT, visited TEXT, updated INTEGER DEFAULT 0,
+        count INTEGER DEFAULT 0, bytes INTEGER DEFAULT 0, failures INTEGER DEFAULT 0,
+        error TEXT DEFAULT '', manifest INTEGER DEFAULT 0);
+      CREATE TABLE IF NOT EXISTS items(
+        cid INTEGER REFERENCES tasks ON DELETE CASCADE, id TEXT, progress INTEGER,
+        data BLOB NOT NULL, PRIMARY KEY(cid,id)) WITHOUT ROWID;
+      CREATE INDEX IF NOT EXISTS item_time ON items(cid,progress,id);
+      CREATE TABLE IF NOT EXISTS pack_items(
+        cid INTEGER, url TEXT, id TEXT, PRIMARY KEY(cid,url,id),
+        FOREIGN KEY(cid,id) REFERENCES items(cid,id) ON DELETE CASCADE) WITHOUT ROWID;
+      CREATE TABLE IF NOT EXISTS long_cues(
+        cid INTEGER, id TEXT, end_ms INTEGER, PRIMARY KEY(cid,id),
+        FOREIGN KEY(cid,id) REFERENCES items(cid,id) ON DELETE CASCADE) WITHOUT ROWID;
+      CREATE INDEX IF NOT EXISTS long_cue_end ON long_cues(cid,end_ms);
+      CREATE TABLE IF NOT EXISTS packs(
+        cid INTEGER REFERENCES tasks ON DELETE CASCADE, url TEXT, done INTEGER DEFAULT 0,
+        PRIMARY KEY(cid,url)) WITHOUT ROWID;
+      CREATE TABLE IF NOT EXISTS scheduler(until_ms INTEGER);
+      INSERT INTO scheduler SELECT 0 WHERE NOT EXISTS(SELECT 1 FROM scheduler);
+    ''');
+  }
+  final String path;
+  final CommonDatabase db;
+  void transaction(void Function() action) {
+    db.execute('BEGIN IMMEDIATE');
+    try {
+      action();
+      db.execute('COMMIT');
+    } catch (_) {
+      db.execute('ROLLBACK');
+      rethrow;
+    }
+  }
+
+  void enqueue(int cid, String title, String part, String today) {
+    db.execute(
+      "INSERT OR IGNORE INTO tasks(cid,title,part,state,cursor,floor,started) VALUES(?,?,?,'queued',?,'2009-01-01',?)",
+      [cid, title, part, today, today],
+    );
+    db.execute(
+      "UPDATE tasks SET state='queued',error='',failures=0 WHERE cid=? AND state='cancelled'",
+      [cid],
+    );
+  }
+
+  void update(int cid, String today) {
+    final rows = db.select(
+      "SELECT covered FROM tasks WHERE cid=? AND state='done'",
+      [cid],
+    );
+    if (rows.isEmpty) return;
+    transaction(() {
+      db.execute(
+        "UPDATE tasks SET state='queued',cursor=?,floor=?,started=?,manifest=0,failures=0,error='' WHERE cid=?",
+        [today, previousDay(rows.first['covered'] as String), today, cid],
+      );
+    });
+  }
+
+  int ingest(int cid, List<DanmakuElem> items, {String? day, String? pack}) {
+    var count = 0;
+    transaction(() {
+      final insert = db.prepare('INSERT OR IGNORE INTO items VALUES(?,?,?,?)');
+      var bytes = 0;
+      try {
+        for (final e in items) {
+          final id = danmakuId(e);
+          if (id.isEmpty) throw const FormatException('弹幕缺少 ID');
+          final blob = e.writeToBuffer();
+          insert.execute([cid, id, e.progress, blob]);
+          final added = db.updatedRows != 0;
+          if (pack != null)
+            db.execute('INSERT OR IGNORE INTO pack_items VALUES(?,?,?)', [
+              cid,
+              pack,
+              id,
+            ]);
+          if (added && e.mode == 7) {
+            try {
+              final args = jsonDecode(e.content);
+              if (args is List && args.length > 3) {
+                final duration = double.tryParse(args[3].toString());
+                if (duration != null &&
+                    duration.isFinite &&
+                    duration > 30 &&
+                    duration < 1e9) {
+                  db.execute('INSERT OR IGNORE INTO long_cues VALUES(?,?,?)', [
+                    cid,
+                    id,
+                    e.progress + (duration * 1000).ceil(),
+                  ]);
+                }
+              }
+            } on FormatException {
+              /* retain the original payload */
+            }
+          }
+          if (added) {
+            count++;
+            bytes += blob.length;
+          }
+        }
+      } finally {
+        insert.close();
+      }
+      if (count > 0 || day != null || pack != null) {
+        db.execute(
+          'UPDATE tasks SET count=count+?,bytes=bytes+?,updated=? WHERE cid=?',
+          [count, bytes, DateTime.now().millisecondsSinceEpoch, cid],
+        );
+      }
+      if (day != null || pack != null) {
+        db.execute("UPDATE tasks SET failures=0,error='' WHERE cid=?", [cid]);
+      }
+      if (pack != null)
+        db.execute('UPDATE packs SET done=1 WHERE cid=? AND url=?', [
+          cid,
+          pack,
+        ]);
+      if (day != null) {
+        final next = nextHistoryDay(day, items);
+        final floor =
+            db.select('SELECT floor FROM tasks WHERE cid=?', [
+                  cid,
+                ]).first['floor']
+                as String;
+        final done = items.isEmpty || next.compareTo(floor) < 0;
+        db.execute(
+          "UPDATE tasks SET cursor=?,visited=?,state=?,covered=CASE WHEN ? THEN started ELSE covered END WHERE cid=?",
+          [next, day, done ? 'done' : 'queued', done ? 1 : 0, cid],
+        );
+      }
+    });
+    return count;
+  }
+
+  List<DanmakuElem> window(int cid, int start, int end) => db
+      .select(
+        '''SELECT data FROM items WHERE cid=? AND progress>=? AND progress<?
+        UNION ALL SELECT i.data FROM long_cues l JOIN items i USING(cid,id)
+        WHERE l.cid=? AND l.end_ms>? AND i.progress<?''',
+        [cid, start, end, cid, start, start],
+      )
+      .map((r) => DanmakuElem.fromBuffer(r['data'] as List<int>))
+      .toList();
+
+  (int, List<int>) xmlBytes(int cid) {
+    if (db.select('SELECT 1 FROM tasks WHERE cid=?', [cid]).isEmpty) {
+      throw StateError('归档已删除');
+    }
+    final rows = db.select(
+      'SELECT id,data FROM items WHERE cid=? ORDER BY progress,id',
+      [cid],
+    );
+    final xml = StringBuffer(
+      '<?xml version="1.0" encoding="UTF-8"?><i><chatid>$cid</chatid>\n',
+    );
+    for (final row in rows) {
+      xml.write(
+        _xmlItem(DanmakuElem.fromBuffer(row['data'] as List<int>), row['id']),
+      );
+    }
+    return (rows.length, utf8.encode((xml..write('</i>')).toString()));
+  }
+
+  Future<int> exportXml(int cid, String target) {
+    final source = path;
+    return Isolate.run(() => _writeXml(source, cid, target));
+  }
+}
+
+// One read transaction pins the same WAL snapshot for the entire export.
+Future<int> _writeXml(String path, int cid, String target) async {
+  final db = openArchiveDatabase(path, readOnly: true);
+  RandomAccessFile? output;
+  var count = 0;
+  try {
+    db.execute('BEGIN');
+    if (db.select('SELECT 1 FROM tasks WHERE cid=?', [cid]).isEmpty)
+      throw StateError('归档已删除');
+    output = await File(target).open(mode: FileMode.write);
+    final stmt = db.prepare(
+      'SELECT id,data FROM items WHERE cid=? ORDER BY progress,id',
+    );
+    try {
+      final buffer = StringBuffer(
+        '<?xml version="1.0" encoding="UTF-8"?><i><chatid>$cid</chatid>\n',
+      );
+      final rows = stmt.selectCursor([cid]);
+      while (rows.moveNext()) {
+        final row = rows.current;
+        final e = DanmakuElem.fromBuffer(row['data'] as List<int>);
+        buffer.write(_xmlItem(e, row['id']));
+        count++;
+        if (buffer.length >= 65536) {
+          await output.writeString(buffer.toString());
+          buffer.clear();
+        }
+      }
+      await output.writeString('${buffer.toString()}</i>');
+    } finally {
+      stmt.close();
+    }
+    return count;
+  } finally {
+    db.close();
+    await output?.close();
+  }
+}
+
+final _illegal = RegExp(
+  r'[^\u0009\u000A\u000D\u0020-\uD7FF\uE000-\uFFFD\u{10000}-\u{10FFFF}]',
+  unicode: true,
+);
+String _escape(String s) => const HtmlEscape()
+    .convert(s.replaceAll(_illegal, ''))
+    .replaceAll('\r', '&#13;');
+
+String _xmlItem(DanmakuElem e, Object? id) {
+  final p = [
+    (e.progress / 1000).toStringAsFixed(3),
+    e.mode,
+    e.fontsize,
+    e.color,
+    e.ctime,
+    e.pool,
+    e.midHash,
+    id,
+  ].join(',');
+  return '<d p="${_escape(p)}">${_escape(e.content)}</d>\n';
+}

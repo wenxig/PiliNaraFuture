@@ -1,6 +1,5 @@
 import 'dart:async' show Completer, StreamSubscription, Timer, unawaited;
 import 'dart:convert' show ascii, utf8;
-import 'dart:io' show Platform;
 import 'dart:math' show max, min;
 import 'dart:ui' as ui;
 
@@ -17,7 +16,8 @@ import 'package:pilinarafuture/models/common/video/video_type.dart';
 import 'package:pilinarafuture/models/user/danmaku_rule.dart';
 import 'package:pilinarafuture/models/video/play/url.dart';
 import 'package:pilinarafuture/models_new/video/video_shot/data.dart';
-import 'package:pilinarafuture/pages/audio/controller.dart' show AudioController;
+import 'package:pilinarafuture/pages/audio/controller.dart'
+    show AudioController;
 import 'package:pilinarafuture/pages/danmaku/danmaku_model.dart';
 import 'package:pilinarafuture/pages/sponsor_block/block_mixin.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/data_source.dart';
@@ -38,7 +38,6 @@ import 'package:pilinarafuture/services/pip_overlay_service.dart';
 import 'package:pilinarafuture/services/service_locator.dart';
 import 'package:pilinarafuture/utils/accounts.dart';
 import 'package:pilinarafuture/utils/android/android_helper.dart';
-import 'package:pilinarafuture/utils/android/bindings.g.dart';
 import 'package:pilinarafuture/utils/asset_utils.dart';
 import 'package:pilinarafuture/utils/desktop/window_controller.dart';
 import 'package:pilinarafuture/utils/device_utils.dart';
@@ -62,6 +61,8 @@ import 'package:archive/archive.dart' show getCrc32;
 import 'package:canvas_danmaku/canvas_danmaku.dart';
 import 'package:easy_debounce/easy_throttle.dart';
 import 'package:flutter/foundation.dart'
+    show kIsWeb, kDebugMode, kReleaseMode, debugPrint, listEquals;
+import 'package:flutter/foundation.dart'
     show ValueNotifier, clampDouble, kDebugMode;
 import 'package:flutter/services.dart'
     show DeviceOrientation, HapticFeedback, KeyDownEvent;
@@ -70,8 +71,8 @@ import 'package:flutter_volume_controller/flutter_volume_controller.dart';
 import 'package:get/get.dart';
 import 'package:hive_ce/hive.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:media_kit/media_kit.dart';
-import 'package:media_kit_video/media_kit_video.dart';
+import 'package:pilinarafuture/plugin/pl_player/platform/player.dart';
+import 'package:pilinarafuture/plugin/pl_player/platform/video.dart';
 import 'package:native_device_orientation/native_device_orientation.dart';
 import 'package:nativeapi/nativeapi.dart' as nativeapi show Size, Rectangle;
 import 'package:path/path.dart' as path;
@@ -264,7 +265,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
   late final bool autoPiP = Pref.autoPiP;
   bool get isPipMode =>
       isNativePip.value ||
-      (Platform.isAndroid && AndroidHelper.isPipMode) ||
+      (PlatformUtils.isAndroid && PiliAndroidHelper.isPipMode) ||
       (PlatformUtils.isDesktop && isDesktopPip);
   late bool isDesktopPip = false;
   late nativeapi.Size _lastMinSize;
@@ -423,7 +424,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
 
   void enterPip({bool autoEnter = false}) {
     if (videoPlayerController case NativePlayer(:final state)) {
-      if (Platform.isIOS) {
+      if (PlatformUtils.isIOS) {
         if (videoController?.id.value case final textureId?) {
           IOSPipHelper.enter(
             textureId,
@@ -456,7 +457,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
 
   void _disableAutoEnterPip() {
     if (_isAutoEnterPip) {
-      if (Platform.isIOS) {
+      if (PlatformUtils.isIOS) {
         IOSPipHelper.disableAutoEnter();
       } else {
         PiliAndroidHelper.disableAutoEnterPip();
@@ -476,7 +477,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
   }
 
   void _updateIOSPip([Duration? position]) {
-    if (Platform.isIOS && IOSPipHelper.needsUpdate) {
+    if (PlatformUtils.isIOS && IOSPipHelper.needsUpdate) {
       if (_videoPlayerController case final player?) {
         IOSPipHelper.update(_iosPipState(player.state, position));
       }
@@ -499,7 +500,8 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
     int like = 0,
     bool isHot = false,
   }) {
-    VideoDanmaku create() => VideoDanmaku(id: id, mid: mid, like: like, isHot: isHot);
+    VideoDanmaku create() =>
+        VideoDanmaku(id: id, mid: mid, like: like, isHot: isHot);
     if (id <= 0) return create();
     final scope = (cid, Accounts.main.mid);
     if (_danmakuLikeScope != scope) {
@@ -514,6 +516,9 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
   final ValueNotifier<Path?> danmakuMaskPath = ValueNotifier(null);
   bool showDanmaku = true;
   Set<int> dmState = <int>{};
+  final fullDanmakuSettings = 0.obs;
+  late final fullDanmaku =
+      (setting.get(SettingBoxKey.fullDanmaku, defaultValue: false) as bool).obs;
   late final mergeDanmaku = Pref.mergeDanmaku;
   late final String midHash = getCrc32(
     ascii.encode(Accounts.main.mid.toString()),
@@ -607,7 +612,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
   late final RxInt audioDelayMs = (tempPlayerConf ? 0 : Pref.audioDelayMs).obs;
   Timer? _videoPictureSaveTimer;
 
-  late int? cacheVideoQa = PlatformUtils.isMobile || Platform.isLinux
+  late int? cacheVideoQa = PlatformUtils.isMobile || PlatformUtils.isLinux
       ? null
       : Pref.defaultVideoQa;
   late int cacheAudioQa = Pref.defaultAudioQa;
@@ -774,7 +779,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
   bool visible = true;
 
   DeviceOrientation? _orientation;
-  late final checkIsAutoRotate = Platform.isAndroid && mode != .gravity;
+  late final checkIsAutoRotate = PlatformUtils.isAndroid && mode != .gravity;
   StreamSubscription<OrientationParams>? _orientationListener;
 
   void _stopOrientationListener() {
@@ -784,7 +789,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
 
   void _onOrientationChanged(OrientationParams param) {
     _orientation = param.orientation;
-    if (Platform.isIOS && !visible) return;
+    if (PlatformUtils.isIOS && !visible) return;
     if (controlsLock.value) return;
     final orientation = param.orientation;
     final isFullScreen = this.isFullScreen.value;
@@ -831,7 +836,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
       _orientationListener = NativeDeviceOrientationPlatform.instance
           .onOrientationChanged(
             checkIsAutoRotate: checkIsAutoRotate,
-            angleDegrees: Platform.isAndroid ? Pref.angleDegrees : null,
+            angleDegrees: PlatformUtils.isAndroid ? Pref.angleDegrees : null,
           )
           .listen(_onOrientationChanged);
     }
@@ -840,7 +845,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
       enableHeart = false;
     }
 
-    if (Platform.isAndroid) {
+    if (PlatformUtils.isAndroid) {
       // onPipChanged 回调是本 fork 的系统 PiP 状态同步通道（上游没有），
       // 与下方的 autoPiP 注册共用同一个 MethodChannel handler
       Utils.channel.setMethodCallHandler((call) async {
@@ -855,14 +860,12 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
 
       if (autoPiP) {
         if (DeviceUtils.sdkInt < 31) {
-          final func = Runnable.implement($Runnable(run: _onUserLeaveHint));
-          AndroidHelper$ToDart.onUserLeaveHint = func;
-          func.release();
+          PiliAndroidHelper.setUserLeaveHint(_onUserLeaveHint);
         } else {
           _isAutoEnterPip = true;
         }
       }
-    } else if (Platform.isIOS && autoPiP && IOSPipHelper.isAvailable) {
+    } else if (PlatformUtils.isIOS && autoPiP && IOSPipHelper.isAvailable) {
       _isAutoEnterPip = true;
     }
   }
@@ -1419,7 +1422,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
     }
     final opt = {
       'video-sync': Pref.videoSync,
-      if (Platform.isAndroid) 'ao': Pref.audioOutput,
+      if (PlatformUtils.isAndroid) 'ao': Pref.audioOutput,
     };
     final autosync = Pref.autosync;
     if (autosync != '0') {
@@ -1453,7 +1456,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
       ),
     );
 
-    if (Platform.isAndroid) {
+    if (PlatformUtils.isAndroid) {
       // Avoid sizing the surface using mpv's idle window between media loads.
       player.setProperty('force-window', 'no');
     }
@@ -1513,6 +1516,8 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
     if (dataSource.audioSource case final audio? when (audio.isNotEmpty)) {
       if (onlyPlayAudio.value) {
         video = audio;
+      } else if (kIsWeb) {
+        extras['audio'] = audio;
       } else {
         // dely_open need provide length
         video =
@@ -1541,12 +1546,16 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
     if (openTimer != null && dataSource is NetworkSource) {
       _diagnosticStartPosition = seekTo ?? Duration.zero;
       _startupTimer = Stopwatch();
-      final upos = Pref.bangumiRoamingEnabled &&
+      final upos =
+          Pref.bangumiRoamingEnabled &&
               (_videoType != VideoType.ugc || Pref.bangumiUposForAll)
           ? Pref.bangumiUpos
           : null;
-      final node = upos?.name ??
-          (VideoUtils.customCDNUrl == null ? VideoUtils.cdnService.name : '自定义');
+      final node =
+          upos?.name ??
+          (VideoUtils.customCDNUrl == null
+              ? VideoUtils.cdnService.name
+              : '自定义');
       PlaybackDiagnostics.record(
         '打开媒体 · ${_videoType.name} · CDN 策略 $node · '
         '备用 ${dataSource.backups.length} 条',
@@ -1610,14 +1619,19 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
         ? video
         : onlyPlayAudio.value
         ? audio
+        : kIsWeb
+        ? video
         : 'edl://!no_chapters;%${video.length}%$video;'
-            '!new_stream;!no_chapters;%${audio.length}%$audio';
+              '!new_stream;!no_chapters;%${audio.length}%$audio';
     _switchingBackupSource = true;
     try {
       final nextMedia = Media(
         url,
         start: player.current.isEmpty ? media.start : player.state.position,
-        extras: media.extras,
+        extras: {
+          ...?media.extras,
+          if (kIsWeb && !onlyPlayAudio.value && audio != null) 'audio': audio,
+        },
       );
       _lastBackupMedia = nextMedia;
       await player.open(nextMedia, play: true);
@@ -1744,7 +1758,8 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
             timer.isRunning &&
             player.state.playing &&
             !player.state.buffering &&
-            position > _diagnosticStartPosition + const Duration(milliseconds: 100)) {
+            position >
+                _diagnosticStartPosition + const Duration(milliseconds: 100)) {
           _startupTimer = null;
           PlaybackDiagnostics.record(
             '检测到播放进度推进 · 开始播放后 ${timer.elapsedMilliseconds} ms',
@@ -1781,7 +1796,9 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
             PlaybackDiagnostics.record('开始缓冲');
           } else if (!buffering && timer != null) {
             _bufferingTimer = null;
-            PlaybackDiagnostics.record('缓冲结束 · ${timer.elapsedMilliseconds} ms');
+            PlaybackDiagnostics.record(
+              '缓冲结束 · ${timer.elapsedMilliseconds} ms',
+            );
           }
         }
         isBuffering.value = buffering;
@@ -1817,16 +1834,19 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
         final failedSource = dataSource;
         final hasBackups =
             failedSource is NetworkSource && failedSource.backups.isNotEmpty;
-        final tlsHandshakeEnded =
-            event.startsWith('tls: mbedtls_ssl_handshake returned -0x7280');
+        final tlsHandshakeEnded = event.startsWith(
+          'tls: mbedtls_ssl_handshake returned -0x7280',
+        );
         if (failedSource is NetworkSource) {
           final category = switch (event) {
             _ when tlsHandshakeEnded => 'TLS 握手中断 (-0x7280)',
             _ when event.startsWith('tls:') => 'TLS 错误',
             _ when event.startsWith('tcp:') => 'TCP 读取失败',
             _ when event.startsWith('Could not open codec') => '解码器打开失败',
-            _ when event.startsWith('Failed to open') ||
-                event.startsWith('Can not open') => '媒体地址打开失败',
+            _
+                when event.startsWith('Failed to open') ||
+                    event.startsWith('Can not open') =>
+              '媒体地址打开失败',
             _ => '其他播放器错误',
           };
           if (_lastDiagnosticError != category) {
@@ -1864,7 +1884,8 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
               //   debugPrint("_buffered.value: ${_buffered.value}");
               // }
               if (identical(dataSource, failedSource) &&
-                  isBuffering.value && buffered.value == 0) {
+                  isBuffering.value &&
+                  buffered.value == 0) {
                 final customHost = VideoUtils.customCDNUrl;
                 SmartDialog.showToast(
                   customHost == null
@@ -2520,7 +2541,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
     } else {
       // https://github.com/flutter/flutter/issues/73651
       // https://github.com/flutter/flutter/issues/183708
-      if (Platform.isAndroid) {
+      if (PlatformUtils.isAndroid) {
         if ((orientation ?? _orientation) == .landscapeRight) {
           return landscapeRightMode();
         } else {
@@ -3079,9 +3100,9 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
     if (showSeekPreview) {
       _clearPreview();
     }
-    if (Platform.isAndroid) {
-      AndroidHelper$ToDart.onUserLeaveHint = null;
-    } else if (Platform.isIOS) {
+    if (PlatformUtils.isAndroid) {
+      PiliAndroidHelper.setUserLeaveHint(null);
+    } else if (PlatformUtils.isIOS) {
       IOSPipHelper.dispose();
     }
     _timer?.cancel();
@@ -3411,7 +3432,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
 
       setPlayCallBack(null);
 
-      if (Platform.isAndroid && _playerCount <= 1) {
+      if (PlatformUtils.isAndroid && _playerCount <= 1) {
         _disableAutoEnterPip();
         if (!setSystemBrightness) {
           ScreenBrightnessPlatform.instance.resetApplicationScreenBrightness();

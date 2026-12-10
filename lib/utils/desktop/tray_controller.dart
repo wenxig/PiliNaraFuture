@@ -1,4 +1,4 @@
-import 'dart:io' show Platform;
+import 'package:pilinarafuture/utils/platform_utils.dart';
 
 import 'package:pilinarafuture/common/assets.dart';
 import 'package:pilinarafuture/common/constants.dart';
@@ -31,7 +31,7 @@ class TrayController {
     _trayIcon = trayIcon;
     _trayListenerId = trayIcon.addListener(_trayListener);
     _icon = ImageAsset.fromAsset(
-      Platform.isWindows ? Assets.logoIco : Assets.logoLarge,
+      PlatformUtils.isWindows ? Assets.logoIco : Assets.logoLarge,
     );
     trayIcon
       ..icon = _icon
@@ -53,7 +53,7 @@ class TrayController {
     trayIcon.setVisible(true);
 
     // "KDE: Activate on a click, ContextMenu on a right click"。
-    if (Platform.isLinux) {
+    if (PlatformUtils.isLinux) {
       trayIcon.setContextMenuTrigger(.rightClicked);
     }
   }

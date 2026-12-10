@@ -1,4 +1,3 @@
-import 'dart:io' show Platform;
 import 'dart:math' as math;
 
 import 'package:pilinarafuture/common/widgets/custom_icon.dart';
@@ -35,9 +34,9 @@ class _FullScreenScState extends State<FullScreenSc> {
   @override
   void initState() {
     super.initState();
-    if (Platform.isAndroid) {
+    if (PlatformUtils.isAndroid) {
       landscapeLeftMode();
-    } else if (Platform.isIOS) {
+    } else if (PlatformUtils.isIOS) {
       landscapeRightMode();
     }
   }

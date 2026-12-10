@@ -1,83 +1,35 @@
+import 'dart:async';
 import 'dart:convert';
-import 'dart:ffi' show Abi;
+
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
-import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
-    show ReplyInfo;
-import 'package:pilinarafuture/models_new/reply/reply.dart';
-import 'package:pilinarafuture/models_new/reply/picture.dart';
 import 'package:pilinarafuture/services/ai_reply/model.dart';
+import 'package:pilinarafuture/services/ai_reply/rules.dart';
 import 'package:pilinarafuture/services/ai_reply/worker.dart';
 import 'package:pilinarafuture/utils/cache_manager.dart';
 import 'package:pilinarafuture/utils/extension/string_ext.dart';
 import 'package:pilinarafuture/utils/storage.dart';
 
-typedef Json = Map<String, dynamic>;
+import 'package:pilinarafuture/utils/storage_key.dart';
 
-class ReplySample {
-  final String id, oid, uid, username, avatar, text;
-  final List<String> pictures;
-  const ReplySample(
-    this.id,
-    this.oid,
-    this.uid,
-    this.username,
-    this.avatar,
-    this.text,
-    this.pictures,
-  );
-  factory ReplySample.grpc(ReplyInfo r) => ReplySample(
-    '${r.id}',
-    '${r.oid}',
-    '${r.mid}',
-    r.member.name,
-    r.member.face,
-    r.content.message,
-    [for (final p in r.content.pictures) p.imgSrc],
-  );
-  factory ReplySample.http(ReplyItemModel r) => ReplySample(
-    r.rpidStr ?? '${r.rpid}',
-    r.oidStr ?? '${r.oid}',
-    r.midStr ?? '${r.mid}',
-    r.member?.uname ?? '',
-    r.member?.avatar ?? '',
-    r.content?.message ?? '',
-    [
-      for (final p in r.content?.pictures ?? const <ReplyPicture>[]) ?p.imgSrc,
-    ],
-  );
-  Json toJson() => {
-    'rpid': id,
-    'oid': oid,
-    'mid': uid,
-    'username': username,
-    'avatar': avatar,
-    'text': text,
-    'pictures': pictures,
-  };
-}
+export 'rules.dart' show ReplySample, Json;
 
 class ReplyFilter extends ChangeNotifier {
   static final instance = ReplyFilter();
   static const defaults = {
     'enabled': false,
+    'baselineEnabled': true,
+    'baselineDate': '2026-06-01',
+    'followRetention': true,
     'textLowThreshold': 50,
     'textHighThreshold': 73,
     'imageThreshold': 50,
+    'preset': '正文先行',
+    'customRules': ['username', 'image', 'text'],
     'logging': true,
   };
-  static final supported = const {
-    Abi.androidArm64,
-    Abi.androidX64,
-    Abi.iosArm64,
-    Abi.iosX64,
-    Abi.macosArm64,
-    Abi.macosX64,
-    Abi.linuxArm64,
-    Abi.linuxX64,
-    Abi.windowsX64,
-  }.contains(Abi.current());
+  static final supported = ReplyInferenceWorker.supported;
   bool get enabled => supported && config['enabled'] == true;
 
   final model = ReplyAvatarModel();
@@ -86,8 +38,63 @@ class ReplyFilter extends ChangeNotifier {
   final logs = ValueNotifier<List<Json>>([]);
   late Json config = _readConfig();
 
+  late ReplyRules _rules = ReplyRules();
+  final _subscriptions = <StreamSubscription<dynamic>>[];
+  static const _ruleSettings = {
+    SettingBoxKey.banWordForReply,
+    SettingBoxKey.replyMinLevel,
+    SettingBoxKey.keepUpOwnerReply,
+    SettingBoxKey.keepUpTopReply,
+    SettingBoxKey.keepUpLikeReply,
+    SettingBoxKey.keepUpReplyReply,
+    SettingBoxKey.antiGoodsReply,
+    SettingBoxKey.blockAtOnlyReply,
+    SettingBoxKey.blockReplyAtCount,
+    SettingBoxKey.filterIntro,
+  };
   ReplyFilter() {
+    void refreshRules(dynamic event) {
+      _rules = ReplyRules();
+      _invalidate();
+    }
+
+    _subscriptions.add(
+      GStorage.setting
+          .watch()
+          .where((e) => _ruleSettings.contains(e.key))
+          .listen(refreshRules),
+    );
+    _subscriptions.add(
+      GStorage.localCache
+          .watch()
+          .where(
+            (e) => const {
+              LocalCacheKey.replyBlockedMids,
+              LocalCacheKey.whitelistMids,
+              LocalCacheKey.blackMids,
+            }.contains(e.key),
+          )
+          .listen(refreshRules),
+    );
     model.installed.addListener(_invalidate);
+  }
+
+  @override
+  void dispose() {
+    for (final subscription in _subscriptions) {
+      unawaited(subscription.cancel());
+    }
+    model.installed.removeListener(_invalidate);
+    super.dispose();
+  }
+
+  static bool validDate(Object? value) {
+    if (value is! String || value.length != 10) return false;
+    final date = DateTime.tryParse(value);
+    return date != null &&
+        date.year >= 1900 &&
+        date.year <= 9999 &&
+        date.toIso8601String().split('T').first == value;
   }
 
   Json _readConfig() {
@@ -97,8 +104,20 @@ class ReplyFilter extends ChangeNotifier {
       for (final key in defaults.keys) {
         final v = saved[key];
         if (defaults[key] is int && v is int && v >= 0 && v <= 100 ||
-            defaults[key] is bool && v is bool) {
+            defaults[key] is bool && v is bool ||
+            key == 'baselineDate' && validDate(v)) {
           cfg[key] = v;
+        }
+      }
+      if (saved['preset'] is String && presets.containsKey(saved['preset'])) {
+        cfg['preset'] = saved['preset'];
+      }
+      if (saved['customRules'] is List) {
+        final rules = (saved['customRules'] as List).cast<String>();
+        if (rules.length == 3 &&
+            rules.toSet().length == 3 &&
+            rules.every(const {'text', 'username', 'image'}.contains)) {
+          cfg['customRules'] = rules;
         }
       }
     }
@@ -108,6 +127,45 @@ class ReplyFilter extends ChangeNotifier {
     }
     return cfg;
   }
+
+  static const presets = <String, Json>{
+    '正文先行': {
+      'rules': ['text', 'username', 'image'],
+    },
+    '激进': {
+      'rules': ['username', 'text', 'image'],
+    },
+    '发送者先行': {
+      'rules': ['username', 'image', 'text'],
+    },
+    '纯正文': {
+      'rules': ['text'],
+    },
+    '自定义': {'rules': []},
+  };
+
+  Future<void> selectPreset(String preset) async {
+    final changes = <String, dynamic>{'preset': preset};
+    if (preset == '正文先行') {
+      changes.addAll({
+        'textLowThreshold': 50,
+        'textHighThreshold': 73,
+        'imageThreshold': 50,
+      });
+    } else if (preset == '激进') {
+      changes.addAll({'textHighThreshold': 65, 'imageThreshold': 65});
+    } else if (preset == '发送者先行') {
+      changes.addAll({'textHighThreshold': 75, 'imageThreshold': 50});
+    } else if (preset == '纯正文') {
+      changes.addAll({'textHighThreshold': 73});
+    }
+    await update(changes);
+  }
+
+  Future<void> reorderCustomRules(List<String> rules) => update({
+    'preset': '自定义',
+    'customRules': rules,
+  });
 
   Future<void> update(Json changes) async {
     final next = {...config, ...changes};
@@ -126,21 +184,52 @@ class ReplyFilter extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<Json> evaluate(ReplySample sample, {bool manual = false}) {
+  int? get _baseline => enabled && config['baselineEnabled'] == true
+      ? DateTime.parse(config['baselineDate'] as String)
+                .millisecondsSinceEpoch ~/
+            1000
+      : null;
+
+  Future<void> prune<T>(
+    List<T> rows,
+    ReplySample Function(T) sample, {
+    String? intro,
+    void Function(T)? onRemoved,
+  }) => Future.microtask(() {
+    final baseline = _baseline;
+    rows.removeWhere((row) {
+      final remove =
+          _rules
+              .match(sample(row), baseline: baseline, intro: intro)
+              ?.filtered ==
+          true;
+      if (remove) onRemoved?.call(row);
+      return remove;
+    });
+  });
+
+  Future<Json> evaluate(
+    ReplySample sample, {
+    bool manual = false,
+    String? intro,
+  }) {
     final snapshot = {
       ...config,
       'modelVersion': ReplyAvatarModel.version,
       'avatarInstalled': model.installed.value,
     };
-    if (!supported || (!enabled && !manual)) {
-      return Future.value(_disabled(snapshot));
+    final baseline = _baseline;
+    final rules = _rules;
+    if (manual) {
+      return _infer(sample, snapshot, manual: true);
     }
-    if (manual && !enabled) return _evaluate(sample, snapshot);
-    final key = jsonEncode(sample);
+    final key = jsonEncode([sample, intro]);
     final cached = _cache[key];
     if (cached != null) return cached;
     if (_cache.length >= 512) _cache.remove(_cache.keys.first);
-    final pending = _evaluate(sample, snapshot);
+    final pending = Future.microtask(
+      () => _evaluate(sample, snapshot, rules, baseline, intro),
+    );
     _cache[key] = pending;
     pending.then(
       (result) {
@@ -166,76 +255,120 @@ class ReplyFilter extends ChangeNotifier {
     'filtered': false,
   };
 
-  Future<Json> _evaluate(ReplySample sample, Json cfg) async {
+  Future<Json> _evaluate(
+    ReplySample sample,
+    Json cfg,
+    ReplyRules rules,
+    int? baseline,
+    String? intro,
+  ) async {
+    final rule = rules.match(sample, baseline: baseline, intro: intro);
+    if (rule != null &&
+        (rule.filtered ||
+            rule == ReplyRule.baseline ||
+            cfg['followRetention'] == true)) {
+      return {
+        'config': cfg,
+        'reason': rule.reason,
+        'filtered': rule.filtered,
+        'decisions': {
+          for (final stage in ['text', 'username', 'image'])
+            stage: {'skipped': rule.reason},
+        },
+        'confidence': null,
+      };
+    }
+    return _infer(sample, cfg);
+  }
+
+  Future<Json> _infer(
+    ReplySample sample,
+    Json cfg, {
+    bool manual = false,
+  }) async {
+    if (!supported || (cfg['enabled'] != true && !manual)) {
+      return _disabled(cfg);
+    }
     final decisions = <String, Json>{};
     var filtered = false;
     String reason = '正文置信度不高，保留评论';
     double? confidence;
 
+    final preset = cfg['preset'] as String? ?? '正文先行';
+    final plan = preset == '自定义'
+        ? (cfg['customRules'] as List).cast<String>()
+        : (presets[preset]!['rules'] as List).cast<String>();
     if (sample.text.trim().isEmpty) {
       decisions['text'] = {'skipped': '评论正文为空'};
       decisions['username'] = {'skipped': '正文置信度未达到复核范围'};
       decisions['image'] = {'skipped': '正文置信度未达到复核范围'};
-    } else {
-      final textDecision = await _predict(
-        'text',
-        () => _worker.predict(text: sample.text),
-      );
-      decisions['text'] = textDecision;
-      final score = textDecision['score'];
-      final modelThreshold = textDecision['threshold'];
-      if (score is num &&
-          modelThreshold is num &&
-          score.isFinite &&
-          modelThreshold.isFinite) {
-        confidence = textConfidence(
-          score.toDouble(),
-          modelThreshold.toDouble(),
-        );
-        textDecision['confidence'] = confidence;
-      }
-
-      if (confidence == null) {
-        decisions['username'] = {'skipped': '正文模型未返回有效置信度'};
-        decisions['image'] = {'skipped': '正文模型未返回有效置信度'};
-        reason = '正文模型未返回有效结果，保留评论';
-      } else if (confidence > cfg['textHighThreshold']) {
+    } else if (preset == '发送者先行') {
+      final senderMatched = await _senderFirst(sample, cfg, decisions);
+      if (senderMatched) {
         filtered = true;
-        reason = '正文置信度超过直接过滤阈值';
-        decisions['username'] = {'skipped': '正文置信度已超过直接过滤阈值'};
-        decisions['image'] = {'skipped': '正文置信度已超过直接过滤阈值'};
-      } else if (confidence == cfg['textHighThreshold']) {
-        reason = '正文置信度等于直接过滤阈值，保留评论';
-        decisions['username'] = {'skipped': reason};
-        decisions['image'] = {'skipped': reason};
-      } else if (confidence <= cfg['textLowThreshold']) {
-        decisions['username'] = {'skipped': '正文置信度未超过复核阈值'};
-        decisions['image'] = {'skipped': '正文置信度未超过复核阈值'};
+        reason = '发送者模型判定匹配';
       } else {
-        final usernameDecision = sample.username.trim().isEmpty
-            ? <String, dynamic>{'skipped': '用户名为空'}
-            : await _predict(
-                'username',
-                () => _worker.predict(username: sample.username),
-              );
-        decisions['username'] = usernameDecision;
-        if (usernameDecision['label'] == 'avatar_match') {
-          filtered = true;
-          reason = '用户名模型判定匹配';
-          decisions['image'] = {'skipped': '用户名模型已判定匹配'};
+        final textDecision = await _predict(
+          'text',
+          () => _worker.predict(text: sample.text),
+        );
+        decisions['text'] = textDecision;
+        confidence = _confidence(textDecision);
+        if (confidence != null) textDecision['confidence'] = confidence;
+        filtered =
+            confidence != null &&
+            confidence > (cfg['textHighThreshold'] as int);
+        reason = filtered ? '正文置信度超过过滤阈值' : '正文置信度未超过过滤阈值';
+      }
+    } else {
+      final stages = plan;
+      for (final stage in stages) {
+        if (stage == 'text') {
+          final textDecision = await _predict(
+            'text',
+            () => _worker.predict(text: sample.text),
+          );
+          decisions['text'] = textDecision;
+          confidence = _confidence(textDecision);
+          if (confidence != null) textDecision['confidence'] = confidence;
+          filtered =
+              confidence != null &&
+              confidence > (cfg['textHighThreshold'] as int);
+          reason = filtered ? '正文置信度超过过滤阈值' : '正文置信度未超过过滤阈值';
+          if (filtered) {
+            decisions['username'] = {'skipped': '正文置信度已超过直接过滤阈值'};
+            decisions['image'] = {'skipped': '正文置信度已超过直接过滤阈值'};
+          }
+          if (preset == '正文先行' &&
+              confidence != null &&
+              confidence <= (cfg['textLowThreshold'] as int)) {
+            break;
+          }
+        } else if (stage == 'username') {
+          final decision = sample.username.trim().isEmpty
+              ? <String, dynamic>{'skipped': '用户名为空'}
+              : await _predict(
+                  'username',
+                  () => _worker.predict(username: sample.username),
+                );
+          decisions['username'] = decision;
+          filtered = decision['label'] == 'avatar_match';
+          reason = filtered ? '用户名模型判定匹配' : '用户名模型未判定匹配';
         } else {
-          final imageDecision = await _predictImage(sample, cfg);
-          decisions['image'] = imageDecision;
-          final probability = imageDecision['present'];
+          final decision = await _predictImage(sample, cfg);
+          decisions['image'] = decision;
+          final probability = decision['present'];
           if (probability is num && probability.isFinite) {
-            final imageConfidence = probability.clamp(0, 1).toDouble() * 100;
-            imageDecision['confidence'] = imageConfidence;
-            filtered = imageConfidence > cfg['imageThreshold'];
+            final score = probability.clamp(0, 1).toDouble() * 100;
+            decision['confidence'] = score;
+            filtered = score > (cfg['imageThreshold'] as int);
             reason = filtered ? '头像置信度超过过滤阈值' : '头像置信度未超过过滤阈值';
-          } else {
-            reason = '头像模型未返回有效结果，保留评论';
           }
         }
+        if (filtered) break;
+      }
+      for (final stage in ['text', 'username', 'image']) {
+        decisions.putIfAbsent(stage, () => {'skipped': '规则未运行'});
       }
     }
     final result = {
@@ -253,6 +386,44 @@ class ReplyFilter extends ChangeNotifier {
       ];
     }
     return result;
+  }
+
+  double? _confidence(Json decision) {
+    final score = decision['score'];
+    final threshold = decision['threshold'];
+    if (score is! num ||
+        threshold is! num ||
+        !score.isFinite ||
+        !threshold.isFinite) {
+      return null;
+    }
+    return textConfidence(score.toDouble(), threshold.toDouble());
+  }
+
+  Future<bool> _senderFirst(
+    ReplySample sample,
+    Json cfg,
+    Map<String, Json> decisions,
+  ) async {
+    final usernameFuture = sample.username.trim().isEmpty
+        ? Future<Json>.value({'skipped': '用户名为空'})
+        : _predict(
+            'username',
+            () => _worker.predict(username: sample.username),
+          );
+    final imageFuture = _predictImage(sample, cfg);
+    final username = await usernameFuture;
+    final image = await imageFuture;
+    decisions['username'] = username;
+    decisions['image'] = image;
+    final value = image['present'];
+    final threshold = username['label'] == 'avatar_match' ? 50 : 70;
+    if (value is num && value.isFinite) {
+      final score = value.clamp(0, 1).toDouble() * 100;
+      image['confidence'] = score;
+      if (score > threshold) return true;
+    }
+    return false;
   }
 
   static double textConfidence(double score, double modelThreshold) {

@@ -1,5 +1,3 @@
-import 'dart:io' show Platform;
-
 import 'package:pilinarafuture/common/widgets/custom_icon.dart';
 import 'package:pilinarafuture/common/widgets/image_grid/image_grid_view.dart';
 import 'package:pilinarafuture/models/common/audio_normalization.dart';
@@ -34,13 +32,105 @@ import 'package:material_design_icons_flutter/material_design_icons_flutter.dart
 import 'package:material_ui/material_ui.dart';
 
 List<SettingsModel> get playSettings => [
+  sliderSetting(
+    title: '主字幕字号',
+    key: SettingBoxKey.subtitleFontScale,
+    read: () => Pref.subtitleFontScale,
+    min: 0.5,
+    max: 2.5,
+  ),
+  sliderSetting(
+    title: '主字幕全屏字号',
+    key: SettingBoxKey.subtitleFontScaleFS,
+    read: () => Pref.subtitleFontScaleFS,
+    min: 0.5,
+    max: 2.5,
+  ),
+  sliderSetting(
+    title: '主字幕字重',
+    key: SettingBoxKey.subtitleFontWeight,
+    read: () => Pref.subtitleFontWeight,
+    min: 0,
+    max: 8,
+  ),
+  sliderSetting(
+    title: '主字幕描边',
+    key: SettingBoxKey.subtitleStrokeWidth,
+    read: () => Pref.subtitleStrokeWidth,
+    min: 0,
+    max: 5,
+  ),
+  sliderSetting(
+    title: '主字幕背景不透明度',
+    key: SettingBoxKey.subtitleBgOpacity,
+    read: () => Pref.subtitleBgOpacity,
+    min: 0,
+    max: 1,
+  ),
+  sliderSetting(
+    title: '字幕左右边距',
+    key: SettingBoxKey.subtitlePaddingH,
+    read: () => Pref.subtitlePaddingH,
+    min: 0,
+    max: 100,
+  ),
+  sliderSetting(
+    title: '字幕底部边距',
+    key: SettingBoxKey.subtitlePaddingB,
+    read: () => Pref.subtitlePaddingB,
+    min: 0,
+    max: 200,
+  ),
+  sliderSetting(
+    title: '副字幕字号',
+    key: SettingBoxKey.subtitleSecondaryFontScale,
+    read: () => Pref.subtitleSecondaryFontScale,
+    min: 0.5,
+    max: 2.5,
+  ),
+  sliderSetting(
+    title: '副字幕全屏字号',
+    key: SettingBoxKey.subtitleSecondaryFontScaleFS,
+    read: () => Pref.subtitleSecondaryFontScaleFS,
+    min: 0.5,
+    max: 2.5,
+  ),
+  sliderSetting(
+    title: '副字幕字重',
+    key: SettingBoxKey.subtitleSecondaryFontWeight,
+    read: () => Pref.subtitleSecondaryFontWeight,
+    min: 0,
+    max: 8,
+  ),
+  sliderSetting(
+    title: '副字幕描边',
+    key: SettingBoxKey.subtitleSecondaryStrokeWidth,
+    read: () => Pref.subtitleSecondaryStrokeWidth,
+    min: 0,
+    max: 5,
+  ),
+  sliderSetting(
+    title: '副字幕背景不透明度',
+    key: SettingBoxKey.subtitleSecondaryBgOpacity,
+    read: () => Pref.subtitleSecondaryBgOpacity,
+    min: 0,
+    max: 1,
+  ),
+  sliderSetting(
+    title: '主副字幕间距',
+    key: SettingBoxKey.subtitleSecondarySpacing,
+    read: () => Pref.subtitleSecondarySpacing,
+    min: 0,
+    max: 40,
+  ),
+
   NormalModel(
     onTap: (context, setState) => Get.toNamed('/playSpeedSet'),
     leading: const Icon(Icons.speed_outlined),
     title: '倍速设置',
     subtitle: '设置视频播放速度',
   ),
-  if (kDebugMode || Platform.isAndroid)
+  if (kDebugMode || PlatformUtils.isAndroid)
     NormalModel(
       onTap: _showAngleDegreesDialog,
       leading: const Icon(MdiIcons.angleAcute),
@@ -186,7 +276,7 @@ List<SettingsModel> get playSettings => [
     setKey: SettingBoxKey.enableScrollVolume,
     defaultVal: true,
   ),
-  if (Platform.isAndroid)
+  if (PlatformUtils.isAndroid)
     const SwitchModel(
       title: '调节系统亮度',
       leading: Icon(Icons.brightness_6_outlined),
@@ -450,15 +540,15 @@ List<SettingsModel> get playSettings => [
     setKey: SettingBoxKey.enableInAppPip,
     defaultVal: true,
   ),
-  if ((Platform.isAndroid && PiliAndroidHelper.isPipAvailable) ||
-      (Platform.isIOS && IOSPipHelper.isAvailable))
+  if ((PlatformUtils.isAndroid && PiliAndroidHelper.isPipAvailable) ||
+      (PlatformUtils.isIOS && IOSPipHelper.isAvailable))
     SwitchModel(
       title: '后台画中画',
       subtitle: '进入后台时以小窗形式（PiP）播放',
       leading: const Icon(Icons.picture_in_picture_outlined),
       setKey: SettingBoxKey.autoPiP,
       defaultVal: false,
-      onChanged: Platform.isAndroid
+      onChanged: PlatformUtils.isAndroid
           ? (val) {
               if (val && !videoPlayerServiceHandler!.enableBackgroundPlay) {
                 SmartDialog.showToast('建议开启后台音频服务');
@@ -467,7 +557,7 @@ List<SettingsModel> get playSettings => [
           : null,
     ),
   // PiP on iOS only shows the video frames, without danmaku.
-  if (Platform.isAndroid)
+  if (PlatformUtils.isAndroid)
     const SwitchModel(
       title: '应用内小窗转后台画中画（实验性）',
       subtitle: '实验性功能：应用内小窗存在时，退到后台自动切换为系统 PiP；可能因系统差异出现异常',
@@ -475,7 +565,7 @@ List<SettingsModel> get playSettings => [
       setKey: SettingBoxKey.enableInAppPipToSystemPip,
       defaultVal: true,
     ),
-  if (Platform.isAndroid)
+  if (PlatformUtils.isAndroid)
     const SwitchModel(
       title: '画中画不加载弹幕',
       subtitle: '当弹幕开关开启时，小窗屏蔽弹幕以获得较好的体验',

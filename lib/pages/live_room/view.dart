@@ -1,4 +1,3 @@
-import 'dart:io';
 import 'dart:math';
 import 'dart:ui';
 
@@ -384,7 +383,7 @@ class _LiveRoomPageState extends State<LiveRoomPage>
       videoPlayerServiceHandler?.onVideoDetailDispose(heroTag);
     }
     removeObserverMobile(this);
-    if (Platform.isAndroid && !plPlayerController.setSystemBrightness) {
+    if (PlatformUtils.isAndroid && !plPlayerController.setSystemBrightness) {
       ScreenBrightnessPlatform.instance.resetApplicationScreenBrightness();
     }
     if (!isInLivePip && !_isEnteringPipMode) {
@@ -823,7 +822,7 @@ class _LiveRoomPageState extends State<LiveRoomPage>
       ..cancelLiveTimer()
       ..cancelLikeTimer();
     videoPlayerServiceHandler?.onVideoDetailDispose(heroTag);
-    if (Platform.isAndroid && !plPlayerController.setSystemBrightness) {
+    if (PlatformUtils.isAndroid && !plPlayerController.setSystemBrightness) {
       ScreenBrightnessPlatform.instance.resetApplicationScreenBrightness();
     }
     PlPlayerController.setPlayCallBack(null);

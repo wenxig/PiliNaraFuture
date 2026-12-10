@@ -1,4 +1,8 @@
+import 'package:pilinarafuture/plugin/pl_player/utils/danmaku_options.dart';
+
 import 'dart:math' show max;
+
+import 'package:pilinarafuture/pages/setting/widgets/multi_select_dialog.dart';
 
 import 'package:pilinarafuture/common/widgets/custom_icon.dart';
 import 'package:pilinarafuture/models/common/dm_chart_source.dart';
@@ -17,6 +21,122 @@ import 'package:material_design_icons_flutter/material_design_icons_flutter.dart
 import 'package:material_ui/material_ui.dart' hide RefreshIndicator;
 
 List<SettingsModel> get dmSettings => [
+  NormalModel(
+    title: '弹幕屏蔽规则',
+    leading: const Icon(Icons.block),
+    onTap: (context, setState) => Get.toNamed('/danmakuBlock'),
+  ),
+  const NormalModel(
+    title: '按类型屏蔽弹幕',
+    leading: Icon(Icons.filter_list),
+    onTap: _showBlockTypes,
+  ),
+  SwitchModel(
+    title: '海量弹幕',
+    leading: const Icon(CustomIcons.dm_settings),
+    setKey: SettingBoxKey.danmakuMassiveMode,
+    defaultVal: false,
+    onChanged: (value) => DanmakuOptions.danmakuMassiveMode = value,
+  ),
+  SwitchModel(
+    title: '固定弹幕转滚动',
+    leading: const Icon(CustomIcons.dm_settings),
+    setKey: SettingBoxKey.danmakuStatic2Scroll,
+    defaultVal: false,
+    onChanged: (value) => DanmakuOptions.danmakuStatic2Scroll = value,
+  ),
+  SwitchModel(
+    title: '滚动弹幕固定速度',
+    leading: const Icon(CustomIcons.dm_settings),
+    setKey: SettingBoxKey.danmakuFixedV,
+    defaultVal: false,
+    onChanged: (value) => DanmakuOptions.danmakuFixedV = value,
+  ),
+
+  const SwitchModel(
+    title: '直播弹幕开关',
+    leading: Icon(Icons.live_tv),
+    setKey: SettingBoxKey.enableShowLiveDanmaku,
+    defaultVal: true,
+  ),
+  const SwitchModel(
+    title: '全弹幕播放',
+    leading: Icon(CustomIcons.dm_settings),
+    setKey: SettingBoxKey.fullDanmaku,
+    defaultVal: false,
+  ),
+  sliderSetting(
+    title: '弹幕显示区域',
+    key: SettingBoxKey.danmakuShowArea,
+    read: () => Pref.danmakuShowArea,
+    min: 0.1,
+    max: 1,
+    onSaved: (value) => DanmakuOptions.danmakuShowArea = value.toDouble(),
+  ),
+  sliderSetting(
+    title: '弹幕不透明度',
+    key: SettingBoxKey.danmakuOpacity,
+    read: () => Pref.danmakuOpacity,
+    min: 0,
+    max: 1,
+  ),
+  sliderSetting(
+    title: '弹幕字号',
+    key: SettingBoxKey.danmakuFontScale,
+    read: () => Pref.danmakuFontScale,
+    min: 0.5,
+    max: 2.5,
+    onSaved: (value) => DanmakuOptions.danmakuFontScale = value.toDouble(),
+  ),
+  sliderSetting(
+    title: '全屏弹幕字号',
+    key: SettingBoxKey.danmakuFontScaleFS,
+    read: () => Pref.danmakuFontScaleFS,
+    min: 0.5,
+    max: 2.5,
+    onSaved: (value) => DanmakuOptions.danmakuFontScaleFS = value.toDouble(),
+  ),
+  sliderSetting(
+    title: '弹幕字重',
+    key: SettingBoxKey.danmakuFontWeight,
+    read: () => Pref.danmakuFontWeight,
+    min: 0,
+    max: 8,
+    onSaved: (value) => DanmakuOptions.danmakuFontWeight = value.toInt(),
+  ),
+  sliderSetting(
+    title: '弹幕描边',
+    key: SettingBoxKey.danmakuStrokeWidth,
+    read: () => Pref.danmakuStrokeWidth,
+    min: 0,
+    max: 5,
+    onSaved: (value) => DanmakuOptions.danmakuStrokeWidth = value.toDouble(),
+  ),
+  sliderSetting(
+    title: '滚动弹幕时长（秒）',
+    key: SettingBoxKey.danmakuDuration,
+    read: () => Pref.danmakuDuration,
+    min: 1,
+    max: 50,
+    onSaved: (value) => DanmakuOptions.danmakuDuration = value.toDouble(),
+  ),
+  sliderSetting(
+    title: '静态弹幕时长（秒）',
+    key: SettingBoxKey.danmakuStaticDuration,
+    read: () => Pref.danmakuStaticDuration,
+    min: 1,
+    max: 50,
+    onSaved: (value) => DanmakuOptions.danmakuStaticDuration = value.toDouble(),
+  ),
+  sliderSetting(
+    title: '智能云屏蔽等级',
+    key: SettingBoxKey.danmakuWeight,
+    read: () => Pref.danmakuWeight,
+    min: 0,
+    max: 11,
+    onSaved: (value) => DanmakuOptions.danmakuWeight = value.toInt(),
+  ),
+
   const SwitchModel(
     title: '弹幕开关',
     subtitle: '是否展示弹幕',
@@ -148,4 +268,24 @@ Future<void> _showDmChartSourceDialog(
     await GStorage.setting.put(SettingBoxKey.dmChartSource, res.index);
     setState();
   }
+}
+
+Future<void> _showBlockTypes(
+  BuildContext context,
+  VoidCallback setState,
+) async {
+  final types = await showDialog<Set<int>>(
+    context: context,
+    builder: (_) => MultiSelectDialog<int>(
+      initValues: DanmakuOptions.blockTypes,
+      title: '按类型屏蔽弹幕',
+      values: const {2: '滚动', 5: '顶部', 4: '底部', 6: '彩色', 7: '高级'},
+    ),
+  );
+  if (types == null) return;
+  DanmakuOptions.blockTypes
+    ..clear()
+    ..addAll(types);
+  DanmakuOptions.blockColorful = types.contains(6);
+  await GStorage.setting.put(SettingBoxKey.danmakuBlockType, types.toList());
 }

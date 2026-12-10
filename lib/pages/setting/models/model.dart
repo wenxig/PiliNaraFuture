@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/pages/setting/widgets/slider_dialog.dart';
+
 import 'package:pilinarafuture/models/common/enum_with_label.dart';
 import 'package:pilinarafuture/pages/setting/widgets/normal_item.dart';
 import 'package:pilinarafuture/pages/setting/widgets/popup_item.dart';
@@ -249,9 +251,7 @@ SettingsModel getListBanWordModel({
     getSubtitle: () {
       if (banWord.isEmpty) return "点击添加";
       final items = Pref.parseBanWordItems(banWord);
-      final subtitle = items.isEmpty
-          ? "点击添加"
-          : '${items.length} 个关键词';
+      final subtitle = items.isEmpty ? "点击添加" : '${items.length} 个关键词';
       // banScope 来自上游，用于在副标题里标注过滤作用域
       if (banScope == null) return subtitle;
       return '作用域: $banScope\n$subtitle';
@@ -513,6 +513,41 @@ SettingsModel getVideoFilterSelectModel({
           GStorage.setting.put(key, value);
         }
       }
+    },
+  );
+}
+
+SettingsModel sliderSetting({
+  required String title,
+  required String key,
+  required num Function() read,
+  required double min,
+  required double max,
+  void Function(num)? onSaved,
+}) {
+  return NormalModel(
+    title: title,
+    leading: const Icon(Icons.tune),
+    getSubtitle: () => read().toString(),
+    onTap: (context, setState) async {
+      final current = read();
+      final isInt = current is int;
+      final result = await showDialog<double>(
+        context: context,
+        builder: (_) => SliderDialog(
+          title: Text(title),
+          value: current.toDouble().clamp(min, max),
+          min: min,
+          max: max,
+          divisions: isInt ? (max - min).round() : null,
+          precise: isInt ? 0 : 2,
+        ),
+      );
+      if (result == null) return;
+      final num value = isInt ? result.round() : result;
+      await GStorage.setting.put(key, value);
+      onSaved?.call(value);
+      if (context.mounted) setState();
     },
   );
 }
