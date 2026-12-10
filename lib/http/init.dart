@@ -1,8 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
-import 'browser_transport_stub.dart'
-    if (dart.library.js_interop) 'browser_transport.dart';
 
 import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/http/api.dart';
@@ -21,6 +19,7 @@ import 'package:pilinarafuture/utils/utils.dart';
 import 'package:brotli/brotli.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:dio/dio.dart';
+import 'package:pilinarafuture/http/bili_client.dart';
 import 'package:dio/io.dart';
 import 'package:dio_http2_adapter/dio_http2_adapter.dart';
 import 'package:flutter/foundation.dart' show kDebugMode, kIsWeb, listEquals;
@@ -245,10 +244,8 @@ class Request {
       persistentConnection: true,
     );
 
-    dio = Dio(options);
-    if (kIsWeb) {
-      dio.httpClientAdapter = createWebTransport();
-    } else {
+    dio = createBiliClient(options);
+    if (!kIsWeb) {
       final (h11, connectionManager) = _createPool();
       dio.httpClientAdapter = _enableHttp2
           ? Http2Adapter(connectionManager, fallbackAdapter: h11)

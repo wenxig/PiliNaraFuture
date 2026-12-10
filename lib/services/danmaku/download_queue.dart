@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:dio/dio.dart';
+import 'package:pilinarafuture/http/bili_client.dart';
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
 import 'package:pilinarafuture/grpc/bilibili/community/service/dm/v1.pb.dart'
@@ -86,7 +87,7 @@ class DanmakuDownloadQueue extends ChangeNotifier {
     archiveRevision.value = cid;
   }
 
-  static final _cdn = Dio(
+  static final _cdn = createBiliClient(
     BaseOptions(
       connectTimeout: const Duration(seconds: 15),
       receiveTimeout: const Duration(seconds: 30),

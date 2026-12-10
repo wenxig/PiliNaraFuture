@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:pilinarafuture/utils/accounts.dart';
 import 'package:dio/dio.dart';
+import 'package:pilinarafuture/http/bili_client.dart';
 
 class UploadResult {
   const UploadResult({required this.ok, this.message, this.bvid, this.aid});
@@ -31,7 +32,7 @@ abstract final class CreativeUpload {
 
   static const int defaultChunkSize = 8 * 1024 * 1024;
 
-  static Dio _dio() => Dio(
+  static Dio _dio() => createBiliClient(
     BaseOptions(
       connectTimeout: const Duration(seconds: 20),
       receiveTimeout: const Duration(minutes: 10),
