@@ -1,0 +1,28 @@
+{
+  "extends": [
+    "./tsconfig.json",
+    "../../tsconfig.base.json"
+  ],
+  "compilerOptions": {
+    "lib": [
+      "ESNext",
+      "DOM",
+    ],
+    "paths": {
+      "@/*": [
+        "./src/*"
+      ]
+    },
+    "rootDir": "../../../",
+    "types": [
+      "vite-plus/client",
+      "vite-plugin-monkey/client",
+      "vite-plugin-monkey/global",
+      "vite-plugin-monkey/style"
+    ]
+  },
+  "include": [
+    "./src/**/*",
+    "./env.d.ts"
+  ]
+}

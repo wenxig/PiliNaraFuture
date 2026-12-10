@@ -1,0 +1,7 @@
+{
+  "name": "Pilinarafuture web extension",
+  "version": "2.3.0",
+  "{{chrome}}.manifest_version": 3,
+  "{{firefox}}.manifest_version": 2,
+  "background": {}
+}

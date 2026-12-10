@@ -18,6 +18,6 @@ export default defineConfig({
   ],
 }).withCI({
   publishWorkspace: false,
-  jsonVersionPaths: ['package.json'],
+  jsonVersionPaths: ['package.json', './packages/web-extension/package.json'],
   yamlVersionPaths: ['pubspec.yaml'],
 })

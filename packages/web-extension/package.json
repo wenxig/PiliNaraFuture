@@ -1,0 +1,12 @@
+{
+  "name": "web-extension",
+  "version": "2.3.0",
+  "type": "module",
+  "dependencies": {
+    "vite-plugin-web-extension": "catalog:",
+    "webextension-polyfill": "catalog:"
+  },
+  "devDependencies": {
+    "@types/webextension-polyfill": "catalog:"
+  }
+}

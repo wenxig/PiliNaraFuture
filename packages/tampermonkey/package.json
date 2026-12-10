@@ -1,0 +1,8 @@
+{
+  "name": "tampermonkey",
+  "version": "2.3.0",
+  "type": "module",
+  "devDependencies": {
+    "vite-plugin-monkey": "catalog:"
+  }
+}
