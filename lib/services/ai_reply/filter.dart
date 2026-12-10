@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:ffi' show Abi;
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
@@ -67,17 +66,7 @@ class ReplyFilter extends ChangeNotifier {
     'imageThreshold': 50,
     'logging': true,
   };
-  static final supported = const {
-    Abi.androidArm64,
-    Abi.androidX64,
-    Abi.iosArm64,
-    Abi.iosX64,
-    Abi.macosArm64,
-    Abi.macosX64,
-    Abi.linuxArm64,
-    Abi.linuxX64,
-    Abi.windowsX64,
-  }.contains(Abi.current());
+  static final supported = ReplyInferenceWorker.supported;
   bool get enabled => supported && config['enabled'] == true;
 
   final model = ReplyAvatarModel();
