@@ -3,7 +3,7 @@ import 'dart:math' show Random;
 
 import 'package:pilinarafuture/common/constants.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart' show Pref;
-import 'package:catcher_2/catcher_2.dart';
+import 'package:pilinarafuture/services/error_reporting.dart';
 import 'package:flutter/services.dart'
     show Clipboard, ClipboardData, MethodChannel;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
