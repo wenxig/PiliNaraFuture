@@ -67,7 +67,7 @@ import 'package:pilinarafuture/services/service_locator.dart';
 import 'package:pilinarafuture/services/shutdown_timer_service.dart'
     show shutdownTimerService;
 import 'package:pilinarafuture/utils/accounts.dart';
-import 'package:pilinarafuture/utils/android/bindings.g.dart';
+import 'package:pilinarafuture/utils/android/android_helper.dart';
 import 'package:pilinarafuture/utils/extension/scroll_controller_ext.dart';
 import 'package:pilinarafuture/utils/extension/theme_ext.dart';
 import 'package:pilinarafuture/utils/image_utils.dart';
@@ -765,7 +765,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
           }
         } else {
           if (plPlayerController!.controlsLock.value &&
-              (!PlatformUtils.isAndroid || !AndroidHelper.isPipMode)) {
+              (!PlatformUtils.isAndroid || !PiliAndroidHelper.isPipMode)) {
             plPlayerController!.onLockControl(false);
           }
         }

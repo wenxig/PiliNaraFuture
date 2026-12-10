@@ -37,7 +37,6 @@ import 'package:pilinarafuture/services/pip_overlay_service.dart';
 import 'package:pilinarafuture/services/service_locator.dart';
 import 'package:pilinarafuture/utils/accounts.dart';
 import 'package:pilinarafuture/utils/android/android_helper.dart';
-import 'package:pilinarafuture/utils/android/bindings.g.dart';
 import 'package:pilinarafuture/utils/asset_utils.dart';
 import 'package:pilinarafuture/utils/desktop/window_controller.dart';
 import 'package:pilinarafuture/utils/device_utils.dart';
@@ -263,7 +262,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
   late final bool autoPiP = Pref.autoPiP;
   bool get isPipMode =>
       isNativePip.value ||
-      (PlatformUtils.isAndroid && AndroidHelper.isPipMode) ||
+      (PlatformUtils.isAndroid && PiliAndroidHelper.isPipMode) ||
       (PlatformUtils.isDesktop && isDesktopPip);
   late bool isDesktopPip = false;
   late nativeapi.Size _lastMinSize;
@@ -856,9 +855,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
 
       if (autoPiP) {
         if (DeviceUtils.sdkInt < 31) {
-          final func = Runnable.implement($Runnable(run: _onUserLeaveHint));
-          AndroidHelper$ToDart.onUserLeaveHint = func;
-          func.release();
+          PiliAndroidHelper.setUserLeaveHint(_onUserLeaveHint);
         } else {
           _isAutoEnterPip = true;
         }
@@ -3081,7 +3078,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
       _clearPreview();
     }
     if (PlatformUtils.isAndroid) {
-      AndroidHelper$ToDart.onUserLeaveHint = null;
+      PiliAndroidHelper.setUserLeaveHint(null);
     } else if (PlatformUtils.isIOS) {
       IOSPipHelper.dispose();
     }

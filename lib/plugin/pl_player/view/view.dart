@@ -54,7 +54,7 @@ import 'package:pilinarafuture/plugin/pl_player/widgets/forward_seek.dart';
 import 'package:pilinarafuture/plugin/pl_player/widgets/mpv_convert_webp.dart';
 import 'package:pilinarafuture/plugin/pl_player/widgets/play_pause_btn.dart';
 import 'package:pilinarafuture/plugin/pl_player/widgets/speed_lock_arrows.dart';
-import 'package:pilinarafuture/utils/android/bindings.g.dart';
+import 'package:pilinarafuture/utils/android/android_helper.dart';
 import 'package:pilinarafuture/utils/cache_manager.dart';
 import 'package:pilinarafuture/utils/desktop/window_controller.dart';
 import 'package:pilinarafuture/utils/duration_utils.dart';
@@ -1076,7 +1076,7 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
   @override
   void didUpdateWidget(covariant PLVideoPlayer oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (PlatformUtils.isAndroid && AndroidHelper.isPipMode) {
+    if (PlatformUtils.isAndroid && PiliAndroidHelper.isPipMode) {
       plPlayerController.controls = false;
     }
     if (oldWidget.maxWidth != widget.maxWidth ||

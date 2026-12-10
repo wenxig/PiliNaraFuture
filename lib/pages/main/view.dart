@@ -10,7 +10,7 @@ import 'package:pilinarafuture/common/widgets/route_aware_mixin.dart';
 import 'package:pilinarafuture/models/common/nav_bar_config.dart';
 import 'package:pilinarafuture/pages/home/view.dart';
 import 'package:pilinarafuture/pages/main/controller.dart';
-import 'package:pilinarafuture/utils/android/bindings.g.dart';
+import 'package:pilinarafuture/utils/android/android_helper.dart';
 import 'package:pilinarafuture/utils/app_scheme.dart';
 import 'package:pilinarafuture/utils/desktop/tray_controller.dart';
 import 'package:pilinarafuture/utils/desktop/window_controller.dart';
@@ -129,7 +129,7 @@ class _MainAppState extends PopScopeState<MainApp>
   @pragma('vm:prefer-inline')
   static void _onBack() {
     if (PlatformUtils.isAndroid) {
-      AndroidHelper.back();
+      PiliAndroidHelper.back();
     }
   }
 

@@ -1,5 +1,4 @@
 import 'dart:io' show File;
-import 'dart:ui' show PlatformDispatcher;
 
 import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:get/get.dart';
@@ -19,7 +18,7 @@ import 'package:pilinarafuture/pages/video/introduction/pgc/controller.dart';
 import 'package:pilinarafuture/pages/video/introduction/ugc/controller.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/play_status.dart';
-import 'package:pilinarafuture/utils/android/bindings.g.dart';
+import 'package:pilinarafuture/utils/android/android_helper.dart';
 import 'package:pilinarafuture/utils/device_utils.dart';
 import 'package:pilinarafuture/utils/image_utils.dart';
 import 'package:pilinarafuture/utils/path_utils.dart';
@@ -28,7 +27,6 @@ import 'package:audio_service/audio_service.dart';
 import 'package:audio_service_mpris/audio_service_mpris.dart';
 import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
-import 'package:jni/jni.dart' show JStringExtension;
 import 'package:path/path.dart' as path;
 
 Future<VideoPlayerServiceHandler> initAudioService() {
@@ -72,9 +70,7 @@ class VideoPlayerServiceHandler extends BaseAudioHandler with SeekHandler {
     // session without checking canHandleVolumeKey(), so a FIXED remote
     // session swallows them there. Only verified to fall back on Android 16.
     if (PlatformUtils.isAndroid && DeviceUtils.sdkInt >= 36) {
-      final jStr = AndroidHelper.manufacturer();
-      if (jStr != null &&
-          jStr.toDartString(releaseOriginal: true).toLowerCase() == 'vivo') {
+      if (PiliAndroidHelper.manufacturer?.toLowerCase() == 'vivo') {
         androidPlaybackInfo.add(
           RemoteAndroidPlaybackInfo(
             volumeControlType: .fixed,
@@ -425,10 +421,9 @@ class VideoPlayerServiceHandler extends BaseAudioHandler with SeekHandler {
       ),
     );
     if (PlatformUtils.isAndroid &&
-        (AndroidHelper.isPipMode ||
+        (PiliAndroidHelper.isPipMode ||
             PlPlayerController.instance?.isAutoEnterPip == true)) {
-      AndroidHelper.updatePipActions(
-        PlatformDispatcher.instance.engineId!,
+      PiliAndroidHelper.updatePipActions(
         isLive,
         playing,
       );

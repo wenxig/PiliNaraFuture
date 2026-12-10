@@ -31,7 +31,7 @@ import 'package:pilinarafuture/plugin/pl_player/utils/danmaku_options.dart';
 import 'package:pilinarafuture/services/service_locator.dart';
 import 'package:pilinarafuture/tcp/live.dart';
 import 'package:pilinarafuture/utils/accounts.dart';
-import 'package:pilinarafuture/utils/android/bindings.g.dart';
+import 'package:pilinarafuture/utils/android/android_helper.dart';
 import 'package:pilinarafuture/utils/connectivity_utils.dart';
 import 'package:pilinarafuture/utils/danmaku_utils.dart';
 import 'package:pilinarafuture/utils/duration_utils.dart';
@@ -864,7 +864,7 @@ class LiveRoomController extends GetxController {
           superChatMsg.insert(0, item);
           addDm(item);
           if (!enableFSSC) return;
-          if (PlatformUtils.isAndroid && AndroidHelper.isPipMode) return;
+          if (PlatformUtils.isAndroid && PiliAndroidHelper.isPipMode) return;
           if (plPlayerController.showDanmaku &&
               (isFullScreen || plPlayerController.isDesktopPip)) {
             fsSC.value = item.copyWith(
