@@ -11,7 +11,13 @@ Future<void> main(List<String> args) async {
   if (args.length != 4) throw const FormatException('CID 起始日期 结束日期 分段目录');
   final [rawCid, first, last, path] = args;
   final cid = int.parse(rawCid);
-  DateTime parse(String day) => DateTime.parse('${day}T00:00:00Z');
+  DateTime parse(String day) {
+    final date = DateTime.parse('${day}T00:00:00Z');
+    if (date.toIso8601String().substring(0, 10) != day)
+      throw FormatException('无效日期', day);
+    return date;
+  }
+
   final days = parse(last).difference(parse(first)).inDays;
   if (days < 0 || days > 30) throw const FormatException('日期范围须在一个月内');
   final dir = Directory('$path/history-$cid')..createSync(recursive: true);
@@ -43,36 +49,62 @@ Future<void> main(List<String> args) async {
     return bytes;
   }
 
-  Future<List<DanmakuElem>> snapshot(String day) async =>
-      decodeSnapshot(
-        await fetch(
-          '$day.pb',
-          Uri.https('api.bilibili.com', '/x/v2/dm/web/history/seg.so', {
-            'oid': '$cid',
-            'type': '1',
-            'date': day,
-          }),
-        ),
-      );
-  final current = <String>{}, back = <String>{}, daily = <String>{};
+  Future<List<DanmakuElem>> snapshot(String day) async => decodeSnapshot(
+    await fetch(
+      '$day.pb',
+      Uri.https('api.bilibili.com', '/x/v2/dm/web/history/seg.so', {
+        'oid': '$cid',
+        'type': '1',
+        'date': day,
+      }),
+    ),
+  );
+  final sets = {
+    for (final name in ['current', 'back', 'daily']) name: <String>{},
+  };
+  final sentInRange = {for (final name in sets.keys) name: <String>{}};
+  final firstSecond =
+      parse(first).subtract(const Duration(hours: 8)).millisecondsSinceEpoch ~/
+      1000;
+  final endSecond = firstSecond + (days + 1) * 86400;
+  void collect(String source, Iterable<DanmakuElem> items) {
+    for (final item in items) {
+      final id = danmakuId(item);
+      if (id.isEmpty) throw const FormatException('弹幕缺少 ID');
+      sets[source]!.add(id);
+      final sent = item.ctime.toInt();
+      if (sent >= firstSecond && sent < endSecond) sentInRange[source]!.add(id);
+    }
+  }
+
   var segments = 0, backRequests = 0, dailyRequests = 0;
   try {
     for (final f in Directory(path).listSync().whereType<File>().where(
       (f) => RegExp(r'/segment-\d+\.pb$').hasMatch(f.path),
     )) {
       segments++;
-      current.addAll(
-        DmSegMobileReply.fromBuffer(await f.readAsBytes()).elems.map(danmakuId),
+      collect(
+        'current',
+        DmSegMobileReply.fromBuffer(await f.readAsBytes()).elems,
       );
     }
+    if (segments == 0) throw const FormatException('缺少冻结分段 segment-*.pb');
     for (var day = last; day.compareTo(first) >= 0;) {
       backRequests++;
       final items = await snapshot(day);
-      back.addAll(items.map(danmakuId));
+      collect('back', items);
       if (items.isEmpty) break;
       day = nextHistoryDay(day, items);
     }
-    for (final month in {first.substring(0, 7), last.substring(0, 7)}) {
+    final months = {
+      for (
+        var d = parse(first);
+        !d.isAfter(parse(last));
+        d = d.add(const Duration(days: 1))
+      )
+        d.toIso8601String().substring(0, 7),
+    };
+    for (final month in months) {
       dailyRequests++;
       final bytes = await fetch(
         '$month.json',
@@ -87,10 +119,18 @@ Future<void> main(List<String> args) async {
               .cast<String>()) {
         if (day.compareTo(first) < 0 || day.compareTo(last) > 0) continue;
         dailyRequests++;
-        daily.addAll((await snapshot(day)).map(danmakuId));
+        collect('daily', await snapshot(day));
       }
     }
-    final sets = {'current': current, 'back': back, 'daily': daily};
+    Map<String, Object> compare(Map<String, Set<String>> groups) => {
+      'counts': groups.map((name, ids) => MapEntry(name, ids.length)),
+      'differences': {
+        for (final a in groups.entries)
+          for (final b in groups.entries)
+            if (a.key != b.key)
+              '${a.key}-${b.key}': a.value.difference(b.value).toList()..sort(),
+      },
+    };
     final report = {
       'cid': cid,
       'first': first,
@@ -101,13 +141,8 @@ Future<void> main(List<String> args) async {
         'daily': dailyRequests,
       },
       'networkTransfers': transfers,
-      'counts': sets.map((k, v) => MapEntry(k, v.length)),
-      'differences': {
-        for (final a in sets.entries)
-          for (final b in sets.entries)
-            if (a.key != b.key)
-              '${a.key}-${b.key}': a.value.difference(b.value).toList()..sort(),
-      },
+      ...compare(sets),
+      'sentInBeijingDateRange': compare(sentInRange),
     };
     await File('${dir.path}/comparison.json').writeAsString(jsonEncode(report));
     stdout.writeln(report['counts']);
