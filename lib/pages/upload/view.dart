@@ -3,7 +3,7 @@ import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/http/creative_upload.dart';
 import 'package:pilinarafuture/utils/accounts.dart';
 import 'package:pilinarafuture/utils/utils.dart';
-import 'package:file_picker/file_picker.dart' show FilePicker;
+import 'package:file_picker/file_picker.dart' show FilePicker, PlatformFile;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:material_ui/material_ui.dart' hide ListTile;
 
@@ -41,8 +41,7 @@ class _UploadPageState extends State<UploadPage> {
   final _tag = TextEditingController();
   final _source = TextEditingController();
 
-  String? _path;
-  String? _fileName;
+  PlatformFile? _file;
   int _tid = 21;
   int _copyright = 1;
   double _progress = 0;
@@ -74,13 +73,11 @@ class _UploadPageState extends State<UploadPage> {
         ],
       );
       if (res == null || !mounted) return;
-      final xf = res.xFile;
       setState(() {
-        _path = xf.path;
-        _fileName = xf.name;
+        _file = res;
         _result = null;
         if (_title.text.trim().isEmpty) {
-          final n = xf.name;
+          final n = res.name;
           _title.text = n.contains('.')
               ? n.substring(0, n.lastIndexOf('.'))
               : n;
@@ -92,7 +89,8 @@ class _UploadPageState extends State<UploadPage> {
   }
 
   Future<void> _start() async {
-    if (_path == null || _fileName == null) {
+    final file = _file;
+    if (file == null) {
       SmartDialog.showToast('请先选择影片');
       return;
     }
@@ -116,8 +114,7 @@ class _UploadPageState extends State<UploadPage> {
     UploadResult res;
     try {
       res = await CreativeUpload.upload(
-        filePath: _path!,
-        fileName: _fileName!,
+        file: file,
         title: _title.text.trim(),
         tid: _tid,
         desc: _desc.text.trim(),
@@ -164,9 +161,9 @@ class _UploadPageState extends State<UploadPage> {
           const SizedBox(height: 12),
           ListTile(
             leading: const Icon(Icons.video_file_outlined),
-            title: Text(_fileName ?? '选择影片'),
+            title: Text(_file?.name ?? '选择影片'),
             subtitle: Text(
-              _path ?? 'mp4 / flv / mkv / mov …',
+              _file?.path ?? 'mp4 / flv / mkv / mov …',
               style: const TextStyle(fontSize: 11),
             ),
             onTap: _busy ? null : _pick,
