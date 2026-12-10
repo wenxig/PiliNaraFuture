@@ -1,6 +1,6 @@
-import 'dart:io';
 import 'dart:math';
 
+import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/common/widgets/badge.dart';
 import 'package:pilinarafuture/common/widgets/custom_icon.dart';
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
@@ -680,7 +680,7 @@ class _MusicDetailPageState extends CommonDynPageState<MusicDetailPage> {
   }
 
   void _searchMusic(MusicDetail item) {
-    if (!Platform.isAndroid ||
+    if (!PlatformUtils.isAndroid ||
         !PiliAndroidHelper.openMusic(
           item.musicTitle!,
           item.originArtist ?? item.originArtistList,

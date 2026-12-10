@@ -1,4 +1,4 @@
-import 'dart:io' show Platform;
+import 'package:pilinarafuture/utils/platform_utils.dart';
 
 import 'package:pilinarafuture/common/widgets/appbar/appbar.dart';
 import 'package:pilinarafuture/common/widgets/flutter/pop_scope.dart';
@@ -486,7 +486,7 @@ class _DownloadFolderPageState extends State<DownloadFolderPage>
                 onPressed: checkedCount == 0 ? null : _addSelectedToFolder,
                 child: const Text('添加到'),
               ),
-              if (Platform.isAndroid)
+              if (PlatformUtils.isAndroid)
                 TextButton(
                   style: TextButton.styleFrom(
                     visualDensity: VisualDensity.compact,

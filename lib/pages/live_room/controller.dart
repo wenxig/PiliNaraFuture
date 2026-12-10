@@ -1,6 +1,5 @@
 import 'dart:async' show Timer, StreamSubscription;
 import 'dart:convert' show jsonDecode;
-import 'dart:io' show Platform;
 import 'dart:math' as math;
 
 import 'package:pilinarafuture/common/widgets/dialog/report.dart';
@@ -153,7 +152,7 @@ class LiveRoomController extends GetxController {
   final RxBool isPortrait = false.obs;
   late List<LiveQuality> acceptQnList = [];
   final Rxn<LiveQuality> currentQn = Rxn<LiveQuality>(
-    PlatformUtils.isMobile || Platform.isLinux
+    PlatformUtils.isMobile || PlatformUtils.isLinux
         ? null
         : .fromCode(Pref.liveQuality),
   );
@@ -865,7 +864,7 @@ class LiveRoomController extends GetxController {
           superChatMsg.insert(0, item);
           addDm(item);
           if (!enableFSSC) return;
-          if (Platform.isAndroid && AndroidHelper.isPipMode) return;
+          if (PlatformUtils.isAndroid && AndroidHelper.isPipMode) return;
           if (plPlayerController.showDanmaku &&
               (isFullScreen || plPlayerController.isDesktopPip)) {
             fsSC.value = item.copyWith(

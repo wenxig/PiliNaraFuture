@@ -1,4 +1,4 @@
-import 'dart:io';
+import 'package:pilinarafuture/utils/platform_utils.dart';
 
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
 import 'package:pilinarafuture/services/logger.dart';
@@ -35,10 +35,10 @@ class AudioSessionHandler {
     return _session.setActive(active);
   });
 
-  bool get _mixOnAndroid => Platform.isAndroid && Pref.mixWithOthers;
+  bool get _mixOnAndroid => PlatformUtils.isAndroid && Pref.mixWithOthers;
 
   Future<void> _configureSession() async {
-    if (Pref.mixWithOthers && Platform.isIOS) {
+    if (Pref.mixWithOthers && PlatformUtils.isIOS) {
       await _session.configure(
         const AudioSessionConfiguration(
           avAudioSessionCategory: AVAudioSessionCategory.playback,
@@ -56,7 +56,7 @@ class AudioSessionHandler {
   }
 
   Future<void> reconfigure() => _queue(() async {
-    if (!Platform.isIOS && !Platform.isAndroid) return;
+    if (!PlatformUtils.isIOS && !PlatformUtils.isAndroid) return;
     final playing =
         videoPlayerServiceHandler?.isPlaying?.call() ??
         PlPlayerController.instance?.playerStatus.isPlaying ??
@@ -67,7 +67,7 @@ class AudioSessionHandler {
       await PlPlayerController.instance?.handleDuck(false);
       return;
     }
-    if (Platform.isIOS) await _configureSession();
+    if (PlatformUtils.isIOS) await _configureSession();
     if (playing) await _session.setActive(true);
   });
 
@@ -100,7 +100,7 @@ class AudioSessionHandler {
       return;
     }
     if (event.begin) {
-      if (Platform.isIOS &&
+      if (PlatformUtils.isIOS &&
           Pref.mixWithOthers &&
           event.type == AudioInterruptionType.pause) {
         return;

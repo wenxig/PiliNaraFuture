@@ -68,7 +68,7 @@ List<SettingsModel> get styleSettings => [
       needReboot: true,
     ),
   ],
-  if (Platform.isLinux) _useSSDModel(),
+  if (PlatformUtils.isLinux) _useSSDModel(),
   SwitchModel(
     title: '横屏适配',
     subtitle: '启用横屏布局与逻辑，平板、折叠屏等可开启；建议全屏方向设为【不改变当前方向】',
@@ -142,7 +142,7 @@ List<SettingsModel> get styleSettings => [
     getSubtitle: () => '当前：${Pref.pageTransition.name}',
     onTap: _showTransitionDialog,
   ),
-  if (Platform.isIOS || Platform.isMacOS)
+  if (PlatformUtils.isIOS || PlatformUtils.isMacOS)
     SwitchModel(
       title: '二级页面侧滑返回',
       subtitle: '从屏幕左边缘右滑关闭详情页；关闭则回到以前的无手势模式（即时生效）',
@@ -151,7 +151,7 @@ List<SettingsModel> get styleSettings => [
       defaultVal: true,
       onChanged: _onSwipeBackChanged,
     ),
-  if (Platform.isAndroid)
+  if (PlatformUtils.isAndroid)
     const SwitchModel(
       title: '预测性返回动画',
       subtitle: '开启后侧滑返回可原生预览上一页及桌面，需将页面过渡动画设为Native',
@@ -502,7 +502,7 @@ List<SettingsModel> get styleSettings => [
     defaultVal: false,
     onChanged: (value) => Get.find<MainController>().directExitOnBack = value,
   ),
-  if (Platform.isAndroid)
+  if (PlatformUtils.isAndroid)
     NormalModel(
       onTap: (context, setState) => Get.toNamed('/displayModeSetting'),
       title: '屏幕帧率',

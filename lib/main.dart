@@ -79,7 +79,7 @@ Future<void> _initDownPath() async {
     } else {
       downloadPath = defDownloadPath;
     }
-  } else if (Platform.isAndroid) {
+  } else if (PlatformUtils.isAndroid) {
     final externalStorageDirPath = (await getExternalStorageDirectory())?.path;
     downloadPath = externalStorageDirPath != null
         ? path.join(externalStorageDirPath, PathUtils.downloadDir)
@@ -127,13 +127,13 @@ void main() async {
   HttpOverrides.global = _CustomHttpOverrides();
 
   if (PlatformUtils.isMobile) {
-    if (Platform.isAndroid) MaxScreenSize.init();
+    if (PlatformUtils.isAndroid) MaxScreenSize.init();
     await Future.wait([
       if (Pref.horizontalScreen) ?fullMode() else ?portraitUpMode(),
       setupServiceLocator(),
-      if (Platform.isIOS) IOSPipHelper.init(),
+      if (PlatformUtils.isIOS) IOSPipHelper.init(),
     ]);
-  } else if (Platform.isWindows) {
+  } else if (PlatformUtils.isWindows) {
     if (await WebViewEnvironment.getAvailableVersion() != null) {
       webViewEnvironment = await WebViewEnvironment.create(
         settings: WebViewEnvironmentSettings(
@@ -142,7 +142,7 @@ void main() async {
       );
     }
     await setupServiceLocator();
-  } else if (Platform.isMacOS || Platform.isLinux) {
+  } else if (PlatformUtils.isMacOS || PlatformUtils.isLinux) {
     await setupServiceLocator();
   }
 
@@ -166,7 +166,7 @@ void main() async {
         systemNavigationBarContrastEnforced: false,
       ),
     );
-    if (Platform.isAndroid) {
+    if (PlatformUtils.isAndroid) {
       FlutterDisplayMode.supported.then((mode) {
         final String? storageDisplay = GStorage.setting.get(
           SettingBoxKey.displayMode,
@@ -218,7 +218,7 @@ void main() async {
     if (window != null) {
       final showTitleBar = Pref.showWindowTitleBar;
       // macOS 隐藏标题栏时改用 contentUnderTitleBar，保持窗口可拖动
-      final useContentUnderTitleBar = Platform.isMacOS && !showTitleBar;
+      final useContentUnderTitleBar = PlatformUtils.isMacOS && !showTitleBar;
       final (nativeapi.Size minSize, nativeapi.Rectangle bounds) =
           calcWindowBounds();
       window
@@ -353,7 +353,7 @@ class MyApp extends StatelessWidget {
     // 修复 HyperOS 小窗/自由窗口模式下 MediaQuery 异常上报接近整个窗口
     // 高度的安全区 padding，导致内容被顶出屏幕只剩底栏的问题。
     // 参考: https://github.com/flutter/flutter/issues/161086
-    if (Platform.isAndroid) {
+    if (PlatformUtils.isAndroid) {
       final sizeHeight = mediaQuery.size.height;
       final viewPadding = mediaQuery.viewPadding;
       final topAbnormal = viewPadding.top > sizeHeight * 0.4;

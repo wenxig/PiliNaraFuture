@@ -1,4 +1,3 @@
-import 'dart:io' show Platform;
 import 'dart:math';
 
 import 'package:pilinarafuture/common/assets.dart';
@@ -659,7 +658,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
     final isResume = state == .resumed;
     final ctr = videoDetailController.plPlayerController..visible = isResume;
     if (isResume) {
-      if (Platform.isAndroid && !showSystemBar_) {
+      if (PlatformUtils.isAndroid && !showSystemBar_) {
         SystemChrome.setEnabledSystemUIMode(.immersiveSticky);
       }
       if (!ctr.showDanmaku) {
@@ -766,7 +765,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
           }
         } else {
           if (plPlayerController!.controlsLock.value &&
-              (!Platform.isAndroid || !AndroidHelper.isPipMode)) {
+              (!PlatformUtils.isAndroid || !AndroidHelper.isPipMode)) {
             plPlayerController!.onLockControl(false);
           }
         }
@@ -886,7 +885,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
 
     removeObserverMobile(this);
 
-    if (Platform.isAndroid && !videoDetailController.setSystemBrightness) {
+    if (PlatformUtils.isAndroid && !videoDetailController.setSystemBrightness) {
       ScreenBrightnessPlatform.instance.resetApplicationScreenBrightness();
     }
 
@@ -1062,7 +1061,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
     }
 
     if (mounted &&
-        Platform.isAndroid &&
+        PlatformUtils.isAndroid &&
         !videoDetailController.setSystemBrightness) {
       if (videoDetailController.brightness != null) {
         plPlayerController?.brightness.value =
@@ -1130,7 +1129,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
     // 重注册全屏画质切换回调。
     // PlPlayerController 是单例，新视频页面 push 时会覆盖回调为其 controller 的闭包，
     // 返回本页后必须重新注册，否则进入全屏时会使用错误 controller 的数据。
-    if (Platform.isAndroid || Platform.isIOS) {
+    if (PlatformUtils.isAndroid || PlatformUtils.isIOS) {
       videoDetailController.setupFullScreenQualitySwitch();
     }
 
@@ -2846,7 +2845,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
 
   void _onPopInvokedWithResult(bool didPop, result) {
     final returningToVideoPage = _isReturningToVideoPageInStack();
-    if (didPop && Platform.isAndroid) {
+    if (didPop && PlatformUtils.isAndroid) {
       // 参考上游逻辑：返回时立即强制清空 Auto-PiP 状态，切断系统自动进入的时机，防止误触
       plPlayerController?.disableAutoEnterPip();
     }
@@ -3110,7 +3109,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
     if (videoDetailController.plPlayerController.isCloseAll) {
       return;
     }
-    if (Platform.isAndroid && !videoDetailController.setSystemBrightness) {
+    if (PlatformUtils.isAndroid && !videoDetailController.setSystemBrightness) {
       ScreenBrightnessPlatform.instance.resetApplicationScreenBrightness();
     }
     PlPlayerController.setPlayCallBack(null);

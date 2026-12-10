@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io' show Platform;
 
 import 'package:pilinarafuture/common/constants.dart';
 import 'package:pilinarafuture/common/widgets/dialog/simple_dialog_option.dart';
@@ -458,7 +457,7 @@ class AudioController extends GetxController
     player = await Player.create(
       configuration: PlayerConfiguration(
         options: {
-          if (Platform.isAndroid) 'ao': Pref.audioOutput,
+          if (PlatformUtils.isAndroid) 'ao': Pref.audioOutput,
           ...Pref.initBuffer(),
         },
       ),

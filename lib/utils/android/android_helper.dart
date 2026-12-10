@@ -1,7 +1,7 @@
 import 'dart:convert';
-import 'dart:io' show Platform;
 import 'dart:ui';
 
+import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/utils/android/bindings.g.dart';
 import 'package:pilinarafuture/utils/device_utils.dart';
 import 'package:pilinarafuture/utils/page_utils.dart';
@@ -116,7 +116,7 @@ abstract final class PiliAndroidHelper {
   }
 
   static void openUrl(String url, {String domain = '*.bilibili.com'}) {
-    if (!Platform.isAndroid || DeviceUtils.sdkInt < 31) {
+    if (!PlatformUtils.isAndroid || DeviceUtils.sdkInt < 31) {
       PageUtils.launchURL(url);
       return;
     }

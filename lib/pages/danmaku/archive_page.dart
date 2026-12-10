@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
@@ -32,7 +33,7 @@ class _ArchiveState extends State<DanmakuArchivePage> {
           final file = File(p.join(directory.path, name));
           final count = await queue.archive.exportXml(cid, file.path);
           String outcome;
-          if (Platform.isAndroid || Platform.isIOS || Platform.isMacOS) {
+          if (PlatformUtils.isAndroid || PlatformUtils.isIOS || PlatformUtils.isMacOS) {
             final result = await SharePlus.instance.share(
               ShareParams(
                 files: [XFile(file.path, mimeType: 'application/xml')],

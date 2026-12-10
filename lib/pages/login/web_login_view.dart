@@ -1,5 +1,5 @@
 import 'dart:collection';
-import 'dart:io';
+import 'package:pilinarafuture/utils/platform_utils.dart';
 
 import 'package:pilinarafuture/http/browser_ua.dart';
 import 'package:pilinarafuture/main.dart' show webViewEnvironment;
@@ -141,7 +141,7 @@ class _WebLoginViewState extends State<WebLoginView>
 
   @override
   Widget build(BuildContext context) {
-    if (!Platform.isAndroid) {
+    if (!PlatformUtils.isAndroid) {
       return const Center(child: Text('网页登录仅支持 Android APK'));
     }
 

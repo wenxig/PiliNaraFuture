@@ -1212,7 +1212,7 @@ class VideoDetailController extends GetxController
       // 跨视频/分P时重置画质缓存，确保根据半屏/全屏设置重新选择默认画质。
       // resetTempSettings 在 setDataSource 中执行（HTTP 请求之后），
       // 此处提前重置使得 cacheVideoQa == null 分支能正确初始化。
-      if (PlatformUtils.isMobile || Platform.isLinux) {
+      if (PlatformUtils.isMobile || PlatformUtils.isLinux) {
         plPlayerController.cacheVideoQa = null;
       }
       _lastQueryBvid = bvid;
@@ -1246,7 +1246,7 @@ class VideoDetailController extends GetxController
       querySponsorBlock(bvid: bvid, cid: cid.value);
     }
     if (PlatformUtils.isMobile ||
-        Platform.isLinux ||
+        PlatformUtils.isLinux ||
         plPlayerController.cacheVideoQa == null) {
       final isWiFi = netIsWiFi ?? await ConnectivityUtils.isWiFi;
       if (plPlayerController.cacheVideoQa == null) {

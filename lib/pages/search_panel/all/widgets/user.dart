@@ -1,4 +1,3 @@
-import 'dart:io' show Platform;
 
 import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/image/image_save.dart';
@@ -158,7 +157,7 @@ Widget _buildVideoItem(
         onTap: () => pushVideoH(video),
         onLongPress: PlatformUtils.isMobile
             ? () {
-                Platform.isIOS
+                PlatformUtils.isIOS
                     ? HapticFeedback.heavyImpact()
                     : HapticFeedback.vibrate();
                 onLongPress();

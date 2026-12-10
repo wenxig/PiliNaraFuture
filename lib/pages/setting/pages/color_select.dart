@@ -1,4 +1,4 @@
-import 'dart:io' show Platform;
+import 'package:pilinarafuture/utils/platform_utils.dart';
 
 import 'package:pilinarafuture/common/skeleton/video_card_h.dart';
 import 'package:pilinarafuture/common/skeleton/video_card_v.dart';
@@ -136,7 +136,7 @@ class _ColorSelectPageState extends State<ColorSelectPage> {
               },
             ),
           ),
-          if (!Platform.isIOS)
+          if (!PlatformUtils.isIOS)
             Obx(
               () => ListTile(
                 title: const Text('动态取色'),

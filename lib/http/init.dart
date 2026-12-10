@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/http/api.dart';
 import 'package:pilinarafuture/http/constants.dart';
 import 'package:pilinarafuture/http/loading_state.dart';
@@ -284,7 +285,7 @@ class Request {
         return status != null && status >= 200 && status < 300;
       };
 
-    if (Platform.isIOS) _watchConnectivity();
+    if (PlatformUtils.isIOS) _watchConnectivity();
   }
 
   /*

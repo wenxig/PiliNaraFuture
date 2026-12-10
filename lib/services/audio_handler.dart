@@ -1,6 +1,7 @@
-import 'dart:io' show File, Platform;
+import 'dart:io' show File;
 import 'dart:ui' show PlatformDispatcher;
 
+import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:get/get.dart';
 import 'package:pilinarafuture/pages/audio/controller.dart';
 
@@ -31,7 +32,7 @@ import 'package:jni/jni.dart' show JStringExtension;
 import 'package:path/path.dart' as path;
 
 Future<VideoPlayerServiceHandler> initAudioService() {
-  if (Platform.isLinux) {
+  if (PlatformUtils.isLinux) {
     AudioServiceMpris.init(
       dBusName: 'io.github.wenxig.pilinarafuture.audio',
       identity: Constants.appName,
@@ -70,7 +71,7 @@ class VideoPlayerServiceHandler extends BaseAudioHandler with SeekHandler {
     // Android 14 dispatches volume keys from the activity straight to the
     // session without checking canHandleVolumeKey(), so a FIXED remote
     // session swallows them there. Only verified to fall back on Android 16.
-    if (Platform.isAndroid && DeviceUtils.sdkInt >= 36) {
+    if (PlatformUtils.isAndroid && DeviceUtils.sdkInt >= 36) {
       final jStr = AndroidHelper.manufacturer();
       if (jStr != null &&
           jStr.toDartString(releaseOriginal: true).toLowerCase() == 'vivo') {
@@ -423,7 +424,7 @@ class VideoPlayerServiceHandler extends BaseAudioHandler with SeekHandler {
         },
       ),
     );
-    if (Platform.isAndroid &&
+    if (PlatformUtils.isAndroid &&
         (AndroidHelper.isPipMode ||
             PlPlayerController.instance?.isAutoEnterPip == true)) {
       AndroidHelper.updatePipActions(
@@ -453,7 +454,7 @@ class VideoPlayerServiceHandler extends BaseAudioHandler with SeekHandler {
     // 将图床处理参数的 .webp 后缀换为 .jpg（由图床转码），其他平台维持原状
     Uri getUri(String? cover) {
       String url = ImageUtils.safeThumbnailUrl(cover);
-      if (Platform.isWindows && url.contains('@') && url.endsWith('.webp')) {
+      if (PlatformUtils.isWindows && url.contains('@') && url.endsWith('.webp')) {
         url = '${url.substring(0, url.length - '.webp'.length)}.jpg';
       }
       return Uri.parse(url);

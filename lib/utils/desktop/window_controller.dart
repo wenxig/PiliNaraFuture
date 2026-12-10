@@ -1,5 +1,5 @@
 import 'dart:async' show Timer;
-import 'dart:io' show Platform;
+import 'package:pilinarafuture/utils/platform_utils.dart';
 
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
 import 'package:pilinarafuture/utils/desktop/tray_controller.dart';
@@ -148,7 +148,7 @@ class WindowController {
   }
 
   void _setOpacityOnWindows(double opacity) {
-    if (Platform.isWindows && _opacity != opacity) {
+    if (PlatformUtils.isWindows && _opacity != opacity) {
       _opacity = opacity;
       _window?.opacity = opacity;
     }

@@ -16,7 +16,7 @@
  */
 
 import 'dart:async';
-import 'dart:io' show File, Platform;
+import 'dart:io' show File;
 
 import 'package:pilinarafuture/common/widgets/colored_box_transition.dart';
 import 'package:pilinarafuture/common/widgets/dialog/simple_dialog_option.dart';
@@ -185,7 +185,7 @@ class _GalleryViewerState extends State<GalleryViewer>
   late final bool _hideSystemBar;
 
   void _initHideSystemBar() {
-    if (Platform.isAndroid) {
+    if (PlatformUtils.isAndroid) {
       if (showSystemBar_) {
         final size = DeviceUtils.size;
         _hideSystemBar = !MaxScreenSize.isWindowMode(
@@ -195,7 +195,7 @@ class _GalleryViewerState extends State<GalleryViewer>
       } else {
         _hideSystemBar = false;
       }
-    } else if (Platform.isIOS) {
+    } else if (PlatformUtils.isIOS) {
       _hideSystemBar = showSystemBar_;
     } else {
       _hideSystemBar = false;
@@ -609,7 +609,7 @@ class _GalleryViewerState extends State<GalleryViewer>
                 );
               },
               child: Text(
-                '保存${Platform.isIOS ? ' Live Photo' : '视频'}',
+                '保存${PlatformUtils.isIOS ? ' Live Photo' : '视频'}',
                 style: const TextStyle(fontSize: 14),
               ),
             ),

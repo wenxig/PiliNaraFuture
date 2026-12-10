@@ -1,5 +1,5 @@
 import 'dart:async';
-import 'dart:io' show exit, Platform;
+import 'dart:io' show exit;
 import 'dart:math' as math;
 
 import 'package:pilinarafuture/pages/common/common_intro_controller.dart';
@@ -109,7 +109,7 @@ class PlayerFocus extends StatelessWidget {
     final isKeyQ = key == LogicalKeyboardKey.keyQ;
     if (isKeyQ || key == LogicalKeyboardKey.keyR) {
       if (HardwareKeyboard.instance.isMetaPressed) {
-        if (isKeyQ && Platform.isMacOS) {
+        if (isKeyQ && PlatformUtils.isMacOS) {
           exit(0);
         }
         return true;

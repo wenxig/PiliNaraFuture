@@ -1,5 +1,5 @@
 import 'dart:async';
-import 'dart:io' show Platform;
+import 'package:pilinarafuture/utils/platform_utils.dart';
 
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart';
@@ -49,7 +49,7 @@ class _DLNAPageState extends State<DLNAPage> {
     }
     try {
       // PiliNaraFuture targets API 37; older systems do not require this permission.
-      if (Platform.isAndroid && DeviceUtils.sdkInt >= 37) {
+      if (PlatformUtils.isAndroid && DeviceUtils.sdkInt >= 37) {
         final status = await Permission.accessLocalNetwork.request();
         if (!mounted) return;
         _permissionStatus = status;

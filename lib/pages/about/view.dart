@@ -1,7 +1,6 @@
 import 'package:pilinarafuture/pages/quick_nav/view.dart';
 
 import 'dart:async';
-import 'dart:io';
 
 import 'package:pilinarafuture/build_config.dart';
 import 'package:pilinarafuture/common/assets.dart';
@@ -188,7 +187,7 @@ Commit Hash: ${BuildConfig.commitHash}''',
             title: const Text('Upstream Code'),
             subtitle: Text(Constants.upstreamCodeUrl, style: subTitleStyle),
           ),
-          if (Platform.isAndroid)
+          if (PlatformUtils.isAndroid)
             ListTile(
               onTap: AndroidHelper.openLinkVerifySettings,
               leading: const Icon(MdiIcons.linkBoxOutline),

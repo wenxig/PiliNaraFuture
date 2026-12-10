@@ -1,4 +1,4 @@
-import 'dart:io' show Platform;
+import 'package:pilinarafuture/utils/platform_utils.dart';
 
 import 'package:pilinarafuture/common/widgets/emote_tooltip.dart';
 import 'package:pilinarafuture/common/widgets/gesture/tap_gesture_recognizer.dart';
@@ -312,7 +312,7 @@ TextSpan? richNode(
 
                       DynamicsHttp.dynPic(i.rid).then((res) {
                         if (res case Success(:final response)) {
-                          if (Platform.isAndroid) {
+                          if (PlatformUtils.isAndroid) {
                             i.pics = response;
                           } else {
                             i.dynPic = response;

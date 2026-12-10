@@ -1,6 +1,5 @@
 import 'dart:async' show Completer, StreamSubscription, Timer, unawaited;
 import 'dart:convert' show ascii, utf8;
-import 'dart:io' show Platform;
 import 'dart:math' show max, min;
 import 'dart:ui' as ui;
 
@@ -264,7 +263,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
   late final bool autoPiP = Pref.autoPiP;
   bool get isPipMode =>
       isNativePip.value ||
-      (Platform.isAndroid && AndroidHelper.isPipMode) ||
+      (PlatformUtils.isAndroid && AndroidHelper.isPipMode) ||
       (PlatformUtils.isDesktop && isDesktopPip);
   late bool isDesktopPip = false;
   late nativeapi.Size _lastMinSize;
@@ -423,7 +422,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
 
   void enterPip({bool autoEnter = false}) {
     if (videoPlayerController case NativePlayer(:final state)) {
-      if (Platform.isIOS) {
+      if (PlatformUtils.isIOS) {
         if (videoController?.id.value case final textureId?) {
           IOSPipHelper.enter(
             textureId,
@@ -456,7 +455,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
 
   void _disableAutoEnterPip() {
     if (_isAutoEnterPip) {
-      if (Platform.isIOS) {
+      if (PlatformUtils.isIOS) {
         IOSPipHelper.disableAutoEnter();
       } else {
         PiliAndroidHelper.disableAutoEnterPip();
@@ -476,7 +475,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
   }
 
   void _updateIOSPip([Duration? position]) {
-    if (Platform.isIOS && IOSPipHelper.needsUpdate) {
+    if (PlatformUtils.isIOS && IOSPipHelper.needsUpdate) {
       if (_videoPlayerController case final player?) {
         IOSPipHelper.update(_iosPipState(player.state, position));
       }
@@ -609,7 +608,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
   late final RxInt audioDelayMs = (tempPlayerConf ? 0 : Pref.audioDelayMs).obs;
   Timer? _videoPictureSaveTimer;
 
-  late int? cacheVideoQa = PlatformUtils.isMobile || Platform.isLinux
+  late int? cacheVideoQa = PlatformUtils.isMobile || PlatformUtils.isLinux
       ? null
       : Pref.defaultVideoQa;
   late int cacheAudioQa = Pref.defaultAudioQa;
@@ -776,7 +775,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
   bool visible = true;
 
   DeviceOrientation? _orientation;
-  late final checkIsAutoRotate = Platform.isAndroid && mode != .gravity;
+  late final checkIsAutoRotate = PlatformUtils.isAndroid && mode != .gravity;
   StreamSubscription<OrientationParams>? _orientationListener;
 
   void _stopOrientationListener() {
@@ -786,7 +785,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
 
   void _onOrientationChanged(OrientationParams param) {
     _orientation = param.orientation;
-    if (Platform.isIOS && !visible) return;
+    if (PlatformUtils.isIOS && !visible) return;
     if (controlsLock.value) return;
     final orientation = param.orientation;
     final isFullScreen = this.isFullScreen.value;
@@ -833,7 +832,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
       _orientationListener = NativeDeviceOrientationPlatform.instance
           .onOrientationChanged(
             checkIsAutoRotate: checkIsAutoRotate,
-            angleDegrees: Platform.isAndroid ? Pref.angleDegrees : null,
+            angleDegrees: PlatformUtils.isAndroid ? Pref.angleDegrees : null,
           )
           .listen(_onOrientationChanged);
     }
@@ -842,7 +841,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
       enableHeart = false;
     }
 
-    if (Platform.isAndroid) {
+    if (PlatformUtils.isAndroid) {
       // onPipChanged 回调是本 fork 的系统 PiP 状态同步通道（上游没有），
       // 与下方的 autoPiP 注册共用同一个 MethodChannel handler
       Utils.channel.setMethodCallHandler((call) async {
@@ -864,7 +863,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
           _isAutoEnterPip = true;
         }
       }
-    } else if (Platform.isIOS && autoPiP && IOSPipHelper.isAvailable) {
+    } else if (PlatformUtils.isIOS && autoPiP && IOSPipHelper.isAvailable) {
       _isAutoEnterPip = true;
     }
   }
@@ -1421,7 +1420,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
     }
     final opt = {
       'video-sync': Pref.videoSync,
-      if (Platform.isAndroid) 'ao': Pref.audioOutput,
+      if (PlatformUtils.isAndroid) 'ao': Pref.audioOutput,
     };
     final autosync = Pref.autosync;
     if (autosync != '0') {
@@ -1455,7 +1454,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
       ),
     );
 
-    if (Platform.isAndroid) {
+    if (PlatformUtils.isAndroid) {
       // Avoid sizing the surface using mpv's idle window between media loads.
       player.setProperty('force-window', 'no');
     }
@@ -2522,7 +2521,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
     } else {
       // https://github.com/flutter/flutter/issues/73651
       // https://github.com/flutter/flutter/issues/183708
-      if (Platform.isAndroid) {
+      if (PlatformUtils.isAndroid) {
         if ((orientation ?? _orientation) == .landscapeRight) {
           return landscapeRightMode();
         } else {
@@ -3081,9 +3080,9 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
     if (showSeekPreview) {
       _clearPreview();
     }
-    if (Platform.isAndroid) {
+    if (PlatformUtils.isAndroid) {
       AndroidHelper$ToDart.onUserLeaveHint = null;
-    } else if (Platform.isIOS) {
+    } else if (PlatformUtils.isIOS) {
       IOSPipHelper.dispose();
     }
     _timer?.cancel();
@@ -3413,7 +3412,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
 
       setPlayCallBack(null);
 
-      if (Platform.isAndroid && _playerCount <= 1) {
+      if (PlatformUtils.isAndroid && _playerCount <= 1) {
         _disableAutoEnterPip();
         if (!setSystemBrightness) {
           ScreenBrightnessPlatform.instance.resetApplicationScreenBrightness();

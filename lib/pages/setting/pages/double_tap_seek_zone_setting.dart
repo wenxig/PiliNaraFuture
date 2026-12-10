@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io' show Platform;
 import 'dart:math' as math;
 
 import 'package:pilinarafuture/plugin/pl_player/models/double_tap_seek_layout.dart';
@@ -99,7 +98,7 @@ class _DoubleTapSeekZoneSettingPageState
       return;
     }
     unawaited(hideSystemBar());
-    if (Platform.isAndroid) {
+    if (PlatformUtils.isAndroid) {
       landscapeLeftMode();
     } else {
       landscapeRightMode();

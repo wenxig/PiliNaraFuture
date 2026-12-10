@@ -1,7 +1,7 @@
 import 'dart:async';
-import 'dart:io';
 import 'dart:math' show max;
 
+import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/models/common/publish_panel_type.dart';
 import 'package:pilinarafuture/utils/extension/chat_bottom_panel_ext.dart';
 import 'package:pilinarafuture/utils/extension/context_ext.dart';
@@ -43,7 +43,7 @@ abstract class CommonPublishPageState<T extends CommonPublishPage>
   bool hasPub = false;
   void initPubState();
 
-  bool get handleKeyboard => Platform.isAndroid && widget.autofocus;
+  bool get handleKeyboard => PlatformUtils.isAndroid && widget.autofocus;
 
   late ThemeData theme;
 

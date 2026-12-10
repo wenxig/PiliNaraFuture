@@ -1,4 +1,4 @@
-import 'dart:io' show Platform, exit;
+import 'dart:io' show exit;
 
 import 'package:pilinarafuture/utils/android/bindings.g.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
@@ -8,7 +8,7 @@ import 'package:win32/win32.dart' as kernel32;
 abstract final class DeviceUtils {
   static final int sdkInt = AndroidHelper.sdkInt();
 
-  static final isChromeOS = Platform.isAndroid && AndroidHelper.isChromeOS;
+  static final isChromeOS = PlatformUtils.isAndroid && AndroidHelper.isChromeOS;
 
   static bool get isTablet {
     return size.shortestSide >= 600;
@@ -26,7 +26,7 @@ abstract final class DeviceUtils {
       : 'phone';
 
   static void exitApp() {
-    if (Platform.isWindows) {
+    if (PlatformUtils.isWindows) {
       // flutter_inappwebview
       // 6.2.0-beta.2+ https://github.com/pichillilorenzo/flutter_inappwebview/issues/2482
       // 6.1.5 https://github.com/pichillilorenzo/flutter_inappwebview/issues/2512#issuecomment-3031039587

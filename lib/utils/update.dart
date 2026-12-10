@@ -1,5 +1,6 @@
 import 'dart:io' show Platform;
 
+import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:collection/collection.dart';
 import 'package:pilinarafuture/build_config.dart';
 import 'package:pilinarafuture/common/constants.dart';
@@ -173,7 +174,7 @@ abstract final class Update {
         // 用户已选择跳过此版本，静默忽略
       } else {
         Map<String, dynamic>? bestAsset;
-        if (Platform.isAndroid) {
+        if (PlatformUtils.isAndroid) {
           bestAsset = await _findBestAsset(data);
         }
         SmartDialog.show(
@@ -234,14 +235,14 @@ abstract final class Update {
                     style: TextStyle(color: colorScheme.outline), 
                   ),
                 ),
-                if (Platform.isWindows) ...[
+                if (PlatformUtils.isWindows) ...[
                   downloadBtn('zip', ext: 'zip'),
                   downloadBtn('exe', ext: 'exe'),
-                ] else if (Platform.isLinux) ...[
+                ] else if (PlatformUtils.isLinux) ...[
                   downloadBtn('rpm', ext: 'rpm'),
                   downloadBtn('deb', ext: 'deb'),
                   downloadBtn('targz', ext: 'tar.gz'),
-                ] else if (Platform.isAndroid) ...[
+                ] else if (PlatformUtils.isAndroid) ...[
                   if (bestAsset != null)
                     downloadBtn(
                       '下载 APK (${bestAsset['name']})',
@@ -283,7 +284,7 @@ abstract final class Update {
         }
       }
 
-      if (Platform.isAndroid) {
+      if (PlatformUtils.isAndroid) {
         // 获取设备信息
         AndroidDeviceInfo androidInfo = await DeviceInfoPlugin().androidInfo;
         // [arm64-v8a]
@@ -301,7 +302,7 @@ abstract final class Update {
     final List assets = data['assets'] ?? [];
     if (assets.isEmpty) return null;
 
-    if (Platform.isAndroid) {
+    if (PlatformUtils.isAndroid) {
       final AndroidDeviceInfo androidInfo =
           await DeviceInfoPlugin().androidInfo;
       final List<String> abis = androidInfo.supportedAbis;

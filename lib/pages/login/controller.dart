@@ -150,7 +150,7 @@ class LoginPageController extends GetxController
         challenge: geeChallenge,
         token: captchaData.token,
       );
-      if (Platform.isIOS && canRefreshRegistration) {
+      if (PlatformUtils.isIOS && canRefreshRegistration) {
         // Only SMS verification supports a new registration from preCapture.
         final resolved = await resolveLoginCaptcha(
           session,
@@ -308,7 +308,7 @@ class LoginPageController extends GetxController
   }
 
   Future<bool> importWebLoginAccount({bool showResultToast = false}) async {
-    if (!Platform.isAndroid || _isImportingWebLogin) {
+    if (!PlatformUtils.isAndroid || _isImportingWebLogin) {
       return false;
     }
     _isImportingWebLogin = true;

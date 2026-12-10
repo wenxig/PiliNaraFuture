@@ -1,5 +1,5 @@
 import 'dart:async';
-import 'dart:io';
+import 'package:pilinarafuture/utils/platform_utils.dart';
 
 import 'package:flutter/services.dart';
 
@@ -335,7 +335,7 @@ class _ArticleSpeechSettingsPageState extends State<ArticleSpeechSettingsPage> {
     });
     try {
       final tts = widget.synthesizer.system;
-      if (Platform.isAndroid) {
+      if (PlatformUtils.isAndroid) {
         engines = List<String>.from(
           await tts.getEngines.timeout(const Duration(seconds: 10)) as List,
         );
@@ -510,7 +510,7 @@ class _ArticleSpeechSettingsPageState extends State<ArticleSpeechSettingsPage> {
         ),
         const SizedBox(height: 20),
         if (provider == SpeechProvider.system) ...[
-          if (Platform.isAndroid)
+          if (PlatformUtils.isAndroid)
             DropdownButtonFormField<String>(
               key: ValueKey('engine:$engine'),
               initialValue: engines.contains(engine) ? engine : '',
@@ -572,7 +572,7 @@ class _ArticleSpeechSettingsPageState extends State<ArticleSpeechSettingsPage> {
             icon: const Icon(Icons.play_arrow),
             label: const Text('系统 TTS 试听'),
           ),
-          if (Platform.isAndroid)
+          if (PlatformUtils.isAndroid)
             TextButton.icon(
               onPressed: _openSystemSettings,
               icon: const Icon(Icons.settings),

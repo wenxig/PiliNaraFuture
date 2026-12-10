@@ -1,4 +1,4 @@
-import 'dart:io' show Platform;
+import 'package:pilinarafuture/utils/platform_utils.dart';
 
 import 'package:pilinarafuture/common/widgets/appbar/appbar.dart';
 import 'package:pilinarafuture/common/widgets/flutter/pop_scope.dart';
@@ -174,7 +174,7 @@ class _DownloadPageState extends State<DownloadPage>
             context: context,
             items: [
               const CustomPopupMenuItem(value: 0, child: Text('重命名')),
-              if (Platform.isAndroid)
+              if (PlatformUtils.isAndroid)
                 const CustomPopupMenuItem(value: 1, child: Text('导出')),
               CustomPopupMenuItem(
                 value: 2,
@@ -357,7 +357,7 @@ class _DownloadPageState extends State<DownloadPage>
                     : _addSelectedToFolders,
                 child: const Text('添加到'),
               ),
-              if (Platform.isAndroid)
+              if (PlatformUtils.isAndroid)
                 TextButton(
                   style: TextButton.styleFrom(
                     visualDensity: VisualDensity.compact,

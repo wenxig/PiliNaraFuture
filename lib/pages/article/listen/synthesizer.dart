@@ -4,6 +4,7 @@ import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
 
+import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/pages/article/listen/settings.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_tts/flutter_tts.dart';
@@ -76,7 +77,7 @@ class ArticleSynthesizer {
     try {
       switch (settings.provider) {
         case SpeechProvider.system:
-          if (Platform.isMacOS) {
+          if (PlatformUtils.isMacOS) {
             // flutter_tts on macOS always prefixes its Documents directory.
             // The system say command writes directly to our session file.
             final process = await Process.start('/usr/bin/say', [
@@ -104,7 +105,7 @@ class ArticleSynthesizer {
             }
             break;
           }
-          if (!Platform.isIOS && !Platform.isAndroid) {
+          if (!PlatformUtils.isIOS && !PlatformUtils.isAndroid) {
             throw StateError('此平台暂不支持系统语音文件合成，请在语音设置中选择云端服务');
           }
           onStatus?.call('正在初始化系统语音引擎');
@@ -257,7 +258,7 @@ class ArticleSynthesizer {
     String? resolvedEngine,
     String? resolvedVoice,
   }) async {
-    if (Platform.isAndroid) {
+    if (PlatformUtils.isAndroid) {
       final engine =
           resolvedEngine ??
           (settings.systemEngine.isEmpty

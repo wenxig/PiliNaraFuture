@@ -1,4 +1,4 @@
-import 'dart:io' show Platform, Directory;
+import 'dart:io' show Directory;
 
 import 'package:pilinarafuture/common/widgets/custom_icon.dart';
 import 'package:pilinarafuture/common/widgets/dialog/simple_dialog_option.dart';
@@ -53,7 +53,7 @@ List<SettingsModel> get extraSettings => [
       leading: const Icon(Icons.storage),
       onTap: _showDownPathDialog,
     ),
-  ] else if (Platform.isAndroid)
+  ] else if (PlatformUtils.isAndroid)
     SwitchModel(
       title: '允许三方APP访问私有存储',
       subtitle: '允许三方APP（例如MT管理器）通过访问外部存储的方式访问私有存储下的文件',
@@ -161,7 +161,7 @@ List<SettingsModel> get extraSettings => [
     title: '侧滑关闭二级页面',
     leading: const Icon(CustomIcons.touch_app_rotate_270),
     setKey: SettingBoxKey.slideDismissReplyPage,
-    defaultVal: Platform.isIOS,
+    defaultVal: PlatformUtils.isIOS,
     onChanged: (value) => CommonSlideMixin.slideDismissReplyPage = value,
   ),
   const SwitchModel(
@@ -298,7 +298,7 @@ List<SettingsModel> get extraSettings => [
       }
     },
   ),
-  if (Platform.isAndroid)
+  if (PlatformUtils.isAndroid)
     SwitchModel(
       title: '恢复上次页面',
       subtitle: '从最近任务返回时，如果应用进程已被系统回收，尝试恢复上次打开的页面',
