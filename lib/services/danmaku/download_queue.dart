@@ -59,7 +59,7 @@ List<int> archivePayload(Response response) {
 
 class DanmakuDownloadQueue extends ChangeNotifier {
   static final instance = DanmakuDownloadQueue(
-    DanmakuArchive(p.join(appSupportDirPath, 'danmaku.sqlite')),
+    DanmakuArchive(kIsWeb ? '/danmaku.sqlite' : p.join(appSupportDirPath, 'danmaku.sqlite')),
     fetch: _get,
     isLoggedIn: () => Accounts.main.isLogin,
   );

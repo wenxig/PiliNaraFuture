@@ -3,7 +3,14 @@ import 'dart:io';
 import 'dart:isolate';
 
 import 'package:pilinarafuture/grpc/bilibili/community/service/dm/v1.pb.dart';
-import 'package:sqlite3/sqlite3.dart';
+import 'package:sqlite3/common.dart';
+
+import 'package:pilinarafuture/services/danmaku/archive_database_native.dart'
+    if (dart.library.js_interop) 'package:pilinarafuture/services/danmaku/archive_database_web.dart';
+
+export 'package:pilinarafuture/services/danmaku/archive_database_native.dart'
+    if (dart.library.js_interop) 'package:pilinarafuture/services/danmaku/archive_database_web.dart'
+    show initializeArchiveDatabase;
 
 String danmakuId(DanmakuElem e) => e.idStr.isNotEmpty
     ? e.idStr
@@ -52,7 +59,7 @@ List<DanmakuElem> decodeSnapshot(List<int> bytes) {
 }
 
 class DanmakuArchive {
-  DanmakuArchive(this.path) : db = sqlite3.open(path) {
+  DanmakuArchive(this.path) : db = openArchiveDatabase(path) {
     db.execute('PRAGMA auto_vacuum=FULL');
     db.execute('PRAGMA journal_mode=WAL');
     db.execute('PRAGMA foreign_keys=ON');
@@ -82,7 +89,7 @@ class DanmakuArchive {
     ''');
   }
   final String path;
-  final Database db;
+  final CommonDatabase db;
   void transaction(void Function() action) {
     db.execute('BEGIN IMMEDIATE');
     try {
@@ -206,6 +213,25 @@ class DanmakuArchive {
       .map((r) => DanmakuElem.fromBuffer(r['data'] as List<int>))
       .toList();
 
+  (int, List<int>) xmlBytes(int cid) {
+    if (db.select('SELECT 1 FROM tasks WHERE cid=?', [cid]).isEmpty) {
+      throw StateError('归档已删除');
+    }
+    final rows = db.select(
+      'SELECT id,data FROM items WHERE cid=? ORDER BY progress,id',
+      [cid],
+    );
+    final xml = StringBuffer(
+      '<?xml version="1.0" encoding="UTF-8"?><i><chatid>$cid</chatid>\n',
+    );
+    for (final row in rows) {
+      xml.write(
+        _xmlItem(DanmakuElem.fromBuffer(row['data'] as List<int>), row['id']),
+      );
+    }
+    return (rows.length, utf8.encode((xml..write('</i>')).toString()));
+  }
+
   Future<int> exportXml(int cid, String target) {
     final source = path;
     return Isolate.run(() => _writeXml(source, cid, target));
@@ -214,15 +240,8 @@ class DanmakuArchive {
 
 // One read transaction pins the same WAL snapshot for the entire export.
 Future<int> _writeXml(String path, int cid, String target) async {
-  final db = sqlite3.open(path, mode: OpenMode.readOnly);
+  final db = openArchiveDatabase(path, readOnly: true);
   RandomAccessFile? output;
-  final illegal = RegExp(
-    r'[^\u0009\u000A\u000D\u0020-\uD7FF\uE000-\uFFFD\u{10000}-\u{10FFFF}]',
-    unicode: true,
-  );
-  String escape(String s) => const HtmlEscape()
-      .convert(s.replaceAll(illegal, ''))
-      .replaceAll('\r', '&#13;');
   var count = 0;
   try {
     db.execute('BEGIN');
@@ -240,17 +259,7 @@ Future<int> _writeXml(String path, int cid, String target) async {
       while (rows.moveNext()) {
         final row = rows.current;
         final e = DanmakuElem.fromBuffer(row['data'] as List<int>);
-        final p = [
-          (e.progress / 1000).toStringAsFixed(3),
-          e.mode,
-          e.fontsize,
-          e.color,
-          e.ctime,
-          e.pool,
-          e.midHash,
-          row['id'],
-        ].join(',');
-        buffer.writeln('<d p="${escape(p)}">${escape(e.content)}</d>');
+        buffer.write(_xmlItem(e, row['id']));
         count++;
         if (buffer.length >= 65536) {
           await output.writeString(buffer.toString());
@@ -266,4 +275,26 @@ Future<int> _writeXml(String path, int cid, String target) async {
     db.close();
     await output?.close();
   }
+}
+
+final _illegal = RegExp(
+  r'[^\u0009\u000A\u000D\u0020-\uD7FF\uE000-\uFFFD\u{10000}-\u{10FFFF}]',
+  unicode: true,
+);
+String _escape(String s) => const HtmlEscape()
+    .convert(s.replaceAll(_illegal, ''))
+    .replaceAll('\r', '&#13;');
+
+String _xmlItem(DanmakuElem e, Object? id) {
+  final p = [
+    (e.progress / 1000).toStringAsFixed(3),
+    e.mode,
+    e.fontsize,
+    e.color,
+    e.ctime,
+    e.pool,
+    e.midHash,
+    id,
+  ].join(',');
+  return '<d p="${_escape(p)}">${_escape(e.content)}</d>\n';
 }

@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/services/danmaku/archive.dart' show initializeArchiveDatabase;
 import 'package:pilinarafuture/services/danmaku/download_queue.dart';
 import 'dart:io';
 
@@ -149,6 +150,7 @@ void main() async {
   Request();
   Request.setCookie();
   RequestUtils.syncHistoryStatus();
+  await initializeArchiveDatabase();
   DanmakuDownloadQueue.instance.start();
 
   SmartDialog.config.toast = SmartConfigToast(displayType: .onlyRefresh);

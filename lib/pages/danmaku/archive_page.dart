@@ -1,4 +1,7 @@
 import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:flutter/foundation.dart' show kIsWeb;
 
 import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:file_picker/file_picker.dart';
@@ -28,8 +31,14 @@ class _ArchiveState extends State<DanmakuArchivePage> {
       for (final cid in ids) {
         Directory? directory;
         try {
-          directory = await Directory.systemTemp.createTemp('danmaku-');
           final name = 'danmaku-$cid.xml';
+          if (kIsWeb) {
+            final (count, bytes) = queue.archive.xmlBytes(cid);
+            await FilePicker.saveFile(fileName: name, bytes: Uint8List.fromList(bytes), mimeType: 'application/xml');
+            results.add('$cid · $count 条 · 已交给浏览器');
+            continue;
+          }
+          directory = await Directory.systemTemp.createTemp('danmaku-');
           final file = File(p.join(directory.path, name));
           final count = await queue.archive.exportXml(cid, file.path);
           String outcome;

@@ -14,6 +14,7 @@ import 'package:pilinarafuture/utils/settings_transfer.dart';
 import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/utils.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:hive_ce/hive.dart';
 import 'package:path/path.dart' as path;
 
@@ -44,7 +45,7 @@ abstract final class GStorage {
   static late final Box<Uint8List>? reply;
 
   static Future<void> init() async {
-    Hive.init(path.join(appSupportDirPath, 'hive'));
+    if (!kIsWeb) Hive.init(path.join(appSupportDirPath, 'hive'));
     regAdapter();
 
     await Future.wait([
