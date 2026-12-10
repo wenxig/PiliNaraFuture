@@ -1,7 +1,19 @@
 {
-  "name": "Pilinarafuture web extension",
+  "name": "PiliNaraFuture",
   "version": "2.3.0",
   "{{chrome}}.manifest_version": 3,
   "{{firefox}}.manifest_version": 2,
-  "background": {}
+  "background": {
+    "{{chrome}}.service_worker": "src/background.ts",
+    "{{firefox}}.scripts": ["src/background.ts"]
+  },
+  "content_scripts": [{
+    "matches": ["https://bilibili.com/*", "https://www.bilibili.com/*"],
+    "js": ["src/open-app.ts"],
+    "run_at": "document_start"
+  }],
+  "{{chrome}}.host_permissions": ["https://*.bilibili.com/*", "https://*.bilivideo.com/*", "https://*.hdslb.com/*"],
+  "{{firefox}}.permissions": ["https://*.bilibili.com/*", "https://*.bilivideo.com/*", "https://*.hdslb.com/*"],
+  "{{chrome}}.content_security_policy": { "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'" },
+  "{{firefox}}.content_security_policy": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'"
 }
