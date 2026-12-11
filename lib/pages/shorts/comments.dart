@@ -43,6 +43,7 @@ class ShortsComments extends StatefulWidget {
 class _ShortsCommentsState extends State<ShortsComments> {
   final List<ReplyItemModel> _roots = <ReplyItemModel>[];
   final Set<int> _seen = <int>{};
+  final Set<int> _likingReplies = <int>{};
   final TextEditingController _input = TextEditingController();
   final ScrollController _scroll = ScrollController();
 
@@ -526,6 +527,61 @@ class _ShortsCommentsState extends State<ShortsComments> {
     );
   }
 
+  Widget _previewLike(ReplyItemModel reply) {
+    final liked = reply.action == 1;
+    final color = liked ? ColorScheme.of(context).primary : Colors.white38;
+    return TextButton(
+      style: TextButton.styleFrom(
+        padding: const EdgeInsets.symmetric(horizontal: 6),
+        minimumSize: const Size(40, 32),
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        visualDensity: VisualDensity.compact,
+      ),
+      onPressed: () async {
+        if (!Accounts.main.isLogin) {
+          SmartDialog.showToast('账号未登录');
+          return;
+        }
+        final id = reply.rpid;
+        if (id == null || !_likingReplies.add(id)) return;
+        try {
+          final res = await ReplyHttp.likeReply(
+            type: reply.type ?? 1,
+            oid: reply.oid ?? widget.aid,
+            rpid: id,
+            action: liked ? 0 : 1,
+          );
+          if (res.isSuccess) {
+            reply
+              ..like = (reply.like ?? 0) + (liked ? -1 : 1)
+              ..action = liked ? 0 : 1;
+            if (mounted) setState(() {});
+          } else {
+            res.toast();
+          }
+        } finally {
+          _likingReplies.remove(id);
+        }
+      },
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        spacing: 4,
+        children: [
+          Text(
+            '${reply.like ?? 0}',
+            style: TextStyle(color: color, fontSize: 11),
+          ),
+          Icon(
+            liked ? Icons.thumb_up_alt : Icons.thumb_up_alt_outlined,
+            size: 14,
+            color: color,
+            semanticLabel: liked ? '已赞' : '点赞',
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _rootTile(ReplyItemModel r) {
     final member = r.member;
     final subCount = r.rcount ?? r.count ?? r.replies?.length ?? 0;
@@ -625,7 +681,7 @@ class _ShortsCommentsState extends State<ShortsComments> {
                                   ),
                                 ),
                               ),
-                              const MarkAiReply(),
+                              _previewLike(s),
                             ],
                           ),
                         ),

@@ -975,7 +975,7 @@ class ReplyItemGrpc extends StatelessWidget {
               ),
             ),
           ),
-          const MarkAiReply(),
+          ZanButtonGrpc(replyItem: childReply, preview: true),
         ],
       ),
     );

@@ -181,7 +181,7 @@ void main() {
       [],
     );
     await tester.runAsync(
-      () => GStorage.setting.put('aiReplyFilter', {'enabled': false}),
+      () => ReplyFilter.instance.update({'enabled': true}),
     );
     await tester.pumpWidget(
       const MaterialApp(
@@ -207,6 +207,47 @@ void main() {
     expect(find.byTooltip('已标记为 AI 评论'), findsOneWidget);
     expect(find.byIcon(Icons.smart_toy), findsOneWidget);
     expect(await ReplyFeedback.isMarked(markedSample), true);
+  });
+
+  testWidgets('AI rate follows the text decision and filter visibility', (
+    tester,
+  ) async {
+    final filter = ReplyFilter.instance;
+    await tester.runAsync(() async {
+      await filter.update({'enabled': true, 'preset': '纯正文'});
+      // Seed the cached decision so formatting can be checked independently
+      // of the inference model's score for this sample.
+      final decision = await filter.evaluate(sample);
+      decision['filtered'] = false;
+      decision['confidence'] = 12.345;
+    });
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: AiReplyFilter(sample: sample, child: MarkAiReply()),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('AI率 12.3%'), findsOneWidget);
+    final label = tester.widget<Text>(find.text('AI率 12.3%'));
+    expect(label.style!.fontWeight, FontWeight.w300);
+    expect(find.byTooltip('标记为 AI 评论'), findsOneWidget);
+
+    await tester.runAsync(() => filter.update({'enabled': false}));
+    await tester.pumpAndSettle();
+    expect(find.byType(IconButton), findsNothing);
+    expect(find.textContaining('AI率'), findsNothing);
+
+    await tester.runAsync(() async {
+      await filter.update({'enabled': true});
+      final decision = await filter.evaluate(sample);
+      decision['filtered'] = false;
+      decision['confidence'] = null;
+    });
+    await tester.pumpAndSettle();
+    expect(find.text('AI率 —'), findsOneWidget);
+    expect(find.byTooltip('标记为 AI 评论'), findsOneWidget);
   });
 
   test('cancel and failed save preserve records, successful export keeps concurrent marks', () async {

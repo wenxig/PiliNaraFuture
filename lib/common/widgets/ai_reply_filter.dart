@@ -23,10 +23,14 @@ class AiReplyFilter extends StatelessWidget {
       listenable: filter,
       builder: (context, _) {
         final enabled = filter.enabled;
+        final preset = filter.config['preset'] as String;
+        final stages = preset == '自定义'
+            ? filter.config['customRules'] as List
+            : ReplyFilter.presets[preset]!['rules'] as List;
         final decision = filter.evaluate(sample, intro: intro);
         final content = _SampleScope(
           sample: sample,
-          decision: enabled ? decision : null,
+          decision: enabled && stages.contains('text') ? decision : null,
           child: child,
         );
         return ReplyFilterTransition(
@@ -113,7 +117,7 @@ class _MarkAiReplyState extends State<MarkAiReply> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     final scope = context.dependOnInheritedWidgetOfExactType<_SampleScope>();
-    if (scope == null) return;
+    if (scope == null || scope.decision == null) return;
     final key = (scope.sample.oid, scope.sample.id);
     if (key == _sampleKey) return;
     _sampleKey = key;
@@ -137,8 +141,7 @@ class _MarkAiReplyState extends State<MarkAiReply> {
     try {
       await ReplyFeedback.mark(
         scope.sample,
-        scope.decision ??
-            ReplyFilter.instance.evaluate(scope.sample, manual: true),
+        scope.decision!,
       );
       if (!context.mounted || key != _sampleKey) return;
       setState(() => _marked = true);
@@ -160,23 +163,53 @@ class _MarkAiReplyState extends State<MarkAiReply> {
   @override
   Widget build(BuildContext context) {
     final scope = context.dependOnInheritedWidgetOfExactType<_SampleScope>();
-    if (scope == null) return const SizedBox.shrink();
-    return IconButton(
-      tooltip: _marked == true ? '已标记为 AI 评论' : '标记为 AI 评论',
-      visualDensity: VisualDensity.compact,
-      iconSize: 17,
-      icon: _saving
-          ? const SizedBox.square(
-              dimension: 17,
-              child: CircularProgressIndicator(strokeWidth: 2),
-            )
-          : Icon(
-              _marked == true ? Icons.smart_toy : Icons.smart_toy_outlined,
-              color: _marked == true ? ColorScheme.of(context).primary : null,
-            ),
-      onPressed: _saving || _marked != false
-          ? null
-          : () => _mark(context, scope),
+    if (scope == null || scope.decision == null) {
+      return const SizedBox.shrink();
+    }
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        IconButton(
+          tooltip: _marked == true ? '已标记为 AI 评论' : '标记为 AI 评论',
+          visualDensity: VisualDensity.compact,
+          iconSize: 17,
+          icon: _saving
+              ? const SizedBox.square(
+                  dimension: 17,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : Icon(
+                  _marked == true ? Icons.smart_toy : Icons.smart_toy_outlined,
+                  color: _marked == true
+                      ? ColorScheme.of(context).primary
+                      : null,
+                ),
+          onPressed: _saving || _marked != false
+              ? null
+              : () => _mark(context, scope),
+        ),
+        FutureBuilder<Json>(
+          future: scope.decision,
+          builder: (context, result) {
+            final confidence = result.connectionState == ConnectionState.done
+                ? (result.data?['confidence'])
+                : null;
+            final percentage = confidence is num && confidence.isFinite
+                ? '${confidence.toStringAsFixed(1)}%'
+                : '—';
+            return Text(
+              'AI率 $percentage',
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w300,
+                color: ColorScheme.of(context).onSurfaceVariant.withValues(
+                  alpha: 0.6,
+                ),
+              ),
+            );
+          },
+        ),
+      ],
     );
   }
 }
