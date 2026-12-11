@@ -24,8 +24,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     env:
-      # 包含首次运行，默认总共 4 次，即最多自动重试 3 次。
-      MAX_ATTEMPTS: ${{ vars.RELEASE_WATCHDOG_MAX_ATTEMPTS || '4' }}
+      # 包含首次运行，默认总共 11 次，即最多自动重试 10 次。
+      MAX_ATTEMPTS: ${{ vars.RELEASE_WATCHDOG_MAX_ATTEMPTS || '11' }}
     steps:
       - name: Retry failed release jobs after hosted Runner allocation failure
         uses: actions/github-script@v9.0.0
