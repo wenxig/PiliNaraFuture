@@ -102,8 +102,8 @@ void main() {
     await filter.prune(rows, (r) => r);
     expect(rows, [before]);
     expect(
-      (await filter.evaluate(before))['decisions']['text']['skipped'],
-      '早于时间基线',
+      (await filter.evaluate(before))['confidence'],
+      isA<double>(),
     );
     expect((await filter.evaluate(exact))['filtered'], true);
     await filter.update({'baselineDate': '2026-06-02'});
@@ -168,6 +168,34 @@ void main() {
     expect(ReplyFilter.textConfidence(0.35, -0.65), closeTo(73.1, 0.2));
   });
 
+  test('retention keeps a comment with its real text confidence', () async {
+    final filter = ReplyFilter();
+    addTearDown(filter.dispose);
+    await filter.update({
+      'enabled': true,
+      'preset': '纯正文',
+      'followRetention': true,
+      'textLowThreshold': 50,
+      'textHighThreshold': 60,
+    });
+    final ordinary = await filter.evaluate(sample);
+    expect(ordinary['filtered'], true);
+    await GStorage.localCache.put(LocalCacheKey.whitelistMids, {789: '保留'});
+    final retained = await filter.evaluate(sample);
+    expect(retained['retained'], true);
+    expect(retained['reason'], '评论白名单');
+    expect(retained['confidence'], ordinary['confidence']);
+    expect(retained['confidence'], isA<double>());
+    expect(retained['filtered'], false);
+    expect(retained['decisions']['text']['confidence'], ordinary['confidence']);
+    expect(retained['decisions']['username']['skipped'], '评论白名单');
+    await filter.update({'followRetention': false});
+    expect((await filter.evaluate(sample))['filtered'], true);
+    await filter.update({'enabled': false});
+    expect((await filter.evaluate(sample))['confidence'], isNull);
+    await GStorage.localCache.delete(LocalCacheKey.whitelistMids);
+  });
+
   testWidgets('marking a comment shows a saved state and stores the comment', (
     tester,
   ) async {
@@ -181,7 +209,7 @@ void main() {
       [],
     );
     await tester.runAsync(
-      () => GStorage.setting.put('aiReplyFilter', {'enabled': false}),
+      () => ReplyFilter.instance.update({'enabled': true}),
     );
     await tester.pumpWidget(
       const MaterialApp(
@@ -207,6 +235,59 @@ void main() {
     expect(find.byTooltip('已标记为 AI 评论'), findsOneWidget);
     expect(find.byIcon(Icons.smart_toy), findsOneWidget);
     expect(await ReplyFeedback.isMarked(markedSample), true);
+  });
+
+  testWidgets('AI rate follows the text decision and filter visibility', (
+    tester,
+  ) async {
+    final filter = ReplyFilter.instance;
+    await tester.runAsync(() async {
+      await filter.update({'enabled': true, 'preset': '纯正文'});
+      // Seed the cached decision so formatting can be checked independently
+      // of the inference model's score for this sample.
+      final decision = await filter.evaluate(sample);
+      decision['filtered'] = false;
+      decision['confidence'] = 12.345;
+    });
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: AiReplyFilter(sample: sample, child: MarkAiReply()),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('12.3%'), findsOneWidget);
+    final label = tester.widget<Text>(find.text('12.3%'));
+    expect(label.style!.fontWeight, FontWeight.w300);
+    expect(find.byTooltip('标记为 AI 评论'), findsOneWidget);
+
+    await tester.runAsync(() => filter.update({'enabled': false}));
+    await tester.pumpAndSettle();
+    expect(find.byType(IconButton), findsNothing);
+    expect(find.text('12.3%'), findsNothing);
+
+    await tester.runAsync(() async {
+      await filter.update({'enabled': true});
+      final decision = await filter.evaluate(sample);
+      decision['filtered'] = false;
+      decision['confidence'] = null;
+    });
+    await tester.pumpAndSettle();
+    expect(find.text('—'), findsOneWidget);
+    expect(find.byTooltip('标记为 AI 评论'), findsOneWidget);
+
+    await tester.runAsync(() async {
+      await filter.update({'textHighThreshold': 99});
+      final decision = await filter.evaluate(sample);
+      decision['filtered'] = false;
+      decision['retained'] = true;
+      decision['confidence'] = 98.765;
+    });
+    await tester.pumpAndSettle();
+    final retained = find.text('被保留(98.8%)');
+    expect(retained, findsOneWidget);
+    expect(tester.widget<Text>(retained).style!.fontStyle, FontStyle.italic);
   });
 
   test('cancel and failed save preserve records, successful export keeps concurrent marks', () async {

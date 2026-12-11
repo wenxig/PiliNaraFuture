@@ -1,0 +1,89 @@
+name: 发布 Runner 看门狗
+
+# workflow_run 监听器需要先合入默认分支才能生效。
+on:
+  workflow_run:
+    workflows: ['构建和发布']
+    types: [completed]
+    branches: [main, next]
+
+permissions:
+  actions: write
+  checks: read
+
+concurrency:
+  group: release-watchdog/${{ github.event.workflow_run.id }}
+  cancel-in-progress: false
+
+jobs:
+  retry:
+    if: >-
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      contains(fromJSON('["push", "workflow_dispatch"]'), github.event.workflow_run.event) &&
+      contains(fromJSON('["failure", "cancelled", "timed_out", "startup_failure"]'), github.event.workflow_run.conclusion)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      # 包含首次运行，默认总共 11 次，即最多自动重试 10 次。
+      MAX_ATTEMPTS: ${{ vars.RELEASE_WATCHDOG_MAX_ATTEMPTS || '11' }}
+    steps:
+      - name: Retry failed release jobs after hosted Runner allocation failure
+        uses: actions/github-script@v9.0.0
+        with:
+          script: |
+            const run = context.payload.workflow_run;
+            const repo = context.repo;
+            const maxAttempts = Number(process.env.MAX_ATTEMPTS);
+            if (!Number.isSafeInteger(maxAttempts) || maxAttempts < 1) {
+              throw new Error('RELEASE_WATCHDOG_MAX_ATTEMPTS must be a positive integer');
+            }
+            if (run.path !== '.github/workflows/release.yaml') {
+              core.info('Ignoring a workflow with a different file path');
+              return;
+            }
+            if (run.run_attempt >= maxAttempts) {
+              core.warning(`Run ${run.id} reached the attempt limit (${maxAttempts})`);
+              return;
+            }
+
+            // 只读取触发事件所属 attempt，避免历史失败导致重复重试。
+            const jobs = await github.paginate(
+              github.rest.actions.listJobsForWorkflowRunAttempt,
+              { ...repo, run_id: run.id, attempt_number: run.run_attempt, per_page: 100 },
+            );
+            const appleJobs = jobs.filter(job =>
+              ['Release iOS', 'Build macos'].includes(job.name) &&
+              ['failure', 'cancelled', 'timed_out', 'startup_failure'].includes(job.conclusion),
+            );
+            const allocationFailure = /\bjob was not acquired by Runner of type hosted\b/i;
+            let failedJob;
+            for (const job of appleJobs) {
+              const checkRunId = Number(new URL(job.check_run_url).pathname.split('/').pop());
+              const annotations = await github.paginate(
+                github.rest.checks.listAnnotations,
+                { ...repo, check_run_id: checkRunId, per_page: 100 },
+              );
+              // 容量提示 notice 也可能出现在成功的构建中，只匹配明确的分配失败。
+              if (annotations.some(annotation =>
+                annotation.annotation_level === 'failure' &&
+                allocationFailure.test(annotation.message),
+              )) {
+                failedJob = job;
+                break;
+              }
+            }
+            if (!failedJob) {
+              core.info('No iOS/macOS hosted Runner allocation failure found');
+              return;
+            }
+
+            // 人工重试或先前的事件可能已经启动了新 attempt。
+            const { data: latest } = await github.rest.actions.getWorkflowRun({
+              ...repo, run_id: run.id,
+            });
+            if (latest.status !== 'completed' || latest.run_attempt !== run.run_attempt) {
+              core.info('Run has already advanced, skipping this event');
+              return;
+            }
+            await github.rest.actions.reRunWorkflowFailedJobs({ ...repo, run_id: run.id });
+            core.info(`Requested all failed jobs for run ${run.id}, attempt ${run.run_attempt + 1}/${maxAttempts}; triggered by ${failedJob.name}`);

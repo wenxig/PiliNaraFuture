@@ -14,9 +14,11 @@ class ZanButtonGrpc extends StatelessWidget {
   const ZanButtonGrpc({
     super.key,
     required this.replyItem,
+    this.preview = false,
   });
 
   final ReplyInfo replyItem;
+  final bool preview;
 
   Future<void> onHateReply(
     BuildContext context, {
@@ -142,33 +144,38 @@ class ZanButtonGrpc extends StatelessWidget {
         ),
       ),
     );
+    final likeIcon = Icon(
+      isLike ? FontAwesomeIcons.solidThumbsUp : FontAwesomeIcons.thumbsUp,
+      size: 16,
+      color: isLike ? primary : outline,
+      semanticLabel: isLike ? '已赞' : '点赞',
+    );
+    final likeCount = Text(
+      preview
+          ? '${replyItem.like}'
+          : NumUtils.numFormat(replyItem.like.toInt()),
+      style: TextStyle(
+        color: isLike ? primary : outline,
+        fontSize: theme.textTheme.labelSmall!.fontSize,
+      ),
+    );
     final likeBtn = SizedBox(
       height: 32,
       child: TextButton(
         style: style,
         onPressed: isLogin ? () => wrapProcessing(onLikeReply) : _toastNotLogin,
         child: Row(
+          mainAxisSize: MainAxisSize.min,
           spacing: 4,
           children: [
-            Icon(
-              isLike
-                  ? FontAwesomeIcons.solidThumbsUp
-                  : FontAwesomeIcons.thumbsUp,
-              size: 16,
-              color: isLike ? primary : outline,
-              semanticLabel: isLike ? '已赞' : '点赞',
-            ),
-            Text(
-              NumUtils.numFormat(replyItem.like.toInt()),
-              style: TextStyle(
-                color: isLike ? primary : outline,
-                fontSize: theme.textTheme.labelSmall!.fontSize,
-              ),
-            ),
+            if (preview) likeCount,
+            likeIcon,
+            if (!preview) likeCount,
           ],
         ),
       ),
     );
+    if (preview) return likeBtn;
     final swap = Pref.swapReplyLikeDislike;
     return Row(
       mainAxisSize: MainAxisSize.min,

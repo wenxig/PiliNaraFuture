@@ -1,5 +1,6 @@
 name: 构建和发布
 
+# Runner 分配失败后的重试由 release-watchdog.yaml 在本次运行结束后处理。
 on:
   push:
     branches:
