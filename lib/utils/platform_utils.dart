@@ -9,12 +9,9 @@ abstract final class PlatformUtils {
   static final bool isWindows = !kIsWeb && Platform.isWindows;
   static final bool isLinux = !kIsWeb && Platform.isLinux;
 
-  @pragma("vm:platform-const")
   static final bool isMobile = isAndroid || isIOS;
 
-  @pragma("vm:platform-const")
   static final bool isDesktop = isWindows || isMacOS || isLinux;
 
-  @pragma("vm:platform-const")
   static final bool isDarwin = isIOS || isMacOS;
 }
