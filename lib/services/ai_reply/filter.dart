@@ -31,6 +31,15 @@ class ReplyFilter extends ChangeNotifier {
   };
   static final supported = ReplyInferenceWorker.supported;
   bool get enabled => supported && config['enabled'] == true;
+  bool get textEnabled => enabled && _stages(config).contains('text');
+
+  static List<String> _stages(Json cfg) {
+    final preset = cfg['preset'] as String? ?? '正文先行';
+    final rules = preset == '自定义'
+        ? cfg['customRules'] as List
+        : presets[preset]!['rules'] as List;
+    return rules.cast<String>();
+  }
 
   final model = ReplyAvatarModel();
   final _worker = ReplyInferenceWorker();
@@ -267,15 +276,31 @@ class ReplyFilter extends ChangeNotifier {
         (rule.filtered ||
             rule == ReplyRule.baseline ||
             cfg['followRetention'] == true)) {
+      final decisions = <String, Json>{
+        for (final stage in ['text', 'username', 'image'])
+          stage: {'skipped': rule.reason},
+      };
+      double? confidence;
+      if (!rule.filtered &&
+          supported &&
+          cfg['enabled'] == true &&
+          _stages(cfg).contains('text') &&
+          sample.text.trim().isNotEmpty) {
+        final textDecision = await _predict(
+          'text',
+          () => _worker.predict(text: sample.text),
+        );
+        confidence = _confidence(textDecision);
+        if (confidence != null) textDecision['confidence'] = confidence;
+        decisions['text'] = textDecision;
+      }
       return {
         'config': cfg,
         'reason': rule.reason,
         'filtered': rule.filtered,
-        'decisions': {
-          for (final stage in ['text', 'username', 'image'])
-            stage: {'skipped': rule.reason},
-        },
-        'confidence': null,
+        'retained': !rule.filtered,
+        'decisions': decisions,
+        'confidence': confidence,
       };
     }
     return _infer(sample, cfg);
@@ -295,9 +320,7 @@ class ReplyFilter extends ChangeNotifier {
     double? confidence;
 
     final preset = cfg['preset'] as String? ?? '正文先行';
-    final plan = preset == '自定义'
-        ? (cfg['customRules'] as List).cast<String>()
-        : (presets[preset]!['rules'] as List).cast<String>();
+    final plan = _stages(cfg);
     if (sample.text.trim().isEmpty) {
       decisions['text'] = {'skipped': '评论正文为空'};
       decisions['username'] = {'skipped': '正文置信度未达到复核范围'};

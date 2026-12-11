@@ -22,15 +22,10 @@ class AiReplyFilter extends StatelessWidget {
     return ListenableBuilder(
       listenable: filter,
       builder: (context, _) {
-        final enabled = filter.enabled;
-        final preset = filter.config['preset'] as String;
-        final stages = preset == '自定义'
-            ? filter.config['customRules'] as List
-            : ReplyFilter.presets[preset]!['rules'] as List;
         final decision = filter.evaluate(sample, intro: intro);
         final content = _SampleScope(
           sample: sample,
-          decision: enabled && stages.contains('text') ? decision : null,
+          decision: filter.textEnabled ? decision : null,
           child: child,
         );
         return ReplyFilterTransition(
@@ -197,11 +192,15 @@ class _MarkAiReplyState extends State<MarkAiReply> {
             final percentage = confidence is num && confidence.isFinite
                 ? '${confidence.toStringAsFixed(1)}%'
                 : '—';
+            final retained =
+                result.connectionState == ConnectionState.done &&
+                result.data?['retained'] == true;
             return Text(
-              'AI率 $percentage',
+              retained ? '被保留($percentage)' : percentage,
               style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w300,
+                fontStyle: retained ? FontStyle.italic : FontStyle.normal,
                 color: ColorScheme.of(context).onSurfaceVariant.withValues(
                   alpha: 0.6,
                 ),
