@@ -11,6 +11,8 @@ import 'package:pilinarafuture/pages/video/ai_conclusion/view.dart';
 import 'package:pilinarafuture/pages/video/introduction/ugc/controller.dart';
 import 'package:pilinarafuture/utils/accounts.dart';
 import 'package:pilinarafuture/utils/global_data.dart';
+import 'package:pilinarafuture/utils/id_utils.dart';
+import 'package:pilinarafuture/http/loading_state.dart';
 import 'package:pilinarafuture/utils/recommend_filter.dart';
 import 'package:pilinarafuture/utils/storage.dart';
 import 'package:pilinarafuture/utils/storage_key.dart';
@@ -249,6 +251,106 @@ class VideoPopupMenu extends StatelessWidget {
     );
   }
 
+  void _showFeedDislikeDialog(BuildContext context) {
+    final account = Accounts.get(.recommend);
+    if (account.accessKey?.isNotEmpty != true) {
+      SmartDialog.showToast(account.isLogin ? '请退出账号后重新登录' : '账号未登录');
+      return;
+    }
+
+    final item = videoItem;
+    final appItem = item is RcmdVideoItemAppModel ? item : null;
+    final goto = appItem == null ? 'av' : appItem.goto;
+    int? id = appItem?.param;
+    if (goto == 'av' && (id == null || id <= 0)) {
+      if (item is BaseVideoItemModel) id = item.aid;
+      final bv = item.bvid;
+      if ((id == null || id <= 0) &&
+          bv != null &&
+          IdUtils.bvRegexExact.hasMatch(bv) &&
+          bv.codeUnits.skip(3).every(IdUtils.invData.containsKey)) {
+        id = IdUtils.bv2av(bv);
+      }
+    }
+    if (id == null || id <= 0 || goto == null || goto.isEmpty) {
+      SmartDialog.showToast('无法获取推荐卡片标识');
+      return;
+    }
+    final targetId = id;
+    var reasons = appItem?.threePoint;
+    if (reasons?.dislikeReasons?.isNotEmpty != true &&
+        reasons?.feedbacks?.isNotEmpty != true) {
+      if (goto != 'av') {
+        SmartDialog.showToast('当前推荐卡片没有可选原因');
+        return;
+      }
+      reasons = ThreePoint.forArchive(
+        ownerName: item.owner.name,
+        zoneName: _getZoneName(),
+      );
+    }
+
+    Future<void> submit({Reason? reason, bool feedback = false}) async {
+      Get.back();
+      SmartDialog.showLoading(msg: '正在提交');
+      late final LoadingState<void> result;
+      try {
+        result = reason == null
+            ? await VideoHttp.feedDislikeCancel(id: targetId, goto: goto)
+            : await VideoHttp.feedDislike(
+                id: targetId,
+                goto: goto,
+                reasonId: feedback ? null : reason.id,
+                feedbackId: feedback ? reason.id : null,
+              );
+      } catch (error) {
+        SmartDialog.showToast('提交失败：$error');
+        return;
+      } finally {
+        SmartDialog.dismiss(status: SmartStatus.loading);
+      }
+      if (result.isSuccess) {
+        SmartDialog.showToast(
+          reason == null ? '已撤销反馈' : reason.toast ?? '已提交反馈',
+        );
+        if (reason != null) onRemove?.call();
+      } else {
+        result.toast();
+      }
+    }
+
+    _showReasonDialog(
+      context: context,
+      title: '我不想看',
+      sections: [
+        if (reasons?.dislikeReasons case final list? when list.isNotEmpty)
+          _DialogSection(
+            actions: [
+              for (final reason in list)
+                _DialogChipAction(
+                  label: reason.name!,
+                  onPressed: () => submit(reason: reason),
+                ),
+            ],
+          ),
+        if (reasons?.feedbacks case final list? when list.isNotEmpty)
+          _DialogSection(
+            title: '反馈',
+            actions: [
+              for (final reason in list)
+                _DialogChipAction(
+                  label: reason.name!,
+                  onPressed: () => submit(reason: reason, feedback: true),
+                ),
+            ],
+          ),
+      ],
+      actions: [
+        TextButton(onPressed: submit, child: const Text('撤销')),
+      ],
+    );
+  }
+
   List<_VideoCustomAction> _buildActions(BuildContext context) {
     return [
       if (videoItem.bvid?.isNotEmpty == true) ...[
@@ -306,151 +408,7 @@ class VideoPopupMenu extends StatelessWidget {
         _VideoCustomAction(
           '不感兴趣',
           const Icon(MdiIcons.thumbDownOutline, size: 16),
-          () {
-            final rcmd = Accounts.get(.recommend);
-            if (rcmd.accessKey == null || rcmd.accessKey == "") {
-              SmartDialog.showToast(
-                rcmd.isLogin ? '请退出账号后重新登录' : '账号未登录',
-              );
-              return;
-            }
-            if (videoItem case final RcmdVideoItemAppModel item) {
-              ThreePoint? tp = item.threePoint;
-              if (tp == null) {
-                SmartDialog.showToast("未能获取threePoint");
-                return;
-              }
-              if (tp.dislikeReasons == null && tp.feedbacks == null) {
-                SmartDialog.showToast(
-                  "未能获取dislikeReasons或feedbacks",
-                );
-                return;
-              }
-              VoidCallback onReasonTap({Reason? r, Reason? f}) => () async {
-                Get.back();
-                SmartDialog.showLoading(msg: '正在提交');
-                final res = await VideoHttp.feedDislike(
-                  reasonId: r?.id,
-                  feedbackId: f?.id,
-                  id: item.param!,
-                  goto: item.goto!,
-                );
-                SmartDialog.dismiss();
-                if (res.isSuccess) {
-                  SmartDialog.showToast(r?.toast ?? f!.toast!);
-                  onRemove?.call();
-                } else {
-                  res.toast();
-                }
-              };
-
-              _showReasonDialog(
-                context: context,
-                title: '我不想看',
-                sections: [
-                  if (tp.dislikeReasons != null)
-                    _DialogSection(
-                      actions: tp.dislikeReasons!
-                          .map(
-                            (reason) => _DialogChipAction(
-                              label: reason.name ?? '未知',
-                              onPressed: onReasonTap(r: reason),
-                            ),
-                          )
-                          .toList(),
-                    ),
-                  if (tp.feedbacks != null)
-                    _DialogSection(
-                      title: '反馈',
-                      actions: tp.feedbacks!
-                          .map(
-                            (feedback) => _DialogChipAction(
-                              label: feedback.name ?? '未知',
-                              onPressed: onReasonTap(f: feedback),
-                            ),
-                          )
-                          .toList(),
-                    ),
-                ],
-                actions: [
-                  TextButton(
-                    onPressed: () async {
-                      SmartDialog.showLoading(
-                        msg: '正在提交',
-                      );
-                      final res = await VideoHttp.feedDislikeCancel(
-                        id: item.param!,
-                        goto: item.goto!,
-                      );
-                      SmartDialog.dismiss();
-                      SmartDialog.showToast(
-                        res.isSuccess ? "成功" : res.toString(),
-                      );
-                      Get.back();
-                    },
-                    child: const Text("撤销"),
-                  ),
-                ],
-              );
-            } else {
-              showDialog(
-                context: context,
-                builder: (context) => SimpleDialog(
-                  contentPadding: const EdgeInsets.all(24),
-                  children: [
-                    const Center(child: Text("web端暂不支持精细选择")),
-                    const SizedBox(height: 5),
-                    Wrap(
-                      spacing: 5.0,
-                      runSpacing: 2.0,
-                      alignment: WrapAlignment.center,
-                      children: [
-                        FilledButton.tonal(
-                          onPressed: () async {
-                            Get.back();
-                            SmartDialog.showLoading(msg: '正在提交');
-                            final res = await VideoHttp.dislikeVideo(
-                              bvid: videoItem.bvid!,
-                              type: true,
-                            );
-                            SmartDialog.dismiss();
-                            if (res.isSuccess) {
-                              SmartDialog.showToast('点踩成功');
-                              onRemove?.call();
-                            } else {
-                              res.toast();
-                            }
-                          },
-                          style: FilledButton.styleFrom(
-                            visualDensity: VisualDensity.compact,
-                          ),
-                          child: const Text("点踩"),
-                        ),
-                        FilledButton.tonal(
-                          onPressed: () async {
-                            Get.back();
-                            SmartDialog.showLoading(msg: '正在提交');
-                            final res = await VideoHttp.dislikeVideo(
-                              bvid: videoItem.bvid!,
-                              type: false,
-                            );
-                            SmartDialog.dismiss();
-                            SmartDialog.showToast(
-                              res.isSuccess ? '取消踩' : res.toString(),
-                            );
-                          },
-                          style: FilledButton.styleFrom(
-                            visualDensity: VisualDensity.compact,
-                          ),
-                          child: const Text("撤销"),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              );
-            }
-          },
+          () => _showFeedDislikeDialog(context),
         ),
         _VideoCustomAction(
           '加白：${videoItem.owner.name}',
