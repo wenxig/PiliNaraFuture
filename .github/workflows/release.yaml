@@ -217,7 +217,7 @@ jobs:
     needs: plan
     if: needs.plan.outputs.has-release == 'true'
     name: Release iOS
-    runs-on: macos-15
+    runs-on: macos-latest
     env:
       RELEASE_VERSION: ${{ needs.plan.outputs.version }}
     steps:
