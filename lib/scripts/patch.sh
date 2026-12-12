@@ -33,6 +33,7 @@ if [ -z "$flutter_root" ] || [ ! -d "$flutter_root" ]; then
   exit 1
 fi
 echo "Flutter SDK: $flutter_root"
+"$flutter_root/bin/dart" --packages=.dart_tool/package_config.json tool/grpc/generate.dart || exit 1
 
 applied=0
 skipped=0

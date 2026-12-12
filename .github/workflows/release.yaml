@@ -126,6 +126,7 @@ jobs:
           set -euo pipefail
 
           flutter pub get
+          dart --packages=.dart_tool/package_config.json tool/grpc/generate.dart
 
           # media_kit_libs_android_video 在其 build.gradle 里用单次、无重试的
           # 请求从 GitHub Releases 下载 libmpv jar，偶发的 HTTP 504 会让整个
@@ -247,6 +248,8 @@ jobs:
 
       - name: Build iOS
         run: |
+          flutter pub get
+          dart --packages=.dart_tool/package_config.json tool/grpc/generate.dart
           flutter build ios --release --no-codesign --dart-define-from-file=pili_release.json --pub
           ln -sf ./build/ios/iphoneos Payload
           # make AltSign happy...
@@ -315,6 +318,10 @@ jobs:
         shell: pwsh
         run: lib/scripts/patch.ps1 ${{ matrix.platform }}
         continue-on-error: ${{ matrix.platform == 'linux' }}
+      - name: Generate protobuf bindings
+        run: |
+          flutter pub get
+          dart --packages=.dart_tool/package_config.json tool/grpc/generate.dart
       - if: matrix.platform == 'linux'
         run: |
           flutter build linux --release --dart-define-from-file=pili_release.json
