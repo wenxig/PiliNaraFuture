@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/utils/id_utils.dart';
+
 import 'dart:async';
 
 import 'package:pilinarafuture/pages/search_result/view.dart';
@@ -86,6 +88,24 @@ void main() {
       expect(replay.currentConfiguration.uri, saved.uri);
     },
   );
+
+  test('51-bit video IDs survive web compilation and AV aliases', () {
+    expect(IdUtils.av2bv(170001), 'BV17x411w7KC');
+    expect(IdUtils.bv2av('BV17x411w7KC'), 170001);
+    for (final aid in [
+      1,
+      170001,
+      4294967297,
+      123456789012345,
+      IdUtils.MASK_CODE,
+    ]) {
+      expect(IdUtils.bv2av(IdUtils.av2bv(aid)), aid);
+    }
+    expect(
+      locationOf(parseLocation(Uri.parse('/video/av170001?p=2'))).toString(),
+      '/video/BV17x411w7KC?p=2',
+    );
+  });
 
   test('generated targets follow file names', () {
     expect(Targets.member(mid: 42).toString(), '/space/42');
