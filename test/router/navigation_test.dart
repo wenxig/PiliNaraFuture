@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/router/history_scroll.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
@@ -5,6 +6,11 @@ import 'package:pilinarafuture/router/app_pages.dart';
 import 'package:pilinarafuture/router/location.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/router/route_input.dart';
+
+int visitNumber(AppNavigation router) {
+  final state = router.currentConfiguration.state;
+  return state is Map ? state['id'] as int : state as int;
+}
 
 void main() {
   test('every page is registered and every public address round trips', () {
@@ -97,9 +103,9 @@ void main() {
     final router = AppNavigation();
     final args = {'bvid': 'BV17x411w7KC', 'aid': 170001, 'cid': 1};
     router.open(RouteId.videoV, arguments: args);
-    final first = router.currentConfiguration.state as int;
+    final first = visitNumber(router);
     router.open(RouteId.videoV, arguments: args, preventDuplicates: false);
-    final second = router.currentConfiguration.state as int;
+    final second = visitNumber(router);
     router.videoChanged(first, args, aid: 170001, cid: 2);
     expect(router.currentConfiguration.uri.queryParameters['cid'], '1');
     router.videoChanged(second, Map.of(args), aid: 170001, cid: 3);
@@ -107,6 +113,71 @@ void main() {
     router.videoChanged(second, args, aid: 170001, cid: 1);
     expect(router.currentConfiguration.uri.queryParameters['cid'], '1');
   });
+  testWidgets(
+    'forward rebuild restores only the saved tab after data arrives',
+    (tester) async {
+      final scroll = ScrollController();
+      final ready = ValueNotifier(false);
+      addTearDown(scroll.dispose);
+      addTearDown(ready.dispose);
+      late AppNavigation router;
+      router = AppNavigation(
+        builder: (input) {
+          if (input.id != RouteId.searchResult) return const SizedBox();
+          return Builder(
+            builder: (context) {
+              final owner = ModalRoute.of(context)!.settings;
+              return ValueListenableBuilder<bool>(
+                valueListenable: ready,
+                builder: (context, loaded, _) => HistoryScroll(
+                  controller: scroll,
+                  ready: loaded,
+                  read: () => router.scrollOffset(owner, 'bili_user'),
+                  save: (offset) =>
+                      router.saveOffset(owner, 'bili_user', offset),
+                  child: ListView.builder(
+                    controller: scroll,
+                    itemExtent: 50,
+                    itemCount: loaded ? 100 : 1,
+                    itemBuilder: (_, i) => Text('row $i'),
+                  ),
+                ),
+              );
+            },
+          );
+        },
+      )..observers = [];
+      await tester.pumpWidget(
+        GetMaterialApp.router(
+          routerDelegate: router,
+          routeInformationParser: const AddressParser(),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final root = router.currentConfiguration;
+      router.results('A&B', tab: 4);
+      ready.value = true;
+      await tester.pumpAndSettle();
+      scroll.jumpTo(850);
+      await tester.pumpAndSettle();
+      final entry = router.currentConfiguration;
+      expect((entry.state as Map)['offsets'], {'bili_user': 850.0});
+      expect(entry.uri.queryParameters, {'q': 'A&B', 'tab': 'bili_user'});
+      await router.setNewRoutePath(root);
+      router.notifyListeners();
+      await tester.pumpAndSettle();
+      ready.value = false;
+      await router.setNewRoutePath(entry);
+      router.notifyListeners();
+      await tester.pumpAndSettle();
+      expect(scroll.offset, 0);
+      ready.value = true;
+      await tester.pumpAndSettle();
+      expect(scroll.offset, 850);
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
+
   testWidgets(
     'root delegate keeps page arguments, results and back/forward separate',
     (tester) async {

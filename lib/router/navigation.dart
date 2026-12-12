@@ -47,6 +47,8 @@ class _Visit {
   _Visit(this.address);
   Uri? address;
   bool installed = false;
+  bool pushed = false;
+  final offsets = <String, double>{};
   final result = Completer<dynamic>();
 }
 
@@ -105,7 +107,7 @@ class AppNavigation extends RouterDelegate<RouteInformation>
   late final _pages = [
     _Entry(const RouteInput(RouteId.root), 0, builder: builder),
   ];
-  final _pushed = <int>{};
+
   int _serial = 0;
   int _revision = 0;
   late final List<NavigatorObserver> observers;
@@ -114,7 +116,34 @@ class AppNavigation extends RouterDelegate<RouteInformation>
   @override
   RouteInformation get currentConfiguration {
     final current = _pages.lastWhere((p) => p.address != null);
-    return RouteInformation(uri: current.address!, state: current.number);
+    return RouteInformation(
+      uri: current.address!,
+      state: current.visit.offsets.isEmpty && !kIsWeb
+          ? current.number
+          : {
+              'id': current.number,
+              'pushed': current.visit.pushed,
+              if (current.visit.offsets.isNotEmpty)
+                'offsets': {...current.visit.offsets},
+            },
+    );
+  }
+
+  double scrollOffset(RouteSettings? owner, String tab) =>
+      owner is _Entry ? owner.visit.offsets[tab] ?? 0 : 0;
+
+  void saveOffset(RouteSettings? owner, String tab, double pixels) {
+    if (owner is! _Entry ||
+        owner != _pages.last ||
+        owner.address == null ||
+        !pixels.isFinite ||
+        pixels < 0 ||
+        owner.visit.offsets[tab] == pixels)
+      return;
+    owner.visit.offsets[tab] = pixels;
+    // Scroll events must not invalidate an in-flight browser navigation.
+    final context = navigatorKey.currentContext;
+    if (kIsWeb && context != null) Router.neglect(context, notifyListeners);
   }
 
   void _report({bool replace = false}) {
@@ -219,8 +248,8 @@ class AppNavigation extends RouterDelegate<RouteInformation>
     if (off && _pages.length > 1) {
       _truncate(_pages.length - 1);
     }
-    if (entry.address != null && (!off || _pushed.contains(previous.number)))
-      _pushed.add(entry.number);
+    if (entry.address != null && (!off || previous.visit.pushed))
+      entry.visit.pushed = true;
     _pages.add(entry);
     if (entry.address == null) {
       _revision++;
@@ -238,7 +267,6 @@ class AppNavigation extends RouterDelegate<RouteInformation>
   void detach(RouteSettings settings) {
     if (settings is _Entry && settings != _pages.last) {
       _pages.remove(settings);
-      _pushed.remove(settings.number);
     }
   }
 
@@ -298,8 +326,10 @@ class AppNavigation extends RouterDelegate<RouteInformation>
       _truncate(1);
       return;
     }
+    final state = configuration.state;
+    final number = state is Map ? state['id'] : state;
     final index = _pages.indexWhere(
-      (p) => p.number == configuration.state && p.address == uri,
+      (p) => p.number == number && p.address == uri,
     );
     if (index >= 0) {
       _truncate(index + 1);
@@ -318,14 +348,35 @@ class AppNavigation extends RouterDelegate<RouteInformation>
       _truncate(1);
       return;
     }
-    final id = configuration.state is int
-        ? configuration.state as int
+    final id =
+        number is int &&
+            number > 0 &&
+            number < 9007199254740991 &&
+            !_pages.any((p) => p.number == number)
+        ? number
         : ++_serial;
     if (id > _serial) _serial = id;
     try {
       final input = await resolveLocation(parseLocation(uri));
       if (revision != _revision) return;
-      _pages.add(_Entry(input, id, builder: builder));
+      final entry = _Entry(input, id, builder: builder);
+      if (state is Map && number == id) {
+        entry.visit.pushed = state['pushed'] == true;
+        if (state['offsets'] case final Map offsets) {
+          for (final item in offsets.entries.take(16)) {
+            final key = item.key;
+            final value = item.value;
+            if (key is String &&
+                key.length <= 32 &&
+                value is num &&
+                value.isFinite &&
+                value >= 0) {
+              entry.visit.offsets[key] = value.toDouble();
+            }
+          }
+        }
+      }
+      _pages.add(entry);
     } catch (error) {
       if (revision != _revision) return;
       _pages.add(
@@ -351,7 +402,7 @@ class AppNavigation extends RouterDelegate<RouteInformation>
     _revision++;
     if (wasTop &&
         page is _Entry &&
-        _pushed.contains(page.number) &&
+        page.visit.pushed &&
         kIsWeb &&
         page.address != null &&
         _pages.isNotEmpty) {
