@@ -47,7 +47,7 @@ Future<LoadingState<DmSegMobileReply>> originalSegment(
       .then(
         (result) {
           if (result case Success(:final response)) {
-            DanmakuDownloadQueue.instance.collectSegment(cid, response.elems);
+            DanmakuDownloadQueue.instance?.collectSegment(cid, response.elems);
           } else {
             discard();
           }
@@ -68,7 +68,7 @@ Future<List<DanmakuElem>> readLocalDanmaku(FileSource source) async {
 
 Future<void> collectCachedSegments(PlPlayerController player, int cid) async {
   if (player.dataSource case final FileSource file) {
-    DanmakuDownloadQueue.instance.collectSegment(
+    DanmakuDownloadQueue.instance?.collectSegment(
       cid,
       await readLocalDanmaku(file),
     );
@@ -79,7 +79,7 @@ Future<void> collectCachedSegments(PlPlayerController player, int cid) async {
   for (final entry in cache.entries.where((e) => e.key.$1 == cid).toList()) {
     final result = await entry.value;
     if (result case Success(:final response)) {
-      DanmakuDownloadQueue.instance.collectSegment(cid, response.elems);
+      DanmakuDownloadQueue.instance?.collectSegment(cid, response.elems);
     }
   }
 }

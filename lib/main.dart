@@ -1,5 +1,4 @@
-import 'package:pilinarafuture/services/danmaku/archive.dart'
-    show initializeArchiveDatabase;
+import 'dart:async';
 import 'package:pilinarafuture/services/danmaku/download_queue.dart';
 
 import 'dart:io';
@@ -166,8 +165,12 @@ void main() async {
   Request();
   Request.setCookie();
   RequestUtils.syncHistoryStatus();
-  await initializeArchiveDatabase();
-  DanmakuDownloadQueue.instance.start();
+  if (kIsWeb) {
+    // A different tab can own the exclusive archive lock for its lifetime.
+    unawaited(DanmakuDownloadQueue.ready.catchError(Utils.reportError));
+  } else {
+    await DanmakuDownloadQueue.ready;
+  }
 
   SmartDialog.config.toast = SmartConfigToast(displayType: .onlyRefresh);
 

@@ -13,6 +13,7 @@ import 'package:pilinarafuture/utils/extension/num_ext.dart';
 import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:pilinarafuture/utils/theme_utils.dart';
 import 'package:get/get.dart';
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:material_ui/material_ui.dart';
 
 mixin HeaderMixin<T extends StatefulWidget> on State<T> {
@@ -212,7 +213,12 @@ mixin HeaderMixin<T extends StatefulWidget> on State<T> {
                           leading: const Icon(Icons.download_outlined),
                           title: const Text('下载历史弹幕'),
                           onTap: () {
-                            DanmakuDownloadQueue.instance.enqueue(
+                            final queue = DanmakuDownloadQueue.instance;
+                            if (queue == null) {
+                              SmartDialog.showToast('弹幕库尚未就绪，请检查其他标签页是否正在使用');
+                              return;
+                            }
+                            queue.enqueue(
                               cid,
                               title ?? 'CID $cid',
                               part ?? '',

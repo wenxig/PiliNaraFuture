@@ -41,7 +41,7 @@ abstract final class LoginUtils {
   }
 
   static Future<void> onLoginMain() async {
-    DanmakuDownloadQueue.instance.resumeAfterLogin();
+    DanmakuDownloadQueue.instance?.resumeAfterLogin();
     final service = Get.find<AccountService>()..syncMainAccount();
     setWebCookie();
     RequestUtils.syncHistoryStatus();

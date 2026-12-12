@@ -11,15 +11,37 @@ import 'package:pilinarafuture/services/danmaku/download_queue.dart';
 import 'package:pilinarafuture/utils/share_utils.dart';
 import 'package:share_plus/share_plus.dart';
 
-class DanmakuArchivePage extends StatefulWidget {
+class DanmakuArchivePage extends StatelessWidget {
   const DanmakuArchivePage({super.key, this.cid});
   final int? cid;
   @override
-  State<DanmakuArchivePage> createState() => _ArchiveState();
+  Widget build(BuildContext context) => FutureBuilder<void>(
+    future: DanmakuDownloadQueue.ready,
+    builder: (_, state) {
+      if (state.connectionState == ConnectionState.done && !state.hasError) {
+        return _ArchiveContent(cid);
+      }
+      return Scaffold(
+        appBar: AppBar(title: const Text('弹幕管理')),
+        body: Center(
+          child: Text(
+            state.hasError ? '弹幕库初始化失败，请刷新重试' : '等待弹幕库可用。如有其他标签页正在使用，请先关闭该页。',
+          ),
+        ),
+      );
+    },
+  );
 }
 
-class _ArchiveState extends State<DanmakuArchivePage> {
-  final queue = DanmakuDownloadQueue.instance;
+class _ArchiveContent extends StatefulWidget {
+  const _ArchiveContent(this.cid);
+  final int? cid;
+  @override
+  State<_ArchiveContent> createState() => _ArchiveState();
+}
+
+class _ArchiveState extends State<_ArchiveContent> {
+  final queue = DanmakuDownloadQueue.instance!;
   final selected = <int>{};
   bool exporting = false;
 
@@ -34,7 +56,11 @@ class _ArchiveState extends State<DanmakuArchivePage> {
           final name = 'danmaku-$cid.xml';
           if (kIsWeb) {
             final (count, bytes) = queue.archive.xmlBytes(cid);
-            await FilePicker.saveFile(fileName: name, bytes: Uint8List.fromList(bytes), mimeType: 'application/xml');
+            await FilePicker.saveFile(
+              fileName: name,
+              bytes: Uint8List.fromList(bytes),
+              mimeType: 'application/xml',
+            );
             results.add('$cid · $count 条 · 已交给浏览器');
             continue;
           }
@@ -42,7 +68,9 @@ class _ArchiveState extends State<DanmakuArchivePage> {
           final file = File(p.join(directory.path, name));
           final count = await queue.archive.exportXml(cid, file.path);
           String outcome;
-          if (PlatformUtils.isAndroid || PlatformUtils.isIOS || PlatformUtils.isMacOS) {
+          if (PlatformUtils.isAndroid ||
+              PlatformUtils.isIOS ||
+              PlatformUtils.isMacOS) {
             final result = await SharePlus.instance.share(
               ShareParams(
                 files: [XFile(file.path, mimeType: 'application/xml')],

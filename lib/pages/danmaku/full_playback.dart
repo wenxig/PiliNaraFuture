@@ -28,7 +28,7 @@ class FullDanmakuPlayback extends StatefulWidget {
 class _FullState extends State<FullDanmakuPlayback>
     with SingleTickerProviderStateMixin {
   late final player = widget.config.playerController;
-  final queue = DanmakuDownloadQueue.instance;
+  DanmakuDownloadQueue? queue;
   late FullDanmakuScene scene = _scene();
   FullDanmakuScene _scene() => FullDanmakuScene(
     DanmakuOptions.get(notFullscreen: widget.config.notFullscreen),
@@ -60,7 +60,16 @@ class _FullState extends State<FullDanmakuPlayback>
     player
       ..addPositionListener(_sync)
       ..addStatusLister(_status);
-    queue.archiveRevision.addListener(_onRevision);
+    queue = DanmakuDownloadQueue.instance;
+    queue?.archiveRevision.addListener(_onRevision);
+    if (queue == null) {
+      DanmakuDownloadQueue.ready.then((_) {
+        if (!mounted) return;
+        queue = DanmakuDownloadQueue.instance;
+        queue?.archiveRevision.addListener(_onRevision);
+        _archiveChanged();
+      }, onError: (Object _) {});
+    }
     _sync(Duration(milliseconds: player.positionInMilliseconds));
     _status(player.playerStatus);
   }
@@ -106,11 +115,11 @@ class _FullState extends State<FullDanmakuPlayback>
   );
   int get end => (window + 2) * 30000;
   void _onRevision() {
-    if (queue.archiveRevision.value == widget.config.cid) _archiveChanged();
+    if (queue?.archiveRevision.value == widget.config.cid) _archiveChanged();
   }
 
   void _archiveChanged() {
-    local = queue.archive.window(widget.config.cid, start, end);
+    local = queue?.archive.window(widget.config.cid, start, end) ?? [];
     _replace();
   }
 
@@ -194,7 +203,7 @@ class _FullState extends State<FullDanmakuPlayback>
     player
       ..removePositionListener(_sync)
       ..removeStatusLister(_status);
-    queue.archiveRevision.removeListener(_onRevision);
+    queue?.archiveRevision.removeListener(_onRevision);
     ticker.dispose();
     clock.dispose();
     scene.dispose();

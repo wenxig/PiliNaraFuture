@@ -59,11 +59,28 @@ List<int> archivePayload(Response response) {
 }
 
 class DanmakuDownloadQueue extends ChangeNotifier {
-  static final instance = DanmakuDownloadQueue(
-    DanmakuArchive(kIsWeb ? '/danmaku.sqlite' : p.join(appSupportDirPath, 'danmaku.sqlite')),
-    fetch: _get,
-    isLoggedIn: () => Accounts.main.isLogin,
-  );
+  static DanmakuDownloadQueue? _instance;
+  static DanmakuDownloadQueue? get instance => _instance;
+  static final Future<void> ready = _initialize();
+
+  static Future<void> _initialize() async {
+    await initializeArchiveDatabase();
+    final queue = _instance = DanmakuDownloadQueue(
+      DanmakuArchive(
+        kIsWeb
+            ? '/danmaku.sqlite'
+            : p.join(appSupportDirPath, 'danmaku.sqlite'),
+      ),
+      fetch: _get,
+      isLoggedIn: () => Accounts.main.isLogin,
+    );
+    if (queue.isLoggedIn()) {
+      queue.resumeAfterLogin();
+    } else {
+      unawaited(queue.start());
+    }
+  }
+
   DanmakuDownloadQueue(
     this.archive, {
     required this.fetch,
