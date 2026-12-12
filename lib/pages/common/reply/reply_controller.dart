@@ -30,9 +30,7 @@ mixin MainReplyLocateMixin on ReplyLocateMixin<MainListReply> {
 
   @override
   void onInit() {
-    if (args[rootRpIdKey] case final int rpid) {
-      rootRpId = Int64(rpid);
-    }
+    rootRpId = commentId(args[rootRpIdKey]?.toString());
     super.onInit();
   }
 

@@ -199,6 +199,11 @@ void main() {
     );
     const longId = '$video?comment_root_id=987654321098765432';
     expect(canonical(longId), longId);
+    final args = parseLocation(Uri.parse(
+      '$longId&comment_secondary_id=987654321098765433',
+    )).arguments as Map;
+    expect(args['comment_root_id'].toString(), '987654321098765432');
+    expect(args['comment_secondary_id'].toString(), '987654321098765433');
     expect(() => canonical('/bangumi%2Fplay/ep123'), throwsFormatException);
   });
 

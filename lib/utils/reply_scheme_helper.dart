@@ -1,13 +1,20 @@
+import 'package:fixnum/fixnum.dart' show Int64;
 const rootRpIdKey = 'comment_root_id';
 const secondRpIdKey = 'comment_secondary_id';
 
-(int? rootRpId, int? secondRpId) parseCommentId(
+Int64? commentId(String? raw) {
+  if (raw == null || !RegExp(r'^[1-9]\d{0,18}$').hasMatch(raw)) return null;
+  final id = Int64.parseInt(raw);
+  return id > Int64.ZERO && id.toString() == raw ? id : null;
+}
+
+(Int64? rootRpId, Int64? secondRpId) parseCommentId(
   Map<String, String> queryParameters,
 ) {
   final root = queryParameters[rootRpIdKey];
   final secondary = queryParameters[secondRpIdKey];
   return (
-    root == null ? null : int.tryParse(root),
-    secondary == null ? null : int.tryParse(secondary),
+    commentId(root),
+    commentId(secondary),
   );
 }

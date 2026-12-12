@@ -1,3 +1,4 @@
+import 'package:fixnum/fixnum.dart' show Int64;
 // ignore_for_file: constant_identifier_names
 
 import 'package:pilinarafuture/router/navigation.dart';
@@ -250,9 +251,10 @@ abstract final class PiliScheme {
               final queryParams = uri.queryParameters;
               final type = int.parse(pathSegs[1]); // business_id
               final oid = pathSegs[2]; // subject_id
-              final rootRpId = int.parse(pathSegs[3]); // root_id // target_id
+              final rootRpId = commentId(pathSegs[3]);
+              if (rootRpId == null) return false; // root_id // target_id
               final anchor = queryParams['anchor']; // comment_secondary_id
-              final secondRpId = anchor != null ? int.tryParse(anchor) : null;
+              final secondRpId = commentId(anchor);
               if (BiliUtils.isDynOrArticle(type)) {
                 String? dynId;
                 if (type == 17) {
@@ -789,10 +791,8 @@ abstract final class PiliScheme {
         final pageType = queryParameters['pageType'];
         final commentSecondaryId = queryParameters[secondRpIdKey];
         if (oid != null && root != null) {
-          final rootRpId = int.tryParse(root);
-          final secondRpId = commentSecondaryId != null
-              ? int.tryParse(commentSecondaryId)
-              : null;
+          final rootRpId = commentId(root);
+          final secondRpId = commentId(commentSecondaryId);
           if (BiliUtils.isDynOrArticle(pageType)) {
             PageUtils.pushDynFromId(
               id: oid,
@@ -930,8 +930,8 @@ abstract final class PiliScheme {
     bool off = false,
     int? progress, // milliseconds
     String? part,
-    int? rootRpId,
-    int? secondRpId,
+    Int64? rootRpId,
+    Int64? secondRpId,
   }) async {
     try {
       aid ??= IdUtils.bv2av(bvid!);

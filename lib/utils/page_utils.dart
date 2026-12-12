@@ -1,3 +1,4 @@
+import 'package:fixnum/fixnum.dart' show Int64;
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/utils/shorts_gate.dart';
 
@@ -118,8 +119,8 @@ abstract final class PageUtils {
     Object? rid,
     bool off = false,
     Object? type,
-    int? rootRpId,
-    int? secondRpId,
+    Int64? rootRpId,
+    Int64? secondRpId,
   }) async {
     assert(id != null || rid != null);
     SmartDialog.showLoading();
@@ -539,8 +540,8 @@ abstract final class PageUtils {
     bool off = false,
     bool isVertical = false,
     Dimension? dimension,
-    int? rootRpId,
-    int? secondRpId,
+    Int64? rootRpId,
+    Int64? secondRpId,
   }) {
     // 自动进入 Shorts 由播放器设置控制，视频宽高不参与判断。
     if (!off &&

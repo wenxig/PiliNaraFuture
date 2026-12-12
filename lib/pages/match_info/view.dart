@@ -1,3 +1,4 @@
+import 'package:fixnum/fixnum.dart' show Int64;
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/view_safe_area.dart';
@@ -75,7 +76,7 @@ class _MatchInfoPageState extends CommonDynPageState<MatchInfoPage> {
   }
 
   @override
-  void replyReply(BuildContext context, ReplyInfo replyItem, int? id) {
+  void replyReply(BuildContext context, ReplyInfo replyItem, Int64? id) {
     Get.to(
       SimpleScaffold(
         appBar: AppBar(
@@ -91,7 +92,7 @@ class _MatchInfoPageState extends CommonDynPageState<MatchInfoPage> {
             enableSlide: false,
             id: id,
             oid: replyItem.oid.toInt(),
-            rpid: replyItem.id.toInt(),
+            rpid: replyItem.id,
             isVideoDetail: false,
             replyType: controller.replyType,
             firstFloor: replyItem,
