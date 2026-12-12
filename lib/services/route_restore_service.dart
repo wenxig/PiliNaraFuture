@@ -37,7 +37,7 @@ class RouteRestoreService extends NavigatorObserver {
       mainTab = state['mainTab'] as String?;
       homeTab = state['homeTab'] as String?;
       _pendingPage = state['version'] == 2
-          ? decodeAddress(state['uri'])
+          ? decodeAddress(state['uri'], isVertical: state['isVertical'] == true)
           : state['page'] as Map<String, dynamic>?;
     } on Exception {
       // Android may launch without saved task state.
@@ -47,12 +47,15 @@ class RouteRestoreService extends NavigatorObserver {
   }
 
   @visibleForTesting
-  static Map<String, dynamic>? decodeAddress(Object? raw) {
+  static Map<String, dynamic>? decodeAddress(Object? raw, {bool isVertical = false}) {
     if (raw is! String) return null;
     try {
       final input = parseLocation(Uri.parse(raw));
       if (input.id == RouteId.videoV) {
         final args = input.arguments as Map;
+        if (isVertical && args['videoType'] == VideoType.ugc) {
+          args['isVertical'] = true;
+        }
         if (args['videoType'] == VideoType.pgc ||
             args['videoType'] == VideoType.pugv) {
           return {
@@ -151,6 +154,7 @@ class RouteRestoreService extends NavigatorObserver {
                 'mainTab': ?mainTab,
                 'homeTab': ?homeTab,
                 if (useUri) 'uri': uri else 'page': ?_page,
+                if (useUri && _page?['isVertical'] == true) 'isVertical': true,
               })
             : null,
       );

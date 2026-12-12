@@ -1199,7 +1199,7 @@ class VideoDetailController extends GetxController
   }) async {
     RouteRestoreService.instance.updateVideo(
       visitId,
-      args,
+      {...args, 'isVertical': isVertical.value},
       aid: aid,
       cid: cid.value,
       epId: epId,

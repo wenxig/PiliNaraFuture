@@ -5,6 +5,14 @@ import 'package:pilinarafuture/models/common/video/video_type.dart';
 import 'package:pilinarafuture/services/route_restore_service.dart';
 
 void main() {
+  test('v2 keeps the saved orientation without changing public URLs', () {
+    const uri = '/video/BV17x411w7KC?cid=2';
+    expect(RouteRestoreService.decodeAddress(uri, isVertical: true),
+        containsPair('isVertical', true));
+    expect(RouteRestoreService.decodeAddress(uri),
+        containsPair('isVertical', false));
+  });
+
   test('v2 restores only whitelisted URIs', () {
     expect(RouteRestoreService.decodeAddress('/space/42'), {
       'route': '/member',
