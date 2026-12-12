@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/router/navigation.dart';
 import 'dart:async';
 import 'dart:io';
 
@@ -13,7 +14,6 @@ import 'package:pilinarafuture/models/common/video/video_type.dart';
 import 'package:pilinarafuture/models_new/download/bili_download_entry_info.dart';
 import 'package:pilinarafuture/models_new/download/download_playback.dart';
 import 'package:pilinarafuture/pages/common/multi_select/base.dart';
-import 'package:pilinarafuture/pages/download/downloading/view.dart';
 import 'package:pilinarafuture/pages/download/utils/cache_delete_confirm.dart';
 import 'package:pilinarafuture/pages/download/utils/cache_export.dart';
 import 'package:pilinarafuture/pages/download/utils/open_download_entry.dart';
@@ -109,7 +109,7 @@ class DetailItem extends StatelessWidget {
         onTap: enableTap
             ? () async {
                 if (!canActInPlace) {
-                  Get.to(const DownloadingPage());
+                  nav.open(RouteId.downloading);
                   return;
                 }
                 if (enableMultiSelect) {
@@ -526,7 +526,7 @@ class DetailItem extends StatelessWidget {
                       '访问${entry.ownerName != null ? '：${entry.ownerName}' : '用户主页'}',
                       style: const TextStyle(fontSize: 13),
                     ),
-                    onTap: () => Get.toNamed('/member?mid=$mid'),
+                    onTap: () => nav.space(mid),
                   ),
                 if (canDel && PlatformUtils.isAndroid)
                   CustomPopupMenuItem<void>(

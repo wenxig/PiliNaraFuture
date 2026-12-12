@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/skeleton/video_card_v.dart';
 import 'package:pilinarafuture/common/sliver_single_child_delegate.dart';
 import 'package:pilinarafuture/common/style.dart';
@@ -15,8 +16,6 @@ import 'package:pilinarafuture/pages/live/controller.dart';
 import 'package:pilinarafuture/pages/home/home_preview_scope.dart';
 import 'package:pilinarafuture/pages/live/widgets/live_item_app.dart';
 import 'package:pilinarafuture/pages/live/widgets/sliver_pinned_header.dart';
-import 'package:pilinarafuture/pages/live_area/view.dart';
-import 'package:pilinarafuture/pages/live_follow/view.dart';
 import 'package:pilinarafuture/pages/search/widgets/search_text.dart';
 import 'package:pilinarafuture/utils/extension/theme_ext.dart';
 import 'package:pilinarafuture/utils/grid.dart';
@@ -161,8 +160,8 @@ class _LivePageState extends State<LivePage>
             context: context,
             tooltip: '游戏赛事',
             icon: const Icon(Icons.gamepad),
-            onPressed: () => Get.toNamed(
-              '/webview',
+            onPressed: () => nav.open(
+              RouteId.webview,
               parameters: {
                 'uaType': 'mob',
                 'url':
@@ -177,7 +176,7 @@ class _LivePageState extends State<LivePage>
             context: context,
             tooltip: '全部标签',
             icon: const Icon(Icons.widgets),
-            onPressed: () => Get.to(const LiveAreaPage()),
+            onPressed: () => nav.open(RouteId.liveArea),
           ),
         ],
       ),
@@ -306,7 +305,7 @@ class _LivePageState extends State<LivePage>
             ),
           ),
           moreTextButton(
-            onTap: () => Get.to(const LiveFollowPage()),
+            onTap: () => nav.open(RouteId.liveFollow),
             color: colorScheme.outline,
           ),
         ],
@@ -338,7 +337,7 @@ class _LivePageState extends State<LivePage>
                 return Align(
                   alignment: const Alignment(0, -0.3),
                   child: GestureDetector(
-                    onTap: () => Get.to(const LiveFollowPage()),
+                    onTap: () => nav.open(RouteId.liveFollow),
                     child: Container(
                       width: 40,
                       height: 40,
@@ -364,11 +363,11 @@ class _LivePageState extends State<LivePage>
                     onTap: () => PageUtils.toLiveRoom(item.roomid),
                     onLongPress: () {
                       Feedback.forLongPress(context);
-                      Get.toNamed('/member?mid=${item.uid}');
+                      nav.space(item.uid);
                     },
                     onSecondaryTap: PlatformUtils.isMobile
                         ? null
-                        : () => Get.toNamed('/member?mid=${item.uid}'),
+                        : () => nav.space(item.uid),
                     child: Column(
                       spacing: 6,
                       mainAxisSize: .min,

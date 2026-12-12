@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/skeleton/space_opus.dart';
 import 'package:pilinarafuture/common/sliver_single_child_delegate.dart';
 import 'package:pilinarafuture/common/style.dart';
@@ -110,8 +111,8 @@ class _MemberShopState extends State<MemberShop>
                             clickUrl,
                           ).queryParameters['url'];
                           if (url case final url?) {
-                            Get.toNamed(
-                              '/webview',
+                            nav.open(
+                              RouteId.webview,
                               parameters: {'url': url},
                             );
                           }

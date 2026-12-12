@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/widgets/keep_alive_wrapper.dart';
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show tabBarScrollPhysics;
@@ -197,10 +198,7 @@ class _IntroDetailState extends State<PgcIntroPanel>
                   (item) => SearchText(
                     fontSize: 13,
                     text: item.tagName!,
-                    onTap: (tagName) => Get.toNamed(
-                      '/searchResult',
-                      parameters: {'keyword': tagName},
-                    ),
+                    onTap: (tagName) => nav.results(tagName),
                     onLongPress: Utils.copyText,
                   ),
                 )

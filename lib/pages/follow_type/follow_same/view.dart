@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/pages/follow_type/follow_same/controller.dart';
 import 'package:pilinarafuture/pages/follow_type/view.dart';
 import 'package:pilinarafuture/utils/extension/get_ext.dart';
@@ -14,8 +15,8 @@ class FollowSamePage extends StatefulWidget {
 
   static void toFollowSamePage({dynamic mid, String? name}) {
     if (mid == null) return;
-    Get.toNamed(
-      '/sameFollowing',
+    nav.open(
+      RouteId.sameFollowing,
       arguments: {
         'mid': safeToInt(mid),
         'name': name,

@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/router/navigation.dart';
 import 'dart:async';
 import 'dart:io';
 
@@ -842,7 +843,7 @@ class LoginPageController extends GetxController
                 tooltip: '登录',
                 onPressed: () async {
                   Get.back();
-                  await Get.toNamed('/loginPage');
+                  await nav.open(RouteId.loginPage);
                   if (parentContext.mounted) {
                     switchAccountDialog(parentContext);
                   }

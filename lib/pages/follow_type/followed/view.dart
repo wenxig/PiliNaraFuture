@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/pages/follow_type/followed/controller.dart';
 import 'package:pilinarafuture/pages/follow_type/view.dart';
 import 'package:pilinarafuture/utils/extension/get_ext.dart';
@@ -14,8 +15,8 @@ class FollowedPage extends StatefulWidget {
 
   static void toFollowedPage({dynamic mid, String? name}) {
     if (mid == null) return;
-    Get.toNamed(
-      '/followed',
+    nav.open(
+      RouteId.followed,
       arguments: {
         'mid': safeToInt(mid),
         'name': name,

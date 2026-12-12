@@ -1,9 +1,9 @@
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/assets.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/models/common/dynamic/up_panel_position.dart';
 import 'package:pilinarafuture/models/dynamics/up.dart';
 import 'package:pilinarafuture/pages/dynamics/controller.dart';
-import 'package:pilinarafuture/pages/live_follow/view.dart';
 import 'package:pilinarafuture/utils/accounts.dart';
 import 'package:pilinarafuture/utils/extension/num_ext.dart';
 import 'package:pilinarafuture/utils/feed_back.dart';
@@ -35,7 +35,7 @@ class _UpPanelState extends State<UpPanel> {
   late final controller = widget.dynamicsController;
   late final isTop = controller.upPanelPosition == UpPanelPosition.top;
 
-  void toFollowPage() => Get.to(const LiveFollowPage());
+  void toFollowPage() => nav.open(RouteId.liveFollow);
 
   @override
   Widget build(BuildContext context) {
@@ -156,7 +156,7 @@ class _UpPanelState extends State<UpPanel> {
     final isCurrent = isLive || currentMid == item.mid || currentMid == -1;
 
     final isAll = item.mid == -1;
-    void toMemberPage() => Get.toNamed('/member?mid=${item.mid}');
+    void toMemberPage() => nav.space(item.mid);
 
     Widget avatar;
     if (isAll) {

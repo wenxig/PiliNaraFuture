@@ -1,8 +1,8 @@
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/models_new/fav/fav_folder/list.dart';
 import 'package:pilinarafuture/utils/bili_utils.dart';
 import 'package:pilinarafuture/utils/utils.dart';
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
 class FavFolderItem extends StatelessWidget {
@@ -20,8 +20,8 @@ class FavFolderItem extends StatelessWidget {
     final theme = Theme.of(context);
     final heroTag = Utils.makeHeroTag(item.id);
     return GestureDetector(
-      onTap: () => Get.toNamed(
-        '/favDetail',
+      onTap: () => nav.open(
+        RouteId.favDetail,
         arguments: item,
         parameters: {
           'mediaId': item.id.toString(),

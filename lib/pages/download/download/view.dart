@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 
 import 'package:pilinarafuture/common/widgets/appbar/appbar.dart';
@@ -16,8 +17,6 @@ import 'package:pilinarafuture/pages/download/download/controller.dart';
 import 'package:pilinarafuture/pages/download/download/widgets/page.dart';
 import 'package:pilinarafuture/pages/download/download/widgets/season.dart';
 import 'package:pilinarafuture/pages/download/download_action_mixin.dart';
-import 'package:pilinarafuture/pages/download/folder/view.dart';
-import 'package:pilinarafuture/pages/download/folder_manage/view.dart';
 import 'package:pilinarafuture/pages/download/search/view.dart';
 import 'package:pilinarafuture/pages/download/utils/cache_delete_confirm.dart';
 import 'package:pilinarafuture/pages/download/utils/cache_export.dart';
@@ -141,7 +140,7 @@ class _DownloadPageState extends State<DownloadPage>
   }
 
   Future<void> _openFolderManagePage() async {
-    await Get.to(const DownloadFolderManagePage());
+    await nav.open(RouteId.downloadFolders);
   }
 
   Future<void> _addSelectedToFolders() async {
@@ -242,7 +241,10 @@ class _DownloadPageState extends State<DownloadPage>
                 count: entries.length,
                 entry: entries.firstOrNull,
                 onTap: () async {
-                  await Get.to(DownloadFolderPage(folderId: folder.id));
+                  await nav.open(
+                    RouteId.downloadFolder,
+                    parameters: {'folderId': folder.id},
+                  );
                   if (mounted) {
                     await _controller.libraryService.refreshContinueTarget();
                   }

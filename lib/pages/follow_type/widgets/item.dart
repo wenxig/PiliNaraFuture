@@ -1,8 +1,8 @@
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/models/common/image_type.dart';
 import 'package:pilinarafuture/models_new/follow/list.dart';
 import 'package:pilinarafuture/utils/global_data.dart';
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
 class FollowTypeItem extends StatelessWidget {
@@ -24,7 +24,7 @@ class FollowTypeItem extends StatelessWidget {
     return SizedBox(
       height: 66,
       child: InkWell(
-        onTap: onTap ?? () => Get.toNamed('/member?mid=${item.mid}'),
+        onTap: onTap ?? () => nav.space(item.mid),
         onLongPress: onLongPress,
         onSecondaryTap: onSecondaryTap,
         child: Padding(

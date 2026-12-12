@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/http/loading_state.dart';
@@ -123,7 +124,7 @@ class _WhisperLinkSettingPageState extends State<WhisperLinkSettingPage> {
                     builder: (context) {
                       final ImUserInfosData item = response.first;
                       return ListTile(
-                        onTap: () => Get.toNamed('/member?mid=${item.mid}'),
+                        onTap: () => nav.space(item.mid),
                         leading: PendantAvatar(
                           item.face,
                           size: 42,

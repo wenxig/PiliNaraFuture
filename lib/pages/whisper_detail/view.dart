@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/router/navigation.dart';
 import 'dart:async';
 import 'dart:io' show File;
 
@@ -67,7 +68,7 @@ class _WhisperDetailPageState
           onTap: () {
             if (_whisperDetailController.mid != null) {
               feedBack();
-              Get.toNamed('/member?mid=${_whisperDetailController.mid}');
+              nav.space(_whisperDetailController.mid);
             }
           },
           child: Row(

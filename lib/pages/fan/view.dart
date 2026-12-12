@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/widgets/dialog/dialog.dart';
 import 'package:pilinarafuture/models_new/follow/list.dart';
 import 'package:pilinarafuture/pages/fan/controller.dart';
@@ -27,8 +28,8 @@ class FansPage extends StatefulWidget {
     if (mid == null) {
       return;
     }
-    Get.toNamed(
-      '/fan',
+    nav.open(
+      RouteId.fan,
       arguments: {
         'mid': safeToInt(mid),
         'name': name,
@@ -86,7 +87,7 @@ class _FansPageState extends FollowTypePageState<FansPage> {
           );
           return;
         }
-        Get.toNamed('/member?mid=${item.mid}');
+        nav.space(item.mid);
       },
       onLongPress: flag ? onRemove : null,
       onSecondaryTap: flag && !PlatformUtils.isMobile ? onRemove : null,

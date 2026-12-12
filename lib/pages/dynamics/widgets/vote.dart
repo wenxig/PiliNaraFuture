@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/router/navigation.dart';
 import 'dart:async';
 
 import 'package:pilinarafuture/common/widgets/avatars.dart';
@@ -170,7 +171,7 @@ class _VotePanelState extends State<VotePanel> {
                               (e) => ListTile(
                                 dense: true,
                                 onTap: () =>
-                                    Get.toNamed('/member?mid=${e.mid}'),
+                                    nav.space(e.mid),
                                 leading: NetworkImgLayer(
                                   src: e.face,
                                   width: 40,

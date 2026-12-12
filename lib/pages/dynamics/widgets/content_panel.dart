@@ -1,4 +1,5 @@
 // 内容
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/widgets/custom_icon.dart';
 import 'package:pilinarafuture/common/widgets/dialog/dialog.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
@@ -49,8 +50,8 @@ Widget content(
       children: [
         if (moduleDynamic?.topic case final topic?)
           GestureDetector(
-            onTap: () => Get.toNamed(
-              '/dynTopic',
+            onTap: () => nav.open(
+              RouteId.dynTopic,
               parameters: {
                 'id': topic.id!.toString(),
                 'name': topic.name!,

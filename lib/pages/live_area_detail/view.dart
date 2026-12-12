@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/widgets/button/icon_button.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
@@ -8,7 +9,6 @@ import 'package:pilinarafuture/models_new/live/live_area_list/area_item.dart';
 import 'package:pilinarafuture/pages/live_area_detail/child/controller.dart';
 import 'package:pilinarafuture/pages/live_area_detail/child/view.dart';
 import 'package:pilinarafuture/pages/live_area_detail/controller.dart';
-import 'package:pilinarafuture/pages/live_search/view.dart';
 import 'package:get/get.dart';
 import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
 import 'package:material_ui/material_ui.dart';
@@ -49,7 +49,7 @@ class _LiveAreaDetailPageState extends State<LiveAreaDetailPage> {
         title: Text(widget.parentName),
         actions: [
           IconButton(
-            onPressed: () => Get.to(const LiveSearchPage()),
+            onPressed: () => nav.open(RouteId.liveSearch),
             icon: const Icon(Icons.search),
           ),
           const SizedBox(width: 16),

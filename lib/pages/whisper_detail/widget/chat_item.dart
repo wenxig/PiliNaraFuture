@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/router/navigation.dart';
 import 'dart:convert';
 import 'dart:math' as math;
 
@@ -21,9 +22,8 @@ import 'package:pilinarafuture/utils/extension/num_ext.dart';
 import 'package:pilinarafuture/utils/id_utils.dart';
 import 'package:pilinarafuture/utils/image_utils.dart';
 import 'package:pilinarafuture/utils/page_utils.dart';
-import 'package:cached_network_image_ce/cached_network_image.dart';
+import 'package:pilinarafuture/common/widgets/image/platform_image.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
 class ChatItem extends StatelessWidget {
@@ -248,8 +248,8 @@ class ChatItem extends StatelessWidget {
   Widget msgTypeArticleCard_12(dynamic content, Color textColor) {
     return GestureDetector(
       behavior: .opaque,
-      onTap: () => Get.toNamed(
-        '/articlePage',
+      onTap: () => nav.open(
+        RouteId.articlePage,
         parameters: {
           'id': '${content['rid']}',
           'type': "read",
@@ -551,8 +551,8 @@ class ChatItem extends StatelessWidget {
       // article
       case 6:
         type = '专栏';
-        onTap = () => Get.toNamed(
-          '/articlePage',
+        onTap = () => nav.open(
+          RouteId.articlePage,
           parameters: {
             'id': '${content['id']}',
             'type': 'read',

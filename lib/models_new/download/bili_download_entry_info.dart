@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/widgets/badge.dart';
 import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
 import 'package:pilinarafuture/models/common/video/base_quality.dart';
@@ -12,7 +13,6 @@ import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:pilinarafuture/utils/path_utils.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/utils/utils.dart';
-import 'package:get/route_manager.dart';
 import 'package:material_ui/material_ui.dart';
 
 int downloadEntrySort(BiliDownloadEntryInfo a, BiliDownloadEntryInfo b) {
@@ -171,7 +171,7 @@ class BiliDownloadEntryInfo with MultiSelectData {
                     '访问${ownerName != null ? '：$ownerName' : '用户主页'}',
                     style: const TextStyle(fontSize: 13),
                   ),
-                  onTap: () => Get.toNamed('/member?mid=$mid'),
+                  onTap: () => nav.space(mid),
                 ),
               ...?extraItemsBuilder?.call(context),
             ],

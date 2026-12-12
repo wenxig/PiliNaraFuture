@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/router/navigation.dart';
 import 'dart:math';
 
 import 'package:pilinarafuture/common/style.dart';
@@ -240,7 +241,7 @@ class _PgcPageState extends State<PgcPage> with AutomaticKeepAliveClientMixin {
             padding: const EdgeInsets.symmetric(vertical: 2),
             onTap: () {
               if (widget.tabType == HomeTabType.bangumi) {
-                Get.to(const PgcIndexPage());
+                nav.open(RouteId.pgcIndex);
               } else {
                 List<String> titles = const [
                   '全部',
@@ -381,8 +382,8 @@ class _PgcPageState extends State<PgcPage> with AutomaticKeepAliveClientMixin {
                   padding: const EdgeInsets.symmetric(horizontal: 10),
                   child: moreTextButton(
                     text: '查看全部',
-                    onTap: () => Get.toNamed(
-                      '/fav',
+                    onTap: () => nav.open(
+                      RouteId.fav,
                       arguments: widget.tabType == HomeTabType.bangumi
                           ? FavTabType.bangumi.index
                           : FavTabType.cinema.index,

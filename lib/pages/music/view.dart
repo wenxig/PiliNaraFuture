@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/router/navigation.dart';
+
 import 'dart:math';
 
 import 'package:pilinarafuture/utils/platform_utils.dart';
@@ -38,7 +40,8 @@ import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
 class MusicDetailPage extends StatefulWidget {
-  const MusicDetailPage({super.key});
+  const MusicDetailPage({super.key, required this.id});
+  final String id;
 
   @override
   State<MusicDetailPage> createState() => _MusicDetailPageState();
@@ -46,9 +49,9 @@ class MusicDetailPage extends StatefulWidget {
 
 class _MusicDetailPageState extends CommonDynPageState<MusicDetailPage> {
   @override
-  final MusicDetailController controller = Get.putOrFind(
-    MusicDetailController.new,
-    tag: Get.parameters['musicId']!,
+  late final MusicDetailController controller = Get.putOrFind(
+    () => MusicDetailController(widget.id),
+    tag: widget.id,
   );
 
   @override
@@ -366,8 +369,8 @@ class _MusicDetailPageState extends CommonDynPageState<MusicDetailPage> {
     child = GestureDetector(
       onTap: artist.mid == null || artist.mid == 0
           ? () => Utils.copyText(artist.name!)
-          : () => Get.toNamed(
-              '/member',
+          : () => nav.open(
+              RouteId.member,
               parameters: {'mid': artist.mid!.toString()},
             ),
       child: child,

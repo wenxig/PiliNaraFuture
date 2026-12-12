@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/skeleton/msg_feed_top.dart';
 import 'package:pilinarafuture/common/sliver_single_child_delegate.dart';
 import 'package:pilinarafuture/common/widgets/dialog/dialog.dart';
@@ -209,7 +210,7 @@ class _BlackListPageState extends State<BlackListPage>
                     final mid = _blackListController.blackMids.elementAt(index);
                     return SearchText(
                       text: mid.toString(),
-                      onTap: (mid) => Get.toNamed('/member?mid=$mid'),
+                      onTap: (mid) => nav.space(mid),
                       onLongPress: (_) => showConfirmDialog(
                         context: context,
                         title: const Text('确定移除该用户？'),
@@ -255,7 +256,7 @@ class _BlackListPageState extends State<BlackListPage>
                   final item = response[index];
                   return ListTile(
                     visualDensity: .standard,
-                    onTap: () => Get.toNamed('/member?mid=${item.mid}'),
+                    onTap: () => nav.space(item.mid),
                     leading: NetworkImgLayer(
                       width: 45,
                       height: 45,

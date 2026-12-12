@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/widgets/appbar/appbar.dart';
 import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
 import 'package:pilinarafuture/common/widgets/flutter/pop_scope.dart';
@@ -199,8 +200,8 @@ class _LaterPageState extends State<LaterPage>
             tooltip: '搜索',
             onPressed: () {
               final mid = Accounts.main.mid;
-              Get.toNamed(
-                '/laterSearch',
+              nav.open(
+                RouteId.laterSearch,
                 arguments: {
                   'type': 0,
                   'mediaId': mid,

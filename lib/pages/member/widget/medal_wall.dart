@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/assets.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
@@ -75,7 +76,10 @@ class MedalWall extends StatelessWidget {
                   if (isLiving) {
                     PiliScheme.routePushFromUrl(item.link!);
                   } else {
-                    PageUtils.toDupNamed('/member?mid=${uinfoMedal.ruid}');
+                    PageUtils.toDupNamed(
+                      RouteId.member,
+                      parameters: {'mid': '${uinfoMedal.ruid}'},
+                    );
                   }
                 },
                 visualDensity: .comfortable,
@@ -89,7 +93,8 @@ class MedalWall extends StatelessWidget {
                   },
                   onTap: isLiving
                       ? () => PageUtils.toDupNamed(
-                          '/member?mid=${uinfoMedal.ruid}',
+                          RouteId.member,
+                          parameters: {'mid': '${uinfoMedal.ruid}'},
                         )
                       : null,
                 ),

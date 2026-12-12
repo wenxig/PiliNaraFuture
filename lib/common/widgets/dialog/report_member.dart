@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/widgets/button/icon_button.dart';
 import 'package:pilinarafuture/http/member.dart';
 import 'package:pilinarafuture/utils/extension/theme_ext.dart';
@@ -46,8 +47,8 @@ Future<void> showMemberReportDialog(
             iconButton(
               iconSize: 21,
               tooltip: '网页举报',
-              onPressed: () => Get.toNamed(
-                '/webview',
+              onPressed: () => nav.open(
+                RouteId.webview,
                 parameters: {
                   'url':
                       'https://account.bilibili.com/h5/account-h5/gr/report?navhide=1&targetmid=$mid&${ThemeUtils.themeUrl(theme.isDark)}',

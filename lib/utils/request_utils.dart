@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/router/navigation.dart';
 import 'dart:convert' show jsonEncode;
 import 'dart:math';
 
@@ -327,8 +328,8 @@ abstract final class RequestUtils {
                     onPressed: () {
                       Get.back();
                       Utils.copyText('https://www.bilibili.com/opus/$id');
-                      Get.toNamed(
-                        '/webview',
+                      nav.open(
+                        RouteId.webview,
                         parameters: {
                           'url':
                               'https://www.bilibili.com/h5/comment/appeal?${ThemeUtils.themeUrl(colorScheme.isDark)}',

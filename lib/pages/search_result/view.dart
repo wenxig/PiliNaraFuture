@@ -1,5 +1,7 @@
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
-import 'package:pilinarafuture/common/widgets/scroll_physics.dart' show tabBarView;
+import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
+    show tabBarView;
 import 'package:pilinarafuture/common/widgets/view_safe_area.dart';
 import 'package:pilinarafuture/models/common/search/search_type.dart';
 import 'package:pilinarafuture/pages/search/controller.dart';
@@ -14,7 +16,15 @@ import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
 class SearchResultPage extends StatefulWidget {
-  const SearchResultPage({super.key});
+  const SearchResultPage({
+    super.key,
+    required this.keyword,
+    required this.initialIndex,
+    this.sourceTag,
+  });
+  final String keyword;
+  final int initialIndex;
+  final String? sourceTag;
 
   @override
   State<SearchResultPage> createState() => _SearchResultPageState();
@@ -25,35 +35,46 @@ class _SearchResultPageState extends State<SearchResultPage>
   late SearchResultController _searchResultController;
   late TabController _tabController;
   final String _tag = DateTime.now().millisecondsSinceEpoch.toString();
-  final bool _isFromSearch = Get.arguments?['fromSearch'] ?? false;
+  bool get _isFromSearch => widget.sourceTag != null;
   SSearchController? sSearchController;
 
   @override
   void initState() {
     super.initState();
     _searchResultController = Get.put(
-      SearchResultController(),
+      SearchResultController(widget.keyword),
       tag: _tag,
     );
 
     _tabController = TabController(
       vsync: this,
-      initialIndex: Get.arguments?['initIndex'] ?? 0,
+      initialIndex: widget.initialIndex.clamp(0, SearchType.actives.length - 1),
       length: SearchType.actives.length,
     );
 
+    _tabController.addListener(listener);
     if (_isFromSearch) {
       try {
         sSearchController = Get.find<SSearchController>(
-          tag: Get.parameters['tag'],
+          tag: widget.sourceTag,
         );
-        _tabController.addListener(listener);
       } catch (_) {}
     }
   }
 
   void listener() {
-    sSearchController?.initIndex = _tabController.index;
+    final index = _tabController.index;
+    sSearchController?.initIndex = index;
+    nav.updateAddress(
+      ModalRoute.of(context)?.settings,
+      Uri(
+        path: RouteId.searchResult.pattern,
+        queryParameters: {
+          'q': widget.keyword,
+          if (index > 0) 'tab': SearchType.actives[index].name,
+        },
+      ),
+    );
   }
 
   @override
@@ -80,8 +101,9 @@ class _SearchResultPageState extends State<SearchResultPage>
             if (_isFromSearch) {
               Get.back(result: true);
             } else {
-              Get.offNamed(
-                '/search',
+              nav.open(
+                RouteId.search,
+                off: true,
                 parameters: {'text': _searchResultController.keyword},
               );
             }

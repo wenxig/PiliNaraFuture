@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/router/navigation.dart';
 import 'dart:math';
 
 import 'package:pilinarafuture/http/loading_state.dart';
@@ -32,8 +33,8 @@ class SearchArticleController
     ).matchAsPrefix(keyword)?.group(2);
     if (cvid != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        Get.toNamed(
-          '/articlePage',
+        nav.open(
+          RouteId.articlePage,
           parameters: {
             'id': cvid,
             'type': 'read',

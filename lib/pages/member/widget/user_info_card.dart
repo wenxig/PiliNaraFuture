@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/assets.dart';
 import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/avatars.dart';
@@ -40,10 +41,9 @@ import 'package:pilinarafuture/utils/num_utils.dart';
 import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/utils/utils.dart';
-import 'package:cached_network_image_ce/cached_network_image.dart';
+import 'package:pilinarafuture/common/widgets/image/platform_image.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
 class UserInfoCard extends StatelessWidget {
@@ -492,8 +492,8 @@ class UserInfoCard extends StatelessWidget {
               onPressed: () {
                 if (Accounts.main.isLogin) {
                   int mid = int.parse(card.mid!);
-                  Get.toNamed(
-                    '/whisperDetail',
+                  nav.open(
+                    RouteId.whisperDetail,
                     arguments: {
                       'talkerId': mid,
                       'name': card.name,

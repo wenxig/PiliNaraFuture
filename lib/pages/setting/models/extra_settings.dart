@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/router/navigation.dart';
 import 'dart:io' show Directory;
 
 import 'package:pilinarafuture/common/widgets/custom_icon.dart';
@@ -71,7 +72,7 @@ List<SettingsModel> get extraSettings => [
     switchModel: SwitchModel.split(
       defaultVal: false,
       setKey: SettingBoxKey.enableSponsorBlock,
-      onTap: (context) => Get.toNamed('/sponsorBlock'),
+      onTap: (context) => nav.open(RouteId.sponsorBlock),
     ),
   ),
   PopupModel<SkipType>(
@@ -87,7 +88,7 @@ List<SettingsModel> get extraSettings => [
     title: 'AI 视频总结',
     leading: const Icon(Icons.auto_awesome),
     getSubtitle: () => '配置 OpenAI 兼容 API 和提示词模板',
-    onTap: (context, _) => Get.toNamed('/aiSetting'),
+    onTap: (context, _) => nav.open(RouteId.aiSetting),
   ),
   const SwitchModel(
     title: '禁用 SSL 证书验证',

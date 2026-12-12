@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/widgets/emote_tooltip.dart';
 import 'package:pilinarafuture/common/widgets/gesture/tap_gesture_recognizer.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
@@ -16,8 +17,6 @@ import 'package:pilinarafuture/utils/app_scheme.dart';
 import 'package:pilinarafuture/utils/bili_utils.dart';
 import 'package:pilinarafuture/utils/extension/theme_ext.dart';
 import 'package:pilinarafuture/utils/page_utils.dart';
-import 'package:get/get_core/src/get_main.dart';
-import 'package:get/get_navigation/src/extension_navigation.dart';
 import 'package:material_ui/material_ui.dart';
 
 class DynRepostItem extends StatelessWidget {
@@ -58,7 +57,7 @@ class DynRepostItem extends StatelessWidget {
 
     // print(moduleOpusSummary.runtimeType);
 
-    void pushMember() => Get.toNamed('/member?mid=${author.mid}');
+    void pushMember() => nav.space(author.mid);
 
     return Material(
       type: .transparency,

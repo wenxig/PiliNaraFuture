@@ -40,6 +40,7 @@ class MemberVideoCtr
     required this.seasonId,
     required this.seriesId,
     this.username,
+    this.fromViewAid,
     this.title,
     Future<LoadingState<SpaceArchiveData>> Function({
       required ContributeType type,
@@ -94,7 +95,7 @@ class MemberVideoCtr
 
   String? firstAid;
   String? lastAid;
-  String? fromViewAid;
+  final String? fromViewAid;
   final RxBool _isLocating = false.obs;
   bool get isLocating => _isLocating.value;
   void setIsLocating(bool value, {bool isOnlyInnerScroll = true}) {
@@ -353,9 +354,6 @@ class MemberVideoCtr
   @override
   void onInit() {
     super.onInit();
-    if (isVideo) {
-      fromViewAid = Get.parameters['from_view_aid'];
-    }
     page = 0;
     queryData();
   }

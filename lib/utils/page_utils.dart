@@ -1,4 +1,4 @@
-import 'package:pilinarafuture/pages/shorts/view.dart';
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/utils/shorts_gate.dart';
 
 import 'dart:math';
@@ -24,7 +24,6 @@ import 'package:pilinarafuture/pages/share/view.dart';
 import 'package:pilinarafuture/utils/android/android_helper.dart';
 import 'package:pilinarafuture/utils/app_scheme.dart';
 import 'package:pilinarafuture/utils/extension/context_ext.dart';
-import 'package:pilinarafuture/utils/extension/get_ext.dart';
 import 'package:pilinarafuture/utils/extension/size_ext.dart';
 import 'package:pilinarafuture/utils/extension/string_ext.dart';
 import 'package:pilinarafuture/utils/feed_back.dart';
@@ -132,8 +131,8 @@ abstract final class PageUtils {
     SmartDialog.dismiss();
     if (res case Success(:final response)) {
       if (response.basic?.commentType == 12) {
-        toDupNamed(
-          '/articlePage',
+        PageUtils.toDupNamed(
+          RouteId.articlePage,
           parameters: {
             'id': id!,
             'type': 'opus',
@@ -145,8 +144,8 @@ abstract final class PageUtils {
           off: off,
         );
       } else {
-        toDupNamed(
-          '/dynamicDetail',
+        PageUtils.toDupNamed(
+          RouteId.dynamicDetail,
           arguments: {
             'item': response,
             rootRpIdKey: ?rootRpId,
@@ -195,8 +194,8 @@ abstract final class PageUtils {
   }
 
   static void reportVideo(int aid) {
-    Get.toNamed(
-      '/webview',
+    nav.open(
+      RouteId.webview,
       parameters: {'url': 'https://www.bilibili.com/appeal/?avid=$aid'},
     );
   }
@@ -245,8 +244,8 @@ abstract final class PageUtils {
 
     void push() {
       if (item.basic?.commentType == 12) {
-        toDupNamed(
-          '/articlePage',
+        PageUtils.toDupNamed(
+          RouteId.articlePage,
           parameters: {
             'id': item.idStr,
             'type': 'opus',
@@ -254,8 +253,8 @@ abstract final class PageUtils {
           },
         );
       } else {
-        toDupNamed(
-          '/dynamicDetail',
+        PageUtils.toDupNamed(
+          RouteId.dynamicDetail,
           arguments: {
             'item': item,
             if (onUpdate != null) 'onUpdate': onUpdate,
@@ -321,8 +320,8 @@ abstract final class PageUtils {
 
       /// 专栏文章查看
       case 'DYNAMIC_TYPE_ARTICLE':
-        toDupNamed(
-          '/articlePage',
+        PageUtils.toDupNamed(
+          RouteId.articlePage,
           parameters: {
             'id': item.idStr,
             'type': 'opus',
@@ -393,8 +392,8 @@ abstract final class PageUtils {
           final String? url = medialist.jumpUrl;
           if (url != null) {
             if (url.contains('medialist/detail/ml')) {
-              Get.toNamed(
-                '/favDetail',
+              nav.open(
+                RouteId.favDetail,
                 parameters: {
                   'heroTag': '${medialist.cover}',
                   'mediaId': '${medialist.id}',
@@ -434,8 +433,8 @@ abstract final class PageUtils {
     if (Pref.openInBrowser) {
       LinkOpener.open(url);
     } else {
-      Get.offOrToNamed(
-        '/webview',
+      nav.open(
+        RouteId.webview,
         parameters: {'url': url},
         arguments: const {'inApp': true},
         off: off,
@@ -517,8 +516,8 @@ abstract final class PageUtils {
     if (roomId == null) {
       return;
     }
-    Get.offOrToNamed(
-      '/liveRoom',
+    nav.open(
+      RouteId.liveRoom,
       arguments: roomId,
       off: off,
       preventDuplicates: off,
@@ -554,13 +553,11 @@ abstract final class PageUtils {
       final String? targetBvid =
           bvid ?? (aid == null ? null : IdUtils.av2bv(aid));
       if (targetBvid != null) {
-        return Get.to<void>(
-          () => ShortsPage(
-            initialBvid: targetBvid,
-            initialAid: aid ?? IdUtils.bv2av(targetBvid),
-            initialTitle: title,
-            initialCover: cover,
-          ),
+        return nav.open<void>(
+          RouteId.shorts,
+          parameters: {'bvid': targetBvid},
+          arguments: {'title': title, 'cover': cover},
+          preventDuplicates: false,
         );
       }
     }
@@ -581,7 +578,7 @@ abstract final class PageUtils {
       secondRpIdKey: ?secondRpId,
       ...?extraArguments,
     };
-    return PageUtils.toDupNamed('/videoV', arguments: arguments, off: off);
+    return PageUtils.toDupNamed(RouteId.videoV, arguments: arguments, off: off);
   }
 
   static final _pgcRegex = RegExp(r'(ep|ss)(\d+)');
@@ -736,11 +733,11 @@ abstract final class PageUtils {
 
   @pragma('vm:prefer-inline')
   static Future<T?>? toDupNamed<T>(
-    String page, {
+    RouteId page, {
     dynamic arguments,
     Map<String, String>? parameters,
     bool off = false,
-  }) => Get.offOrToNamed(
+  }) => nav.open(
     page,
     arguments: arguments,
     parameters: parameters,

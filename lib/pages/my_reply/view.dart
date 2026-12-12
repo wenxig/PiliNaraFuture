@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/router/navigation.dart';
 import 'dart:typed_data';
 
 import 'package:pilinarafuture/common/widgets/dialog/dialog.dart';
@@ -138,7 +139,7 @@ class _MyReplyState extends State<MyReply> with DynMixin {
         );
       case 12:
         PageUtils.toDupNamed(
-          '/articlePage',
+          RouteId.articlePage,
           parameters: {
             'id': replyInfo.oid.toString(),
             'type': 'read',

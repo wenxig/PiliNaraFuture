@@ -1,10 +1,9 @@
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/grpc/bilibili/app/dynamic/v2.pb.dart'
     show ModuleAuthor;
 import 'package:pilinarafuture/utils/bili_utils.dart';
 import 'package:pilinarafuture/utils/extension/theme_ext.dart';
-import 'package:get/get_core/src/get_main.dart';
-import 'package:get/get_navigation/src/extension_navigation.dart';
 import 'package:material_ui/material_ui.dart';
 
 class DynLikeItem extends StatelessWidget {
@@ -20,7 +19,7 @@ class DynLikeItem extends StatelessWidget {
     return Material(
       type: .transparency,
       child: InkWell(
-        onTap: () => Get.toNamed('/member?mid=${item.mid}'),
+        onTap: () => nav.space(item.mid),
         child: Column(
           crossAxisAlignment: hasSign ? .center : .start,
           children: [

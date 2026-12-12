@@ -86,6 +86,9 @@ jobs:
           flutter-version-file: pubspec.yaml
           cache: true
 
+      - name: 检查文件路由
+        run: dart tool/generate_routes.dart --check
+
       - name: Apply Patch
         shell: pwsh
         run: lib/scripts/patch.ps1 android

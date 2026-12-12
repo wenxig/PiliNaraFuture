@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 
 import 'package:pilinarafuture/common/widgets/emote_tooltip.dart';
@@ -15,7 +16,6 @@ import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:pilinarafuture/utils/parse_string.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
 // 富文本
@@ -102,7 +102,7 @@ TextSpan? richNode(
                 text: '${spanChildren.isNotEmpty ? ' ' : ''}${i.text}',
                 style: style,
                 recognizer: NoDeadlineTapGestureRecognizer()
-                  ..onTap = () => Get.toNamed('/member?mid=${i.rid}'),
+                  ..onTap = () => nav.space(i.rid),
               ),
             );
             break;
@@ -113,8 +113,8 @@ TextSpan? richNode(
                 text: i.origText,
                 style: style,
                 recognizer: NoDeadlineTapGestureRecognizer()
-                  ..onTap = () => Get.toNamed(
-                    '/searchResult',
+                  ..onTap = () => nav.open(
+                    RouteId.searchResult,
                     parameters: {
                       'keyword': i.origText!.substring(
                         1,
@@ -194,8 +194,8 @@ TextSpan? richNode(
                   text: '${i.origText} ',
                   style: style,
                   recognizer: NoDeadlineTapGestureRecognizer()
-                    ..onTap = () => Get.toNamed(
-                      '/webview',
+                    ..onTap = () => nav.open(
+                      RouteId.webview,
                       parameters: {
                         'url':
                             'https://www.bilibili.com/h5/lottery/result?business_id=${item.idStr}',

@@ -1,5 +1,9 @@
+import 'package:pilinarafuture/router/location.dart';
+import 'package:pilinarafuture/router/navigation.dart';
+
 import 'dart:async';
 import 'dart:convert';
+
 import 'package:pilinarafuture/utils/platform_utils.dart';
 
 import 'package:flutter/services.dart';
@@ -29,14 +33,42 @@ class RouteRestoreService extends NavigatorObserver {
       final raw = await _channel.invokeMethod<String>('getSavedNavigation');
       if (raw == null) return;
       final state = jsonDecode(raw);
-      if (state is! Map || state['version'] != 1) return;
+      if (state is! Map || !const {1, 2}.contains(state['version'])) return;
       mainTab = state['mainTab'] as String?;
       homeTab = state['homeTab'] as String?;
-      _pendingPage = state['page'] as Map<String, dynamic>?;
+      _pendingPage = state['version'] == 2
+          ? decodeAddress(state['uri'])
+          : state['page'] as Map<String, dynamic>?;
     } on Exception {
       // Android may launch without saved task state.
     } on TypeError {
       // Ignore malformed state from a previous version.
+    }
+  }
+
+  @visibleForTesting
+  static Map<String, dynamic>? decodeAddress(Object? raw) {
+    if (raw is! String) return null;
+    try {
+      final input = parseLocation(Uri.parse(raw));
+      if (input.id == RouteId.videoV) {
+        final args = input.arguments as Map;
+        if (args['videoType'] == VideoType.pgc ||
+            args['videoType'] == VideoType.pugv) {
+          return {
+            'route': '/videoV',
+            'type': (args['videoType'] as VideoType).name,
+            'epId': args['epId'],
+            'seasonId': args['seasonId'],
+          };
+        }
+      }
+      return snapshot(
+        RouteSettings(name: input.id.legacy, arguments: input.arguments),
+        parameters: input.params,
+      );
+    } on FormatException {
+      return null;
     }
   }
 
@@ -68,7 +100,9 @@ class RouteRestoreService extends NavigatorObserver {
     required int cid,
     int? epId,
   }) {
-    if (!PlatformUtils.isAndroid || !identical(_topPage?.settings.arguments, args)) {
+    nav.videoChanged(args, aid: aid, cid: cid, epId: epId);
+    if (!PlatformUtils.isAndroid ||
+        !identical(_topPage?.settings.arguments, args)) {
       return;
     }
     _page = snapshot(
@@ -91,14 +125,18 @@ class RouteRestoreService extends NavigatorObserver {
 
   Future<void> _save() async {
     try {
+      final uri = _page == null
+          ? null
+          : nav.addressFor(_topPage?.settings)?.toString();
+      final useUri = uri != null && decodeAddress(uri) != null;
       await _channel.invokeMethod<void>(
         'setNavigation',
         Pref.enableAndroidRouteRestore
             ? jsonEncode({
-                'version': 1,
+                'version': useUri ? 2 : 1,
                 'mainTab': ?mainTab,
                 'homeTab': ?homeTab,
-                'page': ?_page,
+                if (useUri) 'uri': uri else 'page': ?_page,
               })
             : null,
       );
@@ -161,6 +199,17 @@ class RouteRestoreService extends NavigatorObserver {
 
   static void _restore(Map<String, dynamic> page) {
     switch (page) {
+      case {'route': '/videoV', 'type': 'pgc' || 'pugv'}
+          when page['aid'] == null:
+        if (page['type'] == 'pgc') {
+          unawaited(
+            PageUtils.viewPgc(epId: page['epId'], seasonId: page['seasonId']),
+          );
+        } else {
+          unawaited(
+            PageUtils.viewPugv(epId: page['epId'], seasonId: page['seasonId']),
+          );
+        }
       case {'route': '/videoV', 'aid': final int aid, 'cid': final int cid}
           when aid > 0 && cid > 0:
         switch (page['type']) {
@@ -187,12 +236,12 @@ class RouteRestoreService extends NavigatorObserver {
         PageUtils.toLiveRoom(id);
       case {'route': '/member', 'mid': final String mid}
           when (int.tryParse(mid) ?? 0) > 0:
-        Get.toNamed<void>('/member', parameters: {'mid': mid});
+        nav.open<void>(RouteId.member, parameters: {'mid': mid});
       case {'route': '/searchResult', 'keyword': final String keyword}
           when keyword.isNotEmpty:
         final tab = page['tab'];
-        Get.toNamed<void>(
-          '/searchResult',
+        nav.open<void>(
+          RouteId.searchResult,
           parameters: {'keyword': keyword},
           arguments: {
             'initIndex':
@@ -203,13 +252,13 @@ class RouteRestoreService extends NavigatorObserver {
         );
       case {'route': '/favDetail', 'mediaId': final String id}
           when (int.tryParse(id) ?? 0) > 0:
-        Get.toNamed<void>(
-          '/favDetail',
+        nav.open<void>(
+          RouteId.favDetail,
           parameters: {'mediaId': id, 'heroTag': Utils.makeHeroTag(id)},
         );
       case {'route': '/fav', 'tab': final int tab}:
-        Get.toNamed<void>(
-          '/fav',
+        nav.open<void>(
+          RouteId.fav,
           arguments: tab.clamp(0, FavTabType.values.length - 1),
         );
       case {'route': final String route}
@@ -219,7 +268,7 @@ class RouteRestoreService extends NavigatorObserver {
             '/download',
             '/dynamics',
           }.contains(route):
-        Get.toNamed<void>(route);
+        nav.open<void>(RouteId.values.firstWhere((id) => id.legacy == route));
     }
   }
 }

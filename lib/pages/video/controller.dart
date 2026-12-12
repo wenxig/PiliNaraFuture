@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/router/navigation.dart';
+
 import 'dart:async';
 import 'dart:convert' show jsonDecode, utf8;
 import 'dart:io';
@@ -101,7 +103,8 @@ typedef SubtitleData = ({bool isData, String id});
 class VideoDetailController extends GetxController
     with GetTickerProviderStateMixin, BlockMixin {
   /// 路由传参
-  late final Map args;
+  VideoDetailController(this.args);
+  final Map args;
   late String bvid;
   late int aid;
   late final RxInt cid;
@@ -512,7 +515,6 @@ class VideoDetailController extends GetxController
   @override
   void onInit() {
     super.onInit();
-    args = Get.arguments;
     plPlayerController.onNeedsPlayerInit = () async {
       playedTime = plPlayerController.videoPlayerController?.state.position;
       await playerInit();
@@ -2450,8 +2452,8 @@ class VideoDetailController extends GetxController
       if (kDebugMode) {
         debugPrint(title);
       }
-      Get.toNamed(
-        '/dlna',
+      nav.open(
+        RouteId.dlna,
         parameters: {
           'url': url,
           'title': ?title,

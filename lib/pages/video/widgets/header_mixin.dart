@@ -1,7 +1,7 @@
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/pages/danmaku/controller.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 import 'package:pilinarafuture/utils/storage_key.dart';
-import 'package:pilinarafuture/pages/danmaku/archive_page.dart';
 import 'package:pilinarafuture/services/danmaku/download_queue.dart';
 import 'package:pilinarafuture/common/widgets/button/icon_button.dart';
 import 'package:pilinarafuture/models/common/audio_normalization.dart';
@@ -222,7 +222,10 @@ mixin HeaderMixin<T extends StatefulWidget> on State<T> {
                               cid,
                             ).catchError(Utils.reportError);
                             Get.back();
-                            Get.to(() => DanmakuArchivePage(cid: cid));
+                            nav.open(
+                              RouteId.danmakuArchive,
+                              parameters: {'cid': '$cid'},
+                            );
                           },
                         ),
                       Row(
@@ -235,12 +238,13 @@ mixin HeaderMixin<T extends StatefulWidget> on State<T> {
                               minimumSize: Size.zero,
                               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                             ),
-                            onPressed: () => Get
-                              ..back()
-                              ..toNamed(
-                                '/danmakuBlock',
+                            onPressed: () {
+                              Get.back();
+                              nav.open(
+                                RouteId.danmakuBlock,
                                 arguments: plPlayerController,
-                              ),
+                              );
+                            },
                             child: Text(
                               "屏蔽管理(${plPlayerController.filters.count})",
                             ),
@@ -758,9 +762,8 @@ mixin HeaderMixin<T extends StatefulWidget> on State<T> {
                               tooltip: '详细设置',
                               icon: const Icon(Icons.settings_outlined),
                               onPressed: () {
-                                Get
-                                  ..back()
-                                  ..toNamed('/loudnessSetting');
+                                Get.back();
+                                nav.open(RouteId.loudnessSetting);
                               },
                               iconColor: theme.colorScheme.outline,
                               size: 24,

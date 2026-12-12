@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/custom_height_widget.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
@@ -22,9 +23,9 @@ import 'package:material_ui/material_ui.dart';
 /// 未登录则去登录页；与 MineController.onLogin 的行为一致。
 void openMemberProfile() {
   if (Accounts.main.isLogin) {
-    Get.toNamed('/member?mid=${Accounts.main.mid}');
+    nav.space(Accounts.main.mid);
   } else {
-    Get.toNamed('/loginPage');
+    nav.open(RouteId.loginPage);
   }
 }
 
@@ -176,14 +177,9 @@ class _HomePageState extends CommonPageState<HomePage>
     );
   }
 
-  /// 统一搜索入口：与侧边栏放大镜**完全一致**的裸路由调用。
-  ///
-  /// 0.2.0-beta 修「按搜索会卡」：之前带 parameters: {hintText: ...}，
-  /// GetX 要额外解析路由参数并写全局 Get.parameters，侧边栏却是裸
-  /// Get.toNamed('/search')，两条路径开销不同，点小按钮就会顿一下。
-  /// 现在所有入口都走裸路由；大搜索框仍显示默认热搜词，只是不传进搜索页。
+  /// 与侧栏共用搜索入口，不将默认热搜词写入地址。
   void _openSearch() {
-    Get.toNamed('/search');
+    nav.open(RouteId.search);
   }
 
   /// 标签栏右侧的顶栏快捷栏。
@@ -390,7 +386,7 @@ Widget msgBadge(MainController mainController) {
             mainController
               ..clearUnreadMsg()
               ..lastCheckUnreadAt = DateTime.now().millisecondsSinceEpoch;
-            Get.toNamed('/whisper');
+            nav.open(RouteId.whisper);
           },
           icon: Badge(
             isLabelVisible:

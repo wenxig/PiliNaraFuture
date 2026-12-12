@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/widgets/custom_icon.dart';
 import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
 import 'package:pilinarafuture/http/user.dart';
@@ -398,7 +399,7 @@ class VideoPopupMenu extends StatelessWidget {
         _VideoCustomAction(
           '访问：${videoItem.owner.name}',
           const Icon(MdiIcons.accountCircleOutline, size: 16),
-          () => Get.toNamed('/member?mid=${videoItem.owner.mid}'),
+          () => nav.space(videoItem.owner.mid),
         ),
         _VideoCustomAction(
           '本地屏蔽',

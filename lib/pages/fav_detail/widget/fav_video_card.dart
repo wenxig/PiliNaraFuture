@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/badge.dart';
 import 'package:pilinarafuture/common/widgets/button/icon_button.dart';
@@ -37,7 +38,7 @@ class FavVideoCardH extends StatelessWidget {
   void _onTap() {
     // 0/4/16/...: 正常；9: up自己删除；1: 其他原因删除
     if (const [1, 9].contains(item.attr)) {
-      Get.toNamed('/member?mid=${item.upper?.mid}');
+      nav.space(item.upper?.mid);
       return;
     }
 

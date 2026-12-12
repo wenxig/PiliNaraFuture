@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/widgets/appbar/appbar.dart';
 import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
 import 'package:pilinarafuture/common/widgets/flutter/pop_scope.dart';
@@ -162,7 +163,7 @@ class _HistoryPageState extends State<HistoryPage>
     actions: [
       IconButton(
         tooltip: '搜索',
-        onPressed: () => Get.toNamed('/historySearch'),
+        onPressed: () => nav.open(RouteId.historySearch),
         icon: const Icon(Icons.search_outlined),
       ),
       StaticPopupMenuButton(

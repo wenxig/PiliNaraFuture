@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/skeleton/video_reply.dart';
 import 'package:pilinarafuture/common/sliver_single_child_delegate.dart';
 import 'package:pilinarafuture/common/style.dart';
@@ -33,8 +34,8 @@ class MainReplyPage extends StatefulWidget {
     required int replyType,
     String? heroTag,
   }) {
-    Get.toNamed(
-      '/mainReply',
+    nav.open(
+      RouteId.mainReply,
       arguments: {
         'oid': oid,
         'replyType': replyType,

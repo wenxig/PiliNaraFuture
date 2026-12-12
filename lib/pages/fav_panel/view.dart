@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart';
 import 'package:pilinarafuture/http/loading_state.dart';
 import 'package:pilinarafuture/models_new/fav/fav_folder/list.dart';
@@ -147,7 +148,7 @@ class _FavPanelState extends State<FavPanel> {
           title: const Text('添加到收藏夹'),
           actions: [
             TextButton.icon(
-              onPressed: () => Get.toNamed('/createFav')?.then((data) {
+              onPressed: () => nav.open(RouteId.createFav)?.then((data) {
                 if (data is FavFolderInfo && mounted) {
                   widget.ctr.favFolderData.value.list?.insert(
                     1,

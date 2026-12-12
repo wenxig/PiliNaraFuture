@@ -53,6 +53,8 @@ class ArticleController extends CommonDynController
   ArticleViewData? articleData;
   final stats = Rxn<ModuleStatModel>();
 
+  ArticleController(this.params);
+  final Map<String, String> params;
   // 投币数量（0/1/2）
   final RxInt coinNum = 0.obs;
   bool get hasCoin => coinNum.value != 0;
@@ -69,7 +71,6 @@ class ArticleController extends CommonDynController
   @override
   void onInit() {
     super.onInit();
-    final params = Get.parameters;
     id = params['id']!;
     type = params['type']!;
     _entryTitle = params['title'];

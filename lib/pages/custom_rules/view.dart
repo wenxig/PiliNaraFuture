@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/router/navigation.dart';
 import 'dart:convert';
 
 import 'package:pilinarafuture/common/widgets/flutter/list_tile.dart';
@@ -8,7 +9,6 @@ import 'package:pilinarafuture/utils/rules/rule_repo.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 import 'package:flutter/services.dart' show Clipboard;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart' hide ListTile;
 
 /// 自定义规则源（Kazumi 规则 JSON 兼容）+ 多源规则执行引擎入口。
@@ -193,7 +193,7 @@ class _CustomRulesPageState extends State<CustomRulesPage> {
               '并发执行全部已导入规则，看搜索 / 选集结果',
               style: TextStyle(fontSize: 12),
             ),
-            onTap: () => Get.toNamed('/ruleSearch'),
+            onTap: () => nav.open(RouteId.ruleSearch),
           ),
           ListTile(
             leading: const Icon(Icons.content_paste_outlined),

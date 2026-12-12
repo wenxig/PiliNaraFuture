@@ -13,8 +13,9 @@ import 'package:get/get.dart';
 
 class DynTopicController
     extends CommonListController<TopicCardList?, TopicCardItem> {
-  final topicId = Get.parameters['id']!;
-  String topicName = Get.parameters['name'] ?? '';
+  final String topicId;
+  String topicName;
+  DynTopicController(this.topicId, String? name) : topicName = name ?? '';
 
   int sortBy = 0;
   String? offset;

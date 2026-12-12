@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/router/navigation.dart';
 import 'dart:math';
 
 import 'package:pilinarafuture/common/assets.dart';
@@ -15,7 +16,7 @@ import 'package:pilinarafuture/utils/extension/get_ext.dart';
 import 'package:pilinarafuture/utils/extension/num_ext.dart';
 import 'package:pilinarafuture/utils/extension/size_ext.dart';
 import 'package:pilinarafuture/utils/image_utils.dart';
-import 'package:cached_network_image_ce/cached_network_image.dart';
+import 'package:pilinarafuture/common/widgets/image/platform_image.dart';
 import 'package:flutter/services.dart' show SystemUiOverlayStyle;
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart' hide ListTile;
@@ -146,10 +147,7 @@ class _SearchTrendingPageState extends State<SearchTrendingPage> {
               final item = response[index];
               return ListTile(
                 dense: true,
-                onTap: () => Get.toNamed(
-                  '/searchResult',
-                  parameters: {'keyword': item.keyword},
-                ),
+                onTap: () => nav.results(item.keyword),
                 leading: index < _controller.topCount
                     ? const Icon(
                         size: 17,

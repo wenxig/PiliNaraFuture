@@ -4,7 +4,7 @@ import 'package:pilinarafuture/models/common/image_type.dart';
 import 'package:pilinarafuture/utils/extension/num_ext.dart';
 import 'package:pilinarafuture/utils/image_utils.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
-import 'package:cached_network_image_ce/cached_network_image.dart';
+import 'package:pilinarafuture/common/widgets/image/platform_image.dart';
 import 'package:material_ui/material_ui.dart';
 
 class NetworkImgLayer extends StatelessWidget {

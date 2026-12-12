@@ -1,4 +1,4 @@
-import 'package:pilinarafuture/pages/danmaku/archive_page.dart';
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/widgets/custom_icon.dart';
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart'
     show RefreshIndicatorState;
@@ -72,19 +72,19 @@ class MineController extends GetxController
     (
       icon: CustomIcons.folderDownloadOutline,
       title: '离线缓存',
-      onTap: () => Get.toNamed('/download'),
+      onTap: () => nav.open(RouteId.download),
     ),
     (
       icon: Icons.subtitles_outlined,
       title: '弹幕管理',
-      onTap: () => Get.to(() => const DanmakuArchivePage()),
+      onTap: () => nav.open(RouteId.danmakuArchive),
     ),
     (
       icon: CustomIcons.history,
       title: '观看记录',
       onTap: () {
         if (isLogin) {
-          Get.toNamed('/history');
+          nav.open(RouteId.history);
         }
       },
     ),
@@ -93,7 +93,7 @@ class MineController extends GetxController
       title: '我的订阅',
       onTap: () {
         if (isLogin) {
-          Get.toNamed('/subscription');
+          nav.open(RouteId.subscription);
         }
       },
     ),
@@ -102,7 +102,7 @@ class MineController extends GetxController
       title: '稍后再看',
       onTap: () {
         if (isLogin) {
-          Get.toNamed('/later');
+          nav.open(RouteId.later);
         }
       },
     ),
@@ -285,15 +285,15 @@ class MineController extends GetxController
   void push(String name) {
     late final mid = userInfo.value.mid;
     if (isLogin && mid != null) {
-      Get.toNamed('/$name?mid=$mid');
+      nav.open(RouteId.values.byName(name), parameters: {'mid': '$mid'});
     }
   }
 
   void onLogin([bool longPress = false]) {
     if (!accountService.isLogin.value || longPress) {
-      Get.toNamed('/loginPage');
+      nav.open(RouteId.loginPage);
     } else {
-      Get.toNamed('/member?mid=${userInfo.value.mid}');
+      nav.space(userInfo.value.mid);
     }
   }
 

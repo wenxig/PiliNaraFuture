@@ -1,5 +1,10 @@
 // ignore_for_file: constant_identifier_names
 
+import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/router/browser_stub.dart'
+    if (dart.library.js_interop) 'package:pilinarafuture/router/browser_web.dart'
+    as browser;
+
 import 'dart:async' show StreamSubscription;
 
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
@@ -43,11 +48,14 @@ abstract final class PiliScheme {
   static void init() {
     if (kIsWeb) {
       final source = Uri.tryParse(Uri.base.queryParameters['source'] ?? '');
-      if (source != null && source.scheme == 'https' &&
+      browser.consumeSource();
+      if (Uri.base.fragment.isEmpty &&
+          source != null &&
+          source.scheme == 'https' &&
           const {'bilibili.com', 'www.bilibili.com'}.contains(source.host) &&
           source.pathSegments.any((part) => part.isNotEmpty)) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
-          routePush(source, selfHandle: true);
+          routePush(source, selfHandle: true, off: true);
         });
       }
       return;
@@ -156,7 +164,11 @@ abstract final class PiliScheme {
                 RequestUtils.showUserRealName(mid);
                 return true;
               }
-              PageUtils.toDupNamed('/member?mid=$mid', off: off);
+              PageUtils.toDupNamed(
+                RouteId.member,
+                parameters: {'mid': '$mid'},
+                off: off,
+              );
               return true;
             }
             return false;
@@ -218,20 +230,20 @@ abstract final class PiliScheme {
             final keyword = uri.queryParameters['keyword'];
             if (keyword != null) {
               PageUtils.toDupNamed(
-                '/searchResult',
+                RouteId.searchResult,
                 parameters: {'keyword': keyword},
                 off: off,
               );
               return true;
             }
-            Get.toNamed('/search');
+            nav.open(RouteId.search);
             return true;
           case 'article':
             // bilibili://article/40679479?jump_opus=1&jump_opus_type=1&opus_type=article&h5awaken=random
             String? id = uriDigitRegExp.firstMatch(path)?.group(1);
             if (id != null) {
               PageUtils.toDupNamed(
-                '/articlePage',
+                RouteId.articlePage,
                 parameters: {
                   'id': id,
                   'type': 'read',
@@ -310,7 +322,7 @@ abstract final class PiliScheme {
             ).matchAsPrefix(path)?.group(1);
             if (cvid != null) {
               PageUtils.toDupNamed(
-                '/articlePage',
+                RouteId.articlePage,
                 parameters: {
                   'id': cvid,
                   'type': 'read',
@@ -345,7 +357,7 @@ abstract final class PiliScheme {
             String? mediaId = uriDigitRegExp.firstMatch(path)?.group(1);
             if (mediaId != null) {
               PageUtils.toDupNamed(
-                '/favDetail',
+                RouteId.favDetail,
                 parameters: {
                   'mediaId': mediaId,
                   'heroTag': Utils.makeHeroTag(mediaId),
@@ -369,7 +381,7 @@ abstract final class PiliScheme {
             final id = uri.queryParameters['topic_id'];
             if (id != null) {
               PageUtils.toDupNamed(
-                '/dynTopic',
+                RouteId.dynTopic,
                 parameters: {'id': id},
                 off: off,
               );
@@ -385,7 +397,7 @@ abstract final class PiliScheme {
             }
             return false;
           case 'history':
-            Get.toNamed('/history');
+            nav.open(RouteId.history);
             return true;
           case 'main':
             if (path.startsWith('/favorite')) {
@@ -398,7 +410,7 @@ abstract final class PiliScheme {
                   if (kDebugMode) debugPrint('favorite jump: $e');
                 }
               }
-              Get.toNamed('/fav', arguments: index);
+              nav.open(RouteId.fav, arguments: index);
               return true;
             }
             return false;
@@ -419,14 +431,14 @@ abstract final class PiliScheme {
             );
             return true;
           case 'login':
-            Get.toNamed('/loginPage');
+            nav.open(RouteId.loginPage);
             return true;
           case 'music':
             if (path.startsWith('/playlist/')) {
               final mediaId = uriDigitRegExp.firstMatch(path)?.group(1);
               if (mediaId != null) {
-                Get.toNamed(
-                  '/favDetail',
+                nav.open(
+                  RouteId.favDetail,
                   parameters: {
                     'mediaId': mediaId,
                     'heroTag': Utils.makeHeroTag(mediaId),
@@ -437,7 +449,7 @@ abstract final class PiliScheme {
             }
             return false;
           case 'download':
-            Get.toNamed('/download');
+            nav.open(RouteId.download);
             return true;
           default:
             if (!selfHandle) {
@@ -561,7 +573,11 @@ abstract final class PiliScheme {
             FollowedPage.toFollowedPage(mid: mid);
             break;
           default:
-            PageUtils.toDupNamed('/member?mid=$mid', off: off);
+            PageUtils.toDupNamed(
+              RouteId.member,
+              parameters: {'mid': '$mid'},
+              off: off,
+            );
         }
       }
 
@@ -599,7 +615,7 @@ abstract final class PiliScheme {
       String? keyword = uri.queryParameters['keyword'];
       if (keyword != null) {
         PageUtils.toDupNamed(
-          '/searchResult',
+          RouteId.searchResult,
           parameters: {'keyword': keyword},
           off: off,
         );
@@ -614,7 +630,7 @@ abstract final class PiliScheme {
         final musicId = uri.queryParameters['music_id'];
         if (musicId != null && musicId.startsWith('MA')) {
           PageUtils.toDupNamed(
-            '/musicDetail',
+            RouteId.musicDetail,
             parameters: {'musicId': musicId},
           );
           return true;
@@ -639,7 +655,7 @@ abstract final class PiliScheme {
         String? id = uri.queryParameters['cvid'];
         if (id != null) {
           PageUtils.toDupNamed(
-            '/articlePage',
+            RouteId.articlePage,
             parameters: {
               'id': id,
               'type': 'read',
@@ -731,7 +747,7 @@ abstract final class PiliScheme {
           ).firstMatch(path)?.group(1);
           if (id != null) {
             PageUtils.toDupNamed(
-              '/articleList',
+              RouteId.articleList,
               parameters: {'id': id},
               off: off,
             );
@@ -747,7 +763,7 @@ abstract final class PiliScheme {
         ).firstMatch(path)?.group(1);
         if (id != null) {
           PageUtils.toDupNamed(
-            '/articlePage',
+            RouteId.articlePage,
             parameters: {
               'id': id,
               'type': 'read',
@@ -763,7 +779,8 @@ abstract final class PiliScheme {
         String? mid = uriDigitRegExp.firstMatch(path)?.group(1);
         if (mid != null) {
           PageUtils.toDupNamed(
-            '/member?mid=$mid',
+            RouteId.member,
+            parameters: {'mid': '$mid'},
             off: off,
           );
           return true;
@@ -774,7 +791,7 @@ abstract final class PiliScheme {
         String? mediaId = RegExp(r'/ml(\d+)').firstMatch(path)?.group(1);
         if (mediaId != null) {
           PageUtils.toDupNamed(
-            '/favDetail',
+            RouteId.favDetail,
             parameters: {
               'mediaId': mediaId,
               'heroTag': Utils.makeHeroTag(mediaId),
@@ -789,7 +806,7 @@ abstract final class PiliScheme {
         String? id = uri.queryParameters['topic_id'];
         if (id != null) {
           PageUtils.toDupNamed(
-            '/dynTopic',
+            RouteId.dynTopic,
             parameters: {'id': id},
             off: off,
           );
@@ -834,7 +851,7 @@ abstract final class PiliScheme {
           String? cid = uriDigitRegExp.firstMatch(path)?.group(1);
           if (cid != null) {
             PageUtils.toDupNamed(
-              '/matchInfo',
+              RouteId.matchInfo,
               parameters: {'cid': cid},
               off: off,
             );
@@ -872,7 +889,7 @@ abstract final class PiliScheme {
         // https://www.bilibili.com/tribee/home/1
         final id = uriDigitRegExp.firstMatch(path)?.group(1);
         if (id != null) {
-          Get.toNamed('/bubble', arguments: {'id': id});
+          nav.open(RouteId.bubble, arguments: {'id': id});
           return true;
         }
         launchURL();
@@ -930,7 +947,7 @@ abstract final class PiliScheme {
     Map? parameters,
   ) {
     PageUtils.toDupNamed(
-      '/webview',
+      RouteId.webview,
       parameters: {
         'url': url,
         ...?parameters,

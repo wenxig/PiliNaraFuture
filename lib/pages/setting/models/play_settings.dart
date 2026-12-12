@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/widgets/custom_icon.dart';
 import 'package:pilinarafuture/common/widgets/image_grid/image_grid_view.dart';
 import 'package:pilinarafuture/models/common/audio_normalization.dart';
@@ -125,7 +126,7 @@ List<SettingsModel> get playSettings => [
   ),
 
   NormalModel(
-    onTap: (context, setState) => Get.toNamed('/playSpeedSet'),
+    onTap: (context, setState) => nav.open(RouteId.playSpeedSet),
     leading: const Icon(Icons.speed_outlined),
     title: '倍速设置',
     subtitle: '设置视频播放速度',
@@ -150,7 +151,7 @@ List<SettingsModel> get playSettings => [
       return '$summary\n自动拉齐不同视频音量，平滑单视频内音量起伏';
     },
     onTap: (context, setState) =>
-        Get.toNamed('/loudnessSetting')?.whenComplete(setState),
+        nav.open(RouteId.loudnessSetting)?.whenComplete(setState),
   ),
   NormalModel(
     title: '超分辨率',
@@ -239,7 +240,7 @@ List<SettingsModel> get playSettings => [
       return '左 ${layout.backwardPercent}% / 中 ${layout.centerPercent}% / 右 ${layout.forwardPercent}%';
     },
     onTap: (_, setState) =>
-        Get.toNamed('/doubleTapSeekZoneSetting')?.then((_) => setState()),
+        nav.open(RouteId.doubleTapSeekZoneSetting)?.then((_) => setState()),
   ),
   getVideoFilterSelectModel(
     title: '左侧双击快退时长',

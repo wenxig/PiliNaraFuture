@@ -15,7 +15,8 @@ import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
 class MatchInfoPage extends StatefulWidget {
-  const MatchInfoPage({super.key});
+  const MatchInfoPage({super.key, required this.id});
+  final String id;
 
   @override
   State<MatchInfoPage> createState() => _MatchInfoPageState();
@@ -23,9 +24,9 @@ class MatchInfoPage extends StatefulWidget {
 
 class _MatchInfoPageState extends CommonDynPageState<MatchInfoPage> {
   @override
-  final MatchInfoController controller = Get.putOrFind(
-    MatchInfoController.new,
-    tag: Get.parameters['cid']!,
+  late final MatchInfoController controller = Get.putOrFind(
+    () => MatchInfoController(widget.id),
+    tag: widget.id,
   );
 
   @override

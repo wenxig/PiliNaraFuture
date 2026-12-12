@@ -8,15 +8,17 @@ import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
 class MemberSearchPage extends StatefulWidget {
-  const MemberSearchPage({super.key});
+  const MemberSearchPage({super.key, required this.mid, this.uname});
+  final String mid;
+  final String? uname;
 
   @override
   State<MemberSearchPage> createState() => _MemberSearchPageState();
 }
 
 class _MemberSearchPageState extends State<MemberSearchPage> {
-  final _controller = Get.put(
-    MemberSearchController(),
+  late final _controller = Get.put(
+    MemberSearchController(widget.mid, widget.uname),
     tag: Utils.generateRandomString(8),
   );
 

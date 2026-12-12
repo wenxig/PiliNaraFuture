@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/widgets/dialog/dialog.dart';
 import 'package:pilinarafuture/common/widgets/dialog/simple_dialog_option.dart';
 import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
@@ -29,8 +30,8 @@ class FollowPage extends StatefulWidget {
 
   static void toFollowPage({dynamic mid, String? name}) {
     if (mid == null) return;
-    Get.toNamed(
-      '/follow',
+    nav.open(
+      RouteId.follow,
       arguments: {
         'mid': safeToInt(mid),
         'name': name,
@@ -118,8 +119,8 @@ class _FollowPageState extends State<FollowPage>
               tooltip: '分组排序',
             ),
             IconButton(
-              onPressed: () => Get.toNamed(
-                '/followSearch',
+              onPressed: () => nav.open(
+                RouteId.followSearch,
                 arguments: {
                   'mid': _followController.mid,
                 },
@@ -131,7 +132,7 @@ class _FollowPageState extends State<FollowPage>
               icon: const Icon(Icons.more_vert),
               itemBuilder: (context) => [
                 PopupMenuItem(
-                  onTap: () => Get.toNamed('/blackListPage'),
+                  onTap: () => nav.open(RouteId.blackListPage),
                   child: const Row(
                     spacing: 10,
                     mainAxisSize: .min,

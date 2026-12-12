@@ -1,5 +1,7 @@
-import 'package:pilinarafuture/services/danmaku/archive.dart' show initializeArchiveDatabase;
+import 'package:pilinarafuture/services/danmaku/archive.dart'
+    show initializeArchiveDatabase;
 import 'package:pilinarafuture/services/danmaku/download_queue.dart';
+
 import 'dart:io';
 
 import 'package:pilinarafuture/build_config.dart';
@@ -12,7 +14,7 @@ import 'package:pilinarafuture/common/widgets/scroll_behavior.dart';
 import 'package:pilinarafuture/http/init.dart';
 import 'package:pilinarafuture/models/common/theme/theme_color_type.dart';
 import 'package:pilinarafuture/plugin/pl_player/utils/fullscreen.dart';
-import 'package:pilinarafuture/router/app_pages.dart';
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/services/account_service.dart';
 import 'package:pilinarafuture/services/download/download_folder_service.dart';
 import 'package:pilinarafuture/services/download/download_library_service.dart';
@@ -103,7 +105,7 @@ Future<void> _initAppPath() async {
 void main() async {
   ScaledWidgetsFlutterBinding.ensureInitialized();
   initializeMediaPlayback();
-  if (!kIsWeb) await _initAppPath();
+  await _initAppPath();
   try {
     await GStorage.init();
   } catch (e) {
@@ -202,8 +204,9 @@ void main() async {
         format: DateFormatUtils.longFormatDs,
       ),
       'Commit Hash': BuildConfig.commitHash,
-      if (!kIsWeb) 'MPV Api Version':
-          '${NativePlayer.apiVersion >> 16}.${NativePlayer.apiVersion & 0xFFFF}',
+      if (!kIsWeb)
+        'MPV Api Version':
+            '${NativePlayer.apiVersion >> 16}.${NativePlayer.apiVersion & 0xFFFF}',
     };
     final fileHandler = kIsWeb ? null : await JsonFileHandler.init();
 
@@ -214,6 +217,14 @@ void main() async {
       customParameters: customParameters,
     );
   } else {
+    nav.observers = [
+      GetObserver(null, Get.routing),
+      RouteParametersObserver(),
+      routeObserver,
+      routeStackObserver,
+      RouteRestoreService.instance,
+      FlutterSmartDialog.observer,
+    ];
     runApp(const MyApp());
   }
 
@@ -263,18 +274,7 @@ void _onBack() {
     return;
   }
 
-  final route = Get.routing.route;
-  if (route is GetPageRoute) {
-    if (route.popDisposition == .doNotPop) {
-      route.onPopInvokedWithResult(false, null);
-      return;
-    }
-  }
-
-  final navigator = Get.key.currentState!;
-  if (navigator.canPop()) {
-    navigator.pop();
-  }
+  Get.key.currentState?.maybePop();
 }
 
 class MyApp extends StatelessWidget {
@@ -316,7 +316,7 @@ class MyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (light, dark) = getAllTheme();
-    return GetMaterialApp(
+    return GetMaterialApp.router(
       title: Constants.appName,
       theme: light,
       darkTheme: dark,
@@ -325,8 +325,8 @@ class MyApp extends StatelessWidget {
       locale: const Locale("zh", "CN"),
       fallbackLocale: const Locale("zh", "CN"),
       supportedLocales: const [Locale("zh", "CN"), Locale("en", "US")],
-      initialRoute: '/',
-      getPages: Routes.getPages,
+      routerDelegate: nav,
+      routeInformationParser: const AddressParser(),
       defaultTransition: Pref.pageTransition,
       builder: FlutterSmartDialog.init(
         toastBuilder: CustomToast.new,
@@ -336,12 +336,6 @@ class MyApp extends StatelessWidget {
         ),
         builder: _builder,
       ),
-      navigatorObservers: [
-        routeObserver,
-        routeStackObserver,
-        RouteRestoreService.instance,
-        FlutterSmartDialog.observer,
-      ],
       scrollBehavior: PlatformUtils.isDesktop
           ? const CustomScrollBehavior()
           : null,

@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/router/navigation.dart';
 import 'dart:math' as math;
 
 import 'package:pilinarafuture/common/style.dart';
@@ -8,8 +9,7 @@ import 'package:pilinarafuture/pages/dynamics/widgets/vote.dart';
 import 'package:pilinarafuture/utils/app_scheme.dart';
 import 'package:pilinarafuture/utils/extension/num_ext.dart';
 import 'package:pilinarafuture/utils/image_utils.dart';
-import 'package:cached_network_image_ce/cached_network_image.dart';
-import 'package:get/get.dart';
+import 'package:pilinarafuture/common/widgets/image/platform_image.dart';
 import 'package:material_ui/material_ui.dart';
 
 class ArticleOpus extends StatelessWidget {
@@ -56,8 +56,8 @@ class ArticleOpus extends StatelessWidget {
                       switch (item.attributes?.clazz) {
                         case 'article-card card':
                           if (card.id != null) {
-                            Get.toNamed(
-                              '/articlePage',
+                            nav.open(
+                              RouteId.articlePage,
                               parameters: {
                                 'id': card.id!.substring(2),
                                 'type': 'read',

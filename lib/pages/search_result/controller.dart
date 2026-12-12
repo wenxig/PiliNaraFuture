@@ -2,7 +2,8 @@ import 'package:pilinarafuture/models/common/search/search_type.dart';
 import 'package:get/get.dart';
 
 class SearchResultController extends GetxController {
-  String keyword = Get.parameters['keyword'] ?? '';
+  SearchResultController(this.keyword);
+  String keyword;
 
   RxList<int> count = List.filled(SearchType.actives.length, -1).obs;
 

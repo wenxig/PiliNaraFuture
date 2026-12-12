@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/assets.dart';
 import 'package:pilinarafuture/common/widgets/custom_icon.dart';
 import 'package:pilinarafuture/common/widgets/dynamic_sliver_app_bar/dynamic_sliver_app_bar.dart';
@@ -36,7 +37,9 @@ import 'package:material_design_icons_flutter/material_design_icons_flutter.dart
 import 'package:material_ui/material_ui.dart';
 
 class DynTopicPage extends StatefulWidget {
-  const DynTopicPage({super.key});
+  const DynTopicPage({super.key, required this.id, this.name});
+  final String id;
+  final String? name;
 
   @override
   State<DynTopicPage> createState() => _DynTopicPageState();
@@ -46,8 +49,8 @@ class _DynTopicPageState extends State<DynTopicPage>
     with DynMixin, SingleTickerProviderStateMixin, BaseFabMixin, FabMixin {
   late EdgeInsets padding;
   late ColorScheme colorScheme;
-  final DynTopicController _controller = Get.put(
-    DynTopicController(),
+  late final DynTopicController _controller = Get.put(
+    DynTopicController(widget.id, widget.name),
     tag: Utils.generateRandomString(8),
   );
 
@@ -206,9 +209,7 @@ class _DynTopicPageState extends State<DynTopicPage>
                 margin: const EdgeInsets.only(left: 45, right: 78),
                 child: GestureDetector(
                   behavior: HitTestBehavior.opaque,
-                  onTap: () => Get.toNamed(
-                    '/member?mid=${response.topicCreator!.uid}',
-                  ),
+                  onTap: () => nav.space(response.topicCreator!.uid),
                   child: Row(
                     spacing: 10,
                     mainAxisSize: MainAxisSize.min,

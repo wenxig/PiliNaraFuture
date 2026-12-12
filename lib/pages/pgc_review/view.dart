@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/widgets/dialog/simple_dialog_option.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/models/common/pgc_review_type.dart';
@@ -138,15 +139,16 @@ class _PgcReviewPageState extends State<PgcReviewPage>
                 ),
                 DialogOption(
                   child: const Text('写长评', style: TextStyle(fontSize: 14)),
-                  onPressed: () => Get
-                    ..back()
-                    ..toNamed(
-                      '/webview',
+                  onPressed: () {
+                    Get.back();
+                    nav.open(
+                      RouteId.webview,
                       parameters: {
                         'url':
                             'https://member.bilibili.com/article-text/mobile?theme=${theme.isDark ? 1 : 0}&media_id=${widget.mediaId}',
                       },
-                    ),
+                    );
+                  },
                 ),
               ],
             ),

@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/utils/font_utils.dart';
 import 'package:pilinarafuture/utils/storage.dart';
 import 'package:pilinarafuture/utils/storage_key.dart';
@@ -144,7 +145,7 @@ class _DualFontPageState extends State<DualFontPage> {
           ListTile(
             title: const Text('字体设置（字重 / 缩放 / 弹幕字体）'),
             trailing: const Icon(Icons.chevron_right),
-            onTap: () => Get.toNamed('/fontSetting'),
+            onTap: () => nav.open(RouteId.fontSetting),
           ),
           Padding(
             padding: const EdgeInsets.all(16),

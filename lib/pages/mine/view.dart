@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/router/navigation.dart';
 import 'dart:async';
 
 import 'package:pilinarafuture/common/assets.dart';
@@ -169,7 +170,7 @@ class _MediaPageState extends CommonPageState<MinePage>
               padding: padding,
               style: style,
               tooltip: '搜索',
-              onPressed: () => Get.toNamed('/search'),
+              onPressed: () => nav.open(RouteId.search),
               icon: const Icon(Icons.search),
             ),
             msgBadge(_mainController),
@@ -180,7 +181,7 @@ class _MediaPageState extends CommonPageState<MinePage>
               padding: padding,
               style: style,
               tooltip: '评论记录',
-              onPressed: () => Get.toNamed('/myReply'),
+              onPressed: () => nav.open(RouteId.myReply),
               icon: const Icon(Icons.message_outlined),
             ),
           Obx(
@@ -221,7 +222,7 @@ class _MediaPageState extends CommonPageState<MinePage>
             padding: padding,
             style: style,
             tooltip: '设置',
-            onPressed: () => Get.toNamed('/setting', preventDuplicates: false),
+            onPressed: () => nav.open(RouteId.setting, preventDuplicates: false),
             icon: const Icon(Icons.settings_outlined),
           ),
           const SizedBox(width: 16),
@@ -464,8 +465,8 @@ class _MediaPageState extends CommonPageState<MinePage>
         item: element,
         onPop: () => _autoRefresh(controller.favCtr!),
       ),
-      onPushDetail: () => Get.toNamed(
-        '/fav',
+      onPushDetail: () => nav.open(
+        RouteId.fav,
       )?.whenComplete(() => _autoRefresh(controller.favCtr!)),
     );
   }
@@ -478,8 +479,8 @@ class _MediaPageState extends CommonPageState<MinePage>
         item: element,
         onPop: () => _autoRefresh(controller.historyCtr!),
       ),
-      onPushDetail: () => Get.toNamed(
-        '/history',
+      onPushDetail: () => nav.open(
+        RouteId.history,
       )?.whenComplete(() => _autoRefresh(controller.historyCtr!)),
     );
   }
@@ -492,8 +493,8 @@ class _MediaPageState extends CommonPageState<MinePage>
         item: element,
         onPop: () => _autoRefresh(controller.laterCtr!),
       ),
-      onPushDetail: () => Get.toNamed(
-        '/later',
+      onPushDetail: () => nav.open(
+        RouteId.later,
       )?.whenComplete(() => _autoRefresh(controller.laterCtr!)),
     );
   }
@@ -506,8 +507,8 @@ class _MediaPageState extends CommonPageState<MinePage>
         item: element,
         onPop: () => _autoRefresh(controller.subCtr!),
       ),
-      onPushDetail: () => Get.toNamed(
-        '/subscription',
+      onPushDetail: () => nav.open(
+        RouteId.subscription,
       )?.whenComplete(() => _autoRefresh(controller.subCtr!)),
     );
   }

@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/widgets/button/icon_button.dart';
 import 'package:pilinarafuture/common/widgets/dialog/dialog.dart';
 import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
@@ -26,7 +27,9 @@ import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
 class FavDetailPage extends StatefulWidget {
-  const FavDetailPage({super.key});
+  const FavDetailPage({super.key, required this.id, this.heroTag});
+  final int id;
+  final String? heroTag;
 
   @override
   State<FavDetailPage> createState() => _FavDetailPageState();
@@ -43,9 +46,12 @@ class _FavDetailPageState extends State<FavDetailPage>
   @override
   void initState() {
     super.initState();
-    mediaId = Get.parameters['mediaId']!;
+    mediaId = widget.id.toString();
     controller = Get.put(
-      FavDetailController(),
+      FavDetailController(
+        widget.id,
+        widget.heroTag ?? Utils.makeHeroTag(mediaId),
+      ),
       tag: Utils.makeHeroTag(mediaId),
     );
   }
@@ -183,8 +189,8 @@ class _FavDetailPageState extends State<FavDetailPage>
         tooltip: '搜索',
         onPressed: () {
           final folderInfo = controller.folderInfo.value;
-          Get.toNamed(
-            '/favSearch',
+          nav.open(
+            RouteId.favSearch,
             arguments: {
               'type': 0,
               'mediaId': int.parse(mediaId),
@@ -243,11 +249,12 @@ class _FavDetailPageState extends State<FavDetailPage>
                   child: const Text('排序'),
                 ),
                 PopupMenuItem(
-                  onTap: () =>
-                      Get.toNamed(
-                        '/createFav',
+                  onTap: () => nav
+                      .open(
+                        RouteId.createFav,
                         parameters: {'mediaId': mediaId},
-                      )?.then((res) {
+                      )
+                      ?.then((res) {
                         if (res is FavFolderInfo) {
                           controller.folderInfo.value = res;
                         }
@@ -434,9 +441,7 @@ class _FavDetailPageState extends State<FavDetailPage>
                             ),
                           ),
                           GestureDetector(
-                            onTap: () => Get.toNamed(
-                              '/member?mid=${folderInfo.upper!.mid}',
-                            ),
+                            onTap: () => nav.space(folderInfo.upper!.mid),
                             child: Text(
                               folderInfo.upper!.name!,
                               style: TextStyle(

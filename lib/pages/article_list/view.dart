@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
@@ -16,16 +17,17 @@ import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
 class ArticleListPage extends StatefulWidget {
-  const ArticleListPage({super.key});
+  const ArticleListPage({super.key, required this.id});
+  final String id;
 
   @override
   State<ArticleListPage> createState() => _ArticleListPageState();
 }
 
 class _ArticleListPageState extends State<ArticleListPage> with GridMixin {
-  final _controller = Get.put(
-    ArticleListController(),
-    tag: Get.parameters['id']!,
+  late final _controller = Get.put(
+    ArticleListController(widget.id),
+    tag: widget.id,
   );
 
   late EdgeInsets padding;
@@ -139,8 +141,7 @@ class _ArticleListPageState extends State<ArticleListPage> with GridMixin {
                     const SizedBox(height: 10),
                     GestureDetector(
                       behavior: HitTestBehavior.opaque,
-                      onTap: () =>
-                          Get.toNamed('/member?mid=${_controller.author!.mid}'),
+                      onTap: () => nav.space(_controller.author!.mid),
                       child: Row(
                         spacing: 10,
                         mainAxisSize: MainAxisSize.min,

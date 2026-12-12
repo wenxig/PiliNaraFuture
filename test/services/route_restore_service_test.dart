@@ -5,6 +5,34 @@ import 'package:pilinarafuture/models/common/video/video_type.dart';
 import 'package:pilinarafuture/services/route_restore_service.dart';
 
 void main() {
+  test('v2 restores only whitelisted URIs', () {
+    expect(RouteRestoreService.decodeAddress('/space/42'), {
+      'route': '/member',
+      'mid': '42',
+    });
+    expect(
+      RouteRestoreService.decodeAddress(
+        '/search/results?q=A%26B&tab=bili_user',
+      ),
+      {'route': '/searchResult', 'keyword': 'A&B', 'tab': 4},
+    );
+    expect(
+      RouteRestoreService.decodeAddress('/video/BV17x411w7KC?cid=2'),
+      containsPair('cid', 2),
+    );
+    expect(
+      RouteRestoreService.decodeAddress('/bangumi/play/ep42'),
+      containsPair('epId', 42),
+    );
+    for (final value in [
+      '/whisper',
+      '/settings',
+      '/space/-1',
+      'https://example.org/history',
+    ]) {
+      expect(RouteRestoreService.decodeAddress(value), isNull);
+    }
+  });
   test('captures the identifiers used to reopen a video', () {
     final page = RouteRestoreService.snapshot(
       const RouteSettings(

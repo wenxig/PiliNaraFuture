@@ -1,10 +1,10 @@
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/image/image_save.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/models_new/space/space_fav/list.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/utils/utils.dart';
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
 class MemberFavItem extends StatelessWidget {
@@ -22,8 +22,8 @@ class MemberFavItem extends StatelessWidget {
       type: MaterialType.transparency,
       child: InkWell(
         onTap: () {
-          Get.toNamed(
-            '/favDetail',
+          nav.open(
+            RouteId.favDetail,
             parameters: {
               'mediaId': item.mediaId.toString(),
               'heroTag': Utils.makeHeroTag(item.mediaId),

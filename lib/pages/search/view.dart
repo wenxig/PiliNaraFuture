@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/router/navigation.dart';
+
 import 'dart:convert';
 
 import 'package:pilinarafuture/common/widgets/dialog/export_import.dart';
@@ -20,7 +22,8 @@ import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
 class SearchPage extends StatefulWidget {
-  const SearchPage({super.key});
+  const SearchPage({super.key, this.text, this.hintText});
+  final String? text, hintText;
 
   @override
   State<SearchPage> createState() => _SearchPageState();
@@ -36,7 +39,10 @@ class _SearchPageState extends State<SearchPage> {
   @override
   void initState() {
     super.initState();
-    _searchController = Get.put(SSearchController(_tag), tag: _tag);
+    _searchController = Get.put(
+      SSearchController(_tag, widget.text, widget.hintText),
+      tag: _tag,
+    );
   }
 
   @override
@@ -98,9 +104,7 @@ class _SearchPageState extends State<SearchPage> {
             ? IconButton(
                 tooltip: 'UID搜索用户',
                 icon: const Icon(Icons.person_outline, size: 22),
-                onPressed: () => Get.toNamed(
-                  '/member?mid=${_searchController.controller.text}',
-                ),
+                onPressed: () => nav.space(_searchController.controller.text),
               )
             : const SizedBox.shrink(),
       ),
@@ -223,7 +227,7 @@ class _SearchPageState extends State<SearchPage> {
                                   .symmetric(horizontal: 10),
                                 ),
                               ),
-                              onPressed: () => Get.toNamed('/searchTrending'),
+                              onPressed: () => nav.open(RouteId.searchTrending),
                               child: Row(
                                 children: [
                                   Text(

@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/badge.dart';
 import 'package:pilinarafuture/common/widgets/image/image_save.dart';
@@ -7,7 +8,6 @@ import 'package:pilinarafuture/pages/subscription_detail/view.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
 class SubItem extends StatelessWidget {
@@ -137,8 +137,8 @@ Future<void>? onPushSub(String label, String heroTag, SubItemModel item) {
     return null;
   }
   if (item.type == 11) {
-    return Get.toNamed(
-      '/favDetail',
+    return nav.open(
+      RouteId.favDetail,
       parameters: {
         'mediaId': item.id!.toString(),
         'heroTag': heroTag,

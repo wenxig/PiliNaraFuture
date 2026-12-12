@@ -39,7 +39,7 @@ export default defineConfig({
         cache: false,
       },
       'build:web': {
-        command: `${flutter} build web --release --no-web-resources-cdn`,
+        command: `${dart} tool/build_web.dart --release`,
         dependsOn: ['grpc'],
         cache: false,
       },

@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/router/navigation.dart';
+
 import 'dart:math' show min;
 
 import 'package:pilinarafuture/common/assets.dart';
@@ -66,8 +68,8 @@ class AudioPage extends StatefulWidget {
     int? extraId,
   }) {
     heroTag ??= Utils.makeHeroTag(oid);
-    return Get.toNamed(
-      '/audio',
+    return nav.open(
+      RouteId.audio,
       arguments: {
         'id': ?id,
         'oid': oid,
@@ -671,9 +673,8 @@ class _AudioPageState extends State<AudioPage> {
                   leading: const Icon(Icons.graphic_eq, size: 20),
                   title: const Text('音量均衡', style: TextStyle(fontSize: 14)),
                   onTap: () {
-                    Get
-                      ..back()
-                      ..toNamed('/loudnessSetting');
+                    Get.back();
+                    nav.open(RouteId.loudnessSetting);
                   },
                 ),
                 if (PlatformUtils.isMobile)
@@ -964,7 +965,7 @@ class _AudioPageState extends State<AudioPage> {
                         behavior: HitTestBehavior.opaque,
                         onTap: () {
                           _controller.onPause();
-                          Get.toNamed('/member?mid=${audioItem.owner.mid}');
+                          nav.space(audioItem.owner.mid);
                         },
                         child: Row(
                           spacing: 6,

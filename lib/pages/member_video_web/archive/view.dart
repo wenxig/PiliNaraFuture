@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/widgets/self_sized_horizontal_list.dart';
 import 'package:pilinarafuture/common/widgets/sliver/sliver_pinned_header.dart';
 import 'package:pilinarafuture/models/common/member/archive_order_type_web.dart';
@@ -19,8 +20,8 @@ class MemberVideoWeb extends StatefulWidget {
     required Object mid,
     required String name,
   }) {
-    return Get.toNamed(
-      '/videoWeb',
+    return nav.open(
+      RouteId.videoWeb,
       arguments: {
         'mid': mid,
         'name': name,
