@@ -1,5 +1,49 @@
 **请谨慎更新，当前版本为预发布版本，可能包含未完成的功能或兼容性问题**
 
+# [2.4.0-next.2](https://github.com/wenxig/pilinarafuture/compare/2.4.0-next.1...2.4.0-next.2) (2026-12-12)
+
+### Bug Fixes
+
+* **build:** 修复发布构建的平台判断和 NewLibmpv 补丁 ([676e58a](https://github.com/wenxig/pilinarafuture/commit/676e58acff13912275dcbb96c224de2f97f68e81))
+* **ci:** 为 Windows 发布任务安装 Flutter 解压工具 ([6398dce](https://github.com/wenxig/pilinarafuture/commit/6398dce3b9dc219a26d3b93f7dd2de3935a65fcb))
+* **ci:** 将发布看门狗默认重试次数调整为十次 ([4fcfd4d](https://github.com/wenxig/pilinarafuture/commit/4fcfd4d8817857557257f9129284e50267fc35a6))
+* **ci:** 添加发布 Runner 容量不足自动重试看门狗 ([365d1d2](https://github.com/wenxig/pilinarafuture/commit/365d1d211ebc3ff25af98e926665b44ee0274d81))
+* **danmaku:** 修复跨月逐日对照范围 ([771c4c8](https://github.com/wenxig/pilinarafuture/commit/771c4c8020b76b4b52564be3285a189f5122965b))
+* **danmaku:** 回收归档空间并清理失败的导出 ([6a589f3](https://github.com/wenxig/pilinarafuture/commit/6a589f36034824400b26f14e23003e8f02ab25db))
+* **danmaku:** 完善登录恢复和跨窗口归档读取 ([a4b4784](https://github.com/wenxig/pilinarafuture/commit/a4b4784d41e6167ac86b080a652b040211fab017))
+* **danmaku:** 统一归档请求重试并验证跨年续传 ([ecbd421](https://github.com/wenxig/pilinarafuture/commit/ecbd421b7c59b23732112a62982e44401af03ab1))
+* **recommend:** 统一使用 App 原因选择接口提交不感兴趣 ([2aa22fa](https://github.com/wenxig/pilinarafuture/commit/2aa22fa07bfc8a0fd8b096c787300bda1e338ee9))
+* **release:** 禁止使用调试签名发布安卓安装包 ([76b1382](https://github.com/wenxig/pilinarafuture/commit/76b13821d9f71882946478a6f08bd4f64880c5eb))
+* **reply:** 改用分层 AI 评论过滤并修复标记反馈 ([6a264c7](https://github.com/wenxig/pilinarafuture/commit/6a264c760f9d451e4c2a1ada6f2ea9f9862326e3))
+* **reply:** 精简AI率并显示被保留评论的真实置信度 ([2a0d491](https://github.com/wenxig/pilinarafuture/commit/2a0d4917dad41fdc16e4cb5a0d62a2898c719f25))
+* **video:** 修复AI总结图标与网速布局冲突 ([a99711b](https://github.com/wenxig/pilinarafuture/commit/a99711b3d04b8903da891e3c810dfee48699c03f))
+* **web:** 恢复来源页面路由并兼容浏览器整数范围 ([6361b0f](https://github.com/wenxig/pilinarafuture/commit/6361b0f49e1a0eec80c8803c0e2313f896b9c0fe))
+* **web:** 补齐字幕流订阅类型的导入 ([6e746ca](https://github.com/wenxig/pilinarafuture/commit/6e746ca728618bada91521c4c19a28fb5f4f5da8))
+
+### Features
+
+* **ai:** 添加评论过滤预设和自定义规则 ([779b297](https://github.com/wenxig/pilinarafuture/commit/779b29723bab1288abbf57494b41256fba35aa3a))
+* **danmaku:** 将已请求的原始分段复用于下载归档 ([994b135](https://github.com/wenxig/pilinarafuture/commit/994b135c02850f4de6d6f299970dd7ec57bc62b9))
+* **danmaku:** 添加历史弹幕归档队列与下载管理 ([e968ee5](https://github.com/wenxig/pilinarafuture/commit/e968ee5ff9d3295e1d2446a0f0f4e481c94f593e))
+* **extension:** 集成浏览器扩展的完整 Web 资源打包 ([8157840](https://github.com/wenxig/pilinarafuture/commit/8157840f95c3775bd3d8de997c9850d3e4394cb6))
+* idn ([dcf951e](https://github.com/wenxig/pilinarafuture/commit/dcf951e1b4228f49f0d19d6887dcea54aa84fa11))
+* **player:** 复用原始分段并按媒体时间绘制全弹幕 ([00340d2](https://github.com/wenxig/pilinarafuture/commit/00340d294692f9efefe0d9254f52e04d19593ec4))
+* **reply:** 显示评论AI率并添加子评论预览点赞 ([257e068](https://github.com/wenxig/pilinarafuture/commit/257e068cf247aad2f1de45cafbd5637dddc05d8a))
+* **reply:** 统一异步评论过滤并支持时间基线和保留规则 ([15d748a](https://github.com/wenxig/pilinarafuture/commit/15d748a80d08d184cf23bcc9fa158c10c437fade))
+* **settings:** 补齐默认设置页的设置入口 ([e420d1b](https://github.com/wenxig/pilinarafuture/commit/e420d1bda975c41c48a79fc6ef80f6d7f5c0a936))
+* **shorts:** 支持全宽高视频与背景填充设置 ([63d6516](https://github.com/wenxig/pilinarafuture/commit/63d6516a70f3b922e2f2ebf8d99b1d5884429019))
+* **storage:** 使用本地 SQLite WebAssembly 与浏览器存储保存弹幕 ([a88aaff](https://github.com/wenxig/pilinarafuture/commit/a88aaffb105c1b3b582a9ffa82c24dbd079b28bd))
+* **ui:** 更换应用图标 ([7c3a0af](https://github.com/wenxig/pilinarafuture/commit/7c3a0afcf4e5af3b31a46e8c024211fa6282f44c))
+* **upload:** 从文件选择器按分片读取投稿视频 ([cbd68db](https://github.com/wenxig/pilinarafuture/commit/cbd68db2559af353a26ed6ad01e804f41d8beff3))
+* **web:** 接入油猴页面跳转与跨域请求适配器 ([d310e97](https://github.com/wenxig/pilinarafuture/commit/d310e97ae5449f84f9a8a9356b50bf9754ffb138))
+* **web:** 通过 Flutter 错误钩子记录浏览器异常 ([bdc6e95](https://github.com/wenxig/pilinarafuture/commit/bdc6e954e87fb6ed78af71ab484d84dce397c3c1))
+
+### Performance Improvements
+
+* **danmaku:** 按覆盖顺序批绘文字图集并复用排版 ([176cb4c](https://github.com/wenxig/pilinarafuture/commit/176cb4ce07a00ada7ce8d796fd4aa2125d126e74))
+
+**请谨慎更新，当前版本为预发布版本，可能包含未完成的功能或兼容性问题**
+
 # [2.4.0-next.1](https://github.com/wenxig/pilinarafuture/compare/2.3.1-next.1...2.4.0-next.1) (2026-12-08)
 
 ### Bug Fixes
