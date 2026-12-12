@@ -74,6 +74,25 @@ void main() {
       expect(locationOf(parseLocation(Uri.parse(url))).toString(), url);
     }
   });
+  test('legacy defaults, progress precedence and large comment IDs', () {
+    String canonical(String path) =>
+        locationOf(parseLocation(Uri.parse(path))).toString();
+    expect(
+      canonical('/searchResult?keyword=A%26B&initIndex=4'),
+      '/search/results?q=A%26B&tab=bili_user',
+    );
+    expect(canonical('/search/results?q=x&tab=unknown'), '/search/results?q=x');
+    const video = '/video/BV17x411w7KC';
+    expect(canonical('$video?dm_progress=1999&t=8'), '$video?t=0');
+    expect(
+      canonical('$video?start_progress=1234&dm_progress=1999&t=8'),
+      '$video?t=1.234',
+    );
+    const longId = '$video?comment_root_id=987654321098765432';
+    expect(canonical(longId), longId);
+    expect(() => canonical('/bangumi%2Fplay/ep123'), throwsFormatException);
+  });
+
   testWidgets(
     'root delegate keeps page arguments, results and back/forward separate',
     (tester) async {

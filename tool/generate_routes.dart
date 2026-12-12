@@ -11,6 +11,8 @@ void generate(bool check) {
         ..sort((a, b) => a.path.compareTo(b.path));
   final paths = <String, String>{};
   final ids = <String>{};
+  final codecs = StringBuffer();
+  final codecImports = StringBuffer();
   final imports = StringBuffer();
   final factories = StringBuffer();
   final entries = StringBuffer();
@@ -52,6 +54,16 @@ void generate(bool check) {
     imports.writeln(
       "import 'package:pilinarafuture/${parts.skip(1).join('/')}' as $prefix;",
     );
+    final codec = File('${f.parent.path}/params.dart');
+    if (codec.existsSync()) {
+      if (!codec.readAsStringSync().contains(RegExp('RouteId\\.$id\\b'))) {
+        throw FormatException('路由参数声明与 $id 不匹配，${codec.path}');
+      }
+      codecImports.writeln(
+        "import 'package:pilinarafuture/routes/${segments.join('/')}/params.dart' as $prefix;",
+      );
+      codecs.writeln('  RouteId.$id: $prefix.contract,');
+    }
     factories.writeln('  RouteId.$id: $prefix.$id,');
     entries.writeln("  $id('$path'),");
   }
@@ -74,6 +86,12 @@ ${entries.toString().trimRight().replaceFirst(RegExp(r',$'), ';')}
   bool get sessionOnly => pattern.startsWith('/_session/');
 }
 ''');
+  output('contracts', """import 'package:pilinarafuture/router/route_id.dart';
+import 'package:pilinarafuture/router/route_contract.dart';
+$codecImports
+const contracts = <RouteId, RouteContract<dynamic>>{
+$codecs};
+""");
   output('targets', """import 'package:pilinarafuture/router/route_id.dart';
 
 abstract final class Targets {

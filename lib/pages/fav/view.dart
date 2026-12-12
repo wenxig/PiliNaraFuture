@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/router/location.dart';
+import 'package:pilinarafuture/routes/favorites/params.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
@@ -30,13 +32,9 @@ class _FavPageState extends State<FavPage> with SingleTickerProviderStateMixin {
 
   void listener() {
     _showVideoFavMenu.value = _tabController.index == 0;
-    final tab = FavTabType.values[_tabController.index];
     nav.updateAddress(
       ModalRoute.of(context)?.settings,
-      Uri(
-        path: RouteId.fav.pattern,
-        queryParameters: tab == FavTabType.video ? null : {'tab': tab.name},
-      ),
+      locationOf(contract.bind(arguments: _tabController.index).input)!,
     );
   }
 

@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/router/location.dart';
+import 'package:pilinarafuture/routes/search/results/params.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
@@ -67,13 +69,7 @@ class _SearchResultPageState extends State<SearchResultPage>
     sSearchController?.initIndex = index;
     nav.updateAddress(
       ModalRoute.of(context)?.settings,
-      Uri(
-        path: RouteId.searchResult.pattern,
-        queryParameters: {
-          'q': widget.keyword,
-          if (index > 0) 'tab': SearchType.actives[index].name,
-        },
-      ),
+      locationOf(searchResults(widget.keyword, tab: index).input)!,
     );
   }
 

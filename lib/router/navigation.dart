@@ -1,3 +1,6 @@
+import 'package:pilinarafuture/router/route_contract.dart';
+import 'package:pilinarafuture/routes/search/results/params.dart';
+
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
@@ -169,13 +172,23 @@ class AppNavigation extends RouterDelegate<RouteInformation>
   }
 
   Future<bool?>? results(String keyword, {int tab = 0, String? sourceTag}) {
-    return open<bool>(
-      RouteId.searchResult,
-      parameters: {'keyword': keyword, 'tag': ?sourceTag},
-      arguments: {'initIndex': tab},
+    return push(
+      searchResults(keyword, tab: tab, sourceTag: sourceTag),
       preventDuplicates: false,
     );
   }
+
+  Future<R?>? push<R>(
+    RouteTarget<R> target, {
+    bool off = false,
+    bool preventDuplicates = true,
+  }) => open<R>(
+    target.input.id,
+    parameters: target.input.params,
+    arguments: target.input.arguments,
+    off: off,
+    preventDuplicates: preventDuplicates,
+  );
 
   Future<T?>? open<T>(
     RouteId id, {
