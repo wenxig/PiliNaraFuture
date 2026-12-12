@@ -217,6 +217,7 @@ void main() async {
       customParameters: customParameters,
     );
   } else {
+    nav.onAddressChanged = RouteRestoreService.instance.addressChanged;
     nav.observers = [
       GetObserver(null, Get.routing),
       RouteParametersObserver(),

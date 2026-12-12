@@ -331,10 +331,13 @@ class AppNavigation extends RouterDelegate<RouteInformation>
     updateAddress(owner, next);
   }
 
+  void Function(RouteSettings owner, Uri uri)? onAddressChanged;
+
   void updateAddress(RouteSettings? owner, Uri uri) {
     final page = _pages.last;
     if (owner != page || page.address == uri) return;
     page.address = uri;
+    onAddressChanged?.call(page, uri);
     _report(replace: true);
   }
 

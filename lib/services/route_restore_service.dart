@@ -94,6 +94,18 @@ class RouteRestoreService extends NavigatorObserver {
     unawaited(_save());
   }
 
+  // Tab changes replace the current URL without triggering didChangeTop.
+  void addressChanged(RouteSettings owner, Uri uri) {
+    if (!PlatformUtils.isAndroid ||
+        owner != _topPage?.settings ||
+        owner.name == '/videoV')
+      return;
+    if (decodeAddress(uri.toString()) case final page?) {
+      _page = page;
+      unawaited(_save());
+    }
+  }
+
   void updateVideo(
     int? visitId,
     Map<dynamic, dynamic> args, {
@@ -244,7 +256,9 @@ class RouteRestoreService extends NavigatorObserver {
         final tab = page['tab'];
         nav.results(
           keyword,
-          tab: tab is int && tab >= 0 && tab < SearchType.actives.length ? tab : 0,
+          tab: tab is int && tab >= 0 && tab < SearchType.actives.length
+              ? tab
+              : 0,
         );
       case {'route': '/favDetail', 'mediaId': final String id}
           when (int.tryParse(id) ?? 0) > 0:

@@ -24,6 +24,10 @@ void main() {
       RouteRestoreService.decodeAddress('/bangumi/play/ep42'),
       containsPair('epId', 42),
     );
+    expect(RouteRestoreService.decodeAddress('/favorites?tab=article'), {
+      'route': '/fav',
+      'tab': 3,
+    });
     for (final value in [
       '/whisper',
       '/settings',
