@@ -14,12 +14,17 @@ import 'package:material_ui/material_ui.dart';
 class FansPage extends StatefulWidget {
   const FansPage({
     super.key,
+    this.userId,
+    this.userName,
     this.showName = true,
     this.onSelect,
   });
 
   final bool showName;
   final ValueChanged<UserModel>? onSelect;
+
+  final int? userId;
+  final String? userName;
 
   @override
   State<FansPage> createState() => _FansPageState();
@@ -47,8 +52,8 @@ class _FansPageState extends FollowTypePageState<FansPage> {
   void initState() {
     super.initState();
     controller = Get.put(
-      FansController(widget.showName),
-      tag: Get.arguments?['mid']?.toString() ?? Utils.generateRandomString(8),
+      FansController(widget.showName, widget.userId, widget.userName),
+      tag: Utils.generateRandomString(8),
     );
   }
 

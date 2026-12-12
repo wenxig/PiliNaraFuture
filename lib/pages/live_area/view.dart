@@ -9,13 +9,22 @@ import 'package:pilinarafuture/models/common/image_type.dart';
 import 'package:pilinarafuture/models_new/live/live_area_list/area_item.dart';
 import 'package:pilinarafuture/models_new/live/live_area_list/area_list.dart';
 import 'package:pilinarafuture/pages/live_area/controller.dart';
-import 'package:pilinarafuture/pages/live_area_detail/view.dart';
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/pages/search/widgets/search_text.dart';
 import 'package:pilinarafuture/utils/extension/iterable_ext.dart';
 import 'package:flutter_sortable_wrap/sortable_wrap.dart';
 import 'package:get/get.dart';
 import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
 import 'package:material_ui/material_ui.dart';
+
+void _openArea(AreaItem item) {
+  if (item.id == null || item.parentId == null) return;
+  nav.open(RouteId.liveAreaDetail, parameters: {
+    'areaId': item.id.toString(),
+    'parentAreaId': item.parentId.toString(),
+    'parentName': ?item.parentName,
+  });
+}
 
 class LiveAreaPage extends StatefulWidget {
   const LiveAreaPage({super.key});
@@ -234,13 +243,7 @@ class _LiveAreaPageState extends State<LiveAreaPage> {
           return;
         }
 
-        Get.to(
-          LiveAreaDetailPage(
-            areaId: item.id,
-            parentAreaId: item.parentId,
-            parentName: item.parentName ?? '',
-          ),
-        );
+        _openArea(item);
       },
       child: Stack(
         alignment: Alignment.center,
@@ -329,13 +332,7 @@ class _LiveAreaPageState extends State<LiveAreaPage> {
                 return;
               }
 
-              Get.to(
-                LiveAreaDetailPage(
-                  areaId: item.id,
-                  parentAreaId: item.parentId,
-                  parentName: item.parentName ?? '',
-                ),
-              );
+              _openArea(item);
             },
           ),
         ),

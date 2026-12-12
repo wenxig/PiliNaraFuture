@@ -2,16 +2,13 @@ import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
-import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/video_card/video_card_h.dart';
-import 'package:pilinarafuture/common/widgets/view_safe_area.dart';
 import 'package:pilinarafuture/http/loading_state.dart';
 import 'package:pilinarafuture/models/common/home_tab_type.dart';
 import 'package:pilinarafuture/models/model_hot_video_item.dart';
 import 'package:pilinarafuture/pages/home/controller.dart';
 import 'package:pilinarafuture/pages/hot/controller.dart';
 import 'package:pilinarafuture/pages/home/home_preview_scope.dart';
-import 'package:pilinarafuture/pages/rank/view.dart';
 import 'package:pilinarafuture/utils/grid.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:get/get.dart';
@@ -87,12 +84,7 @@ class _HotPageState extends State<HotPage>
                           if (index != -1) {
                             homeController.tabController.animateTo(index);
                           } else {
-                            Get.to(
-                              SimpleScaffold(
-                                appBar: AppBar(title: const Text('排行榜')),
-                                body: const ViewSafeArea(child: RankPage()),
-                              ),
-                            );
+                            nav.open(RouteId.rank);
                           }
                         } catch (_) {}
                       },

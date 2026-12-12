@@ -2,25 +2,29 @@
 import 'package:pilinarafuture/router/route_id.dart';
 import 'package:pilinarafuture/router/route_contract.dart';
 import 'package:pilinarafuture/routes/article/[id]/params.dart' as p26;
-import 'package:pilinarafuture/routes/download/danmaku/params.dart' as p31;
-import 'package:pilinarafuture/routes/favorites/[mediaId]/params.dart' as p39;
-import 'package:pilinarafuture/routes/favorites/params.dart' as p40;
-import 'package:pilinarafuture/routes/live/[roomId]/params.dart' as p48;
-import 'package:pilinarafuture/routes/opus/[id]/params.dart' as p58;
-import 'package:pilinarafuture/routes/search/params.dart' as p66;
-import 'package:pilinarafuture/routes/search/results/params.dart' as p67;
-import 'package:pilinarafuture/routes/shorts/params.dart' as p92;
-import 'package:pilinarafuture/routes/video/[bvid]/params.dart' as p100;
+import 'package:pilinarafuture/routes/download/danmaku/params.dart' as p32;
+import 'package:pilinarafuture/routes/fan/params.dart' as p39;
+import 'package:pilinarafuture/routes/favorites/[mediaId]/params.dart' as p40;
+import 'package:pilinarafuture/routes/favorites/params.dart' as p41;
+import 'package:pilinarafuture/routes/follow/params.dart' as p42;
+import 'package:pilinarafuture/routes/live/[roomId]/params.dart' as p49;
+import 'package:pilinarafuture/routes/opus/[id]/params.dart' as p61;
+import 'package:pilinarafuture/routes/search/params.dart' as p70;
+import 'package:pilinarafuture/routes/search/results/params.dart' as p71;
+import 'package:pilinarafuture/routes/shorts/params.dart' as p97;
+import 'package:pilinarafuture/routes/video/[bvid]/params.dart' as p105;
 
 const contracts = <RouteId, RouteContract<dynamic>>{
   RouteId.articlePage: p26.contract,
-  RouteId.danmakuArchive: p31.contract,
-  RouteId.favDetail: p39.contract,
-  RouteId.fav: p40.contract,
-  RouteId.liveRoom: p48.contract,
-  RouteId.dynamicDetail: p58.contract,
-  RouteId.search: p66.contract,
-  RouteId.searchResult: p67.contract,
-  RouteId.shorts: p92.contract,
-  RouteId.videoV: p100.contract,
+  RouteId.danmakuArchive: p32.contract,
+  RouteId.fan: p39.contract,
+  RouteId.favDetail: p40.contract,
+  RouteId.fav: p41.contract,
+  RouteId.follow: p42.contract,
+  RouteId.liveRoom: p49.contract,
+  RouteId.dynamicDetail: p61.contract,
+  RouteId.search: p70.contract,
+  RouteId.searchResult: p71.contract,
+  RouteId.shorts: p97.contract,
+  RouteId.videoV: p105.contract,
 };

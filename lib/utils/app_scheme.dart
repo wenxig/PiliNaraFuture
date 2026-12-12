@@ -7,8 +7,6 @@ import 'package:pilinarafuture/router/browser_stub.dart'
 
 import 'dart:async' show StreamSubscription;
 
-import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
-import 'package:pilinarafuture/common/widgets/view_safe_area.dart';
 import 'package:pilinarafuture/grpc/bilibili/app/listener/v1.pbenum.dart'
     show PlaylistSource;
 import 'package:pilinarafuture/http/search.dart';
@@ -19,8 +17,6 @@ import 'package:pilinarafuture/pages/dynamics/widgets/vote.dart';
 import 'package:pilinarafuture/pages/fan/view.dart';
 import 'package:pilinarafuture/pages/follow/view.dart';
 import 'package:pilinarafuture/pages/follow_type/followed/view.dart';
-import 'package:pilinarafuture/pages/live/view.dart';
-import 'package:pilinarafuture/pages/rank/view.dart';
 import 'package:pilinarafuture/pages/subscription_detail/view.dart';
 import 'package:pilinarafuture/pages/video/reply_reply/view.dart';
 import 'package:pilinarafuture/utils/bili_utils.dart';
@@ -415,20 +411,10 @@ abstract final class PiliScheme {
             }
             return false;
           case 'livearea':
-            Get.to(
-              SimpleScaffold(
-                appBar: AppBar(title: const Text('直播')),
-                body: const ViewSafeArea(child: LivePage()),
-              ),
-            );
+            nav.open(RouteId.live);
             return true;
           case 'rank':
-            Get.to(
-              SimpleScaffold(
-                appBar: AppBar(title: const Text('排行榜')),
-                body: const ViewSafeArea(child: RankPage()),
-              ),
-            );
+            nav.open(RouteId.rank);
             return true;
           case 'login':
             nav.open(RouteId.loginPage);

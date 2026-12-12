@@ -13,9 +13,6 @@ class LiveSearchController extends GetxController
   final editingController = TextEditingController();
   final focusNode = FocusNode();
 
-  final mid = Get.parameters['mid'];
-  final uname = Get.parameters['uname'];
-
   final RxBool hasData = false.obs;
   final RxList<int> counts = <int>[-1, -1].obs;
 

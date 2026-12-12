@@ -11,6 +11,7 @@ abstract final class Targets {
   static Uri downloadFolder({required int folderId}) => _uri(RouteId.downloadFolder, {'folderId': folderId.toString()});
   static Uri favDetail({required int mediaId}) => _uri(RouteId.favDetail, {'mediaId': mediaId.toString()});
   static Uri liveRoom({required int roomId}) => _uri(RouteId.liveRoom, {'roomId': roomId.toString()});
+  static Uri liveAreaDetail({required int parentAreaId, required int areaId}) => _uri(RouteId.liveAreaDetail, {'parentAreaId': parentAreaId.toString(), 'areaId': areaId.toString()});
   static Uri matchInfo({required int cid}) => _uri(RouteId.matchInfo, {'cid': cid.toString()});
   static Uri musicDetail({required int musicId}) => _uri(RouteId.musicDetail, {'musicId': musicId.toString()});
   static Uri dynamicDetail({required String id}) => _uri(RouteId.dynamicDetail, {'id': id.toString()});

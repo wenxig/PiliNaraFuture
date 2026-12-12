@@ -8,19 +8,20 @@ import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
 
 class FansController extends FollowTypeController {
-  FansController(this.showName);
+  FansController(this.showName, this.userId, this.userName);
+  final int? userId;
+  final String? userName;
   final bool showName;
   late final bool isOwner;
 
   @override
   void init() {
-    final Map? args = Get.arguments;
     final ownerMid = Accounts.main.mid;
-    final int? mid = args?['mid'];
+    final int? mid = userId;
     this.mid = mid ?? ownerMid;
     isOwner = ownerMid == this.mid;
     if (showName && !isOwner) {
-      final String? name = args?['name'];
+      final String? name = userName;
       this.name = RxnString(name);
       if (name == null) {
         queryUserName();
