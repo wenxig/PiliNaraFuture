@@ -1,3 +1,8 @@
+import 'dart:async';
+
+import 'package:pilinarafuture/pages/search_result/view.dart';
+import 'package:pilinarafuture/pages/member/view.dart';
+import 'package:pilinarafuture/pages/video/view.dart';
 import 'package:pilinarafuture/router/history_scroll.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
@@ -34,6 +39,54 @@ void main() {
       expect(locationOf(input).toString(), url);
     }
   });
+  test(
+    'cold search, space and playback use real factories without a source page',
+    () {
+      Widget page(String location) {
+        final input = parseLocation(Uri.parse(location));
+        return pageFactories[input.id]!(input);
+      }
+
+      final result =
+          page('/search/results?q=A%26B&tab=bili_user') as SearchResultPage;
+      expect(result.keyword, 'A&B');
+      expect(result.initialIndex, 4);
+      expect(result.sourceTag, isNull);
+      expect((page('/space/42') as MemberPage).mid, 42);
+      final player = page('/video/BV17x411w7KC?cid=2&t=3') as VideoDetailPageV;
+      expect(player.args['cid'], 2);
+      expect(player.args['progress'], 3000);
+    },
+  );
+
+  test(
+    'late resource loads and disposed players cannot overwrite replay',
+    () async {
+      final pending = Completer<RouteInput>();
+      final router = AppNavigation(resolve: (input) => pending.future);
+      final root = router.currentConfiguration;
+      final lateLoad = router.setNewRoutePath(
+        RouteInformation(uri: Uri.parse('/opus/42')),
+      );
+      router.space(7);
+      pending.complete(
+        const RouteInput(RouteId.dynamicDetail, params: {'id': '42'}),
+      );
+      await lateLoad;
+      expect(router.currentConfiguration.uri.path, '/space/7');
+      await router.setNewRoutePath(root);
+      final replay = AppNavigation(resolve: (input) async => input);
+      final args = {'bvid': 'BV17x411w7KC', 'aid': 170001, 'cid': 1};
+      replay.open(RouteId.videoV, arguments: args);
+      final saved = replay.currentConfiguration;
+      final oldId = visitNumber(replay);
+      await replay.setNewRoutePath(root);
+      await replay.setNewRoutePath(saved);
+      replay.videoChanged(oldId, args, aid: 170001, cid: 9);
+      expect(replay.currentConfiguration.uri, saved.uri);
+    },
+  );
+
   test('generated targets follow file names', () {
     expect(Targets.member(mid: 42).toString(), '/space/42');
     expect(Targets.memberSearch(mid: 42).toString(), '/space/42/search');

@@ -56,11 +56,13 @@ class _Entry extends Page<dynamic> {
   _Entry(
     this.input,
     this.number, {
+    int? instanceId,
     this.failure,
     this.retry,
     this.home,
     this.builder,
-  }) : visit = _Visit(locationOf(input)),
+  }) : instanceId = instanceId ?? number,
+       visit = _Visit(locationOf(input)),
        super(
          key: UniqueKey(),
          name: input.id.legacy,
@@ -71,7 +73,9 @@ class _Entry extends Page<dynamic> {
   bool get isPlayback =>
       input.id == RouteId.videoV || input.id == RouteId.liveRoom;
 
+  // History can replay the same entry after its old player was disposed.
   final int number;
+  final int instanceId;
   final String? failure;
   final VoidCallback? retry;
   final VoidCallback? home;
@@ -90,7 +94,9 @@ class _Entry extends Page<dynamic> {
         if (failure != null) {
           return RouteFailurePage(message: failure!, retry: retry, home: home!);
         }
-        return (builder ?? pageFactories[input.id]!)(input.forVisit(number));
+        return (builder ?? pageFactories[input.id]!)(
+          input.forVisit(instanceId),
+        );
       },
     );
     route.popped.then((value) {
@@ -102,7 +108,8 @@ class _Entry extends Page<dynamic> {
 
 class AppNavigation extends RouterDelegate<RouteInformation>
     with ChangeNotifier, PopNavigatorRouterDelegateMixin<RouteInformation> {
-  AppNavigation({this.builder});
+  AppNavigation({this.builder, this.resolve = resolveLocation});
+  final Future<RouteInput> Function(RouteInput) resolve;
   final Widget Function(RouteInput)? builder;
   late final _pages = [
     _Entry(const RouteInput(RouteId.root), 0, builder: builder),
@@ -287,7 +294,7 @@ class AppNavigation extends RouterDelegate<RouteInformation>
       settings is _Entry ? settings.address : null;
 
   int? visitIdFor(RouteSettings? settings) =>
-      settings is _Entry ? settings.number : null;
+      settings is _Entry ? settings.instanceId : null;
 
   void videoChanged(
     int? visitId,
@@ -298,7 +305,7 @@ class AppNavigation extends RouterDelegate<RouteInformation>
   }) {
     final owner = _pages.last;
     if (owner.input.id != RouteId.videoV ||
-        owner.number != visitId ||
+        owner.instanceId != visitId ||
         owner.address == null)
       return;
     final next = locationOf(
@@ -370,9 +377,9 @@ class AppNavigation extends RouterDelegate<RouteInformation>
         : ++_serial;
     if (id > _serial) _serial = id;
     try {
-      final input = await resolveLocation(parseLocation(uri));
+      final input = await resolve(parseLocation(uri));
       if (revision != _revision) return;
-      final entry = _Entry(input, id, builder: builder);
+      final entry = _Entry(input, id, instanceId: ++_serial, builder: builder);
       if (state is Map && number == id) {
         entry.visit.pushed = state['pushed'] == true;
         if (state['offsets'] case final Map offsets) {
@@ -399,6 +406,7 @@ class AppNavigation extends RouterDelegate<RouteInformation>
           home: home,
           failure: error is FormatException ? error.message : '加载失败，请稍后重试',
           retry: () {
+            if (_pages.last.number != id || _pages.last.failure == null) return;
             _pages.removeLast();
             setNewRoutePath(configuration).then((_) {
               notifyListeners();
