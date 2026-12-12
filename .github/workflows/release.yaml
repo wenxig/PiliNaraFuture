@@ -274,7 +274,8 @@ jobs:
         include:
           - { target: linux-x64, runner: ubuntu-24.04, platform: linux }
           - { target: linux-arm64, runner: ubuntu-24.04-arm, platform: linux }
-          - { target: macos, runner: macos-15, platform: macos }
+          - { target: macos-arm64, runner: macos-latest, platform: macos, arch: arm64 }
+          - { target: macos-x64, runner: macos-15-intel, platform: macos, arch: x86_64 }
           - { target: windows-x64, runner: windows-latest, platform: windows }
           - { target: windows-NewLibmpv, runner: windows-latest, platform: windows }
     runs-on: ${{ matrix.runner }}
@@ -328,13 +329,17 @@ jobs:
           bash lib/scripts/package-linux.sh
       - if: matrix.platform == 'macos'
         run: |
+          arch="${{ matrix.arch }}"
+          export XCODE_XCCONFIG_FILE="$RUNNER_TEMP/architecture.xcconfig"
+          echo "ARCHS = $arch" > "$XCODE_XCCONFIG_FILE"
           flutter build macos --release --dart-define-from-file=pili_release.json
+          lipo build/macos/Build/Products/Release/PiliNaraFuture.app/Contents/MacOS/PiliNaraFuture -verify_arch "$arch"
           mkdir -p dist/release "$RUNNER_TEMP/dmg"
           cp -R build/macos/Build/Products/Release/PiliNaraFuture.app "$RUNNER_TEMP/dmg/"
           ln -s /Applications "$RUNNER_TEMP/dmg/Applications"
           hdiutil create -volname PiliNaraFuture -format UDZO \
             -srcfolder "$RUNNER_TEMP/dmg" \
-            "dist/release/PiliNaraFuture_macos_$version.dmg"
+            "dist/release/PiliNaraFuture_macos_${version}_$arch.dmg"
       - if: matrix.platform == 'windows'
         shell: pwsh
         env:
@@ -403,7 +408,7 @@ jobs:
           for file in \
             PiliNaraFuture_android_"$version"_{arm64-v8a,armeabi-v7a,x86_64}.apk \
             "PiliNaraFuture_ios_${version}_unsigned.ipa" \
-            "PiliNaraFuture_macos_${version}.dmg" \
+            PiliNaraFuture_macos_"${version}"_{arm64,x86_64}.dmg \
             PiliNaraFuture_windows_"${version}"_x64{,_NewLibmpv}_{portable.zip,setup.exe} \
             PiliNaraFuture_linux_"${version}"_{amd64,arm64}.{tar.gz,deb,rpm,AppImage}; do
             test -s "$file" || { echo "Missing or empty: $file" >&2; exit 1; }
