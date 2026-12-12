@@ -42,18 +42,21 @@ class LiveSearchController extends GetxController
     }
   }
 
+  String keyword = '';
+
   void submit() {
     if (editingController.text.isNotEmpty) {
       if (IdUtils.digitOnlyRegExp.hasMatch(editingController.text)) {
         PageUtils.toLiveRoom(int.parse(editingController.text));
       } else {
+        keyword = editingController.text;
         hasData.value = true;
         roomCtr
           ..scrollController.jumpToTop()
-          ..onReload();
+          ..replaceQuery();
         userCtr
           ..scrollController.jumpToTop()
-          ..onReload();
+          ..replaceQuery();
       }
     }
   }

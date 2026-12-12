@@ -33,7 +33,6 @@ class _MemberSearchPageState extends State<MemberSearchPage> {
     tag: Utils.generateRandomString(8),
   );
 
-  String _submitted = '';
   @override
   void initState() {
     super.initState();
@@ -53,14 +52,13 @@ class _MemberSearchPageState extends State<MemberSearchPage> {
       ModalRoute.of(context)?.settings,
       memberSearchAddress(
         widget.mid,
-        _submitted,
+        _controller.keyword,
         dynamics: _controller.tabController.index == 1,
       ),
     );
   }
 
   void _submit() {
-    _submitted = _controller.editingController.text;
     _controller.submit();
     _report();
   }
@@ -98,7 +96,7 @@ class _MemberSearchPageState extends State<MemberSearchPage> {
               icon: const Icon(Icons.clear, size: 22),
               onPressed: () {
                 if (_controller.editingController.text.isNotEmpty) {
-                  _submitted = '';
+                  _controller.keyword = '';
                   _report();
                 }
                 _controller.onClear();
@@ -108,6 +106,8 @@ class _MemberSearchPageState extends State<MemberSearchPage> {
           onSubmitted: (value) => _submit(),
           onChanged: (value) {
             if (value.isEmpty) {
+              _controller.keyword = '';
+              _report();
               _controller.hasData.value = false;
             }
           },

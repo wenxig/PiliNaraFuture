@@ -188,8 +188,9 @@ class SSearchController extends GetxController
 
     searchFocusNode.unfocus();
     nav.results(text, tab: initIndex, sourceTag: tag)?.then((val) {
+      if (isClosed) return;
       searchFocusNode.requestFocus();
-      if (val == true) {
+      if (val == true && searchSuggestion) {
         onValueChanged(text);
       }
     });
@@ -209,11 +210,11 @@ class SSearchController extends GetxController
 
   @override
   Future<void> onValueChanged(String value) async {
+    if (!searchSuggestion || isClosed || value != controller.text) return;
     final res = await SearchHttp.searchSuggest(term: value);
+    if (isClosed || value != controller.text) return;
     if (res case Success(:final response)) {
-      if (response.tag?.isNotEmpty == true) {
-        searchSuggestList.value = response.tag!;
-      }
+      searchSuggestList.value = response.tag ?? [];
     }
   }
 

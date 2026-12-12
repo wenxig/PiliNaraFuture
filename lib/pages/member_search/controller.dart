@@ -48,15 +48,18 @@ class MemberSearchController extends GetxController
     }
   }
 
+  String keyword = '';
+
   void submit() {
     if (editingController.text.isNotEmpty) {
+      keyword = editingController.text;
       hasData.value = true;
       arcCtr
         ..scrollController.jumpToTop()
-        ..onReload();
+        ..replaceQuery();
       dynCtr
         ..scrollController.jumpToTop()
-        ..onReload();
+        ..replaceQuery();
     }
   }
 
