@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/pages/video/controller.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/video_card/video_card_h.dart';
 import 'package:pilinarafuture/http/loading_state.dart';
@@ -22,7 +23,9 @@ class _RelatedVideoPanelState extends State<RelatedVideoPanel> with GridMixin {
   void initState() {
     super.initState();
     _relatedController = Get.putOrFind(
-      RelatedController.new,
+      () => RelatedController(
+        bvid: Get.find<VideoDetailController>(tag: widget.heroTag).bvid,
+      ),
       tag: widget.heroTag,
     );
   }
