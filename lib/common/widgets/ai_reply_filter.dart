@@ -1,11 +1,12 @@
 import 'dart:async';
 
+import 'package:flutter/rendering.dart' show RenderAbstractViewport;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pilinarafuture/services/ai_reply/feedback.dart';
 import 'package:pilinarafuture/services/ai_reply/filter.dart';
 
-class AiReplyFilter extends StatelessWidget {
+class AiReplyFilter extends StatefulWidget {
   const AiReplyFilter({
     super.key,
     required this.sample,
@@ -17,25 +18,70 @@ class AiReplyFilter extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) {
-    final filter = ReplyFilter.instance;
-    return ListenableBuilder(
-      listenable: filter,
-      builder: (context, _) {
-        final decision = filter.evaluate(sample, intro: intro);
-        final content = _SampleScope(
-          sample: sample,
-          decision: filter.textEnabled ? decision : null,
-          child: child,
-        );
-        return ReplyFilterTransition(
-          key: ValueKey((sample.oid, sample.id)),
-          decision: decision,
-          child: content,
-        );
-      },
-    );
+  State<AiReplyFilter> createState() => _AiReplyFilterState();
+}
+
+class _AiReplyFilterState extends State<AiReplyFilter> {
+  final filter = ReplyFilter.instance;
+  ReplyReview? _review;
+  bool _active = true;
+
+  bool _visible() {
+    if (!_active || !mounted) return false;
+    final box = context.findRenderObject();
+    if (box is! RenderBox || !box.attached || !box.hasSize) return false;
+    final viewport = RenderAbstractViewport.maybeOf(box);
+    if (viewport == null) return true;
+    final offset = box.localToGlobal(Offset.zero, ancestor: viewport);
+    return viewport.paintBounds.overlaps(offset & box.size);
   }
+
+  @override
+  void deactivate() {
+    _active = false;
+    super.deactivate();
+  }
+
+  @override
+  void activate() {
+    super.activate();
+    _active = true;
+  }
+
+  @override
+  void dispose() {
+    if (_review case final previous?) filter.release(previous, _visible);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: filter,
+    builder: (context, _) {
+      final sample = widget.sample;
+      final previous = _review;
+      // Kept-alive routes and tabs can remain mounted after the user leaves.
+      if (!TickerMode.valuesOf(context).enabled) {
+        if (previous != null) filter.release(previous, _visible);
+        _review = null;
+        return widget.child;
+      }
+      final review = filter.watch(sample, _visible, intro: widget.intro);
+      if (previous != null && previous != review) {
+        filter.release(previous, _visible);
+      }
+      _review = review;
+      return ReplyFilterTransition(
+        key: ValueKey((sample.oid, sample.id)),
+        decision: review.decision,
+        child: _SampleScope(
+          sample: sample,
+          review: filter.textEnabled ? review : null,
+          child: widget.child,
+        ),
+      );
+    },
+  );
 }
 
 class ReplyFilterTransition extends StatelessWidget {
@@ -86,14 +132,14 @@ class ReplyFilterTransition extends StatelessWidget {
 class _SampleScope extends InheritedWidget {
   const _SampleScope({
     required this.sample,
-    required this.decision,
+    required this.review,
     required super.child,
   });
   final ReplySample sample;
-  final Future<Json>? decision;
+  final ReplyReview? review;
   @override
   bool updateShouldNotify(_SampleScope oldWidget) =>
-      sample != oldWidget.sample || decision != oldWidget.decision;
+      sample != oldWidget.sample || review != oldWidget.review;
 }
 
 class MarkAiReply extends StatefulWidget {
@@ -112,7 +158,7 @@ class _MarkAiReplyState extends State<MarkAiReply> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     final scope = context.dependOnInheritedWidgetOfExactType<_SampleScope>();
-    if (scope == null || scope.decision == null) return;
+    if (scope == null || scope.review == null) return;
     final key = (scope.sample.oid, scope.sample.id);
     if (key == _sampleKey) return;
     _sampleKey = key;
@@ -136,7 +182,7 @@ class _MarkAiReplyState extends State<MarkAiReply> {
     try {
       await ReplyFeedback.mark(
         scope.sample,
-        scope.decision!,
+        scope.review!.keep(),
       );
       if (!context.mounted || key != _sampleKey) return;
       setState(() => _marked = true);
@@ -158,7 +204,7 @@ class _MarkAiReplyState extends State<MarkAiReply> {
   @override
   Widget build(BuildContext context) {
     final scope = context.dependOnInheritedWidgetOfExactType<_SampleScope>();
-    if (scope == null || scope.decision == null) {
+    if (scope == null || scope.review == null) {
       return const SizedBox.shrink();
     }
     return Row(
@@ -183,32 +229,103 @@ class _MarkAiReplyState extends State<MarkAiReply> {
               ? null
               : () => _mark(context, scope),
         ),
-        FutureBuilder<Json>(
-          future: scope.decision,
-          builder: (context, result) {
-            final confidence = result.connectionState == ConnectionState.done
-                ? (result.data?['confidence'])
-                : null;
-            final percentage = confidence is num && confidence.isFinite
-                ? '${confidence.toStringAsFixed(1)}%'
-                : '—';
-            final retained =
-                result.connectionState == ConnectionState.done &&
-                result.data?['retained'] == true;
-            return Text(
-              retained ? '被保留($percentage)' : percentage,
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w300,
-                fontStyle: retained ? FontStyle.italic : FontStyle.normal,
-                color: ColorScheme.of(context).onSurfaceVariant.withValues(
-                  alpha: 0.6,
-                ),
-              ),
-            );
-          },
-        ),
+        _RateLabel(key: ObjectKey(scope.review), review: scope.review!),
       ],
     );
   }
+}
+
+class _RateLabel extends StatelessWidget {
+  const _RateLabel({super.key, required this.review});
+  final ReplyReview review;
+
+  static String _percent(Object? score) =>
+      score is num && score.isFinite ? '${score.toStringAsFixed(1)}%' : '—';
+
+  static String _detail(Json progress, String stage) {
+    final decision = progress['decisions']?[stage];
+    if (progress['error'] == true || decision?['error'] != null) return '检测失败';
+    if (decision == null) return '等待中';
+    if (decision['skipped'] case final String reason) return reason;
+    if (stage == 'username') {
+      return switch (decision['label']) {
+        'avatar_match' => '匹配',
+        'control' => '未匹配',
+        _ => '结果不可用',
+      };
+    }
+    return _percent(decision['confidence']);
+  }
+
+  @override
+  Widget build(BuildContext context) => MenuAnchor(
+    menuChildren: [
+      ValueListenableBuilder<Json>(
+        valueListenable: review.progress,
+        builder: (context, progress, _) => Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+          child: SizedBox(
+            width: 204,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (final (stage, title) in const [
+                  ('text', '正文'),
+                  ('username', '用户名'),
+                  ('image', '头像'),
+                ])
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 5),
+                    child: Row(
+                      children: [
+                        Text(
+                          title,
+                          style: Theme.of(context).textTheme.bodyMedium,
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Text(
+                            _detail(progress, stage),
+                            textAlign: TextAlign.end,
+                            style: Theme.of(context).textTheme.labelLarge,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    ],
+    builder: (context, controller, child) => Tooltip(
+      message: '查看 AI 检测详情',
+      child: InkWell(
+        onTap: () => controller.isOpen ? controller.close() : controller.open(),
+        borderRadius: BorderRadius.circular(6),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 2),
+          child: child,
+        ),
+      ),
+    ),
+    child: ValueListenableBuilder<Json>(
+      valueListenable: review.progress,
+      builder: (context, progress, _) {
+        final percentage = _percent(progress['confidence']);
+        final retained = progress['retained'] == true;
+        return Text(
+          retained ? '被保留($percentage)' : percentage,
+          style: TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.w300,
+            fontStyle: retained ? FontStyle.italic : FontStyle.normal,
+            color: ColorScheme.of(context).onSurfaceVariant
+                .withValues(alpha: 0.6),
+          ),
+        );
+      },
+    ),
+  );
 }

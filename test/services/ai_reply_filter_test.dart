@@ -1,7 +1,11 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
 import 'package:archive/archive.dart';
+import 'package:cached_network_image_ce/cached_network_image.dart'
+    show DefaultCacheManager;
+import 'package:pilinarafuture/utils/cache_manager.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive.dart';
@@ -159,6 +163,40 @@ void main() {
       ]);
     },
   );
+
+  test('only the last detached viewer cancels an unfinished review', () async {
+    final filter = ReplyFilter();
+    addTearDown(filter.dispose);
+    await filter.update({'enabled': true, 'preset': '纯正文'});
+    bool visible() => true;
+    bool prefetch() => false;
+    final first = filter.watch(sample, visible);
+    expect(filter.watch(sample, prefetch), same(first));
+    filter.release(first, visible);
+    expect(filter.watch(sample, prefetch), same(first));
+    filter.release(first, prefetch);
+    final second = filter.watch(sample, visible);
+    expect(second, isNot(same(first)));
+    await first.decision;
+    expect(filter.logs.value, isEmpty);
+    expect((await second.decision)['confidence'], isA<double>());
+    filter.release(second, visible);
+  });
+
+  test('concurrent worker requests keep their responses separate', () async {
+    final worker = ReplyInferenceWorker();
+    final results = await Future.wait([
+      worker.predict(text: '你好'),
+      worker.predict(username: '鲸鱼'),
+      worker.predict(text: '哈哈哈哈'),
+    ]);
+    expect(results[0]['text']?['score'], isA<num>());
+    expect(results[1]['username']?['label'], 'control');
+    expect(
+      results[2]['text']?['score'],
+      lessThan(results[0]['text']!['score']),
+    );
+  });
 
   test('uses the model decision boundary as the 50% confidence point', () {
     expect(ReplyFilter.defaults['textLowThreshold'], 50);
@@ -343,6 +381,59 @@ void main() {
     expect(await ReplyFeedback.isMarked(sample), true);
   });
 
+  testWidgets(
+    'aggressive preset shows text while avatar is pending and updates the open menu',
+    (tester) async {
+      final filter = ReplyFilter.instance;
+      late _DelayedCache cache;
+      const row = ReplySample(
+        'delay',
+        '123',
+        '1',
+        '鲸鱼',
+        'https://example.org/a.jpg',
+        '哈哈哈哈',
+        [],
+      );
+      late Future<Json> verdict;
+      await tester.runAsync(() async {
+        cache = _DelayedCache();
+        CacheManager.manager = cache;
+        await filter.update({'enabled': true});
+        await filter.selectPreset('激进');
+        filter.model.installed.value = true;
+        verdict = filter.evaluate(row);
+        await cache.started.future.timeout(const Duration(seconds: 10));
+      });
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: AiReplyFilter(sample: row, child: MarkAiReply()),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('1.2%'), findsOneWidget);
+      await tester.tap(find.text('1.2%'));
+      await tester.pumpAndSettle();
+      expect(find.text('正文'), findsOneWidget);
+      expect(find.text('未匹配'), findsOneWidget);
+      expect(find.text('等待中'), findsOneWidget);
+      await tester.runAsync(() async {
+        cache.release.complete();
+        final result = await verdict;
+        expect(result['filtered'], false);
+        expect(result['confidence'], closeTo(1.15, 0.01));
+      });
+      await tester.pumpAndSettle();
+      expect(cache.calls, 2);
+      expect(find.text('检测失败'), findsOneWidget);
+      expect(find.text('1.2%'), findsNWidgets(2));
+      await tester.pumpWidget(const SizedBox());
+      filter.model.installed.value = false;
+    },
+  );
+
   final encoder = Platform.environment['ANTI_DEEPSEEK_TEST_ENCODER'];
   if (encoder != null) {
     test('release avatar model returns probability', () async {
@@ -353,4 +444,24 @@ void main() {
       expect(result['image']?['present'], inInclusiveRange(0, 1));
     });
   }
+}
+
+class _DelayedCache implements DefaultCacheManager {
+  final started = Completer<void>();
+  final release = Completer<void>();
+  int calls = 0;
+
+  @override
+  Future<File> getSingleFile(
+    String url, {
+    String? key,
+    Map<String, String>? headers,
+  }) async {
+    if (++calls == 1) started.complete();
+    await release.future;
+    throw const FileSystemException('offline');
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
