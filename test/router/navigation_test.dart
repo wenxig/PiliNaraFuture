@@ -159,6 +159,8 @@ void main() {
       '/space/0',
       '/space/12%2F3',
       '/videoV',
+      '/video/av0',
+      '/video/av2251799813685249',
       '/video/BV1000000000',
       '/search/results?q=x&q=y',
       '/live/0',

@@ -55,7 +55,11 @@ RouteInput parseLocation(Uri uri) {
         if (key == 'bvid' &&
             value != null &&
             IdUtils.avRegexExact.hasMatch(value)) {
-          value = IdUtils.av2bv(int.parse(value.substring(2)));
+          final aid = int.tryParse(value.substring(2));
+          if (aid == null || aid <= 0 || aid >= IdUtils.MAX_AID) {
+            throw const FormatException('视频编号无效');
+          }
+          value = IdUtils.av2bv(aid);
         }
         if (value == null || !validField(key, value)) {
           matches = false;
