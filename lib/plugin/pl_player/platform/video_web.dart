@@ -1,3 +1,5 @@
+import 'dart:async' show StreamSubscription;
+
 import 'package:flutter/material.dart';
 import 'package:media_kit/src/models/subtitle.dart';
 import 'package:web/web.dart' as web;
