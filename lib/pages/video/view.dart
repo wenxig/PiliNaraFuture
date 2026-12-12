@@ -92,7 +92,8 @@ import 'package:get/get.dart';
 import 'package:screen_brightness_platform_interface/screen_brightness_platform_interface.dart';
 
 class VideoDetailPageV extends StatefulWidget {
-  const VideoDetailPageV({super.key, required this.args});
+  const VideoDetailPageV({super.key, required this.args, this.visitId});
+  final int? visitId;
   final Map args;
 
   @override
@@ -304,8 +305,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
     // 时必须沿用其原 tag；这里只在页面初始化时决定一次，之后保持不变。
     heroTag = restoredController?.heroTag ?? widget.args['heroTag'];
     if (restoredController != null) {
-      // 附属 controller 的 onInit 仍从 Get.arguments 读取 heroTag，需在创建
-      // 它们之前同步为同一作用域，避免主/附属 controller 的 tag 分裂。
+      // 复用小窗播放器的页面作用域。
       widget.args['heroTag'] = heroTag;
     }
 
@@ -384,7 +384,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
           targetContextKey: targetContextKey,
         );
         videoDetailController = Get.put(
-          VideoDetailController(widget.args),
+          VideoDetailController(widget.args, visitId: widget.visitId),
           tag: heroTag,
         );
       }
@@ -416,11 +416,12 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
         );
       }
       videoDetailController = Get.put(
-        VideoDetailController(widget.args),
+        VideoDetailController(widget.args, visitId: widget.visitId),
         tag: heroTag,
       );
     }
 
+    videoDetailController.visitId = widget.visitId;
     if (videoDetailController.removeSafeArea) {
       hideSystemBar();
     }
@@ -466,7 +467,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
         Get.put(localIntroController, tag: heroTag);
         _logSponsorBlock('Restored LocalIntroController from PiP');
       } else {
-        localIntroController = Get.put(LocalIntroController(), tag: heroTag);
+        localIntroController = Get.put(LocalIntroController(videoDetailController), tag: heroTag);
       }
     } else if (videoDetailController.isUgc) {
       if (savedIntroController != null &&
@@ -478,7 +479,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
           'Restored UgcIntroController from PiP, videoDetail.bvid: ${ugcIntroController.videoDetail.value.bvid}',
         );
       } else {
-        ugcIntroController = Get.put(UgcIntroController(), tag: heroTag);
+        ugcIntroController = Get.put(UgcIntroController(videoDetailController), tag: heroTag);
       }
     } else {
       if (savedIntroController != null &&
@@ -488,7 +489,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
         Get.put(pgcIntroController, tag: heroTag);
         _logSponsorBlock('Restored PgcIntroController from PiP');
       } else {
-        pgcIntroController = Get.put(PgcIntroController(), tag: heroTag);
+        pgcIntroController = Get.put(PgcIntroController(videoDetailController), tag: heroTag);
       }
     }
 

@@ -1,7 +1,15 @@
 import 'package:pilinarafuture/router/route_id.dart';
 
 class RouteInput {
-  const RouteInput(this.id, {this.params = const {}, this.arguments});
+  const RouteInput(
+    this.id, {
+    this.params = const {},
+    this.arguments,
+    this.visitId,
+  });
+  final int? visitId;
+  RouteInput forVisit(int number) =>
+      RouteInput(id, params: params, arguments: arguments, visitId: number);
   final RouteId id;
   final Map<String, String> params;
   final Object? arguments;

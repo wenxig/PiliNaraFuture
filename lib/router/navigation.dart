@@ -88,7 +88,7 @@ class _Entry extends Page<dynamic> {
         if (failure != null) {
           return RouteFailurePage(message: failure!, retry: retry, home: home!);
         }
-        return builder?.call(input) ?? pageFactories[input.id]!(input);
+        return (builder ?? pageFactories[input.id]!)(input.forVisit(number));
       },
     );
     route.popped.then((value) {
@@ -245,10 +245,19 @@ class AppNavigation extends RouterDelegate<RouteInformation>
   Uri? addressFor(RouteSettings? settings) =>
       settings is _Entry ? settings.address : null;
 
-  void videoChanged(Map args, {required int aid, required int cid, int? epId}) {
+  int? visitIdFor(RouteSettings? settings) =>
+      settings is _Entry ? settings.number : null;
+
+  void videoChanged(
+    int? visitId,
+    Map args, {
+    required int aid,
+    required int cid,
+    int? epId,
+  }) {
     final owner = _pages.last;
     if (owner.input.id != RouteId.videoV ||
-        !identical(owner.arguments, args) ||
+        owner.number != visitId ||
         owner.address == null)
       return;
     final next = locationOf(

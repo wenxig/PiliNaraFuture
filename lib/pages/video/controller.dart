@@ -103,7 +103,8 @@ typedef SubtitleData = ({bool isData, String id});
 class VideoDetailController extends GetxController
     with GetTickerProviderStateMixin, BlockMixin {
   /// 路由传参
-  VideoDetailController(this.args);
+  VideoDetailController(this.args, {this.visitId});
+  int? visitId;
   final Map args;
   late String bvid;
   late int aid;
@@ -1197,6 +1198,7 @@ class VideoDetailController extends GetxController
     bool autoFullScreenFlag = false,
   }) async {
     RouteRestoreService.instance.updateVideo(
+      visitId,
       args,
       aid: aid,
       cid: cid.value,

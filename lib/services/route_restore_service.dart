@@ -95,14 +95,16 @@ class RouteRestoreService extends NavigatorObserver {
   }
 
   void updateVideo(
+    int? visitId,
     Map<dynamic, dynamic> args, {
     required int aid,
     required int cid,
     int? epId,
   }) {
-    nav.videoChanged(args, aid: aid, cid: cid, epId: epId);
+    nav.videoChanged(visitId, args, aid: aid, cid: cid, epId: epId);
     if (!PlatformUtils.isAndroid ||
-        !identical(_topPage?.settings.arguments, args)) {
+        visitId == null ||
+        nav.visitIdFor(_topPage?.settings) != visitId) {
       return;
     }
     _page = snapshot(

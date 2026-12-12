@@ -93,6 +93,20 @@ void main() {
     expect(() => canonical('/bangumi%2Fplay/ep123'), throwsFormatException);
   });
 
+  test('only the active visit can update playback and restored addresses', () {
+    final router = AppNavigation();
+    final args = {'bvid': 'BV17x411w7KC', 'aid': 170001, 'cid': 1};
+    router.open(RouteId.videoV, arguments: args);
+    final first = router.currentConfiguration.state as int;
+    router.open(RouteId.videoV, arguments: args, preventDuplicates: false);
+    final second = router.currentConfiguration.state as int;
+    router.videoChanged(first, args, aid: 170001, cid: 2);
+    expect(router.currentConfiguration.uri.queryParameters['cid'], '1');
+    router.videoChanged(second, Map.of(args), aid: 170001, cid: 3);
+    expect(router.currentConfiguration.uri.queryParameters['cid'], '3');
+    router.videoChanged(second, args, aid: 170001, cid: 1);
+    expect(router.currentConfiguration.uri.queryParameters['cid'], '1');
+  });
   testWidgets(
     'root delegate keeps page arguments, results and back/forward separate',
     (tester) async {
