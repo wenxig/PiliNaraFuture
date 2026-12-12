@@ -368,8 +368,57 @@ jobs:
           if-no-files-found: error
           compression-level: 0
 
+  web:
+    needs: plan
+    if: needs.plan.outputs.has-release == 'true'
+    runs-on: ubuntu-latest
+    env:
+      HUSKY: 0
+      RELEASE_VERSION: ${{ needs.plan.outputs.version }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Setup Vite+
+        uses: voidzero-dev/setup-vp@v1.22.0
+        with:
+          node-version-file: .node-version
+          cache: true
+          node-manager: true
+          run-install: true
+          version-file: package.json
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2.23.0
+        with:
+          channel: stable
+          flutter-version-file: pubspec.yaml
+          cache: true
+
+      - name: Prepare build metadata
+        shell: pwsh
+        run: lib/scripts/build.ps1 web
+
+      - name: Build Flutter Web
+        run: |
+          vp run grpc
+          dart tool/build_web.dart --release --no-wasm-dry-run --dart-define-from-file=pili_release.json
+
+      - name: Package Web, Tampermonkey and browser extensions
+        env:
+          PILI_WEB_URL: ${{ vars.PILI_WEB_URL || 'http://127.0.0.1:8765/index.html' }}
+        run: bash lib/scripts/package-web.sh
+
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: release-web
+          path: dist/release/*
+          if-no-files-found: error
+
   release:
-    needs: [plan, android, ios, desktop]
+    needs: [plan, android, ios, desktop, web]
     permissions:
       contents: write
       issues: write
@@ -413,6 +462,8 @@ jobs:
             "PiliNaraFuture_ios_${version}_unsigned.ipa" \
             PiliNaraFuture_macos_"${version}"_{arm64,x86_64}.dmg \
             PiliNaraFuture_windows_"${version}"_x64{,_NewLibmpv}_{portable.zip,setup.exe} \
+            "PiliNaraFuture_tampermonkey_${version}.user.js" \
+            PiliNaraFuture_{web,chrome,firefox}_"$version".zip \
             PiliNaraFuture_linux_"${version}"_{amd64,arm64}.{tar.gz,deb,rpm,AppImage}; do
             test -s "$file" || { echo "Missing or empty: $file" >&2; exit 1; }
           done
