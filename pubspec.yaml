@@ -128,6 +128,7 @@ dependencies:
       ref: dev
   hashlib: ^3.0.0
   hive_ce: ^2.24.0
+  hooks: ^2.2.0
   sqlite3: ^3.9.3
   xml: ^6.6.1
   html: ^0.15.7
@@ -257,6 +258,7 @@ dev_dependencies:
   flutter_lints: ^6.0.0
   flutter_native_splash: ^2.4.8
   jnigen: ^1.1.1
+  protoc_plugin: 25.1.0
 
 flutter_launcher_icons:
   android: true

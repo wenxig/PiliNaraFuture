@@ -126,6 +126,7 @@ jobs:
           set -euo pipefail
 
           flutter pub get
+          dart --packages=.dart_tool/package_config.json tool/grpc/generate.dart
 
           # media_kit_libs_android_video 在其 build.gradle 里用单次、无重试的
           # 请求从 GitHub Releases 下载 libmpv jar，偶发的 HTTP 504 会让整个
@@ -247,6 +248,8 @@ jobs:
 
       - name: Build iOS
         run: |
+          flutter pub get
+          dart --packages=.dart_tool/package_config.json tool/grpc/generate.dart
           flutter build ios --release --no-codesign --dart-define-from-file=pili_release.json --pub
           ln -sf ./build/ios/iphoneos Payload
           # make AltSign happy...
@@ -271,7 +274,8 @@ jobs:
         include:
           - { target: linux-x64, runner: ubuntu-24.04, platform: linux }
           - { target: linux-arm64, runner: ubuntu-24.04-arm, platform: linux }
-          - { target: macos, runner: macos-15, platform: macos }
+          - { target: macos-arm64, runner: macos-latest, platform: macos, arch: arm64 }
+          - { target: macos-x64, runner: macos-15-intel, platform: macos, arch: x86_64 }
           - { target: windows-x64, runner: windows-latest, platform: windows }
           - { target: windows-NewLibmpv, runner: windows-latest, platform: windows }
     runs-on: ${{ matrix.runner }}
@@ -315,19 +319,27 @@ jobs:
         shell: pwsh
         run: lib/scripts/patch.ps1 ${{ matrix.platform }}
         continue-on-error: ${{ matrix.platform == 'linux' }}
+      - name: Generate protobuf bindings
+        run: |
+          flutter pub get
+          dart --packages=.dart_tool/package_config.json tool/grpc/generate.dart
       - if: matrix.platform == 'linux'
         run: |
           flutter build linux --release --dart-define-from-file=pili_release.json
           bash lib/scripts/package-linux.sh
       - if: matrix.platform == 'macos'
         run: |
+          arch="${{ matrix.arch }}"
+          export XCODE_XCCONFIG_FILE="$RUNNER_TEMP/architecture.xcconfig"
+          echo "ARCHS = $arch" > "$XCODE_XCCONFIG_FILE"
           flutter build macos --release --dart-define-from-file=pili_release.json
+          lipo build/macos/Build/Products/Release/PiliNaraFuture.app/Contents/MacOS/PiliNaraFuture -verify_arch "$arch"
           mkdir -p dist/release "$RUNNER_TEMP/dmg"
           cp -R build/macos/Build/Products/Release/PiliNaraFuture.app "$RUNNER_TEMP/dmg/"
           ln -s /Applications "$RUNNER_TEMP/dmg/Applications"
           hdiutil create -volname PiliNaraFuture -format UDZO \
             -srcfolder "$RUNNER_TEMP/dmg" \
-            "dist/release/PiliNaraFuture_macos_$version.dmg"
+            "dist/release/PiliNaraFuture_macos_${version}_$arch.dmg"
       - if: matrix.platform == 'windows'
         shell: pwsh
         env:
@@ -396,7 +408,7 @@ jobs:
           for file in \
             PiliNaraFuture_android_"$version"_{arm64-v8a,armeabi-v7a,x86_64}.apk \
             "PiliNaraFuture_ios_${version}_unsigned.ipa" \
-            "PiliNaraFuture_macos_${version}.dmg" \
+            PiliNaraFuture_macos_"${version}"_{arm64,x86_64}.dmg \
             PiliNaraFuture_windows_"${version}"_x64{,_NewLibmpv}_{portable.zip,setup.exe} \
             PiliNaraFuture_linux_"${version}"_{amd64,arm64}.{tar.gz,deb,rpm,AppImage}; do
             test -s "$file" || { echo "Missing or empty: $file" >&2; exit 1; }
