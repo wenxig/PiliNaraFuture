@@ -102,6 +102,18 @@ Future<void> _initAppPath() async {
       : (await getApplicationSupportDirectory()).path;
 }
 
+void configureNavigation(AppNavigation nav) {
+  nav.onAddressChanged = RouteRestoreService.instance.addressChanged;
+  nav.observers = [
+    GetObserver(null, Get.routing),
+    RouteParametersObserver(),
+    routeObserver,
+    routeStackObserver,
+    RouteRestoreService.instance,
+    FlutterSmartDialog.observer,
+  ];
+}
+
 void main() async {
   ScaledWidgetsFlutterBinding.ensureInitialized();
   initializeMediaPlayback();
@@ -196,6 +208,7 @@ void main() async {
 
   await RouteRestoreService.instance.load();
 
+  configureNavigation(nav);
   if (Pref.enableLog) {
     // 异常捕获 logo记录
     final customParameters = {
@@ -217,15 +230,6 @@ void main() async {
       customParameters: customParameters,
     );
   } else {
-    nav.onAddressChanged = RouteRestoreService.instance.addressChanged;
-    nav.observers = [
-      GetObserver(null, Get.routing),
-      RouteParametersObserver(),
-      routeObserver,
-      routeStackObserver,
-      RouteRestoreService.instance,
-      FlutterSmartDialog.observer,
-    ];
     runApp(const MyApp());
   }
 

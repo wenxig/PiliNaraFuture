@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/main.dart' show configureNavigation;
 import 'package:pilinarafuture/utils/id_utils.dart';
 
 import 'dart:async';
@@ -286,10 +287,8 @@ void main() {
       final router = AppNavigation(
         builder: (input) => Scaffold(body: Text(input.id.name)),
       );
-      router.observers = [
-        GetObserver(null, Get.routing),
-        RouteParametersObserver(),
-      ];
+      configureNavigation(router);
+      expect(router.onAddressChanged, isNotNull);
       await tester.pumpWidget(
         GetMaterialApp.router(
           routerDelegate: router,
