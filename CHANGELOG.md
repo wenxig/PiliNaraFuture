@@ -1,5 +1,35 @@
 **请谨慎更新，当前版本为预发布版本，可能包含未完成的功能或兼容性问题**
 
+# [2.4.0-next.3](https://github.com/wenxig/pilinarafuture/compare/2.4.0-next.2...2.4.0-next.3) (2026-12-12)
+
+### Bug Fixes
+
+* **android:** 在页面恢复记录中保留视频方向 ([285e808](https://github.com/wenxig/pilinarafuture/commit/285e80807780f392ae9dfed6045fb81433716327))
+* **danmaku:** 调整文字排版使更整齐 ([63b01fb](https://github.com/wenxig/pilinarafuture/commit/63b01fb1a5a8d4864e1fee9626693ff5b3954503))
+* **reply:** 评论定位和楼中楼请求全程保留长编号精度 ([c984e97](https://github.com/wenxig/pilinarafuture/commit/c984e9757ca6551bc122b78e1ffab9a4648a28c1))
+* **router:** 保留音乐详情的 MA 编号并生成字符串目标 ([44d5c19](https://github.com/wenxig/pilinarafuture/commit/44d5c19a2ee0f7682efdf69040b81d67dc04b447))
+* **router:** 切换搜索与收藏分区时同步 Android 恢复记录 ([8740a9a](https://github.com/wenxig/pilinarafuture/commit/8740a9a49deaa2340aeada99f30c33b56391d405))
+* **router:** 在日志分支前统一初始化导航观察器和恢复回调 ([603742a](https://github.com/wenxig/pilinarafuture/commit/603742a973156911cfcc5b55a2101fca1e77bccf))
+* **router:** 拒绝超出 51 位范围的视频别名 ([7ccda70](https://github.com/wenxig/pilinarafuture/commit/7ccda70374e9d7c5721b5cf8f9280496e91b840f))
+* **router:** 用访问编号隔离播放器换集与小窗恢复状态 ([64c92ac](https://github.com/wenxig/pilinarafuture/commit/64c92acb160f34bb3f123c5394a776b84d7277a1))
+* **router:** 重建历史页面时隔离旧实例并验证过期回调 ([686319c](https://github.com/wenxig/pilinarafuture/commit/686319cfe3f5a4e4a753ac529df2e6dfbd50584a))
+* **search:** 隔离连续提交和分页请求并恢复异常重试与建议开关 ([32c4145](https://github.com/wenxig/pilinarafuture/commit/32c414568d23ff0eb5c81d2bffaf8eee27be6eb1))
+* **video:** 为简介和相关视频的延迟构造传入所属播放器 ([75ec290](https://github.com/wenxig/pilinarafuture/commit/75ec2905c91f662dd630bcde79452474d34cc708))
+* **web:** 使用浏览器可读的字幕地址并同步音视频音量 ([c777291](https://github.com/wenxig/pilinarafuture/commit/c7772911b8fbb28a4c7838ddf0d122f4d1525572))
+* **web:** 在浏览器复用弹幕聚类算法并验证播放适配 ([03a314a](https://github.com/wenxig/pilinarafuture/commit/03a314adb7bf2dc668d7593b5132bd0ceb915249))
+* **web:** 弹幕库后台等待独占锁并在前页关闭后接管 ([0c9d0f2](https://github.com/wenxig/pilinarafuture/commit/0c9d0f27da00127678a5c0ffc3a1fc5c6968a35c))
+* **web:** 避免 AV 与 BV 互转截断高位导致换 P 地址失效 ([77f8cfb](https://github.com/wenxig/pilinarafuture/commit/77f8cfb0d1a8c64cbc8e890914464bc762f013cc))
+
+### Features
+
+* **release:** 发布油猴脚本、Chrome 和 Firefox 扩展及配套 Web 资源 ([6dd72c4](https://github.com/wenxig/pilinarafuture/commit/6dd72c42cafb9384245fcdefb9d42cf49a7fc5f1))
+* **router:** 保留空间搜索关键词和动态分区 ([22662a5](https://github.com/wenxig/pilinarafuture/commit/22662a5134549e07fb4d1f3c17d768c6ba389292))
+* **router:** 按浏览器历史条目恢复搜索分区滚动位置 ([c51b941](https://github.com/wenxig/pilinarafuture/commit/c51b9410cca9323b9e757112a44ed4a4128d4f11))
+* **router:** 接入排行榜、直播分区、影视索引和全屏设置并保留关注用户身份 ([9261ba4](https://github.com/wenxig/pilinarafuture/commit/9261ba41c56d6d193886c1a3dad822e9cbf6e68c))
+* **router:** 接入文件路由、浏览器导航与页面恢复 ([6f754b7](https://github.com/wenxig/pilinarafuture/commit/6f754b77df3b0e08fe5b229faac7cf1ad799d9a1))
+
+**请谨慎更新，当前版本为预发布版本，可能包含未完成的功能或兼容性问题**
+
 # [2.4.0-next.2](https://github.com/wenxig/pilinarafuture/compare/2.4.0-next.1...2.4.0-next.2) (2026-12-12)
 
 ### Bug Fixes
