@@ -61,7 +61,7 @@ import 'package:archive/archive.dart' show getCrc32;
 import 'package:canvas_danmaku/canvas_danmaku.dart';
 import 'package:easy_debounce/easy_throttle.dart';
 import 'package:flutter/foundation.dart'
-    show kIsWeb, kDebugMode, kReleaseMode, debugPrint, listEquals;
+    show kIsWeb, kDebugMode, debugPrint;
 import 'package:flutter/foundation.dart'
     show ValueNotifier, clampDouble, kDebugMode;
 import 'package:flutter/services.dart'
@@ -2084,7 +2084,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
   Timer? volumeTimer;
   bool volumeInterceptEventStream = false;
 
-  double get maxVolume => PlatformUtils.isDesktop
+  double get maxVolume => kIsWeb ? 1.0 : PlatformUtils.isDesktop
       ? Pref.maxVolume
       : (Pref.enableAppVolume && Pref.enableVolumeBoost ? 2.0 : 1.0);
 
@@ -2110,7 +2110,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
     if (this.volume.value != volume) {
       this.volume.value = volume;
       try {
-        if (PlatformUtils.isDesktop) {
+        if (kIsWeb || PlatformUtils.isDesktop) {
           await setVolumeCapped(
             _videoPlayerController,
             volume,

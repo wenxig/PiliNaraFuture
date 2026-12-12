@@ -6,7 +6,6 @@ import 'dart:js_interop';
 import 'dart:ui' as ui;
 
 import 'package:media_kit/src/models/playable.dart';
-import 'package:media_kit/src/models/subtitle.dart';
 import 'package:media_kit/src/models/track.dart';
 import 'package:media_kit/src/models/video_params.dart';
 import 'package:media_kit/src/player/platform_player.dart';
@@ -173,7 +172,11 @@ class Player extends PlatformPlayer {
   Future<void> setSecondarySubtitleTrack(SubtitleTrack track) =>
       _subtitle(track, true);
   Future<void> _subtitle(SubtitleTrack track, bool secondary) async {
-    _tracks.remove(secondary)?.remove();
+    final old = _tracks.remove(secondary);
+    if (old != null) {
+      old.track.oncuechange = null;
+      old.remove();
+    }
     void update(String value) {
       subtitleController.add(
         state.subtitle = secondary
@@ -186,7 +189,14 @@ class Player extends PlatformPlayer {
     if (!track.uri) return;
     final element = web.HTMLTrackElement()
       ..kind = 'subtitles'
-      ..src = track.id;
+      ..src = track.id.startsWith('memory://')
+          ? Uri.dataFromString(
+              track.id.substring('memory://'.length),
+              mimeType: 'text/vtt',
+              encoding: utf8,
+              base64: true,
+            ).toString()
+          : track.id;
     video.appendChild(element);
     _tracks[secondary] = element;
     element.track.mode = 'hidden';
