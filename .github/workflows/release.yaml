@@ -87,7 +87,7 @@ jobs:
           cache: true
 
       - name: 检查文件路由
-        run: dart tool/generate_routes.dart --check
+        run: dart tool/check_routes.dart
 
       - name: Apply Patch
         shell: pwsh
