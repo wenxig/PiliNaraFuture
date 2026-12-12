@@ -1,5 +1,5 @@
 import 'package:pilinarafuture/router/route_link.dart';
-import 'package:pilinarafuture/router/targets.dart';
+import 'package:pilinarafuture/routes/video/[bvid]/params.dart';
 import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/badge.dart';
 import 'package:pilinarafuture/common/widgets/image/image_save.dart';
@@ -91,12 +91,8 @@ class VideoCardV extends StatelessWidget {
       bvid: videoItem.bvid,
     );
     return routeLink(
-      videoItem.goto == 'av' && videoItem.bvid != null
-          ? Targets.videoV(bvid: videoItem.bvid!).replace(
-              queryParameters: videoItem.cid == null
-                  ? null
-                  : {'cid': '${videoItem.cid}'},
-            )
+      () => videoItem.goto == 'av' && videoItem.bvid != null
+          ? videoAddress(bvid: videoItem.bvid!, cid: videoItem.cid)
           : null,
       onPushDetail,
       (follow) => Stack(

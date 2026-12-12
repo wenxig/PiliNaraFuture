@@ -160,11 +160,7 @@ abstract final class PiliScheme {
                 RequestUtils.showUserRealName(mid);
                 return true;
               }
-              PageUtils.toDupNamed(
-                RouteId.member,
-                parameters: {'mid': '$mid'},
-                off: off,
-              );
+              nav.space(mid, off: off, preventDuplicates: false);
               return true;
             }
             return false;
@@ -225,11 +221,7 @@ abstract final class PiliScheme {
           case 'search':
             final keyword = uri.queryParameters['keyword'];
             if (keyword != null) {
-              PageUtils.toDupNamed(
-                RouteId.searchResult,
-                parameters: {'keyword': keyword},
-                off: off,
-              );
+              nav.results(keyword, off: off);
               return true;
             }
             nav.open(RouteId.search);
@@ -559,11 +551,7 @@ abstract final class PiliScheme {
             FollowedPage.toFollowedPage(mid: mid);
             break;
           default:
-            PageUtils.toDupNamed(
-              RouteId.member,
-              parameters: {'mid': '$mid'},
-              off: off,
-            );
+            nav.space(mid, off: off, preventDuplicates: false);
         }
       }
 
@@ -600,11 +588,7 @@ abstract final class PiliScheme {
     } else if (host.contains(bilibili_search)) {
       String? keyword = uri.queryParameters['keyword'];
       if (keyword != null) {
-        PageUtils.toDupNamed(
-          RouteId.searchResult,
-          parameters: {'keyword': keyword},
-          off: off,
-        );
+        nav.results(keyword, off: off);
         return true;
       }
       launchURL();
@@ -764,11 +748,7 @@ abstract final class PiliScheme {
         // if (kDebugMode) debugPrint('个人空间');
         String? mid = uriDigitRegExp.firstMatch(path)?.group(1);
         if (mid != null) {
-          PageUtils.toDupNamed(
-            RouteId.member,
-            parameters: {'mid': '$mid'},
-            off: off,
-          );
+          nav.space(mid, off: off, preventDuplicates: false);
           return true;
         }
         launchURL();

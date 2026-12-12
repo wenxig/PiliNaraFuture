@@ -474,7 +474,7 @@ class _ShortsItemState extends State<ShortsItem> with TickerProviderStateMixin {
   void _openMember() {
     final mid = _it.meta.mid;
     if (mid == null) return;
-    nav.open(RouteId.member, parameters: {'mid': mid.toString()});
+    nav.space(mid);
   }
 
   // ───────────────────────── UI ─────────────────────────

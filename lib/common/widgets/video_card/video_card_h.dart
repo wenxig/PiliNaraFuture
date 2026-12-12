@@ -1,5 +1,5 @@
 import 'package:pilinarafuture/router/route_link.dart';
-import 'package:pilinarafuture/router/targets.dart';
+import 'package:pilinarafuture/routes/video/[bvid]/params.dart';
 import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/badge.dart';
 import 'package:pilinarafuture/common/widgets/image/image_save.dart';
@@ -44,16 +44,13 @@ class VideoCardH extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return routeLink(
-      onTap == null &&
+      () =>
+          onTap == null &&
               videoItem.bvid != null &&
               videoItem.isLive != true &&
               videoItem.isPugv != true &&
               (videoItem.redirectUrl?.isEmpty ?? true)
-          ? Targets.videoV(bvid: videoItem.bvid!).replace(
-              queryParameters: videoItem.cid == null
-                  ? null
-                  : {'cid': '${videoItem.cid}'},
-            )
+          ? videoAddress(bvid: videoItem.bvid!, cid: videoItem.cid)
           : null,
       onTap ?? () => pushVideoH(videoItem),
       (follow) => Material(

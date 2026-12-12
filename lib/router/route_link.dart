@@ -8,8 +8,14 @@ import 'package:pilinarafuture/router/browser_stub.dart'
 typedef LinkBuilder = Widget Function(VoidCallback onTap);
 
 /// Keep the outer extension/userscript address intact when opening a new tab.
-Widget routeLink(Uri? target, VoidCallback onTap, LinkBuilder build) {
-  if (!kIsWeb || target == null) return build(onTap);
+Widget routeLink(
+  Uri? Function() address,
+  VoidCallback onTap,
+  LinkBuilder build,
+) {
+  if (!kIsWeb) return build(onTap);
+  final target = address();
+  if (target == null) return build(onTap);
   final url = Uri.parse('${Uri.base.removeFragment()}#$target');
   void open() => browser.newTab(url);
   return Semantics(

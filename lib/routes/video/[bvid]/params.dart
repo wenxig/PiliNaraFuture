@@ -49,6 +49,15 @@ RouteInput _decode(Fields params, Fields q) {
   );
 }
 
+Uri? videoAddress({required String bvid, int? cid}) => _encode(
+  contract
+      .bind(
+        params: {'bvid': bvid},
+        arguments: {'cid': ?cid},
+      )
+      .input,
+);
+
 Uri? _encode(RouteInput input) {
   final fields = {...input.params};
   final query = <String, String>{};

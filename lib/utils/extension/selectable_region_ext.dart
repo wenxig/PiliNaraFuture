@@ -20,9 +20,8 @@ extension SelectableRegionStateExt on SelectableRegionState {
           onPressed: () => onMenuPressed(
             isScheme
                 ? PageUtils.handleWebview
-                : (text) => nav.open(
-                    RouteId.searchResult,
-                    parameters: {'keyword': text},
+                : (text) => nav.results(
+                    text,
                     off: Get.routing.route is! PageRoute,
                   ),
           ),

@@ -238,19 +238,13 @@ class RouteRestoreService extends NavigatorObserver {
         PageUtils.toLiveRoom(id);
       case {'route': '/member', 'mid': final String mid}
           when (int.tryParse(mid) ?? 0) > 0:
-        nav.open<void>(RouteId.member, parameters: {'mid': mid});
+        nav.space(mid);
       case {'route': '/searchResult', 'keyword': final String keyword}
           when keyword.isNotEmpty:
         final tab = page['tab'];
-        nav.open<void>(
-          RouteId.searchResult,
-          parameters: {'keyword': keyword},
-          arguments: {
-            'initIndex':
-                tab is int && tab >= 0 && tab < SearchType.actives.length
-                ? tab
-                : 0,
-          },
+        nav.results(
+          keyword,
+          tab: tab is int && tab >= 0 && tab < SearchType.actives.length ? tab : 0,
         );
       case {'route': '/favDetail', 'mediaId': final String id}
           when (int.tryParse(id) ?? 0) > 0:

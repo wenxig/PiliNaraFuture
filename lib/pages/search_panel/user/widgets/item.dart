@@ -23,7 +23,7 @@ class SearchUserItem extends StatelessWidget {
       color: theme.colorScheme.outline,
     );
     return routeLink(
-      item.mid == null ? null : Targets.member(mid: item.mid!),
+      () => item.mid == null ? null : Targets.member(mid: item.mid!),
       () => nav.space(item.mid),
       (follow) => Material(
         type: MaterialType.transparency,

@@ -188,11 +188,18 @@ class AppNavigation extends RouterDelegate<RouteInformation>
     _report(replace: true);
   }
 
-  Future<void>? space(Object? mid, {int? fromViewAid}) {
+  Future<void>? space(
+    Object? mid, {
+    int? fromViewAid,
+    bool off = false,
+    bool preventDuplicates = true,
+  }) {
     final id = mid is int ? mid : int.tryParse(mid.toString());
     if (id == null || id <= 0) return null;
     return open<void>(
       RouteId.member,
+      off: off,
+      preventDuplicates: preventDuplicates,
       parameters: {
         'mid': id.toString(),
         'from_view_aid': ?fromViewAid?.toString(),
@@ -200,9 +207,15 @@ class AppNavigation extends RouterDelegate<RouteInformation>
     );
   }
 
-  Future<bool?>? results(String keyword, {int tab = 0, String? sourceTag}) {
+  Future<bool?>? results(
+    String keyword, {
+    int tab = 0,
+    String? sourceTag,
+    bool off = false,
+  }) {
     return push(
       searchResults(keyword, tab: tab, sourceTag: sourceTag),
+      off: off,
       preventDuplicates: false,
     );
   }

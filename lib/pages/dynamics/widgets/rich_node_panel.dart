@@ -113,14 +113,8 @@ TextSpan? richNode(
                 text: i.origText,
                 style: style,
                 recognizer: NoDeadlineTapGestureRecognizer()
-                  ..onTap = () => nav.open(
-                    RouteId.searchResult,
-                    parameters: {
-                      'keyword': i.origText!.substring(
-                        1,
-                        i.origText!.length - 1,
-                      ),
-                    },
+                  ..onTap = () => nav.results(
+                    i.origText!.substring(1, i.origText!.length - 1),
                   ),
               ),
             );
