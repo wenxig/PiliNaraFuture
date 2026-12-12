@@ -369,10 +369,7 @@ class _MusicDetailPageState extends CommonDynPageState<MusicDetailPage> {
     child = GestureDetector(
       onTap: artist.mid == null || artist.mid == 0
           ? () => Utils.copyText(artist.name!)
-          : () => nav.open(
-              RouteId.member,
-              parameters: {'mid': artist.mid!.toString()},
-            ),
+          : () => nav.space(artist.mid),
       child: child,
     );
     return child;

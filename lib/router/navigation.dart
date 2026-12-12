@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/routes/space/[mid]/params.dart'
+    show memberTarget;
 import 'package:pilinarafuture/router/route_contract.dart';
 import 'package:pilinarafuture/routes/search/results/params.dart';
 
@@ -203,14 +205,10 @@ class AppNavigation extends RouterDelegate<RouteInformation>
   }) {
     final id = mid is int ? mid : int.tryParse(mid.toString());
     if (id == null || id <= 0) return null;
-    return open<void>(
-      RouteId.member,
+    return push(
+      memberTarget(id, fromViewAid: fromViewAid),
       off: off,
       preventDuplicates: preventDuplicates,
-      parameters: {
-        'mid': id.toString(),
-        'from_view_aid': ?fromViewAid?.toString(),
-      },
     );
   }
 

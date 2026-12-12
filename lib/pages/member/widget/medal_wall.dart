@@ -7,7 +7,6 @@ import 'package:pilinarafuture/pages/member/widget/medal_widget.dart';
 import 'package:pilinarafuture/utils/app_scheme.dart';
 import 'package:pilinarafuture/utils/extension/num_ext.dart';
 import 'package:pilinarafuture/utils/extension/theme_ext.dart';
-import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:material_ui/material_ui.dart';
 
 class MedalWall extends StatelessWidget {
@@ -76,10 +75,7 @@ class MedalWall extends StatelessWidget {
                   if (isLiving) {
                     PiliScheme.routePushFromUrl(item.link!);
                   } else {
-                    PageUtils.toDupNamed(
-                      RouteId.member,
-                      parameters: {'mid': '${uinfoMedal.ruid}'},
-                    );
+                    nav.space(uinfoMedal.ruid, preventDuplicates: false);
                   }
                 },
                 visualDensity: .comfortable,
@@ -92,10 +88,7 @@ class MedalWall extends StatelessWidget {
                     _ => null,
                   },
                   onTap: isLiving
-                      ? () => PageUtils.toDupNamed(
-                          RouteId.member,
-                          parameters: {'mid': '${uinfoMedal.ruid}'},
-                        )
+                      ? () => nav.space(uinfoMedal.ruid, preventDuplicates: false)
                       : null,
                 ),
                 title: Row(

@@ -12,6 +12,7 @@ import 'package:pilinarafuture/routes/opus/[id]/params.dart' as p61;
 import 'package:pilinarafuture/routes/search/params.dart' as p70;
 import 'package:pilinarafuture/routes/search/results/params.dart' as p71;
 import 'package:pilinarafuture/routes/shorts/params.dart' as p97;
+import 'package:pilinarafuture/routes/space/[mid]/params.dart' as p99;
 import 'package:pilinarafuture/routes/space/[mid]/search/params.dart' as p100;
 import 'package:pilinarafuture/routes/video/[bvid]/params.dart' as p105;
 
@@ -27,6 +28,7 @@ const contracts = <RouteId, RouteContract<dynamic>>{
   RouteId.search: p70.contract,
   RouteId.searchResult: p71.contract,
   RouteId.shorts: p97.contract,
+  RouteId.member: p99.contract,
   RouteId.memberSearch: p100.contract,
   RouteId.videoV: p105.contract,
 };
