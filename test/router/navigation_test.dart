@@ -39,6 +39,33 @@ void main() {
     expect(Targets.memberSearch(mid: 42).toString(), '/space/42/search');
     expect(parseLocation(Uri.parse('/live/search')).id, RouteId.liveSearch);
   });
+  test(
+    'scoped pages retain IDs and search terms without private display data',
+    () {
+      for (final path in [
+        '/fan?mid=42',
+        '/follow?mid=42',
+        '/space/42/search?q=A%26B&tab=dynamic',
+        '/live/areas/3/8',
+      ]) {
+        expect(locationOf(parseLocation(Uri.parse(path))).toString(), path);
+      }
+      expect(
+        locationOf(
+          const RouteInput(
+            RouteId.fan,
+            arguments: {'mid': 42, 'name': 'private'},
+          ),
+        ).toString(),
+        '/fan?mid=42',
+      );
+      expect(
+        () => parseLocation(Uri.parse('/follow?mid=bad')),
+        throwsFormatException,
+      );
+    },
+  );
+
   test('search, aliases, untrusted IDs and duplicates', () {
     const word = '测试/ +&%#';
     final uri = locationOf(
