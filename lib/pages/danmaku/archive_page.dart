@@ -212,7 +212,7 @@ class _ArchiveState extends State<DanmakuArchivePage> {
         : 0,
     child: Scaffold(
       appBar: AppBar(
-        title: const Text('弹幕下载管理'),
+        title: const Text('弹幕管理'),
         actions: [
           if (selected.isNotEmpty)
             TextButton(

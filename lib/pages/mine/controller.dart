@@ -76,7 +76,7 @@ class MineController extends GetxController
     ),
     (
       icon: Icons.subtitles_outlined,
-      title: '弹幕下载管理',
+      title: '弹幕管理',
       onTap: () => Get.to(() => const DanmakuArchivePage()),
     ),
     (
