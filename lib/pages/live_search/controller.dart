@@ -13,9 +13,6 @@ class LiveSearchController extends GetxController
   final editingController = TextEditingController();
   final focusNode = FocusNode();
 
-  final mid = Get.parameters['mid'];
-  final uname = Get.parameters['uname'];
-
   final RxBool hasData = false.obs;
   final RxList<int> counts = <int>[-1, -1].obs;
 
@@ -45,18 +42,21 @@ class LiveSearchController extends GetxController
     }
   }
 
+  String keyword = '';
+
   void submit() {
     if (editingController.text.isNotEmpty) {
       if (IdUtils.digitOnlyRegExp.hasMatch(editingController.text)) {
         PageUtils.toLiveRoom(int.parse(editingController.text));
       } else {
+        keyword = editingController.text;
         hasData.value = true;
         roomCtr
           ..scrollController.jumpToTop()
-          ..onReload();
+          ..replaceQuery();
         userCtr
           ..scrollController.jumpToTop()
-          ..onReload();
+          ..replaceQuery();
       }
     }
   }

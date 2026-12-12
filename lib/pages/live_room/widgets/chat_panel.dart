@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/widgets/badge.dart';
 import 'package:pilinarafuture/common/widgets/flutter/live_list_view.dart';
 import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
@@ -129,7 +130,7 @@ class LiveRoomChatPanel extends StatelessWidget {
                                   ),
                                   recognizer: NoDeadlineTapGestureRecognizer()
                                     ..onTap = () =>
-                                        Get.toNamed('/member?mid=${reply.mid}'),
+                                        nav.space(reply.mid),
                                 ),
                               _buildMsg(devicePixelRatio, item),
                             ],
@@ -354,7 +355,7 @@ class LiveRoomChatPanel extends StatelessWidget {
         ),
         CustomPopupMenuItem(
           height: 38,
-          onTap: () => Get.toNamed('/member?mid=${item.extra.mid}'),
+          onTap: () => nav.space(item.extra.mid),
           child: const Text('去TA的个人空间', style: TextStyle(fontSize: 13)),
         ),
         if (liveRoomController.isLogin) ...[

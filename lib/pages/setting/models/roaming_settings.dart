@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/http/bangumi_roaming.dart';
 import 'package:pilinarafuture/pages/setting/models/model.dart';
 import 'package:pilinarafuture/pages/setting/widgets/cdn_select_dialog.dart';
@@ -5,7 +6,6 @@ import 'package:pilinarafuture/pages/setting/widgets/switch_item.dart';
 import 'package:pilinarafuture/utils/storage.dart';
 import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
-import 'package:pilinarafuture/pages/setting/pages/playback_diagnostics.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -65,7 +65,7 @@ List<SettingsModel> get roamingSettings => [
     title: '播放诊断日志',
     subtitle: '查看、复制或清空最近的播放记录',
     leading: const Icon(Icons.receipt_long_outlined),
-    onTap: (context, setState) => Get.to(() => const PlaybackDiagnosticsPage()),
+    onTap: (context, setState) => nav.open(RouteId.playbackDiagnostics),
   ),
   NormalModel(
     title: '番剧漫游（网页解析）',

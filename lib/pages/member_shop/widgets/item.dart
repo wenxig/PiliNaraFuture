@@ -1,9 +1,9 @@
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/widgets/badge.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/models/common/badge_type.dart';
 import 'package:pilinarafuture/models_new/space/space_shop/item.dart';
 import 'package:pilinarafuture/utils/extension/theme_ext.dart';
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
 class MemberShopItem extends StatelessWidget {
@@ -24,7 +24,7 @@ class MemberShopItem extends StatelessWidget {
         borderRadius: const .all(.circular(6)),
         onTap: () {
           if (item.cardUrl case final cardUrl?) {
-            Get.toNamed('/webview', parameters: {'url': cardUrl});
+            nav.open(RouteId.webview, parameters: {'url': cardUrl});
           }
         },
         child: Column(

@@ -2,7 +2,7 @@ import 'package:pilinarafuture/common/assets.dart';
 import 'package:pilinarafuture/models_new/search/search_trending/list.dart';
 import 'package:pilinarafuture/utils/extension/string_ext.dart';
 import 'package:pilinarafuture/utils/image_utils.dart';
-import 'package:cached_network_image_ce/cached_network_image.dart';
+import 'package:pilinarafuture/common/widgets/image/platform_image.dart';
 import 'package:flutter/rendering.dart'
     show
         ContainerRenderObjectMixin,

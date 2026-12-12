@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/skeleton/msg_feed_top.dart';
 import 'package:pilinarafuture/common/sliver_single_child_delegate.dart';
 import 'package:pilinarafuture/common/widgets/dialog/dialog.dart';
@@ -168,7 +169,7 @@ class _LikeMePageState extends State<LikeMePage> {
     Widget avatar;
     if (item.users!.length == 1) {
       avatar = GestureDetector(
-        onTap: () => Get.toNamed('/member?mid=${firstUser.mid}'),
+        onTap: () => nav.space(firstUser.mid),
         child: NetworkImgLayer(
           width: 45,
           height: 45,
@@ -250,8 +251,8 @@ class _LikeMePageState extends State<LikeMePage> {
         bool isInvalid =
             nativeUri == null || nativeUri.isEmpty || nativeUri.startsWith('?');
         if (item.counts! > 1) {
-          Get.toNamed(
-            'msgLikeDetail',
+          nav.open(
+            RouteId.msgLikeDetail,
             arguments: {
               'id': item.id!.toString(),
               if (!isInvalid) 'uri': nativeUri,

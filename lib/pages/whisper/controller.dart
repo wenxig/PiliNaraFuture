@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/router/route_id.dart';
 import 'package:pilinarafuture/grpc/bilibili/app/im/v1.pb.dart'
     show Offset, Session, SessionMainReply, SessionPageType, ThreeDotItem;
 import 'package:pilinarafuture/grpc/im.dart';
@@ -14,7 +15,7 @@ typedef MsgFeedTopItem = ({
   bool enabled,
   IconData icon,
   String name,
-  String route,
+  RouteId route,
 });
 
 class WhisperController extends CommonWhisperController<SessionMainReply> {
@@ -37,25 +38,25 @@ class WhisperController extends CommonWhisperController<SessionMainReply> {
       const (
         name: "回复我的",
         icon: Icons.message_outlined,
-        route: "/replyMe",
+        route: RouteId.replyMe,
         enabled: true,
       ),
       const (
         name: "@我",
         icon: Icons.alternate_email_outlined,
-        route: "/atMe",
+        route: RouteId.atMe,
         enabled: true,
       ),
       (
         name: "收到的赞",
         icon: Icons.favorite_border_outlined,
-        route: "/likeMe",
+        route: RouteId.likeMe,
         enabled: !disableLikeMsg,
       ),
       const (
         name: "系统通知",
         icon: Icons.notifications_none_outlined,
-        route: "/sysMsg",
+        route: RouteId.sysMsg,
         enabled: true,
       ),
     ];

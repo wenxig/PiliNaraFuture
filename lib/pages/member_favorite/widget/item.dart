@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/badge.dart';
 import 'package:pilinarafuture/common/widgets/image/image_save.dart';
@@ -8,7 +9,6 @@ import 'package:pilinarafuture/utils/bili_utils.dart';
 import 'package:pilinarafuture/utils/num_utils.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/utils/utils.dart';
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
 class MemberFavItem extends StatelessWidget {
@@ -34,8 +34,8 @@ class MemberFavItem extends StatelessWidget {
           }
 
           if (item.type == 0 || item.type == 11) {
-            final isDeleted = await Get.toNamed(
-              '/favDetail',
+            final isDeleted = await nav.open(
+              RouteId.favDetail,
               parameters: {
                 'mediaId': item.id.toString(),
                 'heroTag': Utils.makeHeroTag(item.id),

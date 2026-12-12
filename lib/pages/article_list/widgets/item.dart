@@ -1,9 +1,9 @@
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/common/widgets/stat/stat.dart';
 import 'package:pilinarafuture/models/common/stat_type.dart';
 import 'package:pilinarafuture/models_new/article/article_list/article.dart';
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
 class ArticleListItem extends StatelessWidget {
@@ -22,8 +22,8 @@ class ArticleListItem extends StatelessWidget {
       child: InkWell(
         onTap: () {
           final dynIdStr = item.dynIdStr;
-          Get.toNamed(
-            '/articlePage',
+          nav.open(
+            RouteId.articlePage,
             parameters: {
               'id': dynIdStr ?? item.id!.toString(),
               'type': dynIdStr != null ? 'opus' : 'read',

@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/widgets/button/icon_button.dart';
 import 'package:pilinarafuture/common/widgets/radio_widget.dart';
 import 'package:pilinarafuture/http/loading_state.dart';
@@ -56,7 +57,7 @@ Future<void> autoWrapReportDialog(
           iconSize: 21,
           tooltip: '网页举报',
           onPressed: () =>
-              Get.toNamed('/webview', parameters: {'url': reportUrl}),
+              nav.open(RouteId.webview, parameters: {'url': reportUrl}),
           icon: const Icon(MdiIcons.web, size: 22),
         ),
       ],

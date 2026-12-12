@@ -27,12 +27,13 @@ import 'package:material_ui/material_ui.dart';
 
 abstract class CommonIntroController extends GetxController
     with GetSingleTickerProviderStateMixin, TripleMixin, FavMixin {
-  late final String heroTag;
+  CommonIntroController(this.videoDetailCtr);
+  String get heroTag => videoDetailCtr.heroTag;
 
   int get aid => videoDetailCtr.aid;
   String get bvid => videoDetailCtr.bvid;
   RxInt get cid => videoDetailCtr.cid;
-  late final videoDetailCtr = Get.find<VideoDetailController>(tag: heroTag);
+  final VideoDetailController videoDetailCtr;
 
   // 是否稍后再看
   late final RxBool hasLater;
@@ -79,8 +80,7 @@ abstract class CommonIntroController extends GetxController
   @override
   void onInit() {
     super.onInit();
-    final args = Get.arguments;
-    heroTag = args['heroTag'];
+    final args = videoDetailCtr.args;
     hasLater = RxBool(
       args['viewLater'] ?? args['sourceType'] == SourceType.watchLater,
     );

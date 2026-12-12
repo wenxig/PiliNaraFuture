@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 
 import 'package:pilinarafuture/common/widgets/selection_text.dart';
@@ -134,8 +135,8 @@ abstract final class ReplyUtils {
                   if (uri != null) {
                     Utils.copyText(uri);
                   }
-                  Get.toNamed(
-                    '/webview',
+                  nav.open(
+                    RouteId.webview,
                     parameters: {
                       'url':
                           'https://www.bilibili.com/h5/comment/appeal?${ThemeUtils.themeUrl(colorScheme.isDark)}',

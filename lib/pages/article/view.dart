@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/router/navigation.dart';
+
 import 'dart:async';
 import 'dart:math';
 
@@ -46,7 +48,7 @@ import 'package:pilinarafuture/utils/num_utils.dart';
 import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:pilinarafuture/utils/share_utils.dart';
 import 'package:pilinarafuture/utils/utils.dart';
-import 'package:cached_network_image_ce/cached_network_image.dart';
+import 'package:pilinarafuture/common/widgets/image/platform_image.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:get/get.dart';
@@ -54,7 +56,8 @@ import 'package:html/parser.dart' as parser;
 import 'package:material_ui/material_ui.dart';
 
 class ArticlePage extends StatefulWidget {
-  const ArticlePage({super.key});
+  const ArticlePage({super.key, required this.params});
+  final Map<String, String> params;
 
   @override
   State<ArticlePage> createState() => _ArticlePageState();
@@ -113,9 +116,9 @@ class _ArticlePageState extends CommonDynPageState<ArticlePage>
 
   @override
   void initState() {
-    final params = Get.parameters;
+    final params = widget.params;
     controller = Get.putOrFind(
-      ArticleController.new,
+      () => ArticleController(params),
       tag: params['type']! + params['id']!,
     );
     if (params.containsKey('viewComment') || controller.rootRpId != null) {
@@ -849,9 +852,7 @@ class _ArticlePageState extends CommonDynPageState<ArticlePage>
     return Padding(
       padding: const .symmetric(vertical: 10),
       child: GestureDetector(
-        onTap: () => Get.toNamed(
-          '/member?mid=${controller.summary.author?.mid}',
-        ),
+        onTap: () => nav.space(controller.summary.author?.mid),
         child: SelectionContainer.disabled(
           child: Row(
             spacing: 10,

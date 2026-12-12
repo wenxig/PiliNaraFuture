@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
@@ -25,8 +26,8 @@ class SubDetailPage extends StatefulWidget {
     String? heroTag,
     SubItemModel? subInfo,
   }) {
-    return Get.toNamed(
-      '/subDetail',
+    return nav.open(
+      RouteId.subDetail,
       arguments: {
         'id': id,
         'subInfo': subInfo,
@@ -194,7 +195,7 @@ class _SubDetailPageState extends State<SubDetailPage>
                     ),
                     GestureDetector(
                       onTap: () =>
-                          Get.toNamed('/member?mid=${info.upper!.mid}'),
+                          nav.space(info.upper!.mid),
                       child: Text(
                         info.upper!.name!,
                         style: TextStyle(color: theme.colorScheme.primary),

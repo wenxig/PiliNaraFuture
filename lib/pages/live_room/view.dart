@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/router/navigation.dart';
+
 import 'dart:math';
 import 'dart:ui';
 
@@ -51,7 +53,7 @@ import 'package:pilinarafuture/utils/share_utils.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/theme_utils.dart';
 import 'package:pilinarafuture/utils/utils.dart';
-import 'package:cached_network_image_ce/cached_network_image.dart';
+import 'package:pilinarafuture/common/widgets/image/platform_image.dart';
 import 'package:canvas_danmaku/danmaku_screen.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
@@ -62,7 +64,8 @@ import 'package:screen_brightness_platform_interface/screen_brightness_platform_
 const baseWhite = Color(0xFFEEEEEE);
 
 class LiveRoomPage extends StatefulWidget {
-  const LiveRoomPage({super.key});
+  const LiveRoomPage({super.key, required this.roomId});
+  final int roomId;
 
   @override
   State<LiveRoomPage> createState() => _LiveRoomPageState();
@@ -183,20 +186,10 @@ class _LiveRoomPageState extends State<LiveRoomPage>
   void initState() {
     super.initState();
     addObserverMobile(this);
-    final args = Get.arguments;
-
-    // 解析当前请求进入的房间号
-    int? currentEntryRoomId;
-    if (args is Map) {
-      currentEntryRoomId = (args['roomId'] as int?) ?? (args['id'] as int?);
-    } else if (args is int) {
-      currentEntryRoomId = args;
-    }
-
     // 检测是否是从小窗返回（即：进入的房间正是当前小窗中的房间）
-    final bool isReturningFromPip =
-        currentEntryRoomId != null &&
-        LivePipOverlayService.isCurrentLiveRoom(currentEntryRoomId);
+    final bool isReturningFromPip = LivePipOverlayService.isCurrentLiveRoom(
+      widget.roomId,
+    );
 
     // 无论是否是同一个房间，既然进入了直播详情页，就关闭现有的小窗（不销毁播放器）
     if (LivePipOverlayService.isInPipMode) {
@@ -227,7 +220,7 @@ class _LiveRoomPageState extends State<LiveRoomPage>
     }
 
     _liveRoomController = Get.put(
-      LiveRoomController(heroTag, fromPip: isReturningFromPip),
+      LiveRoomController(heroTag, widget.roomId, fromPip: isReturningFromPip),
       tag: heroTag,
     );
     plPlayerController = _liveRoomController.plPlayerController
@@ -793,8 +786,8 @@ class _LiveRoomPageState extends State<LiveRoomPage>
         },
         onReturn: () {
           _isEnteringPipMode = false;
-          Get.toNamed(
-            '/liveRoom',
+          nav.open(
+            RouteId.liveRoom,
             arguments: {
               'roomId': _liveRoomController.roomId,
               'fromPip': true,
@@ -1193,8 +1186,7 @@ class _LiveRoomPageState extends State<LiveRoomPage>
                 }
                 return GestureDetector(
                   behavior: HitTestBehavior.opaque,
-                  onTap: () =>
-                      Get.toNamed('/member?mid=${roomInfoH5.roomInfo?.uid}'),
+                  onTap: () => nav.space(roomInfoH5.roomInfo?.uid),
                   child: Row(
                     spacing: 10,
                     mainAxisSize: .min,

@@ -45,7 +45,8 @@ import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
 class DynamicDetailPage extends StatefulWidget {
-  const DynamicDetailPage({super.key});
+  const DynamicDetailPage({super.key, required this.args});
+  final Map args;
 
   @override
   State<DynamicDetailPage> createState() => _DynamicDetailPageState();
@@ -76,7 +77,7 @@ class _DynamicDetailPageState extends CommonDynPageMultiState<DynamicDetailPage>
   @override
   void initState() {
     super.initState();
-    final Map args = Get.arguments;
+    final args = widget.args;
     final item = args['item'] as DynamicItemModel;
     final id = item.idStr.toString();
     if (args['viewComment'] == true || args.containsKey(rootRpIdKey)) {

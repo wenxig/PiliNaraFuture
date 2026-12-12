@@ -1,3 +1,4 @@
+import 'package:fixnum/fixnum.dart' show Int64;
 import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
     show MainListReply, ReplyInfo;
 import 'package:pilinarafuture/grpc/reply.dart';
@@ -56,24 +57,27 @@ class VideoReplyController extends ReplyController<MainListReply>
 
   @override
   void onAnimRootReply(ReplyInfo rootReply) {
-    if (args[secondRpIdKey] case final int secondRpId) {
+    if (commentId(args[secondRpIdKey]?.toString()) case final secondRpId?) {
       clearTargetRootRpId();
       WidgetsBinding.instance.addPostFrameCallback(
-        (_) => replyReply(rootReply, secondRpId),
+        (_) => _openReply(rootReply, secondRpId),
       );
     } else {
       super.onAnimRootReply(rootReply);
     }
   }
 
-  void replyReply(ReplyInfo replyItem, int? id) {
+  void replyReply(ReplyInfo replyItem, int? id) =>
+      _openReply(replyItem, id == null ? null : Int64(id));
+
+  void _openReply(ReplyInfo replyItem, Int64? id) {
     EasyThrottle.throttle('replyReply', const Duration(milliseconds: 500), () {
       videoCtr.childKey.currentState?.showBottomSheet(
         constraints: const BoxConstraints(),
         (context) => VideoReplyReplyPanel(
           id: id,
           oid: replyItem.oid.toInt(),
-          rpid: replyItem.id.toInt(),
+          rpid: replyItem.id,
           firstFloor: replyItem.replyControl.isNote ? null : replyItem,
           replyType: videoCtr.videoType.replyType,
           isVideoDetail: true,

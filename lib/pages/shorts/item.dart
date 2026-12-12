@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'dart:async';
 import 'dart:ui' as ui;
@@ -385,8 +386,8 @@ class _ShortsItemState extends State<ShortsItem> with TickerProviderStateMixin {
       SmartDialog.showToast('取不到 cid，暂时无法打开详情页');
       return;
     }
-    Get.toNamed(
-      '/videoV',
+    nav.open(
+      RouteId.videoV,
       arguments: <String, dynamic>{
         'aid': widget.video.aid,
         'bvid': widget.video.bvid,
@@ -473,7 +474,7 @@ class _ShortsItemState extends State<ShortsItem> with TickerProviderStateMixin {
   void _openMember() {
     final mid = _it.meta.mid;
     if (mid == null) return;
-    Get.toNamed('/member', parameters: {'mid': mid.toString()});
+    nav.space(mid);
   }
 
   // ───────────────────────── UI ─────────────────────────

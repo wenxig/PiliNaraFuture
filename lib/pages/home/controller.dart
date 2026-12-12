@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/router/navigation.dart';
+
 import 'dart:async';
 import 'dart:math';
 
@@ -78,17 +80,23 @@ class HomeController extends GetxController
 
     final restoration = RouteRestoreService.instance;
     final restoredIndex = this.tabs.indexWhere(
-      (tab) => tab.name == restoration.homeTab,
+      (tab) => tab.name == (nav.homeTab ?? restoration.homeTab),
     );
-    tabController = TabController(
-      initialIndex: restoredIndex >= 0
-          ? restoredIndex
-          : max(0, this.tabs.indexOf(HomeTabType.rcmd)),
-      length: this.tabs.length,
-      vsync: this,
-    )..addListener(() {
-      restoration.updateTabs(home: this.tabs[tabController.index].name);
-    });
+    tabController =
+        TabController(
+          initialIndex: restoredIndex >= 0
+              ? restoredIndex
+              : max(0, this.tabs.indexOf(HomeTabType.rcmd)),
+          length: this.tabs.length,
+          vsync: this,
+        )..addListener(() {
+          final tab = this.tabs[tabController.index].name;
+          restoration.updateTabs(home: tab);
+          final main = Get.find<MainController>();
+          if (main.navigationBars[main.selectedIndex.value].name == 'home') {
+            nav.selectTab('home', tab: tab, replace: true);
+          }
+        });
   }
 
   @override

@@ -154,6 +154,7 @@ abstract final class SearchHttp {
     dynamic aid,
     dynamic bvid,
     int? part,
+    int? cid,
   }) async {
     final res = await Request().get(
       Api.ab2c,
@@ -162,8 +163,9 @@ abstract final class SearchHttp {
     if (res.data['code'] == 0) {
       if (res.data['data'] case List list) {
         final target = part != null
-            ? (list.getOrNull(part - 1) ?? list.firstOrNull)
-            : list.firstOrNull;
+            ? list.getOrNull(part - 1)
+            : cid == null ? list.firstOrNull : list.where((e)=> e['cid']==cid).firstOrNull;
+        if(cid!=null && target?['cid']!=cid)return null;
         if (target != null) {
           return PageItem.fromJson(target);
         }

@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/grpc/bilibili/app/im/v1.pbenum.dart';
 import 'package:pilinarafuture/pages/whisper_settings/view.dart';
 import 'package:pilinarafuture/common/widgets/custom_icon.dart';
@@ -17,7 +18,7 @@ List<SettingsModel> get privacySettings => [
     NormalModel(
       title: '空间设置',
       leading: const Icon(Icons.person_outline),
-      onTap: (context, setState) => Get.toNamed('/spaceSetting'),
+      onTap: (context, setState) => nav.open(RouteId.spaceSetting),
     ),
     for (final (title, type) in const [
       ('回复我的通知设置', IMSettingType.SETTING_TYPE_OLD_REPLY_ME),
@@ -33,7 +34,7 @@ List<SettingsModel> get privacySettings => [
   ],
 
   NormalModel(
-    onTap: (context, setState) => Get.toNamed('/blackListPage'),
+    onTap: (context, setState) => nav.open(RouteId.blackListPage),
     title: '黑名单管理',
     subtitle: '已拉黑用户',
     leading: const Icon(Icons.block),

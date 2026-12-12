@@ -15,7 +15,8 @@ class MusicDetailController extends CommonDynController {
 
   final infoState = LoadingState<MusicDetail>.loading().obs;
 
-  late final String musicId;
+  MusicDetailController(this.musicId);
+  final String musicId;
 
   String get shareUrl =>
       'https://music.bilibili.com/h5/music-detail?music_id=$musicId';
@@ -23,7 +24,6 @@ class MusicDetailController extends CommonDynController {
   @override
   void onInit() {
     super.onInit();
-    musicId = Get.parameters['musicId']!;
     getMusicDetail();
   }
 

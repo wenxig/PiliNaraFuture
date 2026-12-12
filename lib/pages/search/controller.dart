@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/router/navigation.dart';
+
 import 'dart:async';
 
 import 'package:pilinarafuture/common/widgets/dialog/dialog.dart';
@@ -81,7 +83,8 @@ class BaseSearchController extends GetxController {
 
 class SSearchController extends GetxController
     with DebounceStreamMixin<String> {
-  SSearchController(this.tag);
+  SSearchController(this.tag, this.initialText, this.hintText);
+  final String? initialText;
   final String tag;
 
   final searchFocusNode = FocusNode();
@@ -117,9 +120,7 @@ class SSearchController extends GetxController
   @override
   void onInit() {
     super.onInit();
-    final params = Get.parameters;
-    hintText = params['hintText'];
-    final text = params['text'];
+    final text = initialText;
     if (text != null) {
       controller.text = text;
     }
@@ -186,13 +187,10 @@ class SSearchController extends GetxController
     }
 
     searchFocusNode.unfocus();
-    Get.toNamed(
-      '/searchResult',
-      parameters: {'tag': tag, 'keyword': text},
-      arguments: {'initIndex': initIndex, 'fromSearch': true},
-    )?.then((val) {
+    nav.results(text, tab: initIndex, sourceTag: tag)?.then((val) {
+      if (isClosed) return;
       searchFocusNode.requestFocus();
-      if (val is bool && val) {
+      if (val == true && searchSuggestion) {
         onValueChanged(text);
       }
     });
@@ -212,11 +210,11 @@ class SSearchController extends GetxController
 
   @override
   Future<void> onValueChanged(String value) async {
+    if (!searchSuggestion || isClosed || value != controller.text) return;
     final res = await SearchHttp.searchSuggest(term: value);
+    if (isClosed || value != controller.text) return;
     if (res case Success(:final response)) {
-      if (response.tag?.isNotEmpty == true) {
-        searchSuggestList.value = response.tag!;
-      }
+      searchSuggestList.value = response.tag ?? [];
     }
   }
 

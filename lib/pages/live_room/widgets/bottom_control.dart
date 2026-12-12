@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/widgets/custom_icon.dart';
 import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
 import 'package:pilinarafuture/models/common/video/base_quality.dart';
@@ -74,8 +75,8 @@ class _BottomControlState extends State<BottomControl> with HeaderMixin {
               ),
               onTap: () {
                 if (kDebugMode || liveRoomCtr.isLogin) {
-                  Get.toNamed(
-                    '/liveDmBlockPage',
+                  nav.open(
+                    RouteId.liveDmBlockPage,
                     parameters: {
                       'roomId': liveRoomCtr.roomId.toString(),
                     },

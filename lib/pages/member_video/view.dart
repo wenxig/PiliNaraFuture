@@ -73,6 +73,7 @@ class _MemberVideoState extends State<MemberVideo>
   @override
   void initState() {
     super.initState();
+    final member = Get.find<MemberController>(tag: widget.heroTag);
     _controller = Get.put(
       MemberVideoCtr(
         heroTag: widget.heroTag,
@@ -80,7 +81,8 @@ class _MemberVideoState extends State<MemberVideo>
         mid: widget.mid,
         seasonId: widget.seasonId,
         seriesId: widget.seriesId,
-        username: Get.find<MemberController>(tag: widget.heroTag).username,
+        username: member.username,
+        fromViewAid: widget.type == .video ? member.fromViewAid : null,
         title: widget.title,
       ),
       tag:

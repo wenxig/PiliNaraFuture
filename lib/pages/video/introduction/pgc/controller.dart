@@ -42,6 +42,8 @@ typedef OnChangePgcEpisode = Function(
 });
 
 class PgcIntroController extends CommonIntroController {
+  PgcIntroController(super.videoDetailCtr);
+
   late int seasonId;
   late int epId;
 
@@ -77,7 +79,7 @@ class PgcIntroController extends CommonIntroController {
 
   @override
   void onInit() {
-    final args = Get.arguments;
+    final args = videoDetailCtr.args;
     seasonId = args['seasonId'];
     epId = args['epId'];
     isPgc = args['videoType'] == VideoType.pgc;

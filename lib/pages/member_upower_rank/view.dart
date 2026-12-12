@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/widgets/flutter/list_tile.dart';
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
@@ -30,8 +31,8 @@ class UpowerRankPage extends StatefulWidget {
     required String name,
     required Object? count,
   }) {
-    return Get.toNamed(
-      '/upowerRank',
+    return nav.open(
+      RouteId.upowerRank,
       arguments: {
         'mid': mid,
         'name': name,
@@ -92,8 +93,8 @@ class _UpowerRankPageState extends State<UpowerRankPage>
           title: Text('$_name的充电排行榜${_count == null ? '' : '($_count)'}'),
           actions: [
             TextButton(
-              onPressed: () => Get.toNamed(
-                '/webview',
+              onPressed: () => nav.open(
+                RouteId.webview,
                 parameters: {
                   'url':
                       'https://member.bilibili.com/mall/upower-pay?mid=$_upMid&oid=$_upMid',
@@ -193,7 +194,7 @@ class _UpowerRankPageState extends State<UpowerRankPage>
                   return Material(
                     type: MaterialType.transparency,
                     child: ListTile(
-                      onTap: () => Get.toNamed('/member?mid=${item.mid}'),
+                      onTap: () => nav.space(item.mid),
                       leading: SizedBox(
                         width: width,
                         child: Center(

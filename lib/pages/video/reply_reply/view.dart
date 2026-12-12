@@ -42,9 +42,9 @@ class VideoReplyReplyPanel extends CommonSlidePage {
     this.heroTag,
     this.upMid,
   });
-  final int? id;
+  final Int64? id;
   final int oid;
-  final int rpid;
+  final Int64 rpid;
   final int? dialog;
   final ReplyInfo? firstFloor;
   final bool isVideoDetail;
@@ -55,8 +55,8 @@ class VideoReplyReplyPanel extends CommonSlidePage {
 
   static Future<void>? toReply({
     required int oid,
-    required int rootId,
-    int? rpId,
+    required Int64 rootId,
+    Int64? rpId,
     required int type,
     Uri? uri,
   }) {
@@ -418,7 +418,7 @@ class _VideoReplyReplyPanelState extends State<VideoReplyReplyPanel>
       constraints: const BoxConstraints(),
       (context) => VideoReplyReplyPanel(
         oid: replyItem.oid.toInt(),
-        rpid: replyItem.root.toInt(),
+        rpid: replyItem.root,
         dialog: replyItem.dialog.toInt(),
         replyType: widget.replyType,
         isVideoDetail: true,

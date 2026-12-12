@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/router/navigation.dart';
 import 'dart:math';
 
 import 'package:pilinarafuture/common/assets.dart';
@@ -30,7 +31,7 @@ import 'package:pilinarafuture/utils/request_utils.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/user_whitelist.dart';
 import 'package:pilinarafuture/utils/share_utils.dart';
-import 'package:cached_network_image_ce/cached_network_image.dart';
+import 'package:pilinarafuture/common/widgets/image/platform_image.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
@@ -149,7 +150,7 @@ class AuthorPanel extends StatelessWidget {
       header = GestureDetector(
         onTap: () => {
           feedBack(),
-          Get.toNamed('/member?mid=${moduleAuthor.mid}'),
+          nav.space(moduleAuthor.mid),
         },
         child: TranslucentRow(
           spacing: 10,

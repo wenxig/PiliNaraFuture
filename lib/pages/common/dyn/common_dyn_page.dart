@@ -1,3 +1,4 @@
+import 'package:fixnum/fixnum.dart' show Int64;
 import 'package:pilinarafuture/common/skeleton/video_reply.dart';
 import 'package:pilinarafuture/common/sliver_single_child_delegate.dart';
 import 'package:pilinarafuture/common/style.dart';
@@ -270,11 +271,11 @@ mixin CommonDynPageMixin<T extends StatefulWidget>
     EasyThrottle.throttle(
       'replyReply',
       const Duration(milliseconds: 500),
-      () => replyReply(context, replyItem, id),
+      () => replyReply(context, replyItem, id == null ? null : Int64(id)),
     );
   }
 
-  void replyReply(BuildContext context, ReplyInfo replyItem, int? id) {
+  void replyReply(BuildContext context, ReplyInfo replyItem, Int64? id) {
     Widget replyReplyPage({bool showBackBtn = true}) {
       final child = ViewSafeArea(
         left: showBackBtn,
@@ -283,7 +284,7 @@ mixin CommonDynPageMixin<T extends StatefulWidget>
           enableSlide: false,
           id: id,
           oid: replyItem.oid.toInt(),
-          rpid: replyItem.id.toInt(),
+          rpid: replyItem.id,
           isVideoDetail: !showBackBtn,
           replyType: controller.replyType,
           firstFloor: replyItem,

@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/plugin/pl_player/utils/danmaku_options.dart';
 
 import 'dart:math' show max;
@@ -24,7 +25,7 @@ List<SettingsModel> get dmSettings => [
   NormalModel(
     title: '弹幕屏蔽规则',
     leading: const Icon(Icons.block),
-    onTap: (context, setState) => Get.toNamed('/danmakuBlock'),
+    onTap: (context, setState) => nav.open(RouteId.danmakuBlock),
   ),
   const NormalModel(
     title: '按类型屏蔽弹幕',

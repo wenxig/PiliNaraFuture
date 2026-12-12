@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/widgets/custom_icon.dart';
 import 'package:pilinarafuture/common/widgets/image_grid/image_grid_view.dart';
 import 'package:pilinarafuture/models/common/audio_normalization.dart';
@@ -7,7 +8,6 @@ import 'package:pilinarafuture/models/common/super_chat_time_type.dart';
 import 'package:pilinarafuture/models/shorts_background_mode.dart';
 import 'package:pilinarafuture/models/common/video/subtitle_pref_type.dart';
 import 'package:pilinarafuture/pages/setting/models/model.dart';
-import 'package:pilinarafuture/pages/setting/pages/fullscreen_sc.dart';
 import 'package:pilinarafuture/pages/setting/widgets/select_dialog.dart';
 import 'package:pilinarafuture/pages/setting/widgets/slider_dialog.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
@@ -27,7 +27,6 @@ import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
 import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -125,7 +124,7 @@ List<SettingsModel> get playSettings => [
   ),
 
   NormalModel(
-    onTap: (context, setState) => Get.toNamed('/playSpeedSet'),
+    onTap: (context, setState) => nav.open(RouteId.playSpeedSet),
     leading: const Icon(Icons.speed_outlined),
     title: '倍速设置',
     subtitle: '设置视频播放速度',
@@ -150,7 +149,7 @@ List<SettingsModel> get playSettings => [
       return '$summary\n自动拉齐不同视频音量，平滑单视频内音量起伏';
     },
     onTap: (context, setState) =>
-        Get.toNamed('/loudnessSetting')?.whenComplete(setState),
+        nav.open(RouteId.loudnessSetting)?.whenComplete(setState),
   ),
   NormalModel(
     title: '超分辨率',
@@ -239,7 +238,7 @@ List<SettingsModel> get playSettings => [
       return '左 ${layout.backwardPercent}% / 中 ${layout.centerPercent}% / 右 ${layout.forwardPercent}%';
     },
     onTap: (_, setState) =>
-        Get.toNamed('/doubleTapSeekZoneSetting')?.then((_) => setState()),
+        nav.open(RouteId.doubleTapSeekZoneSetting)?.then((_) => setState()),
   ),
   getVideoFilterSelectModel(
     title: '左侧双击快退时长',
@@ -472,7 +471,7 @@ List<SettingsModel> get playSettings => [
     title: '全屏 SuperChat 设置',
     subtitle: '全屏 SuperChat (醒目留言) 大小、不透明度、缩放设置',
     leading: const Icon(Icons.open_in_full),
-    onTap: (_, _) => Get.to(const FullScreenSc()),
+    onTap: (_, _) => nav.open(RouteId.fullscreenSetting),
   ),
   const SwitchModel(
     title: '竖屏扩大展示',

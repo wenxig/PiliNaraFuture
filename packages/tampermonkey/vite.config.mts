@@ -13,7 +13,7 @@ export default defineConfig({
     entry: 'src/index.ts',
     userscript: {
       name: 'PiliNaraFuture',
-      version: packageJson.version,
+      version: process.env.RELEASE_VERSION ?? packageJson.version,
       match: ['https://bilibili.com/*', 'https://www.bilibili.com/*', `${app.protocol}//${app.hostname}${app.pathname}*`],
       connect: ['bilibili.com', 'hdslb.com', 'bilivideo.com'],
       'run-at': 'document-start',

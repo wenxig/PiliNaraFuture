@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/router/navigation.dart';
 import 'dart:math';
 
 import 'package:pilinarafuture/http/loading_state.dart';
@@ -27,7 +28,7 @@ import 'package:material_ui/material_ui.dart';
 
 class MemberController extends CommonDataController<SpaceData, SpaceData?>
     with GetTickerProviderStateMixin {
-  MemberController({required this.mid});
+  MemberController({required this.mid, this.fromViewAid});
   int mid;
   String? username;
   String? userAvatar;
@@ -65,7 +66,7 @@ class MemberController extends CommonDataController<SpaceData, SpaceData?>
 
   List<ReservationCardItem>? reserves;
 
-  final fromViewAid = Get.parameters['from_view_aid'];
+  final String? fromViewAid;
 
   final scrollKey = GlobalKey<ExtendedNestedScrollViewState>();
 
@@ -304,7 +305,7 @@ class MemberController extends CommonDataController<SpaceData, SpaceData?>
 
   void onFollow(BuildContext context) {
     if (mid == account.mid) {
-      Get.toNamed('/editProfile');
+      nav.open(RouteId.editProfile);
     } else if (relation.value == 128) {
       _onBlock();
     } else {

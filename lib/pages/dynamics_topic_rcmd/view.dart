@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart';
@@ -48,8 +49,8 @@ class _DynTopicRcmdPageState extends State<DynTopicRcmdPage> {
                 itemBuilder: (context, index) {
                   return DynTopicItem(
                     item: response[index],
-                    onTap: (item) => Get.toNamed(
-                      '/dynTopic',
+                    onTap: (item) => nav.open(
+                      RouteId.dynTopic,
                       parameters: {
                         'id': item.id.toString(),
                         'name': item.name,

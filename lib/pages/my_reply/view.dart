@@ -1,3 +1,5 @@
+import 'package:fixnum/fixnum.dart' show Int64;
+import 'package:pilinarafuture/router/navigation.dart';
 import 'dart:typed_data';
 
 import 'package:pilinarafuture/common/widgets/dialog/dialog.dart';
@@ -119,10 +121,10 @@ class _MyReplyState extends State<MyReply> with DynMixin {
   }
 
   void _replyReply(ReplyInfo replyInfo, int? rpid) {
-    int? rootRpId, secondRpId;
-    final id = replyInfo.id.toInt();
+    Int64? rootRpId, secondRpId;
+    final id = replyInfo.id;
     if (replyInfo.hasRoot()) {
-      rootRpId = replyInfo.root.toInt();
+      rootRpId = replyInfo.root;
       secondRpId = id;
     } else {
       rootRpId = id;
@@ -138,7 +140,7 @@ class _MyReplyState extends State<MyReply> with DynMixin {
         );
       case 12:
         PageUtils.toDupNamed(
-          '/articlePage',
+          RouteId.articlePage,
           parameters: {
             'id': replyInfo.oid.toString(),
             'type': 'read',

@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/assets.dart';
 import 'package:pilinarafuture/common/constants.dart';
 import 'package:pilinarafuture/common/style.dart';
@@ -85,7 +86,7 @@ class _UgcIntroPanelState extends State<UgcIntroPanel> {
   void initState() {
     super.initState();
     introController = Get.putOrFind(
-      UgcIntroController.new,
+      () => UgcIntroController(videoDetailCtr),
       tag: widget.heroTag,
     );
   }
@@ -727,7 +728,7 @@ class _UgcIntroPanelState extends State<UgcIntroPanel> {
             text: '@${currentDesc.rawText}',
             style: TextStyle(color: colorSchemePrimary),
             recognizer: NoDeadlineTapGestureRecognizer()
-              ..onTap = () => Get.toNamed('/member?mid=${currentDesc.bizId}'),
+              ..onTap = () => nav.space(currentDesc.bizId),
           );
         default:
           return const TextSpan();
@@ -770,9 +771,7 @@ class _UgcIntroPanelState extends State<UgcIntroPanel> {
                     if (!isPortrait && introController.horizontalMemberPage) {
                       widget.onShowMemberPage(mid);
                     } else {
-                      Get.toNamed(
-                        '/member?mid=$mid&from_view_aid=${videoDetailCtr.aid}',
-                      );
+                      nav.space(mid, fromViewAid: videoDetailCtr.aid);
                     }
                   }
                 },
@@ -801,9 +800,7 @@ class _UgcIntroPanelState extends State<UgcIntroPanel> {
     int? ownerMid,
     Staff item,
   ) {
-    void onTap() => Get.toNamed(
-      '/member?mid=${item.mid}&from_view_aid=${videoDetailCtr.aid}',
-    );
+    void onTap() => nav.space(item.mid, fromViewAid: videoDetailCtr.aid);
     return GestureDetector(
       behavior: .opaque,
       onTap: () {
@@ -928,8 +925,9 @@ class _UgcIntroPanelState extends State<UgcIntroPanel> {
     behavior: .opaque,
     onSecondaryTap:
         PlatformUtils.isDesktop && introController.horizontalMemberPage
-        ? () => Get.toNamed(
-            '/member?mid=${introController.userStat.value.card?.mid}&from_view_aid=${videoDetailCtr.aid}',
+        ? () => nav.space(
+            introController.userStat.value.card?.mid,
+            fromViewAid: videoDetailCtr.aid,
           )
         : null,
     child: Obx(
@@ -1083,18 +1081,15 @@ class _UgcIntroPanelState extends State<UgcIntroPanel> {
                   _ => item.tagName!,
                 },
                 onTap: switch (item.tagType) {
-                  'bgm' => (_) => Get.toNamed(
-                    '/musicDetail',
+                  'bgm' => (_) => nav.open(
+                    RouteId.musicDetail,
                     parameters: {'musicId': item.musicId!},
                   ),
-                  'topic' => (_) => Get.toNamed(
-                    '/dynTopic',
+                  'topic' => (_) => nav.open(
+                    RouteId.dynTopic,
                     parameters: {'id': item.tagId!.toString()},
                   ),
-                  _ => (tagName) => Get.toNamed(
-                    '/searchResult',
-                    parameters: {'keyword': tagName},
-                  ),
+                  _ => (tagName) => nav.results(tagName),
                 },
                 onLongPress: Utils.copyText,
               ),

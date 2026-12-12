@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/skeleton/video_reply.dart';
 import 'package:pilinarafuture/common/sliver_single_child_delegate.dart';
 import 'package:pilinarafuture/common/style.dart';
@@ -168,15 +169,16 @@ class _PgcReviewChildPageState extends State<PgcReviewChildPage>
           ],
           DialogOption(
             child: const Text('举报', style: TextStyle(fontSize: 14)),
-            onPressed: () => Get
-              ..back()
-              ..toNamed(
-                '/webview',
+            onPressed: () {
+              Get.back();
+              nav.open(
+                RouteId.webview,
                 parameters: {
                   'url':
                       'https://www.bilibili.com/appeal/?reviewId=${item.reviewId}&type=shortComment&mediaId=${widget.mediaId}',
                 },
-              ),
+              );
+            },
           ),
         ],
       ),
@@ -186,8 +188,8 @@ class _PgcReviewChildPageState extends State<PgcReviewChildPage>
       type: MaterialType.transparency,
       child: InkWell(
         onTap: isLongReview
-            ? () => Get.toNamed(
-                '/articlePage',
+            ? () => nav.open(
+                RouteId.articlePage,
                 parameters: {
                   'id': item.articleId!.toString(),
                   'type': 'read',
@@ -205,7 +207,7 @@ class _PgcReviewChildPageState extends State<PgcReviewChildPage>
             children: [
               GestureDetector(
                 behavior: HitTestBehavior.opaque,
-                onTap: () => Get.toNamed('/member?mid=${author.mid}'),
+                onTap: () => nav.space(author.mid),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [

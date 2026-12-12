@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/widgets/dialog/dialog.dart';
 import 'package:pilinarafuture/models_new/follow/list.dart';
 import 'package:pilinarafuture/pages/fan/controller.dart';
@@ -13,12 +14,17 @@ import 'package:material_ui/material_ui.dart';
 class FansPage extends StatefulWidget {
   const FansPage({
     super.key,
+    this.userId,
+    this.userName,
     this.showName = true,
     this.onSelect,
   });
 
   final bool showName;
   final ValueChanged<UserModel>? onSelect;
+
+  final int? userId;
+  final String? userName;
 
   @override
   State<FansPage> createState() => _FansPageState();
@@ -27,8 +33,8 @@ class FansPage extends StatefulWidget {
     if (mid == null) {
       return;
     }
-    Get.toNamed(
-      '/fan',
+    nav.open(
+      RouteId.fan,
       arguments: {
         'mid': safeToInt(mid),
         'name': name,
@@ -46,8 +52,8 @@ class _FansPageState extends FollowTypePageState<FansPage> {
   void initState() {
     super.initState();
     controller = Get.put(
-      FansController(widget.showName),
-      tag: Get.arguments?['mid']?.toString() ?? Utils.generateRandomString(8),
+      FansController(widget.showName, widget.userId, widget.userName),
+      tag: Utils.generateRandomString(8),
     );
   }
 
@@ -86,7 +92,7 @@ class _FansPageState extends FollowTypePageState<FansPage> {
           );
           return;
         }
-        Get.toNamed('/member?mid=${item.mid}');
+        nav.space(item.mid);
       },
       onLongPress: flag ? onRemove : null,
       onSecondaryTap: flag && !PlatformUtils.isMobile ? onRemove : null,

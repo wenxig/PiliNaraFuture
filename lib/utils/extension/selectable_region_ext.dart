@@ -1,4 +1,4 @@
-import 'package:pilinarafuture/utils/extension/get_ext.dart';
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/utils/extension/iterable_ext.dart';
 import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:get/get.dart';
@@ -20,9 +20,8 @@ extension SelectableRegionStateExt on SelectableRegionState {
           onPressed: () => onMenuPressed(
             isScheme
                 ? PageUtils.handleWebview
-                : (text) => Get.offOrToNamed(
-                    '/searchResult',
-                    parameters: {'keyword': text},
+                : (text) => nav.results(
+                    text,
                     off: Get.routing.route is! PageRoute,
                   ),
           ),

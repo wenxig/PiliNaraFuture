@@ -72,9 +72,14 @@ class _WebviewPageState extends State<WebviewPage> with RouteAware {
       _inApp = map['inApp'] ?? false;
       _off = map['off'] ?? false;
     }
+  }
 
-    if (PlatformUtils.isAndroid) {
-      routeObserver.subscribe(this, Get.routing.route as GetPageRoute);
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final route = ModalRoute.of(context);
+    if (PlatformUtils.isAndroid && route is PageRoute) {
+      routeObserver.subscribe(this, route);
     }
   }
 

@@ -1,5 +1,9 @@
+import 'package:pilinarafuture/router/location.dart';
+import 'package:pilinarafuture/routes/favorites/params.dart';
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
-import 'package:pilinarafuture/common/widgets/scroll_physics.dart' show tabBarView;
+import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
+    show tabBarView;
 import 'package:pilinarafuture/common/widgets/view_safe_area.dart';
 import 'package:pilinarafuture/http/loading_state.dart';
 import 'package:pilinarafuture/models/common/fav_type.dart';
@@ -14,7 +18,8 @@ import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
 class FavPage extends StatefulWidget {
-  const FavPage({super.key});
+  const FavPage({super.key, required this.initialIndex});
+  final int initialIndex;
 
   @override
   State<FavPage> createState() => _FavPageState();
@@ -27,12 +32,19 @@ class _FavPageState extends State<FavPage> with SingleTickerProviderStateMixin {
 
   void listener() {
     _showVideoFavMenu.value = _tabController.index == 0;
+    nav.updateAddress(
+      ModalRoute.of(context)?.settings,
+      locationOf(contract.bind(arguments: _tabController.index).input)!,
+    );
   }
 
   @override
   void initState() {
     super.initState();
-    int initialIndex = Get.arguments is int ? Get.arguments as int : 0;
+    final initialIndex = widget.initialIndex.clamp(
+      0,
+      FavTabType.values.length - 1,
+    );
     _showVideoFavMenu = (initialIndex == 0).obs;
     _tabController = TabController(
       length: FavTabType.values.length,
@@ -59,7 +71,7 @@ class _FavPageState extends State<FavPage> with SingleTickerProviderStateMixin {
           Obx(
             () => _showVideoFavMenu.value
                 ? IconButton(
-                    onPressed: () => Get.toNamed('/createFav')?.then(
+                    onPressed: () => nav.open(RouteId.createFav)?.then(
                       (data) {
                         if (data != null) {
                           final list =
@@ -106,8 +118,8 @@ class _FavPageState extends State<FavPage> with SingleTickerProviderStateMixin {
                       )) {
                         try {
                           final item = response!.first;
-                          Get.toNamed(
-                            '/favSearch',
+                          nav.open(
+                            RouteId.favSearch,
                             arguments: {
                               'type': 1,
                               'mediaId': item.id,

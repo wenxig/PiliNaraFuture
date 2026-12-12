@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/router/navigation.dart';
 import 'dart:math';
 
 import 'package:pilinarafuture/common/style.dart';
@@ -58,7 +59,7 @@ class _PgcIntroPageState extends State<PgcIntroPage> {
   void initState() {
     super.initState();
     introController = Get.putOrFind(
-      PgcIntroController.new,
+      () => PgcIntroController(Get.find<VideoDetailController>(tag: widget.heroTag)),
       tag: widget.heroTag,
     );
     videoDetailCtr = introController.videoDetailCtr;
@@ -339,7 +340,7 @@ class _PgcIntroPageState extends State<PgcIntroPage> {
     Widget upInfo(int mid, String avatar, String name, {String? role}) =>
         GestureDetector(
           behavior: HitTestBehavior.opaque,
-          onTap: () => Get.toNamed('/member?mid=$mid'),
+          onTap: () => nav.space(mid),
           child: Row(
             spacing: 8,
             mainAxisSize: MainAxisSize.min,

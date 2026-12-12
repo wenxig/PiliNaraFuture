@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/widgets/ai_reply_filter.dart';
 import 'package:pilinarafuture/services/ai_reply/filter.dart';
 
@@ -56,7 +57,7 @@ import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/theme_utils.dart';
 import 'package:pilinarafuture/utils/url_utils.dart';
 import 'package:pilinarafuture/utils/utils.dart';
-import 'package:cached_network_image_ce/cached_network_image.dart';
+import 'package:pilinarafuture/common/widgets/image/platform_image.dart';
 import 'package:collection/collection.dart' show IterableExtension;
 import 'package:fixnum/fixnum.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
@@ -559,7 +560,7 @@ class ReplyItemGrpc extends StatelessWidget {
           ? null
           : () {
               feedBack();
-              Get.toNamed('/member?mid=${replyItem.mid}');
+              nav.space(replyItem.mid);
             },
       avatar: PendantAvatar(
         member.face,
@@ -940,9 +941,7 @@ class ReplyItemGrpc extends StatelessWidget {
                         recognizer: NoDeadlineTapGestureRecognizer()
                           ..onTap = () {
                             feedBack();
-                            Get.toNamed(
-                              '/member?mid=${childReply.member.mid}',
-                            );
+                            nav.space(childReply.member.mid);
                           },
                       ),
                       if (childReply.mid == upMid) ...[
@@ -1089,8 +1088,8 @@ class ReplyItemGrpc extends StatelessWidget {
                   String? cvid =
                       match?.group(1) ?? match?.group(2) ?? match?.group(3);
                   if (cvid != null) {
-                    Get.toNamed(
-                      '/articlePage',
+                    nav.open(
+                      RouteId.articlePage,
                       parameters: {
                         'id': cvid,
                         'type': 'read',
@@ -1102,10 +1101,7 @@ class ReplyItemGrpc extends StatelessWidget {
                 }
               } else {
                 if (url.extra.isWordSearch) {
-                  Get.toNamed(
-                    '/searchResult',
-                    parameters: {'keyword': url.title},
-                  );
+                  nav.results(url.title);
                 } else {
                   PageUtils.handleWebview(matchStr);
                 }
@@ -1161,8 +1157,7 @@ class ReplyItemGrpc extends StatelessWidget {
               text: matchStr,
               style: TextStyle(color: colorScheme.primary),
               recognizer: NoDeadlineTapGestureRecognizer()
-                ..onTap = () =>
-                    Get.toNamed('/member?mid=${content.atNameToMid[name]}'),
+                ..onTap = () => nav.space(content.atNameToMid[name]),
             ),
           );
         } else if (_voteRegExp.hasMatch(matchStr)) {
@@ -1236,10 +1231,7 @@ class ReplyItemGrpc extends StatelessWidget {
                 style: TextStyle(color: colorScheme.primary),
                 recognizer: NoDeadlineTapGestureRecognizer()
                   ..onTap = () {
-                    Get.toNamed(
-                      '/searchResult',
-                      parameters: {'keyword': topic},
-                    );
+                    nav.results(topic);
                   },
               ),
             );
@@ -1285,8 +1277,8 @@ class ReplyItemGrpc extends StatelessWidget {
         recognizer = NoDeadlineTapGestureRecognizer()
           ..onTap = () => hasClickUrl
               ? PiliScheme.routePushFromUrl(content.richText.note.clickUrl)
-              : Get.toNamed(
-                  '/articlePage',
+              : nav.open(
+                  RouteId.articlePage,
                   parameters: {
                     'id': content.richText.opus.opusId.toString(),
                     'type': 'opus',

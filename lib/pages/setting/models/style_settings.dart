@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/pages/article/widgets/reading_settings.dart';
 import 'package:pilinarafuture/pages/article/listen/settings_view.dart';
 
@@ -127,7 +128,7 @@ List<SettingsModel> get styleSettings => [
     title: 'App字体设置',
     subtitle: '点击设置',
     leading: const Icon(Icons.text_fields),
-    onTap: (context, setState) => Get.toNamed('/fontSetting'),
+    onTap: (context, setState) => nav.open(RouteId.fontSetting),
   ),
   NormalModel(
     title: '界面缩放',
@@ -441,7 +442,7 @@ List<SettingsModel> get styleSettings => [
     },
   ),
   NormalModel(
-    onTap: (context, setState) => Get.toNamed('/colorSetting'),
+    onTap: (context, setState) => nav.open(RouteId.colorSetting),
     leading: const Icon(Icons.color_lens_outlined),
     title: '应用主题',
     getSubtitle: () => '当前主题：${Pref.dynamicColor ? '动态取色' : '指定颜色'}',
@@ -472,8 +473,8 @@ List<SettingsModel> get styleSettings => [
     onTap: _showSpringDialog,
   ),
   NormalModel(
-    onTap: (context, setState) => Get.toNamed(
-      '/barSetting',
+    onTap: (context, setState) => nav.open(
+      RouteId.barSetting,
       arguments: {
         'key': SettingBoxKey.tabBarSort,
         'defaultBars': HomeTabType.values,
@@ -485,8 +486,8 @@ List<SettingsModel> get styleSettings => [
     leading: const Icon(Icons.toc_outlined),
   ),
   NormalModel(
-    onTap: (context, setState) => Get.toNamed(
-      '/barSetting',
+    onTap: (context, setState) => nav.open(
+      RouteId.barSetting,
       arguments: {
         'key': SettingBoxKey.navBarSort,
         'defaultBars': NavigationBarType.values,
@@ -518,7 +519,7 @@ List<SettingsModel> get styleSettings => [
   ),
   if (PlatformUtils.isAndroid)
     NormalModel(
-      onTap: (context, setState) => Get.toNamed('/displayModeSetting'),
+      onTap: (context, setState) => nav.open(RouteId.displayModeSetting),
       title: '屏幕帧率',
       leading: const Icon(Icons.autofps_select_outlined),
     ),

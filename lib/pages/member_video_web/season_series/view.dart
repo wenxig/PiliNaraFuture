@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/models/common/member/archive_sort_type_app.dart';
 import 'package:pilinarafuture/models/common/member/web_ss_type.dart';
 import 'package:pilinarafuture/models_new/member/season_web/archive.dart';
@@ -19,8 +20,8 @@ class MemberSSWeb extends StatefulWidget {
     required Object mid,
     required String name,
   }) {
-    return Get.toNamed(
-      '/ssWeb',
+    return nav.open(
+      RouteId.ssWeb,
       arguments: {
         'type': type,
         'id': id,

@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/router/navigation.dart';
 import 'dart:math' as math;
 
 import 'package:pilinarafuture/common/style.dart';
@@ -18,7 +19,6 @@ import 'package:pilinarafuture/models_new/space/space/reservation_card_list.dart
 import 'package:pilinarafuture/pages/coin_log/controller.dart';
 import 'package:pilinarafuture/pages/exp_log/controller.dart';
 import 'package:pilinarafuture/pages/log_table/view.dart';
-import 'package:pilinarafuture/pages/login_devices/view.dart';
 import 'package:pilinarafuture/pages/login_log/controller.dart';
 import 'package:pilinarafuture/pages/member/controller.dart';
 import 'package:pilinarafuture/pages/member/widget/medal_wall.dart';
@@ -50,7 +50,9 @@ import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
 class MemberPage extends StatefulWidget {
-  const MemberPage({super.key});
+  const MemberPage({super.key, required this.mid, this.fromViewAid});
+  final int mid;
+  final String? fromViewAid;
 
   @override
   State<MemberPage> createState() => _MemberPageState();
@@ -67,10 +69,10 @@ class _MemberPageState extends State<MemberPage> {
   @override
   void initState() {
     super.initState();
-    _mid = int.tryParse(Get.parameters['mid']!) ?? -1;
+    _mid = widget.mid;
     _heroTag = Utils.makeHeroTag(_mid);
     _userController = Get.put(
-      MemberController(mid: _mid),
+      MemberController(mid: _mid, fromViewAid: widget.fromViewAid),
       tag: _heroTag,
     );
   }
@@ -312,8 +314,8 @@ class _MemberPageState extends State<MemberPage> {
                                   recognizer:
                                       lottery.jumpUrl?.isNotEmpty == true
                                       ? (NoDeadlineTapGestureRecognizer()
-                                          ..onTap = () => Get.toNamed(
-                                            '/webview',
+                                          ..onTap = () => nav.open(
+                                            RouteId.webview,
                                             parameters: {
                                               'url': lottery.jumpUrl!,
                                             },
@@ -342,8 +344,8 @@ class _MemberPageState extends State<MemberPage> {
       _reserveBtn(_userController.reserves!, theme),
     IconButton(
       tooltip: '搜索',
-      onPressed: () => Get.toNamed(
-        '/memberSearch?mid=$_mid&uname=${_userController.username}',
+      onPressed: () => nav.open(
+        RouteId.memberSearch, parameters: {'mid': '$_mid', 'uname': '${_userController.username}'},
       ),
       icon: const Icon(Icons.search_outlined),
     ),
@@ -483,7 +485,7 @@ class _MemberPageState extends State<MemberPage> {
                 ),
               ),
             PopupMenuItem(
-              onTap: () => Get.to(const LoginDevicesPage()),
+              onTap: () => nav.open(RouteId.loginDevices),
               child: const Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -536,7 +538,7 @@ class _MemberPageState extends State<MemberPage> {
               ),
             ),
             PopupMenuItem(
-              onTap: () => Get.toNamed('/spaceSetting'),
+              onTap: () => nav.open(RouteId.spaceSetting),
               child: const Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [

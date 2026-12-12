@@ -1,10 +1,10 @@
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/widgets/dialog/simple_dialog_option.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/grpc/bilibili/app/im/v1.pb.dart'
     show IMSettingType, Setting;
 import 'package:pilinarafuture/http/loading_state.dart';
-import 'package:pilinarafuture/pages/whisper_block/view.dart';
 import 'package:pilinarafuture/pages/whisper_settings/controller.dart';
 import 'package:pilinarafuture/pages/whisper_settings/widgets/item.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
@@ -126,10 +126,10 @@ class _WhisperSettingsPageState extends State<WhisperSettingsPage> {
       );
     } else if (item.redirect.otherPage.hasUrl()) {
       if (item.redirect.title == '黑名单') {
-        Get.toNamed('/blackListPage');
+        nav.open(RouteId.blackListPage);
       } else if (item.redirect.otherPage.url.startsWith('http')) {
-        Get.toNamed(
-          '/webview',
+        nav.open(
+          RouteId.webview,
           parameters: {'url': item.redirect.otherPage.url},
         );
       } else {
@@ -137,10 +137,10 @@ class _WhisperSettingsPageState extends State<WhisperSettingsPage> {
       }
     } else if (item.redirect.settingPage.hasUrl()) {
       if (item.redirect.title == '消息屏蔽词') {
-        Get.to(const WhisperBlockPage());
+        nav.open(RouteId.whisperBlock);
       } else if (item.redirect.settingPage.url.startsWith('http')) {
-        Get.toNamed(
-          '/webview',
+        nav.open(
+          RouteId.webview,
           parameters: {'url': item.redirect.settingPage.url},
         );
       } else {

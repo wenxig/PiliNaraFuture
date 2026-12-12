@@ -1,12 +1,10 @@
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/widgets/dialog/dialog.dart';
 import 'package:pilinarafuture/common/widgets/dialog/export_import.dart';
 import 'package:pilinarafuture/common/widgets/flutter/list_tile.dart';
-import 'package:pilinarafuture/pages/custom_rules/view.dart';
-import 'package:pilinarafuture/pages/setting/pages/dual_font_page.dart';
 import 'package:pilinarafuture/utils/default_settings.dart';
 import 'package:pilinarafuture/utils/config_archive.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart' hide ListTile;
 
 void showQuickNav(BuildContext context) {
@@ -86,7 +84,7 @@ class QuickNavSheet extends StatelessWidget {
                         '只刷竖屏 · 上下滑 · 横屏会被自动拦下',
                         style: TextStyle(fontSize: 12),
                       ),
-                      onTap: () => Get.toNamed('/shorts'),
+                      onTap: () => nav.open(RouteId.shorts),
                     ),
                     ListTile(
                       title: const Text('投稿到 B 站'),
@@ -95,7 +93,7 @@ class QuickNavSheet extends StatelessWidget {
                         '上传本机影片到创作中心，分片上传带进度',
                         style: TextStyle(fontSize: 12),
                       ),
-                      onTap: () => Get.toNamed('/upload'),
+                      onTap: () => nav.open(RouteId.upload),
                     ),
                     ListTile(
                       title: const Text('自定义规则源'),
@@ -104,10 +102,10 @@ class QuickNavSheet extends StatelessWidget {
                         '内置 Kazumi 规则仓库同步 · 也可自己导入',
                         style: TextStyle(fontSize: 12),
                       ),
-                      onTap: () => Get.to(() => const CustomRulesPage()),
+                      onTap: () => nav.open(RouteId.customRules),
                     ),
                     ListTile(
-                      onTap: () => Get.to(() => const DualFontPage()),
+                      onTap: () => nav.open(RouteId.dualFont),
                       leading: const Icon(Icons.translate_outlined),
                       title: const Text('中英文字体'),
                       subtitle: Text(

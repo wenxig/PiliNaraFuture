@@ -70,8 +70,8 @@ abstract final class ReplyGrpc {
   static Future<LoadingState<DetailListReply>> detailList({
     required int type,
     required int oid,
-    required int root,
-    required int rpid,
+    required Int64 root,
+    required Int64 rpid,
     required Mode mode,
     required String? offset,
     Map<Int64, ReplyInfo>? removed,
@@ -81,8 +81,8 @@ abstract final class ReplyGrpc {
       DetailListReq(
         oid: Int64(oid),
         type: Int64(type),
-        root: Int64(root),
-        rpid: Int64(rpid),
+        root: root,
+        rpid: rpid,
         scene: DetailListScene.REPLY,
         mode: mode,
         pagination: offset == null ? null : FeedPagination(offset: offset),
@@ -127,7 +127,7 @@ abstract final class ReplyGrpc {
   static Future<LoadingState<DialogListReply>> dialogList({
     required int type,
     required int oid,
-    required int root,
+    required Int64 root,
     required int dialog,
     required String? offset,
   }) async {
@@ -136,7 +136,7 @@ abstract final class ReplyGrpc {
       DialogListReq(
         oid: Int64(oid),
         type: Int64(type),
-        root: Int64(root),
+        root: root,
         dialog: Int64(dialog),
         pagination: offset == null ? null : FeedPagination(offset: offset),
       ),

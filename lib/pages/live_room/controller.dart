@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/router/navigation.dart';
+
 import 'dart:async' show Timer, StreamSubscription;
 import 'dart:convert' show jsonDecode;
 import 'dart:math' as math;
@@ -58,11 +60,11 @@ const int _kTrimCount = _kMaxChatCount + 50;
 const int _kSafeTrimIndex = 200;
 
 class LiveRoomController extends GetxController {
-  LiveRoomController(this.heroTag, {this.fromPip = false});
+  LiveRoomController(this.heroTag, this.roomId, {this.fromPip = false});
   final String heroTag;
   final bool fromPip;
 
-  late int roomId;
+  int roomId;
   bool isReturningFromPip = false;
   int? ruid;
   DanmakuController<DanmakuExtra>? danmakuController;
@@ -245,14 +247,6 @@ class LiveRoomController extends GetxController {
   void onInit() {
     super.onInit();
     plPlayerController.onNeedsPlayerInit = () => queryLiveUrl();
-
-    // 从参数中提取 roomId（支持 int 或 Map 格式）
-    final args = Get.arguments;
-    if (args is Map) {
-      roomId = (args['roomId'] as int?) ?? (args['id'] as int? ?? 0);
-    } else {
-      roomId = args as int;
-    }
 
     scrollController = ScrollController()..addListener(listener);
     final account = Accounts.main;
@@ -557,8 +551,8 @@ class LiveRoomController extends GetxController {
       return;
     }
     final castTitle = title.value.isNotEmpty ? title.value : null;
-    await Get.toNamed(
-      '/dlna',
+    await nav.open(
+      RouteId.dlna,
       parameters: {
         'url': url,
         'title': ?castTitle,

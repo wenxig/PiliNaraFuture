@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/router/navigation.dart';
+
 import 'dart:async';
 import 'dart:math' as math;
 
@@ -85,7 +87,8 @@ class MainController extends GetxController
     }
 
     setNavBarConfig();
-    final restoredTab = RouteRestoreService.instance.mainTab;
+    nav.restoreTabs = _restoreTabs;
+    final restoredTab = nav.mainTab ?? RouteRestoreService.instance.mainTab;
     final restoredIndex = navigationBars.indexWhere(
       (tab) => tab.name == restoredTab,
     );
@@ -301,13 +304,36 @@ class MainController extends GetxController
     }
   }
 
-  void setIndex(int value) {
+  void _restoreTabs(String? main, String? tab) {
+    final target = main ?? Pref.defaultHomePage.name;
+    final index = navigationBars.indexWhere((e) => e.name == target);
+    if (index >= 0 && index != selectedIndex.value) {
+      setIndex(index, report: false);
+    }
+    if (target == 'home' && hasHome) {
+      final idx = homeController.tabs.indexWhere(
+        (e) => e.name == (tab ?? 'rcmd'),
+      );
+      if (idx >= 0 && homeController.tabController.index != idx) {
+        homeController.tabController.index = idx;
+      }
+    }
+  }
+
+  void setIndex(int value, {bool report = true}) {
     feedBack();
 
     final currentNav = navigationBars[value];
     if (value != selectedIndex.value) {
       selectedIndex.value = value;
       RouteRestoreService.instance.updateTabs(main: currentNav.name);
+      if (report)
+        nav.selectTab(
+          currentNav.name,
+          tab: currentNav == NavigationBarType.home
+              ? homeController.tabs[homeController.tabController.index].name
+              : null,
+        );
       if (mainTabBarView) {
         controller.animateTo(value);
       } else {
@@ -402,6 +428,7 @@ class MainController extends GetxController
 
   @override
   void onClose() {
+    nav.restoreTabs = null;
     barOffset?.close();
     controller.dispose();
     super.onClose();

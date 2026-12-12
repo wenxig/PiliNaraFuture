@@ -13,9 +13,14 @@ import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
 class MemberDynamicsPage extends StatefulWidget {
-  const MemberDynamicsPage({super.key, this.mid});
+  const MemberDynamicsPage({
+    super.key,
+    required this.mid,
+    this.embedded = true,
+  });
 
-  final int? mid;
+  final int mid;
+  final bool embedded;
 
   @override
   State<MemberDynamicsPage> createState() => _MemberDynamicsPageState();
@@ -32,7 +37,7 @@ class _MemberDynamicsPageState extends State<MemberDynamicsPage>
   @override
   void initState() {
     super.initState();
-    mid = widget.mid ?? int.parse(Get.parameters['mid']!);
+    mid = widget.mid;
     final String heroTag = Utils.makeHeroTag(mid);
     _memberDynamicController = Get.put(
       MemberDynamicsController(mid),
@@ -44,7 +49,7 @@ class _MemberDynamicsPageState extends State<MemberDynamicsPage>
   Widget build(BuildContext context) {
     super.build(context);
     final padding = MediaQuery.viewPaddingOf(context);
-    return widget.mid == null
+    return !widget.embedded
         ? SimpleScaffold(
             appBar: AppBar(title: const Text('我的动态')),
             body: Padding(
@@ -59,7 +64,7 @@ class _MemberDynamicsPageState extends State<MemberDynamicsPage>
   }
 
   Widget _buildBody(EdgeInsets padding) => refreshIndicator(
-    isClampingScrollPhysics: widget.mid != null,
+    isClampingScrollPhysics: widget.embedded,
     onRefresh: _memberDynamicController.onRefresh,
     child: CustomScrollView(
       physics: const AlwaysScrollableScrollPhysics(),

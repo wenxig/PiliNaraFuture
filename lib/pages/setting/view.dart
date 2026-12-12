@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/widgets/custom_icon.dart';
 import 'package:pilinarafuture/common/widgets/flutter/list_tile.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
@@ -170,22 +171,20 @@ class _SettingPageState extends State<SettingPage> {
 
   void _toPage(SettingType type) {
     if (_isPortrait) {
-      Get.to(
-        () => switch (type) {
-          .dynamicsSetting => const DynamicsSetting(),
-          .replySetting => const ReplySetting(),
-          .privacySetting ||
-          .recommendSetting ||
-          .videoSetting ||
-          .playSetting ||
-          .dmSetting ||
-          .styleSetting ||
-          .roamingSetting ||
-          .extraSetting => CommonSetting(settingType: type),
-          .webdavSetting => const WebDavSettingPage(),
-          .about => const AboutPage(),
-        },
-      );
+      nav.open(switch (type) {
+        .privacySetting => RouteId.privacySetting,
+        .recommendSetting => RouteId.recommendSetting,
+        .dynamicsSetting => RouteId.dynamicsSetting,
+        .videoSetting => RouteId.videoSetting,
+        .playSetting => RouteId.playSetting,
+        .dmSetting => RouteId.dmSetting,
+        .replySetting => RouteId.replySetting,
+        .styleSetting => RouteId.styleSetting,
+        .roamingSetting => RouteId.roamingSetting,
+        .extraSetting => RouteId.extraSetting,
+        .webdavSetting => RouteId.webdavSetting,
+        .about => RouteId.about,
+      });
     } else {
       _type = type;
       setState(() {});
@@ -338,7 +337,7 @@ class _SettingPageState extends State<SettingPage> {
       color: theme.colorScheme.onInverseSurface,
       borderRadius: const BorderRadius.all(Radius.circular(50)),
       child: InkWell(
-        onTap: () => Get.toNamed('/settingsSearch'),
+        onTap: () => nav.open(RouteId.settingsSearch),
         borderRadius: const BorderRadius.all(Radius.circular(50)),
         child: const Padding(
           padding: EdgeInsets.symmetric(vertical: 8),

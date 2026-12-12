@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/router/navigation.dart';
+
 import 'dart:math';
 
 import 'package:pilinarafuture/common/assets.dart';
@@ -90,7 +92,9 @@ import 'package:get/get.dart';
 import 'package:screen_brightness_platform_interface/screen_brightness_platform_interface.dart';
 
 class VideoDetailPageV extends StatefulWidget {
-  const VideoDetailPageV({super.key});
+  const VideoDetailPageV({super.key, required this.args, this.visitId});
+  final int? visitId;
+  final Map args;
 
   @override
   State<VideoDetailPageV> createState() => _VideoDetailPageVState();
@@ -279,9 +283,9 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
   void initState() {
     super.initState();
     VideoStackManager.increment(); // 追踪视频页面层级
-    final bool fromPip = Get.arguments['fromPip'] ?? false;
+    final bool fromPip = widget.args['fromPip'] ?? false;
     final String? targetContextKey = PipOverlayService.contextKeyFromArgs(
-      Get.arguments is Map ? Get.arguments as Map : null,
+      widget.args,
     );
     // 同视频复用：从推荐流/动态等入口点开 PiP 中正在播放的同一视频
     // （videoType|bvid|cid|epId|seasonId 完全匹配）时，走与 fromPip
@@ -299,11 +303,10 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
 
     // heroTag 是这组 GetX controller 的作用域标识。复用已有 controller
     // 时必须沿用其原 tag；这里只在页面初始化时决定一次，之后保持不变。
-    heroTag = restoredController?.heroTag ?? Get.arguments['heroTag'];
-    if (restoredController != null && Get.arguments is Map) {
-      // 附属 controller 的 onInit 仍从 Get.arguments 读取 heroTag，需在创建
-      // 它们之前同步为同一作用域，避免主/附属 controller 的 tag 分裂。
-      (Get.arguments as Map)['heroTag'] = heroTag;
+    heroTag = restoredController?.heroTag ?? widget.args['heroTag'];
+    if (restoredController != null) {
+      // 复用小窗播放器的页面作用域。
+      widget.args['heroTag'] = heroTag;
     }
 
     // 如果有直播间 PiP 在运行，关闭它（采用非销毁式，避免干扰视频播放器单例）
@@ -380,7 +383,10 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
           immediate: true,
           targetContextKey: targetContextKey,
         );
-        videoDetailController = Get.put(VideoDetailController(), tag: heroTag);
+        videoDetailController = Get.put(
+          VideoDetailController(widget.args, visitId: widget.visitId),
+          tag: heroTag,
+        );
       }
     } else {
       // 非 PiP 返回，正常流程（包括原页面还留在栈中或由于某些原因被销毁重构）
@@ -409,9 +415,13 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
           disposeSavedOwnerPlayer: !fromVideoPage,
         );
       }
-      videoDetailController = Get.put(VideoDetailController(), tag: heroTag);
+      videoDetailController = Get.put(
+        VideoDetailController(widget.args, visitId: widget.visitId),
+        tag: heroTag,
+      );
     }
 
+    videoDetailController.visitId = widget.visitId;
     if (videoDetailController.removeSafeArea) {
       hideSystemBar();
     }
@@ -457,7 +467,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
         Get.put(localIntroController, tag: heroTag);
         _logSponsorBlock('Restored LocalIntroController from PiP');
       } else {
-        localIntroController = Get.put(LocalIntroController(), tag: heroTag);
+        localIntroController = Get.put(LocalIntroController(videoDetailController), tag: heroTag);
       }
     } else if (videoDetailController.isUgc) {
       if (savedIntroController != null &&
@@ -469,7 +479,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
           'Restored UgcIntroController from PiP, videoDetail.bvid: ${ugcIntroController.videoDetail.value.bvid}',
         );
       } else {
-        ugcIntroController = Get.put(UgcIntroController(), tag: heroTag);
+        ugcIntroController = Get.put(UgcIntroController(videoDetailController), tag: heroTag);
       }
     } else {
       if (savedIntroController != null &&
@@ -479,7 +489,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
         Get.put(pgcIntroController, tag: heroTag);
         _logSponsorBlock('Restored PgcIntroController from PiP');
       } else {
-        pgcIntroController = Get.put(PgcIntroController(), tag: heroTag);
+        pgcIntroController = Get.put(PgcIntroController(videoDetailController), tag: heroTag);
       }
     }
 
@@ -1024,8 +1034,8 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
       videoDetailController.plPlayerController.positionInMilliseconds,
     );
 
-    // 如果是从开启新页面方式（Get.toNamed）从小窗手动返回，播放器应已在运行，跳过部分重置逻辑
-    final bool fromPip = Get.arguments?['fromPip'] ?? false;
+    // 如果是从新页面从小窗手动返回，播放器应已在运行，跳过部分重置逻辑
+    final bool fromPip = widget.args['fromPip'] ?? false;
     if (fromPip) {
       isShowing = true;
       _setPlayCallBack();
@@ -3096,7 +3106,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
           'Tap to return from PiP, args contains: bvid=${args['bvid']}, cid=${args['cid']}, heroTag=${args['heroTag']}, title=${args['title']}, segmentList.length: ${videoDetailController.segmentList.length}',
         );
 
-        Get.toNamed('/videoV', arguments: args);
+        nav.open(RouteId.videoV, arguments: args);
       },
     );
 

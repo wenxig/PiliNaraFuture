@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/router/navigation.dart';
 import 'dart:math' as math;
 
 import 'package:pilinarafuture/common/assets.dart';
@@ -23,7 +24,7 @@ import 'package:pilinarafuture/utils/image_utils.dart';
 import 'package:pilinarafuture/utils/num_utils.dart';
 import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:pilinarafuture/utils/parse_string.dart';
-import 'package:cached_network_image_ce/cached_network_image.dart';
+import 'package:pilinarafuture/common/widgets/image/platform_image.dart';
 import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
@@ -192,13 +193,13 @@ class OpusContent extends StatelessWidget {
                     ..onTap = () {
                       switch (rich.type) {
                         case 'RICH_TEXT_NODE_TYPE_AT':
-                          Get.toNamed('/member?mid=${rich.rid}');
+                          nav.space(rich.rid);
                         case 'RICH_TEXT_NODE_TYPE_VOTE':
                           final rid = parseIntOrNull(rich.rid);
                           if (rid != null) showVoteDialog(Get.context!, rid);
                         case 'RICH_TEXT_NODE_TYPE_LOTTERY':
-                          Get.toNamed(
-                            '/webview',
+                          nav.open(
+                            RouteId.webview,
                             parameters: {
                               'url':
                                   'https://www.bilibili.com/h5/lottery/result?business_id=$opusId',
@@ -1135,9 +1136,7 @@ class OpusContent extends StatelessWidget {
                           );
                           return;
                         case 'LINK_CARD_TYPE_EVA3_USER':
-                          Get.toNamed(
-                            '/member?mid=${element.linkCard!.card!.eva3User!.info!.user!.mid}',
-                          );
+                          nav.space(element.linkCard!.card!.eva3User!.info!.user!.mid);
                           return;
                         case 'LINK_CARD_TYPE_EVA3_VOTE':
                           final id =
@@ -1438,8 +1437,8 @@ Widget opusCollection(ColorScheme colorScheme, ModuleCollection item) {
       color: colorScheme.onInverseSurface,
       child: InkWell(
         borderRadius: const .all(.circular(8)),
-        onTap: () => Get.toNamed(
-          '/articleList',
+        onTap: () => nav.open(
+          RouteId.articleList,
           parameters: {'id': '${item.id}'},
         ),
         child: Padding(
