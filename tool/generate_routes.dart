@@ -78,7 +78,7 @@ void generate(bool check, {String root = '.'}) {
       final keys = params.map((p) => p.substring(1, p.length - 1)).toList();
       final signature = keys
           .map(
-            (k) => "required ${k == 'id' || k == 'bvid' ? 'String' : 'int'} $k",
+            (k) => "required ${k == 'id' || k == 'bvid' || k == 'musicId' ? 'String' : 'int'} $k",
           )
           .join(', ');
       final fields = keys.map((k) => "'$k': $k.toString()").join(', ');

@@ -13,7 +13,7 @@ abstract final class Targets {
   static Uri liveRoom({required int roomId}) => _uri(RouteId.liveRoom, {'roomId': roomId.toString()});
   static Uri liveAreaDetail({required int parentAreaId, required int areaId}) => _uri(RouteId.liveAreaDetail, {'parentAreaId': parentAreaId.toString(), 'areaId': areaId.toString()});
   static Uri matchInfo({required int cid}) => _uri(RouteId.matchInfo, {'cid': cid.toString()});
-  static Uri musicDetail({required int musicId}) => _uri(RouteId.musicDetail, {'musicId': musicId.toString()});
+  static Uri musicDetail({required String musicId}) => _uri(RouteId.musicDetail, {'musicId': musicId.toString()});
   static Uri dynamicDetail({required String id}) => _uri(RouteId.dynamicDetail, {'id': id.toString()});
   static Uri articleList({required String id}) => _uri(RouteId.articleList, {'id': id.toString()});
   static Uri memberDynamics({required int mid}) => _uri(RouteId.memberDynamics, {'mid': mid.toString()});

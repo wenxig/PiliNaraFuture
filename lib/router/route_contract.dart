@@ -44,6 +44,9 @@ Uri? buildAddress(String pattern, Fields fields, [Fields query = const {}]) {
 }
 
 bool validField(String key, String value) {
+  if (key == 'musicId' && value.startsWith('MA')) {
+    return RegExp(r'^MA[0-9A-Za-z]+$').hasMatch(value);
+  }
   if (key == 'bvid') {
     if (!IdUtils.bvRegexExact.hasMatch(value)) return false;
     try {

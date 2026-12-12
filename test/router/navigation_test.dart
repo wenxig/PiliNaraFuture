@@ -109,6 +109,9 @@ void main() {
   });
 
   test('generated targets follow file names', () {
+    final music = Targets.musicDetail(musicId: 'MA123456');
+    expect(locationOf(parseLocation(music)), music);
+    expect(parseLocation(music).params['musicId'], 'MA123456');
     expect(Targets.member(mid: 42).toString(), '/space/42');
     expect(Targets.memberSearch(mid: 42).toString(), '/space/42/search');
     expect(parseLocation(Uri.parse('/live/search')).id, RouteId.liveSearch);
