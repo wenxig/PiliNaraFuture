@@ -1,5 +1,15 @@
 **请谨慎更新，当前版本为预发布版本，可能包含未完成的功能或兼容性问题**
 
+# [2.4.0-next.4](https://github.com/wenxig/pilinarafuture/compare/2.4.0-next.3...2.4.0-next.4) (2026-12-18)
+
+### Bug Fixes
+
+* **danmaku:** 将非全屏互动弹幕宽高放大至原来的 4/3 ([e68724f](https://github.com/wenxig/pilinarafuture/commit/e68724fc0859a61f0d708b74fc755a23b6e73f4f))
+* **reply:** 提前显示正文 AI 率并隔离头像推理 ([9f2980b](https://github.com/wenxig/pilinarafuture/commit/9f2980b5678ccff77f2217323f373bf515982337))
+* **ui:** 修复底栏隐藏仍然占据高度的问题 ([7fb4ae6](https://github.com/wenxig/pilinarafuture/commit/7fb4ae681909ab334726cd7691f9bf63ffd6ef17))
+
+**请谨慎更新，当前版本为预发布版本，可能包含未完成的功能或兼容性问题**
+
 # [2.4.0-next.3](https://github.com/wenxig/pilinarafuture/compare/2.4.0-next.2...2.4.0-next.3) (2026-12-12)
 
 ### Bug Fixes
