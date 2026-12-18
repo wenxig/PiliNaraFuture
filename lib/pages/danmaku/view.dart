@@ -295,7 +295,6 @@ class _PlDanmakuState extends State<_InteractiveDanmaku> {
                   aid: aid,
                   cid: widget.config.cid,
                   player: playerController,
-                  isFullScreen: widget.config.isFullScreen,
                 ),
               ),
           ],
