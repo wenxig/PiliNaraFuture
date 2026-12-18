@@ -1,8 +1,31 @@
+import 'dart:math' as math;
+
 import 'package:pilinarafuture/common/widgets/slotted_layout_helper.dart';
-import 'package:flutter/rendering.dart' show ChildLayoutHelper;
+import 'package:flutter/rendering.dart'
+    show ChildLayoutHelper, RenderObjectVisitor;
 import 'package:material_ui/material_ui.dart';
 
 enum MainType { sideBar, bottomNav, body }
+
+/// 动画的进度由 MainLayout 同时用于底栏位置和正文占位。
+class BottomNavHideTransition extends StatelessWidget {
+  const BottomNavHideTransition({
+    super.key,
+    required this.shown,
+    required this.builder,
+  });
+
+  final bool shown;
+  final ValueWidgetBuilder<double> builder;
+
+  @override
+  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
+    tween: Tween(end: shown ? 0.0 : 1.0),
+    duration: const Duration(milliseconds: 500),
+    curve: Curves.easeInOutCubicEmphasized,
+    builder: builder,
+  );
+}
 
 class MainLayout
     extends SlottedMultiChildRenderObjectWidget<MainType, RenderBox> {
@@ -13,6 +36,8 @@ class MainLayout
     required this.body,
     this.reserveForBottomNav = false,
     this.bottomNavGap = 0,
+    this.bottomNavHiddenFraction = 0,
+    this.bottomSafeArea = 0,
   });
 
   final Widget? sideBar;
@@ -23,12 +48,18 @@ class MainLayout
   ///
   /// 上游把 bottomNav 直接叠在 body 之上、body 高度仍是满屏，
   /// 于是列表最后一行 / 卡片底部会被胶囊或满宽底栏盖住。
-  /// 开启后用 **layout 阶段实测的 bottomNavSize.height** 收缩 body，
-  /// 悬浮胶囊与满宽 NavigationBar 两种形态都自动精确适配，不用猜常量。
+  /// 开启后根据底栏的实测高度和可见比例收缩 body，
+  /// 悬浮胶囊与满宽 NavigationBar 都使用当前布局的真实尺寸。
   final bool reserveForBottomNav;
 
   /// 在底栏高度之上再留一点呼吸空间（悬浮胶囊用，满宽底栏给 0）。
   final double bottomNavGap;
+
+  /// 底栏向下滑出的比例，0 为完整显示，1 为完全收起。
+  final double bottomNavHiddenFraction;
+
+  /// 即使底栏完全收起，正文仍需避开的系统底部安全区。
+  final double bottomSafeArea;
 
   @override
   Iterable<MainType> get slots => MainType.values;
@@ -47,6 +78,8 @@ class MainLayout
     return _RenderMainLayout(
       reserveForBottomNav: reserveForBottomNav,
       bottomNavGap: bottomNavGap,
+      bottomNavHiddenFraction: bottomNavHiddenFraction,
+      bottomSafeArea: bottomSafeArea,
     );
   }
 
@@ -58,7 +91,9 @@ class MainLayout
     super.updateRenderObject(context, renderObject);
     renderObject
       ..reserveForBottomNav = reserveForBottomNav
-      ..bottomNavGap = bottomNavGap;
+      ..bottomNavGap = bottomNavGap
+      ..bottomNavHiddenFraction = bottomNavHiddenFraction
+      ..bottomSafeArea = bottomSafeArea;
   }
 }
 
@@ -69,8 +104,12 @@ class _RenderMainLayout extends RenderBox
   _RenderMainLayout({
     bool reserveForBottomNav = false,
     double bottomNavGap = 0,
+    double bottomNavHiddenFraction = 0,
+    double bottomSafeArea = 0,
   }) : _reserveForBottomNav = reserveForBottomNav,
-       _bottomNavGap = bottomNavGap;
+       _bottomNavGap = bottomNavGap,
+       _bottomNavHiddenFraction = bottomNavHiddenFraction.clamp(0.0, 1.0),
+       _bottomSafeArea = bottomSafeArea;
 
   bool _reserveForBottomNav;
   bool get reserveForBottomNav => _reserveForBottomNav;
@@ -85,6 +124,24 @@ class _RenderMainLayout extends RenderBox
   set bottomNavGap(double value) {
     if (_bottomNavGap == value) return;
     _bottomNavGap = value;
+    markNeedsLayout();
+  }
+
+  double _bottomNavHiddenFraction;
+  set bottomNavHiddenFraction(double value) {
+    final fraction = value.clamp(0.0, 1.0);
+    if (_bottomNavHiddenFraction == fraction) return;
+    if ((_bottomNavHiddenFraction == 1) != (fraction == 1)) {
+      markNeedsSemanticsUpdate();
+    }
+    _bottomNavHiddenFraction = fraction;
+    markNeedsLayout();
+  }
+
+  double _bottomSafeArea;
+  set bottomSafeArea(double value) {
+    if (_bottomSafeArea == value) return;
+    _bottomSafeArea = value;
     markNeedsLayout();
   }
 
@@ -124,17 +181,21 @@ class _RenderMainLayout extends RenderBox
           bottomNav,
           constraints.loosen(),
         );
+        final shown = 1 - _bottomNavHiddenFraction;
         setOffset(
           bottomNav,
           Offset(
             (constraints.maxWidth - bottomNavSize.width) / 2,
-            constraints.maxHeight - bottomNavSize.height,
+            constraints.maxHeight - bottomNavSize.height * shown,
           ),
         );
         if (_reserveForBottomNav) {
-          reserve = (bottomNavSize.height + _bottomNavGap).clamp(
-            0.0,
-            constraints.maxHeight * 0.45,
+          final clearance = ((bottomNavSize.height + _bottomNavGap) * shown)
+              .clamp(0.0, constraints.maxHeight * 0.45);
+          // 底栏滑出屏幕后不再占位，但正文不能进入系统手势区域。
+          reserve = math.max(
+            clearance,
+            _bottomSafeArea.clamp(0.0, constraints.maxHeight),
           );
         }
       }
@@ -160,6 +221,14 @@ class _RenderMainLayout extends RenderBox
 
     doPaint(sideBar);
     doPaint(body);
-    doPaint(bottomNav);
+    if (_bottomNavHiddenFraction < 1) doPaint(bottomNav);
+  }
+
+  @override
+  void visitChildrenForSemantics(RenderObjectVisitor visitor) {
+    for (final slot in slots) {
+      if (slot == .bottomNav && _bottomNavHiddenFraction == 1) continue;
+      if (childForSlot(slot) case final child?) visitor(child);
+    }
   }
 }

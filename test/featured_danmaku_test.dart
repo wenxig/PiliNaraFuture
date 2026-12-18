@@ -29,7 +29,7 @@ class _Player extends Fake implements PlPlayerController {
 }
 
 void main() {
-  testWidgets('投票和打分弹幕随全屏状态缩放，关闭按钮可点击', (tester) async {
+  testWidgets('投票和打分弹幕在大小窗口均按原尺寸的三分之二显示，关闭按钮可点击', (tester) async {
     await tester.runAsync(() async {
       final temp = await Directory.systemTemp.createTemp('featured-danmaku-');
       Hive.init(temp.path);
@@ -85,35 +85,31 @@ void main() {
     );
 
     final player = _Player();
-    Future<void> showOverlay({required bool fullScreen}) async {
-      await tester.pumpWidget(
-        Directionality(
-          textDirection: TextDirection.ltr,
-          child: FeaturedDanmakuOverlay(
-            aid: 1,
-            cid: 2,
-            player: player,
-            isFullScreen: fullScreen,
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-    }
-
     final card = find.byType(FittedBox);
     for (final (position, title) in [(0, '投票'), (5000, '打分')]) {
-      await showOverlay(fullScreen: false);
-      player.positionInMilliseconds = position;
-      player.positionListener(Duration(milliseconds: position));
-      await tester.pump();
-      expect(find.text(title), findsOneWidget);
-      expect(tester.getRect(card).size, tester.getSize(card) * 0.5);
-
-      await showOverlay(fullScreen: true);
-      final fullScreenSize = tester.getRect(card).size;
-      final expectedSize = tester.getSize(card) * (2 / 3);
-      expect(fullScreenSize.width, closeTo(expectedSize.width, 0.001));
-      expect(fullScreenSize.height, closeTo(expectedSize.height, 0.001));
+      for (final width in [360.0, 800.0]) {
+        await tester.pumpWidget(
+          Directionality(
+            textDirection: TextDirection.ltr,
+            child: Center(
+              child: SizedBox(
+                width: width,
+                height: width * 9 / 16,
+                child: FeaturedDanmakuOverlay(aid: 1, cid: 2, player: player),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        player.positionInMilliseconds = position;
+        player.positionListener(Duration(milliseconds: position));
+        await tester.pump();
+        expect(find.text(title), findsOneWidget);
+        final actual = tester.getRect(card).size;
+        final expected = tester.getSize(card) * (2 / 3);
+        expect(actual.width, closeTo(expected.width, 0.001));
+        expect(actual.height, closeTo(expected.height, 0.001));
+      }
 
       await tester.tap(find.byIcon(Icons.close));
       await tester.pump();

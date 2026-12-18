@@ -210,30 +210,6 @@ class _MainAppState extends PopScopeState<MainApp>
           ),
         );
       }
-
-      if (_mainController.hideBottomBar) {
-        if (_mainController.barOffset case final barOffset?) {
-          return Obx(
-            () => FractionalTranslation(
-              translation: Offset(
-                0.0,
-                barOffset.value / Style.topBarHeight,
-              ),
-              child: bottomNav,
-            ),
-          );
-        }
-        if (_mainController.showBottomBar case final showBottomBar?) {
-          return Obx(
-            () => AnimatedSlide(
-              curve: Curves.easeInOutCubicEmphasized,
-              duration: const Duration(milliseconds: 500),
-              offset: Offset(0, showBottomBar.value ? 0 : 1),
-              child: bottomNav,
-            ),
-          );
-        }
-      }
     }
 
     return bottomNav;
@@ -388,17 +364,38 @@ class _MainAppState extends PopScopeState<MainApp>
         padding = .only(top: _padding.top, right: _padding.right);
       }
 
-      final mainLayout = MainLayout(
+      final body = Padding(padding: padding, child: child);
+      Widget buildLayout(double hiddenFraction) => MainLayout(
         sideBar: sideBar,
         bottomNav: bottomNav,
-        // 两种底栏形态都给内容腾出空间：用 layout 阶段实测高度收缩 body。
         reserveForBottomNav: bottomNav != null,
-        // 悬浮胶囊额外留 10px 呼吸空间；满宽贴底栏完全避开即可。
         bottomNavGap: bottomNav != null && _mainController.floatingNavBar
             ? 10.0
             : 0.0,
-        body: Padding(padding: padding, child: child),
+        bottomNavHiddenFraction: hiddenFraction,
+        bottomSafeArea: _padding.bottom,
+        body: body,
       );
+
+      final Widget mainLayout;
+      if (bottomNav != null && _mainController.hideBottomBar) {
+        if (_mainController.barOffset case final barOffset?) {
+          mainLayout = Obx(
+            () => buildLayout(barOffset.value / Style.topBarHeight),
+          );
+        } else if (_mainController.showBottomBar case final showBottomBar?) {
+          mainLayout = Obx(
+            () => BottomNavHideTransition(
+              shown: showBottomBar.value,
+              builder: (_, fraction, _) => buildLayout(fraction),
+            ),
+          );
+        } else {
+          mainLayout = buildLayout(0);
+        }
+      } else {
+        mainLayout = buildLayout(0);
+      }
       child = Material(
         child: Pref.enableGradientBg
             ? Stack(

@@ -1,19 +1,40 @@
 import 'dart:async';
 import 'dart:convert';
-
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:pilinarafuture/services/ai_reply/model.dart';
+import 'package:pilinarafuture/services/ai_reply/prediction_queue.dart';
 import 'package:pilinarafuture/services/ai_reply/rules.dart';
 import 'package:pilinarafuture/services/ai_reply/worker.dart';
 import 'package:pilinarafuture/utils/cache_manager.dart';
 import 'package:pilinarafuture/utils/extension/string_ext.dart';
 import 'package:pilinarafuture/utils/storage.dart';
-
 import 'package:pilinarafuture/utils/storage_key.dart';
 
 export 'rules.dart' show ReplySample, Json;
+
+class ReplyReview {
+  ReplyReview._(this._key);
+  final String _key;
+  final _viewers = <bool Function()>{};
+  final progress = ValueNotifier<Json>({});
+  late Future<Json> decision;
+  bool _done = false;
+  bool _pinned = false;
+
+  bool get _abandoned => _viewers.isEmpty && !_pinned;
+
+  bool? _visibility() {
+    if (_abandoned) return null;
+    return _viewers.any((visible) => visible());
+  }
+
+  Future<Json> keep() {
+    _pinned = true;
+    return decision;
+  }
+}
 
 class ReplyFilter extends ChangeNotifier {
   static final instance = ReplyFilter();
@@ -43,7 +64,10 @@ class ReplyFilter extends ChangeNotifier {
 
   final model = ReplyAvatarModel();
   final _worker = ReplyInferenceWorker();
-  final _cache = <String, Future<Json>>{};
+  final _avatarWorker = ReplyInferenceWorker();
+  final _fast = PredictionQueue();
+  final _avatars = PredictionQueue();
+  final _cache = <String, ReplyReview>{};
   final logs = ValueNotifier<List<Json>>([]);
   late Json config = _readConfig();
 
@@ -85,7 +109,7 @@ class ReplyFilter extends ChangeNotifier {
           )
           .listen(refreshRules),
     );
-    model.installed.addListener(_invalidate);
+    model.installed.addListener(_modelChanged);
   }
 
   @override
@@ -93,7 +117,7 @@ class ReplyFilter extends ChangeNotifier {
     for (final subscription in _subscriptions) {
       unawaited(subscription.cancel());
     }
-    model.installed.removeListener(_invalidate);
+    model.installed.removeListener(_modelChanged);
     super.dispose();
   }
 
@@ -188,6 +212,11 @@ class ReplyFilter extends ChangeNotifier {
     await save;
   }
 
+  void _modelChanged() {
+    _avatars.clearAvatars();
+    _invalidate();
+  }
+
   void _invalidate() {
     _cache.clear();
     notifyListeners();
@@ -217,11 +246,50 @@ class ReplyFilter extends ChangeNotifier {
     });
   });
 
+  // Callers outside the list (tests, manual checks and feedback) need the
+  // final verdict even if the corresponding row scrolls out of view.
   Future<Json> evaluate(
     ReplySample sample, {
     bool manual = false,
     String? intro,
+  }) => _review(sample, intro, manual: manual).keep();
+
+  ReplyReview watch(
+    ReplySample sample,
+    bool Function() visible, {
+    String? intro,
   }) {
+    final review = _review(sample, intro);
+    review._viewers.add(visible);
+    return review;
+  }
+
+  bool _cleanupScheduled = false;
+
+  void release(ReplyReview review, bool Function() visible) {
+    review._viewers.remove(visible);
+    if (!review._done && review._abandoned) {
+      if (identical(_cache[review._key], review)) _cache.remove(review._key);
+      if (_cleanupScheduled) return;
+      _cleanupScheduled = true;
+      scheduleMicrotask(_discardUnused);
+    }
+  }
+
+  void _discardUnused() {
+    _cleanupScheduled = false;
+    _fast.discardUnused();
+    _avatars.discardUnused();
+  }
+
+  ReplyReview _review(
+    ReplySample sample,
+    String? intro, {
+    bool manual = false,
+  }) {
+    final key = jsonEncode([sample, intro]);
+    final cached = _cache[key];
+    if (!manual && cached != null) return cached;
     final snapshot = {
       ...config,
       'modelVersion': ReplyAvatarModel.version,
@@ -229,70 +297,100 @@ class ReplyFilter extends ChangeNotifier {
     };
     final baseline = _baseline;
     final rules = _rules;
-    if (manual) {
-      return _infer(sample, snapshot, manual: true);
+    final review = ReplyReview._(key);
+    if (!manual) {
+      if (_cache.length >= 512) _cache.remove(_cache.keys.first);
+      _cache[key] = review;
     }
-    final key = jsonEncode([sample, intro]);
-    final cached = _cache[key];
-    if (cached != null) return cached;
-    if (_cache.length >= 512) _cache.remove(_cache.keys.first);
-    final pending = Future.microtask(
-      () => _evaluate(sample, snapshot, rules, baseline, intro),
-    );
-    _cache[key] = pending;
-    pending.then(
-      (result) {
-        // A remounted row can apply a known decision on its first frame.
-        if (identical(_cache[key], pending)) {
-          _cache[key] = SynchronousFuture(result);
-        }
-      },
-      onError: (Object error) {
-        if (identical(_cache[key], pending)) _cache.remove(key);
-      },
-    );
-    return pending;
+    review.decision = Future.microtask(() async {
+      try {
+        final rule = manual
+            ? null
+            : rules.match(sample, baseline: baseline, intro: intro);
+        final result = await _infer(sample, snapshot, review, rule, manual);
+        review
+          .._done = true
+          ..decision = SynchronousFuture(result)
+          ..progress.value = result;
+        return result;
+      } catch (_) {
+        if (identical(_cache[key], review)) _cache.remove(key);
+        review.progress.value = {...review.progress.value, 'error': true};
+        rethrow;
+      }
+    });
+    return review;
   }
 
-  static Json _disabled(Json snapshot) => {
-    'config': snapshot,
-    'decisions': {
-      for (final key in ['text', 'username', 'image'])
-        key: {'skipped': supported ? '过滤未启用' : '设备架构不支持'},
-    },
-    'confidence': null,
-    'filtered': false,
-  };
-
-  Future<Json> _evaluate(
+  Future<Json> _infer(
     ReplySample sample,
     Json cfg,
-    ReplyRules rules,
-    int? baseline,
-    String? intro,
+    ReplyReview review,
+    ReplyRule? rule,
+    bool manual,
   ) async {
-    final rule = rules.match(sample, baseline: baseline, intro: intro);
+    final decisions = <String, Json>{};
+    double? confidence;
+    final visible = review._visibility;
+    final enabled = supported && (cfg['enabled'] == true || manual);
+    final plan = _stages(cfg);
+
+    void publish(String stage, Json decision) {
+      decisions[stage] = decision;
+      review.progress.value = {
+        'confidence': confidence,
+        'decisions': Map.of(decisions),
+      };
+    }
+
+    Future<void> checkText() async {
+      final result = await _fast.predict(
+        'text',
+        visible,
+        () => _worker.predict(text: sample.text),
+      );
+      confidence = _confidence(result);
+      if (confidence != null) result['confidence'] = confidence;
+      publish('text', result);
+    }
+
+    Future<bool> checkUsername() async {
+      final result = sample.username.trim().isEmpty
+          ? <String, dynamic>{'skipped': '用户名为空'}
+          : await _fast.predict(
+              'username',
+              visible,
+              () => _worker.predict(username: sample.username),
+            );
+      publish('username', result);
+      return result['label'] == 'avatar_match';
+    }
+
+    Future<double?> checkImage() async {
+      final result = await _predictImage(sample, cfg, visible);
+      final probability = result['present'];
+      double? score;
+      if (probability is num && probability.isFinite) {
+        score = probability.clamp(0, 1).toDouble() * 100;
+        result['confidence'] = score;
+      }
+      publish('image', result);
+      return score;
+    }
+
+    const stages = ['text', 'username', 'image'];
     if (rule != null &&
         (rule.filtered ||
             rule == ReplyRule.baseline ||
             cfg['followRetention'] == true)) {
-      final decisions = <String, Json>{
-        for (final stage in ['text', 'username', 'image'])
-          stage: {'skipped': rule.reason},
-      };
-      double? confidence;
+      for (final stage in stages) {
+        decisions[stage] = {'skipped': rule.reason};
+      }
       if (!rule.filtered &&
-          supported &&
-          cfg['enabled'] == true &&
-          _stages(cfg).contains('text') &&
+          enabled &&
+          plan.contains('text') &&
           sample.text.trim().isNotEmpty) {
-        final textDecision = await _predict(
-          'text',
-          () => _worker.predict(text: sample.text),
-        );
-        confidence = _confidence(textDecision);
-        if (confidence != null) textDecision['confidence'] = confidence;
-        decisions['text'] = textDecision;
+        await checkText();
       }
       return {
         'config': cfg,
@@ -303,96 +401,72 @@ class ReplyFilter extends ChangeNotifier {
         'confidence': confidence,
       };
     }
-    return _infer(sample, cfg);
-  }
-
-  Future<Json> _infer(
-    ReplySample sample,
-    Json cfg, {
-    bool manual = false,
-  }) async {
-    if (!supported || (cfg['enabled'] != true && !manual)) {
-      return _disabled(cfg);
+    if (!enabled) {
+      return {
+        'config': cfg,
+        'decisions': {
+          for (final stage in stages)
+            stage: {'skipped': supported ? '过滤未启用' : '设备架构不支持'},
+        },
+        'confidence': null,
+        'filtered': false,
+      };
     }
-    final decisions = <String, Json>{};
-    var filtered = false;
-    String reason = '正文置信度不高，保留评论';
-    double? confidence;
 
-    final preset = cfg['preset'] as String? ?? '正文先行';
-    final plan = _stages(cfg);
+    final preset = cfg['preset'];
+    var filtered = false;
+    var reason = '评论正文为空';
     if (sample.text.trim().isEmpty) {
-      decisions['text'] = {'skipped': '评论正文为空'};
-      decisions['username'] = {'skipped': '正文置信度未达到复核范围'};
-      decisions['image'] = {'skipped': '正文置信度未达到复核范围'};
-    } else if (preset == '发送者先行') {
-      final senderMatched = await _senderFirst(sample, cfg, decisions);
-      if (senderMatched) {
-        filtered = true;
-        reason = '发送者模型判定匹配';
-      } else {
-        final textDecision = await _predict(
-          'text',
-          () => _worker.predict(text: sample.text),
-        );
-        decisions['text'] = textDecision;
-        confidence = _confidence(textDecision);
-        if (confidence != null) textDecision['confidence'] = confidence;
-        filtered =
-            confidence != null &&
-            confidence > (cfg['textHighThreshold'] as int);
-        reason = filtered ? '正文置信度超过过滤阈值' : '正文置信度未超过过滤阈值';
-      }
+      decisions['text'] = {'skipped': reason};
     } else {
-      final stages = plan;
-      for (final stage in stages) {
+      // If the avatar takes precedence, compute text concurrently for the
+      // label, but only apply its threshold at the configured position.
+      Future<void>? text;
+      Future<void> startText() => text ??= checkText();
+      final senderFirst = preset == '发送者先行';
+      if (senderFirst) {
+        final name = checkUsername();
+        final image = checkImage();
+        unawaited(startText());
+        final nameMatched = await name;
+        final score = await image;
+        filtered = score != null && score > (nameMatched ? 50 : 70);
+        if (filtered) reason = '发送者模型判定匹配';
+      }
+      for (final stage in plan) {
+        if (filtered || review._abandoned) break;
+        if (senderFirst && stage != 'text') continue;
         if (stage == 'text') {
-          final textDecision = await _predict(
-            'text',
-            () => _worker.predict(text: sample.text),
-          );
-          decisions['text'] = textDecision;
-          confidence = _confidence(textDecision);
-          if (confidence != null) textDecision['confidence'] = confidence;
-          filtered =
-              confidence != null &&
-              confidence > (cfg['textHighThreshold'] as int);
+          await startText();
+          final score = confidence;
+          filtered = score != null && score > (cfg['textHighThreshold'] as int);
           reason = filtered ? '正文置信度超过过滤阈值' : '正文置信度未超过过滤阈值';
           if (filtered) {
-            decisions['username'] = {'skipped': '正文置信度已超过直接过滤阈值'};
-            decisions['image'] = {'skipped': '正文置信度已超过直接过滤阈值'};
+            for (final key in ['username', 'image']) {
+              decisions.putIfAbsent(key, () => {'skipped': '正文置信度已超过直接过滤阈值'});
+            }
           }
           if (preset == '正文先行' &&
-              confidence != null &&
-              confidence <= (cfg['textLowThreshold'] as int)) {
+              score != null &&
+              score <= (cfg['textLowThreshold'] as int)) {
             break;
           }
         } else if (stage == 'username') {
-          final decision = sample.username.trim().isEmpty
-              ? <String, dynamic>{'skipped': '用户名为空'}
-              : await _predict(
-                  'username',
-                  () => _worker.predict(username: sample.username),
-                );
-          decisions['username'] = decision;
-          filtered = decision['label'] == 'avatar_match';
+          filtered = await checkUsername();
           reason = filtered ? '用户名模型判定匹配' : '用户名模型未判定匹配';
         } else {
-          final decision = await _predictImage(sample, cfg);
-          decisions['image'] = decision;
-          final probability = decision['present'];
-          if (probability is num && probability.isFinite) {
-            final score = probability.clamp(0, 1).toDouble() * 100;
-            decision['confidence'] = score;
+          if (plan.contains('text')) unawaited(startText());
+          final score = await checkImage();
+          if (score != null) {
             filtered = score > (cfg['imageThreshold'] as int);
             reason = filtered ? '头像置信度超过过滤阈值' : '头像置信度未超过过滤阈值';
           }
         }
-        if (filtered) break;
       }
-      for (final stage in ['text', 'username', 'image']) {
-        decisions.putIfAbsent(stage, () => {'skipped': '规则未运行'});
-      }
+      if (text != null) await text;
+    }
+    for (final stage in stages) {
+      decisions.putIfAbsent(stage, () => {'skipped': '规则未运行'});
     }
     final result = {
       'time': DateTime.now().toUtc().toIso8601String(),
@@ -402,7 +476,9 @@ class ReplyFilter extends ChangeNotifier {
       'reason': reason,
       'filtered': cfg['enabled'] == true && filtered,
     };
-    if (cfg['logging'] == true && config['logging'] == true) {
+    if (!review._abandoned &&
+        cfg['logging'] == true &&
+        config['logging'] == true) {
       logs.value = [
         {'rpid': sample.id, 'comment': sample.toJson(), ...result},
         ...logs.value.take(99),
@@ -423,32 +499,6 @@ class ReplyFilter extends ChangeNotifier {
     return textConfidence(score.toDouble(), threshold.toDouble());
   }
 
-  Future<bool> _senderFirst(
-    ReplySample sample,
-    Json cfg,
-    Map<String, Json> decisions,
-  ) async {
-    final usernameFuture = sample.username.trim().isEmpty
-        ? Future<Json>.value({'skipped': '用户名为空'})
-        : _predict(
-            'username',
-            () => _worker.predict(username: sample.username),
-          );
-    final imageFuture = _predictImage(sample, cfg);
-    final username = await usernameFuture;
-    final image = await imageFuture;
-    decisions['username'] = username;
-    decisions['image'] = image;
-    final value = image['present'];
-    final threshold = username['label'] == 'avatar_match' ? 50 : 70;
-    if (value is num && value.isFinite) {
-      final score = value.clamp(0, 1).toDouble() * 100;
-      image['confidence'] = score;
-      if (score > threshold) return true;
-    }
-    return false;
-  }
-
   static double textConfidence(double score, double modelThreshold) {
     final margin = score - modelThreshold;
     if (margin >= 0) {
@@ -458,33 +508,20 @@ class ReplyFilter extends ChangeNotifier {
     return 100 * odds / (1 + odds);
   }
 
-  Future<Json> _predict(
-    String key,
-    Future<Decisions> Function() inference,
+  Future<Json> _predictImage(
+    ReplySample sample,
+    Json cfg,
+    Visibility visible,
   ) async {
-    try {
-      final prediction = (await inference())[key];
-      return prediction == null
-          ? {'error': '模型未返回结果'}
-          : Map<String, dynamic>.of(prediction);
-    } catch (error) {
-      return {'error': error.toString()};
-    }
-  }
-
-  Future<Json> _predictImage(ReplySample sample, Json cfg) async {
     if (sample.avatar.trim().isEmpty) return {'skipped': '头像为空'};
     if (cfg['avatarInstalled'] != true) return {'skipped': '未下载头像模型'};
-    try {
+    final url = sample.avatar.http2https;
+    final oid = sample.oid;
+    return _avatars.predict('image', visible, () async {
       final file = await CacheManager.manager
-          .getSingleFile(sample.avatar.http2https)
+          .getSingleFile(url)
           .timeout(const Duration(seconds: 10));
-      return await _predict(
-        'image',
-        () => _worker.predict(avatar: file.path, encoder: model.file.path),
-      );
-    } catch (error) {
-      return {'error': error.toString()};
-    }
+      return _avatarWorker.predict(avatar: file.path, encoder: model.file.path);
+    }, avatar: oid.isEmpty || oid == 'null' || oid == '0' ? null : (oid, url));
   }
 }

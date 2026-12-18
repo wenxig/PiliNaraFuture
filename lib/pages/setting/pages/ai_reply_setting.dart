@@ -151,7 +151,7 @@ class _AiReplySettingState extends State<AiReplySetting> {
                   title: const Text('启用 AI 评论过滤'),
                   subtitle: Text(
                     ReplyFilter.supported
-                        ? '正文先判断，高置信度直接过滤，中间区间再依次复核用户名和头像'
+                        ? '按所选预设过滤评论，点击评论旁的 AI 率可查看各项检测结果'
                         : '当前设备架构缺少推理库，可手动标记评论',
                   ),
                   value: filter.enabled,
@@ -174,7 +174,7 @@ class _AiReplySettingState extends State<AiReplySetting> {
                 ),
                 SwitchListTile(
                   title: const Text('跟随外部保留规则'),
-                  subtitle: const Text('白名单及符合已启用的 UP 主保留规则的评论跳过 AI 检测'),
+                  subtitle: const Text('白名单和命中 UP 主保留规则的评论只显示正文评分，不会被 AI 过滤'),
                   value: config['followRetention'] as bool,
                   onChanged: (value) =>
                       filter.update({'followRetention': value}),
