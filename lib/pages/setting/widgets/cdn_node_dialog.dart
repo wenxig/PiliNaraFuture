@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/m3e_loading_indicator.dart';
 import 'package:pilinarafuture/models/video/play/url.dart';
@@ -11,11 +12,7 @@ import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 
 /// 二级对话框：按地区浏览 CDN 节点，返回选中的 host
 class CdnNodeDialog extends StatefulWidget {
-  const CdnNodeDialog({
-    super.key,
-    this.sample,
-    this.isLive = false,
-  });
+  const CdnNodeDialog({super.key, this.sample, this.isLive = false});
 
   final BaseItem? sample;
   final bool isLive;
@@ -94,7 +91,9 @@ class _CdnNodeDialogState extends State<CdnNodeDialog> {
       return;
     }
     setState(() => _refreshing = false);
-    SmartDialog.showToast(error ?? '节点列表已更新');
+    SmartDialog.showToast(
+      error ?? tr('pages.setting.widgets.cdn_node_dialog.showtoast_c9097a7e'),
+    );
   }
 
   String _formatTime(DateTime time) {
@@ -113,7 +112,9 @@ class _CdnNodeDialogState extends State<CdnNodeDialog> {
       builder: (context, value, _) {
         if (value == null) {
           return IconButton(
-            tooltip: '测速',
+            tooltip: tr(
+              'pages.setting.widgets.cdn_node_dialog.tooltip_6554f6fc',
+            ),
             visualDensity: VisualDensity.compact,
             icon: const Icon(Icons.speed),
             onPressed: () => _testNode(host),
@@ -175,7 +176,11 @@ class _CdnNodeDialogState extends State<CdnNodeDialog> {
     final textTheme = TextTheme.of(context);
     return AlertDialog(
       clipBehavior: Clip.hardEdge,
-      title: Text(widget.isLive ? '选择直播节点' : '选择节点'),
+      title: Text(
+        widget.isLive
+            ? tr('pages.setting.widgets.cdn_node_dialog.text_7f2ce91d')
+            : tr('pages.setting.widgets.cdn_node_dialog.text_86b40626'),
+      ),
       constraints: const BoxConstraints.tightFor(width: 320),
       contentPadding: const EdgeInsets.fromLTRB(8, 8, 8, 8),
       content: FutureBuilder(
@@ -189,9 +194,13 @@ class _CdnNodeDialogState extends State<CdnNodeDialog> {
           }
           final nodes = CdnNodeStore.nodesOrNull ?? snapshot.data;
           if (nodes == null) {
-            return const SizedBox(
+            return SizedBox(
               height: 80,
-              child: Center(child: Text('节点列表加载失败')),
+              child: Center(
+                child: Text(
+                  tr('pages.setting.widgets.cdn_node_dialog.text_ed9dca3c'),
+                ),
+              ),
             );
           }
           final regions = CdnNodeStore.sortedRegions(nodes);
@@ -216,10 +225,7 @@ class _CdnNodeDialogState extends State<CdnNodeDialog> {
                       padding: const EdgeInsets.fromLTRB(8, 6, 4, 6),
                       itemBuilder: (context) => [
                         for (final item in regions)
-                          PopupMenuItem(
-                            value: item,
-                            child: Text(item),
-                          ),
+                          PopupMenuItem(value: item, child: Text(item)),
                       ],
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
@@ -231,7 +237,10 @@ class _CdnNodeDialogState extends State<CdnNodeDialog> {
                     ),
                     const Spacer(),
                     Text(
-                      '${hosts.length} 个节点',
+                      tr(
+                        'pages.setting.widgets.cdn_node_dialog.text_9f8300e9',
+                        [hosts.length],
+                      ),
                       style: textTheme.bodySmall!.copyWith(
                         color: colorScheme.onSurfaceVariant,
                       ),
@@ -241,9 +250,19 @@ class _CdnNodeDialogState extends State<CdnNodeDialog> {
               ),
               const SizedBox(height: 4),
               if (widget.isLive)
-                _buildHint(context, '列表节点对直播的有效性未经验证，无法观看请清除设置')
+                _buildHint(
+                  context,
+                  tr(
+                    'pages.setting.widgets.cdn_node_dialog.buildhint_0a292ee2',
+                  ),
+                )
               else if (region == '外建')
-                _buildHint(context, '该分组多为直播节点，点播大概率无效'),
+                _buildHint(
+                  context,
+                  tr(
+                    'pages.setting.widgets.cdn_node_dialog.buildhint_30093d09',
+                  ),
+                ),
               Flexible(
                 child: ListView.builder(
                   shrinkWrap: true,
@@ -273,8 +292,13 @@ class _CdnNodeDialogState extends State<CdnNodeDialog> {
                     Expanded(
                       child: Text(
                         updateTime == null
-                            ? '内置快照，可在线更新'
-                            : '更新于 ${_formatTime(updateTime)}',
+                            ? tr(
+                                'pages.setting.widgets.cdn_node_dialog.text_2c6b907f',
+                              )
+                            : tr(
+                                'pages.setting.widgets.cdn_node_dialog.text_8da1ada0',
+                                [_formatTime(updateTime)],
+                              ),
                         style: textTheme.bodySmall!.copyWith(
                           color: colorScheme.onSurfaceVariant,
                         ),
@@ -288,7 +312,11 @@ class _CdnNodeDialogState extends State<CdnNodeDialog> {
                     else
                       TextButton(
                         onPressed: _refresh,
-                        child: const Text('更新列表'),
+                        child: Text(
+                          tr(
+                            'pages.setting.widgets.cdn_node_dialog.text_1b9654cb',
+                          ),
+                        ),
                       ),
                   ],
                 ),

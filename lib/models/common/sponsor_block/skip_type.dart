@@ -1,14 +1,16 @@
+import 'package:pilinarafuture/i18n/strings.dart';
+
 import 'package:pilinarafuture/models/common/enum_with_label.dart';
 
 enum SkipType implements EnumWithLabel {
-  alwaysSkip('总是跳过'),
-  skipOnce('跳过一次'),
-  skipManually('手动跳过'),
-  showOnly('仅显示'),
-  disable('禁用'),
-  ;
+  alwaysSkip('models.skipType.alwaysSkip'),
+  skipOnce('models.skipType.skipOnce'),
+  skipManually('models.skipType.skipManually'),
+  showOnly('models.skipType.showOnly'),
+  disable('models.skipType.disable');
 
   @override
-  final String label;
-  const SkipType(this.label);
+  String get label => tr(_labelKey);
+  final String _labelKey;
+  const SkipType(this._labelKey);
 }

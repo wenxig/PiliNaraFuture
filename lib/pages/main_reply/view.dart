@@ -1,8 +1,10 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:fixnum/fixnum.dart' show Int64;
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/skeleton/video_reply.dart';
 import 'package:pilinarafuture/common/sliver_single_child_delegate.dart';
 import 'package:pilinarafuture/common/style.dart';
+import 'package:pilinarafuture/common/widgets/filtered_replies.dart';
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
@@ -37,11 +39,7 @@ class MainReplyPage extends StatefulWidget {
   }) {
     nav.open(
       RouteId.mainReply,
-      arguments: {
-        'oid': oid,
-        'replyType': replyType,
-        'heroTag': heroTag,
-      },
+      arguments: {'oid': oid, 'replyType': replyType, 'heroTag': heroTag},
     );
   }
 }
@@ -70,15 +68,12 @@ class _MainReplyPageState extends State<MainReplyPage>
   @override
   Widget build(BuildContext context) {
     return SimpleScaffold(
-      appBar: AppBar(title: const Text('查看评论')),
+      appBar: AppBar(title: Text(tr('pages.main_reply.view.text_07f73642'))),
       body: fabAnimWrapper(
         child: refreshIndicator(
           onRefresh: controller.onRefresh,
           child: Padding(
-            padding: EdgeInsets.only(
-              left: padding.left,
-              right: padding.right,
-            ),
+            padding: EdgeInsets.only(left: padding.left, right: padding.right),
             child: CustomScrollView(
               physics: const AlwaysScrollableScrollPhysics(),
               slivers: [
@@ -96,20 +91,30 @@ class _MainReplyPageState extends State<MainReplyPage>
             right: kFloatingActionButtonMargin + padding.right,
             bottom: kFloatingActionButtonMargin + padding.bottom,
           ),
-          child: FloatingActionButton(
-            heroTag: null,
-            onPressed: () {
-              try {
-                feedBack();
-                controller.onReply(
-                  null,
-                  oid: controller.oid,
-                  replyType: controller.replyType,
-                );
-              } catch (_) {}
-            },
-            tooltip: '评论',
-            child: const Icon(Icons.reply),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            spacing: 8,
+            children: [
+              FilteredRepliesButton(
+                oid: '${controller.oid}',
+                replyType: controller.replyType,
+              ),
+              FloatingActionButton(
+                heroTag: null,
+                onPressed: () {
+                  try {
+                    feedBack();
+                    controller.onReply(
+                      null,
+                      oid: controller.oid,
+                      replyType: controller.replyType,
+                    );
+                  } catch (_) {}
+                },
+                tooltip: tr('pages.main_reply.view.tooltip_6849b825'),
+                child: const Icon(Icons.reply),
+              ),
+            ],
           ),
         ),
       ),
@@ -169,14 +174,14 @@ class _MainReplyPageState extends State<MainReplyPage>
         child: Row(
           mainAxisAlignment: .spaceBetween,
           children: [
-            Obx(
-              () {
-                final count = controller.count.value;
-                return Text(
-                  '${count == -1 ? 0 : NumUtils.numFormat(count)}条回复',
-                );
-              },
-            ),
+            Obx(() {
+              final count = controller.count.value;
+              return Text(
+                tr('pages.main_reply.view.text_2a6e3f08', [
+                  count == -1 ? 0 : NumUtils.numFormat(count),
+                ]),
+              );
+            }),
             TextButton.icon(
               style: Style.buttonStyle,
               onPressed: controller.queryBySort,
@@ -206,7 +211,7 @@ class _MainReplyPageState extends State<MainReplyPage>
     Get.to(
       SimpleScaffold(
         appBar: AppBar(
-          title: const Text('评论详情'),
+          title: Text(tr('pages.main_reply.view.text_f7b44156')),
           shape: Border(
             bottom: BorderSide(
               color: colorScheme.outline.withValues(alpha: 0.1),

@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/i18n/strings.dart';
+
 import 'dart:async' show StreamSubscription;
 
 import 'package:pilinarafuture/common/assets.dart';
@@ -122,7 +124,9 @@ class _EpisodePanelState extends State<EpisodePanel> {
   Widget _currEpisodeTitle() {
     final currEpisode = _episodes[_index];
     return Text(
-      ' 正在播放：${currEpisode.longTitle ?? currEpisode.title}',
+      tr('pages.video.introduction.pgc.widgets.episode.text_71586ed9', [
+        currEpisode.longTitle ?? currEpisode.title,
+      ]),
       overflow: .ellipsis,
       style: TextStyle(fontSize: 12, color: colorScheme.outline),
     );
@@ -137,7 +141,11 @@ class _EpisodePanelState extends State<EpisodePanel> {
           child: Row(
             mainAxisAlignment: .spaceBetween,
             children: [
-              const Text('合集 '),
+              Text(
+                tr(
+                  'pages.video.introduction.pgc.widgets.episode.text_c69adec6',
+                ),
+              ),
               if (_isEpisode && _index != -1)
                 Expanded(child: _currEpisodeTitle()),
               const SizedBox(width: 10),
@@ -151,8 +159,21 @@ class _EpisodePanelState extends State<EpisodePanel> {
                       widget.showEpisodes(type: .pgc, episodeType: .episode),
                   child: Text(
                     _newEp?.desc?.contains('连载') == true
-                        ? '连载中，更新至${Utils.isStringNumeric(_newEp!.title!) ? '第${_newEp!.title}话' : '${_newEp!.title}'}'
-                        : _newEp?.desc ?? '查看全部',
+                        ? tr(
+                            'pages.video.introduction.pgc.widgets.episode.text_e18ce0c3',
+                            [
+                              Utils.isStringNumeric(_newEp!.title!)
+                                  ? tr(
+                                      'pages.video.introduction.pgc.widgets.episode.argument_98c9f5be',
+                                      [_newEp!.title],
+                                    )
+                                  : '${_newEp!.title}',
+                            ],
+                          )
+                        : _newEp?.desc ??
+                              tr(
+                                'pages.video.introduction.pgc.widgets.episode.text_fa2ff3c3',
+                              ),
                     style: const TextStyle(fontSize: 13),
                   ),
                 ),
@@ -193,7 +214,11 @@ class _EpisodePanelState extends State<EpisodePanel> {
           onTap: () {
             if (isCurr) return;
             if (item.badge == '会员' && !_isVip) {
-              SmartDialog.showToast('需要大会员');
+              SmartDialog.showToast(
+                tr(
+                  'pages.video.introduction.pgc.widgets.episode.showtoast_68dad89d',
+                ),
+              );
             }
             widget.onChangeEpisode(item, episodeType: .episode, manual: true);
           },
@@ -220,16 +245,20 @@ class _EpisodePanelState extends State<EpisodePanel> {
                                     color: colorScheme.primary,
                                     height: 12,
                                     cacheHeight: 12.cacheSize(context),
-                                    semanticLabel: "正在播放：",
+                                    semanticLabel: tr(
+                                      'pages.video.introduction.pgc.widgets.episode.semanticlabel_0c4880e3',
+                                    ),
                                   ),
                                 ),
                               ),
                             TextSpan(
-                              text: item.title ?? '第${index + 1}话',
-                              style: TextStyle(
-                                fontSize: 13,
-                                color: color,
-                              ),
+                              text:
+                                  item.title ??
+                                  tr(
+                                    'pages.video.introduction.pgc.widgets.episode.text_98c9f5be',
+                                    [index + 1],
+                                  ),
+                              style: TextStyle(fontSize: 13, color: color),
                             ),
                           ],
                         ),
@@ -241,7 +270,9 @@ class _EpisodePanelState extends State<EpisodePanel> {
                         SvgPicture.asset(
                           Assets.vipIcon,
                           height: 16,
-                          semanticsLabel: "大会员",
+                          semanticsLabel: tr(
+                            'pages.video.introduction.pgc.widgets.episode.semanticslabel_7ce5cbb5',
+                          ),
                         )
                       else
                         Text(

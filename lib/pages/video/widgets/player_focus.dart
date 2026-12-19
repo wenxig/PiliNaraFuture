@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/i18n/strings.dart';
+
 import 'dart:async';
 import 'dart:io' show exit;
 import 'dart:math' as math;
@@ -84,7 +86,11 @@ class PlayerFocus extends StatelessWidget {
     if (newSpeed != null) {
       plPlayerController.setPlaybackSpeed(newSpeed);
     }
-    SmartDialog.showToast('${newSpeed ?? speed}x播放');
+    SmartDialog.showToast(
+      tr('pages.video.widgets.player_focus.showtoast_cb0f338c', [
+        newSpeed ?? speed,
+      ]),
+    );
   }
 
   void _updateVolume(KeyEvent event, {required bool isIncrease}) {
@@ -243,7 +249,13 @@ class PlayerFocus extends StatelessWidget {
               reapplyFilters: plPlayerController.applyAudioNormalization,
             );
             plPlayerController.isMuted = isMuted;
-            SmartDialog.showToast('${isMuted ? '' : '取消'}静音');
+            SmartDialog.showToast(
+              tr('pages.video.widgets.player_focus.showtoast_4e748128', [
+                isMuted
+                    ? ''
+                    : tr('pages.video.widgets.player_focus.argument_2cd0f3be'),
+              ]),
+            );
           }
           return true;
 
@@ -276,7 +288,11 @@ class PlayerFocus extends StatelessWidget {
             final speed = isDigit1 ? 1.0 : 2.0;
             // 无条件走手动调速：锁定态下即使速度相同也需要解除锁定
             plPlayerController.setManualPlaybackSpeed(speed);
-            SmartDialog.showToast('${speed}x播放');
+            SmartDialog.showToast(
+              tr('pages.video.widgets.player_focus.showtoast_cb0f338c', [
+                speed,
+              ]),
+            );
           }
           return true;
         }
@@ -306,7 +322,9 @@ class PlayerFocus extends StatelessWidget {
           case LogicalKeyboardKey.bracketLeft:
             if (introController case final introController?) {
               if (!introController.prevPlay(manual: true)) {
-                SmartDialog.showToast('已经是第一集了');
+                SmartDialog.showToast(
+                  tr('pages.video.widgets.player_focus.showtoast_541c9647'),
+                );
               }
             }
             return true;
@@ -314,7 +332,9 @@ class PlayerFocus extends StatelessWidget {
           case LogicalKeyboardKey.bracketRight:
             if (introController case final introController?) {
               if (!introController.nextPlay(manual: true)) {
-                SmartDialog.showToast('已经是最后一集了');
+                SmartDialog.showToast(
+                  tr('pages.video.widgets.player_focus.showtoast_ae2523c9'),
+                );
               }
             }
             return true;

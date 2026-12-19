@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/assets.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
@@ -68,7 +69,10 @@ class _UpPanelState extends State<UpPanel> {
                 TextSpan(
                   children: [
                     TextSpan(
-                      text: 'Live(${upData.liveUsers?.count ?? 0})',
+                      text: tr(
+                        'pages.dynamics.widgets.up_panel.text_03372c12',
+                        [upData.liveUsers?.count ?? 0],
+                      ),
                     ),
                     if (!isTop) ...[
                       const TextSpan(text: '\n'),
@@ -192,7 +196,9 @@ class _UpPanelState extends State<UpPanel> {
               top: isLive && !isTop ? -5 : 0,
               right: -6,
               child: Badge(
-                label: const Text(' Live '),
+                label: Text(
+                  tr('pages.dynamics.widgets.up_panel.text_33548e9c'),
+                ),
                 textColor: theme.colorScheme.onSecondaryContainer,
                 backgroundColor: theme.colorScheme.secondaryContainer
                     .withValues(alpha: 0.75),
@@ -244,7 +250,9 @@ class _UpPanelState extends State<UpPanel> {
               Padding(
                 padding: const .symmetric(horizontal: 4),
                 child: Text(
-                  isTop ? '${remarkedName(item.mid, item.uname!)}\n' : remarkedName(item.mid, item.uname!),
+                  isTop
+                      ? '${remarkedName(item.mid, item.uname!)}\n'
+                      : remarkedName(item.mid, item.uname!),
                   maxLines: 2,
                   textAlign: .center,
                   overflow: .ellipsis,

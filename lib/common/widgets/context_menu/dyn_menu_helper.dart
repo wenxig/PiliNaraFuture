@@ -9,7 +9,7 @@ Widget dynTextMenuBuilder(
     ..insertOrAdd(
       3,
       ContextMenuButtonItem(
-        label: '文本',
+        label: tr('common.widgets.context_menu.dyn_menu_helper.label_dd818618'),
         onPressed: () {
           state.hideAndClear();
           _showTextDialog(text);
@@ -19,7 +19,7 @@ Widget dynTextMenuBuilder(
     ..insertOrAdd(
       4,
       ContextMenuButtonItem(
-        label: '表情',
+        label: tr('common.widgets.context_menu.dyn_menu_helper.label_c762ed73'),
         onPressed: () {
           state.hideAndClear();
           _showEmoteDialog(moduleDynamic);
@@ -46,30 +46,37 @@ void _addDynFilterItem(
 
           showConfirmDialog(
             context: Get.context!,
-            title: const Text('是否将以下内容加入动态过滤：'),
+            title: Text(
+              tr('common.widgets.context_menu.dyn_menu_helper.text_f2063331'),
+            ),
             content: Text(
               escapedText,
-              style: const TextStyle(
-                color: Colors.green,
-                fontWeight: .bold,
-              ),
+              style: const TextStyle(color: Colors.green, fontWeight: .bold),
             ),
             onConfirm: () {
               final currentStored = Pref.banWordForDyn;
               final existingKeywords = Pref.parseBanWordItems(currentStored);
               if (existingKeywords.contains(escapedText)) {
-                SmartDialog.showToast('该关键词已在过滤列表中');
+                SmartDialog.showToast(
+                  tr(
+                    'common.widgets.context_menu.dyn_menu_helper.showtoast_b49dda80',
+                  ),
+                );
                 return;
               }
               final newStored = [...existingKeywords, escapedText].join('\n');
               GStorage.setting.put(SettingBoxKey.banWordForDyn, newStored);
               DynamicsDataModel.banWordForDyn = Pref.compileBanWord(newStored);
               DynamicsDataModel.enableFilter = true;
-              SmartDialog.showToast('已保存');
+              SmartDialog.showToast(
+                tr(
+                  'common.widgets.context_menu.dyn_menu_helper.showtoast_1bd91a7d',
+                ),
+              );
             },
           );
         },
-        label: '加入过滤',
+        label: tr('common.widgets.context_menu.dyn_menu_helper.label_ff3028b9'),
       ),
     );
   }
@@ -101,26 +108,24 @@ void _showEmoteDialog(ModuleDynamicModel? moduleDynamic) {
           child: SingleChildScrollView(
             child: Text.rich(
               TextSpan(
-                children: emotes!.entries.mapIndexed(
-                  (i, e) {
-                    final emoji = e.value;
-                    final size = emoji.size * 25.0;
-                    return TextSpan(
-                      children: [
-                        if (i != 0) const TextSpan(text: '\n\n'),
-                        WidgetSpan(
-                          child: NetworkImgLayer(
-                            src: emoji.url,
-                            type: .emote,
-                            width: size,
-                            height: size,
-                          ),
+                children: emotes!.entries.mapIndexed((i, e) {
+                  final emoji = e.value;
+                  final size = emoji.size * 25.0;
+                  return TextSpan(
+                    children: [
+                      if (i != 0) const TextSpan(text: '\n\n'),
+                      WidgetSpan(
+                        child: NetworkImgLayer(
+                          src: emoji.url,
+                          type: .emote,
+                          width: size,
+                          height: size,
                         ),
-                        TextSpan(text: '\n${e.key}\n${emoji.url}'),
-                      ],
-                    );
-                  },
-                ).toList(),
+                      ),
+                      TextSpan(text: '\n${e.key}\n${emoji.url}'),
+                    ],
+                  );
+                }).toList(),
               ),
               style: const TextStyle(fontSize: 15, height: 1.7),
             ),

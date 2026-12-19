@@ -1,14 +1,16 @@
+import 'package:pilinarafuture/i18n/strings.dart';
+
 import 'package:pilinarafuture/models/common/enum_with_label.dart';
 
 enum UpPanelPosition implements EnumWithLabel {
-  top('顶部'),
-  leftFixed('左侧常驻'),
-  rightFixed('右侧常驻'),
-  leftDrawer('左侧抽屉'),
-  rightDrawer('右侧抽屉'),
-  ;
+  top('models.upPanelPosition.top'),
+  leftFixed('models.upPanelPosition.leftFixed'),
+  rightFixed('models.upPanelPosition.rightFixed'),
+  leftDrawer('models.upPanelPosition.leftDrawer'),
+  rightDrawer('models.upPanelPosition.rightDrawer');
 
   @override
-  final String label;
-  const UpPanelPosition(this.label);
+  String get label => tr(_labelKey);
+  final String _labelKey;
+  const UpPanelPosition(this._labelKey);
 }

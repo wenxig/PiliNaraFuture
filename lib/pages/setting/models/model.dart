@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/pages/setting/widgets/slider_dialog.dart';
 
 import 'package:pilinarafuture/models/common/enum_with_label.dart';
@@ -133,6 +134,7 @@ class PopupModel<T extends EnumWithLabel> extends SettingsModel {
 }
 
 class NormalModel extends SettingsModel {
+  final String? id;
   @override
   final String? title;
   final ValueGetter<String>? getTitle;
@@ -146,6 +148,7 @@ class NormalModel extends SettingsModel {
     super.contentPadding,
     super.titleStyle,
     this.title,
+    this.id,
     this.getTitle,
     this.getSubtitle,
     this.getTrailing,
@@ -158,6 +161,7 @@ class NormalModel extends SettingsModel {
     super.contentPadding,
     super.titleStyle,
     this.title,
+    this.id,
     this.getTitle,
     this.getSubtitle,
     this.getTrailing,
@@ -246,15 +250,22 @@ SettingsModel getListBanWordModel({
   String banWord = GStorage.setting.get(key, defaultValue: '');
 
   return NormalModel(
+    id: key,
     leading: const Icon(Icons.filter_alt_outlined),
     title: title,
     getSubtitle: () {
-      if (banWord.isEmpty) return "点击添加";
+      if (banWord.isEmpty)
+        return tr('pages.setting.models.model.getsubtitle_934984ed');
       final items = Pref.parseBanWordItems(banWord);
-      final subtitle = items.isEmpty ? "点击添加" : '${items.length} 个关键词';
+      final subtitle = items.isEmpty
+          ? tr('pages.setting.models.model.subtitle_934984ed')
+          : tr('pages.setting.models.model.subtitle_d30f4d4d', [items.length]);
       // banScope 来自上游，用于在副标题里标注过滤作用域
       if (banScope == null) return subtitle;
-      return '作用域: $banScope\n$subtitle';
+      return tr('pages.setting.models.model.getsubtitle_9518097a', [
+        banScope,
+        subtitle,
+      ]);
     },
     onTap: (context, setState) async {
       final result = await showDialog<List<String>>(
@@ -263,11 +274,12 @@ SettingsModel getListBanWordModel({
           return ListEditorDialog(
             title: title,
             initialItems: Pref.parseBanWordItems(banWord),
-            hintText: '输入关键词或正则表达式',
-            itemLabel: '关键词',
+            hintText: tr('pages.setting.models.model.hinttext_1d288988'),
+            itemLabel: tr('pages.setting.models.model.itemlabel_1f7f0db9'),
             // 每项都是独立正则，非法项在编译时会被跳过，在源头拦下
-            validator: (value) =>
-                Pref.isBanWordPatternValid(value) ? null : '无效的正则表达式',
+            validator: (value) => Pref.isBanWordPatternValid(value)
+                ? null
+                : tr('pages.setting.models.model.validator_4c888103'),
             // 已存的历史项不经过 validator，打开时逐项标记
             patternValidator: Pref.isBanWordPatternValid,
           );
@@ -278,7 +290,9 @@ SettingsModel getListBanWordModel({
         banWord = result.join('\n');
         setState();
         onChanged(Pref.compileBanWord(banWord));
-        SmartDialog.showToast('已保存');
+        SmartDialog.showToast(
+          tr('pages.setting.models.model.showtoast_1bd91a7d'),
+        );
         GStorage.setting.put(key, banWord);
       }
     },
@@ -294,7 +308,7 @@ SettingsModel getListUidWithNameModel({
   required void Function(Map<int, String>) setUidsMap,
   required void Function() onUpdate,
   Widget? leading,
-  String emptySubtitle = '点击添加',
+  String? emptySubtitle,
   String Function(int count)? countSubtitleBuilder,
 }) {
   return NormalModel(
@@ -302,9 +316,12 @@ SettingsModel getListUidWithNameModel({
     title: title,
     getSubtitle: () {
       final uidsMap = getUidsMap();
-      if (uidsMap.isEmpty) return emptySubtitle;
+      if (uidsMap.isEmpty)
+        return emptySubtitle ?? tr('setting.list_editor.empty');
       return countSubtitleBuilder?.call(uidsMap.length) ??
-          '已屏蔽 ${uidsMap.length} 个用户';
+          tr('pages.setting.models.model.getsubtitle_cec0ac89', [
+            uidsMap.length,
+          ]);
     },
     onTap: (context, setState) async {
       final uidsMap = getUidsMap();
@@ -319,16 +336,19 @@ SettingsModel getListUidWithNameModel({
           return ListEditorDialog(
             title: title,
             initialItems: items,
-            hintText: '输入用户UID',
+            hintText: tr('pages.setting.models.model.hinttext_c4ff9c17'),
             itemLabel: 'UID',
             keyboardType: TextInputType.number,
             inputFormatters: [FilteringTextInputFormatter.digitsOnly],
             allowEdit: false,
             validator: (value) {
-              if (value.isEmpty) return '请输入UID';
+              if (value.isEmpty)
+                return tr('pages.setting.models.model.validator_c8b1622a');
               final uid = int.tryParse(value);
-              if (uid == null) return 'UID必须是数字';
-              if (uid <= 0) return 'UID必须大于0';
+              if (uid == null)
+                return tr('pages.setting.models.model.validator_23ab6757');
+              if (uid <= 0)
+                return tr('pages.setting.models.model.validator_932c58e2');
               return null;
             },
           );
@@ -360,7 +380,9 @@ SettingsModel getListUidWithNameModel({
         setUidsMap(newMap);
         onUpdate();
         setState();
-        SmartDialog.showToast('已保存');
+        SmartDialog.showToast(
+          tr('pages.setting.models.model.showtoast_1bd91a7d'),
+        );
       }
     },
   );
@@ -380,8 +402,11 @@ SettingsModel getListUidModel({
     title: title,
     getSubtitle: () {
       final uids = getUids();
-      if (uids.isEmpty) return '点击添加';
-      return '已屏蔽 ${uids.length} 个用户';
+      if (uids.isEmpty)
+        return tr('pages.setting.models.model.getsubtitle_934984ed');
+      return tr('pages.setting.models.model.getsubtitle_cec0ac89', [
+        uids.length,
+      ]);
     },
     onTap: (context, setState) async {
       final uids = getUids();
@@ -393,16 +418,19 @@ SettingsModel getListUidModel({
           return ListEditorDialog(
             title: title,
             initialItems: items,
-            hintText: '输入用户UID',
+            hintText: tr('pages.setting.models.model.hinttext_c4ff9c17'),
             itemLabel: 'UID',
             keyboardType: TextInputType.number,
             inputFormatters: [FilteringTextInputFormatter.digitsOnly],
             allowEdit: false,
             validator: (value) {
-              if (value.isEmpty) return '请输入UID';
+              if (value.isEmpty)
+                return tr('pages.setting.models.model.validator_c8b1622a');
               final uid = int.tryParse(value);
-              if (uid == null) return 'UID必须是数字';
-              if (uid <= 0) return 'UID必须大于0';
+              if (uid == null)
+                return tr('pages.setting.models.model.validator_23ab6757');
+              if (uid <= 0)
+                return tr('pages.setting.models.model.validator_932c58e2');
               return null;
             },
           );
@@ -418,7 +446,9 @@ SettingsModel getListUidModel({
         setUids(newUids);
         onUpdate();
         setState();
-        SmartDialog.showToast('已保存');
+        SmartDialog.showToast(
+          tr('pages.setting.models.model.showtoast_1bd91a7d'),
+        );
       }
     },
   );
@@ -441,41 +471,62 @@ SettingsModel getVideoFilterSelectModel({
   String? Function(int)? customValueValidator,
 }) {
   assert(!isFilter || onChanged != null);
-  assert((getValue == null) == (saveValue == null),
-      'getValue 和 saveValue 必须成对提供');
-  final persistValue = saveValue ??
-      (int value) => GStorage.setting.put(key, value);
-  int value = getValue?.call() ??
-      GStorage.setting.get(key, defaultValue: defaultValue);
+  assert(
+    (getValue == null) == (saveValue == null),
+    'getValue 和 saveValue 必须成对提供',
+  );
+  final persistValue =
+      saveValue ?? (int value) => GStorage.setting.put(key, value);
+  int value =
+      getValue?.call() ?? GStorage.setting.get(key, defaultValue: defaultValue);
   return NormalModel(
-    title: '$title${isFilter ? '过滤' : ''}',
+    title:
+        '$title${isFilter ? tr('pages.setting.models.model.title_9cb5e2a9') : ''}',
     leading: const Icon(Icons.timelapse_outlined),
     subtitle: subtitle,
     getSubtitle: subtitle == null
         ? () {
             if (subtitleBuilder != null) return subtitleBuilder(value);
             if (isFilter) {
-              final subtitle = '过滤掉$title小于「$value${suffix ?? ""}」的视频';
+              final subtitle = tr(
+                'pages.setting.models.model.subtitle_84a80c7a',
+                [title, value, suffix ?? ""],
+              );
               if (filterScope != null) {
-                return '作用域: $filterScope\n$subtitle';
+                return tr('pages.setting.models.model.getsubtitle_9518097a', [
+                  filterScope,
+                  subtitle,
+                ]);
               }
               return subtitle;
             }
-            return '当前$title:「$value${suffix ?? ""}」';
+            return tr('pages.setting.models.model.getsubtitle_9e50d95c', [
+              title,
+              value,
+              suffix ?? "",
+            ]);
           }
         : null,
     onTap: (context, setState) async {
       var result = await showDialog<int>(
         context: context,
         builder: (context) => SelectDialog<int>(
-          title: '选择$title${isFilter ? '（0即不过滤）' : ''}',
+          title: tr('pages.setting.models.model.title_5bb1546d', [
+            title,
+            isFilter ? tr('pages.setting.models.model.argument_f8e704cf') : '',
+          ]),
           value: value,
           values:
               (List<int>.of(values)
                     ..addIf(!values.contains(value), value)
                     ..sort())
-                  .map((e) => (e, valueLabelBuilder?.call(e) ??
-                      (suffix == null ? e.toString() : '$e $suffix')))
+                  .map(
+                    (e) => (
+                      e,
+                      valueLabelBuilder?.call(e) ??
+                          (suffix == null ? e.toString() : '$e $suffix'),
+                    ),
+                  )
                   .toList()
                 ..add((-1, '自定义')),
         ),
@@ -486,7 +537,9 @@ SettingsModel getVideoFilterSelectModel({
           await showDialog(
             context: context,
             builder: (context) => AlertDialog(
-              title: Text('自定义$title'),
+              title: Text(
+                tr('pages.setting.models.model.text_59cc4d07', [title]),
+              ),
               content: TextField(
                 autofocus: true,
                 onChanged: (value) => valueStr = value,
@@ -498,7 +551,7 @@ SettingsModel getVideoFilterSelectModel({
                 TextButton(
                   onPressed: Get.back,
                   child: Text(
-                    '取消',
+                    tr('pages.setting.models.model.text_2cd0f3be'),
                     style: TextStyle(color: ColorScheme.of(context).outline),
                   ),
                 ),
@@ -507,7 +560,9 @@ SettingsModel getVideoFilterSelectModel({
                     try {
                       final parsed = int.tryParse(valueStr);
                       if (parsed == null) {
-                        SmartDialog.showToast('请输入有效的整数');
+                        SmartDialog.showToast(
+                          tr('pages.setting.models.model.showtoast_bed614ba'),
+                        );
                         return;
                       }
                       final error = customValueValidator?.call(parsed);
@@ -521,7 +576,7 @@ SettingsModel getVideoFilterSelectModel({
                       SmartDialog.showToast(e.toString());
                     }
                   },
-                  child: const Text('确定'),
+                  child: Text(tr('pages.setting.models.model.text_fac2a67a')),
                 ),
               ],
             ),
@@ -532,7 +587,9 @@ SettingsModel getVideoFilterSelectModel({
           try {
             await persistValue(selected);
           } catch (e) {
-            SmartDialog.showToast('保存失败：$e');
+            SmartDialog.showToast(
+              tr('pages.setting.models.model.showtoast_c1f9e9fc', [e]),
+            );
             return;
           }
           value = selected;

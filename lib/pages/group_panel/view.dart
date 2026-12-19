@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart';
 import 'package:pilinarafuture/http/loading_state.dart';
 import 'package:pilinarafuture/http/member.dart';
@@ -60,7 +61,7 @@ class _GroupPanelState extends State<GroupPanel> {
       tags.isEmpty ? '0' : tags.join(','),
     );
     if (res.isSuccess) {
-      SmartDialog.showToast('保存成功');
+      SmartDialog.showToast(tr('pages.group_panel.view.showtoast_e05ddf99'));
       Get.back(result: tags);
     } else {
       res.toast();
@@ -132,17 +133,17 @@ class _GroupPanelState extends State<GroupPanel> {
         AppBar(
           backgroundColor: Colors.transparent,
           leading: IconButton(
-            tooltip: '关闭',
+            tooltip: tr('pages.group_panel.view.tooltip_3fd47edc'),
             onPressed: Get.back,
             icon: const Icon(Icons.close_outlined),
           ),
-          title: const Text('设置关注分组'),
+          title: Text(tr('pages.group_panel.view.text_7db3bc54')),
           actions: [
             TextButton.icon(
               onPressed: () =>
                   RequestUtils.createFavTag(context, _onCreateFavTag),
               icon: Icon(Icons.add, color: theme.colorScheme.primary),
-              label: const Text('新建分组'),
+              label: Text(tr('pages.group_panel.view.text_3d49d9fc')),
               style: const ButtonStyle(
                 visualDensity: .compact,
                 padding: WidgetStatePropertyAll(
@@ -154,10 +155,7 @@ class _GroupPanelState extends State<GroupPanel> {
           ],
         ),
         Expanded(child: _buildBody),
-        Divider(
-          height: 1,
-          color: theme.disabledColor.withValues(alpha: 0.08),
-        ),
+        Divider(height: 1, color: theme.disabledColor.withValues(alpha: 0.08)),
         Padding(
           padding: .only(
             right: 20,
@@ -167,7 +165,13 @@ class _GroupPanelState extends State<GroupPanel> {
           child: FilledButton.tonal(
             onPressed: onSave,
             style: const ButtonStyle(visualDensity: .compact),
-            child: Obx(() => Text(showDefaultBtn.value ? '保存至默认分组' : '保存')),
+            child: Obx(
+              () => Text(
+                showDefaultBtn.value
+                    ? tr('pages.group_panel.view.text_58d7689d')
+                    : tr('pages.group_panel.view.text_a3030bf8'),
+              ),
+            ),
           ),
         ),
       ],

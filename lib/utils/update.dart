@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/i18n/strings.dart';
+
 import 'dart:io' show Platform;
 
 import 'package:pilinarafuture/utils/platform_utils.dart';
@@ -43,10 +45,7 @@ abstract final class Update {
       return null;
     }
 
-    return UpdateVersionInfo(
-      versionCode: versionCode,
-      releaseTag: releaseTag,
-    );
+    return UpdateVersionInfo(versionCode: versionCode, releaseTag: releaseTag);
   }
 
   static int? extractVersionCodeFromAssets(List assets) {
@@ -82,13 +81,12 @@ abstract final class Update {
       return null;
     }
 
-    return UpdateVersionInfo(
-      versionCode: versionCode,
-      releaseTag: releaseTag,
-    );
+    return UpdateVersionInfo(versionCode: versionCode, releaseTag: releaseTag);
   }
 
-  static Future<Map<String, dynamic>?> _fetchReleaseManifest(Map release) async {
+  static Future<Map<String, dynamic>?> _fetchReleaseManifest(
+    Map release,
+  ) async {
     final List assets = release['assets'] ?? [];
     final manifestAsset = assets.firstWhereOrNull(
       (item) => item is Map && item['name'] == _releaseManifestName,
@@ -127,7 +125,7 @@ abstract final class Update {
       );
       if (res.data is Map || res.data.isEmpty) {
         if (!isAuto) {
-          SmartDialog.showToast('检查更新失败，GitHub接口未返回数据，请检查网络');
+          SmartDialog.showToast(tr('utils.update.showtoast_7dd7e6df'));
         }
         return;
       }
@@ -136,7 +134,8 @@ abstract final class Update {
 
       // 同一 release 且本地版本未变时，直接复用上次比较结果，避免每次启动都下载 manifest
       final String? remoteTag = data['tag_name']?.toString();
-      final bool useCachedInfo = remoteTag != null &&
+      final bool useCachedInfo =
+          remoteTag != null &&
           remoteTag.isNotEmpty &&
           remoteTag == Pref.updateCheckTag &&
           Pref.updateCheckLocalVersionCode == BuildConfig.versionCode &&
@@ -152,7 +151,7 @@ abstract final class Update {
             );
       if (remoteVersionInfo == null) {
         if (!isAuto) {
-          SmartDialog.showToast('无法解析远端版本信息');
+          SmartDialog.showToast(tr('utils.update.showtoast_0c9559f0'));
         }
         return;
       }
@@ -168,7 +167,7 @@ abstract final class Update {
         remoteVersionCode: remoteVersionInfo.versionCode,
       )) {
         if (!isAuto) {
-          SmartDialog.showToast('已是最新版本');
+          SmartDialog.showToast(tr('utils.update.showtoast_bc310480'));
         }
       } else if (isAuto && Pref.skipVersion == remoteVersionInfo.releaseTag) {
         // 用户已选择跳过此版本，静默忽略
@@ -187,7 +186,7 @@ abstract final class Update {
                   child: Text(text),
                 );
             return AlertDialog(
-              title: const Text('🎉 发现新版本 '),
+              title: Text(tr('utils.update.text_61580acf')),
               content: SizedBox(
                 height: 280,
                 child: SingleChildScrollView(
@@ -205,7 +204,7 @@ abstract final class Update {
                           '${Constants.sourceCodeUrl}/commits/main',
                         ),
                         child: Text(
-                          "点此查看完整更新(即commit)内容",
+                          tr('utils.update.text_a1aed89d'),
                           style: TextStyle(color: colorScheme.primary),
                         ),
                       ),
@@ -224,15 +223,15 @@ abstract final class Update {
                       );
                     },
                     child: Text(
-                      '不再提醒',
+                      tr('utils.update.text_c944c392'),
                       style: TextStyle(color: colorScheme.outline),
                     ),
                   ),
                 TextButton(
                   onPressed: SmartDialog.dismiss,
                   child: Text(
-                    '取消',
-                    style: TextStyle(color: colorScheme.outline), 
+                    tr('utils.update.text_2cd0f3be'),
+                    style: TextStyle(color: colorScheme.outline),
                   ),
                 ),
                 if (PlatformUtils.isWindows) ...[

@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:fixnum/fixnum.dart' show Int64;
 // ignore_for_file: constant_identifier_names
 
@@ -233,10 +234,7 @@ abstract final class PiliScheme {
             if (id != null) {
               PageUtils.toDupNamed(
                 RouteId.articlePage,
-                parameters: {
-                  'id': id,
-                  'type': 'read',
-                },
+                parameters: {'id': id, 'type': 'read'},
                 off: off,
               );
               return true;
@@ -313,10 +311,7 @@ abstract final class PiliScheme {
             if (cvid != null) {
               PageUtils.toDupNamed(
                 RouteId.articlePage,
-                parameters: {
-                  'id': cvid,
-                  'type': 'read',
-                },
+                parameters: {'id': cvid, 'type': 'read'},
                 off: off,
               );
               return true;
@@ -434,7 +429,9 @@ abstract final class PiliScheme {
           default:
             if (!selfHandle) {
               // if (kDebugMode) debugPrint('$uri');
-              SmartDialog.showToast('未知路径:$uri，请截图反馈给开发者');
+              SmartDialog.showToast(
+                tr('utils.app_scheme.showtoast_221bc8e9', [uri]),
+              );
             }
             return false;
         }
@@ -449,16 +446,14 @@ abstract final class PiliScheme {
         final aid = IdUtils.avRegexExact.matchAsPrefix(path)?.group(1);
         final bvid = IdUtils.bvRegexExact.matchAsPrefix(path)?.group(0);
         if (aid != null || bvid != null) {
-          videoPush(
-            aid != null ? int.parse(aid) : null,
-            bvid,
-            off: off,
-          );
+          videoPush(aid != null ? int.parse(aid) : null, bvid, off: off);
           return true;
         }
         if (!selfHandle) {
           // if (kDebugMode) debugPrint('$uri');
-          SmartDialog.showToast('未知路径:$uri，请截图反馈给开发者');
+          SmartDialog.showToast(
+            tr('utils.app_scheme.showtoast_221bc8e9', [uri]),
+          );
         }
         return false;
     }
@@ -538,10 +533,7 @@ abstract final class PiliScheme {
       launchURL();
       return false;
     } else if (host.contains(bilibili_space)) {
-      void toType({
-        required String mid,
-        required String? type,
-      }) {
+      void toType({required String mid, required String? type}) {
         switch (type) {
           case 'follow':
             FollowPage.toFollowPage(mid: mid);
@@ -628,10 +620,7 @@ abstract final class PiliScheme {
         if (id != null) {
           PageUtils.toDupNamed(
             RouteId.articlePage,
-            parameters: {
-              'id': id,
-              'type': 'read',
-            },
+            parameters: {'id': id, 'type': 'read'},
             off: off,
           );
           return true;
@@ -736,10 +725,7 @@ abstract final class PiliScheme {
         if (id != null) {
           PageUtils.toDupNamed(
             RouteId.articlePage,
-            parameters: {
-              'id': id,
-              'type': 'read',
-            },
+            parameters: {'id': id, 'type': 'read'},
             off: off,
           );
           return true;
@@ -877,11 +863,7 @@ abstract final class PiliScheme {
       default:
         final res = IdUtils.matchAvorBv(input: area?.split('?').first);
         if (res.isNotEmpty) {
-          videoPush(
-            res.av,
-            res.bv,
-            off: off,
-          );
+          videoPush(res.av, res.bv, off: off);
           return true;
         }
         launchURL();
@@ -907,17 +889,10 @@ abstract final class PiliScheme {
     return false;
   }
 
-  static void _toWebview(
-    String url,
-    bool off,
-    Map? parameters,
-  ) {
+  static void _toWebview(String url, bool off, Map? parameters) {
     PageUtils.toDupNamed(
       RouteId.webview,
-      parameters: {
-        'url': url,
-        ...?parameters,
-      },
+      parameters: {'url': url, ...?parameters},
       off: off,
     );
   }
@@ -963,7 +938,7 @@ abstract final class PiliScheme {
       }
     } catch (e) {
       SmartDialog.dismiss();
-      SmartDialog.showToast('video获取失败: $e');
+      SmartDialog.showToast(tr('utils.app_scheme.showtoast_9ade860d', [e]));
     }
   }
 }

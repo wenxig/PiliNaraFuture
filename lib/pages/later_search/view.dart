@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/video/source_type.dart';
 import 'package:pilinarafuture/models_new/later/data.dart';
 import 'package:pilinarafuture/models_new/later/list.dart';
@@ -46,7 +47,10 @@ class _LaterSearchPageState
           mediaId: null,
           mid: controller.mid,
         ),
-        child: Text('复制', style: textStyle),
+        child: Text(
+          tr('pages.later_search.view.text_63d90d97'),
+          style: textStyle,
+        ),
       ),
       TextButton(
         style: btnStyle,
@@ -57,7 +61,10 @@ class _LaterSearchPageState
           mediaId: null,
           mid: controller.mid,
         ),
-        child: Text('移动', style: textStyle),
+        child: Text(
+          tr('pages.later_search.view.text_fc6bb436'),
+          style: textStyle,
+        ),
       ),
     ];
   }

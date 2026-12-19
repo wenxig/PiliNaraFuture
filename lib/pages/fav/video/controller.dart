@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/http/fav.dart';
 import 'package:pilinarafuture/http/loading_state.dart';
 import 'package:pilinarafuture/models_new/fav/fav_folder/data.dart';
@@ -17,7 +18,9 @@ class FavController extends CommonListController<FavFolderData, FavFolderInfo> {
   @override
   Future<void> queryData([bool isRefresh = true]) {
     if (!account.isLogin) {
-      loadingState.value = const Error('账号未登录');
+      loadingState.value = Error(
+        tr('pages.fav.video.controller.error_14a2c5dc'),
+      );
       return Future.syncValue(null);
     }
     return super.queryData(isRefresh);
@@ -32,9 +35,6 @@ class FavController extends CommonListController<FavFolderData, FavFolderInfo> {
   }
 
   @override
-  Future<LoadingState<FavFolderData>> customGetData() => FavHttp.userfavFolder(
-    pn: page,
-    ps: 20,
-    mid: account.mid,
-  );
+  Future<LoadingState<FavFolderData>> customGetData() =>
+      FavHttp.userfavFolder(pn: page, ps: 20, mid: account.mid);
 }

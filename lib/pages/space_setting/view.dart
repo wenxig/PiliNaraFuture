@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/i18n/strings.dart';
+
 import 'dart:math';
 
 import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart';
@@ -22,7 +24,7 @@ class _SpaceSettingPageState extends State<SpaceSettingPage> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return SimpleScaffold(
-      appBar: AppBar(title: const Text('空间设置')),
+      appBar: AppBar(title: Text(tr('pages.space_setting.view.text_731c8e5a'))),
       body: Obx(() => _buildBody(theme, _controller.loadingState.value)),
     );
   }
@@ -115,17 +117,11 @@ class _SpaceSettingPageState extends State<SpaceSettingPage> {
         return ListTile(
           dense: true,
           onTap: onChanged,
-          title: Text(
-            item.name,
-            style: const TextStyle(fontSize: 14),
-          ),
+          title: Text(item.name, style: const TextStyle(fontSize: 14)),
           trailing: Transform.scale(
             alignment: Alignment.centerRight,
             scale: 0.8,
-            child: Switch(
-              value: item.boolVal,
-              onChanged: onChanged,
-            ),
+            child: Switch(value: item.boolVal, onChanged: onChanged),
           ),
         );
       },

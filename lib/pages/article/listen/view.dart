@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/i18n/strings.dart';
+
 import 'dart:async';
 
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
@@ -112,7 +114,7 @@ class _ArticleListeningPageState extends State<ArticleListeningPage>
   }
 
   Future<void> _settings() async {
-    SmartDialog.showLoading(msg: '正在打开语音设置…');
+    SmartDialog.showLoading(msg: tr('pages.article.listen.view.msg_e114a008'));
     try {
       await controller.prepareSettings();
       await SmartDialog.dismiss(status: SmartStatus.loading);
@@ -129,7 +131,7 @@ class _ArticleListeningPageState extends State<ArticleListeningPage>
         ),
       );
     } catch (_) {
-      SmartDialog.showToast('语音设置打开失败，请从专栏阅读设置进入');
+      SmartDialog.showToast(tr('pages.article.listen.view.showtoast_db8c76fb'));
     } finally {
       await SmartDialog.dismiss(status: SmartStatus.loading);
       await controller.synthesizer.cancel();
@@ -142,7 +144,7 @@ class _ArticleListeningPageState extends State<ArticleListeningPage>
     if (id == null) return [];
     final result = await DynamicsHttp.articleList(id: id);
     if (result case Success(:final response)) return response.articles ?? [];
-    throw StateError('文集加载失败');
+    throw StateError(tr('pages.article.listen.view.error_17d1e97a'));
   }
 
   Future<void> _openArticle(ArticleListItemModel item) async {
@@ -151,7 +153,7 @@ class _ArticleListeningPageState extends State<ArticleListeningPage>
         (item.dynIdStr != null && item.dynIdStr == widget.opusId)) {
       return;
     }
-    SmartDialog.showLoading(msg: '正在加载专栏…');
+    SmartDialog.showLoading(msg: tr('pages.article.listen.view.msg_a4c063eb'));
     try {
       List<String> chunks = [];
       String? title = item.title;
@@ -185,7 +187,8 @@ class _ArticleListeningPageState extends State<ArticleListeningPage>
           author ??= response.modules.moduleAuthor?.name;
         }
       }
-      if (chunks.isEmpty) throw StateError('专栏正文加载失败或没有可朗读内容');
+      if (chunks.isEmpty)
+        throw StateError(tr('pages.article.listen.view.error_cd0d3652'));
       await SmartDialog.dismiss(status: SmartStatus.loading);
       if (!mounted) return;
       _handingOffTimer = shutdownTimerService.beginAudioHandoff(
@@ -198,7 +201,7 @@ class _ArticleListeningPageState extends State<ArticleListeningPage>
       }
       final page = ArticleListeningPage(
         chunks: chunks,
-        title: title ?? '专栏听书',
+        title: title ?? tr('pages.article.listen.view.title_672b8fbd'),
         cover: cover,
         author: author,
         collectionId: widget.collectionId,
@@ -218,7 +221,7 @@ class _ArticleListeningPageState extends State<ArticleListeningPage>
         _handingOffTimer = false;
       }
       if (mounted) controller.cancelArticleSwitch();
-      SmartDialog.showToast('专栏正文加载失败，请重试');
+      SmartDialog.showToast(tr('pages.article.listen.view.showtoast_a9bb11d6'));
     } finally {
       await SmartDialog.dismiss(status: SmartStatus.loading);
     }
@@ -246,7 +249,7 @@ class _ArticleListeningPageState extends State<ArticleListeningPage>
                     _collection = null;
                     _playlist();
                   },
-                  child: const Text('文集加载失败，点击重试'),
+                  child: Text(tr('pages.article.listen.view.text_33b472ea')),
                 ),
               );
             }
@@ -254,13 +257,18 @@ class _ArticleListeningPageState extends State<ArticleListeningPage>
             if (articles.isEmpty) {
               return Center(
                 child: Text(
-                  widget.collectionId == null ? '当前专栏没有文集' : '文集暂无专栏',
+                  widget.collectionId == null
+                      ? tr('pages.article.listen.view.text_f54a16fc')
+                      : tr('pages.article.listen.view.text_47fc378e'),
                 ),
               );
             }
             return Column(
               children: [
-                const Padding(padding: EdgeInsets.all(16), child: Text('文集专栏')),
+                Padding(
+                  padding: EdgeInsets.all(16),
+                  child: Text(tr('pages.article.listen.view.text_d5b4e42f')),
+                ),
                 Expanded(
                   child: ListView.builder(
                     itemCount: articles.length,
@@ -274,7 +282,8 @@ class _ArticleListeningPageState extends State<ArticleListeningPage>
                         selected: selected,
                         leading: Text('${index + 1}'),
                         title: Text(
-                          item.title ?? '未命名专栏',
+                          item.title ??
+                              tr('pages.article.listen.view.text_89fb11e2'),
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -304,7 +313,9 @@ class _ArticleListeningPageState extends State<ArticleListeningPage>
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                '播放速度 ${rate.toStringAsFixed(2)}×',
+                tr('pages.article.listen.view.text_86924e75', [
+                  rate.toStringAsFixed(2),
+                ]),
                 style: Theme.of(context).textTheme.titleMedium,
               ),
               NodeSlider(
@@ -353,7 +364,9 @@ class _ArticleListeningPageState extends State<ArticleListeningPage>
     borderRadius: BorderRadius.circular(10),
     child: Semantics(
       button: true,
-      label: _compactCover ? '切换大封面' : '切换小封面',
+      label: _compactCover
+          ? tr('pages.article.listen.view.label_c1557a9a')
+          : tr('pages.article.listen.view.label_44145b72'),
       child: widget.cover?.isNotEmpty == true
           ? NetworkImgLayer(
               src: widget.cover,
@@ -456,10 +469,10 @@ class _ArticleListeningPageState extends State<ArticleListeningPage>
     );
     return SimpleScaffold(
       appBar: AppBar(
-        title: const Text('专栏听书'),
+        title: Text(tr('pages.article.listen.view.text_672b8fbd')),
         actions: [
           IconButton(
-            tooltip: '定时关闭',
+            tooltip: tr('pages.article.listen.view.tooltip_8e4a4f2e'),
             icon: const Icon(Icons.schedule),
             onPressed: () => shutdownTimerService
               ..onPause = controller.pause
@@ -473,7 +486,7 @@ class _ArticleListeningPageState extends State<ArticleListeningPage>
           TextButton.icon(
             onPressed: _settings,
             icon: const Icon(Icons.settings_voice),
-            label: const Text('语音设置'),
+            label: Text(tr('pages.article.listen.view.text_f65c7d5a')),
           ),
         ],
       ),
@@ -515,11 +528,15 @@ class _ArticleListeningPageState extends State<ArticleListeningPage>
                           children: [
                             TextButton(
                               onPressed: controller.retry,
-                              child: const Text('重试听书'),
+                              child: Text(
+                                tr('pages.article.listen.view.text_8dfa1f09'),
+                              ),
                             ),
                             TextButton(
                               onPressed: _settings,
-                              child: const Text('打开语音设置'),
+                              child: Text(
+                                tr('pages.article.listen.view.text_35da4942'),
+                              ),
                             ),
                           ],
                         ),
@@ -578,7 +595,7 @@ class _ArticleListeningPageState extends State<ArticleListeningPage>
                         style: TextStyle(fontSize: 13, color: scheme.outline),
                       ),
                       Text(
-                        "${controller.totalIsEstimated ? '预计 ' : ''}${DurationUtils.formatDuration(controller.totalDuration.inSeconds)}",
+                        "${controller.totalIsEstimated ? tr('pages.article.listen.view.text_7055463f') : ''}${DurationUtils.formatDuration(controller.totalDuration.inSeconds)}",
                         style: TextStyle(fontSize: 13, color: scheme.outline),
                       ),
                     ],
@@ -595,12 +612,12 @@ class _ArticleListeningPageState extends State<ArticleListeningPage>
                       ? null
                       : controller.next,
                   leading: IconButton(
-                    tooltip: '播放速度',
+                    tooltip: tr('pages.article.listen.view.tooltip_c114a632'),
                     onPressed: controller.ready ? _speed : null,
                     icon: const Icon(Icons.speed_rounded, size: 26),
                   ),
                   trailing: IconButton(
-                    tooltip: '文集列表',
+                    tooltip: tr('pages.article.listen.view.tooltip_38d3d2ee'),
                     onPressed: _playlist,
                     icon: const Icon(Icons.menu_rounded, size: 26),
                   ),

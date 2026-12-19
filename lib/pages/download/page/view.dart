@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 
 import 'package:pilinarafuture/common/widgets/appbar/appbar.dart';
@@ -115,21 +116,18 @@ class _DownloadPagePageState extends State<DownloadPagePage>
     );
 
     bool isSuccess = true;
-    for (final chunk in allChecked.mapChunked(
-      kUpdateConcurrency,
-      (page) async {
-        bool isSuccess = true;
-        for (final chunk in page.entries.mapChunked(
-          kUpdateConcurrency,
-          toElement,
-        )) {
-          final res = await Future.wait(chunk);
-          if (res.any((e) => !e)) isSuccess = false;
-          if (dismiss) break;
-        }
-        return isSuccess;
-      },
-    )) {
+    for (final chunk in allChecked.mapChunked(kUpdateConcurrency, (page) async {
+      bool isSuccess = true;
+      for (final chunk in page.entries.mapChunked(
+        kUpdateConcurrency,
+        toElement,
+      )) {
+        final res = await Future.wait(chunk);
+        if (res.any((e) => !e)) isSuccess = false;
+        if (dismiss) break;
+      }
+      return isSuccess;
+    })) {
       final res = await Future.wait(chunk);
       if (res.any((e) => !e)) isSuccess = false;
       if (dismiss) break;
@@ -141,9 +139,7 @@ class _DownloadPagePageState extends State<DownloadPagePage>
   }
 
   Future<void> _exportSelected() async {
-    final entries = [
-      for (final page in allChecked) ...page.entries,
-    ];
+    final entries = [for (final page in allChecked) ...page.entries];
     handleSelect();
     await exportDownloadEntries(entries);
   }
@@ -164,7 +160,11 @@ class _DownloadPagePageState extends State<DownloadPagePage>
       folderIds,
     );
     handleSelect();
-    SmartDialog.showToast(added == 0 ? '已经在文件夹里了' : '已添加到文件夹');
+    SmartDialog.showToast(
+      added == 0
+          ? tr('pages.download.page.view.showtoast_83b366ae')
+          : tr('pages.download.page.view.showtoast_45495610'),
+    );
   }
 
   @override
@@ -207,7 +207,7 @@ class _DownloadPagePageState extends State<DownloadPagePage>
                   visualDensity: VisualDensity.compact,
                 ),
                 onPressed: checkedCount == 0 ? null : _addSelectedToFolder,
-                child: const Text('添加到'),
+                child: Text(tr('pages.download.page.view.text_54276be3')),
               ),
               if (PlatformUtils.isAndroid)
                 TextButton(
@@ -215,14 +215,16 @@ class _DownloadPagePageState extends State<DownloadPagePage>
                     visualDensity: VisualDensity.compact,
                   ),
                   onPressed: checkedCount == 0 ? null : _exportSelected,
-                  child: const Text('导出'),
+                  child: Text(tr('pages.download.page.view.text_76420433')),
                 ),
             ],
             child: AppBar(
-              title: Text(title ?? '合集'),
+              title: Text(
+                title ?? tr('pages.download.page.view.text_535af439'),
+              ),
               actions: [
                 IconButton(
-                  tooltip: '多选',
+                  tooltip: tr('pages.download.page.view.tooltip_461e085d'),
                   onPressed: () {
                     if (enableMultiSelect) {
                       handleSelect();

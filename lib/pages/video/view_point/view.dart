@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/i18n/strings.dart';
+
 import 'dart:math';
 
 import 'package:pilinarafuture/common/style.dart';
@@ -86,8 +88,16 @@ class _ViewPointsPageState extends State<ViewPointsPage>
         child: Row(
           children: [
             const SizedBox(width: 16),
-            const Expanded(child: Text('分段信息', style: TextStyle(fontSize: 16))),
-            const Text('分段进度条 ', style: TextStyle(fontSize: 16)),
+            Expanded(
+              child: Text(
+                tr('pages.video.view_point.view.text_dbb3bdfd'),
+                style: TextStyle(fontSize: 16),
+              ),
+            ),
+            Text(
+              tr('pages.video.view_point.view.text_a5d8c6f7'),
+              style: TextStyle(fontSize: 16),
+            ),
             Obx(
               () => Transform.scale(
                 alignment: .centerLeft,
@@ -110,7 +120,7 @@ class _ViewPointsPageState extends State<ViewPointsPage>
               context: context,
               size: 30,
               icon: const Icon(Icons.clear),
-              tooltip: '关闭',
+              tooltip: tr('pages.video.view_point.view.tooltip_3fd47edc'),
               onPressed: Get.back,
             ),
             const SizedBox(width: 16),
@@ -163,11 +173,7 @@ class _ViewPointsPageState extends State<ViewPointsPage>
           child: Row(
             crossAxisAlignment: .start,
             children: [
-              NetworkImgLayer(
-                src: segment.url,
-                width: 160,
-                height: 100,
-              ),
+              NetworkImgLayer(src: segment.url, width: 160, height: 100),
               const SizedBox(width: 10),
               Expanded(
                 child: Column(

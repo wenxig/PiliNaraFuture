@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/badge.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
@@ -20,13 +21,9 @@ import 'package:material_ui/material_ui.dart';
 Widget noneWidget(ThemeData theme, String? tips) => Row(
   spacing: 5,
   children: [
-    Icon(
-      Icons.error,
-      size: 18,
-      color: theme.colorScheme.outline,
-    ),
+    Icon(Icons.error, size: 18, color: theme.colorScheme.outline),
     Text(
-      tips ?? '已失效',
+      tips ?? tr('pages.dynamics.widgets.module_panel.text_2fe5a8d0'),
       style: TextStyle(color: theme.colorScheme.outline),
     ),
   ],
@@ -207,9 +204,7 @@ Widget module(
                   width: 45,
                   height: 45,
                   src: music.cover,
-                  borderRadius: const BorderRadius.all(
-                    Radius.circular(8),
-                  ),
+                  borderRadius: const BorderRadius.all(Radius.circular(8)),
                 ),
                 Expanded(
                   child: Column(
@@ -217,9 +212,7 @@ Widget module(
                     children: [
                       Text(
                         music.title!,
-                        style: TextStyle(
-                          color: theme.colorScheme.primary,
-                        ),
+                        style: TextStyle(color: theme.colorScheme.primary),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -258,11 +251,7 @@ Widget module(
                     src: major.medialist!.cover,
                   ),
                 ),
-                PBadge(
-                  right: 6,
-                  top: 6,
-                  text: major.medialist!.badge?.text,
-                ),
+                PBadge(right: 6, top: 6, text: major.medialist!.badge?.text),
               ],
             ),
             const SizedBox(width: 14),
@@ -315,7 +304,12 @@ Widget module(
         padding: floor == 1
             ? const EdgeInsets.symmetric(horizontal: 12)
             : EdgeInsets.zero,
-        child: Text('暂未支持的类型: \n${item.idStr}\n${item.type}'),
+        child: Text(
+          tr('pages.dynamics.widgets.module_panel.text_86f2ee67', [
+            item.idStr,
+            item.type,
+          ]),
+        ),
       );
   }
 }

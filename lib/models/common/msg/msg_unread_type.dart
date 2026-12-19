@@ -1,11 +1,13 @@
-enum MsgUnReadType {
-  pm('私信'),
-  reply('回复我的'),
-  at('@我'),
-  like('收到的赞'),
-  sysMsg('系统通知'),
-  ;
+import 'package:pilinarafuture/i18n/strings.dart';
 
-  final String title;
-  const MsgUnReadType(this.title);
+enum MsgUnReadType {
+  pm('models.msgUnReadType.pm'),
+  reply('models.msgUnReadType.reply'),
+  at('models.msgUnReadType.at'),
+  like('models.msgUnReadType.like'),
+  sysMsg('models.msgUnReadType.sysMsg');
+
+  String get title => tr(_titleKey);
+  final String _titleKey;
+  const MsgUnReadType(this._titleKey);
 }

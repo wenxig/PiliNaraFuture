@@ -1,16 +1,18 @@
+import 'package:pilinarafuture/i18n/strings.dart';
+
 import 'package:pilinarafuture/models/common/enum_with_label.dart';
 import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
 import 'package:material_ui/material_ui.dart';
 
 enum ThemeType implements EnumWithLabel {
-  light('浅色'),
-  dark('深色'),
-  system('跟随系统'),
-  ;
+  light('models.themeType.light'),
+  dark('models.themeType.dark'),
+  system('models.themeType.system');
 
   @override
-  final String label;
-  const ThemeType(this.label);
+  String get label => tr(_labelKey);
+  final String _labelKey;
+  const ThemeType(this._labelKey);
 
   ThemeMode get toThemeMode => switch (this) {
     ThemeType.light => ThemeMode.light,

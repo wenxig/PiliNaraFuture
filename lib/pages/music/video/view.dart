@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
@@ -45,9 +46,7 @@ class _MusicRecommendPageState extends State<MusicRecommendPage>
                 right: padding.right,
                 bottom: padding.bottom + 100,
               ),
-              sliver: Obx(
-                () => _buildBody(_controller.loadingState.value),
-              ),
+              sliver: Obx(() => _buildBody(_controller.loadingState.value)),
             ),
           ],
         ),
@@ -97,11 +96,11 @@ class _MusicRecommendPageState extends State<MusicRecommendPage>
                 textInputAction: TextInputAction.search,
                 textAlignVertical: TextAlignVertical.center,
                 decoration: InputDecoration(
-                  hintText: '搜索',
+                  hintText: tr('pages.music.video.view.hinttext_44ce7ae9'),
                   visualDensity: VisualDensity.standard,
                   border: InputBorder.none,
                   suffixIcon: IconButton(
-                    tooltip: '清空',
+                    tooltip: tr('pages.music.video.view.tooltip_1ef3de06'),
                     icon: const Icon(Icons.clear, size: 22),
                     onPressed: () {
                       _controller.searchController.clear();
@@ -135,7 +134,9 @@ class _MusicRecommendPageState extends State<MusicRecommendPage>
                         return count == null
                             ? const SizedBox.shrink()
                             : Text(
-                                '共$count条视频',
+                                tr('pages.music.video.view.text_7747a9be', [
+                                  count,
+                                ]),
                                 style: theme.textTheme.labelMedium,
                               );
                       }),
@@ -146,28 +147,23 @@ class _MusicRecommendPageState extends State<MusicRecommendPage>
         actions: [
           if (!isSearch) ...[
             IconButton(
-              tooltip: '搜索',
+              tooltip: tr('pages.music.video.view.tooltip_44ce7ae9'),
               onPressed: () => _controller.isSearchMode.value = true,
               icon: const Icon(Icons.search_outlined),
             ),
             StaticPopupMenuButton<MusicRecommendOrderType>(
               icon: const Icon(Icons.sort),
               initialValue: _controller.order.value,
-              tooltip: '排序方式',
+              tooltip: tr('pages.music.video.view.tooltip_1ce6b1d7'),
               onSelected: (value) => _controller
                 ..order.value = value
                 ..applySortAndFilter(),
               itemBuilder: (context) => MusicRecommendOrderType.values
-                  .map(
-                    (e) => PopupMenuItem(
-                      value: e,
-                      child: Text(e.label),
-                    ),
-                  )
+                  .map((e) => PopupMenuItem(value: e, child: Text(e.label)))
                   .toList(),
             ),
             const SizedBox(width: 10),
-          ]
+          ],
         ],
       );
     });

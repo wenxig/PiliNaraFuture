@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/http/dynamics.dart';
 import 'package:pilinarafuture/http/loading_state.dart';
 import 'package:pilinarafuture/http/member.dart';
@@ -43,10 +44,7 @@ class MemberDynamicsController
 
   @override
   Future<LoadingState<DynamicsDataModel>> customGetData() =>
-      MemberHttp.memberDynamic(
-        offset: offset,
-        mid: mid,
-      );
+      MemberHttp.memberDynamic(offset: offset, mid: mid);
 
   Future<void> onRemove(dynamic dynamicId) async {
     final res = await MsgHttp.removeDynamic(dynIdStr: dynamicId);
@@ -54,7 +52,9 @@ class MemberDynamicsController
       loadingState
         ..value.data!.removeWhere((item) => item.idStr == dynamicId)
         ..refresh();
-      SmartDialog.showToast('删除成功');
+      SmartDialog.showToast(
+        tr('pages.member_dynamics.controller.showtoast_5223f91b'),
+      );
     } else {
       res.toast();
     }
@@ -71,17 +71,23 @@ class MemberDynamicsController
         ..moduleAuthor?.isTop = false;
       if (isTop) {
         loadingState.refresh();
-        SmartDialog.showToast('取消置顶成功');
+        SmartDialog.showToast(
+          tr('pages.member_dynamics.controller.showtoast_200c7bac'),
+        );
       } else {
         final item = list.firstWhere((item) => item.idStr == dynamicId);
         item.modules
-          ..moduleTag = ModuleTag(text: '置顶')
+          ..moduleTag = ModuleTag(
+            text: tr('pages.member_dynamics.controller.text_173f88d2'),
+          )
           ..moduleAuthor?.isTop = true;
         list
           ..remove(item)
           ..insert(0, item);
         loadingState.refresh();
-        SmartDialog.showToast('置顶成功');
+        SmartDialog.showToast(
+          tr('pages.member_dynamics.controller.showtoast_30d6cc95'),
+        );
       }
     } else {
       res.toast();

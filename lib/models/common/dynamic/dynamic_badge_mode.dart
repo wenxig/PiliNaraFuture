@@ -1,12 +1,14 @@
+import 'package:pilinarafuture/i18n/strings.dart';
+
 import 'package:pilinarafuture/models/common/enum_with_label.dart';
 
 enum DynamicBadgeMode implements EnumWithLabel {
-  hidden('隐藏'),
-  point('红点'),
-  number('数字'),
-  ;
+  hidden('models.dynamicBadgeMode.hidden'),
+  point('models.dynamicBadgeMode.point'),
+  number('models.dynamicBadgeMode.number');
 
   @override
-  final String label;
-  const DynamicBadgeMode(this.label);
+  String get label => tr(_labelKey);
+  final String _labelKey;
+  const DynamicBadgeMode(this._labelKey);
 }

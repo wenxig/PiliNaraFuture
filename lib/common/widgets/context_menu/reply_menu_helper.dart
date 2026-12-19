@@ -19,7 +19,13 @@ void showReplyCopyDialog(
               buttonItems.insertOrAdd(
                 3,
                 ContextMenuButtonItem(
-                  label: showEmote ? '文本' : '表情',
+                  label: showEmote
+                      ? tr(
+                          'common.widgets.context_menu.reply_menu_helper.label_dd818618',
+                        )
+                      : tr(
+                          'common.widgets.context_menu.reply_menu_helper.label_c762ed73',
+                        ),
                   onPressed: () {
                     state.hideAndClear();
                     showEmote = !showEmote;
@@ -37,7 +43,11 @@ void showReplyCopyDialog(
 
                     showConfirmDialog(
                       context: context,
-                      title: const Text('是否将以下内容加入评论过滤：'),
+                      title: Text(
+                        tr(
+                          'common.widgets.context_menu.reply_menu_helper.text_f5325548',
+                        ),
+                      ),
                       content: Text(
                         escapedText,
                         style: const TextStyle(
@@ -51,7 +61,11 @@ void showReplyCopyDialog(
                           currentStored,
                         );
                         if (existingKeywords.contains(escapedText)) {
-                          SmartDialog.showToast('该关键词已在过滤列表中');
+                          SmartDialog.showToast(
+                            tr(
+                              'common.widgets.context_menu.reply_menu_helper.showtoast_b49dda80',
+                            ),
+                          );
                           return;
                         }
                         final newStored = [
@@ -62,11 +76,17 @@ void showReplyCopyDialog(
                           SettingBoxKey.banWordForReply,
                           newStored,
                         );
-                        SmartDialog.showToast('已保存');
+                        SmartDialog.showToast(
+                          tr(
+                            'common.widgets.context_menu.reply_menu_helper.showtoast_1bd91a7d',
+                          ),
+                        );
                       },
                     );
                   },
-                  label: '加入过滤',
+                  label: tr(
+                    'common.widgets.context_menu.reply_menu_helper.label_ff3028b9',
+                  ),
                 ),
               );
             }
@@ -79,26 +99,24 @@ void showReplyCopyDialog(
             child: Text.rich(
               showEmote
                   ? TextSpan(
-                      children: emotes.entries.mapIndexed(
-                        (i, e) {
-                          final emote = e.value;
-                          final size = emote.size.toInt() * 25.0;
-                          return TextSpan(
-                            children: [
-                              if (i != 0) const TextSpan(text: '\n\n'),
-                              WidgetSpan(
-                                child: NetworkImgLayer(
-                                  src: emote.url,
-                                  type: .emote,
-                                  width: size,
-                                  height: size,
-                                ),
+                      children: emotes.entries.mapIndexed((i, e) {
+                        final emote = e.value;
+                        final size = emote.size.toInt() * 25.0;
+                        return TextSpan(
+                          children: [
+                            if (i != 0) const TextSpan(text: '\n\n'),
+                            WidgetSpan(
+                              child: NetworkImgLayer(
+                                src: emote.url,
+                                type: .emote,
+                                width: size,
+                                height: size,
                               ),
-                              TextSpan(text: '\n${e.key}\n${emote.url}'),
-                            ],
-                          );
-                        },
-                      ).toList(),
+                            ),
+                            TextSpan(text: '\n${e.key}\n${emote.url}'),
+                          ],
+                        );
+                      }).toList(),
                     )
                   : TextSpan(text: message),
               style: const TextStyle(fontSize: 15, height: 1.7),

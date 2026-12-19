@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 
 import 'dart:async';
@@ -99,7 +100,7 @@ class _ArticlePageState extends CommonDynPageState<ArticlePage>
         onChanged: (value) {
           setState(() => readingSettings = value);
           value.save().catchError((Object error) {
-            SmartDialog.showToast('阅读设置保存失败，请重试');
+            SmartDialog.showToast(tr('pages.article.view.showtoast_13c45d19'));
           });
         },
       ),
@@ -159,10 +160,7 @@ class _ArticlePageState extends CommonDynPageState<ArticlePage>
               padding: .only(left: padding.left, right: padding.right),
               child: _buildPage(),
             ),
-            fab: SlideTransition(
-              position: fabAnimation,
-              child: _buildBottom(),
-            ),
+            fab: SlideTransition(position: fabAnimation, child: _buildBottom()),
           ),
         ),
       ),
@@ -354,7 +352,9 @@ class _ArticlePageState extends CommonDynPageState<ArticlePage>
             }
           }
         } else {
-          content = const SliverToBoxAdapter(child: Text('NULL'));
+          content = SliverToBoxAdapter(
+            child: Text(tr('pages.article.view.text_fb329000')),
+          );
         }
 
         final isOpus = controller.type != 'read';
@@ -463,7 +463,7 @@ class _ArticlePageState extends CommonDynPageState<ArticlePage>
     }),
     actions: [
       IconButton(
-        tooltip: '听书',
+        tooltip: tr('pages.article.view.tooltip_50e6c34a'),
         icon: const Icon(Icons.headphones_outlined),
         onPressed: () {
           if (!controller.isLoaded.value) return;
@@ -474,7 +474,7 @@ class _ArticlePageState extends CommonDynPageState<ArticlePage>
             content: controller.articleData?.content,
           );
           if (chunks.isEmpty) {
-            SmartDialog.showToast('当前专栏没有可朗读的正文');
+            SmartDialog.showToast(tr('pages.article.view.showtoast_7ce2af29'));
             return;
           }
           Get.to(
@@ -483,7 +483,9 @@ class _ArticlePageState extends CommonDynPageState<ArticlePage>
               collectionId: controller.opusData?.modules.moduleCollection?.id,
               articleId: controller.commentId,
               opusId: controller.type == 'opus' ? controller.id : null,
-              title: controller.summary.title ?? '专栏听书',
+              title:
+                  controller.summary.title ??
+                  tr('pages.article.view.title_672b8fbd'),
               cover: controller.summary.cover,
               author: controller.summary.author?.name,
             ),
@@ -491,14 +493,14 @@ class _ArticlePageState extends CommonDynPageState<ArticlePage>
         },
       ),
       IconButton(
-        tooltip: '阅读设置',
+        tooltip: tr('pages.article.view.tooltip_863c2a16'),
         onPressed: _showReadingSettings,
         icon: const Icon(Icons.text_fields),
       ),
       const SizedBox(width: 4),
       if (!isPortrait) ratioWidget(maxWidth),
       IconButton(
-        tooltip: '浏览器打开',
+        tooltip: tr('pages.article.view.tooltip_b2315878'),
         onPressed: () => PageUtils.inAppWebview(controller.url),
         icon: const Icon(Icons.open_in_browser_outlined, size: 19),
       ),
@@ -517,30 +519,33 @@ class _ArticlePageState extends CommonDynPageState<ArticlePage>
                   mainAxisSize: .min,
                   children: [
                     Icon(FontAwesomeIcons.b, size: 19, color: color),
-                    Text('投币', style: TextStyle(color: color)),
+                    Text(
+                      tr('pages.article.view.text_9e7e005e'),
+                      style: TextStyle(color: color),
+                    ),
                   ],
                 );
               }),
             ),
           PopupMenuItem(
             onTap: () => ShareUtils.shareText(controller.url),
-            child: const Row(
+            child: Row(
               spacing: 10,
               mainAxisSize: .min,
               children: [
                 Icon(Icons.share_outlined, size: 19),
-                Text('分享'),
+                Text(tr('pages.article.view.text_7e564575')),
               ],
             ),
           ),
           PopupMenuItem(
             onTap: () => Utils.copyText(controller.url),
-            child: const Row(
+            child: Row(
               spacing: 10,
               mainAxisSize: .min,
               children: [
                 Icon(Icons.copy_rounded, size: 19),
-                Text('复制链接'),
+                Text(tr('pages.article.view.text_8e86f9b1')),
               ],
             ),
           ),
@@ -574,12 +579,12 @@ class _ArticlePageState extends CommonDynPageState<ArticlePage>
                   SmartDialog.showToast(e.toString());
                 }
               },
-              child: const Row(
+              child: Row(
                 spacing: 10,
                 mainAxisSize: .min,
                 children: [
                   Icon(Icons.forward_to_inbox, size: 19),
-                  Text('分享至消息'),
+                  Text(tr('pages.article.view.text_49a4223a')),
                 ],
               ),
             ),
@@ -668,14 +673,16 @@ class _ArticlePageState extends CommonDynPageState<ArticlePage>
                       builder: (btnContext) {
                         final forward = stats.forward;
                         return textIconButton(
-                          text: '转发',
+                          text: tr('pages.article.view.text_02107ba3'),
                           icon: FontAwesomeIcons.shareFromSquare,
                           stat: forward,
                           onPressed: () {
                             if (controller.opusData == null &&
                                 controller.articleData?.dynIdStr == null) {
                               SmartDialog.showToast(
-                                'err: ${controller.id}',
+                                tr('pages.article.view.showtoast_baeb3388', [
+                                  controller.id,
+                                ]),
                               );
                               return;
                             }
@@ -724,7 +731,7 @@ class _ArticlePageState extends CommonDynPageState<ArticlePage>
                     child: textIconButton(
                       icon: FontAwesomeIcons.star,
                       activatedIcon: FontAwesomeIcons.solidStar,
-                      text: '收藏',
+                      text: tr('pages.article.view.text_60a53514'),
                       stat: stats.favorite,
                       onPressed: controller.onFav,
                     ),
@@ -732,7 +739,7 @@ class _ArticlePageState extends CommonDynPageState<ArticlePage>
                   Expanded(
                     child: textIconButton(
                       icon: FontAwesomeIcons.comment,
-                      text: '评论',
+                      text: tr('pages.article.view.text_6849b825'),
                       stat: stats.comment,
                       onPressed: _jumpToComment,
                     ),
@@ -741,7 +748,7 @@ class _ArticlePageState extends CommonDynPageState<ArticlePage>
                     child: textIconButton(
                       icon: FontAwesomeIcons.thumbsUp,
                       activatedIcon: FontAwesomeIcons.solidThumbsUp,
-                      text: '点赞',
+                      text: tr('pages.article.view.text_aced5d7f'),
                       stat: stats.like,
                       onPressed: controller.onLike,
                     ),
@@ -785,13 +792,9 @@ class _ArticlePageState extends CommonDynPageState<ArticlePage>
                 memCacheWidth = maxWidth.cacheSize(context);
               } else if (pic.width != null && pic.height != null) {
                 if (pic.width! > pic.height!) {
-                  memCacheWidth = maxWidth.cacheSize(
-                    context,
-                  );
+                  memCacheWidth = maxWidth.cacheSize(context);
                 } else {
-                  memCacheHeight = height.cacheSize(
-                    context,
-                  );
+                  memCacheHeight = height.cacheSize(context);
                 }
               }
               return GestureDetector(
@@ -820,10 +823,10 @@ class _ArticlePageState extends CommonDynPageState<ArticlePage>
                         placeholder: (_, _) => const SizedBox.shrink(),
                       ),
                       if (pic.isLongPic == true)
-                        const PBadge(
+                        PBadge(
                           right: 12,
                           bottom: 12,
-                          text: '长图',
+                          text: tr('pages.article.view.text_d8ba70e2'),
                           type: .primary,
                         ),
                     ],

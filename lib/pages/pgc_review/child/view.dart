@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/skeleton/video_reply.dart';
 import 'package:pilinarafuture/common/sliver_single_child_delegate.dart';
@@ -119,10 +120,7 @@ class _PgcReviewChildPageState extends State<PgcReviewChildPage>
         }
         return HttpError(onReload: _controller.onReload);
       case Error(:final errMsg):
-        return HttpError(
-          errMsg: errMsg,
-          onReload: _controller.onReload,
-        );
+        return HttpError(errMsg: errMsg, onReload: _controller.onReload);
     }
   }
 
@@ -136,7 +134,10 @@ class _PgcReviewChildPageState extends State<PgcReviewChildPage>
         children: [
           if (author.mid == Accounts.main.mid) ...[
             DialogOption(
-              child: const Text('编辑', style: TextStyle(fontSize: 14)),
+              child: Text(
+                tr('pages.pgc_review.child.view.text_05183656'),
+                style: TextStyle(fontSize: 14),
+              ),
               onPressed: () {
                 Get.back();
                 showModalBottomSheet(
@@ -156,19 +157,25 @@ class _PgcReviewChildPageState extends State<PgcReviewChildPage>
               },
             ),
             DialogOption(
-              child: const Text('删除', style: TextStyle(fontSize: 14)),
+              child: Text(
+                tr('pages.pgc_review.child.view.text_2f9daa82'),
+                style: TextStyle(fontSize: 14),
+              ),
               onPressed: () {
                 Get.back();
                 showConfirmDialog(
                   context: context,
-                  title: const Text('删除短评，同时删除评分？'),
+                  title: Text(tr('pages.pgc_review.child.view.text_aa1be1f4')),
                   onConfirm: () => _controller.onDel(index, item.reviewId!),
                 );
               },
             ),
           ],
           DialogOption(
-            child: const Text('举报', style: TextStyle(fontSize: 14)),
+            child: Text(
+              tr('pages.pgc_review.child.view.text_d2433b5a'),
+              style: TextStyle(fontSize: 14),
+            ),
             onPressed: () {
               Get.back();
               nav.open(
@@ -190,10 +197,7 @@ class _PgcReviewChildPageState extends State<PgcReviewChildPage>
         onTap: isLongReview
             ? () => nav.open(
                 RouteId.articlePage,
-                parameters: {
-                  'id': item.articleId!.toString(),
-                  'type': 'read',
-                },
+                parameters: {'id': item.articleId!.toString(), 'type': 'read'},
               )
             : null,
         onLongPress: !isLongReview ? showMore : null,
@@ -239,10 +243,7 @@ class _PgcReviewChildPageState extends State<PgcReviewChildPage>
                                 fontSize: 13,
                               ),
                             ),
-                            BiliUtils.levelPicture(
-                              author.level!,
-                              height: 11,
-                            ),
+                            BiliUtils.levelPicture(author.level!, height: 11),
                           ],
                         ),
                         Row(
@@ -257,23 +258,20 @@ class _PgcReviewChildPageState extends State<PgcReviewChildPage>
                               ),
                               const SizedBox(width: 10),
                             ],
-                            ...List.generate(
-                              5,
-                              (index) {
-                                if (index <= item.score - 1) {
-                                  return const Icon(
-                                    CustomIcons.star_favorite_solid,
-                                    size: 13,
-                                    color: Color(0xFFFFAD35),
-                                  );
-                                }
+                            ...List.generate(5, (index) {
+                              if (index <= item.score - 1) {
                                 return const Icon(
-                                  CustomIcons.star_favorite_line,
-                                  size: 14,
-                                  color: Colors.grey,
+                                  CustomIcons.star_favorite_solid,
+                                  size: 13,
+                                  color: Color(0xFFFFAD35),
                                 );
-                              },
-                            ),
+                              }
+                              return const Icon(
+                                CustomIcons.star_favorite_line,
+                                size: 14,
+                                color: Colors.grey,
+                              );
+                            }),
                           ],
                         ),
                       ],
@@ -292,10 +290,7 @@ class _PgcReviewChildPageState extends State<PgcReviewChildPage>
                   ),
                 ),
               if (isLongReview)
-                Text(
-                  item.content!,
-                  style: const TextStyle(height: 1.75),
-                )
+                Text(item.content!, style: const TextStyle(height: 1.75))
               else
                 SelectionText(
                   item.content!,
@@ -389,17 +384,17 @@ class _PgcReviewChildPageState extends State<PgcReviewChildPage>
       child: Row(
         mainAxisAlignment: .spaceBetween,
         children: [
-          Obx(
-            () {
-              final count = _controller.count.value;
-              return count == null
-                  ? const SizedBox.shrink()
-                  : Text(
-                      '${NumUtils.numFormat(count)}条点评',
-                      style: const TextStyle(fontSize: 13),
-                    );
-            },
-          ),
+          Obx(() {
+            final count = _controller.count.value;
+            return count == null
+                ? const SizedBox.shrink()
+                : Text(
+                    tr('pages.pgc_review.child.view.text_43e89816', [
+                      NumUtils.numFormat(count),
+                    ]),
+                    style: const TextStyle(fontSize: 13),
+                  );
+          }),
           TextButton.icon(
             style: Style.buttonStyle,
             onPressed: _controller.queryBySort,

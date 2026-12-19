@@ -3,9 +3,11 @@ import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
+import 'package:pilinarafuture/services/ai_reply/feedback.dart';
 import 'package:pilinarafuture/services/ai_reply/model.dart';
 import 'package:pilinarafuture/services/ai_reply/prediction_queue.dart';
 import 'package:pilinarafuture/services/ai_reply/rules.dart';
+import 'package:pilinarafuture/services/ai_reply/text_input.dart';
 import 'package:pilinarafuture/services/ai_reply/worker.dart';
 import 'package:pilinarafuture/utils/cache_manager.dart';
 import 'package:pilinarafuture/utils/extension/string_ext.dart';
@@ -13,6 +15,13 @@ import 'package:pilinarafuture/utils/storage.dart';
 import 'package:pilinarafuture/utils/storage_key.dart';
 
 export 'rules.dart' show ReplySample, Json;
+
+class FilteredReply {
+  const FilteredReply(this.sample, this.decision);
+
+  final ReplySample sample;
+  final Json decision;
+}
 
 class ReplyReview {
   ReplyReview._(this._key);
@@ -39,9 +48,9 @@ class ReplyReview {
 class ReplyFilter extends ChangeNotifier {
   static final instance = ReplyFilter();
   static const defaults = {
-    'enabled': false,
+    'enabled': true,
     'baselineEnabled': true,
-    'baselineDate': '2026-06-01',
+    'baselineDate': '2026-09-01',
     'followRetention': true,
     'textLowThreshold': 50,
     'textHighThreshold': 73,
@@ -69,6 +78,89 @@ class ReplyFilter extends ChangeNotifier {
   final _avatars = PredictionQueue();
   final _cache = <String, ReplyReview>{};
   final logs = ValueNotifier<List<Json>>([]);
+  // Includes pagination-time rules as well as AI decisions; independent of
+  // whether the user opted into the AI processing log.
+  final filteredChanges = ValueNotifier<int>(0);
+  final _hidden = <(String, String), FilteredReply>{};
+  final _acquitted = <(String, String)>{};
+  final _acquitting = <(String, String), Future<void>>{};
+  bool _disposed = false;
+  int _revision = 0;
+
+  static (String, String) commentKey(Json comment) =>
+      (comment['oid']?.toString() ?? '', comment['rpid']?.toString() ?? '');
+
+  static (String, String) _key(ReplySample sample) => (sample.oid, sample.id);
+
+  bool isAcquitted((String, String) key) => _acquitted.contains(key);
+
+  bool canAcquit(Json comment, Json decision) {
+    final key = commentKey(comment);
+    return decision['origin'] == 'ai' &&
+        decision['filtered'] == true &&
+        ReplyFeedback.validIdentity(key) &&
+        !isAcquitted(key);
+  }
+
+  List<FilteredReply> filteredFor(
+    String oid, {
+    int? replyType,
+    String? rootId,
+  }) => _hidden.values.toList().reversed.where((record) {
+    final sample = record.sample;
+    return sample.oid == oid &&
+        (replyType == null ||
+            sample.replyType == null ||
+            sample.replyType == 0 ||
+            sample.replyType == replyType) &&
+        (rootId == null || sample.rootId == rootId || sample.id == rootId);
+  }).toList();
+
+  void _remember(ReplySample sample, Json decision) {
+    final key = _key(sample);
+    if (!ReplyFeedback.validIdentity(key)) return;
+    if (decision['filtered'] == true &&
+        !(decision['origin'] == 'ai' && isAcquitted(key))) {
+      final previous = _hidden[key];
+      if (previous != null &&
+          previous.decision['reason'] == decision['reason'] &&
+          previous.decision['origin'] == decision['origin'] &&
+          previous.sample.text == sample.text) {
+        return;
+      }
+      _hidden.remove(key);
+      if (_hidden.length >= 1000) _hidden.remove(_hidden.keys.first);
+      _hidden[key] = FilteredReply(sample, decision);
+    } else if (_hidden.remove(key) == null) {
+      return;
+    }
+    filteredChanges.value++;
+  }
+
+  Future<void> acquit(Json comment, Json decision) {
+    if (!canAcquit(comment, decision)) return Future.value();
+    final key = commentKey(comment);
+    return _acquitting.putIfAbsent(key, () async {
+      try {
+        final verdict = Map<String, dynamic>.of(decision)
+          ..remove('comment')
+          ..remove('rpid');
+        await ReplyFeedback.acquit(key, comment, verdict);
+        _acquitted.add(key);
+        if (_disposed) return;
+        if (_hidden[key]?.decision['origin'] == 'ai') {
+          _hidden.remove(key);
+          filteredChanges.value++;
+        }
+        notifyListeners();
+        // Keep the original verdict/reason but refresh the log's status.
+        logs.value = List.of(logs.value);
+      } finally {
+        _acquitting.remove(key);
+      }
+    });
+  }
+
   late Json config = _readConfig();
 
   late ReplyRules _rules = ReplyRules();
@@ -115,6 +207,9 @@ class ReplyFilter extends ChangeNotifier {
 
   @override
   void dispose() {
+    _disposed = true;
+    filteredChanges.dispose();
+    logs.dispose();
     for (final subscription in _subscriptions) {
       unawaited(subscription.cancel());
     }
@@ -196,10 +291,8 @@ class ReplyFilter extends ChangeNotifier {
     await update(changes);
   }
 
-  Future<void> reorderCustomRules(List<String> rules) => update({
-    'preset': '自定义',
-    'customRules': rules,
-  });
+  Future<void> reorderCustomRules(List<String> rules) =>
+      update({'preset': '自定义', 'customRules': rules});
 
   Future<void> update(Json changes) async {
     final next = {...config, ...changes};
@@ -219,7 +312,11 @@ class ReplyFilter extends ChangeNotifier {
   }
 
   void _invalidate() {
+    _revision++;
     _cache.clear();
+    final oldSize = _hidden.length;
+    _hidden.removeWhere((_, record) => record.decision['origin'] == 'ai');
+    if (_hidden.length != oldSize) filteredChanges.value++;
     notifyListeners();
   }
 
@@ -237,13 +334,21 @@ class ReplyFilter extends ChangeNotifier {
   }) => Future.microtask(() {
     final baseline = _baseline;
     rows.removeWhere((row) {
-      final remove =
-          _rules
-              .match(sample(row), baseline: baseline, intro: intro)
-              ?.filtered ==
-          true;
-      if (remove) onRemoved?.call(row);
-      return remove;
+      final comment = sample(row);
+      final rule = _rules.match(comment, baseline: baseline, intro: intro);
+      if (rule == null || !rule.filtered) {
+        if (_hidden[_key(comment)]?.decision['origin'] == 'rule') {
+          _remember(comment, const {'filtered': false});
+        }
+        return false;
+      }
+      _remember(comment, {
+        'origin': 'rule',
+        'filtered': true,
+        'reason': rule.reason,
+      });
+      onRemoved?.call(row);
+      return true;
     });
   });
 
@@ -253,7 +358,11 @@ class ReplyFilter extends ChangeNotifier {
     ReplySample sample, {
     bool manual = false,
     String? intro,
-  }) => _review(sample, intro, manual: manual).keep();
+  }) => _review(sample, intro, manual: manual).keep().then(
+    (result) => result['origin'] == 'ai' && isAcquitted(_key(sample))
+        ? {...result, 'filtered': false, 'acquitted': true}
+        : result,
+  );
 
   ReplyReview watch(
     ReplySample sample,
@@ -291,6 +400,7 @@ class ReplyFilter extends ChangeNotifier {
     final key = jsonEncode([sample, intro]);
     final cached = _cache[key];
     if (!manual && cached != null) return cached;
+    final revision = _revision;
     final snapshot = {
       ...config,
       'modelVersion': ReplyAvatarModel.version,
@@ -308,7 +418,31 @@ class ReplyFilter extends ChangeNotifier {
         final rule = manual
             ? null
             : rules.match(sample, baseline: baseline, intro: intro);
-        final result = await _infer(sample, snapshot, review, rule, manual);
+        final verdict = await _infer(sample, snapshot, review, rule, manual);
+        final sampleKey = _key(sample);
+        if (verdict['origin'] == 'ai' && !isAcquitted(sampleKey)) {
+          // A storage read failure must not make review processing fail.
+          try {
+            if (await ReplyFeedback.isAcquitted(sampleKey)) {
+              _acquitted.add(sampleKey);
+            }
+          } catch (_) {}
+        }
+        final restored = verdict['origin'] == 'ai' && isAcquitted(sampleKey);
+        final result = restored
+            ? {...verdict, 'filtered': false, 'acquitted': true}
+            : verdict;
+        if (!_disposed && !review._abandoned) {
+          if (!manual && revision == _revision) _remember(sample, result);
+          if (verdict['origin'] == 'ai' &&
+              snapshot['logging'] == true &&
+              config['logging'] == true) {
+            logs.value = [
+              {'rpid': sample.id, 'comment': sample.toJson(), ...verdict},
+              ...logs.value.take(99),
+            ];
+          }
+        }
         review
           .._done = true
           ..decision = SynchronousFuture(result)
@@ -335,6 +469,7 @@ class ReplyFilter extends ChangeNotifier {
     final visible = review._visibility;
     final enabled = supported && (cfg['enabled'] == true || manual);
     final plan = _stages(cfg);
+    late final textInput = prepareAiReplyText(sample.text, sample.mentions);
 
     void publish(String stage, Json decision) {
       decisions[stage] = decision;
@@ -348,7 +483,7 @@ class ReplyFilter extends ChangeNotifier {
       final result = await _fast.predict(
         'text',
         visible,
-        () => _worker.predict(text: sample.text),
+        () => _worker.predict(text: textInput),
       );
       confidence = _confidence(result);
       if (confidence != null) result['confidence'] = confidence;
@@ -390,11 +525,12 @@ class ReplyFilter extends ChangeNotifier {
       if (!rule.filtered &&
           enabled &&
           plan.contains('text') &&
-          sample.text.trim().isNotEmpty) {
+          textInput.trim().isNotEmpty) {
         await checkText();
       }
       return {
         'config': cfg,
+        'origin': 'rule',
         'reason': rule.reason,
         'filtered': rule.filtered,
         'retained': !rule.filtered,
@@ -417,7 +553,7 @@ class ReplyFilter extends ChangeNotifier {
     final preset = cfg['preset'];
     var filtered = false;
     var reason = '评论正文为空';
-    if (sample.text.trim().isEmpty) {
+    if (textInput.trim().isEmpty) {
       decisions['text'] = {'skipped': reason};
     } else {
       // If the avatar takes precedence, compute text concurrently for the
@@ -469,7 +605,8 @@ class ReplyFilter extends ChangeNotifier {
     for (final stage in stages) {
       decisions.putIfAbsent(stage, () => {'skipped': '规则未运行'});
     }
-    final result = {
+    return {
+      'origin': 'ai',
       'time': DateTime.now().toUtc().toIso8601String(),
       'config': cfg,
       'decisions': decisions,
@@ -477,15 +614,6 @@ class ReplyFilter extends ChangeNotifier {
       'reason': reason,
       'filtered': cfg['enabled'] == true && filtered,
     };
-    if (!review._abandoned &&
-        cfg['logging'] == true &&
-        config['logging'] == true) {
-      logs.value = [
-        {'rpid': sample.id, 'comment': sample.toJson(), ...result},
-        ...logs.value.take(99),
-      ];
-    }
-    return result;
   }
 
   double? _confidence(Json decision) {

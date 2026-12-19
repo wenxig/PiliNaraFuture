@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/http/live.dart';
 import 'package:pilinarafuture/http/loading_state.dart';
 import 'package:pilinarafuture/models_new/live/live_area_list/area_item.dart';
@@ -62,7 +63,9 @@ class LiveAreaController extends CommonListController<List<AreaList>?, AreaList>
       );
       if (res.isSuccess) {
         isEditing.toggle();
-        SmartDialog.showToast('设置成功');
+        SmartDialog.showToast(
+          tr('pages.live_area.controller.showtoast_c48405ac'),
+        );
       } else {
         res.toast();
       }

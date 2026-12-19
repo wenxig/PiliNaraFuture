@@ -1,8 +1,10 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/view_insets_safe_area.dart';
 import 'package:pilinarafuture/common/widgets/view_sliver_safe_area.dart';
-import 'package:pilinarafuture/pages/search/controller.dart' show DebounceStreamState;
+import 'package:pilinarafuture/pages/search/controller.dart'
+    show DebounceStreamState;
 import 'package:pilinarafuture/pages/setting/models/dm_settings.dart';
 import 'package:pilinarafuture/pages/setting/models/dynamics_settings.dart';
 import 'package:pilinarafuture/pages/setting/models/extra_settings.dart';
@@ -91,9 +93,9 @@ class _SettingsSearchPageState
           controller: _textEditingController,
           textAlignVertical: TextAlignVertical.center,
           onChanged: ctr!.add,
-          decoration: const InputDecoration(
+          decoration: InputDecoration(
             isDense: true,
-            hintText: '搜索',
+            hintText: tr('pages.settings_search.view.hinttext_44ce7ae9'),
             visualDensity: .standard,
             border: InputBorder.none,
           ),

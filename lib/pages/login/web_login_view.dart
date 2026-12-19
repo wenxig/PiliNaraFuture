@@ -1,4 +1,7 @@
+import 'package:pilinarafuture/i18n/strings.dart';
+
 import 'dart:collection';
+
 import 'package:pilinarafuture/utils/platform_utils.dart';
 
 import 'package:pilinarafuture/http/browser_ua.dart';
@@ -142,7 +145,9 @@ class _WebLoginViewState extends State<WebLoginView>
   @override
   Widget build(BuildContext context) {
     if (!PlatformUtils.isAndroid) {
-      return const Center(child: Text('网页登录仅支持 Android APK'));
+      return Center(
+        child: Text(tr('pages.login.web_login_view.text_cdf79a15')),
+      );
     }
 
     return Column(
@@ -217,7 +222,7 @@ class _WebLoginViewState extends State<WebLoginView>
             child: OutlinedButton.icon(
               onPressed: () => _detectLoginStatus(showResultToast: true),
               icon: const Icon(Icons.verified_user_outlined),
-              label: const Text('检测登录'),
+              label: Text(tr('pages.login.web_login_view.text_c9807e89')),
             ),
           ),
         ),
@@ -233,19 +238,19 @@ class _WebLoginViewState extends State<WebLoginView>
     final open = await showDialog<bool>(
       context: this.context,
       builder: (context) => AlertDialog(
-        title: const Text('打开外部应用'),
+        title: Text(tr('pages.login.web_login_view.text_7a44fe4d')),
         content: Text(uri.toString()),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
             child: Text(
-              '取消',
+              tr('pages.login.web_login_view.text_2cd0f3be'),
               style: TextStyle(color: ColorScheme.of(context).outline),
             ),
           ),
           TextButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('打开'),
+            child: Text(tr('pages.login.web_login_view.text_c771248e')),
           ),
         ],
       ),

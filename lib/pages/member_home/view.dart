@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/button/more_btn.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart';
@@ -164,7 +165,9 @@ class _MemberHomeState extends State<MemberHome>
                           color: colorScheme.onSurfaceVariant,
                         ),
                       ),
-                      const TextSpan(text: ' TA现在并没有直播，去TA直播间'),
+                      TextSpan(
+                        text: tr('pages.member_home.view.text_fe64e6f5'),
+                      ),
                     ],
                   ),
                   textAlign: .center,
@@ -266,7 +269,9 @@ class _MemberHomeState extends State<MemberHome>
                   }
 
                   // else TODO
-                  SmartDialog.showToast('view $param');
+                  SmartDialog.showToast(
+                    tr('pages.member_home.view.showtoast_dc1d5bb9', [param]),
+                  );
                 }
               },
               color: outline,
@@ -282,7 +287,7 @@ class _MemberHomeState extends State<MemberHome>
     List<SpaceArchiveItem> archives,
   ) sync* {
     yield _header(
-      title: '视频',
+      title: tr('pages.member_home.view.title_c20f7618'),
       param: 'contribute',
       param1: 'video',
       count: count,
@@ -310,7 +315,7 @@ class _MemberHomeState extends State<MemberHome>
     List<SpaceFavItemModel> favourites,
   ) sync* {
     yield _header(
-      title: '收藏',
+      title: tr('pages.member_home.view.title_60a53514'),
       param: 'favorite',
       count: count,
       visible: isOwner ? setting!.favVideo == 1 : null,
@@ -331,7 +336,7 @@ class _MemberHomeState extends State<MemberHome>
     List<SpaceArchiveItem> coinArchives,
   ) sync* {
     yield _header(
-      title: '最近投币的视频',
+      title: tr('pages.member_home.view.title_bb7a342d'),
       param: 'coinArchive',
       count: count,
       visible: isOwner ? setting!.coinsVideo == 1 : null,
@@ -355,7 +360,7 @@ class _MemberHomeState extends State<MemberHome>
     List<SpaceArchiveItem> likeArchives,
   ) sync* {
     yield _header(
-      title: '最近点赞的视频',
+      title: tr('pages.member_home.view.title_42a7d05b'),
       param: 'likeArchive',
       count: count,
       visible: isOwner ? setting!.likesVideo == 1 : null,
@@ -379,7 +384,7 @@ class _MemberHomeState extends State<MemberHome>
     List<SpaceArticleItem> articles,
   ) sync* {
     yield _header(
-      title: '图文',
+      title: tr('pages.member_home.view.title_fd7137eb'),
       param: 'contribute',
       param1: 'opus',
       count: count,
@@ -397,7 +402,7 @@ class _MemberHomeState extends State<MemberHome>
 
   Iterable<Widget> _buildAudio(int count, List<SpaceAudioItem> audios) sync* {
     yield _header(
-      title: '音频',
+      title: tr('pages.member_home.view.title_296c632e'),
       param: 'contribute',
       param1: 'audio',
       count: count,
@@ -415,7 +420,7 @@ class _MemberHomeState extends State<MemberHome>
 
   Iterable<Widget> _buildComic(int count, List<SpaceArchiveItem> comics) sync* {
     yield _header(
-      title: '漫画',
+      title: tr('pages.member_home.view.title_8447fb05'),
       param: 'contribute',
       param1: 'comic',
       count: count,
@@ -436,7 +441,7 @@ class _MemberHomeState extends State<MemberHome>
     List<SpaceArchiveItem> seasons,
   ) sync* {
     yield _header(
-      title: '追番',
+      title: tr('pages.member_home.view.title_0cf49169'),
       param: 'bangumi',
       count: count,
       visible: isOwner ? setting!.bangumi == 1 : null,

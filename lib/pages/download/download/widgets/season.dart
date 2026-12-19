@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/badge.dart';
 import 'package:pilinarafuture/common/widgets/dialog/simple_dialog_option.dart';
@@ -74,45 +75,61 @@ class SeasonInfoItem<T extends MultiSelectData> extends StatelessWidget {
                   context: menuContext,
                   downloadService: downloadService,
                   pages: season.pages,
-                  title: '确定删除该合集？',
+                  title: tr(
+                    'pages.download.download.widgets.season.title_9ee5b504',
+                  ),
                 );
               },
-              child: const Text('删除', style: TextStyle(fontSize: 14)),
+              child: Text(
+                tr('pages.download.download.widgets.season.text_2f9daa82'),
+                style: TextStyle(fontSize: 14),
+              ),
             ),
             DialogOption(
               onPressed: () {
                 Get.back();
                 updateSeasonDm(season);
               },
-              child: const Text('更新弹幕', style: TextStyle(fontSize: 14)),
+              child: Text(
+                tr('pages.download.download.widgets.season.text_58d9f3e2'),
+                style: TextStyle(fontSize: 14),
+              ),
             ),
             DialogOption(
               onPressed: () {
                 Get.back();
                 updateSeasonSeg(season);
               },
-              child: const Text('更新片段'),
+              child: Text(
+                tr('pages.download.download.widgets.season.text_600f77b2'),
+              ),
             ),
             DialogOption(
               onPressed: () {
                 Get.back();
                 updateSeasonSeasonInfo(season);
               },
-              child: const Text('更新合集信息'),
+              child: Text(
+                tr('pages.download.download.widgets.season.text_b3d6f089'),
+              ),
             ),
             DialogOption(
               onPressed: () {
                 Get.back();
                 updateSeasonVolume(season);
               },
-              child: const Text('更新音量均衡'),
+              child: Text(
+                tr('pages.download.download.widgets.season.text_5fc269cf'),
+              ),
             ),
             DialogOption(
               onPressed: () {
                 Get.back();
                 updateSeasonPlayInfo(season);
               },
-              child: const Text('更新字幕、分段信息'),
+              child: Text(
+                tr('pages.download.download.widgets.season.text_2686c51c'),
+              ),
             ),
           ],
         ),
@@ -128,10 +145,7 @@ class SeasonInfoItem<T extends MultiSelectData> extends StatelessWidget {
             return;
           }
           Get.to(
-            DownloadPagePage(
-              seasonKey: season.playlistKey,
-              progress: progress,
-            ),
+            DownloadPagePage(seasonKey: season.playlistKey, progress: progress),
           );
         },
         onLongPress: onLongPress,
@@ -157,10 +171,23 @@ class SeasonInfoItem<T extends MultiSelectData> extends StatelessWidget {
                       ),
                     ),
                   ),
-                  const PBadge(text: '合集', top: 6.0, right: 6.0),
                   PBadge(
-                    text:
-                        '${season.pages.fold(0, (a, b) => a + b.entries.length)}个视频',
+                    text: tr(
+                      'pages.download.download.widgets.season.text_535af439',
+                    ),
+                    top: 6.0,
+                    right: 6.0,
+                  ),
+                  PBadge(
+                    text: tr(
+                      'pages.download.download.widgets.season.text_58ab443f',
+                      [
+                        season.pages.fold<int>(
+                          0,
+                          (a, b) => a + b.entries.length,
+                        ),
+                      ],
+                    ),
                     right: 6.0,
                     bottom: 6.0,
                     isBold: false,

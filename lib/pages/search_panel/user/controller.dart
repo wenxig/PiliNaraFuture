@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/i18n/strings.dart';
+
 import 'dart:math';
 
 import 'package:pilinarafuture/http/loading_state.dart';
@@ -31,7 +33,8 @@ class SearchUserController
     final list = response.response.list;
     if (list != null) {
       list.removeWhere(
-        (item) => RecommendFilter.searchShouldRemove(item.mid, item.uname ?? ''),
+        (item) =>
+            RecommendFilter.searchShouldRemove(item.mid, item.uname ?? ''),
       );
     }
     return false;
@@ -59,55 +62,57 @@ class SearchUserController
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const SizedBox(height: 10),
-              const Text('用户粉丝数及等级排序顺序', style: TextStyle(fontSize: 16)),
+              Text(
+                tr('pages.search_panel.user.controller.text_008281ce'),
+                style: TextStyle(fontSize: 16),
+              ),
               const SizedBox(height: 10),
               Wrap(
                 spacing: 8,
                 runSpacing: 8,
-                children: UserOrderType.values.map(
-                  (e) {
-                    final isCurr = e == userOrderType!.value;
-                    return SearchText(
-                      text: e.label,
-                      onTap: (_) {
-                        userOrderType!.value = e;
-                        order = e.order;
-                        onSortSearch(label: e.label);
-                      },
-                      bgColor: isCurr
-                          ? theme.colorScheme.secondaryContainer
-                          : null,
-                      textColor: isCurr
-                          ? theme.colorScheme.onSecondaryContainer
-                          : null,
-                    );
-                  },
-                ).toList(),
+                children: UserOrderType.values.map((e) {
+                  final isCurr = e == userOrderType!.value;
+                  return SearchText(
+                    text: e.label,
+                    onTap: (_) {
+                      userOrderType!.value = e;
+                      order = e.order;
+                      onSortSearch(label: e.label);
+                    },
+                    bgColor: isCurr
+                        ? theme.colorScheme.secondaryContainer
+                        : null,
+                    textColor: isCurr
+                        ? theme.colorScheme.onSecondaryContainer
+                        : null,
+                  );
+                }).toList(),
               ),
               const SizedBox(height: 20),
-              const Text('用户分类', style: TextStyle(fontSize: 16)),
+              Text(
+                tr('pages.search_panel.user.controller.text_82fa1455'),
+                style: TextStyle(fontSize: 16),
+              ),
               const SizedBox(height: 10),
               Wrap(
                 spacing: 8,
                 runSpacing: 8,
-                children: UserType.values.map(
-                  (e) {
-                    final isCurr = e == userType!.value;
-                    return SearchText(
-                      text: e.label,
-                      onTap: (_) {
-                        userType!.value = e;
-                        onSortSearch(label: e.label);
-                      },
-                      bgColor: isCurr
-                          ? theme.colorScheme.secondaryContainer
-                          : null,
-                      textColor: isCurr
-                          ? theme.colorScheme.onSecondaryContainer
-                          : null,
-                    );
-                  },
-                ).toList(),
+                children: UserType.values.map((e) {
+                  final isCurr = e == userType!.value;
+                  return SearchText(
+                    text: e.label,
+                    onTap: (_) {
+                      userType!.value = e;
+                      onSortSearch(label: e.label);
+                    },
+                    bgColor: isCurr
+                        ? theme.colorScheme.secondaryContainer
+                        : null,
+                    textColor: isCurr
+                        ? theme.colorScheme.onSecondaryContainer
+                        : null,
+                  );
+                }).toList(),
               ),
             ],
           ),

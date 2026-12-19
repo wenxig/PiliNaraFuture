@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/widgets/badge.dart';
 import 'package:pilinarafuture/common/widgets/progress_bar/video_progress_indicator.dart';
 import 'package:pilinarafuture/models/model_owner.dart';
@@ -32,27 +33,23 @@ class LaterItemModel with MultiSelectData {
   Dimension? dimension;
 
   Widget? get label => isCharging == true
-      ? const PBadge(
-          text: '充电专属',
+      ? PBadge(
+          text: tr('models_new.later.list.text_4997cd92'),
           top: 6.0,
           right: 6.0,
           type: .error,
         )
       : rights?.isCooperation == 1
-      ? const PBadge(
-          text: '合作',
+      ? PBadge(
+          text: tr('models_new.later.list.text_54af4ede'),
           top: 6.0,
           right: 6.0,
         )
       : pgcLabel != null
-      ? PBadge(
-          text: pgcLabel,
-          top: 6.0,
-          right: 6.0,
-        )
+      ? PBadge(text: pgcLabel, top: 6.0, right: 6.0)
       : isPugv == true
-      ? const PBadge(
-          text: '课堂',
+      ? PBadge(
+          text: tr('models_new.later.list.text_45959622'),
           top: 6.0,
           right: 6.0,
         )
@@ -62,7 +59,7 @@ class LaterItemModel with MultiSelectData {
     if (progress != null && progress != 0) {
       yield PBadge(
         text: progress == -1
-            ? '已看完'
+            ? tr('models_new.later.list.text_4715b1c2')
             : '${DurationUtils.formatDuration(progress)}/${DurationUtils.formatDuration(duration)}',
         right: 6,
         bottom: 8,

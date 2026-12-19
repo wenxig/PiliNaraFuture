@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 
 import 'dart:math';
@@ -78,40 +79,35 @@ class _MusicDetailPageState extends CommonDynPageState<MusicDetailPage> {
   PreferredSizeWidget _buildAppBar() => AppBar(
     title: Padding(
       padding: const EdgeInsets.only(right: 12),
-      child: Obx(
-        () {
-          if (controller.infoState.value case Success(:final response)) {
-            final showTitle = controller.showTitle.value;
-            return AnimatedOpacity(
-              opacity: showTitle ? 1 : 0,
-              duration: const Duration(milliseconds: 300),
-              child: IgnorePointer(
-                ignoring: !showTitle,
-                child: Row(
-                  spacing: 8,
-                  children: [
-                    NetworkImgLayer(
-                      src: response.mvCover,
-                      width: 36,
-                      height: 36,
-                      type: ImageType.avatar,
-                    ),
-                    Text(response.musicTitle!),
-                  ],
-                ),
+      child: Obx(() {
+        if (controller.infoState.value case Success(:final response)) {
+          final showTitle = controller.showTitle.value;
+          return AnimatedOpacity(
+            opacity: showTitle ? 1 : 0,
+            duration: const Duration(milliseconds: 300),
+            child: IgnorePointer(
+              ignoring: !showTitle,
+              child: Row(
+                spacing: 8,
+                children: [
+                  NetworkImgLayer(
+                    src: response.mvCover,
+                    width: 36,
+                    height: 36,
+                    type: ImageType.avatar,
+                  ),
+                  Text(response.musicTitle!),
+                ],
               ),
-            );
-          }
-          return const SizedBox.shrink();
-        },
-      ),
+            ),
+          );
+        }
+        return const SizedBox.shrink();
+      }),
     ),
     actions: isPortrait
         ? null
-        : [
-            ratioWidget(maxWidth),
-            const SizedBox(width: 16),
-          ],
+        : [ratioWidget(maxWidth), const SizedBox(width: 16)],
   );
 
   Widget _buildBody() => Obx(() {
@@ -130,9 +126,7 @@ class _MusicDetailPageState extends CommonDynPageState<MusicDetailPage> {
                   onVisibilityChanged: controller.showTitle.call,
                   child: _buildCard(response, maxWidth),
                 ),
-                SliverToBoxAdapter(
-                  child: _buildChart(response, maxWidth),
-                ),
+                SliverToBoxAdapter(child: _buildChart(response, maxWidth)),
                 buildReplyHeader(),
                 Obx(() => replyList(controller.loadingState.value)),
               ],
@@ -153,9 +147,7 @@ class _MusicDetailPageState extends CommonDynPageState<MusicDetailPage> {
                   physics: const AlwaysScrollableScrollPhysics(),
                   slivers: [
                     SliverPadding(
-                      padding: EdgeInsets.only(
-                        left: padding,
-                      ),
+                      padding: EdgeInsets.only(left: padding),
                       sliver: SliverToBoxAdapter(
                         child: _buildCard(response, leftWidth),
                       ),
@@ -183,9 +175,7 @@ class _MusicDetailPageState extends CommonDynPageState<MusicDetailPage> {
                         physics: const AlwaysScrollableScrollPhysics(),
                         slivers: [
                           buildReplyHeader(),
-                          Obx(
-                            () => replyList(controller.loadingState.value),
-                          ),
+                          Obx(() => replyList(controller.loadingState.value)),
                         ],
                       ),
                     ),
@@ -195,10 +185,7 @@ class _MusicDetailPageState extends CommonDynPageState<MusicDetailPage> {
             ],
           );
         }
-        return ScaffoldLayout(
-          body: child,
-          fab: _buildBottom(response),
-        );
+        return ScaffoldLayout(body: child, fab: _buildBottom(response));
       default:
         return const SizedBox.shrink();
     }
@@ -208,10 +195,7 @@ class _MusicDetailPageState extends CommonDynPageState<MusicDetailPage> {
     if (!controller.showDynActionBar) {
       return Padding(
         padding: const .only(right: kFloatingActionButtonMargin),
-        child: SlideTransition(
-          position: fabAnimation,
-          child: fabButton,
-        ),
+        child: SlideTransition(position: fabAnimation, child: fabButton),
       );
     }
 
@@ -234,11 +218,7 @@ class _MusicDetailPageState extends CommonDynPageState<MusicDetailPage> {
       final color = status ? primary : outline;
       return TextButton.icon(
         onPressed: onPressed,
-        icon: Icon(
-          status ? activatedIcon : icon,
-          size: 16,
-          color: color,
-        ),
+        icon: Icon(status ? activatedIcon : icon, size: 16, color: color),
         style: style,
         label: Text(
           count != null ? NumUtils.numFormat(count) : text,
@@ -265,9 +245,7 @@ class _MusicDetailPageState extends CommonDynPageState<MusicDetailPage> {
               color: theme.colorScheme.surface,
               border: Border(
                 top: BorderSide(
-                  color: theme.colorScheme.outline.withValues(
-                    alpha: 0.08,
-                  ),
+                  color: theme.colorScheme.outline.withValues(alpha: 0.08),
                 ),
               ),
             ),
@@ -302,7 +280,7 @@ class _MusicDetailPageState extends CommonDynPageState<MusicDetailPage> {
                 Expanded(
                   child: textIconButton(
                     icon: CustomIcons.share_node,
-                    text: '分享',
+                    text: tr('pages.music.view.text_7e564575'),
                     onPressed: () => ShareUtils.shareText(controller.shareUrl),
                   ),
                 ),
@@ -311,12 +289,14 @@ class _MusicDetailPageState extends CommonDynPageState<MusicDetailPage> {
                     builder: (context) => textIconButton(
                       icon: FontAwesomeIcons.thumbsUp,
                       activatedIcon: FontAwesomeIcons.solidThumbsUp,
-                      text: '点赞',
+                      text: tr('pages.music.view.text_aced5d7f'),
                       count: item.wishCount,
                       status: item.wishListen ?? false,
                       onPressed: () async {
                         if (!Accounts.main.isLogin) {
-                          SmartDialog.showToast('请先登录');
+                          SmartDialog.showToast(
+                            tr('pages.music.view.showtoast_48144f96'),
+                          );
                           return;
                         }
                         final hasLike = item.wishListen ?? false;
@@ -375,20 +355,13 @@ class _MusicDetailPageState extends CommonDynPageState<MusicDetailPage> {
     return child;
   }
 
-  Widget _buildRank(
-    int? rank,
-    String name, [
-    VoidCallback? onTap,
-  ]) {
+  Widget _buildRank(int? rank, String name, [VoidCallback? onTap]) {
     final outline = theme.colorScheme.outline;
     final child = Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         Text(NumUtils.numFormat(rank)),
-        Text(
-          name,
-          style: theme.textTheme.bodySmall!.copyWith(color: outline),
-        ),
+        Text(name, style: theme.textTheme.bodySmall!.copyWith(color: outline)),
       ],
     );
     return onTap == null
@@ -402,11 +375,7 @@ class _MusicDetailPageState extends CommonDynPageState<MusicDetailPage> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   child,
-                  Icon(
-                    size: 18,
-                    color: outline,
-                    Icons.keyboard_arrow_right,
-                  ),
+                  Icon(size: 18, color: outline, Icons.keyboard_arrow_right),
                 ],
               ),
             ),
@@ -466,7 +435,9 @@ class _MusicDetailPageState extends CommonDynPageState<MusicDetailPage> {
                                 _buildArtist(artist, textTheme.bodySmall),
                             if (!item.musicPublish.isNullOrEmpty)
                               Text(
-                                '发行日期：${item.musicPublish}',
+                                tr('pages.music.view.text_fa479789', [
+                                  item.musicPublish,
+                                ]),
                                 style: textTheme.bodySmall!.copyWith(
                                   color: theme.colorScheme.outline,
                                 ),
@@ -515,7 +486,7 @@ class _MusicDetailPageState extends CommonDynPageState<MusicDetailPage> {
                                               .onSecondaryContainer,
                                         ),
                                         Text(
-                                          '看MV',
+                                          tr('pages.music.view.text_72be802d'),
                                           style: TextStyle(
                                             color: theme
                                                 .colorScheme
@@ -548,21 +519,33 @@ class _MusicDetailPageState extends CommonDynPageState<MusicDetailPage> {
                 [
                   if (!(item.originArtist ?? item.originArtistList)
                       .isNullOrEmpty)
-                    '原唱：${item.originArtist ?? item.originArtistList}',
-                  if (!item.album.isNullOrEmpty) '专辑：${item.album}',
-                  if (!item.musicSource.isNullOrEmpty) '出处：${item.musicSource}',
+                    tr('pages.music.view.selectiontext_2a2021f6', [
+                      item.originArtist ?? item.originArtistList,
+                    ]),
+                  if (!item.album.isNullOrEmpty)
+                    tr('pages.music.view.selectiontext_09832ccb', [item.album]),
+                  if (!item.musicSource.isNullOrEmpty)
+                    tr('pages.music.view.selectiontext_5ddfb71e', [
+                      item.musicSource,
+                    ]),
                 ].join('\n'),
               ),
               const Divider(),
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Text('热歌榜排名'),
-                  _buildRank(item.hotSongHeat?.lastHeat, '热度'),
-                  _buildRank(item.listenPv, '总播放量'),
+                  Text(tr('pages.music.view.text_cbaa5596')),
+                  _buildRank(
+                    item.hotSongHeat?.lastHeat,
+                    tr('pages.music.view.buildrank_095f31ef'),
+                  ),
+                  _buildRank(
+                    item.listenPv,
+                    tr('pages.music.view.buildrank_dd1bd2ef'),
+                  ),
                   _buildRank(
                     item.musicRelation,
-                    '使用稿件量',
+                    tr('pages.music.view.buildrank_8221330c'),
                     () => Get.to(
                       const MusicRecommendPage(),
                       arguments: (id: controller.musicId, item: item),
@@ -593,7 +576,10 @@ class _MusicDetailPageState extends CommonDynPageState<MusicDetailPage> {
       child: Column(
         spacing: 8,
         children: [
-          Text('近${heat.length}日热度趋势', style: theme.textTheme.titleMedium),
+          Text(
+            tr('pages.music.view.text_fc1e51ae', [heat.length]),
+            style: theme.textTheme.titleMedium,
+          ),
           SizedBox(
             width: maxWidth,
             height: maxWidth * 0.5,

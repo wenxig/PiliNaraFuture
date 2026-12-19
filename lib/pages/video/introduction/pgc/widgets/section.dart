@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/i18n/strings.dart';
+
 import 'dart:async' show StreamSubscription;
 
 import 'package:pilinarafuture/common/style.dart';
@@ -237,7 +239,11 @@ class _SectionPanelState extends State<SectionPanel> {
           return;
         }
         if (item.badge == '会员' && !_isVip) {
-          SmartDialog.showToast('需要大会员');
+          SmartDialog.showToast(
+            tr(
+              'pages.video.introduction.pgc.widgets.section.showtoast_68dad89d',
+            ),
+          );
         }
         widget.onChangeEpisode(item, episodeType: .section, manual: true);
       },

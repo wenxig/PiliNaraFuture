@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/pages/follow_type/follow_same/controller.dart';
 import 'package:pilinarafuture/pages/follow_type/view.dart';
@@ -17,10 +18,7 @@ class FollowSamePage extends StatefulWidget {
     if (mid == null) return;
     nav.open(
       RouteId.sameFollowing,
-      arguments: {
-        'mid': safeToInt(mid),
-        'name': name,
-      },
+      arguments: {'mid': safeToInt(mid), 'name': name},
     );
   }
 }
@@ -34,11 +32,17 @@ class _FollowSamePageState extends FollowTypePageState<FollowSamePage> {
 
   @override
   PreferredSizeWidget get appBar => AppBar(
-    title: Obx(
-      () {
-        final name = controller.name.value;
-        return Text('${name == null ? '' : '我与$name的'}共同关注');
-      },
-    ),
+    title: Obx(() {
+      final name = controller.name.value;
+      return Text(
+        tr('pages.follow_type.follow_same.view.text_ae1e719a', [
+          name == null
+              ? ''
+              : tr('pages.follow_type.follow_same.view.argument_47c0e247', [
+                  name,
+                ]),
+        ]),
+      );
+    }),
   );
 }

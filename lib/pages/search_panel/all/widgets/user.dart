@@ -1,4 +1,4 @@
-
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/image/image_save.dart';
@@ -22,10 +22,7 @@ const _kRadius = Radius.circular(6);
 const _kBorderRadius = BorderRadius.all(_kRadius);
 
 class SearchAllUserItem extends StatelessWidget {
-  const SearchAllUserItem({
-    super.key,
-    required this.item,
-  });
+  const SearchAllUserItem({super.key, required this.item});
 
   final SearchUser item;
 
@@ -73,8 +70,13 @@ class SearchAllUserItem extends StatelessWidget {
                         const SizedBox(height: 2),
                         Text.rich(
                           TextSpan(
-                            text:
-                                '${NumUtils.numFormat(item.fans)}粉丝 · ${NumUtils.numFormat(item.videos)}个视频',
+                            text: tr(
+                              'pages.search_panel.all.widgets.user.text_a6efe433',
+                              [
+                                NumUtils.numFormat(item.fans),
+                                NumUtils.numFormat(item.videos),
+                              ],
+                            ),
                             children: item.officialVerify?.desc != null
                                 ? [
                                     TextSpan(

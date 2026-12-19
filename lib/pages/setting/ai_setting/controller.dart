@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/services/ai_chat/ai_chat_service.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
@@ -119,11 +120,15 @@ class AiSettingController extends GetxController {
       if (isClosed || request != _modelRequest) return;
       modelList.value = models;
       if (models.isEmpty) {
-        SmartDialog.showToast('未获取到模型列表，请检查 API 配置');
+        SmartDialog.showToast(
+          tr('pages.setting.ai_setting.controller.showtoast_f1667d1e'),
+        );
       }
     } catch (e) {
       if (!isClosed && request == _modelRequest) {
-        SmartDialog.showToast('获取模型列表失败: $e');
+        SmartDialog.showToast(
+          tr('pages.setting.ai_setting.controller.showtoast_66998b87', [e]),
+        );
       }
     } finally {
       if (!isClosed && request == _modelRequest) {

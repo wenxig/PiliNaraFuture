@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/grpc/bilibili/app/im/v1.pb.dart';
 import 'package:pilinarafuture/grpc/im.dart';
 import 'package:pilinarafuture/http/loading_state.dart';
@@ -38,7 +39,9 @@ class WhisperBlockController
         ..value.data!.add(KeywordBlockingItem(keyword: keyword))
         ..refresh();
       count.value += 1;
-      SmartDialog.showToast('添加成功');
+      SmartDialog.showToast(
+        tr('pages.whisper_block.controller.showtoast_ee1a3c93'),
+      );
     } else {
       res.toast();
     }
@@ -51,7 +54,9 @@ class WhisperBlockController
         ..value.data!.remove(item)
         ..refresh();
       count.value -= 1;
-      SmartDialog.showToast('删除成功');
+      SmartDialog.showToast(
+        tr('pages.whisper_block.controller.showtoast_5223f91b'),
+      );
     } else {
       res.toast();
     }

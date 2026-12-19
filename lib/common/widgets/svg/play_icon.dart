@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/i18n/strings.dart';
+
 import 'dart:ui';
 
 import 'package:flutter/semantics.dart';
@@ -61,7 +63,7 @@ class RenderPlay extends RenderBox {
     super.describeSemanticsConfiguration(config);
     config
       ..textDirection = .ltr
-      ..label = '播放';
+      ..label = tr('common.widgets.svg.play_icon.label_c3396195');
   }
 
   /// [SvgPicture] can not parse mask filter

@@ -1,14 +1,16 @@
+import 'package:pilinarafuture/i18n/strings.dart';
+
 import 'package:pilinarafuture/models/common/enum_with_label.dart';
 
 enum ListOrder implements EnumWithLabel {
-  asc('正序播放'),
-  desc('倒序播放'),
-  shuffle('随机播放'),
-  ;
+  asc('models.listOrder.asc'),
+  desc('models.listOrder.desc'),
+  shuffle('models.listOrder.shuffle');
 
   @override
-  final String label;
-  const ListOrder(this.label);
+  String get label => tr(_labelKey);
+  final String _labelKey;
+  const ListOrder(this._labelKey);
 
   ListOrder get next => values[(index + 1) % values.length];
 

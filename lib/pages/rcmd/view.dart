@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/skeleton/video_card_v.dart';
 import 'package:pilinarafuture/common/sliver_single_child_delegate.dart';
 import 'package:pilinarafuture/common/style.dart';
@@ -9,7 +10,7 @@ import 'package:pilinarafuture/common/widgets/video_card/video_card_v.dart';
 import 'package:pilinarafuture/http/loading_state.dart';
 import 'package:pilinarafuture/pages/rcmd/controller.dart';
 import 'package:pilinarafuture/pages/home/home_preview_scope.dart';
-import 'package:pilinarafuture/utils/grid.dart';
+import 'package:pilinarafuture/pages/rcmd/grid_layout.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:get/get.dart';
@@ -35,7 +36,7 @@ class _RcmdPageState extends State<RcmdPage>
     final colorScheme = ColorScheme.of(context);
     final child = Container(
       clipBehavior: .hardEdge,
-      margin: const .symmetric(horizontal: Style.safeSpace),
+      margin: RcmdGridLayout.margin,
       decoration: const BoxDecoration(borderRadius: Style.mdRadius),
       child: refreshIndicator(
         key: HomePreviewScope.of(context) ? null : controller.refreshKey,
@@ -65,7 +66,7 @@ class _RcmdPageState extends State<RcmdPage>
             bottom: 80 + kFloatingActionButtonMargin,
           ),
           child: FloatingActionButton(
-            tooltip: '刷新',
+            tooltip: tr('pages.rcmd.view.tooltip_aee88743'),
             onPressed: controller.toTopAndRefresh,
             backgroundColor: colorScheme.secondaryContainer,
             foregroundColor: colorScheme.onSecondaryContainer,
@@ -77,12 +78,9 @@ class _RcmdPageState extends State<RcmdPage>
     return child;
   }
 
-  late final gridDelegate = SliverGridDelegateWithExtentAndRatio(
-    mainAxisSpacing: Style.cardSpace,
-    crossAxisSpacing: Style.cardSpace,
-    maxCrossAxisExtent: Pref.recommendCardWidth,
-    childAspectRatio: Style.aspectRatio,
-    mainAxisExtent: MediaQuery.textScalerOf(context).scale(90),
+  late final gridDelegate = RcmdGridLayout.delegate(
+    cardWidth: Pref.recommendCardWidth,
+    textScaler: MediaQuery.textScalerOf(context),
   );
 
   Widget _buildBody(
@@ -97,8 +95,7 @@ class _RcmdPageState extends State<RcmdPage>
             ? SliverGrid.builder(
                 gridDelegate: gridDelegate,
                 itemBuilder: (context, index) {
-                  if (index == response.length - 1 &&
-                      Pref.rcmdLoadLimit == 0) {
+                  if (index == response.length - 1 && Pref.rcmdLoadLimit == 0) {
                     controller.onLoadMore();
                   }
                   if (lastRefreshAt != null) {
@@ -108,11 +105,12 @@ class _RcmdPageState extends State<RcmdPage>
                           ..animateToTop()
                           ..onRefresh(),
                         child: Card(
+                          shape: VideoCardV.shape,
                           child: Container(
                             alignment: Alignment.center,
                             padding: const .symmetric(horizontal: 10),
                             child: Text(
-                              '上次看到这里\n点击刷新',
+                              tr('pages.rcmd.view.text_9db7b767'),
                               textAlign: .center,
                               style: TextStyle(
                                 color: colorScheme.onSurfaceVariant,
@@ -163,7 +161,7 @@ class _RcmdPageState extends State<RcmdPage>
     gridDelegate: gridDelegate,
     delegate: const SliverSingleChildDelegate(
       count: 10,
-      child: VideoCardVSkeleton(),
+      child: VideoCardVSkeleton(borderRadius: VideoCardV.coverRadius),
     ),
   );
 }

@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/http/fav.dart';
 import 'package:pilinarafuture/http/loading_state.dart';
 import 'package:pilinarafuture/http/video.dart';
@@ -67,7 +68,7 @@ class ShortsInteraction extends ChangeNotifier {
 
   bool _login() {
     if (!Accounts.main.isLogin) {
-      SmartDialog.showToast('请先登录 B 站账号');
+      SmartDialog.showToast(tr('pages.shorts.interaction.showtoast_da0f191d'));
       return false;
     }
     return true;
@@ -82,7 +83,11 @@ class ShortsInteraction extends ChangeNotifier {
         ..liked = next
         ..like = (meta.like + (next ? 1 : -1)).clamp(0, 1 << 31).toInt();
       notifyListeners();
-      SmartDialog.showToast(next ? '已点赞' : '取消点赞');
+      SmartDialog.showToast(
+        next
+            ? tr('pages.shorts.interaction.showtoast_c903960e')
+            : tr('pages.shorts.interaction.showtoast_3ab399c7'),
+      );
       return true;
     }
     res.toast();
@@ -100,7 +105,7 @@ class ShortsInteraction extends ChangeNotifier {
     final next = !meta.faved;
     final folderId = await _folderId();
     if (folderId == null) {
-      SmartDialog.showToast('取不到默认收藏夹');
+      SmartDialog.showToast(tr('pages.shorts.interaction.showtoast_c8574eee'));
       return false;
     }
     final res = await FavHttp.favVideo(
@@ -115,7 +120,11 @@ class ShortsInteraction extends ChangeNotifier {
             .clamp(0, 1 << 31)
             .toInt();
       notifyListeners();
-      SmartDialog.showToast(next ? '已收藏到默认收藏夹' : '已取消收藏');
+      SmartDialog.showToast(
+        next
+            ? tr('pages.shorts.interaction.showtoast_9e68c7a6')
+            : tr('pages.shorts.interaction.showtoast_7fa7b63b'),
+      );
       return true;
     }
     res.toast();
@@ -137,7 +146,7 @@ class ShortsInteraction extends ChangeNotifier {
     if (!_login()) return false;
     final mid = meta.mid;
     if (mid == null) {
-      SmartDialog.showToast('取不到 UP 主信息');
+      SmartDialog.showToast(tr('pages.shorts.interaction.showtoast_e26fcafb'));
       return false;
     }
     final next = !meta.followed;
@@ -149,7 +158,11 @@ class ShortsInteraction extends ChangeNotifier {
     if (res.isSuccess) {
       meta.followed = next;
       notifyListeners();
-      SmartDialog.showToast(next ? '关注成功' : '已取消关注');
+      SmartDialog.showToast(
+        next
+            ? tr('pages.shorts.interaction.showtoast_abf555e5')
+            : tr('pages.shorts.interaction.showtoast_07fa3b45'),
+      );
       return true;
     }
     res.toast();

@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
@@ -8,11 +9,12 @@ import 'package:get/get.dart';
 class ListEditorDialog extends StatefulWidget {
   final String title;
   final List<String> initialItems;
-  final String hintText;
-  final String itemLabel;
+  final String? hintText;
+  final String? itemLabel;
   final TextInputType? keyboardType;
   final List<TextInputFormatter>? inputFormatters;
   final String? Function(String)? validator;
+
   /// 判断单项是否能编译为正则，返回 false 的项会在行下方标注错误。
   final bool Function(String)? patternValidator;
   // When false, existing items use SelectableText instead of editable TextField
@@ -22,8 +24,8 @@ class ListEditorDialog extends StatefulWidget {
     super.key,
     required this.title,
     required this.initialItems,
-    this.hintText = '点击添加按钮添加项目',
-    this.itemLabel = '项目',
+    this.hintText,
+    this.itemLabel,
     this.keyboardType,
     this.inputFormatters,
     this.validator,
@@ -140,7 +142,11 @@ class _ListEditorDialogState extends State<ListEditorDialog> {
   }
 
   void _showDuplicateToast() {
-    SmartDialog.showToast('该${widget.itemLabel}已存在');
+    SmartDialog.showToast(
+      tr('pages.setting.widgets.list_editor_dialog.showtoast_f4445f9b', [
+        (widget.itemLabel ?? tr('setting.list_editor.default_item')),
+      ]),
+    );
   }
 
   /// 两个错误集合按槽位独立清理：
@@ -166,8 +172,14 @@ class _ListEditorDialogState extends State<ListEditorDialog> {
   }
 
   String? _errorTextOf(int index) {
-    if (_invalidPatternIndexes.contains(index)) return '无效的正则表达式';
-    if (_invalidEditIndexes.contains(index)) return '该项未通过校验';
+    if (_invalidPatternIndexes.contains(index))
+      return tr(
+        'pages.setting.widgets.list_editor_dialog.errortextof_4c888103',
+      );
+    if (_invalidEditIndexes.contains(index))
+      return tr(
+        'pages.setting.widgets.list_editor_dialog.errortextof_acaf3e25',
+      );
     return null;
   }
 
@@ -193,7 +205,9 @@ class _ListEditorDialogState extends State<ListEditorDialog> {
                     keyboardType: widget.keyboardType,
                     inputFormatters: widget.inputFormatters,
                     decoration: InputDecoration(
-                      hintText: widget.hintText,
+                      hintText:
+                          widget.hintText ??
+                          tr('setting.list_editor.default_hint'),
                       isDense: true,
                       errorText: _addError,
                     ),
@@ -207,7 +221,9 @@ class _ListEditorDialogState extends State<ListEditorDialog> {
                 IconButton(
                   icon: const Icon(Icons.add_circle_outline),
                   onPressed: _addItem,
-                  tooltip: '添加',
+                  tooltip: tr(
+                    'pages.setting.widgets.list_editor_dialog.tooltip_7a8a11ea',
+                  ),
                 ),
               ],
             ),
@@ -217,7 +233,13 @@ class _ListEditorDialogState extends State<ListEditorDialog> {
                 padding: const EdgeInsets.symmetric(vertical: 16),
                 child: Center(
                   child: Text(
-                    '暂无${widget.itemLabel}',
+                    tr(
+                      'pages.setting.widgets.list_editor_dialog.text_12c25ebb',
+                      [
+                        (widget.itemLabel ??
+                            tr('setting.list_editor.default_item')),
+                      ],
+                    ),
                     style: theme.textTheme.bodyMedium?.copyWith(
                       color: theme.colorScheme.outline,
                     ),
@@ -267,7 +289,9 @@ class _ListEditorDialogState extends State<ListEditorDialog> {
                           trailing: IconButton(
                             icon: const Icon(Icons.delete_outline, size: 20),
                             onPressed: () => _removeItem(index),
-                            tooltip: '删除',
+                            tooltip: tr(
+                              'pages.setting.widgets.list_editor_dialog.tooltip_2f9daa82',
+                            ),
                             padding: EdgeInsets.zero,
                             constraints: const BoxConstraints(
                               minWidth: 32,
@@ -288,7 +312,7 @@ class _ListEditorDialogState extends State<ListEditorDialog> {
         TextButton(
           onPressed: Get.back,
           child: Text(
-            '取消',
+            tr('pages.setting.widgets.list_editor_dialog.text_2cd0f3be'),
             style: TextStyle(color: theme.colorScheme.outline),
           ),
         ),
@@ -296,7 +320,11 @@ class _ListEditorDialogState extends State<ListEditorDialog> {
           onPressed: () {
             // A focus-loss validation may run before this button callback.
             if (_invalidEditIndexes.isNotEmpty) {
-              SmartDialog.showToast('存在未修正的编辑项');
+              SmartDialog.showToast(
+                tr(
+                  'pages.setting.widgets.list_editor_dialog.showtoast_7a8f00ac',
+                ),
+              );
               return;
             }
             // Commit any in-progress edits before saving
@@ -307,7 +335,9 @@ class _ListEditorDialogState extends State<ListEditorDialog> {
             if (!_addItem()) return;
             Get.back(result: _items);
           },
-          child: const Text('保存'),
+          child: Text(
+            tr('pages.setting.widgets.list_editor_dialog.text_a3030bf8'),
+          ),
         ),
       ],
     );

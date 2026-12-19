@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/skeleton/msg_feed_top.dart';
 import 'package:pilinarafuture/common/sliver_single_child_delegate.dart';
@@ -35,7 +36,7 @@ class _AtMePageState extends State<AtMePage> {
     final theme = Theme.of(context);
     return SimpleScaffold(
       appBar: AppBar(
-        title: const Text('@我的'),
+        title: Text(tr('pages.msg_feed_top.at_me.view.text_d9524f04')),
         actions: [
           IconButton(
             onPressed: () => Get.to(
@@ -101,7 +102,7 @@ class _AtMePageState extends State<AtMePage> {
               final item = response[index];
               void onLongPress() => showConfirmDialog(
                 context: context,
-                title: const Text('确定删除该通知?'),
+                title: Text(tr('pages.msg_feed_top.at_me.view.text_a05abc4a')),
                 onConfirm: () => _atMeController.onRemove(item.id!, index),
               );
               return ListTile(
@@ -136,7 +137,10 @@ class _AtMePageState extends State<AtMePage> {
                         ),
                       ),
                       TextSpan(
-                        text: " 在${item.item?.business}中@了我",
+                        text: tr(
+                          'pages.msg_feed_top.at_me.view.text_321ab1b7',
+                          [item.item?.business],
+                        ),
                         style: theme.textTheme.titleSmall!.copyWith(
                           color: theme.colorScheme.onSurfaceVariant,
                         ),
@@ -185,10 +189,7 @@ class _AtMePageState extends State<AtMePage> {
         }
         return HttpError(onReload: _atMeController.onReload);
       case Error(:final errMsg):
-        return HttpError(
-          errMsg: errMsg,
-          onReload: _atMeController.onReload,
-        );
+        return HttpError(errMsg: errMsg, onReload: _atMeController.onReload);
     }
   }
 }

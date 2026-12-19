@@ -1,9 +1,11 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/widgets/button/icon_button.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/common/widgets/keep_alive_wrapper.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
-import 'package:pilinarafuture/common/widgets/scroll_physics.dart' show tabBarView;
+import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
+    show tabBarView;
 import 'package:pilinarafuture/http/loading_state.dart';
 import 'package:pilinarafuture/models/common/image_type.dart';
 import 'package:pilinarafuture/models_new/live/live_area_list/area_item.dart';
@@ -19,11 +21,14 @@ import 'package:material_ui/material_ui.dart';
 
 void _openArea(AreaItem item) {
   if (item.id == null || item.parentId == null) return;
-  nav.open(RouteId.liveAreaDetail, parameters: {
-    'areaId': item.id.toString(),
-    'parentAreaId': item.parentId.toString(),
-    'parentName': ?item.parentName,
-  });
+  nav.open(
+    RouteId.liveAreaDetail,
+    parameters: {
+      'areaId': item.id.toString(),
+      'parentAreaId': item.parentId.toString(),
+      'parentName': ?item.parentName,
+    },
+  );
 }
 
 class LiveAreaPage extends StatefulWidget {
@@ -42,7 +47,7 @@ class _LiveAreaPageState extends State<LiveAreaPage> {
     final padding = MediaQuery.viewPaddingOf(context);
     return SimpleScaffold(
       appBar: AppBar(
-        title: const Text('全部标签'),
+        title: Text(tr('pages.live_area.view.text_b709cb12')),
         actions: _controller.isLogin
             ? [
                 TextButton(
@@ -51,7 +56,11 @@ class _LiveAreaPageState extends State<LiveAreaPage> {
                     visualDensity: VisualDensity.compact,
                   ),
                   child: Obx(
-                    () => Text(_controller.isEditing.value ? '完成' : '编辑'),
+                    () => Text(
+                      _controller.isEditing.value
+                          ? tr('pages.live_area.view.text_c0b3fbff')
+                          : tr('pages.live_area.view.text_05183656'),
+                    ),
                   ),
                 ),
                 const SizedBox(width: 16),
@@ -183,9 +192,9 @@ class _LiveAreaPageState extends State<LiveAreaPage> {
             Text.rich(
               TextSpan(
                 children: [
-                  const TextSpan(text: '我的常用标签  '),
+                  TextSpan(text: tr('pages.live_area.view.text_629f503f')),
                   TextSpan(
-                    text: '点击进入标签',
+                    text: tr('pages.live_area.view.text_86fd91c2'),
                     style: TextStyle(
                       fontSize: 13,
                       color: theme.colorScheme.outline,
@@ -315,9 +324,7 @@ class _LiveAreaPageState extends State<LiveAreaPage> {
       children: [
         DecoratedBox(
           decoration: BoxDecoration(
-            border: Border.all(
-              color: theme.colorScheme.outline,
-            ),
+            border: Border.all(color: theme.colorScheme.outline),
             color: theme.colorScheme.surface,
             borderRadius: const BorderRadius.all(Radius.circular(4)),
           ),

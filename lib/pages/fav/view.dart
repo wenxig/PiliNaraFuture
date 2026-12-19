@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/location.dart';
 import 'package:pilinarafuture/routes/favorites/params.dart';
 import 'package:pilinarafuture/router/navigation.dart';
@@ -66,27 +67,25 @@ class _FavPageState extends State<FavPage> with SingleTickerProviderStateMixin {
   Widget build(BuildContext context) {
     return SimpleScaffold(
       appBar: AppBar(
-        title: const Text('我的收藏'),
+        title: Text(tr('pages.fav.view.text_9385bfef')),
         actions: [
           Obx(
             () => _showVideoFavMenu.value
                 ? IconButton(
-                    onPressed: () => nav.open(RouteId.createFav)?.then(
-                      (data) {
-                        if (data != null) {
-                          final list =
-                              _favController.loadingState.value.dataOrNull;
-                          if (list != null && list.isNotEmpty) {
-                            list.insert(1, data);
-                            _favController.loadingState.refresh();
-                          } else {
-                            _favController.loadingState.value = Success([data]);
-                          }
+                    onPressed: () => nav.open(RouteId.createFav)?.then((data) {
+                      if (data != null) {
+                        final list =
+                            _favController.loadingState.value.dataOrNull;
+                        if (list != null && list.isNotEmpty) {
+                          list.insert(1, data);
+                          _favController.loadingState.refresh();
+                        } else {
+                          _favController.loadingState.value = Success([data]);
                         }
-                      },
-                    ),
+                      }
+                    }),
                     icon: const Icon(Icons.add),
-                    tooltip: '新建收藏夹',
+                    tooltip: tr('pages.fav.view.tooltip_fdf0b569'),
                   )
                 : const SizedBox.shrink(),
           ),
@@ -96,7 +95,9 @@ class _FavPageState extends State<FavPage> with SingleTickerProviderStateMixin {
                     onPressed: () {
                       if (_favController.loadingState.value.isSuccess) {
                         if (!_favController.isEnd) {
-                          SmartDialog.showToast('加载全部收藏夹再排序');
+                          SmartDialog.showToast(
+                            tr('pages.fav.view.showtoast_0ab6e663'),
+                          );
                           return;
                         }
                         Get.to(
@@ -105,7 +106,7 @@ class _FavPageState extends State<FavPage> with SingleTickerProviderStateMixin {
                       }
                     },
                     icon: const Icon(Icons.sort),
-                    tooltip: '收藏夹排序',
+                    tooltip: tr('pages.fav.view.tooltip_b1faafe3'),
                   )
                 : const SizedBox.shrink(),
           ),
@@ -132,7 +133,7 @@ class _FavPageState extends State<FavPage> with SingleTickerProviderStateMixin {
                       }
                     },
                     icon: const Icon(Icons.search_outlined),
-                    tooltip: '搜索',
+                    tooltip: tr('pages.fav.view.tooltip_44ce7ae9'),
                   )
                 : const SizedBox.shrink(),
           ),

@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/i18n/strings.dart';
+
 import 'dart:async';
 
 import 'package:pilinarafuture/common/constants.dart';
@@ -17,7 +19,9 @@ import 'package:pilinarafuture/http/browser_ua.dart';
 import 'package:pilinarafuture/http/constants.dart';
 import 'package:pilinarafuture/http/loading_state.dart';
 import 'package:pilinarafuture/models/common/audio_normalization.dart';
-import 'package:pilinarafuture/models/video/play/url.dart' as http_model show Volume;
+import 'package:pilinarafuture/models/video/play/url.dart'
+    as http_model
+    show Volume;
 import 'package:pilinarafuture/pages/common/common_intro_controller.dart'
     show FavMixin;
 import 'package:pilinarafuture/pages/dynamics_repost/view.dart';
@@ -85,12 +89,9 @@ class AudioController extends GetxController
   }
 
   void applyVolumeCapped(double factor) {
-    setVolumeCapped(
-      player,
-      factor,
-      reapplyFilters: applyAudioNormalization,
-    );
+    setVolumeCapped(player, factor, reapplyFilters: applyAudioNormalization);
   }
+
   late Int64 id;
   late Int64 oid;
   late List<Int64> subId;
@@ -175,11 +176,7 @@ class AudioController extends GetxController
       _lastVolume = null;
     }
     desktopVolume.value = volume;
-    setVolumeCapped(
-      player,
-      volume,
-      reapplyFilters: applyAudioNormalization,
-    );
+    setVolumeCapped(player, volume, reapplyFilters: applyAudioNormalization);
   }
 
   void syncVolume([_]) {
@@ -430,10 +427,7 @@ class AudioController extends GetxController
       // mpv cannot clear referer option
       headers: {'Referer': ?referer},
     );
-    await activePlayer.open(
-      Media(url, start: _start),
-      play: false,
-    );
+    await activePlayer.open(Media(url, start: _start), play: false);
     applyAudioNormalization();
     await onPlay();
     _start = null;
@@ -570,7 +564,7 @@ class AudioController extends GetxController
   @override
   Future<void> actionLikeVideo() async {
     if (!isLogin) {
-      SmartDialog.showToast('账号未登录');
+      SmartDialog.showToast(tr('pages.audio.controller.showtoast_14a2c5dc'));
       return;
     }
     final newVal = !hasLike.value;
@@ -599,7 +593,7 @@ class AudioController extends GetxController
   @override
   Future<void> actionTriple() async {
     if (!isLogin) {
-      SmartDialog.showToast('账号未登录');
+      SmartDialog.showToast(tr('pages.audio.controller.showtoast_14a2c5dc'));
       return;
     }
     final res = await AudioGrpc.audioTripleLike(
@@ -621,9 +615,9 @@ class AudioController extends GetxController
       }
       hasFav.value = true;
       if (!hasCoin) {
-        SmartDialog.showToast('投币失败');
+        SmartDialog.showToast(tr('pages.audio.controller.showtoast_d5ccb826'));
       } else {
-        SmartDialog.showToast('三连成功');
+        SmartDialog.showToast(tr('pages.audio.controller.showtoast_dc3a40a6'));
       }
     } else {
       res.toast();
@@ -668,7 +662,7 @@ class AudioController extends GetxController
   @override
   void showFavBottomSheet(BuildContext context, {bool isLongPress = false}) {
     if (!isLogin) {
-      SmartDialog.showToast('账号未登录');
+      SmartDialog.showToast(tr('pages.audio.controller.showtoast_14a2c5dc'));
       return;
     }
     if (enableQuickFav) {
@@ -701,27 +695,33 @@ class AudioController extends GetxController
         contentPadding: const EdgeInsets.symmetric(vertical: 12),
         children: [
           DialogOption(
-            child: const Text('复制链接', style: TextStyle(fontSize: 14)),
+            child: Text(
+              tr('pages.audio.controller.text_8e86f9b1'),
+              style: TextStyle(fontSize: 14),
+            ),
             onPressed: () {
               Get.back();
               Utils.copyText(audioUrl);
             },
           ),
           DialogOption(
-            child: const Text('其它app打开', style: TextStyle(fontSize: 14)),
+            child: Text(
+              tr('pages.audio.controller.text_be06288e'),
+              style: TextStyle(fontSize: 14),
+            ),
             onPressed: () {
               Get.back();
               PiliAndroidHelper.openUrl(audioUrl);
             },
           ),
           DialogOption(
-            child: const Text('分享视频', style: TextStyle(fontSize: 14)),
+            child: Text(
+              tr('pages.audio.controller.text_1a24caba'),
+              style: TextStyle(fontSize: 14),
+            ),
             onPressed: () {
               Get.back();
-              if (audioItem.value case DetailItem(
-                :final arc,
-                :final owner,
-              )) {
+              if (audioItem.value case DetailItem(:final arc, :final owner)) {
                 ShareUtils.shareText(
                   '${arc.title} '
                   'UP主: ${owner.name}'
@@ -732,13 +732,13 @@ class AudioController extends GetxController
           ),
           if (isLogin)
             DialogOption(
-              child: const Text('分享至动态', style: TextStyle(fontSize: 14)),
+              child: Text(
+                tr('pages.audio.controller.text_d8216c17'),
+                style: TextStyle(fontSize: 14),
+              ),
               onPressed: () {
                 Get.back();
-                if (audioItem.value case DetailItem(
-                  :final arc,
-                  :final owner,
-                )) {
+                if (audioItem.value case DetailItem(:final arc, :final owner)) {
                   showModalBottomSheet(
                     context: context,
                     isScrollControlled: true,
@@ -756,13 +756,13 @@ class AudioController extends GetxController
             ),
           if (isUgc && isLogin)
             DialogOption(
-              child: const Text('分享至消息', style: TextStyle(fontSize: 14)),
+              child: Text(
+                tr('pages.audio.controller.text_49a4223a'),
+                style: TextStyle(fontSize: 14),
+              ),
               onPressed: () {
                 Get.back();
-                if (audioItem.value case DetailItem(
-                  :final arc,
-                  :final owner,
-                )) {
+                if (audioItem.value case DetailItem(:final arc, :final owner)) {
                   try {
                     PageUtils.pmShare(
                       context,

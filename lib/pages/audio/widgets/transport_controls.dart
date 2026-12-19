@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:material_ui/material_ui.dart';
 
 class AudioTransportControls extends StatelessWidget {
@@ -11,14 +12,18 @@ class AudioTransportControls extends StatelessWidget {
     required this.onNext,
     this.previousIcon = Icons.skip_previous_rounded,
     this.nextIcon = Icons.skip_next_rounded,
-    this.previousTooltip = '上一段',
-    this.nextTooltip = '下一段',
-  });
+    String? previousTooltip,
+    String? nextTooltip,
+  }) : _previousTooltip = previousTooltip,
+       _nextTooltip = nextTooltip;
 
   final IconData previousIcon;
   final IconData nextIcon;
-  final String previousTooltip;
-  final String nextTooltip;
+  final String? _previousTooltip;
+  String get previousTooltip =>
+      _previousTooltip ?? tr('audio.transport.previousTooltip');
+  final String? _nextTooltip;
+  String get nextTooltip => _nextTooltip ?? tr('audio.transport.nextTooltip');
   final Widget leading;
   final Widget trailing;
   final Animation<double> animation;
@@ -42,7 +47,9 @@ class AudioTransportControls extends StatelessWidget {
       Expanded(
         child: Center(
           child: IconButton(
-            tooltip: '播放 / 暂停',
+            tooltip: tr(
+              'pages.audio.widgets.transport_controls.tooltip_f03e2b53',
+            ),
             onPressed: onPlayPause,
             icon: AnimatedIcon(
               size: 40,

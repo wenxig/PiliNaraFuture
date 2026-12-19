@@ -1,7 +1,8 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:material_ui/material_ui.dart';
 
 Widget moreTextButton({
-  String text = '查看更多',
+  String? text,
   required VoidCallback onTap,
   EdgeInsets? padding,
   Color? color,
@@ -11,14 +12,10 @@ Widget moreTextButton({
     strutStyle: const StrutStyle(leading: 0, height: 1),
     TextSpan(
       children: [
-        TextSpan(text: text),
+        TextSpan(text: text ?? tr('common.button.more')),
         WidgetSpan(
           alignment: PlaceholderAlignment.middle,
-          child: Icon(
-            size: 22,
-            color: color,
-            Icons.keyboard_arrow_right,
-          ),
+          child: Icon(size: 22, color: color, Icons.keyboard_arrow_right),
         ),
       ],
     ),

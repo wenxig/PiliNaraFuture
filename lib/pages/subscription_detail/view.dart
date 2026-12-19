@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
@@ -28,11 +29,7 @@ class SubDetailPage extends StatefulWidget {
   }) {
     return nav.open(
       RouteId.subDetail,
-      arguments: {
-        'id': id,
-        'subInfo': subInfo,
-        'heroTag': heroTag,
-      },
+      arguments: {'id': id, 'subInfo': subInfo, 'heroTag': heroTag},
     );
   }
 }
@@ -73,9 +70,7 @@ class _SubDetailPageState extends State<SubDetailPage>
                 right: padding.right,
                 bottom: padding.bottom + 100,
               ),
-              sliver: Obx(
-                () => _buildBody(controller.loadingState.value),
-              ),
+              sliver: Obx(() => _buildBody(controller.loadingState.value)),
             ),
           ],
         ),
@@ -94,9 +89,7 @@ class _SubDetailPageState extends State<SubDetailPage>
                   if (index == response.length - 1) {
                     controller.onLoadMore();
                   }
-                  return SubVideoCardH(
-                    videoItem: response[index],
-                  );
+                  return SubVideoCardH(videoItem: response[index]);
                 },
                 itemCount: response.length,
               )
@@ -114,11 +107,7 @@ class _SubDetailPageState extends State<SubDetailPage>
     return Obx(() {
       return switch (controller.loadingState.value) {
         Loading() || Error() => const SliverAppBar(),
-        Success() => _buildAppBar(
-          theme,
-          padding,
-          controller.subInfo!,
-        ),
+        Success() => _buildAppBar(theme, padding, controller.subInfo!),
       };
     });
   }
@@ -129,16 +118,9 @@ class _SubDetailPageState extends State<SubDetailPage>
       fontSize: 12.5,
       color: theme.colorScheme.outline,
     );
-    Widget cover = NetworkImgLayer(
-      width: 176,
-      height: 110,
-      src: info.cover,
-    );
+    Widget cover = NetworkImgLayer(width: 176, height: 110, src: info.cover);
     if (controller.heroTag != null) {
-      cover = Hero(
-        tag: controller.heroTag!,
-        child: cover,
-      );
+      cover = Hero(tag: controller.heroTag!, child: cover);
     }
     return SliverAppBar.medium(
       expandedHeight: kToolbarHeight + 132,
@@ -153,7 +135,9 @@ class _SubDetailPageState extends State<SubDetailPage>
             style: theme.textTheme.titleMedium,
           ),
           Text(
-            '共${info.mediaCount}条视频',
+            tr('pages.subscription_detail.view.text_7747a9be', [
+              info.mediaCount,
+            ]),
             style: theme.textTheme.labelMedium,
           ),
         ],
@@ -194,18 +178,26 @@ class _SubDetailPageState extends State<SubDetailPage>
                       ),
                     ),
                     GestureDetector(
-                      onTap: () =>
-                          nav.space(info.upper!.mid),
+                      onTap: () => nav.space(info.upper!.mid),
                       child: Text(
                         info.upper!.name!,
                         style: TextStyle(color: theme.colorScheme.primary),
                       ),
                     ),
                     const SizedBox(height: 4),
-                    Text('共${info.mediaCount}条视频', style: style),
+                    Text(
+                      tr('pages.subscription_detail.view.text_7747a9be', [
+                        info.mediaCount,
+                      ]),
+                      style: style,
+                    ),
                     const SizedBox(height: 4),
                     Text(
-                      '${NumUtils.numFormat(info.viewCount ?? info.cntInfo?.play)}次播放',
+                      tr('pages.subscription_detail.view.text_30941a7d', [
+                        NumUtils.numFormat(
+                          info.viewCount ?? info.cntInfo?.play,
+                        ),
+                      ]),
                       style: style,
                     ),
                   ],

@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/assets.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
@@ -19,7 +20,7 @@ class MedalWall extends StatelessWidget {
     final colorScheme = ColorScheme.of(context);
     return AlertDialog(
       clipBehavior: .hardEdge,
-      title: const Text('粉丝勋章墙'),
+      title: Text(tr('pages.member.widget.medal_wall.text_db308ee3')),
       contentPadding: const .symmetric(vertical: 16),
       constraints: const BoxConstraints.tightFor(width: 380),
       content: CustomScrollView(
@@ -49,7 +50,11 @@ class MedalWall extends StatelessWidget {
                   style: TextStyle(fontSize: 12, color: colorScheme.outline),
                   TextSpan(
                     children: [
-                      const TextSpan(text: '共拥有 '),
+                      TextSpan(
+                        text: tr(
+                          'pages.member.widget.medal_wall.text_eb5b126b',
+                        ),
+                      ),
                       TextSpan(
                         text: response.count.toString(),
                         style: TextStyle(
@@ -57,7 +62,11 @@ class MedalWall extends StatelessWidget {
                           color: colorScheme.primary,
                         ),
                       ),
-                      const TextSpan(text: ' 枚粉丝勋章'),
+                      TextSpan(
+                        text: tr(
+                          'pages.member.widget.medal_wall.text_614bbf98',
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -88,7 +97,8 @@ class MedalWall extends StatelessWidget {
                     _ => null,
                   },
                   onTap: isLiving
-                      ? () => nav.space(uinfoMedal.ruid, preventDuplicates: false)
+                      ? () =>
+                            nav.space(uinfoMedal.ruid, preventDuplicates: false)
                       : null,
                 ),
                 title: Row(
@@ -124,8 +134,8 @@ class MedalWall extends StatelessWidget {
                           borderRadius: const .all(.circular(3)),
                           color: colorScheme.btnColor,
                         ),
-                        child: const Text(
-                          '佩戴中',
+                        child: Text(
+                          tr('pages.member.widget.medal_wall.text_c8f7ce4b'),
                           style: TextStyle(
                             height: 1,
                             fontSize: 10,

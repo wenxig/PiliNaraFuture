@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/image/image_save.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
@@ -81,7 +82,9 @@ class LiveCardVApp extends StatelessWidget {
                   text: r.name!,
                   onTap: (_) async {
                     Get.back();
-                    SmartDialog.showLoading(msg: '正在提交');
+                    SmartDialog.showLoading(
+                      msg: tr('pages.live.widgets.live_item_app.msg_6b70462d'),
+                    );
                     final res = await LiveHttp.liveFeedback(
                       item.roomid!,
                       r.id!,
@@ -89,7 +92,11 @@ class LiveCardVApp extends StatelessWidget {
                     );
                     SmartDialog.dismiss();
                     if (res.isSuccess) {
-                      SmartDialog.showToast('提交成功');
+                      SmartDialog.showToast(
+                        tr(
+                          'pages.live.widgets.live_item_app.showtoast_205dfc7c',
+                        ),
+                      );
                     } else {
                       res.toast();
                     }
@@ -135,7 +142,11 @@ class LiveCardVApp extends StatelessWidget {
                             style: FilledButton.styleFrom(
                               visualDensity: VisualDensity.compact,
                             ),
-                            child: const Text('取消'),
+                            child: Text(
+                              tr(
+                                'pages.live.widgets.live_item_app.text_2cd0f3be',
+                              ),
+                            ),
                           ),
                         ),
                       ],

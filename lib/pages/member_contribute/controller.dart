@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/i18n/strings.dart';
+
 import 'dart:math';
 
 import 'package:pilinarafuture/models_new/space/space/tab2.dart';
@@ -7,10 +9,7 @@ import 'package:material_ui/material_ui.dart';
 
 class MemberContributeCtr extends GetxController
     with GetSingleTickerProviderStateMixin {
-  MemberContributeCtr({
-    required this.heroTag,
-    required this.initialIndex,
-  });
+  MemberContributeCtr({required this.heroTag, required this.initialIndex});
   final String? heroTag;
   final int? initialIndex;
 
@@ -31,7 +30,12 @@ class MemberContributeCtr extends GetxController
       if (contribute.items!.length > 1) {
         // show if exist
         if (_ctr.hasSeasonOrSeries == true) {
-          items.add(const SpaceTab2Item(param: 'ugcSeason', title: '全部合集/列表'));
+          items.add(
+            SpaceTab2Item(
+              param: 'ugcSeason',
+              title: tr('pages.member_contribute.controller.title_23a3244e'),
+            ),
+          );
         }
         tabs = items.map((item) => Tab(text: item.title)).toList();
         tabController = TabController(

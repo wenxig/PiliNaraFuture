@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/i18n/strings.dart';
+
 import 'dart:math';
 
 import 'package:pilinarafuture/common/widgets/flutter/list_tile.dart';
@@ -37,27 +39,18 @@ class _PlaySpeedPageState extends State<PlaySpeedPage> {
   List<({int id, String title, Icon icon})> sheetMenu = [
     (
       id: 1,
-      title: '设置为默认倍速',
-      icon: const Icon(
-        Icons.speed,
-        size: 21,
-      ),
+      title: tr('pages.setting.pages.play_speed_set.title_94f9acbe'),
+      icon: const Icon(Icons.speed, size: 21),
     ),
     (
       id: 2,
-      title: '设置为默认长按倍速',
-      icon: const Icon(
-        Icons.speed_sharp,
-        size: 21,
-      ),
+      title: tr('pages.setting.pages.play_speed_set.title_bb7b970d'),
+      icon: const Icon(Icons.speed_sharp, size: 21),
     ),
     (
       id: -1,
-      title: '删除该项',
-      icon: const Icon(
-        Icons.delete_outline,
-        size: 21,
-      ),
+      title: tr('pages.setting.pages.play_speed_set.title_63e9093c'),
+      icon: const Icon(Icons.delete_outline, size: 21),
     ),
   ];
 
@@ -74,7 +67,9 @@ class _PlaySpeedPageState extends State<PlaySpeedPage> {
     required ValueChanged<double> onPicked,
   }) async {
     if (speedList.isEmpty) {
-      SmartDialog.showToast('请先在倍速列表中添加倍速');
+      SmartDialog.showToast(
+        tr('pages.setting.pages.play_speed_set.showtoast_f2009b55'),
+      );
       return;
     }
     double selected = speedList.contains(initial) ? initial : speedList.first;
@@ -101,10 +96,17 @@ class _PlaySpeedPageState extends State<PlaySpeedPage> {
             },
           ),
           actions: [
-            TextButton(onPressed: Get.back, child: const Text('取消')),
+            TextButton(
+              onPressed: Get.back,
+              child: Text(
+                tr('pages.setting.pages.play_speed_set.text_2cd0f3be'),
+              ),
+            ),
             TextButton(
               onPressed: () => Get.back(result: selected),
-              child: const Text('确定'),
+              child: Text(
+                tr('pages.setting.pages.play_speed_set.text_fac2a67a'),
+              ),
             ),
           ],
         );
@@ -120,24 +122,26 @@ class _PlaySpeedPageState extends State<PlaySpeedPage> {
     var resolvedName = name;
     final existing = authorPlaySpeeds[mid];
     if (existing != null) {
-      SmartDialog.showToast('该作者已存在，将更新倍速');
+      SmartDialog.showToast(
+        tr('pages.setting.pages.play_speed_set.showtoast_8802d22b'),
+      );
       if (existing.name.isNotEmpty) {
         resolvedName = existing.name;
       }
     }
 
     await _pickSpeed(
-      title: '选择 $resolvedName 的倍速',
+      title: tr('pages.setting.pages.play_speed_set.title_fc6e5464', [
+        resolvedName,
+      ]),
       initial: existing?.speed ?? playSpeedDefault,
       onPicked: (speed) {
         final next = Map<int, AuthorPlaySpeed>.from(authorPlaySpeeds);
-        next[mid] = AuthorPlaySpeed(
-          mid: mid,
-          name: resolvedName,
-          speed: speed,
-        );
+        next[mid] = AuthorPlaySpeed(mid: mid, name: resolvedName, speed: speed);
         _persistAuthorSpeeds(next);
-        SmartDialog.showToast('已保存');
+        SmartDialog.showToast(
+          tr('pages.setting.pages.play_speed_set.showtoast_1bd91a7d'),
+        );
       },
     );
   }
@@ -157,7 +161,9 @@ class _PlaySpeedPageState extends State<PlaySpeedPage> {
               Future<void> doSearch() async {
                 final keyword = keywordCtrl.text.trim();
                 if (keyword.isEmpty) {
-                  SmartDialog.showToast('请输入搜索关键词');
+                  SmartDialog.showToast(
+                    tr('pages.setting.pages.play_speed_set.showtoast_c975aa81'),
+                  );
                   return;
                 }
                 if (searching) return;
@@ -179,16 +185,26 @@ class _PlaySpeedPageState extends State<PlaySpeedPage> {
                       searching = false;
                     });
                     if (results.isEmpty) {
-                      SmartDialog.showToast('未找到相关用户，可改用 UID 添加');
+                      SmartDialog.showToast(
+                        tr(
+                          'pages.setting.pages.play_speed_set.showtoast_b509e9d9',
+                        ),
+                      );
                     }
                   } else {
                     setLocal(() => searching = false);
-                    SmartDialog.showToast('搜索失败，可改用 UID 添加');
+                    SmartDialog.showToast(
+                      tr(
+                        'pages.setting.pages.play_speed_set.showtoast_9096bdbc',
+                      ),
+                    );
                   }
                 } catch (_) {
                   if (!context.mounted) return;
                   setLocal(() => searching = false);
-                  SmartDialog.showToast('搜索失败，可改用 UID 添加');
+                  SmartDialog.showToast(
+                    tr('pages.setting.pages.play_speed_set.showtoast_9096bdbc'),
+                  );
                 }
               }
 
@@ -196,7 +212,9 @@ class _PlaySpeedPageState extends State<PlaySpeedPage> {
                 if (uidSubmitting) return;
                 final mid = int.tryParse(uidCtrl.text.trim());
                 if (mid == null || mid <= 0) {
-                  SmartDialog.showToast('请输入有效 UID');
+                  SmartDialog.showToast(
+                    tr('pages.setting.pages.play_speed_set.showtoast_5f3772eb'),
+                  );
                   return;
                 }
                 setLocal(() => uidSubmitting = true);
@@ -213,7 +231,9 @@ class _PlaySpeedPageState extends State<PlaySpeedPage> {
               }
 
               return AlertDialog(
-                title: const Text('添加作者专属倍速'),
+                title: Text(
+                  tr('pages.setting.pages.play_speed_set.text_929ccde6'),
+                ),
                 content: SizedBox(
                   width: double.maxFinite,
                   child: Column(
@@ -222,8 +242,10 @@ class _PlaySpeedPageState extends State<PlaySpeedPage> {
                       TextField(
                         controller: keywordCtrl,
                         textInputAction: TextInputAction.search,
-                        decoration: const InputDecoration(
-                          labelText: '搜索昵称',
+                        decoration: InputDecoration(
+                          labelText: tr(
+                            'pages.setting.pages.play_speed_set.labeltext_1cd0ce34',
+                          ),
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.all(Radius.circular(6)),
                           ),
@@ -234,7 +256,11 @@ class _PlaySpeedPageState extends State<PlaySpeedPage> {
                         alignment: Alignment.centerRight,
                         child: TextButton(
                           onPressed: searching ? null : doSearch,
-                          child: const Text('搜索'),
+                          child: Text(
+                            tr(
+                              'pages.setting.pages.play_speed_set.text_44ce7ae9',
+                            ),
+                          ),
                         ),
                       ),
                       if (searching) const LinearProgressIndicator(),
@@ -252,7 +278,12 @@ class _PlaySpeedPageState extends State<PlaySpeedPage> {
                                   : 'UID:${mid ?? ''}';
                               return ListTile(
                                 title: Text(title),
-                                subtitle: Text('UID: ${mid ?? '-'}'),
+                                subtitle: Text(
+                                  tr(
+                                    'pages.setting.pages.play_speed_set.text_92942a6d',
+                                    [mid ?? '-'],
+                                  ),
+                                ),
                                 onTap: mid == null || mid <= 0
                                     ? null
                                     : () {
@@ -271,8 +302,10 @@ class _PlaySpeedPageState extends State<PlaySpeedPage> {
                         inputFormatters: [
                           FilteringTextInputFormatter.digitsOnly,
                         ],
-                        decoration: const InputDecoration(
-                          labelText: '用户 UID',
+                        decoration: InputDecoration(
+                          labelText: tr(
+                            'pages.setting.pages.play_speed_set.labeltext_d88249f5',
+                          ),
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.all(Radius.circular(6)),
                           ),
@@ -282,10 +315,17 @@ class _PlaySpeedPageState extends State<PlaySpeedPage> {
                   ),
                 ),
                 actions: [
-                  TextButton(onPressed: Get.back, child: const Text('取消')),
+                  TextButton(
+                    onPressed: Get.back,
+                    child: Text(
+                      tr('pages.setting.pages.play_speed_set.text_2cd0f3be'),
+                    ),
+                  ),
                   TextButton(
                     onPressed: uidSubmitting ? null : onNextByUid,
-                    child: const Text('下一步'),
+                    child: Text(
+                      tr('pages.setting.pages.play_speed_set.text_acfc4e74'),
+                    ),
                   ),
                 ],
               );
@@ -307,7 +347,7 @@ class _PlaySpeedPageState extends State<PlaySpeedPage> {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('添加倍速'),
+        title: Text(tr('pages.setting.pages.play_speed_set.text_c6428e35')),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -316,8 +356,10 @@ class _PlaySpeedPageState extends State<PlaySpeedPage> {
               autofocus: true,
               initialValue: initialValue,
               keyboardType: const .numberWithOptions(decimal: true),
-              decoration: const InputDecoration(
-                labelText: '自定义倍速',
+              decoration: InputDecoration(
+                labelText: tr(
+                  'pages.setting.pages.play_speed_set.labeltext_314c39b8',
+                ),
                 border: OutlineInputBorder(borderRadius: .all(.circular(6))),
               ),
               onChanged: (value) => initialValue = value,
@@ -329,7 +371,7 @@ class _PlaySpeedPageState extends State<PlaySpeedPage> {
           TextButton(
             onPressed: Get.back,
             child: Text(
-              '取消',
+              tr('pages.setting.pages.play_speed_set.text_2cd0f3be'),
               style: TextStyle(color: Theme.of(context).colorScheme.outline),
             ),
           ),
@@ -338,7 +380,9 @@ class _PlaySpeedPageState extends State<PlaySpeedPage> {
               try {
                 final val = double.parse(initialValue);
                 if (speedList.contains(val)) {
-                  SmartDialog.showToast('该倍速已存在');
+                  SmartDialog.showToast(
+                    tr('pages.setting.pages.play_speed_set.showtoast_ea200353'),
+                  );
                 } else {
                   Get.back();
                   speedList
@@ -351,7 +395,7 @@ class _PlaySpeedPageState extends State<PlaySpeedPage> {
                 SmartDialog.showToast(e.toString());
               }
             },
-            child: const Text('确认'),
+            child: Text(tr('pages.setting.pages.play_speed_set.text_36f33ada')),
           ),
         ],
       ),
@@ -385,10 +429,7 @@ class _PlaySpeedPageState extends State<PlaySpeedPage> {
                 minLeadingWidth: 0,
                 iconColor: theme.colorScheme.onSurface,
                 leading: item.icon,
-                title: Text(
-                  item.title,
-                  style: const TextStyle(fontSize: 14),
-                ),
+                title: Text(item.title, style: const TextStyle(fontSize: 14)),
               ),
             ),
             SizedBox(height: 25 + MediaQuery.viewPaddingOf(context).bottom),
@@ -411,12 +452,10 @@ class _PlaySpeedPageState extends State<PlaySpeedPage> {
       longPressSpeedDefault = speed;
       video.put(VideoBoxKey.longPressSpeedDefault, longPressSpeedDefault);
     } else if (id == -1) {
-      if ([
-        1.0,
-        playSpeedDefault,
-        longPressSpeedDefault,
-      ].contains(speed)) {
-        SmartDialog.showToast('不支持删除默认倍速');
+      if ([1.0, playSpeedDefault, longPressSpeedDefault].contains(speed)) {
+        SmartDialog.showToast(
+          tr('pages.setting.pages.play_speed_set.showtoast_69c17bdc'),
+        );
         return;
       }
       speedList.removeAt(index);
@@ -430,7 +469,7 @@ class _PlaySpeedPageState extends State<PlaySpeedPage> {
     final theme = Theme.of(context);
     return SimpleScaffold(
       appBar: AppBar(
-        title: const Text('倍速设置'),
+        title: Text(tr('pages.setting.pages.play_speed_set.text_7cf512a0')),
         actions: [
           TextButton(
             onPressed: () async {
@@ -438,7 +477,7 @@ class _PlaySpeedPageState extends State<PlaySpeedPage> {
               speedList = Pref.speedList;
               setState(() {});
             },
-            child: const Text('重置'),
+            child: Text(tr('pages.setting.pages.play_speed_set.text_cb5d682b')),
           ),
           const SizedBox(width: 16),
         ],
@@ -457,25 +496,31 @@ class _PlaySpeedPageState extends State<PlaySpeedPage> {
                 bottom: 0,
               ),
               child: Text(
-                '点击下方按钮设置默认（长按）倍速',
+                tr('pages.setting.pages.play_speed_set.text_173c0689'),
                 style: TextStyle(color: theme.colorScheme.outline),
               ),
             ),
             ListTile(
-              title: const Text('默认倍速'),
+              title: Text(
+                tr('pages.setting.pages.play_speed_set.text_36d80e8e'),
+              ),
               subtitle: Text(playSpeedDefault.toString()),
             ),
             SetSwitchItem(
-              title: '动态长按倍速',
-              subtitle: '根据默认倍速长按时自动双倍',
+              title: tr('pages.setting.pages.play_speed_set.title_9e9fef11'),
+              subtitle: tr(
+                'pages.setting.pages.play_speed_set.subtitle_a47fd53c',
+              ),
               setKey: SettingBoxKey.enableAutoLongPressSpeed,
               defaultVal: enableAutoLongPressSpeed,
               onChanged: (val) =>
                   setState(() => enableAutoLongPressSpeed = val),
             ),
             SetSwitchItem(
-              title: '长按上滑锁定倍速',
-              subtitle: '关闭后仍可长按加速，松手恢复原速度',
+              title: tr('pages.setting.pages.play_speed_set.title_6ad44324'),
+              subtitle: tr(
+                'pages.setting.pages.play_speed_set.subtitle_27360293',
+              ),
               setKey: SettingBoxKey.enableLongPressSpeedLock,
               defaultVal: true,
               onChanged: (val) {
@@ -486,7 +531,9 @@ class _PlaySpeedPageState extends State<PlaySpeedPage> {
             ),
             if (!enableAutoLongPressSpeed)
               ListTile(
-                title: const Text('默认长按倍速'),
+                title: Text(
+                  tr('pages.setting.pages.play_speed_set.text_de112f61'),
+                ),
                 subtitle: Text(longPressSpeedDefault.toString()),
               ),
             Padding(
@@ -499,23 +546,21 @@ class _PlaySpeedPageState extends State<PlaySpeedPage> {
               child: Row(
                 children: [
                   Text(
-                    '倍速列表',
+                    tr('pages.setting.pages.play_speed_set.text_73aaedaa'),
                     style: theme.textTheme.titleMedium,
                   ),
                   const SizedBox(width: 12),
                   TextButton(
                     onPressed: onAddSpeed,
-                    child: const Text('添加'),
+                    child: Text(
+                      tr('pages.setting.pages.play_speed_set.text_7a8a11ea'),
+                    ),
                   ),
                 ],
               ),
             ),
             Padding(
-              padding: const EdgeInsets.only(
-                left: 18,
-                right: 18,
-                bottom: 30,
-              ),
+              padding: const EdgeInsets.only(left: 18, right: 18, bottom: 30),
               child: Wrap(
                 alignment: WrapAlignment.start,
                 spacing: 8,
@@ -531,48 +576,82 @@ class _PlaySpeedPageState extends State<PlaySpeedPage> {
               ),
             ),
             Padding(
-              padding: const EdgeInsets.only(left: 14, right: 14, top: 12, bottom: 6),
+              padding: const EdgeInsets.only(
+                left: 14,
+                right: 14,
+                top: 12,
+                bottom: 6,
+              ),
               child: Row(
                 children: [
-                  Text('作者专属倍速', style: theme.textTheme.titleMedium),
+                  Text(
+                    tr('pages.setting.pages.play_speed_set.text_b9c001b4'),
+                    style: theme.textTheme.titleMedium,
+                  ),
                   const SizedBox(width: 12),
-                  TextButton(onPressed: onAddAuthorSpeed, child: const Text('添加')),
+                  TextButton(
+                    onPressed: onAddAuthorSpeed,
+                    child: Text(
+                      tr('pages.setting.pages.play_speed_set.text_7a8a11ea'),
+                    ),
+                  ),
                 ],
               ),
             ),
             Padding(
               padding: const EdgeInsets.only(left: 14, right: 14, bottom: 8),
               child: Text(
-                '指定 UP 主的视频以专属倍速开播；未列出的作者使用上方默认倍速。播放中手动改速仅本次有效。',
-                style: TextStyle(color: theme.colorScheme.outline, fontSize: 12),
+                tr('pages.setting.pages.play_speed_set.text_a0f2c2c1'),
+                style: TextStyle(
+                  color: theme.colorScheme.outline,
+                  fontSize: 12,
+                ),
               ),
             ),
             if (authorPlaySpeeds.isEmpty)
-              const ListTile(title: Text('尚未添加作者，点击添加'))
+              ListTile(
+                title: Text(
+                  tr('pages.setting.pages.play_speed_set.text_30b625c9'),
+                ),
+              )
             else
               ...authorPlaySpeeds.values.map((item) {
                 return ListTile(
                   title: Text(item.name),
-                  subtitle: Text('UID: ${item.mid}'),
+                  subtitle: Text(
+                    tr('pages.setting.pages.play_speed_set.text_92942a6d', [
+                      item.mid,
+                    ]),
+                  ),
                   trailing: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Text('${item.speed}x'),
+                      Text(
+                        tr('pages.setting.pages.play_speed_set.text_17c1da00', [
+                          item.speed,
+                        ]),
+                      ),
                       IconButton(
                         icon: const Icon(Icons.delete_outline),
                         onPressed: () {
-                          final next = Map<int, AuthorPlaySpeed>.from(authorPlaySpeeds)
-                            ..remove(item.mid);
+                          final next = Map<int, AuthorPlaySpeed>.from(
+                            authorPlaySpeeds,
+                          )..remove(item.mid);
                           _persistAuthorSpeeds(next);
                         },
                       ),
                     ],
                   ),
                   onTap: () => _pickSpeed(
-                    title: '修改 ${item.name} 的倍速',
+                    title: tr(
+                      'pages.setting.pages.play_speed_set.title_77e5b52f',
+                      [item.name],
+                    ),
                     initial: item.speed,
                     onPicked: (speed) {
-                      final next = Map<int, AuthorPlaySpeed>.from(authorPlaySpeeds);
+                      final next = Map<int, AuthorPlaySpeed>.from(
+                        authorPlaySpeeds,
+                      );
                       next[item.mid] = item.copyWith(speed: speed);
                       _persistAuthorSpeeds(next);
                     },

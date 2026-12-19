@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/i18n/strings.dart';
+
 import 'system_fonts_native.dart'
     if (dart.library.js_interop) 'system_fonts_web.dart';
 
@@ -121,9 +123,9 @@ abstract final class FontUtils {
     // 同一字体的并发装载合流到同一个 Future，避免重复注册
     return _loadingFonts.putIfAbsent(
       fontFamily,
-      () => _loadFont(
-        fontFamily,
-      ).whenComplete(() => _loadingFonts.remove(fontFamily)),
+      () =>
+          _loadFont(fontFamily)
+              .whenComplete(() => _loadingFonts.remove(fontFamily)),
     );
   }
 
@@ -187,14 +189,16 @@ abstract final class FontUtils {
 
       if (failed != 0) {
         SmartDialog.showToast(
-          firstFont == null ? '字体导入失败' : '$failed 个字体导入失败',
+          firstFont == null
+              ? tr('utils.font_utils.showtoast_4cc7d0a7')
+              : tr('utils.font_utils.showtoast_28b3079b', [failed]),
         );
       }
       return firstFont;
     } catch (_) {
       SmartDialog.dismiss(status: SmartStatus.loading);
       if (kDebugMode) rethrow;
-      SmartDialog.showToast('字体导入失败');
+      SmartDialog.showToast(tr('utils.font_utils.showtoast_4cc7d0a7'));
     }
     return null;
   }
@@ -248,7 +252,7 @@ abstract final class FontUtils {
       final fromFile = Utils.getFileName(fallbackName, fileExt: false);
       if (fromFile.isNotEmpty) return fromFile;
     }
-    return '未命名字体';
+    return tr('utils.font_utils.resolvename_3d3ea047');
   }
 
   /// 取内容哈希前 16 位十六进制：足够防碰撞，又不会让族名过长
@@ -373,10 +377,7 @@ abstract final class FontUtils {
 
     if (legacyAppPath != null) {
       final legacyFamily = Pref.customFontFamily;
-      final family = await _adoptLegacyFont(
-        legacyAppPath,
-        Pref.customFontName,
-      );
+      final family = await _adoptLegacyFont(legacyAppPath, Pref.customFontName);
       poolChanged |= family != null;
       // appFont 为空时不自动选中：更早的版本没有 appFont 这个 key，
       // 与"导入过字体但特意选了系统默认"在存储上无法区分，

@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/widgets/custom_icon.dart';
 import 'package:pilinarafuture/common/widgets/image_grid/image_grid_view.dart';
@@ -32,91 +33,91 @@ import 'package:material_ui/material_ui.dart';
 
 List<SettingsModel> get playSettings => [
   sliderSetting(
-    title: '主字幕字号',
+    title: tr('pages.setting.models.play_settings.title_70a8853b'),
     key: SettingBoxKey.subtitleFontScale,
     read: () => Pref.subtitleFontScale,
     min: 0.5,
     max: 2.5,
   ),
   sliderSetting(
-    title: '主字幕全屏字号',
+    title: tr('pages.setting.models.play_settings.title_81e8114a'),
     key: SettingBoxKey.subtitleFontScaleFS,
     read: () => Pref.subtitleFontScaleFS,
     min: 0.5,
     max: 2.5,
   ),
   sliderSetting(
-    title: '主字幕字重',
+    title: tr('pages.setting.models.play_settings.title_27ca0441'),
     key: SettingBoxKey.subtitleFontWeight,
     read: () => Pref.subtitleFontWeight,
     min: 0,
     max: 8,
   ),
   sliderSetting(
-    title: '主字幕描边',
+    title: tr('pages.setting.models.play_settings.title_02dad1ca'),
     key: SettingBoxKey.subtitleStrokeWidth,
     read: () => Pref.subtitleStrokeWidth,
     min: 0,
     max: 5,
   ),
   sliderSetting(
-    title: '主字幕背景不透明度',
+    title: tr('pages.setting.models.play_settings.title_e35142ad'),
     key: SettingBoxKey.subtitleBgOpacity,
     read: () => Pref.subtitleBgOpacity,
     min: 0,
     max: 1,
   ),
   sliderSetting(
-    title: '字幕左右边距',
+    title: tr('pages.setting.models.play_settings.title_21dc19a0'),
     key: SettingBoxKey.subtitlePaddingH,
     read: () => Pref.subtitlePaddingH,
     min: 0,
     max: 100,
   ),
   sliderSetting(
-    title: '字幕底部边距',
+    title: tr('pages.setting.models.play_settings.title_c05cc1f2'),
     key: SettingBoxKey.subtitlePaddingB,
     read: () => Pref.subtitlePaddingB,
     min: 0,
     max: 200,
   ),
   sliderSetting(
-    title: '副字幕字号',
+    title: tr('pages.setting.models.play_settings.title_a46c46c1'),
     key: SettingBoxKey.subtitleSecondaryFontScale,
     read: () => Pref.subtitleSecondaryFontScale,
     min: 0.5,
     max: 2.5,
   ),
   sliderSetting(
-    title: '副字幕全屏字号',
+    title: tr('pages.setting.models.play_settings.title_865cac1b'),
     key: SettingBoxKey.subtitleSecondaryFontScaleFS,
     read: () => Pref.subtitleSecondaryFontScaleFS,
     min: 0.5,
     max: 2.5,
   ),
   sliderSetting(
-    title: '副字幕字重',
+    title: tr('pages.setting.models.play_settings.title_b8ee7029'),
     key: SettingBoxKey.subtitleSecondaryFontWeight,
     read: () => Pref.subtitleSecondaryFontWeight,
     min: 0,
     max: 8,
   ),
   sliderSetting(
-    title: '副字幕描边',
+    title: tr('pages.setting.models.play_settings.title_e8e90fbb'),
     key: SettingBoxKey.subtitleSecondaryStrokeWidth,
     read: () => Pref.subtitleSecondaryStrokeWidth,
     min: 0,
     max: 5,
   ),
   sliderSetting(
-    title: '副字幕背景不透明度',
+    title: tr('pages.setting.models.play_settings.title_909e9b21'),
     key: SettingBoxKey.subtitleSecondaryBgOpacity,
     read: () => Pref.subtitleSecondaryBgOpacity,
     min: 0,
     max: 1,
   ),
   sliderSetting(
-    title: '主副字幕间距',
+    title: tr('pages.setting.models.play_settings.title_ab6a81cd'),
     key: SettingBoxKey.subtitleSecondarySpacing,
     read: () => Pref.subtitleSecondarySpacing,
     min: 0,
@@ -126,18 +127,21 @@ List<SettingsModel> get playSettings => [
   NormalModel(
     onTap: (context, setState) => nav.open(RouteId.playSpeedSet),
     leading: const Icon(Icons.speed_outlined),
-    title: '倍速设置',
-    subtitle: '设置视频播放速度',
+    title: tr('pages.setting.models.play_settings.title_7cf512a0'),
+    subtitle: tr('pages.setting.models.play_settings.subtitle_f3e2a8a2'),
   ),
   if (kDebugMode || PlatformUtils.isAndroid)
     NormalModel(
       onTap: _showAngleDegreesDialog,
       leading: const Icon(MdiIcons.angleAcute),
-      title: '倾斜角度阈值',
-      getSubtitle: () => '当前:「${Pref.angleDegrees}°」',
+      title: tr('pages.setting.models.play_settings.title_e4103971'),
+      getSubtitle: () => tr(
+        'pages.setting.models.play_settings.getsubtitle_48d1785c',
+        [Pref.angleDegrees],
+      ),
     ),
   NormalModel(
-    title: '音量均衡',
+    title: tr('pages.setting.models.play_settings.title_5431dc7b'),
     leading: const Icon(Icons.graphic_eq),
     getSubtitle: () {
       final summary = AudioNormalization.getSettingSummary(
@@ -146,34 +150,38 @@ List<SettingsModel> get playSettings => [
         strength: Pref.loudnessStrength,
         fallback: Pref.fallbackNormalization,
       );
-      return '$summary\n自动拉齐不同视频音量，平滑单视频内音量起伏';
+      return tr('pages.setting.models.play_settings.getsubtitle_5991788e', [
+        summary,
+      ]);
     },
     onTap: (context, setState) =>
         nav.open(RouteId.loudnessSetting)?.whenComplete(setState),
   ),
   NormalModel(
-    title: '超分辨率',
+    title: tr('pages.setting.models.play_settings.title_909e8c29'),
     leading: const Icon(Icons.stay_current_landscape_outlined),
-    getSubtitle: () =>
-        '当前:「${Pref.superResolutionType.label}」\n默认设置对番剧生效, 其他视频默认关闭\n超分辨率需要启用硬件解码, 若启用硬件解码后仍然不生效, 尝试切换硬件解码器为 auto-copy',
+    getSubtitle: () => tr(
+      'pages.setting.models.play_settings.getsubtitle_e01fdc60',
+      [Pref.superResolutionType.label],
+    ),
     onTap: _showSuperResolutionDialog,
   ),
-  const SwitchModel(
-    title: '自动播放',
-    subtitle: '进入详情页自动播放',
+  SwitchModel(
+    title: tr('pages.setting.models.play_settings.title_a5a25e88'),
+    subtitle: tr('pages.setting.models.play_settings.subtitle_f5a5e806'),
     leading: Icon(Icons.motion_photos_auto_outlined),
     setKey: SettingBoxKey.autoPlayEnable,
-    defaultVal: false,
+    defaultVal: true,
   ),
-  const SwitchModel(
-    title: '视频自动进入 Shorts',
-    subtitle: '开启后，从视频详情打开的视频会进入 Shorts 连续播放',
+  SwitchModel(
+    title: tr('pages.setting.models.play_settings.title_3bb78195'),
+    subtitle: tr('pages.setting.models.play_settings.subtitle_27cf188b'),
     leading: Icon(Icons.smart_display_outlined),
     setKey: SettingBoxKey.autoShortsMode,
     defaultVal: false,
   ),
   PopupModel(
-    title: 'Shorts 背景填充模式',
+    title: tr('pages.setting.models.play_settings.title_4874b7fd'),
     leading: const Icon(Icons.wallpaper_outlined),
     value: () => ShortsGate.backgroundMode,
     items: ShortsBackgroundMode.values,
@@ -181,72 +189,88 @@ List<SettingsModel> get playSettings => [
         ShortsGate.setBackgroundMode(value).whenComplete(setState),
   ),
   if (PlatformUtils.isMobile)
-    const SwitchModel(
-      title: '仅 WiFi 自动播放',
-      subtitle: '仅在 WiFi 下自动播放，蜂窝网络下进入详情页只显示封面（需开启自动播放）',
+    SwitchModel(
+      title: tr('pages.setting.models.play_settings.title_0fc8b9fd'),
+      subtitle: tr('pages.setting.models.play_settings.subtitle_467f038c'),
       leading: Icon(Icons.wifi),
       setKey: SettingBoxKey.autoPlayWifiOnly,
       defaultVal: false,
     ),
   SwitchModel(
-    title: Pref.hasFullscreenLayout ? '直播及小窗显示锁定按钮' : '全屏显示锁定按钮',
-    subtitle: Pref.hasFullscreenLayout ? '视频全屏请通过三点菜单编辑播放器布局' : null,
+    title: Pref.hasFullscreenLayout
+        ? tr('pages.setting.models.play_settings.title_6fcc1be2')
+        : tr('pages.setting.models.play_settings.title_04253edf'),
+    subtitle: Pref.hasFullscreenLayout
+        ? tr('pages.setting.models.play_settings.subtitle_c2cdb415')
+        : null,
     leading: const Icon(Icons.lock_outline),
     setKey: SettingBoxKey.showFsLockBtn,
     defaultVal: true,
   ),
-  const SwitchModel(
-    title: '锁定后禁止重力感应旋转',
-    subtitle: '全屏锁定后不再随设备方向翻转（仅横屏视频生效）',
+  SwitchModel(
+    title: tr('pages.setting.models.play_settings.title_88405641'),
+    subtitle: tr('pages.setting.models.play_settings.subtitle_942a55ac'),
     leading: Icon(Icons.screen_lock_rotation),
     setKey: SettingBoxKey.lockFsRotation,
     defaultVal: false,
   ),
   SwitchModel(
-    title: '锁定按钮显示在右侧',
+    title: tr('pages.setting.models.play_settings.title_7bb6f358'),
     subtitle: Pref.hasFullscreenLayout
-        ? '用于直播及小窗；视频全屏请通过三点菜单编辑播放器布局'
-        : '开启后锁定按钮移至右侧，与截图按钮一同垂直居中排列',
+        ? tr('pages.setting.models.play_settings.subtitle_2da5f8b4')
+        : tr('pages.setting.models.play_settings.subtitle_6e949923'),
     leading: const Icon(Icons.keyboard_double_arrow_right),
     setKey: SettingBoxKey.showFsLockBtnRight,
     defaultVal: false,
   ),
   SwitchModel(
-    title: Pref.hasFullscreenLayout ? '直播及小窗显示截图按钮' : '全屏显示截图按钮',
-    subtitle: Pref.hasFullscreenLayout ? '视频全屏请通过三点菜单编辑播放器布局' : null,
+    title: Pref.hasFullscreenLayout
+        ? tr('pages.setting.models.play_settings.title_860ce7b6')
+        : tr('pages.setting.models.play_settings.title_cd8ada2f'),
+    subtitle: Pref.hasFullscreenLayout
+        ? tr('pages.setting.models.play_settings.subtitle_c2cdb415')
+        : null,
     leading: const Icon(Icons.photo_camera_outlined),
     setKey: SettingBoxKey.showFsScreenshotBtn,
     defaultVal: true,
   ),
   SwitchModel(
-    title: Pref.hasFullscreenLayout ? '其他播放界面显示电池电量' : '全屏显示电池电量',
-    subtitle: Pref.hasFullscreenLayout ? '视频全屏请通过三点菜单编辑播放器布局' : null,
+    title: Pref.hasFullscreenLayout
+        ? tr('pages.setting.models.play_settings.title_5e85e7d5')
+        : tr('pages.setting.models.play_settings.title_3a3b7f10'),
+    subtitle: Pref.hasFullscreenLayout
+        ? tr('pages.setting.models.play_settings.subtitle_c2cdb415')
+        : null,
     leading: const Icon(Icons.battery_3_bar),
     setKey: SettingBoxKey.showBatteryLevel,
     defaultVal: PlatformUtils.isMobile,
   ),
-  const SwitchModel(
-    title: '双击快退/快进',
-    subtitle: '左侧双击快退/右侧双击快进，关闭则双击均为暂停/播放',
+  SwitchModel(
+    title: tr('pages.setting.models.play_settings.title_809c4a4a'),
+    subtitle: tr('pages.setting.models.play_settings.subtitle_7d395608'),
     leading: Icon(Icons.touch_app_outlined),
     setKey: SettingBoxKey.enableQuickDouble,
-    defaultVal: true,
+    defaultVal: false,
   ),
   NormalModel(
-    title: '双击区域调整',
+    title: tr('pages.setting.models.play_settings.title_f9786e99'),
     leading: const Icon(Icons.crop_16_9_outlined),
     getSubtitle: () {
       final layout = DoubleTapSeekLayout.normalize(
         backwardPercent: Pref.doubleTapBackwardZone,
         forwardPercent: Pref.doubleTapForwardZone,
       );
-      return '左 ${layout.backwardPercent}% / 中 ${layout.centerPercent}% / 右 ${layout.forwardPercent}%';
+      return tr('pages.setting.models.play_settings.getsubtitle_e7ddc621', [
+        layout.backwardPercent,
+        layout.centerPercent,
+        layout.forwardPercent,
+      ]);
     },
     onTap: (_, setState) =>
         nav.open(RouteId.doubleTapSeekZoneSetting)?.then((_) => setState()),
   ),
   getVideoFilterSelectModel(
-    title: '左侧双击快退时长',
+    title: tr('pages.setting.models.play_settings.title_98103761'),
     suffix: 's',
     key: SettingBoxKey.doubleTapBackwardDuration,
     values: [5, 10, 15, 20, 30],
@@ -254,43 +278,43 @@ List<SettingsModel> get playSettings => [
     isFilter: false,
   ),
   getVideoFilterSelectModel(
-    title: '右侧双击快进时长',
+    title: tr('pages.setting.models.play_settings.title_2194d695'),
     suffix: 's',
     key: SettingBoxKey.doubleTapForwardDuration,
     values: [5, 10, 15, 20, 30],
     defaultValue: Pref.fastForBackwardDuration,
     isFilter: false,
   ),
-  const SwitchModel(
-    title: '双指轻点暂停/播放',
-    subtitle: '启用后，两指短按屏幕可切换播放状态',
+  SwitchModel(
+    title: tr('pages.setting.models.play_settings.title_8fc1619b'),
+    subtitle: tr('pages.setting.models.play_settings.subtitle_7c4042d4'),
     leading: Icon(Icons.touch_app),
     setKey: SettingBoxKey.enableTwoFingerTapPause,
     defaultVal: false,
   ),
-  const SwitchModel(
-    title: '左右侧滑动调节亮度/音量',
+  SwitchModel(
+    title: tr('pages.setting.models.play_settings.title_ea92c9ea'),
     leading: Icon(MdiIcons.tuneVerticalVariant),
     setKey: SettingBoxKey.enableSlideVolumeBrightness,
     defaultVal: true,
   ),
-  const SwitchModel(
-    title: '滚轮调节音量',
+  SwitchModel(
+    title: tr('pages.setting.models.play_settings.title_e126f467'),
     leading: Icon(Icons.mouse_outlined),
     setKey: SettingBoxKey.enableScrollVolume,
     defaultVal: true,
   ),
   if (PlatformUtils.isAndroid)
-    const SwitchModel(
-      title: '调节系统亮度',
+    SwitchModel(
+      title: tr('pages.setting.models.play_settings.title_377449b2'),
       leading: Icon(Icons.brightness_6_outlined),
       setKey: SettingBoxKey.setSystemBrightness,
-      defaultVal: false,
+      defaultVal: true,
     ),
   if (PlatformUtils.isMobile)
     SwitchModel(
-      title: '应用内音量',
-      subtitle: '开启后在应用内调节音量不会改变系统音量',
+      title: tr('pages.setting.models.play_settings.title_dc0e2597'),
+      subtitle: tr('pages.setting.models.play_settings.subtitle_04856ed4'),
       leading: const Icon(Icons.volume_up_outlined),
       setKey: SettingBoxKey.enableAppVolume,
       defaultVal: false,
@@ -299,138 +323,142 @@ List<SettingsModel> get playSettings => [
       },
     ),
   if (PlatformUtils.isMobile && Pref.enableAppVolume)
-    const SwitchModel(
-      title: '音量增强',
-      subtitle: '在应用内音量模式下允许放大至 200%',
+    SwitchModel(
+      title: tr('pages.setting.models.play_settings.title_1508ee96'),
+      subtitle: tr('pages.setting.models.play_settings.subtitle_ee7554ab'),
       leading: Icon(Icons.volume_up_outlined),
       setKey: SettingBoxKey.enableVolumeBoost,
       defaultVal: false,
     ),
-  const SwitchModel(
-    title: '中间滑动进入/退出全屏',
+  SwitchModel(
+    title: tr('pages.setting.models.play_settings.title_a0d1c47c'),
     leading: Icon(MdiIcons.panVertical),
     setKey: SettingBoxKey.enableSlideFS,
     defaultVal: true,
   ),
-  const SwitchModel(
-    title: '提前初始化播放器',
-    subtitle: '相对减少手动播放加载时间',
+  SwitchModel(
+    title: tr('pages.setting.models.play_settings.title_240981c4'),
+    subtitle: tr('pages.setting.models.play_settings.subtitle_aa15b350'),
     leading: Icon(Icons.play_circle_outlined),
     setKey: SettingBoxKey.preInitPlayer,
-    defaultVal: false,
+    defaultVal: true,
   ),
-  const SwitchModel(
-    title: '滑动跳转预览视频缩略图',
+  SwitchModel(
+    title: tr('pages.setting.models.play_settings.title_fe782c5d'),
     leading: Icon(Icons.preview_outlined),
     setKey: SettingBoxKey.showSeekPreview,
     defaultVal: true,
   ),
-  const SwitchModel(
-    title: '启用双指缩小视频',
+  SwitchModel(
+    title: tr('pages.setting.models.play_settings.title_37505b59'),
     leading: Icon(Icons.pinch),
     setKey: SettingBoxKey.enableShrinkVideoSize,
     defaultVal: true,
   ),
-  const SwitchModel(
-    title: '启用双指旋转画面',
-    subtitle: '双指缩放时可旋转画面，松手自动吸附到直角',
+  SwitchModel(
+    title: tr('pages.setting.models.play_settings.title_073b9b64'),
+    subtitle: tr('pages.setting.models.play_settings.subtitle_e7f0b14d'),
     leading: Icon(Icons.rotate_90_degrees_ccw),
     setKey: SettingBoxKey.enablePinchRotate,
     defaultVal: true,
   ),
-  const SwitchModel(
-    title: '启用拖拽字幕调整底部边距',
+  SwitchModel(
+    title: tr('pages.setting.models.play_settings.title_9900ef9c'),
     leading: Icon(MdiIcons.dragVariant),
     setKey: SettingBoxKey.enableDragSubtitle,
     defaultVal: false,
   ),
-  const SwitchModel(
-    title: '视频页显示相关视频',
+  SwitchModel(
+    title: tr('pages.setting.models.play_settings.title_0b93d693'),
     leading: Icon(MdiIcons.motionPlayOutline),
     setKey: SettingBoxKey.showRelatedVideo,
     defaultVal: true,
   ),
-  const SwitchModel(
-    title: '默认展开视频简介',
+  SwitchModel(
+    title: tr('pages.setting.models.play_settings.title_4be08ec7'),
     leading: Icon(Icons.expand_more),
     setKey: SettingBoxKey.alwaysExpandIntroPanel,
     defaultVal: false,
   ),
-  const SwitchModel(
-    title: '横屏自动展开视频简介',
+  SwitchModel(
+    title: tr('pages.setting.models.play_settings.title_eb7a2b53'),
     leading: Icon(Icons.expand_more),
     setKey: SettingBoxKey.expandIntroPanelH,
     defaultVal: false,
   ),
   SwitchModel(
-    title: '横屏分P/合集列表显示在Tab栏',
+    title: tr('pages.setting.models.play_settings.title_4bf20ad5'),
     leading: const Icon(Icons.format_list_numbered_rtl_sharp),
     setKey: SettingBoxKey.horizontalSeasonPanel,
-    defaultVal: Pref.horizontalScreen,
+    defaultVal: true,
   ),
   SwitchModel(
-    title: '横屏播放页在侧栏打开UP主页',
+    title: tr('pages.setting.models.play_settings.title_8f407666'),
     leading: const Icon(Icons.account_circle_outlined),
     setKey: SettingBoxKey.horizontalMemberPage,
-    defaultVal: Pref.horizontalScreen,
+    defaultVal: true,
   ),
   SwitchModel(
-    title: '横屏在侧栏打开图片预览',
+    title: tr('pages.setting.models.play_settings.title_3aed0bc0'),
     leading: const Icon(Icons.photo_outlined),
     setKey: SettingBoxKey.horizontalPreview,
-    defaultVal: false,
+    defaultVal: true,
     onChanged: (value) => ImageGridView.horizontalPreview = value,
   ),
-  const SwitchModel(
-    title: '显示视频警告/争议信息',
+  SwitchModel(
+    title: tr('pages.setting.models.play_settings.title_0455de01'),
     leading: Icon(Icons.warning_amber_rounded),
     setKey: SettingBoxKey.showArgueMsg,
     defaultVal: true,
   ),
-  const SwitchModel(
-    title: '显示视频分段信息',
+  SwitchModel(
+    title: tr('pages.setting.models.play_settings.title_4f936c1f'),
     leading: Icon(CustomIcons.view_headline_rotate_90),
     setKey: SettingBoxKey.showViewPoints,
     defaultVal: true,
   ),
-  const SwitchModel(
-    title: '显示继续播放分P提示',
+  SwitchModel(
+    title: tr('pages.setting.models.play_settings.title_5e7f49d8'),
     leading: Icon(Icons.local_parking),
     setKey: SettingBoxKey.continuePlayingPart,
     defaultVal: true,
   ),
-  const SwitchModel(
-    title: '分P/合集：倒序播放从首集开始播放',
-    subtitle: '开启则自动切换为倒序首集，否则保持当前集',
+  SwitchModel(
+    title: tr('pages.setting.models.play_settings.title_7a3a350f'),
+    subtitle: tr('pages.setting.models.play_settings.subtitle_67def233'),
     leading: Icon(MdiIcons.sort),
     setKey: SettingBoxKey.reverseFromFirst,
     defaultVal: true,
   ),
   if (PlatformUtils.isMobile)
     NormalModel(
-      title: '播放器音量',
+      title: tr('pages.setting.models.play_settings.title_c82f4236'),
       leading: const Icon(Icons.volume_up),
-      getSubtitle: () =>
-          '当前:「${Pref.playerVolume.toStringAsFixed(0)}%」\n'
-          '在系统音量基础上增益；开启应用内音量后不生效',
+      getSubtitle: () => tr(
+        'pages.setting.models.play_settings.getsubtitle_20c4aaa1',
+        [Pref.playerVolume.toStringAsFixed(0)],
+      ),
       onTap: showPlayerVolumeDialog,
     )
   else
     NormalModel(
-      title: '最高音量',
+      title: tr('pages.setting.models.play_settings.title_218d9069'),
       leading: const Icon(Icons.volume_up),
-      getSubtitle: () => '当前:「${(Pref.maxVolume * 100).toStringAsFixed(0)}%」',
+      getSubtitle: () => tr(
+        'pages.setting.models.play_settings.getsubtitle_9c00f7a7',
+        [(Pref.maxVolume * 100).toStringAsFixed(0)],
+      ),
       onTap: _showMaxVolumeDialog,
     ),
-  const SwitchModel(
-    title: '滑动快进/快退使用相对时长',
+  SwitchModel(
+    title: tr('pages.setting.models.play_settings.title_1f99ec1a'),
     leading: Icon(Icons.swap_horiz_outlined),
     setKey: SettingBoxKey.useRelativeSlide,
     defaultVal: false,
   ),
   getVideoFilterSelectModel(
-    title: '滑动快进/快退时长',
-    subtitle: '从播放器一端滑到另一端的快进/快退时长',
+    title: tr('pages.setting.models.play_settings.title_af05f5cf'),
+    subtitle: tr('pages.setting.models.play_settings.subtitle_4ddb7151'),
     suffix: Pref.useRelativeSlide ? '%' : 's',
     key: SettingBoxKey.sliderDuration,
     values: [25, 50, 90, 100],
@@ -438,33 +466,36 @@ List<SettingsModel> get playSettings => [
     isFilter: false,
   ),
   NormalModel(
-    title: '自动启用字幕',
+    title: tr('pages.setting.models.play_settings.title_79bd3622'),
     leading: const Icon(Icons.closed_caption_outlined),
-    getSubtitle: () => '当前选择偏好：${Pref.subtitlePreferenceV2.desc}',
+    getSubtitle: () => tr(
+      'pages.setting.models.play_settings.getsubtitle_4a9a4663',
+      [Pref.subtitlePreferenceV2.desc],
+    ),
     onTap: _showSubtitleDialog,
   ),
   if (PlatformUtils.isDesktop)
     SwitchModel(
-      title: '最小化时暂停/还原时播放',
+      title: tr('pages.setting.models.play_settings.title_7bee9cf9'),
       leading: const Icon(Icons.pause_circle_outline),
       setKey: SettingBoxKey.pauseOnMinimize,
       defaultVal: false,
       onChanged: (value) => WindowController.instance.pauseOnMinimize = value,
     ),
-  const SwitchModel(
-    title: '启用键盘控制',
+  SwitchModel(
+    title: tr('pages.setting.models.play_settings.title_730ff3cf'),
     leading: Icon(Icons.keyboard_alt_outlined),
     setKey: SettingBoxKey.keyboardControl,
     defaultVal: true,
   ),
-  const SwitchModel(
-    title: '自动佩戴直播间粉丝牌',
+  SwitchModel(
+    title: tr('pages.setting.models.play_settings.title_9f672dd9'),
     leading: Icon(MdiIcons.medalOutline),
     setKey: SettingBoxKey.autoWearMedal,
     defaultVal: false,
   ),
   PopupModel(
-    title: 'SuperChat (醒目留言) 显示类型',
+    title: tr('pages.setting.models.play_settings.title_4704a26c'),
     leading: const Icon(Icons.live_tv),
     value: () => Pref.superChatType,
     items: SuperChatType.values,
@@ -473,56 +504,59 @@ List<SettingsModel> get playSettings => [
         .whenComplete(setState),
   ),
   NormalModel(
-    title: 'SuperChat 发送时间显示',
+    title: tr('pages.setting.models.play_settings.title_a94f98ff'),
     leading: const Icon(Icons.access_time_outlined),
-    getSubtitle: () => '当前:「${Pref.superChatTimeType.title}」',
+    getSubtitle: () => tr(
+      'pages.setting.models.play_settings.getsubtitle_7e6d2cf2',
+      [Pref.superChatTimeType.title],
+    ),
     onTap: _showSuperChatTimeDialog,
   ),
   NormalModel(
-    title: '全屏 SuperChat 设置',
-    subtitle: '全屏 SuperChat (醒目留言) 大小、不透明度、缩放设置',
+    title: tr('pages.setting.models.play_settings.title_69db2199'),
+    subtitle: tr('pages.setting.models.play_settings.subtitle_7eb66bad'),
     leading: const Icon(Icons.open_in_full),
     onTap: (_, _) => nav.open(RouteId.fullscreenSetting),
   ),
-  const SwitchModel(
-    title: '竖屏扩大展示',
-    subtitle: '小屏竖屏视频宽高比由16:9扩大至1:1（不支持收起）；横屏适配时，扩大至9:16',
+  SwitchModel(
+    title: tr('pages.setting.models.play_settings.title_3b550ba9'),
+    subtitle: tr('pages.setting.models.play_settings.subtitle_756cf606'),
     leading: Icon(Icons.expand_outlined),
     setKey: SettingBoxKey.enableVerticalExpand,
     defaultVal: false,
   ),
-  const SwitchModel(
-    title: '自动全屏',
-    subtitle: '视频开始播放时进入全屏',
+  SwitchModel(
+    title: tr('pages.setting.models.play_settings.title_219e728f'),
+    subtitle: tr('pages.setting.models.play_settings.subtitle_2c75e2ba'),
     leading: Icon(Icons.fullscreen_outlined),
     setKey: SettingBoxKey.enableAutoEnter,
     defaultVal: false,
   ),
-  const SwitchModel(
-    title: '自动退出全屏',
-    subtitle: '视频结束播放时退出全屏',
+  SwitchModel(
+    title: tr('pages.setting.models.play_settings.title_4b62407f'),
+    subtitle: tr('pages.setting.models.play_settings.subtitle_aaaf93db'),
     leading: Icon(Icons.fullscreen_exit_outlined),
     setKey: SettingBoxKey.enableAutoExit,
     defaultVal: true,
   ),
-  const SwitchModel(
-    title: '延长播放控件显示时间',
-    subtitle: '开启后延长至30秒，便于屏幕阅读器滑动切换控件焦点',
+  SwitchModel(
+    title: tr('pages.setting.models.play_settings.title_1703ad21'),
+    subtitle: tr('pages.setting.models.play_settings.subtitle_13ac1f6a'),
     leading: Icon(Icons.timer_outlined),
     setKey: SettingBoxKey.enableLongShowControl,
     defaultVal: false,
   ),
-  const SwitchModel(
-    title: '手动切集后显示播放控件',
-    subtitle: '点击上一集、下一集或分集列表切换后保持控件显示',
+  SwitchModel(
+    title: tr('pages.setting.models.play_settings.title_5b3d8e94'),
+    subtitle: tr('pages.setting.models.play_settings.subtitle_a9d84892'),
     leading: Icon(Icons.touch_app_outlined),
     setKey: SettingBoxKey.showControlsOnManualEpisodeChange,
     defaultVal: false,
   ),
   if (PlatformUtils.isMobile)
     SwitchModel(
-      title: '后台播放',
-      subtitle: '进入后台时继续播放',
+      title: tr('pages.setting.models.play_settings.title_7604d0b2'),
+      subtitle: tr('pages.setting.models.play_settings.subtitle_25d4771f'),
       leading: const Icon(Icons.motion_photos_pause_outlined),
       setKey: SettingBoxKey.continuePlayInBackground,
       defaultVal: false,
@@ -534,8 +568,8 @@ List<SettingsModel> get playSettings => [
     ),
   if (PlatformUtils.isMobile)
     SwitchModel(
-      title: '后台只听音频（实验性）',
-      subtitle: '需开启「后台播放」后才生效\n进入后台或息屏一段时间后停止视频流，只保留声音；回到前台恢复画面',
+      title: tr('pages.setting.models.play_settings.title_eaf01d14'),
+      subtitle: tr('pages.setting.models.play_settings.subtitle_68fd5d1f'),
       leading: const Icon(Icons.headphones_outlined),
       setKey: SettingBoxKey.autoAudioOnlyInBackground,
       defaultVal: false,
@@ -543,49 +577,51 @@ List<SettingsModel> get playSettings => [
         PlPlayerController.instance?.onAutoAudioOnlySettingChanged();
       },
     ),
-  const SwitchModel(
-    title: '应用内画中画',
-    subtitle: '支持在应用内以小窗形式播放视频',
+  SwitchModel(
+    title: tr('pages.setting.models.play_settings.title_001777b0'),
+    subtitle: tr('pages.setting.models.play_settings.subtitle_48a81a12'),
     leading: Icon(Icons.picture_in_picture_alt_outlined),
     setKey: SettingBoxKey.enableInAppPip,
-    defaultVal: true,
+    defaultVal: false,
   ),
   if ((PlatformUtils.isAndroid && PiliAndroidHelper.isPipAvailable) ||
       (PlatformUtils.isIOS && IOSPipHelper.isAvailable))
     SwitchModel(
-      title: '后台画中画',
-      subtitle: '进入后台时以小窗形式（PiP）播放',
+      title: tr('pages.setting.models.play_settings.title_355033c6'),
+      subtitle: tr('pages.setting.models.play_settings.subtitle_91b024a4'),
       leading: const Icon(Icons.picture_in_picture_outlined),
       setKey: SettingBoxKey.autoPiP,
       defaultVal: false,
       onChanged: PlatformUtils.isAndroid
           ? (val) {
               if (val && !videoPlayerServiceHandler!.enableBackgroundPlay) {
-                SmartDialog.showToast('建议开启后台音频服务');
+                SmartDialog.showToast(
+                  tr('pages.setting.models.play_settings.showtoast_c16dfaba'),
+                );
               }
             }
           : null,
     ),
   // PiP on iOS only shows the video frames, without danmaku.
   if (PlatformUtils.isAndroid)
-    const SwitchModel(
-      title: '应用内小窗转后台画中画（实验性）',
-      subtitle: '实验性功能：应用内小窗存在时，退到后台自动切换为系统 PiP；可能因系统差异出现异常',
+    SwitchModel(
+      title: tr('pages.setting.models.play_settings.title_abcc6aca'),
+      subtitle: tr('pages.setting.models.play_settings.subtitle_64d8635a'),
       leading: Icon(Icons.science_outlined),
       setKey: SettingBoxKey.enableInAppPipToSystemPip,
       defaultVal: true,
     ),
   if (PlatformUtils.isAndroid)
-    const SwitchModel(
-      title: '画中画不加载弹幕',
-      subtitle: '当弹幕开关开启时，小窗屏蔽弹幕以获得较好的体验',
+    SwitchModel(
+      title: tr('pages.setting.models.play_settings.title_4a321270'),
+      subtitle: tr('pages.setting.models.play_settings.subtitle_6a166174'),
       leading: Icon(CustomIcons.dm_off),
       setKey: SettingBoxKey.pipNoDanmaku,
       defaultVal: false,
     ),
-  const SwitchModel(
-    title: '全屏手势反向',
-    subtitle: '默认播放器中部向上滑动进入全屏，向下退出\n开启后向下全屏，向上退出',
+  SwitchModel(
+    title: tr('pages.setting.models.play_settings.title_8ac88e5c'),
+    subtitle: tr('pages.setting.models.play_settings.subtitle_368dcf3d'),
     leading: Icon(Icons.swap_vert),
     setKey: SettingBoxKey.fullScreenGestureReverse,
     defaultVal: false,
@@ -593,39 +629,44 @@ List<SettingsModel> get playSettings => [
   if (!Pref.hasFullscreenLayout || PlatformUtils.isDesktop)
     SwitchModel(
       title: Pref.hasFullscreenLayout
-          ? '桌面小窗展示点赞/投币/收藏等操作按钮'
-          : '全屏展示点赞/投币/收藏等操作按钮',
-      subtitle: Pref.hasFullscreenLayout ? '视频全屏请通过三点菜单编辑播放器布局' : null,
+          ? tr('pages.setting.models.play_settings.title_d43593b4')
+          : tr('pages.setting.models.play_settings.title_fe5ed233'),
+      subtitle: Pref.hasFullscreenLayout
+          ? tr('pages.setting.models.play_settings.subtitle_c2cdb415')
+          : null,
       leading: const Icon(MdiIcons.dotsHorizontalCircleOutline),
       setKey: SettingBoxKey.showFSActionItem,
       defaultVal: true,
     ),
   SwitchModel(
-    title: '观看人数',
+    title: tr('pages.setting.models.play_settings.title_284f8b72'),
     subtitle: Pref.hasFullscreenLayout
-        ? '视频全屏的显示由播放器布局独立控制'
-        : '展示同时在看人数',
+        ? tr('pages.setting.models.play_settings.subtitle_2266b70f')
+        : tr('pages.setting.models.play_settings.subtitle_5851c018'),
     leading: const Icon(Icons.people_outlined),
     setKey: SettingBoxKey.enableOnlineTotal,
-    defaultVal: false,
+    defaultVal: true,
   ),
   SwitchModel(
-    title: '弹幕数',
+    title: tr('pages.setting.models.play_settings.title_d33c6896'),
     subtitle: Pref.hasFullscreenLayout
-        ? '视频全屏的显示由播放器布局独立控制'
-        : '展示当前播放视频的具体弹幕数',
+        ? tr('pages.setting.models.play_settings.subtitle_2266b70f')
+        : tr('pages.setting.models.play_settings.subtitle_9ffcb083'),
     leading: const Icon(CustomIcons.dm_on),
     setKey: SettingBoxKey.enableDmCount,
-    defaultVal: false,
+    defaultVal: true,
   ),
   NormalModel(
-    title: '默认全屏方向',
+    title: tr('pages.setting.models.play_settings.title_26dec83f'),
     leading: const Icon(Icons.open_with_outlined),
-    getSubtitle: () => '当前全屏方向：${Pref.fullScreenMode.desc}',
+    getSubtitle: () => tr(
+      'pages.setting.models.play_settings.getsubtitle_2bdfaa6b',
+      [Pref.fullScreenMode.desc],
+    ),
     onTap: _showFullScreenModeDialog,
   ),
   PopupModel(
-    title: '底部进度条展示',
+    title: tr('pages.setting.models.play_settings.title_ec0fad19'),
     leading: const Icon(Icons.border_bottom_outlined),
     value: () => Pref.btmProgressBehavior,
     items: BtmProgressBehavior.values,
@@ -635,8 +676,8 @@ List<SettingsModel> get playSettings => [
   ),
   if (PlatformUtils.isMobile)
     SwitchModel(
-      title: '后台音频服务',
-      subtitle: '避免画中画没有播放暂停功能',
+      title: tr('pages.setting.models.play_settings.title_d8076bb1'),
+      subtitle: tr('pages.setting.models.play_settings.subtitle_a363bc77'),
       leading: const Icon(Icons.volume_up_outlined),
       setKey: SettingBoxKey.enableBackgroundPlay,
       defaultVal: true,
@@ -644,7 +685,7 @@ List<SettingsModel> get playSettings => [
           videoPlayerServiceHandler!.enableBackgroundPlay = value,
     ),
   PopupModel(
-    title: '播放顺序',
+    title: tr('pages.setting.models.play_settings.title_e4612e07'),
     leading: const Icon(Icons.repeat),
     value: () => Pref.playRepeat,
     items: PlayRepeat.values,
@@ -652,9 +693,9 @@ List<SettingsModel> get playSettings => [
         .put(VideoBoxKey.playRepeat, value.index)
         .whenComplete(setState),
   ),
-  const SwitchModel(
-    title: '播放器设置仅对当前生效',
-    subtitle: '弹幕、字幕及部分设置中没有的设置除外',
+  SwitchModel(
+    title: tr('pages.setting.models.play_settings.title_aaba014c'),
+    subtitle: tr('pages.setting.models.play_settings.subtitle_efc4e526'),
     leading: Icon(Icons.video_settings_outlined),
     setKey: SettingBoxKey.tempPlayerConf,
     defaultVal: false,
@@ -668,7 +709,7 @@ Future<void> _showSubtitleDialog(
   final res = await showDialog<SubtitlePrefType>(
     context: context,
     builder: (context) => SelectDialog<SubtitlePrefType>(
-      title: '字幕选择偏好',
+      title: tr('pages.setting.models.play_settings.title_50848c3d'),
       value: Pref.subtitlePreferenceV2,
       values: SubtitlePrefType.values.map((e) => (e, e.desc)).toList(),
     ),
@@ -686,7 +727,7 @@ Future<void> _showSuperChatTimeDialog(
   final res = await showDialog<SuperChatTimeType>(
     context: context,
     builder: (context) => SelectDialog<SuperChatTimeType>(
-      title: 'SuperChat 发送时间显示',
+      title: tr('pages.setting.models.play_settings.title_a94f98ff'),
       value: Pref.superChatTimeType,
       values: SuperChatTimeType.values.map((e) => (e, e.title)).toList(),
     ),
@@ -704,7 +745,7 @@ Future<void> _showFullScreenModeDialog(
   final res = await showDialog<FullScreenMode>(
     context: context,
     builder: (context) => SelectDialog<FullScreenMode>(
-      title: '默认全屏方向',
+      title: tr('pages.setting.models.play_settings.title_26dec83f'),
       value: Pref.fullScreenMode,
       values: FullScreenMode.values.map((e) => (e, e.desc)).toList(),
     ),
@@ -722,7 +763,7 @@ Future<void> _showAngleDegreesDialog(
   final res = await showDialog<double>(
     context: context,
     builder: (context) => SliderDialog(
-      title: const Text('倾斜角度阈值'),
+      title: Text(tr('pages.setting.models.play_settings.text_e4103971')),
       min: 10.0,
       max: 90.0,
       divisions: 90,
@@ -743,12 +784,14 @@ Future<void> showPlayerVolumeDialog(
   ValueChanged<double>? onChanged,
 }) {
   if (Pref.enableAppVolume) {
-    SmartDialog.showToast('应用内音量开启时，播放器音量设置不生效');
+    SmartDialog.showToast(
+      tr('pages.setting.models.play_settings.showtoast_13ce8d5b'),
+    );
     return Future.value();
   }
   return showVolumeDialog(
     context,
-    title: const Text('播放器音量'),
+    title: Text(tr('pages.setting.models.play_settings.text_c82f4236')),
     value: Pref.playerVolume,
     onChanged: (value) => GStorage.setting
         .put(SettingBoxKey.playerVolume, value)
@@ -759,13 +802,10 @@ Future<void> showPlayerVolumeDialog(
   );
 }
 
-Future<void> _showMaxVolumeDialog(
-  BuildContext context,
-  VoidCallback setState,
-) {
+Future<void> _showMaxVolumeDialog(BuildContext context, VoidCallback setState) {
   return showVolumeDialog(
     context,
-    title: const Text('最高音量'),
+    title: Text(tr('pages.setting.models.play_settings.text_218d9069')),
     value: Pref.maxVolume * 100,
     onChanged: (rawValue) {
       final maxVolume = (rawValue / 100).toPrecision(2);
@@ -812,16 +852,13 @@ Future<void> _showSuperResolutionDialog(
   final res = await showDialog<SuperResolutionType>(
     context: context,
     builder: (context) => SelectDialog<SuperResolutionType>(
-      title: '超分辨率',
+      title: tr('pages.setting.models.play_settings.title_909e8c29'),
       value: Pref.superResolutionType,
       values: SuperResolutionType.values.map((e) => (e, e.label)).toList(),
     ),
   );
   if (res != null) {
-    await GStorage.setting.put(
-      SettingBoxKey.superResolutionType,
-      res.index,
-    );
+    await GStorage.setting.put(SettingBoxKey.superResolutionType, res.index);
     setState();
   }
 }

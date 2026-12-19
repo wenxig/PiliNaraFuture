@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/i18n/strings.dart';
+
 import 'dart:io' show File, HttpException;
 
 import 'package:pilinarafuture/common/style.dart';
@@ -93,9 +95,8 @@ abstract class CommonRichTextPubPageState<T extends CommonRichTextPubPage>
   }
 
   Widget buildImage(int index, double height) {
-    final color = Theme.of(
-      context,
-    ).colorScheme.secondaryContainer.withValues(alpha: 0.5);
+    final color = Theme.of(context).colorScheme.secondaryContainer
+        .withValues(alpha: 0.5);
 
     void onClear() {
       final image = imageList.removeAt(index);
@@ -194,9 +195,8 @@ abstract class CommonRichTextPubPageState<T extends CommonRichTextPubPage>
         path = e.path;
       case OpusPicModel e:
         SmartDialog.showLoading();
-        path = (await CacheManager.manager.getSingleFile(
-          e.url.http2https,
-        )).path;
+        path = (await CacheManager.manager.getSingleFile(e.url.http2https))
+            .path;
         await SmartDialog.dismiss();
     }
     if (!mounted || path.isEmpty) return;
@@ -205,12 +205,18 @@ abstract class CommonRichTextPubPageState<T extends CommonRichTextPubPage>
       sourcePath: path,
       uiSettings: [
         AndroidUiSettings(
-          toolbarTitle: '裁剪',
+          toolbarTitle: tr(
+            'pages.common.publish.common_rich_text_pub_page.toolbartitle_18450630',
+          ),
           toolbarColor: colorScheme.secondaryContainer,
           toolbarWidgetColor: colorScheme.onSecondaryContainer,
           statusBarLight: colorScheme.isLight,
         ),
-        IOSUiSettings(title: '裁剪'),
+        IOSUiSettings(
+          title: tr(
+            'pages.common.publish.common_rich_text_pub_page.title_18450630',
+          ),
+        ),
       ],
     );
     if (croppedFile != null) {
@@ -239,7 +245,12 @@ abstract class CommonRichTextPubPageState<T extends CommonRichTextPubPage>
       if (pickedFiles.isNotEmpty) {
         for (int i = 0; i < pickedFiles.length; i++) {
           if (imageList.length == limit) {
-            SmartDialog.showToast('最多选择$limit张图片');
+            SmartDialog.showToast(
+              tr(
+                'pages.common.publish.common_rich_text_pub_page.showtoast_75fb5435',
+                [limit],
+              ),
+            );
             break;
           } else {
             imageList.add(FilePicModel(path: pickedFiles[i].path));
@@ -261,22 +272,14 @@ abstract class CommonRichTextPubPageState<T extends CommonRichTextPubPage>
         rawText: emote.text!,
         emote: isTextEmote
             ? null
-            : Emote(
-                url: emote.url!,
-                width: width,
-                height: height,
-              ),
+            : Emote(url: emote.url!, width: width, height: height),
       );
     } else if (emote is Emoticon) {
       onInsertText(
         Style.placeHolder,
         .emoji,
         rawText: emote.emoji!,
-        emote: Emote(
-          url: emote.url!,
-          width: width!,
-          height: height,
-        ),
+        emote: Emote(url: emote.url!, width: width!, height: height),
       );
     }
   }
@@ -287,41 +290,17 @@ abstract class CommonRichTextPubPageState<T extends CommonRichTextPubPage>
     for (final e in editController.items) {
       switch (e.type) {
         case .text || .composing || .common || .latex:
-          list.add({
-            "raw_text": e.text,
-            "type": 1,
-            "biz_id": "",
-          });
+          list.add({"raw_text": e.text, "type": 1, "biz_id": ""});
         case .at:
           list
-            ..add({
-              "raw_text": '@${e.rawText}',
-              "type": 2,
-              "biz_id": e.id,
-            })
-            ..add({
-              "raw_text": ' ',
-              "type": 1,
-              "biz_id": "",
-            });
+            ..add({"raw_text": '@${e.rawText}', "type": 2, "biz_id": e.id})
+            ..add({"raw_text": ' ', "type": 1, "biz_id": ""});
         case .emoji:
-          list.add({
-            "raw_text": e.rawText,
-            "type": 9,
-            "biz_id": "",
-          });
+          list.add({"raw_text": e.rawText, "type": 9, "biz_id": ""});
         case .vote:
           list
-            ..add({
-              "raw_text": e.rawText,
-              "type": 4,
-              "biz_id": e.id,
-            })
-            ..add({
-              "raw_text": ' ',
-              "type": 1,
-              "biz_id": "",
-            });
+            ..add({"raw_text": e.rawText, "type": 4, "biz_id": e.id})
+            ..add({"raw_text": ' ', "type": 1, "biz_id": ""});
       }
     }
     return list;
@@ -445,10 +424,7 @@ abstract class CommonRichTextPubPageState<T extends CommonRichTextPubPage>
             type: type,
             text: text,
             rawText: rawText,
-            range: TextRange(
-              start: 0,
-              end: text.length,
-            ),
+            range: TextRange(start: 0, end: text.length),
             emote: emote,
             id: id,
           ),
@@ -465,19 +441,23 @@ abstract class CommonRichTextPubPageState<T extends CommonRichTextPubPage>
   @override
   void onSave() => widget.onSave?.call(editController.items);
 
-  Widget get emojiBtn => Obx(
-    () {
-      final isEmoji = panelType.value == PanelType.emoji;
-      return ToolbarIconButton(
-        tooltip: isEmoji ? '输入' : '表情',
-        onPressed: () => updatePanelType(isEmoji ? .keyboard : .emoji),
-        icon: isEmoji
-            ? const Icon(Icons.keyboard, size: 22)
-            : const Icon(Icons.emoji_emotions, size: 22),
-        selected: isEmoji,
-      );
-    },
-  );
+  Widget get emojiBtn => Obx(() {
+    final isEmoji = panelType.value == PanelType.emoji;
+    return ToolbarIconButton(
+      tooltip: isEmoji
+          ? tr(
+              'pages.common.publish.common_rich_text_pub_page.tooltip_2087c777',
+            )
+          : tr(
+              'pages.common.publish.common_rich_text_pub_page.tooltip_c762ed73',
+            ),
+      onPressed: () => updatePanelType(isEmoji ? .keyboard : .emoji),
+      icon: isEmoji
+          ? const Icon(Icons.keyboard, size: 22)
+          : const Icon(Icons.emoji_emotions, size: 22),
+      selected: isEmoji,
+    );
+  });
 
   Widget get atBtn => ToolbarIconButton(
     onPressed: () => onMention(true),
@@ -486,26 +466,32 @@ abstract class CommonRichTextPubPageState<T extends CommonRichTextPubPage>
     selected: false,
   );
 
-  Widget get moreBtn => Obx(
-    () {
-      final isMore = panelType.value == PanelType.more;
-      return ToolbarIconButton(
-        tooltip: isMore ? '输入' : '更多',
-        onPressed: () => updatePanelType(isMore ? .keyboard : .more),
-        icon: isMore
-            ? const Icon(Icons.keyboard, size: 22)
-            : const Icon(Icons.add_circle_outline, size: 22),
-        selected: isMore,
-      );
-    },
-  );
+  Widget get moreBtn => Obx(() {
+    final isMore = panelType.value == PanelType.more;
+    return ToolbarIconButton(
+      tooltip: isMore
+          ? tr(
+              'pages.common.publish.common_rich_text_pub_page.tooltip_2087c777',
+            )
+          : tr(
+              'pages.common.publish.common_rich_text_pub_page.tooltip_38844b13',
+            ),
+      onPressed: () => updatePanelType(isMore ? .keyboard : .more),
+      icon: isMore
+          ? const Icon(Icons.keyboard, size: 22)
+          : const Icon(Icons.add_circle_outline, size: 22),
+      selected: isMore,
+    );
+  });
 
   @override
   Future<void> onPublish() async {
     feedBack();
     List<Map<String, dynamic>>? pictures;
     if (imageList.isNotEmpty) {
-      SmartDialog.showLoading(msg: '正在上传图片...');
+      SmartDialog.showLoading(
+        msg: tr('pages.common.publish.common_rich_text_pub_page.msg_86e2c1b4'),
+      );
       final cancelToken = CancelToken();
       try {
         pictures = await Future.wait<Map<String, dynamic>>(

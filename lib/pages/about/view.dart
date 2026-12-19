@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/pages/quick_nav/view.dart';
 
@@ -91,7 +92,9 @@ class _AboutPageState extends State<AboutPage> {
     final showAppBar = widget.showAppBar;
     final padding = MediaQuery.viewPaddingOf(context);
     return SimpleScaffold(
-      appBar: showAppBar ? AppBar(title: const Text('关于')) : null,
+      appBar: showAppBar
+          ? AppBar(title: Text(tr('pages.about.view.text_52d25a9e')))
+          : null,
       body: ListView(
         padding: EdgeInsets.only(
           left: showAppBar ? padding.left : 0,
@@ -118,7 +121,7 @@ class _AboutPageState extends State<AboutPage> {
           ListTile(
             onTap: () => showQuickNav(context),
             leading: const Icon(Icons.apps_outlined),
-            title: const Text('快捷导航'),
+            title: Text(tr('pages.about.view.text_89f51bb8')),
           ),
           ListTile(
             title: Text(
@@ -130,13 +133,13 @@ class _AboutPageState extends State<AboutPage> {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Text(
-                  '基于 PiliNara 的开源分支',
+                  tr('pages.about.view.text_bf6d1492'),
                   style: TextStyle(color: outline),
-                  semanticsLabel: '与你一起，发现不一样的世界',
+                  semanticsLabel: tr('pages.about.view.text_3ae4e216'),
                 ),
-                const Icon(
+                Icon(
                   Icons.accessibility_new,
-                  semanticLabel: "无障碍适配",
+                  semanticLabel: tr('pages.about.view.semanticlabel_7b5a1947'),
                   size: 18,
                 ),
               ],
@@ -148,18 +151,19 @@ class _AboutPageState extends State<AboutPage> {
             onSecondaryTap: PlatformUtils.isMobile
                 ? null
                 : () => Utils.copyText(currentVersion),
-            title: const Text('当前版本'),
+            title: Text(tr('pages.about.view.text_837bc957')),
             leading: const Icon(Icons.commit_outlined),
-            trailing: Text(
-              currentVersion,
-              style: subTitleStyle,
-            ),
+            trailing: Text(currentVersion, style: subTitleStyle),
           ),
           ListTile(
             title: Text(
-              '''
-Build Time: ${DateFormatUtils.format(BuildConfig.buildTime, format: DateFormatUtils.longFormatDs)}
-Commit Hash: ${BuildConfig.commitHash}''',
+              tr('pages.about.view.text_f79cca92', [
+                DateFormatUtils.format(
+                  BuildConfig.buildTime,
+                  format: DateFormatUtils.longFormatDs,
+                ),
+                BuildConfig.commitHash,
+              ]),
               style: const TextStyle(fontSize: 14),
             ),
             leading: const Icon(Icons.info_outline),
@@ -179,27 +183,27 @@ Commit Hash: ${BuildConfig.commitHash}''',
           ListTile(
             onTap: () => PageUtils.launchURL(Constants.sourceCodeUrl),
             leading: const Icon(Icons.code),
-            title: const Text('Source Code'),
+            title: Text(tr('pages.about.view.text_bc47da66')),
             subtitle: Text(Constants.sourceCodeUrl, style: subTitleStyle),
           ),
           ListTile(
             onTap: () => PageUtils.launchURL(Constants.upstreamCodeUrl),
             leading: const Icon(Icons.code),
-            title: const Text('Upstream Code'),
+            title: Text(tr('pages.about.view.text_c600ca36')),
             subtitle: Text(Constants.upstreamCodeUrl, style: subTitleStyle),
           ),
           if (PlatformUtils.isAndroid)
             ListTile(
               onTap: PiliAndroidHelper.openLinkVerifySettings,
               leading: const Icon(MdiIcons.linkBoxOutline),
-              title: const Text('打开受支持的链接'),
+              title: Text(tr('pages.about.view.text_84c6f3b6')),
               trailing: Icon(Icons.arrow_forward, size: 16, color: outline),
             ),
           ListTile(
             onTap: () =>
                 PageUtils.launchURL('${Constants.sourceCodeUrl}/issues'),
             leading: const Icon(Icons.feedback_outlined),
-            title: const Text('问题反馈'),
+            title: Text(tr('pages.about.view.text_55a2ce13')),
             trailing: Icon(Icons.arrow_forward, size: 16, color: outline),
           ),
           ListTile(
@@ -209,8 +213,11 @@ Commit Hash: ${BuildConfig.commitHash}''',
                 ? null
                 : LoggerUtils.clearLogs,
             leading: const Icon(Icons.bug_report_outlined),
-            title: const Text('错误日志'),
-            subtitle: Text('长按清除日志', style: subTitleStyle),
+            title: Text(tr('pages.about.view.text_7918957c')),
+            subtitle: Text(
+              tr('pages.about.view.text_ffe34632'),
+              style: subTitleStyle,
+            ),
             trailing: Icon(Icons.arrow_forward, size: 16, color: outline),
           ),
           ListTile(
@@ -218,13 +225,17 @@ Commit Hash: ${BuildConfig.commitHash}''',
               if (cacheSize.value.isNotEmpty) {
                 showConfirmDialog(
                   context: context,
-                  title: const Text('提示'),
-                  content: const Text('该操作将清除图片及网络请求缓存数据，确认清除？'),
+                  title: Text(tr('pages.about.view.text_f56c6c82')),
+                  content: Text(tr('pages.about.view.text_530526a1')),
                   onConfirm: () async {
-                    SmartDialog.showLoading(msg: '正在清除...');
+                    SmartDialog.showLoading(
+                      msg: tr('pages.about.view.msg_a6853062'),
+                    );
                     try {
                       await CacheManager.clearLibraryCache();
-                      SmartDialog.showToast('清除成功');
+                      SmartDialog.showToast(
+                        tr('pages.about.view.showtoast_e9658239'),
+                      );
                     } catch (err) {
                       SmartDialog.showToast(err.toString());
                     } finally {
@@ -236,20 +247,20 @@ Commit Hash: ${BuildConfig.commitHash}''',
               }
             },
             leading: const Icon(Icons.delete_outline),
-            title: const Text('清除缓存'),
+            title: Text(tr('pages.about.view.text_9a816c65')),
             subtitle: Obx(
               () => Text(
-                '图片及网络缓存 ${cacheSize.value}',
+                tr('pages.about.view.text_e85f5b47', [cacheSize.value]),
                 style: subTitleStyle,
               ),
             ),
           ),
           ListTile(
-            title: const Text('导入/导出登录信息'),
+            title: Text(tr('pages.about.view.text_cd19645c')),
             leading: const Icon(Icons.import_export_outlined),
             onTap: () => showImportExportDialog<Map<String, dynamic>>(
               context,
-              title: '登录信息',
+              title: tr('pages.about.view.title_80a7b4e2'),
               localFileName: () => 'account',
               onExport: () =>
                   Utils.jsonEncoder.convert(Accounts.account.toMap()),
@@ -257,37 +268,40 @@ Commit Hash: ${BuildConfig.commitHash}''',
             ),
           ),
           ListTile(
-            title: const Text('导入/导出设置'),
+            title: Text(tr('pages.about.view.text_7e901a78')),
             dense: false,
             leading: const Icon(Icons.import_export_outlined),
             onTap: () => showImportExportDialog<Map<String, dynamic>>(
               context,
-              title: '设置',
+              title: tr('pages.about.view.title_df3d58c7'),
               localFileName: () => 'setting_${DeviceUtils.platformName}',
               onExport: GStorage.exportAllSettings,
               onImport: GStorage.importAllJsonSettings,
             ),
           ),
           ListTile(
-            title: const Text('导出 PiliPlus 兼容设置'),
+            title: Text(tr('pages.about.view.text_63f99739')),
             leading: const Icon(Icons.file_download_outlined),
-            onTap: () => exportToLocalFile(onExport: GStorage.exportPiliPlusSettings, localFileName: () => 'piliplus_settings'),
+            onTap: () => exportToLocalFile(
+              onExport: GStorage.exportPiliPlusSettings,
+              localFileName: () => 'piliplus_settings',
+            ),
           ),
           ListTile(
-            title: const Text('导入/导出所有数据'),
+            title: Text(tr('pages.about.view.text_6152152b')),
             dense: false,
             leading: const Icon(Icons.archive_outlined),
             onTap: () => showDataImportExportDialog(context),
           ),
           ListTile(
-            title: const Text('重置所有设置'),
+            title: Text(tr('pages.about.view.text_ff69241c')),
             leading: const Icon(Icons.settings_backup_restore_outlined),
             onTap: () => showDialog(
               context: context,
               builder: (context) {
                 return SimpleDialog(
                   clipBehavior: Clip.hardEdge,
-                  title: const Text('是否重置所有设置？'),
+                  title: Text(tr('pages.about.view.text_30f72124')),
                   children: [
                     DialogOption(
                       onPressed: () async {
@@ -296,17 +310,27 @@ Commit Hash: ${BuildConfig.commitHash}''',
                           GStorage.setting.clear(),
                           GStorage.video.clear(),
                         ]);
-                        SmartDialog.showToast('重置成功');
+                        SmartDialog.showToast(
+                          tr('pages.about.view.showtoast_37193e97'),
+                        );
                       },
-                      child: const Text('重置可导出的设置', style: style),
+                      child: Text(
+                        tr('pages.about.view.text_01c32d51'),
+                        style: style,
+                      ),
                     ),
                     DialogOption(
                       onPressed: () async {
                         Get.back();
                         await GStorage.clear();
-                        SmartDialog.showToast('重置成功');
+                        SmartDialog.showToast(
+                          tr('pages.about.view.showtoast_37193e97'),
+                        );
                       },
-                      child: const Text('重置所有数据（含登录信息）', style: style),
+                      child: Text(
+                        tr('pages.about.view.text_685faa06'),
+                        style: style,
+                      ),
                     ),
                   ],
                 );

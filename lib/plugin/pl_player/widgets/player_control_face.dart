@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/widgets/custom_icon.dart';
 import 'package:pilinarafuture/pages/video/introduction/ugc/widgets/action_item.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/fullscreen_layout.dart';
@@ -12,18 +13,22 @@ class PlayerControlFace extends StatelessWidget {
     super.key,
     required this.control,
     this.bottomWidth = 42,
-    this.fit = '自动',
+    String? fit,
     this.speed = '1.0X',
     this.quality = '1080P+',
-    this.superResolution = '禁用',
-  });
+    String? superResolution,
+  }) : _fit = fit,
+       _superResolution = superResolution;
 
   final PlayerLayoutControl control;
   final double bottomWidth;
-  final String fit;
+  final String? _fit;
+  String get fit => _fit ?? tr('player.preview.fit');
   final String speed;
   final String quality;
-  final String superResolution;
+  final String? _superResolution;
+  String get superResolution =>
+      _superResolution ?? tr('player.preview.superResolution');
 
   Widget _header(IconData icon, double size) => SizedBox(
     width: 42,
@@ -103,7 +108,13 @@ class PlayerControlFace extends StatelessWidget {
     .screenshot => _side(Icons.photo_camera, 20),
     .clock => _text('13:24'),
     .battery => _text('100%'),
-    .online => _text('16人正在看', size: 11),
-    .dmCount => _text('12条弹幕', size: 11),
+    .online => _text(
+      tr('plugin.pl_player.widgets.player_control_face.text_ffdebbbd'),
+      size: 11,
+    ),
+    .dmCount => _text(
+      tr('plugin.pl_player.widgets.player_control_face.text_a5cac925'),
+      size: 11,
+    ),
   };
 }

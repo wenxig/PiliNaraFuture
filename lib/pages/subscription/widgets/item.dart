@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/badge.dart';
@@ -13,11 +14,7 @@ import 'package:material_ui/material_ui.dart';
 class SubItem extends StatelessWidget {
   final SubItemModel item;
   final VoidCallback cancelSub;
-  const SubItem({
-    super.key,
-    required this.item,
-    required this.cancelSub,
-  });
+  const SubItem({super.key, required this.item, required this.cancelSub});
 
   void onLongPress() => imageSaveDialog(title: item.title, cover: item.cover);
 
@@ -53,11 +50,7 @@ class SubItem extends StatelessWidget {
                             height: maxHeight,
                           ),
                         ),
-                        PBadge(
-                          right: 6,
-                          top: 6,
-                          text: label,
-                        ),
+                        PBadge(right: 6, top: 6, text: label),
                       ],
                     );
                   },
@@ -74,10 +67,7 @@ class SubItem extends StatelessWidget {
 
   Widget content(BuildContext context) {
     final theme = Theme.of(context);
-    final style = TextStyle(
-      fontSize: 13,
-      color: theme.colorScheme.outline,
-    );
+    final style = TextStyle(fontSize: 13, color: theme.colorScheme.outline);
     return Expanded(
       child: Stack(
         clipBehavior: Clip.none,
@@ -91,13 +81,13 @@ class SubItem extends StatelessWidget {
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   textAlign: TextAlign.start,
-                  style: const TextStyle(
-                    letterSpacing: 0.3,
-                  ),
+                  style: const TextStyle(letterSpacing: 0.3),
                 ),
               ),
               Text(
-                'UP主: ${item.upper!.name!}',
+                tr('pages.subscription.widgets.item.text_d40b1a2f', [
+                  item.upper!.name!,
+                ]),
                 textAlign: TextAlign.start,
                 style: style,
                 maxLines: 1,
@@ -105,7 +95,9 @@ class SubItem extends StatelessWidget {
               ),
               const SizedBox(height: 4),
               Text(
-                '${item.mediaCount}个视频',
+                tr('pages.subscription.widgets.item.text_58ab443f', [
+                  item.mediaCount,
+                ]),
                 textAlign: TextAlign.start,
                 style: style,
               ),
@@ -133,16 +125,15 @@ class SubItem extends StatelessWidget {
 
 Future<void>? onPushSub(String label, String heroTag, SubItemModel item) {
   if (item.state == 1) {
-    SmartDialog.showToast('该$label已失效');
+    SmartDialog.showToast(
+      tr('pages.subscription.widgets.item.showtoast_6a54c69d', [label]),
+    );
     return null;
   }
   if (item.type == 11) {
     return nav.open(
       RouteId.favDetail,
-      parameters: {
-        'mediaId': item.id!.toString(),
-        'heroTag': heroTag,
-      },
+      parameters: {'mediaId': item.id!.toString(), 'heroTag': heroTag},
     );
   } else {
     return SubDetailPage.toSubDetailPage(

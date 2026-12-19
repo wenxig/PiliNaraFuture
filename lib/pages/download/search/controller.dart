@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/i18n/strings.dart';
+
 import 'dart:async' show unawaited;
 
 import 'package:pilinarafuture/common/widgets/dialog/dialog.dart';
@@ -47,23 +49,18 @@ class DownloadSearchController
     loadingState
       ..value.data!.removeAt(index)
       ..refresh();
-    unawaited(
-      () async {
-        await GStorage.watchProgress.delete(entry.cid.toString());
-        await _libraryService.clearLastLocalPlayedIfCid(entry.cid);
-        await _downloadService.deleteDownload(
-          entry: entry,
-          removeList: true,
-        );
-      }(),
-    );
+    unawaited(() async {
+      await GStorage.watchProgress.delete(entry.cid.toString());
+      await _libraryService.clearLastLocalPlayedIfCid(entry.cid);
+      await _downloadService.deleteDownload(entry: entry, removeList: true);
+    }());
   }
 
   @override
   void onRemove() {
     showConfirmDialog(
       context: Get.context!,
-      title: const Text('确定删除选中视频？'),
+      title: Text(tr('pages.download.search.controller.text_410071c0')),
       onConfirm: () async {
         SmartDialog.showLoading();
         final allChecked = this.allChecked.toSet();

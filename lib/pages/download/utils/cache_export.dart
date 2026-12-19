@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/download/bili_download_entry_info.dart';
 import 'package:pilinarafuture/services/download/download_service.dart';
 import 'package:pilinarafuture/utils/image_utils.dart';
@@ -16,9 +17,13 @@ Future<void> exportDownloadEntry(BiliDownloadEntryInfo entry) async {
     final dest = await DownloadService.exportEntry(entry, (progress) {
       _ExportDialog.progressNotifier.value = progress;
     });
-    SmartDialog.showToast('已导出到 $dest');
+    SmartDialog.showToast(
+      tr('pages.download.utils.cache_export.showtoast_0197c9f1', [dest]),
+    );
   } catch (e) {
-    SmartDialog.showToast('导出失败: $e');
+    SmartDialog.showToast(
+      tr('pages.download.utils.cache_export.showtoast_fd6de5cc', [e]),
+    );
   } finally {
     SmartDialog.dismiss(tag: _exportDialogTag);
   }
@@ -49,7 +54,9 @@ Future<void> exportDownloadEntries(
       SmartDialog.dismiss(tag: _exportDialogTag);
     }
   }
-  SmartDialog.showToast('导出完成 ($total)');
+  SmartDialog.showToast(
+    tr('pages.download.utils.cache_export.showtoast_d711db51', [total]),
+  );
 }
 
 void _showExportDialog(
@@ -61,11 +68,8 @@ void _showExportDialog(
   SmartDialog.show(
     tag: _exportDialogTag,
     clickMaskDismiss: false,
-    builder: (_) => _ExportDialog(
-      title: entry.showTitle,
-      current: current,
-      total: total,
-    ),
+    builder: (_) =>
+        _ExportDialog(title: entry.showTitle, current: current, total: total),
     maskColor: Colors.black.withValues(alpha: 0.35),
   );
 }
@@ -73,11 +77,7 @@ void _showExportDialog(
 class _ExportDialog extends StatelessWidget {
   static final progressNotifier = ValueNotifier<double>(0);
 
-  const _ExportDialog({
-    required this.title,
-    this.current,
-    this.total,
-  });
+  const _ExportDialog({required this.title, this.current, this.total});
 
   final String title;
   final int? current;
@@ -96,7 +96,12 @@ class _ExportDialog extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                total == null ? '正在导出' : '正在导出 ($current/$total)',
+                total == null
+                    ? tr('pages.download.utils.cache_export.text_9aaf6796')
+                    : tr('pages.download.utils.cache_export.text_b933c87a', [
+                        current,
+                        total,
+                      ]),
                 style: TextStyle(
                   fontSize: 14,
                   color: theme.colorScheme.onSurfaceVariant,

@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/dialog/dialog.dart';
@@ -67,10 +68,7 @@ class _FavTopicPageState extends State<FavTopicPage>
   ) {
     return switch (loadingState) {
       Loading() => const SliverToBoxAdapter(
-        child: SizedBox(
-          height: 125,
-          child: m3eLoading,
-        ),
+        child: SizedBox(height: 125, child: m3eLoading),
       ),
       Success(:final response) =>
         response != null && response.isNotEmpty
@@ -84,7 +82,7 @@ class _FavTopicPageState extends State<FavTopicPage>
 
                   void onLongPress() => showConfirmDialog(
                     context: context,
-                    title: const Text('确定取消收藏？'),
+                    title: Text(tr('pages.fav.topic.view.text_787ea71e')),
                     onConfirm: () => _controller.onRemove(index, item.id!),
                   );
 
@@ -103,9 +101,7 @@ class _FavTopicPageState extends State<FavTopicPage>
                       onSecondaryTap: PlatformUtils.isMobile
                           ? null
                           : onLongPress,
-                      borderRadius: const BorderRadius.all(
-                        Radius.circular(6),
-                      ),
+                      borderRadius: const BorderRadius.all(Radius.circular(6)),
                       child: Container(
                         alignment: Alignment.centerLeft,
                         padding: const EdgeInsets.symmetric(

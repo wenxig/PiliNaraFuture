@@ -1,4 +1,5 @@
 // 视频or合集
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/badge.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
@@ -81,10 +82,7 @@ Widget videoSeasonWidget(
                     gradient: LinearGradient(
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
-                      colors: [
-                        Colors.transparent,
-                        Colors.black54,
-                      ],
+                      colors: [Colors.transparent, Colors.black54],
                     ),
                     borderRadius: .vertical(bottom: Style.imgRadius),
                   ),
@@ -107,9 +105,19 @@ Widget videoSeasonWidget(
                           const SizedBox(width: 6),
                         ],
                         if (video.stat case final stat?) ...[
-                          Text('${NumUtils.numFormat(stat.play)}播放'),
+                          Text(
+                            tr(
+                              'pages.dynamics.widgets.video_panel.text_8bff9f22',
+                              [NumUtils.numFormat(stat.play)],
+                            ),
+                          ),
                           const SizedBox(width: 6),
-                          Text('${NumUtils.numFormat(stat.danmu)}弹幕'),
+                          Text(
+                            tr(
+                              'pages.dynamics.widgets.video_panel.text_4d376ef0',
+                              [NumUtils.numFormat(stat.danmu)],
+                            ),
+                          ),
                         ],
                         const Spacer(),
                         const PlayIcon(size: 50),

@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/services/download/download_folder_service.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
@@ -18,14 +19,16 @@ Future<String?> showDownloadFolderNameDialog({
         autofocus: true,
         maxLines: 1,
         maxLength: 30,
-        decoration: const InputDecoration(
-          hintText: '请输入文件夹名称',
+        decoration: InputDecoration(
+          hintText: tr(
+            'pages.download.widgets.folder_dialog.hinttext_3606e77c',
+          ),
         ),
       ),
       actions: [
         TextButton(
           onPressed: () => Navigator.of(dialogContext).pop(),
-          child: const Text('取消'),
+          child: Text(tr('pages.download.widgets.folder_dialog.text_2cd0f3be')),
         ),
         TextButton(
           onPressed: () {
@@ -35,7 +38,7 @@ Future<String?> showDownloadFolderNameDialog({
             }
             Navigator.of(dialogContext).pop(text);
           },
-          child: const Text('确定'),
+          child: Text(tr('pages.download.widgets.folder_dialog.text_fac2a67a')),
         ),
       ],
     ),
@@ -67,9 +70,11 @@ Future<List<String>?> showDownloadFolderPickerDialog({
             child: Obx(() {
               final folders = folderService.folders;
               if (folders.isEmpty) {
-                return const Padding(
+                return Padding(
                   padding: EdgeInsets.symmetric(vertical: 20),
-                  child: Text('还没有文件夹，先新建一个吧。'),
+                  child: Text(
+                    tr('pages.download.widgets.folder_dialog.text_f538b5eb'),
+                  ),
                 );
               }
               return SingleChildScrollView(
@@ -104,7 +109,9 @@ Future<List<String>?> showDownloadFolderPickerDialog({
             onPressed: () async {
               final name = await showDownloadFolderNameDialog(
                 context: dialogContext,
-                title: '新建文件夹',
+                title: tr(
+                  'pages.download.widgets.folder_dialog.title_84244abc',
+                ),
                 initialValue: folderService.buildDefaultFolderTitle(),
               );
               if (name == null) {
@@ -114,16 +121,22 @@ Future<List<String>?> showDownloadFolderPickerDialog({
               selectedIds.add(folder.id);
               setState(() {});
             },
-            child: const Text('新建文件夹'),
+            child: Text(
+              tr('pages.download.widgets.folder_dialog.text_84244abc'),
+            ),
           ),
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text('取消'),
+            child: Text(
+              tr('pages.download.widgets.folder_dialog.text_2cd0f3be'),
+            ),
           ),
           TextButton(
             onPressed: () =>
                 Navigator.of(dialogContext).pop(selectedIds.toList()),
-            child: const Text('完成'),
+            child: Text(
+              tr('pages.download.widgets.folder_dialog.text_c0b3fbff'),
+            ),
           ),
         ],
       ),

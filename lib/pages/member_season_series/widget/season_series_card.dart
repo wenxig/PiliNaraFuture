@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/badge.dart';
 import 'package:pilinarafuture/common/widgets/image/image_save.dart';
@@ -8,20 +9,14 @@ import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:material_ui/material_ui.dart';
 
 class SeasonSeriesCard extends StatelessWidget {
-  const SeasonSeriesCard({
-    super.key,
-    required this.item,
-    required this.onTap,
-  });
+  const SeasonSeriesCard({super.key, required this.item, required this.onTap});
   final SpaceSsModel item;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    void onLongPress() => imageSaveDialog(
-      title: item.meta!.name,
-      cover: item.meta!.cover,
-    );
+    void onLongPress() =>
+        imageSaveDialog(title: item.meta!.name, cover: item.meta!.cover);
     return Material(
       type: MaterialType.transparency,
       child: InkWell(
@@ -52,7 +47,7 @@ class SeasonSeriesCard extends StatelessWidget {
                         ),
                         PBadge(
                           text:
-                              '${item.meta!.seasonId != null ? '合集' : '列表'}: ${item.meta!.total}',
+                              '${item.meta!.seasonId != null ? tr('pages.member_season_series.widget.season_series_card.text_535af439') : tr('pages.member_season_series.widget.season_series_card.text_aedd6814')}: ${item.meta!.total}',
                           bottom: 6.0,
                           right: 6.0,
                         ),

@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/badge.dart';
 import 'package:pilinarafuture/common/widgets/image/image_save.dart';
@@ -17,18 +18,12 @@ import 'package:material_ui/material_ui.dart';
 class MemberCoinLikeItem extends StatelessWidget {
   final CoinLikeArcItem item;
 
-  const MemberCoinLikeItem({
-    super.key,
-    required this.item,
-  });
+  const MemberCoinLikeItem({super.key, required this.item});
 
   @override
   Widget build(BuildContext context) {
-    void onLongPress() => imageSaveDialog(
-      title: item.title,
-      cover: item.cover,
-      aid: item.param,
-    );
+    void onLongPress() =>
+        imageSaveDialog(title: item.title, cover: item.cover, aid: item.param);
     return Card(
       child: InkWell(
         onTap: () async {
@@ -75,14 +70,18 @@ class MemberCoinLikeItem extends StatelessWidget {
                         borderRadius: const .vertical(top: .circular(12)),
                       ),
                       if (item.isCooperation == true)
-                        const PBadge(
-                          text: '合作',
+                        PBadge(
+                          text: tr(
+                            'pages.member_coin_arc.widgets.item.text_54af4ede',
+                          ),
                           top: 6,
                           right: 6,
                         )
                       else if (item.isSteins == true)
-                        const PBadge(
-                          text: '互动',
+                        PBadge(
+                          text: tr(
+                            'pages.member_coin_arc.widgets.item.text_49031a25',
+                          ),
                           top: 6,
                           right: 6,
                         ),
@@ -112,15 +111,9 @@ class MemberCoinLikeItem extends StatelessWidget {
                   const SizedBox(height: 4),
                   Row(
                     children: [
-                      StatWidget(
-                        type: StatType.play,
-                        value: item.play,
-                      ),
+                      StatWidget(type: StatType.play, value: item.play),
                       const SizedBox(width: 8),
-                      StatWidget(
-                        type: StatType.danmaku,
-                        value: item.danmaku,
-                      ),
+                      StatWidget(type: StatType.danmaku, value: item.danmaku),
                       const Spacer(),
                       Text(
                         DateFormatUtils.dateFormat(

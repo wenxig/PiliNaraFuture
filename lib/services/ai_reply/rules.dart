@@ -10,7 +10,8 @@ typedef Json = Map<String, dynamic>;
 class ReplySample {
   final String id, oid, uid, username, avatar, text;
   final List<String> pictures;
-  final int? ctime, level;
+  final int? ctime, level, replyType;
+  final String? rootId;
   final bool owner, pinned, upLiked, upReplied, goods, nested, hasEmotes;
   final Set<String> mentions;
   const ReplySample(
@@ -23,6 +24,8 @@ class ReplySample {
     this.pictures, {
     this.ctime,
     this.level,
+    this.replyType,
+    this.rootId,
     this.owner = false,
     this.pinned = false,
     this.upLiked = false,
@@ -41,6 +44,8 @@ class ReplySample {
     r.content.message,
     [for (final p in r.content.pictures) p.imgSrc],
     ctime: r.ctime.toInt(),
+    replyType: r.type.toInt(),
+    rootId: r.root.isZero ? null : '${r.root}',
     level: r.member.level.toInt(),
     owner: upMid != null && upMid > 0 && r.mid.toInt() == upMid,
     pinned: r.replyControl.isUpTop,
@@ -68,10 +73,10 @@ class ReplySample {
     r.member?.uname ?? '',
     r.member?.avatar ?? '',
     r.content?.message ?? '',
-    [
-      for (final p in r.content?.pictures ?? const <ReplyPicture>[]) ?p.imgSrc,
-    ],
+    [for (final p in r.content?.pictures ?? const <ReplyPicture>[]) ?p.imgSrc],
     ctime: r.ctime,
+    replyType: r.type,
+    rootId: r.rootStr ?? r.root?.toString(),
     level: r.member?.levelInfo?.currentLevel,
     owner:
         upMid != null &&
@@ -106,6 +111,8 @@ class ReplySample {
     'pictures': pictures,
     'ctime': ctime,
     'level': level,
+    'replyType': replyType,
+    'rootId': rootId,
     'owner': owner,
     'pinned': pinned,
     'upLiked': upLiked,

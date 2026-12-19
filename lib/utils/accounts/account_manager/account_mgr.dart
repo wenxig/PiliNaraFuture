@@ -1,4 +1,6 @@
 // edit from package:dio_cookie_manager
+import 'package:pilinarafuture/i18n/strings.dart';
+
 import 'dart:io';
 
 import 'package:pilinarafuture/http/api.dart';
@@ -115,15 +117,13 @@ class AccountManager extends Interceptor {
         response,
       ).whenComplete(() => handler.next(response));
       assert(() {
-        future.catchError(
-          (Object e, StackTrace s) {
-            throw DioException(
-              requestOptions: response.requestOptions,
-              error: e,
-              stackTrace: s,
-            );
-          },
-        );
+        future.catchError((Object e, StackTrace s) {
+          throw DioException(
+            requestOptions: response.requestOptions,
+            error: e,
+            stackTrace: s,
+          );
+        });
         return true;
       }());
     } else {
@@ -145,11 +145,7 @@ class AccountManager extends Interceptor {
         _saveCookies(account, res).then(
           (_) => handler.next(err),
           onError: (Object e, StackTrace s) => handler.next(
-            DioException(
-              requestOptions: options,
-              error: e,
-              stackTrace: s,
-            ),
+            DioException(requestOptions: options, error: e, stackTrace: s),
           ),
         );
         return;
@@ -246,21 +242,37 @@ class AccountManager extends Interceptor {
   static Future<String> dioError(DioException error) async {
     switch (error.type) {
       case .badCertificate:
-        return '证书有误！';
+        return tr(
+          'utils.accounts.account_manager.account_mgr.dioerror_fef9f174',
+        );
       case .badResponse:
-        return '服务器异常，请稍后重试！';
+        return tr(
+          'utils.accounts.account_manager.account_mgr.dioerror_c3149306',
+        );
       case .cancel:
-        return '请求已被取消，请重新请求';
+        return tr(
+          'utils.accounts.account_manager.account_mgr.dioerror_13df49d6',
+        );
       case .connectionError:
-        return '连接错误，请检查网络设置';
+        return tr(
+          'utils.accounts.account_manager.account_mgr.dioerror_17c55ab1',
+        );
       case .connectionTimeout:
-        return '网络连接超时，请检查网络设置';
+        return tr(
+          'utils.accounts.account_manager.account_mgr.dioerror_bea7efff',
+        );
       case .receiveTimeout:
-        return '响应超时，请稍后重试！';
+        return tr(
+          'utils.accounts.account_manager.account_mgr.dioerror_000497b3',
+        );
       case .sendTimeout:
-        return '发送请求超时，请检查网络设置';
+        return tr(
+          'utils.accounts.account_manager.account_mgr.dioerror_9fd81298',
+        );
       case .transformTimeout:
-        return '转换响应数据超时！';
+        return tr(
+          'utils.accounts.account_manager.account_mgr.dioerror_168bf54f',
+        );
       case .unknown:
         String desc;
         try {
@@ -270,7 +282,10 @@ class AccountManager extends Interceptor {
         } catch (_) {
           desc = '';
         }
-        return '$desc网络异常 ${error.error}';
+        return tr(
+          'utils.accounts.account_manager.account_mgr.dioerror_ede0d271',
+          [desc, error.error],
+        );
     }
   }
 }

@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/download/bili_download_entry_info.dart';
 import 'package:pilinarafuture/models_new/download/download_folder.dart';
 import 'package:pilinarafuture/pages/download/utils/cache_delete_confirm.dart';
@@ -39,7 +40,7 @@ class _DownloadFolderManagePageState extends State<DownloadFolderManagePage> {
   Future<void> _renameFolder(DownloadFolder folder) async {
     final name = await showDownloadFolderNameDialog(
       context: context,
-      title: '重命名文件夹',
+      title: tr('pages.download.folder_manage.view.title_da2f8f75'),
       initialValue: folder.title,
     );
     if (name == null || name == folder.title) {
@@ -69,7 +70,7 @@ class _DownloadFolderManagePageState extends State<DownloadFolderManagePage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('排序文件夹'),
+        title: Text(tr('pages.download.folder_manage.view.text_ec8ba691')),
         actions: [
           TextButton(
             onPressed: () async {
@@ -77,11 +78,13 @@ class _DownloadFolderManagePageState extends State<DownloadFolderManagePage> {
                 _folders.map((item) => item.id).toList(),
               );
               if (mounted) {
-                SmartDialog.showToast('排序完成');
+                SmartDialog.showToast(
+                  tr('pages.download.folder_manage.view.showtoast_3082ee02'),
+                );
                 Get.back();
               }
             },
-            child: const Text('完成'),
+            child: Text(tr('pages.download.folder_manage.view.text_c0b3fbff')),
           ),
           const SizedBox(width: 16),
         ],
@@ -107,12 +110,16 @@ class _DownloadFolderManagePageState extends State<DownloadFolderManagePage> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   IconButton(
-                    tooltip: '重命名',
+                    tooltip: tr(
+                      'pages.download.folder_manage.view.tooltip_0d0cbac2',
+                    ),
                     onPressed: () => _renameFolder(folder),
                     icon: const Icon(Icons.drive_file_rename_outline),
                   ),
                   IconButton(
-                    tooltip: '删除',
+                    tooltip: tr(
+                      'pages.download.folder_manage.view.tooltip_2f9daa82',
+                    ),
                     onPressed: () => _deleteFolder(folder),
                     icon: const Icon(Icons.delete_outline),
                   ),

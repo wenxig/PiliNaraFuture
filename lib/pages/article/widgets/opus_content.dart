@@ -1,4 +1,6 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
+
 import 'dart:math' as math;
 
 import 'package:pilinarafuture/common/assets.dart';
@@ -94,11 +96,7 @@ class OpusContent extends StatelessWidget {
               case 'RICH_TEXT_NODE_TYPE_WEB':
                 icon = WidgetSpan(
                   alignment: .middle,
-                  child: Icon(
-                    Icons.link,
-                    color: color,
-                    size: iconSize,
-                  ),
+                  child: Icon(Icons.link, color: color, size: iconSize),
                 );
               case 'RICH_TEXT_NODE_TYPE_AV':
                 icon = WidgetSpan(
@@ -130,20 +128,12 @@ class OpusContent extends StatelessWidget {
               case 'RICH_TEXT_NODE_TYPE_LIVE':
                 icon = WidgetSpan(
                   alignment: .middle,
-                  child: Icon(
-                    Icons.live_tv,
-                    color: color,
-                    size: iconSize,
-                  ),
+                  child: Icon(Icons.live_tv, color: color, size: iconSize),
                 );
               case 'RICH_TEXT_NODE_TYPE_COMMENT':
                 icon = WidgetSpan(
                   alignment: .middle,
-                  child: Icon(
-                    FontAwesomeIcons.comment,
-                    color: color,
-                    size: 16,
-                  ),
+                  child: Icon(FontAwesomeIcons.comment, color: color, size: 16),
                 );
               case 'RICH_TEXT_NODE_TYPE_GAME':
                 icon = WidgetSpan(
@@ -175,11 +165,7 @@ class OpusContent extends StatelessWidget {
               case 'RICH_TEXT_NODE_TYPE_MANGA':
                 icon = WidgetSpan(
                   alignment: .middle,
-                  child: Icon(
-                    Icons.newspaper,
-                    color: color,
-                    size: iconSize,
-                  ),
+                  child: Icon(Icons.newspaper, color: color, size: iconSize),
                 );
             }
             return TextSpan(
@@ -240,22 +226,20 @@ class OpusContent extends StatelessWidget {
     }
   }
 
-  TextStyle _getStyle(
-    Style? style, {
-    Color? color,
-    double? fontSize,
-  }) => TextStyle(
-    decoration: style?.strikethrough == true
-        ? TextDecoration.lineThrough
-        : null,
-    decorationColor: color,
-    fontStyle: style?.italic == true ? .italic : null,
-    fontWeight: style?.bold == true ? .bold : null,
-    color: color,
-    fontSize: (style?.fontSize ?? fontSize ?? 16) * readingSettings.fontSize / 16,
-    height: readingSettings.lineHeight,
-    fontFamily: readingSettings.fontFamily,
-  );
+  TextStyle _getStyle(Style? style, {Color? color, double? fontSize}) =>
+      TextStyle(
+        decoration: style?.strikethrough == true
+            ? TextDecoration.lineThrough
+            : null,
+        decorationColor: color,
+        fontStyle: style?.italic == true ? .italic : null,
+        fontWeight: style?.bold == true ? .bold : null,
+        color: color,
+        fontSize:
+            (style?.fontSize ?? fontSize ?? 16) * readingSettings.fontSize / 16,
+        height: readingSettings.lineHeight,
+        fontFamily: readingSettings.fontFamily,
+      );
 
   TextSpan _getSpan(
     Word? word, {
@@ -384,10 +368,7 @@ class OpusContent extends StatelessWidget {
                   placeholder: (_, _) => Image.asset(Assets.loading),
                 );
                 if (!(pic.isLongPic ?? false)) {
-                  child = fromHero(
-                    tag: '${pic.url!}$hashCode',
-                    child: child,
-                  );
+                  child = fromHero(tag: '${pic.url!}$hashCode', child: child);
                 }
                 final images = this.images();
                 return GestureDetector(
@@ -558,9 +539,7 @@ class OpusContent extends StatelessWidget {
                             color: colorScheme.outline,
                           ),
                         ),
-                        TextSpan(
-                          text: ' ${itemNull.text}(${card.oid})',
-                        ),
+                        TextSpan(text: ' ${itemNull.text}(${card.oid})'),
                       ],
                     ),
                   );
@@ -629,7 +608,13 @@ class OpusContent extends StatelessWidget {
                           PBadge(
                             top: 6,
                             right: 6,
-                            text: liveState ? '直播中' : '直播结束',
+                            text: liveState
+                                ? tr(
+                                    'pages.article.widgets.opus_content.text_6c50a852',
+                                  )
+                                : tr(
+                                    'pages.article.widgets.opus_content.text_39d0ce20',
+                                  ),
                             type: liveState ? .primary : .gray,
                           ),
                         ],
@@ -693,7 +678,10 @@ class OpusContent extends StatelessWidget {
                               ),
                             ),
                             Text(
-                              '${opus.authorName} · ${opus.statView ?? 0}阅读',
+                              tr(
+                                'pages.article.widgets.opus_content.text_8fe13939',
+                                [opus.authorName, opus.statView ?? 0],
+                              ),
                               maxLines: 1,
                               overflow: .ellipsis,
                               style: TextStyle(
@@ -736,7 +724,10 @@ class OpusContent extends StatelessWidget {
                               ),
                             ),
                             Text(
-                              '${vote.joinNum}人参与',
+                              tr(
+                                'pages.article.widgets.opus_content.text_9d9ec405',
+                                [vote.joinNum],
+                              ),
                               maxLines: 1,
                               overflow: .ellipsis,
                               style: TextStyle(
@@ -825,7 +816,10 @@ class OpusContent extends StatelessWidget {
                                     ),
                                   if (e.price?.isNotEmpty == true)
                                     Text(
-                                      '${e.price!}起',
+                                      tr(
+                                        'pages.article.widgets.opus_content.text_c89c12b2',
+                                        [e.price!],
+                                      ),
                                       maxLines: 1,
                                       overflow: .ellipsis,
                                       style: TextStyle(
@@ -943,7 +937,10 @@ class OpusContent extends StatelessWidget {
                                             TextSpan(text: info.badge),
                                           if (info.authorName != null)
                                             TextSpan(
-                                              text: 'UP: ${info.authorName!}',
+                                              text: tr(
+                                                'pages.article.widgets.opus_content.text_7731611f',
+                                                [info.authorName!],
+                                              ),
                                             ),
                                           if (info.view != null)
                                             TextSpan(text: info.view!),
@@ -986,11 +983,7 @@ class OpusContent extends StatelessWidget {
                         child: Column(
                           crossAxisAlignment: .start,
                           children: [
-                            Text(
-                              user.name!,
-                              maxLines: 1,
-                              overflow: .ellipsis,
-                            ),
+                            Text(user.name!, maxLines: 1, overflow: .ellipsis),
                             Text.rich(
                               TextSpan(
                                 children: [
@@ -1087,13 +1080,12 @@ class OpusContent extends StatelessWidget {
                         child: Column(
                           crossAxisAlignment: .start,
                           children: [
+                            Text(info.title!, maxLines: 1, overflow: .ellipsis),
                             Text(
-                              info.title!,
-                              maxLines: 1,
-                              overflow: .ellipsis,
-                            ),
-                            Text(
-                              '${NumUtils.numFormat(info.joinNum)}人参与',
+                              tr(
+                                'pages.article.widgets.opus_content.text_9d9ec405',
+                                [NumUtils.numFormat(info.joinNum)],
+                              ),
                               maxLines: 1,
                               overflow: .ellipsis,
                               style: TextStyle(
@@ -1134,7 +1126,9 @@ class OpusContent extends StatelessWidget {
                           );
                           return;
                         case 'LINK_CARD_TYPE_EVA3_USER':
-                          nav.space(element.linkCard!.card!.eva3User!.info!.user!.mid);
+                          nav.space(
+                            element.linkCard!.card!.eva3User!.info!.user!.mid,
+                          );
                           return;
                         case 'LINK_CARD_TYPE_EVA3_VOTE':
                           final id = card.eva3Vote!.info!.voteId!;
@@ -1232,20 +1226,19 @@ class OpusContent extends StatelessWidget {
               }
 
               return Text(
-                '不支持的类型 (${element.paraType})',
-                style: const TextStyle(
-                  fontWeight: .bold,
-                  color: Colors.red,
-                ),
+                tr('pages.article.widgets.opus_content.text_816c018d', [
+                  element.paraType,
+                ]),
+                style: const TextStyle(fontWeight: .bold, color: Colors.red),
               );
           }
         } catch (e, s) {
           return Text(
-            '错误的类型 $e${kDebugMode ? '\n$s' : ''}',
-            style: const TextStyle(
-              fontWeight: .bold,
-              color: Colors.red,
-            ),
+            tr('pages.article.widgets.opus_content.text_7c65044a', [
+              e,
+              kDebugMode ? '\n$s' : '',
+            ]),
+            style: const TextStyle(fontWeight: .bold, color: Colors.red),
           );
         }
       },
@@ -1434,10 +1427,8 @@ Widget opusCollection(ColorScheme colorScheme, ModuleCollection item) {
       color: colorScheme.onInverseSurface,
       child: InkWell(
         borderRadius: const .all(.circular(8)),
-        onTap: () => nav.open(
-          RouteId.articleList,
-          parameters: {'id': '${item.id}'},
-        ),
+        onTap: () =>
+            nav.open(RouteId.articleList, parameters: {'id': '${item.id}'}),
         child: Padding(
           padding: const .all(10),
           child: Row(
@@ -1472,10 +1463,7 @@ Widget opusCollection(ColorScheme colorScheme, ModuleCollection item) {
                   ],
                 ),
               ),
-              Icon(
-                Icons.keyboard_arrow_right,
-                color: colorScheme.outline,
-              ),
+              Icon(Icons.keyboard_arrow_right, color: colorScheme.outline),
             ],
           ),
         ),

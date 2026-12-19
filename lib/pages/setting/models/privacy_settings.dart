@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/grpc/bilibili/app/im/v1.pbenum.dart';
 import 'package:pilinarafuture/pages/whisper_settings/view.dart';
@@ -16,7 +17,7 @@ import 'package:material_ui/material_ui.dart' hide StatefulBuilder;
 List<SettingsModel> get privacySettings => [
   if (Accounts.main.isLogin) ...[
     NormalModel(
-      title: '空间设置',
+      title: tr('pages.setting.models.privacy_settings.title_731c8e5a'),
       leading: const Icon(Icons.person_outline),
       onTap: (context, setState) => nav.open(RouteId.spaceSetting),
     ),
@@ -35,12 +36,12 @@ List<SettingsModel> get privacySettings => [
 
   NormalModel(
     onTap: (context, setState) => nav.open(RouteId.blackListPage),
-    title: '黑名单管理',
-    subtitle: '已拉黑用户',
+    title: tr('pages.setting.models.privacy_settings.title_abe022e5'),
+    subtitle: tr('pages.setting.models.privacy_settings.subtitle_f740dba3'),
     leading: const Icon(Icons.block),
   ),
-  const NormalModel(
-    title: 'buvid设置',
+  NormalModel(
+    title: tr('pages.setting.models.privacy_settings.title_6b494e18'),
     leading: Icon(CustomIcons.identifier_circle),
     onTap: _showBuvidDialog,
   ),
@@ -49,24 +50,26 @@ List<SettingsModel> get privacySettings => [
       showDialog(
         context: context,
         builder: (context) => AlertDialog(
-          title: const Text('账号模式详情'),
+          title: Text(
+            tr('pages.setting.models.privacy_settings.text_1f616a32'),
+          ),
           content: SelectionArea(
-            child: SingleChildScrollView(
-              child: _getAccountDetail(context),
-            ),
+            child: SingleChildScrollView(child: _getAccountDetail(context)),
           ),
           actions: [
             TextButton(
               onPressed: Get.back,
-              child: const Text('确认'),
+              child: Text(
+                tr('pages.setting.models.privacy_settings.text_36f33ada'),
+              ),
             ),
           ],
         ),
       );
     },
     leading: const Icon(Icons.flag_outlined),
-    title: '了解账号模式',
-    subtitle: '查看各个账号模式作用的API列表',
+    title: tr('pages.setting.models.privacy_settings.title_6c139cee'),
+    subtitle: tr('pages.setting.models.privacy_settings.subtitle_454f318c'),
   ),
 ];
 
@@ -96,10 +99,7 @@ void _showBuvidDialog(BuildContext context, VoidCallback setState) {
     ),
   ];
   final controllers = [
-    (
-      AnonymousAccount(),
-      TextEditingController(text: AnonymousAccount().buvid),
-    ),
+    (AnonymousAccount(), TextEditingController(text: AnonymousAccount().buvid)),
     ...Accounts.account.values.map(
       (i) => (i, TextEditingController(text: i.buvid)),
     ),
@@ -116,7 +116,9 @@ void _showBuvidDialog(BuildContext context, VoidCallback setState) {
           controllers.clear();
         },
         builder: (context, _) => AlertDialog(
-          title: const Text('buvid'),
+          title: Text(
+            tr('pages.setting.models.privacy_settings.text_2b560b3b'),
+          ),
           content: SingleChildScrollView(
             child: Column(
               spacing: 8,
@@ -127,13 +129,18 @@ void _showBuvidDialog(BuildContext context, VoidCallback setState) {
                       controller: i.$2,
                       decoration: InputDecoration(
                         isDense: true,
-                        labelText: 'mid: ${i.$1.mid}',
+                        labelText: tr(
+                          'pages.setting.models.privacy_settings.labeltext_9acc59e6',
+                          [i.$1.mid],
+                        ),
                         labelStyle: theme.textTheme.titleMedium,
                         suffixIcon: IconButton(
                           onPressed: () =>
                               i.$2.text = LoginUtils.generateBuvid(),
                           iconSize: 24,
-                          tooltip: '随机',
+                          tooltip: tr(
+                            'pages.setting.models.privacy_settings.tooltip_75ca4f92',
+                          ),
                           icon: const Icon(Icons.casino_outlined),
                         ),
                       ),
@@ -147,7 +154,7 @@ void _showBuvidDialog(BuildContext context, VoidCallback setState) {
             TextButton(
               onPressed: Get.back,
               child: Text(
-                '取消',
+                tr('pages.setting.models.privacy_settings.text_2cd0f3be'),
                 style: TextStyle(color: theme.colorScheme.outline),
               ),
             ),
@@ -160,7 +167,9 @@ void _showBuvidDialog(BuildContext context, VoidCallback setState) {
                   }
                 }
               },
-              child: const Text('确定'),
+              child: Text(
+                tr('pages.setting.models.privacy_settings.text_fac2a67a'),
+              ),
             ),
           ],
         ),

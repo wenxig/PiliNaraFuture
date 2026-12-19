@@ -1,4 +1,6 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
+
 import 'dart:convert';
 
 import 'package:pilinarafuture/common/widgets/flutter/list_tile.dart';
@@ -51,7 +53,9 @@ class _CustomRulesPageState extends State<CustomRulesPage> {
       final added = await KazumiBuiltin.sync();
       _load();
       if (added > 0) {
-        SmartDialog.showToast('已内置同步 Kazumi 规则 $added 条');
+        SmartDialog.showToast(
+          tr('pages.custom_rules.view.showtoast_9129dfef', [added]),
+        );
       }
     } catch (_) {
       await KazumiBuiltin.markTried();
@@ -59,17 +63,21 @@ class _CustomRulesPageState extends State<CustomRulesPage> {
   }
 
   Future<void> _syncBuiltin() async {
-    SmartDialog.showLoading(msg: '同步 Kazumi 规则仓库...');
+    SmartDialog.showLoading(msg: tr('pages.custom_rules.view.msg_6db6ff4a'));
     try {
       final added = await KazumiBuiltin.sync();
       await SmartDialog.dismiss();
       _load();
       SmartDialog.showToast(
-        added > 0 ? '新增 $added 条规则，立即生效' : '已是最新，共 ${_rules.length} 条',
+        added > 0
+            ? tr('pages.custom_rules.view.showtoast_9eb8ec7f', [added])
+            : tr('pages.custom_rules.view.showtoast_e318b2de', [_rules.length]),
       );
     } catch (e) {
       await SmartDialog.dismiss();
-      SmartDialog.showToast('同步失败：$e');
+      SmartDialog.showToast(
+        tr('pages.custom_rules.view.showtoast_feb5e41b', [e]),
+      );
     }
   }
 
@@ -94,12 +102,18 @@ class _CustomRulesPageState extends State<CustomRulesPage> {
         if ((m[k] ?? '').toString().trim().isEmpty) k,
     ];
     if (r.requiresNewerClient) {
-      return '需要更新客户端（规则 api ${r.api} > 支持 ${AnimeRule.apiLevel}）';
+      return tr('pages.custom_rules.view.validate_2b27f606', [
+        r.api,
+        AnimeRule.apiLevel,
+      ]);
     }
     if (missing.isEmpty) {
-      return '✓ 格式完整 · api ${r.api} · ${r.searchMode}';
+      return tr('pages.custom_rules.view.validate_be614370', [
+        r.api,
+        r.searchMode,
+      ]);
     }
-    return '缺字段：${missing.join('、')}';
+    return tr('pages.custom_rules.view.validate_8483385a', [missing.join('、')]);
   }
 
   Future<void> _save() => RuleRepo.save(_rules.map((e) => e.toMap()).toList());
@@ -109,12 +123,14 @@ class _CustomRulesPageState extends State<CustomRulesPage> {
       final data = await Clipboard.getData('text/plain');
       final text = data?.text?.trim();
       if (text == null || text.isEmpty) {
-        SmartDialog.showToast('剪贴板是空的');
+        SmartDialog.showToast(tr('pages.custom_rules.view.showtoast_747c27df'));
         return;
       }
       _import(text);
     } catch (e) {
-      SmartDialog.showToast('读取剪贴板失败：$e');
+      SmartDialog.showToast(
+        tr('pages.custom_rules.view.showtoast_7c8ce090', [e]),
+      );
     }
   }
 
@@ -139,7 +155,11 @@ class _CustomRulesPageState extends State<CustomRulesPage> {
     }
     _save();
     setState(() {});
-    SmartDialog.showToast(added > 0 ? '已导入 $added 条规则，立即生效' : '没有识别到有效规则');
+    SmartDialog.showToast(
+      added > 0
+          ? tr('pages.custom_rules.view.showtoast_64bcb184', [added])
+          : tr('pages.custom_rules.view.showtoast_215fa2e0'),
+    );
   }
 
   void _export() {
@@ -147,30 +167,28 @@ class _CustomRulesPageState extends State<CustomRulesPage> {
       const JsonEncoder.withIndent('  ')
           .convert(_rules.map((e) => e.toMap()).toList()),
     );
-    SmartDialog.showToast('规则 JSON 已复制到剪贴板');
+    SmartDialog.showToast(tr('pages.custom_rules.view.showtoast_3e674175'));
   }
 
   Future<void> _clear() async {
     _rules.clear();
     await _save();
     setState(() {});
-    SmartDialog.showToast('已清空，立即生效');
+    SmartDialog.showToast(tr('pages.custom_rules.view.showtoast_21a465d1'));
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return SimpleScaffold(
-      appBar: AppBar(title: const Text('自定义规则源')),
+      appBar: AppBar(title: Text(tr('pages.custom_rules.view.text_3a161c6a'))),
       body: ListView(
         padding: const EdgeInsets.only(bottom: 24),
         children: [
           Padding(
             padding: const EdgeInsets.all(16),
             child: Text(
-              '内置 Kazumi 官方规则仓库 Predidit/KazumiRules（MIT），首次打开自动同步。\n'
-              '引擎已内置：HTTP + 受限 XPath / JSONPath，搜索、选集、取播放页。\n'
-              '也支持单条 JSON、JSON 数组、kazumi:// 链接（可含 base64）自己导入。',
+              tr('pages.custom_rules.view.text_01c455ec'),
               style: TextStyle(
                 fontSize: 12,
                 color: theme.colorScheme.onSurfaceVariant,
@@ -179,35 +197,35 @@ class _CustomRulesPageState extends State<CustomRulesPage> {
           ),
           ListTile(
             leading: const Icon(Icons.cloud_sync_outlined),
-            title: const Text('同步内置 Kazumi 规则仓库'),
-            subtitle: const Text(
-              'Predidit/KazumiRules · 首次打开自动同步，可手动刷新',
+            title: Text(tr('pages.custom_rules.view.text_e44830cf')),
+            subtitle: Text(
+              tr('pages.custom_rules.view.text_04e83aec'),
               style: TextStyle(fontSize: 12),
             ),
             onTap: _syncBuiltin,
           ),
           ListTile(
             leading: const Icon(Icons.search_outlined),
-            title: const Text('搜索测试（跑规则）'),
-            subtitle: const Text(
-              '并发执行全部已导入规则，看搜索 / 选集结果',
+            title: Text(tr('pages.custom_rules.view.text_0ef30786')),
+            subtitle: Text(
+              tr('pages.custom_rules.view.text_a227bf48'),
               style: TextStyle(fontSize: 12),
             ),
             onTap: () => nav.open(RouteId.ruleSearch),
           ),
           ListTile(
             leading: const Icon(Icons.content_paste_outlined),
-            title: const Text('从剪贴板导入'),
+            title: Text(tr('pages.custom_rules.view.text_7eb31818')),
             onTap: _importFromClipboard,
           ),
           ListTile(
             leading: const Icon(Icons.file_download_outlined),
-            title: const Text('导出全部规则（复制 JSON）'),
+            title: Text(tr('pages.custom_rules.view.text_3548ce22')),
             onTap: _export,
           ),
           ListTile(
             leading: const Icon(Icons.delete_forever_outlined),
-            title: const Text('清空全部规则'),
+            title: Text(tr('pages.custom_rules.view.text_71693d1c')),
             onTap: _clear,
           ),
           const Divider(height: 1),
@@ -216,7 +234,7 @@ class _CustomRulesPageState extends State<CustomRulesPage> {
               padding: const EdgeInsets.all(32),
               child: Center(
                 child: Text(
-                  '还没有规则',
+                  tr('pages.custom_rules.view.text_5df126d1'),
                   style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
                 ),
               ),
@@ -234,7 +252,7 @@ class _CustomRulesPageState extends State<CustomRulesPage> {
       leading: const Icon(Icons.extension_outlined),
       title: Text(rule.name),
       subtitle: Text(
-        '${rule.version.isEmpty ? '' : 'v${rule.version} · '}${rule.baseURL}\n'
+        '${rule.version.isEmpty ? '' : tr('pages.custom_rules.view.text_c23e3279', [rule.version])}${rule.baseURL}\n'
         '${_validate(rule)}',
         style: TextStyle(
           fontSize: 12,

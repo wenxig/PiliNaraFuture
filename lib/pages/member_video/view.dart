@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
@@ -59,9 +60,9 @@ class _MemberVideoState extends State<MemberVideo>
         .getGeometryForChildIndex(index)
         .scrollOffset;
     try {
-      final state = Get.find<MemberController>(
-        tag: widget.heroTag,
-      ).scrollKey.currentState;
+      final state = Get.find<MemberController>(tag: widget.heroTag)
+          .scrollKey
+          .currentState;
       if (state != null && state.mounted) {
         state.innerNestedPositions.first.localJumpTo(scrollOffset);
       }
@@ -146,9 +147,7 @@ class _MemberVideoState extends State<MemberVideo>
       slivers: [
         SliverPadding(
           padding: EdgeInsets.only(bottom: padding.bottom + 100),
-          sliver: Obx(
-            () => _buildBody(theme, _controller.loadingState.value),
-          ),
+          sliver: Obx(() => _buildBody(theme, _controller.loadingState.value)),
         ),
       ],
     );
@@ -185,7 +184,7 @@ class _MemberVideoState extends State<MemberVideo>
                           _jumpToIndex(locatedIndex);
                         }
                       },
-                      label: const Text('定位至上次观看'),
+                      label: Text(tr('pages.member_video.view.text_d30712a2')),
                     ),
                   ),
                 )
@@ -285,12 +284,9 @@ class _MemberVideoState extends State<MemberVideo>
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 24),
       child: Text(
-        '已连续加载较多内容，上拉可继续加载',
+        tr('pages.member_video.view.text_3ace7634'),
         textAlign: TextAlign.center,
-        style: TextStyle(
-          fontSize: 13,
-          color: theme.colorScheme.outline,
-        ),
+        style: TextStyle(fontSize: 13, color: theme.colorScheme.outline),
       ),
     );
   }
@@ -310,12 +306,9 @@ class _MemberVideoState extends State<MemberVideo>
             const SizedBox(height: 12),
             Text(
               _controller.isAutoLoading.value
-                  ? '当前内容已被过滤，正在加载更多…'
-                  : '当前过滤条件下暂无内容，可调整过滤或上拉加载更多',
-              style: TextStyle(
-                fontSize: 13,
-                color: theme.colorScheme.outline,
-              ),
+                  ? tr('pages.member_video.view.text_ed834ec6')
+                  : tr('pages.member_video.view.text_38d46029'),
+              style: TextStyle(fontSize: 13, color: theme.colorScheme.outline),
             ),
             if (!_controller.isAutoLoading.value) ...[
               const SizedBox(height: 10),
@@ -324,7 +317,7 @@ class _MemberVideoState extends State<MemberVideo>
                   context,
                   _controller.filter,
                 ).whenComplete(_applyFilterFromDialog),
-                child: const Text('调整过滤条件'),
+                child: Text(tr('pages.member_video.view.text_ba1bfb5a')),
               ),
             ],
           ],
@@ -351,19 +344,17 @@ class _MemberVideoState extends State<MemberVideo>
               color: theme.colorScheme.outline,
             ),
             const SizedBox(height: 12),
-            const Text(
-              '没有更多了',
-              style: TextStyle(
-                fontSize: 15,
-                fontWeight: FontWeight.w500,
-              ),
+            Text(
+              tr('pages.member_video.view.text_cbbea4cf'),
+              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500),
             ),
             const SizedBox(height: 6),
             TextButton(
-              onPressed: () =>
-                  MemberVideoFilterDialog.show(context, _controller.filter)
-                      .whenComplete(_applyFilterFromDialog),
-              child: const Text('调整过滤条件'),
+              onPressed: () => MemberVideoFilterDialog.show(
+                context,
+                _controller.filter,
+              ).whenComplete(_applyFilterFromDialog),
+              child: Text(tr('pages.member_video.view.text_ba1bfb5a')),
             ),
           ],
         ),
@@ -393,7 +384,7 @@ class _MemberVideoState extends State<MemberVideo>
   Widget _buildFilterBtn(ThemeData theme) {
     // 依赖父级 Obx（filterActive/filteredList）重建，弹窗关闭后 onFilterChanged 会刷新列表
     return IconButton(
-      tooltip: '筛选',
+      tooltip: tr('pages.member_video.view.tooltip_b5f15473'),
       style: const ButtonStyle(
         padding: WidgetStatePropertyAll(EdgeInsets.zero),
       ),
@@ -418,7 +409,7 @@ class _MemberVideoState extends State<MemberVideo>
     final count = _controller.count;
     if (count != null) {
       return Text(
-        '共$count视频',
+        tr('pages.member_video.view.text_20872a03', [count]),
         style: const TextStyle(fontSize: 13),
       );
     }
@@ -429,9 +420,7 @@ class _MemberVideoState extends State<MemberVideo>
     final episodicButton = _controller.episodicButton;
     if (episodicButton?.uri?.isNotEmpty ?? false) {
       return Padding(
-        padding: EdgeInsets.only(
-          left: _controller.count != null ? 6 : 0,
-        ),
+        padding: EdgeInsets.only(left: _controller.count != null ? 6 : 0),
         child: TextButton.icon(
           style: Style.buttonStyle,
           onPressed: _controller.toViewPlayAll,
@@ -441,11 +430,8 @@ class _MemberVideoState extends State<MemberVideo>
             color: theme.colorScheme.secondary,
           ),
           label: Text(
-            episodicButton?.text ?? '播放全部',
-            style: TextStyle(
-              fontSize: 13,
-              color: theme.colorScheme.secondary,
-            ),
+            episodicButton?.text ?? tr('pages.member_video.view.text_6e6523fc'),
+            style: TextStyle(fontSize: 13, color: theme.colorScheme.secondary),
           ),
         ),
       );
@@ -457,17 +443,10 @@ class _MemberVideoState extends State<MemberVideo>
     return TextButton.icon(
       style: Style.buttonStyle,
       onPressed: _controller.queryBySort,
-      icon: Icon(
-        Icons.sort,
-        size: 16,
-        color: theme.colorScheme.secondary,
-      ),
+      icon: Icon(Icons.sort, size: 16, color: theme.colorScheme.secondary),
       label: Text(
         _controller.isVideo ? _controller.order.label : _controller.sort.label,
-        style: TextStyle(
-          fontSize: 13,
-          color: theme.colorScheme.secondary,
-        ),
+        style: TextStyle(fontSize: 13, color: theme.colorScheme.secondary),
       ),
     );
   }

@@ -1,4 +1,7 @@
+import 'package:pilinarafuture/i18n/strings.dart';
+
 import 'dart:async';
+
 import 'package:pilinarafuture/utils/platform_utils.dart';
 
 import 'package:pilinarafuture/common/widgets/pip_window.dart';
@@ -166,7 +169,9 @@ class LivePipOverlayService {
         if (kDebugMode) {
           debugPrint('Error inserting live pip overlay: $e');
         }
-        SmartDialog.showToast('小窗启动失败: $e');
+        SmartDialog.showToast(
+          tr('services.live_pip_overlay_service.showtoast_cf31038d', [e]),
+        );
         _setSystemAutoPipEnabled(plPlayerController, false);
 
         // 完整清理所有状态

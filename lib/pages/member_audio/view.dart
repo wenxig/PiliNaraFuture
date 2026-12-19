@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
@@ -12,11 +13,7 @@ import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
 class MemberAudio extends StatefulWidget {
-  const MemberAudio({
-    super.key,
-    required this.heroTag,
-    required this.mid,
-  });
+  const MemberAudio({super.key, required this.heroTag, required this.mid});
 
   final String? heroTag;
   final int mid;
@@ -81,7 +78,9 @@ class _MemberAudioState extends State<MemberAudio>
                       child: Row(
                         children: [
                           Text(
-                            '共${_controller.totalSize ?? 0}首',
+                            tr('pages.member_audio.view.text_339f5c02', [
+                              _controller.totalSize ?? 0,
+                            ]),
                             style: const TextStyle(fontSize: 13),
                           ),
                           Padding(
@@ -95,7 +94,7 @@ class _MemberAudioState extends State<MemberAudio>
                                 color: colorScheme.secondary,
                               ),
                               label: Text(
-                                '播放全部',
+                                tr('pages.member_audio.view.text_6e6523fc'),
                                 style: TextStyle(
                                   fontSize: 13,
                                   color: colorScheme.secondary,

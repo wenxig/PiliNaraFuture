@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/widgets/dialog/dialog.dart';
 import 'package:pilinarafuture/common/widgets/dialog/export_import.dart';
@@ -49,7 +50,7 @@ class QuickNavSheet extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 12),
                 child: Text(
-                  '快捷导航',
+                  tr('pages.quick_nav.view.text_89f51bb8'),
                   style: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w600,
@@ -63,43 +64,43 @@ class QuickNavSheet extends StatelessWidget {
                   padding: EdgeInsets.zero,
                   children: [
                     ListTile(
-                      title: const Text('导入/导出搜索记录'),
+                      title: Text(tr('pages.quick_nav.view.text_909e8068')),
                       leading: const Icon(Icons.history_outlined),
-                      subtitle: const Text(
-                        '可导入 PiliPlay 搜索记录或备份中的 search.json',
+                      subtitle: Text(
+                        tr('pages.quick_nav.view.text_2c468a8b'),
                         style: TextStyle(fontSize: 12),
                       ),
                       onTap: () => showImportExportDialog<dynamic>(
                         context,
-                        title: '搜索记录',
+                        title: tr('pages.quick_nav.view.title_72c1c6e2'),
                         localFileName: () => 'search_history',
                         onExport: ConfigArchive.exportSearchArchive,
                         onImport: ConfigArchive.importSearch,
                       ),
                     ),
                     ListTile(
-                      title: const Text('Shorts 模式'),
+                      title: Text(tr('pages.quick_nav.view.text_d44830a8')),
                       leading: const Icon(Icons.smart_display_outlined),
-                      subtitle: const Text(
-                        '只刷竖屏 · 上下滑 · 横屏会被自动拦下',
+                      subtitle: Text(
+                        tr('pages.quick_nav.view.text_e5f5e22a'),
                         style: TextStyle(fontSize: 12),
                       ),
                       onTap: () => nav.open(RouteId.shorts),
                     ),
                     ListTile(
-                      title: const Text('投稿到 B 站'),
+                      title: Text(tr('pages.quick_nav.view.text_b8109e80')),
                       leading: const Icon(Icons.cloud_upload_outlined),
-                      subtitle: const Text(
-                        '上传本机影片到创作中心，分片上传带进度',
+                      subtitle: Text(
+                        tr('pages.quick_nav.view.text_0905b679'),
                         style: TextStyle(fontSize: 12),
                       ),
                       onTap: () => nav.open(RouteId.upload),
                     ),
                     ListTile(
-                      title: const Text('自定义规则源'),
+                      title: Text(tr('pages.quick_nav.view.text_3a161c6a')),
                       leading: const Icon(Icons.extension_outlined),
-                      subtitle: const Text(
-                        '内置 Kazumi 规则仓库同步 · 也可自己导入',
+                      subtitle: Text(
+                        tr('pages.quick_nav.view.text_cf912b06'),
                         style: TextStyle(fontSize: 12),
                       ),
                       onTap: () => nav.open(RouteId.customRules),
@@ -107,9 +108,9 @@ class QuickNavSheet extends StatelessWidget {
                     ListTile(
                       onTap: () => nav.open(RouteId.dualFont),
                       leading: const Icon(Icons.translate_outlined),
-                      title: const Text('中英文字体'),
+                      title: Text(tr('pages.quick_nav.view.text_29b95390')),
                       subtitle: Text(
-                        '中文一套、英文/数字一套，分别全局指定',
+                        tr('pages.quick_nav.view.text_09c27c8e'),
                         style: subTitleStyle,
                       ),
                       trailing: Icon(
@@ -122,22 +123,31 @@ class QuickNavSheet extends StatelessWidget {
                       onTap: () async {
                         if (!await showConfirmDialog(
                           context: context,
-                          title: const Text('应用 PiliPlay 推荐设置'),
-                          content: const Text('将覆盖预设内的播放、推荐和外观设置，重启后全部生效。'),
+                          title: Text(tr('pages.quick_nav.view.text_7d93575e')),
+                          content: Text(
+                            tr('pages.quick_nav.view.text_aabe45f6'),
+                          ),
                         ))
                           return;
                         try {
                           await DefaultSettings.apply();
-                          SmartDialog.showToast('已保存，请重启应用');
+                          SmartDialog.showToast(
+                            tr('pages.quick_nav.view.showtoast_879ec63f'),
+                          );
                         } catch (e) {
-                          SmartDialog.showToast('保存失败：$e');
+                          SmartDialog.showToast(
+                            tr('pages.quick_nav.view.showtoast_c1f9e9fc', [e]),
+                          );
                         }
                       },
                       leading: const Icon(
                         Icons.settings_backup_restore_outlined,
                       ),
-                      title: const Text('应用 PiliPlay 推荐设置'),
-                      subtitle: Text('一键回到维护者预设', style: subTitleStyle),
+                      title: Text(tr('pages.quick_nav.view.text_7d93575e')),
+                      subtitle: Text(
+                        tr('pages.quick_nav.view.text_25803499'),
+                        style: subTitleStyle,
+                      ),
                     ),
                   ],
                 ),

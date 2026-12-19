@@ -1,0 +1,226 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:archive/archive.dart';
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:hive_ce/hive.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:pilinarafuture/common/widgets/ai_reply_filter.dart';
+import 'package:pilinarafuture/common/widgets/filtered_replies.dart';
+import 'package:pilinarafuture/pages/setting/pages/ai_reply_log.dart';
+import 'package:pilinarafuture/services/ai_reply/feedback.dart';
+import 'package:pilinarafuture/services/ai_reply/filter.dart';
+import 'package:pilinarafuture/utils/path_utils.dart';
+import 'package:pilinarafuture/utils/storage.dart';
+import 'package:pilinarafuture/utils/storage_key.dart';
+
+const ai = ReplySample(
+  '101',
+  '456',
+  '789',
+  '旅途中的大肥鱼',
+  '',
+  '具体来说，这个问题没有标准答案。关键是找到适合自己的方式。',
+  [],
+  replyType: 1,
+  rootId: '92',
+);
+const rule = ReplySample(
+  '102',
+  '456',
+  '790',
+  '另一位用户',
+  '',
+  'rule_keyword',
+  [],
+  replyType: 1,
+  rootId: '93',
+);
+const other = ReplySample(
+  '103',
+  '457',
+  '791',
+  '不同视频',
+  '',
+  'rule_keyword',
+  [],
+  replyType: 1,
+);
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  late Directory directory;
+
+  setUpAll(() async {
+    directory = await Directory.systemTemp.createTemp('reply-acquittal');
+    appSupportDirPath = directory.path;
+    Hive.init(directory.path);
+    GStorage.setting = await Hive.openBox('setting');
+    GStorage.localCache = await Hive.openBox('localCache');
+    await ReplyFeedback.records;
+    await Hive.openBox<bool>('aiReplyAcquittals');
+  });
+  setUp(() async {
+    await (await ReplyFeedback.records).clear();
+    await (await Hive.openBox<bool>('aiReplyAcquittals')).clear();
+    await GStorage.setting.putAll({
+      SettingBoxKey.banWordForReply: 'rule_keyword',
+      'aiReplyFilter': {
+        'enabled': true,
+        'textHighThreshold': 60,
+        'baselineEnabled': false,
+        'logging': true,
+      },
+    });
+  });
+  tearDownAll(() async {
+    await Hive.close();
+    await directory.delete(recursive: true);
+  });
+
+  test('tracks rule and AI reasons independently of the log and scopes by video and thread', () async {
+    final filter = ReplyFilter();
+    addTearDown(filter.dispose);
+    await filter.update({'logging': false});
+    final rows = [rule, other, ai];
+    await filter.prune(rows, (row) => row);
+    expect(rows, [ai]);
+    final verdict = await filter.evaluate(ai);
+    expect(verdict['filtered'], isTrue);
+    expect(filter.logs.value, isEmpty);
+    final list = filter.filteredFor('456', replyType: 1);
+    expect(list.map((row) => row.sample), [ai, rule]);
+    expect(list.last.decision['reason'], '命中评论关键词');
+    expect(filter.canAcquit(rule.toJson(), list.last.decision), isFalse);
+    expect(filter.filteredFor('456', rootId: '92').single.sample, ai);
+    expect(filter.filteredFor('456', replyType: 11), isEmpty);
+    expect(filter.filteredFor('457').single.sample, other);
+  });
+
+  test('acquits once, preserves the original verdict, exports both types and never bypasses rules', () async {
+    final filter = ReplyFilter();
+    addTearDown(filter.dispose);
+    final verdict = await filter.evaluate(ai);
+    expect(verdict['filtered'], isTrue);
+    final log = filter.logs.value.single;
+    await Future.wait([
+      filter.acquit(ai.toJson(), verdict),
+      filter.acquit(ai.toJson(), log),
+    ]);
+    expect(filter.filteredFor('456'), isEmpty);
+    expect((await filter.evaluate(ai))['filtered'], isFalse);
+    expect((await filter.evaluate(ai))['acquitted'], isTrue);
+    expect(filter.logs.value.single['filtered'], isTrue);
+    expect(await ReplyFeedback.isMarked(ai), isFalse);
+    final feedback = await ReplyFeedback.records;
+    expect(feedback.length, 1);
+    final row = jsonDecode(feedback.values.single) as Map;
+    expect(row['type'], '错误屏蔽');
+    expect(row['comment']['text'], ai.text);
+    expect(row['reason'], verdict['reason']);
+    await ReplyFeedback.mark(other, Future.value(const {}));
+
+    final exported = await ReplyFeedback.export(
+      save: (bytes) async {
+        final zip = ZipDecoder().decodeBytes(bytes);
+        final data = utf8.decode(zip.findFile('records.jsonl')!.content);
+        final entries = data.trim().split('\n').map(jsonDecode);
+        expect(entries.map((dynamic r) => r['type']), ['错误屏蔽', '标记为 AI 评论']);
+        return true;
+      },
+      openIssue: () async {},
+    );
+    expect(exported, isTrue);
+    expect(feedback.values, isEmpty);
+    await (await Hive.openBox<bool>('aiReplyAcquittals')).close();
+
+    final reopened = ReplyFilter();
+    addTearDown(reopened.dispose);
+    expect((await reopened.evaluate(ai))['filtered'], isFalse);
+    expect(reopened.isAcquitted(('456', '101')), isTrue);
+    await GStorage.setting.put(SettingBoxKey.banWordForReply, '关键');
+    final rows = [ai];
+    await reopened.prune(rows, (row) => row);
+    expect(rows, isEmpty);
+    expect((await reopened.evaluate(ai))['origin'], 'rule');
+    expect((await reopened.evaluate(ai))['filtered'], isTrue);
+  });
+
+  testWidgets('filter sheet and log share acquittal and restore the row', (
+    tester,
+  ) async {
+    final filter = ReplyFilter.instance;
+    await tester.runAsync(() async {
+      await filter.update({'enabled': true, 'textHighThreshold': 60});
+      await filter.prune([rule], (row) => row);
+      expect((await filter.evaluate(ai))['filtered'], isTrue);
+    });
+    await tester.pumpWidget(
+      MaterialApp(
+        builder: FlutterSmartDialog.init(),
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => Column(
+              children: [
+                const AiReplyFilter(sample: ai, child: Text('原位评论')),
+                const FilteredRepliesButton(oid: '456', replyType: 1),
+                TextButton(
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const AiReplyLogPage(),
+                    ),
+                  ),
+                  child: const Text('测试日志入口'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('原位评论'), findsNothing);
+    await tester.tap(find.byType(FilteredRepliesButton));
+    await tester.pumpAndSettle();
+    expect(find.text('规则 · 命中评论关键词'), findsOneWidget);
+    expect(find.text(ai.text), findsOneWidget);
+    expect(find.text('平反'), findsOneWidget);
+    await tester.tap(find.byTooltip('关闭'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('测试日志入口'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ChoiceChip, '已保留'));
+    await tester.pumpAndSettle();
+    expect(find.text('没有符合条件的日志'), findsOneWidget);
+    await tester.tap(find.widgetWithText(ChoiceChip, '已过滤'));
+    await tester.pumpAndSettle();
+    expect(find.text('平反'), findsOneWidget);
+    await tester.runAsync(() async {
+      final changed = Completer<void>();
+      void listener() => changed.complete();
+      filter.logs.addListener(listener);
+      await tester.tap(find.text('平反'));
+      try {
+        await changed.future.timeout(const Duration(seconds: 5));
+      } finally {
+        filter.logs.removeListener(listener);
+      }
+    });
+    await tester.pumpAndSettle();
+    expect(find.text('没有符合条件的日志'), findsOneWidget);
+    await tester.tap(find.widgetWithText(ChoiceChip, '错误屏蔽'));
+    await tester.pumpAndSettle();
+    expect(find.text('评论 101 · 错误屏蔽'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.text('原位评论'), findsOneWidget);
+
+    await tester.tap(find.byType(FilteredRepliesButton));
+    await tester.pumpAndSettle();
+    expect(find.text('规则 · 命中评论关键词'), findsOneWidget);
+    expect(find.text('平反'), findsNothing);
+  });
+}

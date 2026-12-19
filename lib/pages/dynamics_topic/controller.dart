@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/http/dynamics.dart';
 import 'package:pilinarafuture/http/fav.dart';
 import 'package:pilinarafuture/http/loading_state.dart';
@@ -84,11 +85,7 @@ class DynTopicController
 
   @override
   Future<LoadingState<TopicCardList?>> customGetData() =>
-      DynamicsHttp.topicFeed(
-        topicId: topicId,
-        offset: offset,
-        sortBy: sortBy,
-      );
+      DynamicsHttp.topicFeed(topicId: topicId, offset: offset, sortBy: sortBy);
 
   void onSort(int sortBy) {
     this.sortBy = sortBy;
@@ -97,7 +94,9 @@ class DynTopicController
 
   Future<void> onFav() async {
     if (!isLogin) {
-      SmartDialog.showToast('账号未登录');
+      SmartDialog.showToast(
+        tr('pages.dynamics_topic.controller.showtoast_14a2c5dc'),
+      );
       return;
     }
     final isFav = this.isFav.value;
@@ -118,7 +117,9 @@ class DynTopicController
 
   Future<void> onLike() async {
     if (!isLogin) {
-      SmartDialog.showToast('账号未登录');
+      SmartDialog.showToast(
+        tr('pages.dynamics_topic.controller.showtoast_14a2c5dc'),
+      );
       return;
     }
     final isLike = this.isLike.value;

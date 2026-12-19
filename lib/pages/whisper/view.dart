@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/skeleton/whisper_item.dart';
 import 'package:pilinarafuture/common/sliver_single_child_delegate.dart';
@@ -32,10 +33,10 @@ class _WhisperPageState extends State<WhisperPage> {
     final padding = MediaQuery.viewPaddingOf(context);
     return SimpleScaffold(
       appBar: AppBar(
-        title: const Text('消息'),
+        title: Text(tr('pages.whisper.view.text_4da199fa')),
         actions: [
           IconButton(
-            tooltip: '新增粉丝',
+            tooltip: tr('pages.whisper.view.tooltip_4867c3ac'),
             onPressed: () => nav.open(
               RouteId.webview,
               parameters: {
@@ -79,10 +80,7 @@ class _WhisperPageState extends State<WhisperPage> {
                             item: e,
                           ),
                           child: Row(
-                            children: [
-                              e.type.icon,
-                              Text('  ${e.title}'),
-                            ],
+                            children: [e.type.icon, Text('  ${e.title}')],
                           ),
                         ),
                       )
@@ -150,10 +148,7 @@ class _WhisperPageState extends State<WhisperPage> {
         }
         return HttpError(onReload: _controller.onReload);
       case Error(:final errMsg):
-        return HttpError(
-          errMsg: errMsg,
-          onReload: _controller.onReload,
-        );
+        return HttpError(errMsg: errMsg, onReload: _controller.onReload);
     }
   }
 
@@ -174,40 +169,37 @@ class _WhisperPageState extends State<WhisperPage> {
                   crossAxisAlignment: CrossAxisAlignment.center,
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Obx(
-                      () {
-                        final count = _controller.unreadCounts[index];
-                        return Badge(
-                          isLabelVisible: count > 0,
-                          label: Text(" $count "),
-                          alignment: Alignment.topRight,
-                          child: Container(
-                            width: 44,
-                            height: 44,
-                            decoration: BoxDecoration(
-                              shape: .circle,
-                              color: theme.colorScheme.onInverseSurface,
-                            ),
-                            child: Icon(
-                              item.icon,
-                              size: 20,
-                              color: theme.colorScheme.primary,
-                            ),
+                    Obx(() {
+                      final count = _controller.unreadCounts[index];
+                      return Badge(
+                        isLabelVisible: count > 0,
+                        label: Text(" $count "),
+                        alignment: Alignment.topRight,
+                        child: Container(
+                          width: 44,
+                          height: 44,
+                          decoration: BoxDecoration(
+                            shape: .circle,
+                            color: theme.colorScheme.onInverseSurface,
                           ),
-                        );
-                      },
-                    ),
+                          child: Icon(
+                            item.icon,
+                            size: 20,
+                            color: theme.colorScheme.primary,
+                          ),
+                        ),
+                      );
+                    }),
                     const SizedBox(height: 6),
-                    Text(
-                      item.name,
-                      style: const TextStyle(fontSize: 13),
-                    ),
+                    Text(item.name, style: const TextStyle(fontSize: 13)),
                   ],
                 ),
               ),
               onTap: () {
                 if (!item.enabled) {
-                  SmartDialog.showToast('已禁用');
+                  SmartDialog.showToast(
+                    tr('pages.whisper.view.showtoast_bc5a87a7'),
+                  );
                   return;
                 }
                 _controller.unreadCounts[index] = 0;

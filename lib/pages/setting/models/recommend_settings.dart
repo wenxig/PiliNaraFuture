@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/http/video.dart';
 import 'package:pilinarafuture/models/common/rcmd_source.dart';
 import 'package:pilinarafuture/pages/rcmd/controller.dart';
@@ -17,28 +18,45 @@ import 'package:material_ui/material_ui.dart';
 
 List<SettingsModel> get recommendSettings => [
   NormalModel(
-    title: '首页推荐来源',
+    title: tr('pages.setting.models.recommend_settings.title_5220ffc2'),
     leading: const Icon(Icons.model_training_outlined),
     getSubtitle: () => Pref.rcmdSources.map((e) => e.label).join(' → '),
     onTap: _showRcmdModeDialog,
   ),
   getVideoFilterSelectModel(
-    title: '单次加载视频上限',
+    title: tr('pages.setting.models.recommend_settings.title_a21981c4'),
     suffix: '条',
     key: SettingBoxKey.rcmdLoadLimit,
     values: [0, 10, 20, 30],
     isFilter: false,
     getValue: () => Pref.rcmdLoadLimit,
     saveValue: Pref.setRcmdLoadLimit,
-    valueLabelBuilder: (value) => value == 0 ? '不限制' : '$value 条',
+    valueLabelBuilder: (value) => value == 0
+        ? tr(
+            'pages.setting.models.recommend_settings.valuelabelbuilder_65feea2c',
+          )
+        : tr(
+            'pages.setting.models.recommend_settings.valuelabelbuilder_376dc4ca',
+            [value],
+          ),
     subtitleBuilder: (value) =>
-        '分批展示已获取的推荐视频，当前设为「${value == 0 ? '不限制' : '$value 条'}」',
+        tr('pages.setting.models.recommend_settings.subtitlebuilder_f4fa83aa', [
+          value == 0
+              ? tr('pages.setting.models.recommend_settings.argument_65feea2c')
+              : tr(
+                  'pages.setting.models.recommend_settings.argument_376dc4ca',
+                  [value],
+                ),
+        ]),
     customValueValidator: (value) => value > 0
-        ? null : '请输入大于 0 的整数，或选择「不限制」',
+        ? null
+        : tr(
+            'pages.setting.models.recommend_settings.customvaluevalidator_b8fb2c49',
+          ),
   ),
   SwitchModel(
-    title: '保留首页推荐刷新',
-    subtitle: '下拉刷新时保留上次内容',
+    title: tr('pages.setting.models.recommend_settings.title_74599c52'),
+    subtitle: tr('pages.setting.models.recommend_settings.subtitle_9a789eb9'),
     leading: const Icon(Icons.refresh),
     setKey: SettingBoxKey.enableSaveLastData,
     defaultVal: true,
@@ -54,8 +72,8 @@ List<SettingsModel> get recommendSettings => [
     },
   ),
   SwitchModel(
-    title: '显示上次看到位置提示',
-    subtitle: '保留上次推荐时，在上次刷新位置显示提示',
+    title: tr('pages.setting.models.recommend_settings.title_a1448314'),
+    subtitle: tr('pages.setting.models.recommend_settings.subtitle_545f2ef6'),
     leading: const Icon(Icons.tips_and_updates_outlined),
     setKey: SettingBoxKey.savedRcmdTip,
     defaultVal: true,
@@ -71,24 +89,26 @@ List<SettingsModel> get recommendSettings => [
     },
   ),
   getVideoFilterSelectModel(
-    title: '点赞率',
+    title: tr('pages.setting.models.recommend_settings.title_79af09e6'),
     suffix: '%',
     key: SettingBoxKey.minLikeRatioForRecommend,
     values: [0, 1, 2, 3, 4],
     onChanged: (value) => RecommendFilter.minLikeRatioForRecommend = value,
-    filterScope: 'Web推荐、热门、分区',
+    filterScope: tr(
+      'pages.setting.models.recommend_settings.filterscope_2f532f89',
+    ),
   ),
   getListBanWordModel(
-    title: '标题关键词过滤',
+    title: tr('pages.setting.models.recommend_settings.title_54f5bb75'),
     key: SettingBoxKey.banWordForRecommend,
     onChanged: (value) {
       RecommendFilter.rcmdRegExp = value;
       RecommendFilter.enableFilter = value.isNotEmpty;
     },
-    banScope: '推荐、热门、分区、相关视频',
+    banScope: tr('pages.setting.models.recommend_settings.banscope_d5803213'),
   ),
   getListBanWordModel(
-    title: 'UP名称关键词过滤',
+    title: tr('pages.setting.models.recommend_settings.title_bdd6d9e4'),
     key: SettingBoxKey.banWordForRecommendUpName,
     onChanged: (value) {
       RecommendFilter.rcmdUpNameRegExp = value;
@@ -96,16 +116,16 @@ List<SettingsModel> get recommendSettings => [
     },
   ),
   getListBanWordModel(
-    title: '分区关键词过滤',
+    title: tr('pages.setting.models.recommend_settings.title_e504838d'),
     key: SettingBoxKey.banWordForZone,
     onChanged: (value) {
       VideoHttp.zoneRegExp = value;
       VideoHttp.enableFilter = value.isNotEmpty;
     },
-    banScope: 'App推荐、热门、分区',
+    banScope: tr('pages.setting.models.recommend_settings.banscope_00ce38ba'),
   ),
   getListUidWithNameModel(
-    title: '推荐屏蔽用户',
+    title: tr('pages.setting.models.recommend_settings.title_1d67f022'),
     getUidsMap: () => Pref.recommendBlockedMids,
     setUidsMap: (uidsMap) {
       Pref.recommendBlockedMids = uidsMap;
@@ -117,10 +137,15 @@ List<SettingsModel> get recommendSettings => [
     },
   ),
   getListUidWithNameModel(
-    title: '推荐白名单用户',
+    title: tr('pages.setting.models.recommend_settings.title_75828045'),
     leading: const Icon(Icons.person_add_alt_1_outlined),
-    emptySubtitle: '点击添加白名单用户',
-    countSubtitleBuilder: (count) => '已加入白名单 $count 个用户',
+    emptySubtitle: tr(
+      'pages.setting.models.recommend_settings.emptysubtitle_10f0109c',
+    ),
+    countSubtitleBuilder: (count) => tr(
+      'pages.setting.models.recommend_settings.countsubtitlebuilder_e7ff21a0',
+      [count],
+    ),
     getUidsMap: () => Pref.whitelistMids,
     setUidsMap: UserWhitelist.save,
     onUpdate: () {
@@ -128,26 +153,30 @@ List<SettingsModel> get recommendSettings => [
     },
   ),
   getVideoFilterSelectModel(
-    title: '视频时长',
+    title: tr('pages.setting.models.recommend_settings.title_27166564'),
     suffix: 's',
     key: SettingBoxKey.minDurationForRcmd,
     values: [0, 30, 60, 90, 120],
     onChanged: (value) => RecommendFilter.minDurationForRcmd = value,
-    filterScope: '推荐、相关视频',
+    filterScope: tr(
+      'pages.setting.models.recommend_settings.filterscope_f3dde770',
+    ),
   ),
   getVideoFilterSelectModel(
-    title: '播放量',
+    title: tr('pages.setting.models.recommend_settings.title_c33f56e5'),
     key: SettingBoxKey.minPlayForRcmd,
     values: [0, 50, 100, 500, 1000],
     onChanged: (value) => RecommendFilter.minPlayForRcmd = value,
-    filterScope: '推荐、热门、分区、相关视频',
+    filterScope: tr(
+      'pages.setting.models.recommend_settings.filterscope_d5803213',
+    ),
   ),
   NormalModel(
-    title: '屏蔽无权查看视频',
+    title: tr('pages.setting.models.recommend_settings.title_0a4daa34'),
     leading: const Icon(Icons.block_outlined),
     getSubtitle: () => Pref.rcmdSources.contains(RcmdSource.app)
-        ? '仅对首页 app 端推荐生效，屏蔽无权查看的视频(如充电专属视频)'
-        : '仅对首页 app 端推荐生效，请先在推荐来源中选择App端',
+        ? tr('pages.setting.models.recommend_settings.getsubtitle_c8e2dea8')
+        : tr('pages.setting.models.recommend_settings.getsubtitle_68dc0f81'),
     getTrailing: (_) => StreamBuilder<BoxEvent>(
       stream: GStorage.setting.watch().where(
         (event) =>
@@ -175,47 +204,49 @@ List<SettingsModel> get recommendSettings => [
     },
   ),
   SwitchModel(
-    title: '已关注UP豁免推荐过滤',
-    subtitle: '推荐中已关注用户发布的内容不会被过滤',
+    title: tr('pages.setting.models.recommend_settings.title_e0fbb551'),
+    subtitle: tr('pages.setting.models.recommend_settings.subtitle_e2018844'),
     leading: const Icon(Icons.favorite_border_outlined),
     setKey: SettingBoxKey.exemptFilterForFollowed,
     defaultVal: true,
     onChanged: (value) => RecommendFilter.exemptFilterForFollowed = value,
   ),
   SwitchModel(
-    title: '过滤器也应用于详情页相关视频',
-    subtitle: '其它（如热门视频、搜索等）均不受过滤器影响，无法豁免相关视频中的已关注UP',
+    title: tr('pages.setting.models.recommend_settings.title_cc7027a5'),
+    subtitle: tr('pages.setting.models.recommend_settings.subtitle_86e06051'),
     leading: const Icon(Icons.explore_outlined),
     setKey: SettingBoxKey.applyFilterToRelatedVideos,
     defaultVal: true,
     onChanged: (value) => RecommendFilter.applyFilterToRelatedVideos = value,
   ),
   SwitchModel(
-    title: '过滤器也应用于热门视频',
-    subtitle: '开启后对热门视频应用完整过滤（标题和UP名称关键词、时长、播放量、点赞率、屏蔽用户）',
+    title: tr('pages.setting.models.recommend_settings.title_ec17c596'),
+    subtitle: tr('pages.setting.models.recommend_settings.subtitle_9557819d'),
     leading: const Icon(Icons.local_fire_department_outlined),
     setKey: SettingBoxKey.applyFilterToHotVideos,
     defaultVal: false,
     onChanged: (value) => RecommendFilter.applyFilterToHotVideos = value,
   ),
   SwitchModel(
-    title: '过滤器也应用于分区视频',
-    subtitle: '开启后对 UGC 分区视频应用完整过滤；番剧等 PGC 内容仅过滤标题关键词',
+    title: tr('pages.setting.models.recommend_settings.title_cbc572d9'),
+    subtitle: tr('pages.setting.models.recommend_settings.subtitle_7fdd0364'),
     leading: const Icon(Icons.leaderboard_outlined),
     setKey: SettingBoxKey.applyFilterToRankVideos,
     defaultVal: false,
     onChanged: (value) => RecommendFilter.applyFilterToRankVideos = value,
   ),
   SwitchModel(
-    title: '过滤器也应用于搜索结果',
-    subtitle: '对视频、专栏、用户搜索生效，仅过滤标题关键词和屏蔽用户',
+    title: tr('pages.setting.models.recommend_settings.title_d7dcf2ff'),
+    subtitle: tr('pages.setting.models.recommend_settings.subtitle_35349a4a'),
     leading: const Icon(Icons.search_off_outlined),
     setKey: SettingBoxKey.applyFilterToSearch,
     defaultVal: false,
     onChanged: (value) => RecommendFilter.applyFilterToSearch = value,
   ),
   WidgetModel(
-    searchTitle: '推荐过滤说明',
+    searchTitle: tr(
+      'pages.setting.models.recommend_settings.searchtitle_bcb9b03d',
+    ),
     searchSubtitle: '手动搜索、链接跳转不受过滤器影响',
     child: Builder(
       builder: (context) {
@@ -223,12 +254,7 @@ List<SettingsModel> get recommendSettings => [
         return ListTile(
           dense: true,
           subtitle: Text(
-            '¹ 由于接口未提供关注信息，无法豁免相关视频中的已关注Up。\n\n'
-            '* 手动搜索、链接跳转等均不受过滤器影响。\n'
-            '* 推荐流屏蔽用户优先于白名单生效。\n'
-            '* 白名单用户与动态流/评论区共享，白名单优先于常规过滤。\n'
-            '* 设定较严苛的条件可导致推荐项数锐减或多次请求，请酌情选择。\n'
-            '* 后续可能会增加更多过滤条件，敬请期待。',
+            tr('pages.setting.models.recommend_settings.text_731ea0f8'),
             style: theme.textTheme.labelSmall!.copyWith(
               color: theme.colorScheme.outline.withValues(alpha: 0.7),
             ),
@@ -246,14 +272,20 @@ Future<void> _showRcmdModeDialog(
   final res = await showDialog<List<RcmdSource>>(
     context: context,
     builder: (context) => OrderedMultiSelectDialog<RcmdSource>(
-      title: const Text('推荐来源（按勾选顺序混排）'),
+      title: Text(tr('pages.setting.models.recommend_settings.text_58502cb7')),
       initValues: Pref.rcmdSources,
       values: {for (final source in RcmdSource.values) source: source.label},
       minSelections: 1,
       subtitleBuilder: (context, source) => Text(switch (source) {
-        RcmdSource.app => '使用 App 端推荐',
-        RcmdSource.web => '使用网页首页推荐',
-        RcmdSource.desktop => '使用官方 Windows 客户端的推荐参数',
+        RcmdSource.app => tr(
+          'pages.setting.models.recommend_settings.text_0e58c848',
+        ),
+        RcmdSource.web => tr(
+          'pages.setting.models.recommend_settings.text_4af0c525',
+        ),
+        RcmdSource.desktop => tr(
+          'pages.setting.models.recommend_settings.text_c017a8a7',
+        ),
       }),
     ),
   );
@@ -263,5 +295,9 @@ Future<void> _showRcmdModeDialog(
   if (Get.isRegistered<RcmdController>()) {
     Get.find<RcmdController>().switchSources(res);
   }
-  SmartDialog.showToast('已切换为${res.map((e) => e.label).join(' → ')}');
+  SmartDialog.showToast(
+    tr('pages.setting.models.recommend_settings.showtoast_dc36482e', [
+      res.map((e) => e.label).join(' → '),
+    ]),
+  );
 }

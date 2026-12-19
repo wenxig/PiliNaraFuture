@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/i18n/strings.dart';
+
 import 'dart:async';
 
 import 'package:pilinarafuture/common/widgets/animated_height.dart';
@@ -158,10 +160,7 @@ class _RepostPanelState extends CommonRichTextPubPageState<RepostPanel>
           : DecoratedBox(
               decoration: BoxDecoration(
                 border: Border(
-                  left: BorderSide(
-                    width: 2,
-                    color: theme.colorScheme.primary,
-                  ),
+                  left: BorderSide(width: 2, color: theme.colorScheme.primary),
                 ),
               ),
               child: _buildEditPlaceHolder(),
@@ -185,9 +184,7 @@ class _RepostPanelState extends CommonRichTextPubPageState<RepostPanel>
               width: 40,
               height: 40,
               src: _pic,
-              borderRadius: const BorderRadius.all(
-                Radius.circular(6),
-              ),
+              borderRadius: const BorderRadius.all(Radius.circular(6)),
             ),
             const SizedBox(width: 10),
           ],
@@ -204,11 +201,7 @@ class _RepostPanelState extends CommonRichTextPubPageState<RepostPanel>
                       fontSize: 13,
                     ),
                   ),
-                Text(
-                  _text,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
+                Text(_text, maxLines: 2, overflow: TextOverflow.ellipsis),
               ],
             ),
           ),
@@ -230,7 +223,7 @@ class _RepostPanelState extends CommonRichTextPubPageState<RepostPanel>
     child: SizedBox(
       width: double.infinity,
       child: Text(
-        '说点什么吧',
+        tr('pages.dynamics_repost.view.text_21fbaf3a'),
         style: TextStyle(
           height: 1.75,
           fontSize: 15,
@@ -249,7 +242,7 @@ class _RepostPanelState extends CommonRichTextPubPageState<RepostPanel>
     focusNode: focusNode,
     onSubmitted: onSubmitted,
     decoration: InputDecoration(
-      hintText: '说点什么吧',
+      hintText: tr('pages.dynamics_repost.view.hinttext_21fbaf3a'),
       hintStyle: TextStyle(color: theme.colorScheme.outline),
       border: const OutlineInputBorder(
         borderSide: BorderSide.none,
@@ -265,7 +258,9 @@ class _RepostPanelState extends CommonRichTextPubPageState<RepostPanel>
           children: [
             const SizedBox(width: 16),
             Text(
-              widget.rid != null ? '分享至动态' : '转发动态',
+              widget.rid != null
+                  ? tr('pages.dynamics_repost.view.text_d8216c17')
+                  : tr('pages.dynamics_repost.view.text_a824a165'),
               style: const TextStyle(fontWeight: FontWeight.bold),
             ),
             const Spacer(),
@@ -278,7 +273,11 @@ class _RepostPanelState extends CommonRichTextPubPageState<RepostPanel>
                 ),
                 visualDensity: VisualDensity.compact,
               ),
-              child: Text(widget.rid != null ? '立即发布' : '立即转发'),
+              child: Text(
+                widget.rid != null
+                    ? tr('pages.dynamics_repost.view.text_9b371d4d')
+                    : tr('pages.dynamics_repost.view.text_1d3e0875'),
+              ),
             ),
             const SizedBox(width: 16),
           ],
@@ -295,7 +294,7 @@ class _RepostPanelState extends CommonRichTextPubPageState<RepostPanel>
                   width: 34,
                   height: 34,
                   child: IconButton(
-                    tooltip: '返回',
+                    tooltip: tr('pages.dynamics_repost.view.tooltip_572cf45b'),
                     style: ButtonStyle(
                       padding: const WidgetStatePropertyAll(EdgeInsets.zero),
                       backgroundColor: WidgetStatePropertyAll(
@@ -313,7 +312,9 @@ class _RepostPanelState extends CommonRichTextPubPageState<RepostPanel>
               ),
               Center(
                 child: Text(
-                  widget.rid != null ? '分享至动态' : '转发动态',
+                  widget.rid != null
+                      ? tr('pages.dynamics_repost.view.text_d8216c17')
+                      : tr('pages.dynamics_repost.view.text_a824a165'),
                   style: const TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.bold,
@@ -332,7 +333,11 @@ class _RepostPanelState extends CommonRichTextPubPageState<RepostPanel>
                     ),
                     visualDensity: VisualDensity.compact,
                   ),
-                  child: Text(widget.rid != null ? '发布' : '转发'),
+                  child: Text(
+                    widget.rid != null
+                        ? tr('pages.dynamics_repost.view.text_b61f333b')
+                        : tr('pages.dynamics_repost.view.text_02107ba3'),
+                  ),
                 ),
               ),
             ],
@@ -375,7 +380,7 @@ class _RepostPanelState extends CommonRichTextPubPageState<RepostPanel>
                       size: 20,
                     ),
               Text(
-                '同时评论',
+                tr('pages.dynamics_repost.view.text_7531c981'),
                 style: TextStyle(color: color, height: 1),
                 strutStyle: const StrutStyle(leading: 0, height: 1),
               ),
@@ -388,16 +393,13 @@ class _RepostPanelState extends CommonRichTextPubPageState<RepostPanel>
 
   List<Widget> _buildDismiss() => [
     const SizedBox(height: 10),
-    Divider(
-      height: 1,
-      color: theme.colorScheme.outline.withValues(alpha: 0.1),
-    ),
+    Divider(height: 1, color: theme.colorScheme.outline.withValues(alpha: 0.1)),
     ListTile(
       dense: true,
       onTap: Get.back,
       title: Center(
         child: Text(
-          '取消',
+          tr('pages.dynamics_repost.view.text_2cd0f3be'),
           style: TextStyle(color: theme.colorScheme.outline),
         ),
       ),
@@ -418,29 +420,23 @@ class _RepostPanelState extends CommonRichTextPubPageState<RepostPanel>
           "biz_id": item.modules.moduleAuthor!.mid.toString(),
         },
         {"raw_text": ":", "type": 1, "biz_id": ""},
-        ...item.modules.moduleDynamic!.desc!.richTextNodes!.map(
-          (e) {
-            int type;
-            String bizId;
-            switch (e.type) {
-              case 'RICH_TEXT_NODE_TYPE_EMOJI':
-                type = 9;
-                bizId = '';
-              case 'RICH_TEXT_NODE_TYPE_AT':
-                type = 2;
-                bizId = e.rid ?? '';
-              case 'RICH_TEXT_NODE_TYPE_TEXT':
-              default:
-                type = 1;
-                bizId = '';
-            }
-            return {
-              "raw_text": e.origText,
-              "type": type,
-              "biz_id": bizId,
-            };
-          },
-        ),
+        ...item.modules.moduleDynamic!.desc!.richTextNodes!.map((e) {
+          int type;
+          String bizId;
+          switch (e.type) {
+            case 'RICH_TEXT_NODE_TYPE_EMOJI':
+              type = 9;
+              bizId = '';
+            case 'RICH_TEXT_NODE_TYPE_AT':
+              type = 2;
+              bizId = e.rid ?? '';
+            case 'RICH_TEXT_NODE_TYPE_TEXT':
+            default:
+              type = 1;
+              bizId = '';
+          }
+          return {"raw_text": e.origText, "type": type, "biz_id": bizId};
+        }),
       ];
     } catch (_) {
       return null;
@@ -466,7 +462,9 @@ class _RepostPanelState extends CommonRichTextPubPageState<RepostPanel>
       atNameToMid: atNameToMid,
     );
     if (res is! Success) {
-      SmartDialog.showToast('评论失败: $res');
+      SmartDialog.showToast(
+        tr('pages.dynamics_repost.view.showtoast_abb749d1', [res]),
+      );
     }
   }
 
@@ -494,14 +492,13 @@ class _RepostPanelState extends CommonRichTextPubPageState<RepostPanel>
     if (res case Success(:final response)) {
       hasPub = true;
       Get.back();
-      SmartDialog.showToast('转发成功');
+      SmartDialog.showToast(
+        tr('pages.dynamics_repost.view.showtoast_4c008b56'),
+      );
       widget.onSuccess?.call();
       final id = response?['dyn_id'];
       RequestUtils.insertCreatedDyn(id);
-      RequestUtils.checkCreatedDyn(
-        id: id,
-        dynText: editController.rawText,
-      );
+      RequestUtils.checkCreatedDyn(id: id, dynText: editController.rawText);
     } else {
       res.toast();
     }

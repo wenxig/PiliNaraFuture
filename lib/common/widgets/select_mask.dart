@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/style.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -29,7 +30,9 @@ Widget selectMask(
           child: Icon(
             Icons.done_all_outlined,
             color: colorScheme.primary,
-            semanticLabel: '取消选择',
+            semanticLabel: tr(
+              'common.widgets.select_mask.semanticlabel_74966e20',
+            ),
           ),
         ),
       ),

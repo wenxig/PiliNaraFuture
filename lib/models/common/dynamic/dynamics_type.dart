@@ -1,14 +1,16 @@
+import 'package:pilinarafuture/i18n/strings.dart';
+
 import 'package:pilinarafuture/models/common/enum_with_label.dart';
 
 enum DynamicsTabType implements EnumWithLabel {
-  all('全部'),
-  video('投稿'),
-  pgc('番剧'),
-  article('专栏'),
-  up('UP'),
-  ;
+  all('models.dynamicsTabType.all'),
+  video('models.dynamicsTabType.video'),
+  pgc('models.dynamicsTabType.pgc'),
+  article('models.dynamicsTabType.article'),
+  up('UP');
 
   @override
-  final String label;
-  const DynamicsTabType(this.label);
+  String get label => tr(_labelKey);
+  final String _labelKey;
+  const DynamicsTabType(this._labelKey);
 }

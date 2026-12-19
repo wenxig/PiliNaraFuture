@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/i18n/strings.dart';
+
 import 'dart:async';
 import 'dart:math';
 
@@ -11,7 +13,8 @@ import 'package:pilinarafuture/models_new/dynamic/dyn_mention/group.dart';
 import 'package:pilinarafuture/models_new/dynamic/dyn_mention/item.dart';
 import 'package:pilinarafuture/pages/dynamics_mention/controller.dart';
 import 'package:pilinarafuture/pages/dynamics_mention/widgets/item.dart';
-import 'package:pilinarafuture/pages/search/controller.dart' show DebounceStreamState;
+import 'package:pilinarafuture/pages/search/controller.dart'
+    show DebounceStreamState;
 import 'package:pilinarafuture/utils/extension/iterable_ext.dart';
 import 'package:pilinarafuture/utils/extension/scroll_controller_ext.dart';
 import 'package:get/get.dart';
@@ -121,7 +124,7 @@ class _DynMentionPanelState
               isDense: true,
               filled: true,
               fillColor: theme.colorScheme.onInverseSurface,
-              hintText: '输入你想@的人',
+              hintText: tr('pages.dynamics_mention.view.hinttext_ff8fe4fe'),
               hintStyle: const TextStyle(fontSize: 14),
               prefixIcon: const Padding(
                 padding: EdgeInsets.only(left: 12, right: 4),
@@ -185,9 +188,7 @@ class _DynMentionPanelState
               child: CustomScrollView(
                 controller: widget.scrollController,
                 slivers: [
-                  Obx(
-                    () => _buildBody(theme, _controller.loadingState.value),
-                  ),
+                  Obx(() => _buildBody(theme, _controller.loadingState.value)),
                   SliverToBoxAdapter(child: SizedBox(height: padding + 100)),
                 ],
               ),

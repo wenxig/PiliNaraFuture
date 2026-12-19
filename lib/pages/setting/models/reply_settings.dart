@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 
 import 'package:pilinarafuture/common/widgets/custom_icon.dart';
@@ -19,7 +20,7 @@ import 'package:material_ui/material_ui.dart' hide RefreshIndicator;
 
 List<SettingsModel> get replySettings => [
   NormalModel(
-    title: 'AI 评论过滤',
+    title: tr('pages.setting.models.reply_settings.title_48750c8c'),
     leading: const Icon(Icons.smart_toy_outlined),
     onTap: (context, _) => Navigator.push(
       context,
@@ -27,78 +28,83 @@ List<SettingsModel> get replySettings => [
     ),
   ),
   NormalModel(
-    title: '线程式评论折叠阈值',
-    getSubtitle: () => '当前：「${Pref.foldDepth}」，0为不折叠',
+    title: tr('pages.setting.models.reply_settings.title_a39ad4f2'),
+    getSubtitle: () => tr(
+      'pages.setting.models.reply_settings.getsubtitle_1fa14d54',
+      [Pref.foldDepth],
+    ),
     leading: const Icon(Icons.compress),
     onTap: _showReplyDepthDialog,
   ),
-  const SwitchModel(
-    title: '显示视频评论',
+  SwitchModel(
+    title: tr('pages.setting.models.reply_settings.title_bca3c575'),
     leading: Icon(MdiIcons.commentTextOutline),
     setKey: SettingBoxKey.showVideoReply,
     defaultVal: true,
   ),
-  const SwitchModel(
-    title: '显示番剧评论',
+  SwitchModel(
+    title: tr('pages.setting.models.reply_settings.title_c66ac131'),
     leading: Icon(MdiIcons.commentTextOutline),
     setKey: SettingBoxKey.showBangumiReply,
     defaultVal: true,
   ),
   NormalModel(
-    title: '评论折叠行数',
-    subtitle: '0行为不折叠',
+    title: tr('pages.setting.models.reply_settings.title_c76ddeb3'),
+    subtitle: tr('pages.setting.models.reply_settings.subtitle_a3b83026'),
     leading: const Icon(Icons.compress),
     getTrailing: (theme) => Text(
-      '${ReplyItemGrpc.replyLengthLimit}行',
+      tr('pages.setting.models.reply_settings.text_bc148f7c', [
+        ReplyItemGrpc.replyLengthLimit,
+      ]),
       style: theme.textTheme.titleSmall,
     ),
     onTap: _showReplyLengthDialog,
   ),
-  const SwitchModel(
-    title: '记录评论',
+  SwitchModel(
+    title: tr('pages.setting.models.reply_settings.title_79dd32ac'),
     leading: Icon(Icons.message_outlined),
     setKey: SettingBoxKey.saveReply,
     defaultVal: true,
     needReboot: true,
   ),
-  const SwitchModel(
-    title: '发评反诈',
-    subtitle: '发送评论后检查评论是否可见',
+  SwitchModel(
+    title: tr('pages.setting.models.reply_settings.title_0406589e'),
+    subtitle: tr('pages.setting.models.reply_settings.subtitle_3e805ef9'),
     leading: Icon(CustomIcons.shield_reply),
     setKey: SettingBoxKey.enableCommAntifraud,
-    defaultVal: false,
+    defaultVal: true,
   ),
   if (PlatformUtils.isAndroid)
-    const SwitchModel(
-      title: '使用「哔哩发评反诈」检查评论',
+    SwitchModel(
+      title: tr('pages.setting.models.reply_settings.title_11cbfeed'),
       leading: Icon(FontAwesomeIcons.b, size: 22),
       setKey: SettingBoxKey.biliSendCommAntifraud,
       defaultVal: false,
     ),
-  const SwitchModel(
-    title: '评论点赞/点踩按钮交换位置',
-    subtitle: '交换后：点赞在左，点踩在右（与官方客户端一致）',
+  SwitchModel(
+    title: tr('pages.setting.models.reply_settings.title_0036f828'),
+    subtitle: tr('pages.setting.models.reply_settings.subtitle_027902fb'),
     leading: Icon(Icons.swap_horiz),
     setKey: SettingBoxKey.swapReplyLikeDislike,
     defaultVal: false,
   ),
   SwitchModel(
-    title: '评论区搜索关键词',
-    subtitle: '展示评论区搜索关键词',
+    title: tr('pages.setting.models.reply_settings.title_ac2ce62b'),
+    subtitle: tr('pages.setting.models.reply_settings.subtitle_99f6d0d5'),
     leading: const Icon(Icons.search_outlined),
     setKey: SettingBoxKey.enableWordRe,
-    defaultVal: false,
+    defaultVal: true,
     onChanged: (value) => ReplyItemGrpc.enableWordRe = value,
   ),
-  const SwitchModel(
-    title: '默认展示评论区',
-    subtitle: '在视频详情页默认切换至评论区页（仅Tab型布局）',
+  SwitchModel(
+    title: tr('pages.setting.models.reply_settings.title_e4629ad3'),
+    subtitle: tr('pages.setting.models.reply_settings.subtitle_9180b261'),
     leading: Icon(Icons.mode_comment_outlined),
     setKey: SettingBoxKey.defaultShowComment,
     defaultVal: false,
   ),
   PopupModel(
-    title: '评论展示',
+    title: tr('pages.setting.models.reply_settings.title_e4aabfe5'),
     leading: const Icon(Icons.whatshot_outlined),
     value: () => Pref.replySortType,
     items: ReplySortType.values.take(2),
@@ -107,7 +113,7 @@ List<SettingsModel> get replySettings => [
         .whenComplete(setState),
   ),
   PopupModel(
-    title: '楼中楼评论展示',
+    title: tr('pages.setting.models.reply_settings.title_ff51e6bb'),
     leading: const Icon(Icons.subdirectory_arrow_right_outlined),
     value: () => Pref.reply2SortType,
     items: ReplySortType.values.take(2),
@@ -115,80 +121,86 @@ List<SettingsModel> get replySettings => [
         .put(SettingBoxKey.reply2SortType, value.index)
         .whenComplete(setState),
   ),
-  const SwitchModel(
-    title: '屏蔽带货评论',
-    subtitle: '过滤包含商品推广的评论',
+  SwitchModel(
+    title: tr('pages.setting.models.reply_settings.title_f99704fe'),
+    subtitle: tr('pages.setting.models.reply_settings.subtitle_e7f7a7ea'),
     leading: Icon(CustomIcons.shopping_bag_not_interested),
     setKey: SettingBoxKey.antiGoodsReply,
-    defaultVal: false,
+    defaultVal: true,
   ),
-  const NormalModel(
-    title: '屏蔽评论@数量',
+  NormalModel(
+    title: tr('pages.setting.models.reply_settings.title_e5bb1f03'),
     getSubtitle: _replyAtBlockSubtitle,
     leading: Icon(Icons.pin_outlined),
     onTap: _showReplyAtBlockDialog,
   ),
-  const SwitchModel(
-    title: '屏蔽只包含@的评论',
+  SwitchModel(
+    title: tr('pages.setting.models.reply_settings.title_a732afb5'),
     leading: Icon(Icons.alternate_email),
     setKey: SettingBoxKey.blockAtOnlyReply,
+    defaultVal: true,
   ),
-  const SwitchModel(
-    title: '屏蔽复制简介评论',
+  SwitchModel(
+    title: tr('pages.setting.models.reply_settings.title_ce12d7ce'),
     leading: Icon(Icons.summarize),
     setKey: SettingBoxKey.filterIntro,
-    defaultVal: false,
+    defaultVal: true,
   ),
-  const SwitchModel(
-    title: '保留 UP 主自己的评论',
-    subtitle: '保留 UP 主发布的评论，黑名单和带货屏蔽仍会生效',
+  SwitchModel(
+    title: tr('pages.setting.models.reply_settings.title_26130b77'),
+    subtitle: tr('pages.setting.models.reply_settings.subtitle_3dd2244e'),
     leading: Icon(Icons.person_outline),
     setKey: SettingBoxKey.keepUpOwnerReply,
     defaultVal: true,
   ),
-  const SwitchModel(
-    title: '保留置顶评论',
-    subtitle: '保留 UP 主置顶的评论，黑名单和带货屏蔽仍会生效',
+  SwitchModel(
+    title: tr('pages.setting.models.reply_settings.title_a71feab2'),
+    subtitle: tr('pages.setting.models.reply_settings.subtitle_6485f4fc'),
     leading: Icon(Icons.vertical_align_top_outlined),
     setKey: SettingBoxKey.keepUpTopReply,
     defaultVal: true,
   ),
-  const SwitchModel(
-    title: '保留 UP 主觉得很赞的评论',
-    subtitle: '保留 UP 主点赞的评论，黑名单和带货屏蔽仍会生效',
+  SwitchModel(
+    title: tr('pages.setting.models.reply_settings.title_155038e7'),
+    subtitle: tr('pages.setting.models.reply_settings.subtitle_3b740e86'),
     leading: Icon(Icons.thumb_up_outlined),
     setKey: SettingBoxKey.keepUpLikeReply,
-    defaultVal: false,
+    defaultVal: true,
   ),
-  const SwitchModel(
-    title: '保留 UP 主参与回复的评论',
-    subtitle: '保留 UP 主回复过的评论，黑名单和带货屏蔽仍会生效',
+  SwitchModel(
+    title: tr('pages.setting.models.reply_settings.title_c7129e59'),
+    subtitle: tr('pages.setting.models.reply_settings.subtitle_4466cb26'),
     leading: Icon(Icons.mark_chat_read_outlined),
     setKey: SettingBoxKey.keepUpReplyReply,
-    defaultVal: false,
+    defaultVal: true,
   ),
   getListBanWordModel(
-    title: '评论关键词过滤',
+    title: tr('pages.setting.models.reply_settings.title_66b31cec'),
     key: SettingBoxKey.banWordForReply,
     onChanged: (_) {},
   ),
   getListBanWordModel(
-    title: '评论用户名称关键词过滤',
+    title: tr('pages.setting.models.reply_settings.title_45643bf8'),
     key: SettingBoxKey.banWordForReplyUpName,
     onChanged: (_) {},
-    banScope: '评论作者的原始昵称（不含本地备注）',
+    banScope: tr('pages.setting.models.reply_settings.banscope_7c21866e'),
   ),
   getListUidWithNameModel(
-    title: '评论屏蔽用户',
+    title: tr('pages.setting.models.reply_settings.title_8a925dcb'),
     getUidsMap: () => Pref.replyBlockedMids,
     setUidsMap: (mids) => Pref.replyBlockedMids = mids,
     onUpdate: () {},
   ),
   getListUidWithNameModel(
-    title: '评论白名单用户',
+    title: tr('pages.setting.models.reply_settings.title_c266d1d8'),
     leading: const Icon(Icons.person_add_alt_1_outlined),
-    emptySubtitle: '点击添加白名单用户',
-    countSubtitleBuilder: (count) => '已加入白名单 $count 个用户',
+    emptySubtitle: tr(
+      'pages.setting.models.reply_settings.emptysubtitle_10f0109c',
+    ),
+    countSubtitleBuilder: (count) => tr(
+      'pages.setting.models.reply_settings.countsubtitlebuilder_e7ff21a0',
+      [count],
+    ),
     getUidsMap: () => Pref.whitelistMids,
     setUidsMap: UserWhitelist.save,
     onUpdate: () {},
@@ -200,20 +212,24 @@ void _showReplyLengthDialog(BuildContext context, VoidCallback setState) {
   showDialog(
     context: context,
     builder: (context) => AlertDialog(
-      title: const Text('评论折叠行数'),
+      title: Text(tr('pages.setting.models.reply_settings.text_c76ddeb3')),
       content: TextFormField(
         autofocus: true,
         initialValue: replyLengthLimit,
         keyboardType: TextInputType.number,
         onChanged: (value) => replyLengthLimit = value,
         inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-        decoration: const InputDecoration(suffixText: '行'),
+        decoration: InputDecoration(
+          suffixText: tr(
+            'pages.setting.models.reply_settings.suffixtext_4cc7b000',
+          ),
+        ),
       ),
       actions: [
         TextButton(
           onPressed: Get.back,
           child: Text(
-            '取消',
+            tr('pages.setting.models.reply_settings.text_2cd0f3be'),
             style: TextStyle(color: ColorScheme.of(context).outline),
           ),
         ),
@@ -229,7 +245,7 @@ void _showReplyLengthDialog(BuildContext context, VoidCallback setState) {
               SmartDialog.showToast(e.toString());
             }
           },
-          child: const Text('确定'),
+          child: Text(tr('pages.setting.models.reply_settings.text_fac2a67a')),
         ),
       ],
     ),
@@ -239,9 +255,14 @@ void _showReplyLengthDialog(BuildContext context, VoidCallback setState) {
 String _replyAtBlockSubtitle() {
   final blockReplyAtCount = Pref.blockReplyAtCount;
   if (blockReplyAtCount == null) {
-    return '禁用';
+    return tr(
+      'pages.setting.models.reply_settings.replyatblocksubtitle_7df5c456',
+    );
   }
-  return '屏蔽$blockReplyAtCount个@及以上的评论';
+  return tr(
+    'pages.setting.models.reply_settings.replyatblocksubtitle_f4437b99',
+    [blockReplyAtCount],
+  );
 }
 
 Future<void> _showReplyAtBlockDialog(
@@ -259,7 +280,7 @@ Future<void> _showReplyAtBlockDialog(
   await showDialog<String>(
     context: context,
     builder: (context) => AlertDialog(
-      title: const Text('屏蔽@的数量'),
+      title: Text(tr('pages.setting.models.reply_settings.text_cdec2b9b')),
       content: TextFormField(
         autofocus: true,
         keyboardType: .number,
@@ -270,12 +291,12 @@ Future<void> _showReplyAtBlockDialog(
       actions: [
         TextButton(
           onPressed: onChanged,
-          child: const Text('禁用'),
+          child: Text(tr('pages.setting.models.reply_settings.text_7df5c456')),
         ),
         TextButton(
           onPressed: Get.back,
           child: Text(
-            '取消',
+            tr('pages.setting.models.reply_settings.text_2cd0f3be'),
             style: TextStyle(color: ColorScheme.of(context).outline),
           ),
         ),
@@ -288,7 +309,7 @@ Future<void> _showReplyAtBlockDialog(
               SmartDialog.showToast(e.toString());
             }
           },
-          child: const Text('确认'),
+          child: Text(tr('pages.setting.models.reply_settings.text_36f33ada')),
         ),
       ],
     ),
@@ -302,7 +323,7 @@ Future<void> _showReplyDepthDialog(
   final res = await showDialog<double>(
     context: context,
     builder: (context) => SliderDialog(
-      title: const Text('线程式评论折叠阈值'),
+      title: Text(tr('pages.setting.models.reply_settings.text_a39ad4f2')),
       min: 0,
       max: 18,
       divisions: 19,

@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 
 import 'dart:async';
@@ -226,7 +227,7 @@ class SSearchController extends GetxController
   void onClearHistory() {
     showConfirmDialog(
       context: Get.context!,
-      title: const Text('确定清空搜索历史？'),
+      title: Text(tr('pages.search.controller.text_ecf53e95')),
       onConfirm: () {
         historyList.clear();
         GStorage.historyWord.delete('cacheList');

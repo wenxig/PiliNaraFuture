@@ -1,4 +1,7 @@
+import 'package:pilinarafuture/i18n/strings.dart';
+
 import 'dart:convert' show jsonDecode;
+
 import 'package:pilinarafuture/utils/platform_utils.dart';
 
 import 'package:pilinarafuture/http/browser_ua.dart';
@@ -59,7 +62,9 @@ class _GeetestWebviewDialogState extends State<GeetestWebviewDialog> {
 
     if (PlatformUtils.isLinux) {
       return AlertDialog(
-        title: const Text('验证码'),
+        title: Text(
+          tr('pages.login.geetest.geetest_webview_dialog.text_bb015c60'),
+        ),
         content: SizedBox(
           width: 300,
           height: 400,
@@ -157,7 +162,9 @@ class _GeetestWebviewDialogState extends State<GeetestWebviewDialog> {
           child: IconButton(
             icon: const Icon(Icons.close),
             onPressed: Get.back,
-            tooltip: '关闭',
+            tooltip: tr(
+              'pages.login.geetest.geetest_webview_dialog.tooltip_3fd47edc',
+            ),
           ),
         ),
       ],

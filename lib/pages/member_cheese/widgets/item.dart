@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/badge.dart';
 import 'package:pilinarafuture/common/widgets/button/icon_button.dart';
@@ -10,11 +11,7 @@ import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:material_ui/material_ui.dart';
 
 class MemberCheeseItem extends StatelessWidget {
-  const MemberCheeseItem({
-    super.key,
-    required this.item,
-    this.onRemove,
-  });
+  const MemberCheeseItem({super.key, required this.item, this.onRemove});
 
   final SpaceCheeseItem item;
   final VoidCallback? onRemove;
@@ -26,11 +23,7 @@ class MemberCheeseItem extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          item.title!,
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-        ),
+        Text(item.title!, maxLines: 2, overflow: TextOverflow.ellipsis),
         if (item.status != null) ...[
           const SizedBox(height: 6),
           Text(
@@ -44,11 +37,10 @@ class MemberCheeseItem extends StatelessWidget {
         if (item.ctime != null) ...[
           const Spacer(),
           Text(
-            '收藏于${DateFormatUtils.dateFormat(int.parse(item.ctime!))}',
-            style: TextStyle(
-              fontSize: 12,
-              color: theme.colorScheme.outline,
-            ),
+            tr('pages.member_cheese.widgets.item.text_ad0d0b89', [
+              DateFormatUtils.dateFormat(int.parse(item.ctime!)),
+            ]),
+            style: TextStyle(fontSize: 12, color: theme.colorScheme.outline),
           ),
         ],
       ],
@@ -62,7 +54,7 @@ class MemberCheeseItem extends StatelessWidget {
             right: 0,
             bottom: -8,
             child: iconButton(
-              tooltip: '移除',
+              tooltip: tr('pages.member_cheese.widgets.item.tooltip_6135d415'),
               onPressed: onRemove,
               icon: const Icon(Icons.clear),
               iconColor: theme.colorScheme.outline,
@@ -100,11 +92,7 @@ class MemberCheeseItem extends StatelessWidget {
                         clipBehavior: Clip.none,
                         children: [
                           child,
-                          PBadge(
-                            right: 6,
-                            top: 6,
-                            text: item.marks!.join('|'),
-                          ),
+                          PBadge(right: 6, top: 6, text: item.marks!.join('|')),
                         ],
                       );
                     }

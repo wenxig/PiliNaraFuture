@@ -1,4 +1,6 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
+
 import 'dart:async' show Timer;
 
 import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
@@ -117,15 +119,17 @@ class _SuperChatCardState extends State<SuperChatCard> {
           height: 38,
           onTap: () => nav.space(item.uid),
           child: Text(
-            '访问: ${item.userInfo.uname}',
+            tr('pages.live_room.superchat.superchat_card.text_f4252a39', [
+              item.userInfo.uname,
+            ]),
             style: const TextStyle(fontSize: 13),
           ),
         ),
         CustomPopupMenuItem<void>(
           height: 38,
           onTap: () => Utils.copyText(Utils.jsonEncoder.convert(item.toJson())),
-          child: const Text(
-            '复制 SC 信息',
+          child: Text(
+            tr('pages.live_room.superchat.superchat_card.text_9b35c56c'),
             style: TextStyle(fontSize: 13),
           ),
         ),
@@ -135,16 +139,16 @@ class _SuperChatCardState extends State<SuperChatCard> {
             if (!mounted) return;
             _screenShot(context, item, showTime: _showTime);
           },
-          child: const Text(
-            '保存为图片',
+          child: Text(
+            tr('pages.live_room.superchat.superchat_card.text_3a61d4e1'),
             style: TextStyle(fontSize: 13),
           ),
         ),
         CustomPopupMenuItem<void>(
           height: 38,
           onTap: widget.onReport,
-          child: const Text(
-            '举报',
+          child: Text(
+            tr('pages.live_room.superchat.superchat_card.text_d2433b5a'),
             style: TextStyle(fontSize: 13),
           ),
         ),
@@ -195,9 +199,7 @@ Widget _build({
     item.userInfo.uname,
     maxLines: 1,
     overflow: .ellipsis,
-    style: TextStyle(
-      color: ColourUtils.parseColor(item.userInfo.nameColor),
-    ),
+    style: TextStyle(color: ColourUtils.parseColor(item.userInfo.nameColor)),
   );
   if (item.medalInfo case final medal?) {
     try {
@@ -265,9 +267,8 @@ Widget _build({
                 sendTime,
                 style: TextStyle(
                   fontSize: 11,
-                  color: ColourUtils.parseColor(
-                    item.backgroundPriceColor,
-                  ).withValues(alpha: 0.6),
+                  color: ColourUtils.parseColor(item.backgroundPriceColor)
+                      .withValues(alpha: 0.6),
                 ),
               ),
             ],
@@ -300,11 +301,7 @@ Widget _build({
     msg = TextSelectionTheme(
       data: TextSelectionThemeData(
         selectionColor: Color.lerp(bottomColor, Colors.black, .26),
-        selectionHandleColor: Color.lerp(
-          bottomColor,
-          Colors.white,
-          .26,
-        ),
+        selectionHandleColor: Color.lerp(bottomColor, Colors.white, .26),
       ),
       child: SelectionText(
         item.message,
@@ -385,8 +382,5 @@ Future<void> _screenShot(
   image.dispose();
   final picName =
       'Bili_SuperChat_${item.roomid}_${item.userInfo.uname}_￥${item.price}_${item.id}';
-  ImageUtils.saveByteImg(
-    bytes: bytes!.buffer.asUint8List(),
-    fileName: picName,
-  );
+  ImageUtils.saveByteImg(bytes: bytes!.buffer.asUint8List(), fileName: picName);
 }

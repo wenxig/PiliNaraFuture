@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/widgets/pair.dart';
 import 'package:pilinarafuture/http/loading_state.dart';
 import 'package:pilinarafuture/http/msg.dart';
@@ -76,7 +77,9 @@ class LikeMeController
           pair.second.removeAt(index);
         }
         loadingState.refresh();
-        SmartDialog.showToast('删除成功');
+        SmartDialog.showToast(
+          tr('pages.msg_feed_top.like_me.controller.showtoast_5223f91b'),
+        );
       } else {
         res.toast();
       }
@@ -92,7 +95,9 @@ class LikeMeController
     if (res.isSuccess) {
       item.noticeState = noticeState;
       loadingState.refresh();
-      SmartDialog.showToast('设置成功');
+      SmartDialog.showToast(
+        tr('pages.msg_feed_top.like_me.controller.showtoast_c48405ac'),
+      );
     } else {
       res.toast();
     }

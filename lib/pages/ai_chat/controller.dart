@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/i18n/strings.dart';
+
 import 'dart:async';
 
 import 'package:pilinarafuture/http/video.dart';
@@ -93,7 +95,10 @@ class AiChatController extends GetxController {
   /// 只载入上下文，不请求 AI；字幕下载与分析请求共用取消入口。
   Future<void> loadVideoContext() async {
     if (hasVideoContext.value) return;
-    await _runRequest(loadContext: true, errorPrefix: '载入失败');
+    await _runRequest(
+      loadContext: true,
+      errorPrefix: tr('pages.ai_chat.controller.errorprefix_3d3ad6d9'),
+    );
   }
 
   Future<void> _loadVideoContext(CancelToken token) async {
@@ -109,7 +114,9 @@ class AiChatController extends GetxController {
       );
       if (!_isCurrentRequest(token)) return;
       if (body == null || body.isEmpty) {
-        SmartDialog.showToast('获取字幕数据失败');
+        SmartDialog.showToast(
+          tr('pages.ai_chat.controller.showtoast_684829af'),
+        );
         return;
       }
       final processed = VideoHttp.preprocessSubtitlesForAi(body);
@@ -153,13 +160,16 @@ class AiChatController extends GetxController {
         prompt: templatePrompt,
         templateName: templateName,
         loadContext: true,
-        errorPrefix: '分析失败',
+        errorPrefix: tr('pages.ai_chat.controller.errorprefix_304b75c2'),
       );
 
   /// Send a follow-up message.
   Future<void> sendFollowUp(String text) async {
     if (text.trim().isEmpty) return;
-    await _runRequest(prompt: text.trim(), errorPrefix: '请求失败');
+    await _runRequest(
+      prompt: text.trim(),
+      errorPrefix: tr('pages.ai_chat.controller.errorprefix_126fbf59'),
+    );
   }
 
   bool _isCurrentRequest(CancelToken token) =>
@@ -192,11 +202,7 @@ class AiChatController extends GetxController {
       );
       _responseMessage = response;
       messages.addAll([
-        ChatMessage(
-          role: 'user',
-          content: prompt,
-          templateName: templateName,
-        ),
+        ChatMessage(role: 'user', content: prompt, templateName: templateName),
         response,
       ]);
 
@@ -254,10 +260,7 @@ class AiChatController extends GetxController {
 
     // Inject cached video context as system message (for prefix caching)
     if (hasVideoContext.value && _cachedVideoContext != null) {
-      chatMessages.add({
-        'role': 'system',
-        'content': _cachedVideoContext!,
-      });
+      chatMessages.add({'role': 'system', 'content': _cachedVideoContext!});
     }
 
     // Add conversation history, truncating at context load boundary.

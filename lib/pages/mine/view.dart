@@ -1,4 +1,6 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
+
 import 'dart:async';
 
 import 'package:pilinarafuture/common/assets.dart';
@@ -134,10 +136,7 @@ class _MediaPageState extends CommonPageState<MinePage>
                       mainAxisAlignment: .center,
                       children: [
                         Icon(e.icon, color: primary),
-                        Text(
-                          e.title,
-                          style: const TextStyle(fontSize: 13),
-                        ),
+                        Text(e.title, style: const TextStyle(fontSize: 13)),
                       ],
                     ),
                   ),
@@ -169,7 +168,7 @@ class _MediaPageState extends CommonPageState<MinePage>
               iconSize: iconSize,
               padding: padding,
               style: style,
-              tooltip: '搜索',
+              tooltip: tr('pages.mine.view.tooltip_44ce7ae9'),
               onPressed: () => nav.open(RouteId.search),
               icon: const Icon(Icons.search),
             ),
@@ -180,30 +179,32 @@ class _MediaPageState extends CommonPageState<MinePage>
               iconSize: iconSize,
               padding: padding,
               style: style,
-              tooltip: '评论记录',
+              tooltip: tr('pages.mine.view.tooltip_442957cd'),
               onPressed: () => nav.open(RouteId.myReply),
               icon: const Icon(Icons.message_outlined),
             ),
-          Obx(
-            () {
-              final anonymity = MineController.anonymity.value;
-              return IconButton(
-                iconSize: iconSize,
-                padding: padding,
-                style: style,
-                tooltip: "${anonymity ? '退出' : '进入'}无痕模式",
-                onPressed: MineController.onChangeAnonymity,
-                icon: anonymity
-                    ? const Icon(MdiIcons.incognito)
-                    : const Icon(MdiIcons.incognitoOff),
-              );
-            },
-          ),
+          Obx(() {
+            final anonymity = MineController.anonymity.value;
+            return IconButton(
+              iconSize: iconSize,
+              padding: padding,
+              style: style,
+              tooltip: tr('pages.mine.view.tooltip_c20bae9f', [
+                anonymity
+                    ? tr('pages.mine.view.argument_498e1d59')
+                    : tr('pages.mine.view.argument_f88182fc'),
+              ]),
+              onPressed: MineController.onChangeAnonymity,
+              icon: anonymity
+                  ? const Icon(MdiIcons.incognito)
+                  : const Icon(MdiIcons.incognitoOff),
+            );
+          }),
           IconButton(
             iconSize: iconSize,
             padding: padding,
             style: style,
-            tooltip: '切换账号',
+            tooltip: tr('pages.mine.view.tooltip_e0351ba2'),
             onPressed: () => LoginPageController.switchAccountDialog(context),
             icon: const Icon(Icons.switch_account_outlined),
           ),
@@ -212,7 +213,9 @@ class _MediaPageState extends CommonPageState<MinePage>
               iconSize: iconSize,
               padding: padding,
               style: style,
-              tooltip: '切换至${controller.nextThemeType.label}主题',
+              tooltip: tr('pages.mine.view.tooltip_80dfb1c7', [
+                controller.nextThemeType.label,
+              ]),
               onPressed: controller.onChangeTheme,
               icon: controller.themeType.value.icon,
             ),
@@ -221,8 +224,9 @@ class _MediaPageState extends CommonPageState<MinePage>
             iconSize: iconSize,
             padding: padding,
             style: style,
-            tooltip: '设置',
-            onPressed: () => nav.open(RouteId.setting, preventDuplicates: false),
+            tooltip: tr('pages.mine.view.tooltip_df3d58c7'),
+            onPressed: () =>
+                nav.open(RouteId.setting, preventDuplicates: false),
             icon: const Icon(Icons.settings_outlined),
           ),
           const SizedBox(width: 16),
@@ -288,7 +292,9 @@ class _MediaPageState extends CommonPageState<MinePage>
                               child: SvgPicture.asset(
                                 Assets.vipIcon,
                                 height: 19,
-                                semanticsLabel: "大会员",
+                                semanticsLabel: tr(
+                                  'pages.mine.view.semanticslabel_7ce5cbb5',
+                                ),
                               ),
                             ),
                         ],
@@ -299,7 +305,9 @@ class _MediaPageState extends CommonPageState<MinePage>
                           height: 55,
                           cacheHeight: 55.cacheSize(context),
                           Assets.avatarPlaceHolder,
-                          semanticLabel: "默认头像",
+                          semanticLabel: tr(
+                            'pages.mine.view.semanticlabel_70747c9a',
+                          ),
                         ),
                       ),
                 const SizedBox(width: 16),
@@ -316,8 +324,10 @@ class _MediaPageState extends CommonPageState<MinePage>
                             child: Text(
                               userInfo.uname ??
                                   (controller.isLogin
-                                      ? 'UID ${userInfo.mid}'
-                                      : '点击登录'),
+                                      ? tr('pages.mine.view.text_bd463461', [
+                                          userInfo.mid,
+                                        ])
+                                      : tr('pages.mine.view.text_a6d06e2c')),
                               style: theme.textTheme.titleMedium!.copyWith(
                                 height: 1,
                                 color: isVip && userInfo.vipType == 2
@@ -340,7 +350,7 @@ class _MediaPageState extends CommonPageState<MinePage>
                         TextSpan(
                           children: [
                             TextSpan(
-                              text: '硬币 ',
+                              text: tr('pages.mine.view.text_a6f2850e'),
                               style: coinLabelStyle,
                             ),
                             TextSpan(
@@ -348,7 +358,7 @@ class _MediaPageState extends CommonPageState<MinePage>
                               style: coinValStyle,
                             ),
                             TextSpan(
-                              text: "      经验 ",
+                              text: tr('pages.mine.view.text_4717039f'),
                               style: coinLabelStyle,
                             ),
                             TextSpan(
@@ -436,14 +446,8 @@ class _MediaPageState extends CommonPageState<MinePage>
               mainAxisSize: .min,
               mainAxisAlignment: .center,
               children: [
-                Text(
-                  count?.toString() ?? '-',
-                  style: countStyle,
-                ),
-                Text(
-                  name,
-                  style: labelStyle,
-                ),
+                Text(count?.toString() ?? '-', style: countStyle),
+                Text(name, style: labelStyle),
               ],
             ),
           ),
@@ -465,9 +469,9 @@ class _MediaPageState extends CommonPageState<MinePage>
         item: element,
         onPop: () => _autoRefresh(controller.favCtr!),
       ),
-      onPushDetail: () => nav.open(
-        RouteId.fav,
-      )?.whenComplete(() => _autoRefresh(controller.favCtr!)),
+      onPushDetail: () => nav
+          .open(RouteId.fav)
+          ?.whenComplete(() => _autoRefresh(controller.favCtr!)),
     );
   }
 
@@ -479,9 +483,9 @@ class _MediaPageState extends CommonPageState<MinePage>
         item: element,
         onPop: () => _autoRefresh(controller.historyCtr!),
       ),
-      onPushDetail: () => nav.open(
-        RouteId.history,
-      )?.whenComplete(() => _autoRefresh(controller.historyCtr!)),
+      onPushDetail: () => nav
+          .open(RouteId.history)
+          ?.whenComplete(() => _autoRefresh(controller.historyCtr!)),
     );
   }
 
@@ -493,9 +497,9 @@ class _MediaPageState extends CommonPageState<MinePage>
         item: element,
         onPop: () => _autoRefresh(controller.laterCtr!),
       ),
-      onPushDetail: () => nav.open(
-        RouteId.later,
-      )?.whenComplete(() => _autoRefresh(controller.laterCtr!)),
+      onPushDetail: () => nav
+          .open(RouteId.later)
+          ?.whenComplete(() => _autoRefresh(controller.laterCtr!)),
     );
   }
 
@@ -507,9 +511,9 @@ class _MediaPageState extends CommonPageState<MinePage>
         item: element,
         onPop: () => _autoRefresh(controller.subCtr!),
       ),
-      onPushDetail: () => nav.open(
-        RouteId.subscription,
-      )?.whenComplete(() => _autoRefresh(controller.subCtr!)),
+      onPushDetail: () => nav
+          .open(RouteId.subscription)
+          ?.whenComplete(() => _autoRefresh(controller.subCtr!)),
     );
   }
 
@@ -587,7 +591,7 @@ class _MediaPageState extends CommonPageState<MinePage>
             ),
           ),
           trailing: IconButton(
-            tooltip: '刷新',
+            tooltip: tr('pages.mine.view.tooltip_aee88743'),
             onPressed: tabCtr.onRefresh,
             icon: const Icon(Icons.refresh, size: 20),
           ),

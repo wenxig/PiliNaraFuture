@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/widgets/sliver/sliver_floating_header.dart';
 import 'package:pilinarafuture/models/search/result.dart';
 import 'package:pilinarafuture/pages/search_panel/article/controller.dart';
@@ -57,7 +58,9 @@ class _SearchArticlePanelState
           children: [
             Obx(
               () => Text(
-                '排序: ${controller.articleOrderType.value.label}',
+                tr('pages.search_panel.article.view.text_82bb152f', [
+                  controller.articleOrderType.value.label,
+                ]),
                 maxLines: 1,
                 style: TextStyle(color: colorScheme.outline),
               ),
@@ -65,7 +68,9 @@ class _SearchArticlePanelState
             const Spacer(),
             Obx(
               () => Text(
-                '分区: ${controller.articleZoneType!.value.label}',
+                tr('pages.search_panel.article.view.text_0b4d4ff4', [
+                  controller.articleZoneType!.value.label,
+                ]),
                 maxLines: 1,
                 style: TextStyle(color: colorScheme.outline),
               ),
@@ -75,19 +80,21 @@ class _SearchArticlePanelState
               width: 32,
               height: 32,
               child: IconButton(
-                tooltip: '筛选',
+                tooltip: tr('pages.search_panel.article.view.tooltip_b5f15473'),
                 style: const ButtonStyle(
                   padding: WidgetStatePropertyAll(EdgeInsets.zero),
                 ),
                 onPressed: () => controller.onShowFilterDialog(context),
-                icon: Obx(() => Icon(
-                  controller.includeKeywords.isNotEmpty ||
-                          controller.excludeKeywords.isNotEmpty
-                      ? Icons.filter_list
-                      : Icons.filter_list_off,
-                  size: 18,
-                  color: colorScheme.primary,
-                )),
+                icon: Obx(
+                  () => Icon(
+                    controller.includeKeywords.isNotEmpty ||
+                            controller.excludeKeywords.isNotEmpty
+                        ? Icons.filter_list
+                        : Icons.filter_list_off,
+                    size: 18,
+                    color: colorScheme.primary,
+                  ),
+                ),
               ),
             ),
           ],

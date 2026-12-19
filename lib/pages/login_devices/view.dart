@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/widgets/flutter/list_tile.dart';
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
@@ -24,7 +25,7 @@ class LoginDevicesPageState extends State<LoginDevicesPage> {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     return SimpleScaffold(
-      appBar: AppBar(title: const Text('登录设备')),
+      appBar: AppBar(title: Text(tr('pages.login_devices.view.text_cd438f5d'))),
       body: refreshIndicator(
         onRefresh: _controller.onRefresh,
         child: CustomScrollView(
@@ -64,10 +65,7 @@ class LoginDevicesPageState extends State<LoginDevicesPage> {
         }
         return HttpError(onReload: _controller.onReload);
       case Error(:final errMsg):
-        return HttpError(
-          errMsg: errMsg,
-          onReload: _controller.onReload,
-        );
+        return HttpError(errMsg: errMsg, onReload: _controller.onReload);
     }
   }
 
@@ -75,16 +73,10 @@ class LoginDevicesPageState extends State<LoginDevicesPage> {
     final style = TextStyle(fontSize: 13, color: colorScheme.outline);
     return ListTile(
       dense: true,
-      title: Text(
-        item.deviceName ?? '',
-        style: const TextStyle(fontSize: 14),
-      ),
-      subtitle: Text(
-        '${item.latestLoginAt} ${item.source}',
-        style: style,
-      ),
+      title: Text(item.deviceName ?? '', style: const TextStyle(fontSize: 14)),
+      subtitle: Text('${item.latestLoginAt} ${item.source}', style: style),
       trailing: item.isCurrentDevice == true
-          ? Text('(本机)', style: style)
+          ? Text(tr('pages.login_devices.view.text_346450d5'), style: style)
           : null,
     );
   }

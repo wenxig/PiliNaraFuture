@@ -1,4 +1,7 @@
+import 'package:pilinarafuture/i18n/strings.dart';
+
 import 'dart:async' show Timer, unawaited;
+
 import 'package:pilinarafuture/utils/platform_utils.dart';
 
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
@@ -6,7 +9,8 @@ import 'package:pilinarafuture/utils/utils.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart'
     show MissingPluginException, PlatformException;
-import 'package:pilinarafuture/plugin/pl_player/platform/player.dart' show NativePlayer;
+import 'package:pilinarafuture/plugin/pl_player/platform/player.dart'
+    show NativePlayer;
 
 class PlaybackDownloadSpeed extends StatefulWidget {
   const PlaybackDownloadSpeed({
@@ -124,8 +128,8 @@ class _PlaybackDownloadSpeedState extends State<PlaybackDownloadSpeed> {
   Widget build(BuildContext context) {
     return Tooltip(
       message: _appRate
-          ? '当前 PiliNaraFuture 的接收速度，包含视频及 PiliNaraFuture 的其他请求'
-          : '当前视频下载速度',
+          ? tr('pages.video.widgets.playback_download_speed.message_56719b1c')
+          : tr('pages.video.widgets.playback_download_speed.message_05756d92'),
       child: DecoratedBox(
         decoration: BoxDecoration(
           color: Colors.black.withValues(alpha: 0.55),
@@ -134,11 +138,8 @@ class _PlaybackDownloadSpeedState extends State<PlaybackDownloadSpeed> {
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
           child: Text(
-            '${_appRate ? 'App 网速' : '网速'} ${_label ?? '—'}',
-            style: const TextStyle(
-              fontSize: 12,
-              color: Colors.white,
-            ),
+            '${_appRate ? tr('pages.video.widgets.playback_download_speed.text_7d76cc21') : tr('pages.video.widgets.playback_download_speed.text_de43684d')} ${_label ?? '—'}',
+            style: const TextStyle(fontSize: 12, color: Colors.white),
           ),
         ),
       ),

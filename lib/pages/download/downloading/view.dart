@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/widgets/appbar/appbar.dart';
 import 'package:pilinarafuture/common/widgets/dialog/dialog.dart';
 import 'package:pilinarafuture/common/widgets/flutter/pop_scope.dart';
@@ -46,10 +47,12 @@ class _DownloadingPageState extends State<DownloadingPage>
           appBar: MultiSelectAppBarWidget(
             ctr: this,
             child: AppBar(
-              title: const Text('正在缓存'),
+              title: Text(tr('pages.download.downloading.view.text_cdb96abb')),
               actions: [
                 IconButton(
-                  tooltip: '多选',
+                  tooltip: tr(
+                    'pages.download.downloading.view.tooltip_461e085d',
+                  ),
                   onPressed: () {
                     if (enableMultiSelect) {
                       handleSelect();
@@ -109,7 +112,7 @@ class _DownloadingPageState extends State<DownloadingPage>
   void onRemove() {
     showConfirmDialog(
       context: context,
-      title: const Text('确定删除选中视频？'),
+      title: Text(tr('pages.download.downloading.view.text_410071c0')),
       onConfirm: () async {
         SmartDialog.showLoading();
         final allChecked = this.allChecked.toSet();

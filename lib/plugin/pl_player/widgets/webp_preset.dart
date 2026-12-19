@@ -1,16 +1,31 @@
+import 'package:pilinarafuture/i18n/strings.dart';
+
 enum WebpPreset {
-  none('none', '无', '不使用预设'),
-  def('default', '默认', '默认预设'),
-  picture('picture', '图片', '数码照片，如人像、室内拍摄'),
-  photo('photo', '照片', '户外摄影，自然光环境'),
-  drawing('drawing', '绘图', '手绘或线稿，高对比度细节'),
-  icon('icon', '图标', '小型彩色图像'),
-  text('text', '文本', '文字类'),
-  ;
+  none('none', 'player.webpPreset.none.name', 'player.webpPreset.none.desc'),
+  def('default', 'player.webpPreset.def.name', 'player.webpPreset.def.desc'),
+  picture(
+    'picture',
+    'player.webpPreset.picture.name',
+    'player.webpPreset.picture.desc',
+  ),
+  photo(
+    'photo',
+    'player.webpPreset.photo.name',
+    'player.webpPreset.photo.desc',
+  ),
+  drawing(
+    'drawing',
+    'player.webpPreset.drawing.name',
+    'player.webpPreset.drawing.desc',
+  ),
+  icon('icon', 'player.webpPreset.icon.name', 'player.webpPreset.icon.desc'),
+  text('text', 'player.webpPreset.text.name', 'player.webpPreset.text.desc');
 
   final String flag;
-  final String name;
-  final String desc;
+  String get name => tr(_nameKey);
+  final String _nameKey;
+  String get desc => tr(_descKey);
+  final String _descKey;
 
-  const WebpPreset(this.flag, this.name, this.desc);
+  const WebpPreset(this.flag, this._nameKey, this._descKey);
 }

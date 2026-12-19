@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/http/loading_state.dart';
 import 'package:pilinarafuture/http/video.dart';
 import 'package:pilinarafuture/models/home/rcmd/result.dart';
@@ -28,12 +29,7 @@ class ShortsController {
   /// 一轮最多翻几页推荐，避免推荐结果为空时空转。
   static const int _maxRounds = 3;
 
-  void setInitial({
-    String? bvid,
-    int? aid,
-    String? title,
-    String? cover,
-  }) {
+  void setInitial({String? bvid, int? aid, String? title, String? cover}) {
     _initialBvid = bvid;
     _initialAid = aid;
     _initialTitle = title;
@@ -51,7 +47,7 @@ class ShortsController {
           bvid: bvid,
           aid: aid,
           cid: null,
-          title: _initialTitle ?? '视频',
+          title: _initialTitle ?? tr('pages.shorts.controller.title_c20f7618'),
           cover: _initialCover ?? '',
           duration: 0,
         ),
@@ -100,10 +96,10 @@ class ShortsController {
         }
       }
       if (items.isEmpty) {
-        message.value = '本轮没有推荐视频，下拉重试';
+        message.value = tr('pages.shorts.controller.label_1f0c4f7d');
       }
     } catch (e) {
-      message.value = '加载失败：$e';
+      message.value = tr('pages.shorts.controller.label_e86014ba', [e]);
     } finally {
       loading.value = false;
     }

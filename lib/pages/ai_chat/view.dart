@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 
 import 'package:pilinarafuture/pages/ai_chat/controller.dart';
@@ -285,7 +286,7 @@ class _AiChatPageState extends State<AiChatPage>
   void _sendSelectedPrompt() {
     if (_templates.isEmpty) return;
     if (!chatCtl.hasSubtitles) {
-      SmartDialog.showToast('当前视频无字幕，请「载入上下文」后直接提问');
+      SmartDialog.showToast(tr('pages.ai_chat.view.showtoast_f32f2e51'));
       return;
     }
     if (_selectedPromptIndex >= 0 && _selectedPromptIndex < _templates.length) {
@@ -305,7 +306,7 @@ class _AiChatPageState extends State<AiChatPage>
   void _copyMessage(ChatMessage msg) {
     if (msg.content.isEmpty) return;
     Clipboard.setData(ClipboardData(text: msg.content));
-    SmartDialog.showToast('已复制到剪贴板');
+    SmartDialog.showToast(tr('pages.ai_chat.view.showtoast_cce28dd1'));
   }
 
   @override
@@ -349,14 +350,12 @@ class _AiChatPageState extends State<AiChatPage>
                   ),
                   const SizedBox(width: 8),
                   Text(
-                    'AI 视频助手',
+                    tr('pages.ai_chat.view.text_9a5ef0d9'),
                     style:
                         (_isCompact
                                 ? theme.textTheme.titleSmall
                                 : theme.textTheme.titleMedium)
-                            ?.copyWith(
-                              fontWeight: FontWeight.bold,
-                            ),
+                            ?.copyWith(fontWeight: FontWeight.bold),
                   ),
                   const Spacer(),
                   Obx(() {
@@ -369,7 +368,7 @@ class _AiChatPageState extends State<AiChatPage>
                               )
                             : null,
                         icon: const Icon(Icons.refresh, size: 18),
-                        label: const Text('重置'),
+                        label: Text(tr('pages.ai_chat.view.text_cb5d682b')),
                       );
                     }
                     return const SizedBox.shrink();
@@ -400,7 +399,7 @@ class _AiChatPageState extends State<AiChatPage>
                       ),
                       color: colorScheme.errorContainer,
                       child: Text(
-                        '提示：当前视频文本较长，AI 首次阅读需要几秒钟，请耐心等待',
+                        tr('pages.ai_chat.view.text_bdeac850'),
                         style: TextStyle(
                           fontSize: 12,
                           color: colorScheme.onErrorContainer,
@@ -413,9 +412,7 @@ class _AiChatPageState extends State<AiChatPage>
             ),
 
             // Content area (slideable)
-            Expanded(
-              child: enableSlide ? slideList() : buildList(),
-            ),
+            Expanded(child: enableSlide ? slideList() : buildList()),
 
             // Input bar
             Obx(
@@ -471,16 +468,14 @@ class _AiChatPageState extends State<AiChatPage>
         .where((profile) => (profile['url'] ?? '').trim().isNotEmpty)
         .toList();
     if (profiles.isEmpty) {
-      SmartDialog.showToast('请先在 AI 视频总结设置中添加 API 配置');
+      SmartDialog.showToast(tr('pages.ai_chat.view.showtoast_17f95807'));
       return;
     }
 
     final selected = await showDialog<Map<String, String>>(
       context: context,
-      builder: (context) => _AiModelDialog(
-        profiles: profiles,
-        current: chatCtl.currentProfile,
-      ),
+      builder: (context) =>
+          _AiModelDialog(profiles: profiles, current: chatCtl.currentProfile),
     );
     if (mounted && selected != null && !chatCtl.isRequesting.value) {
       chatCtl.selectedProfile.value = selected;
@@ -491,7 +486,9 @@ class _AiChatPageState extends State<AiChatPage>
     return Obx(() {
       final profile = chatCtl.currentProfile;
       final model = profile['model'] ?? '';
-      final label = model.isEmpty ? '选择模型' : model;
+      final label = model.isEmpty
+          ? tr('pages.ai_chat.view.label_1afed6a8')
+          : model;
       return Align(
         alignment: Alignment.centerLeft,
         child: Padding(
@@ -518,11 +515,8 @@ class _AiChatPageState extends State<AiChatPage>
           Expanded(
             child: _templates.isEmpty
                 ? Text(
-                    '暂无模板，请在设置中添加',
-                    style: TextStyle(
-                      fontSize: 13,
-                      color: colorScheme.outline,
-                    ),
+                    tr('pages.ai_chat.view.text_6374d2f3'),
+                    style: TextStyle(fontSize: 13, color: colorScheme.outline),
                   )
                 : DropdownButtonFormField<int>(
                     // ignore: deprecated_member_use
@@ -571,7 +565,7 @@ class _AiChatPageState extends State<AiChatPage>
                           ? null
                           : () => chatCtl.loadVideoContext(),
                       icon: Icon(Icons.post_add, size: _isCompact ? 18 : 22),
-                      tooltip: '载入上下文',
+                      tooltip: tr('pages.ai_chat.view.tooltip_6e6da479'),
                     ),
                   ),
                 FilledButton.icon(
@@ -582,7 +576,7 @@ class _AiChatPageState extends State<AiChatPage>
                         )
                       : null,
                   icon: const Icon(Icons.play_arrow, size: 20),
-                  label: const Text('分析'),
+                  label: Text(tr('pages.ai_chat.view.text_2af437d3')),
                 ),
               ],
             );
@@ -605,18 +599,14 @@ class _AiChatPageState extends State<AiChatPage>
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(
-                  Icons.auto_awesome,
-                  size: 48,
-                  color: colorScheme.outline,
-                ),
+                Icon(Icons.auto_awesome, size: 48, color: colorScheme.outline),
                 const SizedBox(height: 16),
                 Text(
                   chatCtl.hasVideoContext.value
-                      ? '视频上下文已载入，请输入你的问题'
+                      ? tr('pages.ai_chat.view.text_fd514172')
                       : chatCtl.hasSubtitles
-                      ? '选择提示词后点击「分析」或「载入上下文」'
-                      : '输入问题开始对话',
+                      ? tr('pages.ai_chat.view.text_c5836bd5')
+                      : tr('pages.ai_chat.view.text_a2514ada'),
                   style: TextStyle(color: colorScheme.outline),
                 ),
               ],
@@ -653,7 +643,7 @@ class _AiChatPageState extends State<AiChatPage>
                 bottom: 16,
                 child: FloatingActionButton.small(
                   heroTag: null,
-                  tooltip: '回到最新',
+                  tooltip: tr('pages.ai_chat.view.tooltip_1c59875d'),
                   onPressed: _jumpToLatest,
                   child: const Icon(Icons.keyboard_arrow_down_rounded),
                 ),
@@ -674,11 +664,8 @@ class _AiChatPageState extends State<AiChatPage>
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12),
             child: Text(
-              '已载入视频上下文',
-              style: TextStyle(
-                fontSize: 12,
-                color: colorScheme.outline,
-              ),
+              tr('pages.ai_chat.view.text_98bf1688'),
+              style: TextStyle(fontSize: 12, color: colorScheme.outline),
             ),
           ),
           Expanded(child: Divider(color: colorScheme.outlineVariant)),
@@ -767,9 +754,7 @@ class _AiChatPageState extends State<AiChatPage>
                       inlineSyntaxes: [LatexInlineSyntax(), TimestampSyntax()],
                       builders: {
                         'latex': LatexElementBuilder(),
-                        'timestamp': TimestampBuilder(
-                          onTap: _seekToTimestamp,
-                        ),
+                        'timestamp': TimestampBuilder(onTap: _seekToTimestamp),
                       },
                       styleSheet: MarkdownStyleSheet(
                         p: TextStyle(
@@ -917,7 +902,7 @@ class _AiChatPageState extends State<AiChatPage>
                       ),
                       const SizedBox(width: 8),
                       Text(
-                        'AI 正在思考...',
+                        tr('pages.ai_chat.view.text_038f274d'),
                         style: TextStyle(
                           fontSize: 13,
                           color: colorScheme.outline,
@@ -960,14 +945,12 @@ class _AiChatPageState extends State<AiChatPage>
       final videoCtl = Get.find<VideoDetailController>(tag: widget.heroTag);
       final duration = videoCtl.plPlayerController.duration.value;
       if (duration > 0 && seconds > duration) {
-        SmartDialog.showToast('时间戳超出视频时长');
+        SmartDialog.showToast(tr('pages.ai_chat.view.showtoast_214e94ce'));
         return;
       }
-      videoCtl.plPlayerController.seekTo(
-        Duration(seconds: seconds),
-      );
+      videoCtl.plPlayerController.seekTo(Duration(seconds: seconds));
     } catch (_) {
-      SmartDialog.showToast('跳转失败');
+      SmartDialog.showToast(tr('pages.ai_chat.view.showtoast_eda742d0'));
     }
   }
 
@@ -982,9 +965,7 @@ class _AiChatPageState extends State<AiChatPage>
       padding: EdgeInsets.fromLTRB(16, _isCompact ? 4 : 8, 8, bottomPadding),
       decoration: BoxDecoration(
         color: colorScheme.surface,
-        border: Border(
-          top: BorderSide(color: colorScheme.outlineVariant),
-        ),
+        border: Border(top: BorderSide(color: colorScheme.outlineVariant)),
       ),
       child: Row(
         children: [
@@ -997,7 +978,7 @@ class _AiChatPageState extends State<AiChatPage>
               keyboardType: TextInputType.multiline,
               textInputAction: TextInputAction.newline,
               decoration: InputDecoration(
-                hintText: '输入问题继续对话...',
+                hintText: tr('pages.ai_chat.view.hinttext_6c5c3585'),
                 hintStyle: TextStyle(color: colorScheme.outline),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(24),
@@ -1015,7 +996,9 @@ class _AiChatPageState extends State<AiChatPage>
             final requesting = chatCtl.isRequesting.value;
             return IconButton.filled(
               onPressed: requesting ? chatCtl.cancelRequest : _sendCustomPrompt,
-              tooltip: requesting ? '停止生成' : '发送',
+              tooltip: requesting
+                  ? tr('pages.ai_chat.view.tooltip_9ad0aac3')
+                  : tr('pages.ai_chat.view.tooltip_edecf0ae'),
               icon: requesting
                   ? SizedBox.square(
                       dimension: 24,
@@ -1294,8 +1277,9 @@ class _ReasoningBlockState extends State<_ReasoningBlock> {
     return false;
   }
 
-  String get _title =>
-      '思考了 ${widget.msg.reasoningSeconds.toStringAsFixed(1)} 秒';
+  String get _title => tr('pages.ai_chat.view.title_ef7436e9', [
+    widget.msg.reasoningSeconds.toStringAsFixed(1),
+  ]);
 
   @override
   Widget build(BuildContext context) {
@@ -1335,10 +1319,7 @@ class _ReasoningBlockState extends State<_ReasoningBlock> {
                   const SizedBox(width: 8),
                   Text(
                     _title,
-                    style: TextStyle(
-                      fontSize: 13,
-                      color: colorScheme.outline,
-                    ),
+                    style: TextStyle(fontSize: 13, color: colorScheme.outline),
                   ),
                   const SizedBox(width: 2),
                   Icon(
@@ -1418,18 +1399,12 @@ class _ReasoningBlockState extends State<_ReasoningBlock> {
     final text = Container(
       padding: const EdgeInsets.only(left: 8),
       decoration: BoxDecoration(
-        border: Border(
-          left: BorderSide(color: colorScheme.primary, width: 2),
-        ),
+        border: Border(left: BorderSide(color: colorScheme.primary, width: 2)),
       ),
       child: SelectionArea(
         child: Text(
           widget.msg.reasoningContent,
-          style: TextStyle(
-            fontSize: 12,
-            height: 1.5,
-            color: theme.hintColor,
-          ),
+          style: TextStyle(fontSize: 12, height: 1.5, color: theme.hintColor),
         ),
       ),
     );
@@ -1498,9 +1473,11 @@ class _AiModelDialogState extends State<_AiModelDialog> {
       final models = await AiChatService.fetchModels(profile: _profile);
       if (!mounted) return;
       setState(() => _models = models.toSet().toList());
-      if (models.isEmpty) SmartDialog.showToast('未获取到模型，可手动填写');
+      if (models.isEmpty)
+        SmartDialog.showToast(tr('pages.ai_chat.view.showtoast_5b7a9a29'));
     } catch (_) {
-      if (mounted) SmartDialog.showToast('获取模型失败，可手动填写');
+      if (mounted)
+        SmartDialog.showToast(tr('pages.ai_chat.view.showtoast_39188067'));
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -1509,7 +1486,7 @@ class _AiModelDialogState extends State<_AiModelDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('切换 AI 模型'),
+      title: Text(tr('pages.ai_chat.view.text_932d577e')),
       scrollable: true,
       content: Column(
         mainAxisSize: MainAxisSize.min,
@@ -1523,7 +1500,7 @@ class _AiModelDialogState extends State<_AiModelDialog> {
                 DropdownMenuItem(
                   value: index,
                   child: Text(
-                    profile['name'] ?? 'API 配置',
+                    profile['name'] ?? tr('pages.ai_chat.view.text_0313d168'),
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
@@ -1541,18 +1518,24 @@ class _AiModelDialogState extends State<_AiModelDialog> {
           ),
           TextFormField(
             controller: _modelController,
-            decoration: const InputDecoration(labelText: '模型名称'),
+            decoration: InputDecoration(
+              labelText: tr('pages.ai_chat.view.labeltext_cb2f1709'),
+            ),
             onChanged: (value) => setState(() => _model = value),
           ),
           TextButton(
             onPressed: _loading ? null : _fetchModels,
-            child: Text(_loading ? '正在获取模型…' : '获取模型列表'),
+            child: Text(
+              _loading
+                  ? tr('pages.ai_chat.view.text_511a3880')
+                  : tr('pages.ai_chat.view.text_370174b6'),
+            ),
           ),
           if (_models.isNotEmpty)
             DropdownButton<String>(
               isExpanded: true,
               value: _models.contains(_model) ? _model : null,
-              hint: const Text('从列表选择模型'),
+              hint: Text(tr('pages.ai_chat.view.text_51f90c46')),
               items: [
                 for (final model in _models)
                   DropdownMenuItem(
@@ -1567,13 +1550,13 @@ class _AiModelDialogState extends State<_AiModelDialog> {
                 });
               },
             ),
-          const Text('仅用于当前视频的后续分析和追问。'),
+          Text(tr('pages.ai_chat.view.text_977b00d4')),
         ],
       ),
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('取消'),
+          child: Text(tr('pages.ai_chat.view.text_2cd0f3be')),
         ),
         FilledButton(
           onPressed: _model.trim().isEmpty || _loading
@@ -1582,7 +1565,7 @@ class _AiModelDialogState extends State<_AiModelDialog> {
                   ..._profile,
                   'model': _model.trim(),
                 }),
-          child: const Text('切换'),
+          child: Text(tr('pages.ai_chat.view.text_eff514b8')),
         ),
       ],
     );

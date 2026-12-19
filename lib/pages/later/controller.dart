@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/widgets/dialog/dialog.dart';
 import 'package:pilinarafuture/http/loading_state.dart';
 import 'package:pilinarafuture/http/user.dart';
@@ -36,7 +37,7 @@ mixin BaseLaterController
     if (aids.isEmpty) {
       return;
     }
-    SmartDialog.showLoading(msg: '请求中');
+    SmartDialog.showLoading(msg: tr('pages.later.controller.msg_7af78bc8'));
     final res = await UserHttp.toViewDel(aids: aids);
     SmartDialog.dismiss();
     if (res.isSuccess) {
@@ -104,13 +105,13 @@ class LaterController extends MultiSelectController<LaterData, LaterItemModel>
   // 一键清空
   void toViewClear(BuildContext context, [int? cleanType]) {
     String content = switch (cleanType) {
-      1 => '确定清空已失效视频吗？',
-      2 => '确定清空已看完视频吗？',
-      _ => '确定清空稍后再看列表吗？',
+      1 => tr('pages.later.controller.content_60f1fb48'),
+      2 => tr('pages.later.controller.content_f80d3a4f'),
+      _ => tr('pages.later.controller.content_4c6c5658'),
     };
     showConfirmDialog(
       context: context,
-      title: const Text('确认'),
+      title: Text(tr('pages.later.controller.text_36f33ada')),
       content: Text(content),
       onConfirm: () async {
         final res = await UserHttp.toViewClear(cleanType);
@@ -123,7 +124,9 @@ class LaterController extends MultiSelectController<LaterData, LaterItemModel>
               Get.find<LaterController>(tag: item.type.toString()).onReload();
             } catch (_) {}
           }
-          SmartDialog.showToast('已清空');
+          SmartDialog.showToast(
+            tr('pages.later.controller.showtoast_9790c6e7'),
+          );
         } else {
           res.toast();
         }

@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/i18n/strings.dart';
+
 import 'dart:async';
 import 'dart:io' show File;
 
@@ -70,7 +72,9 @@ class _EditProfilePageState extends State<EditProfilePage> {
   @override
   Widget build(BuildContext context) {
     return SimpleScaffold(
-      appBar: AppBar(title: const Text('账号资料')),
+      appBar: AppBar(
+        title: Text(tr('pages.member_profile.view.text_adcaa05b')),
+      ),
       body: _buildBody(),
     );
   }
@@ -139,7 +143,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
         children: [
           divider1,
           _item(
-            title: '头像',
+            title: tr('pages.member_profile.view.title_3ea2d23c'),
             widget: Padding(
               padding: const EdgeInsets.symmetric(vertical: 5),
               child: NetworkImgLayer(
@@ -157,15 +161,17 @@ class _EditProfilePageState extends State<EditProfilePage> {
           ),
           divider,
           _item(
-            title: '昵称',
+            title: tr('pages.member_profile.view.title_7a1e2b96'),
             text: response.name,
             onTap: () {
               if (response.coins! < 6) {
-                SmartDialog.showToast('硬币不足');
+                SmartDialog.showToast(
+                  tr('pages.member_profile.view.showtoast_54e5e114'),
+                );
               } else {
                 _editDialog(
                   type: ProfileType.uname,
-                  title: '昵称',
+                  title: tr('pages.member_profile.view.title_7a1e2b96'),
                   text: response.name!,
                 );
               }
@@ -173,7 +179,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
           ),
           divider,
           _item(
-            title: '性别',
+            title: tr('pages.member_profile.view.title_a752a7d8'),
             text: _sex(response.sex!),
             onTap: () => showDialog(
               context: context,
@@ -182,7 +188,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
           ),
           divider,
           _item(
-            title: '出生年月',
+            title: tr('pages.member_profile.view.title_e05ac109'),
             text: response.birthday,
             onTap: () =>
                 showDatePicker(
@@ -201,17 +207,17 @@ class _EditProfilePageState extends State<EditProfilePage> {
           ),
           divider,
           _item(
-            title: '个性签名',
+            title: tr('pages.member_profile.view.title_cfc6a3ef'),
             text: response.sign,
             onTap: () => _editDialog(
               type: ProfileType.sign,
-              title: '个性签名',
+              title: tr('pages.member_profile.view.title_cfc6a3ef'),
               text: response.sign ?? '',
             ),
           ),
           divider1,
           _item(
-            title: '头像挂件',
+            title: tr('pages.member_profile.view.title_0c932d09'),
             onTap: () => PageUtils.inAppWebview(
               'https://www.bilibili.com/h5/mall/pendant/home',
             ),
@@ -225,7 +231,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
           ),
           divider1,
           _item(
-            title: '哔哩哔哩认证',
+            title: tr('pages.member_profile.view.title_18acba72'),
             onTap: () => PageUtils.inAppWebview(
               'https://account.bilibili.com/official/mobile/home',
             ),
@@ -245,27 +251,32 @@ class _EditProfilePageState extends State<EditProfilePage> {
       clipBehavior: Clip.hardEdge,
       contentPadding: const EdgeInsets.symmetric(vertical: 12),
       children: [
-        _sexDialogItem(1, current, '男'),
-        _sexDialogItem(0, current, '保密'),
-        _sexDialogItem(2, current, '女'),
+        _sexDialogItem(
+          1,
+          current,
+          tr('pages.member_profile.view.sexdialogitem_4e79758a'),
+        ),
+        _sexDialogItem(
+          0,
+          current,
+          tr('pages.member_profile.view.sexdialogitem_d97ca182'),
+        ),
+        _sexDialogItem(
+          2,
+          current,
+          tr('pages.member_profile.view.sexdialogitem_0ab4610b'),
+        ),
       ],
     );
   }
 
-  Widget _sexDialogItem(
-    int sex,
-    int current,
-    String text,
-  ) {
+  Widget _sexDialogItem(int sex, int current, String text) {
     return ListTile(
       dense: true,
       enabled: current != sex,
       title: Padding(
         padding: const EdgeInsets.only(left: 10),
-        child: Text(
-          text,
-          style: const TextStyle(fontSize: 14),
-        ),
+        child: Text(text, style: const TextStyle(fontSize: 14)),
       ),
       trailing: current == sex ? const Icon(size: 22, Icons.check) : null,
       onTap: () {
@@ -287,7 +298,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
       builder: (BuildContext context) {
         final theme = Theme.of(context);
         return AlertDialog(
-          title: Text('修改$title'),
+          title: Text(tr('pages.member_profile.view.text_d609b484', [title])),
           content: TextField(
             controller: _textController,
             minLines: lines,
@@ -314,19 +325,21 @@ class _EditProfilePageState extends State<EditProfilePage> {
             TextButton(
               onPressed: Get.back,
               child: Text(
-                '取消',
+                tr('pages.member_profile.view.text_2cd0f3be'),
                 style: TextStyle(color: theme.colorScheme.outline),
               ),
             ),
             TextButton(
               onPressed: () {
                 if (_textController.text == text) {
-                  SmartDialog.showToast('与原$title相同');
+                  SmartDialog.showToast(
+                    tr('pages.member_profile.view.showtoast_329e3605', [title]),
+                  );
                 } else {
                   _update(type: type);
                 }
               },
-              child: const Text('确定'),
+              child: Text(tr('pages.member_profile.view.text_fac2a67a')),
             ),
           ],
         );
@@ -334,13 +347,10 @@ class _EditProfilePageState extends State<EditProfilePage> {
     ).whenComplete(_textController.clear);
   }
 
-  Future<void> _update({
-    required ProfileType type,
-    dynamic datum,
-  }) async {
+  Future<void> _update({required ProfileType type, dynamic datum}) async {
     final accessKey = Accounts.main.accessKey;
     if (accessKey == null || accessKey.isEmpty) {
-      SmartDialog.showToast('请退出账号后重新登录');
+      SmartDialog.showToast(tr('pages.member_profile.view.showtoast_4b746560'));
       return;
     }
     final data = <String, String>{
@@ -366,9 +376,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
         .post(
           '/x/member/app/${type.name}/update',
           data: data,
-          options: Options(
-            contentType: Headers.formUrlEncodedContentType,
-          ),
+          options: Options(contentType: Headers.formUrlEncodedContentType),
         )
         .then((res) {
           if (res.data['code'] == 0) {
@@ -394,7 +402,9 @@ class _EditProfilePageState extends State<EditProfilePage> {
             } else if (type == ProfileType.sex) {
               data.sex = datum;
             }
-            SmartDialog.showToast('修改成功');
+            SmartDialog.showToast(
+              tr('pages.member_profile.view.showtoast_3602152b'),
+            );
             if (mounted) {
               setState(() {});
             }
@@ -409,10 +419,10 @@ class _EditProfilePageState extends State<EditProfilePage> {
 
   String _sex(int sex) {
     return switch (sex) {
-      0 => '保密',
-      1 => '男',
-      2 => '女',
-      _ => '未知',
+      0 => tr('pages.member_profile.view.sex_d97ca182'),
+      1 => tr('pages.member_profile.view.sex_4e79758a'),
+      2 => tr('pages.member_profile.view.sex_0ab4610b'),
+      _ => tr('pages.member_profile.view.sex_4d8c1c5b'),
     };
   }
 
@@ -428,10 +438,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
       dense: title != '头像',
       leading: Text(
         title,
-        style: const TextStyle(
-          fontSize: 14,
-          fontWeight: FontWeight.normal,
-        ),
+        style: const TextStyle(fontSize: 14, fontWeight: FontWeight.normal),
       ),
       title: Row(
         mainAxisAlignment: MainAxisAlignment.end,
@@ -452,10 +459,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
           else
             ?widget,
           if (needIcon)
-            Icon(
-              Icons.keyboard_arrow_right,
-              color: theme.colorScheme.outline,
-            )
+            Icon(Icons.keyboard_arrow_right, color: theme.colorScheme.outline)
           else
             const SizedBox(width: 24),
         ],
@@ -476,7 +480,9 @@ class _EditProfilePageState extends State<EditProfilePage> {
             ?.split('/')
             .elementAtOrNull(1);
         if (mimeType == 'gif') {
-          SmartDialog.showToast('不能选GIF');
+          SmartDialog.showToast(
+            tr('pages.member_profile.view.showtoast_5ae32087'),
+          );
           return;
         }
         if (PlatformUtils.isMobile) {
@@ -484,7 +490,9 @@ class _EditProfilePageState extends State<EditProfilePage> {
             sourcePath: imagePath,
             uiSettings: [
               AndroidUiSettings(
-                toolbarTitle: '裁剪',
+                toolbarTitle: tr(
+                  'pages.member_profile.view.toolbartitle_18450630',
+                ),
                 toolbarColor: theme.colorScheme.secondaryContainer,
                 toolbarWidgetColor: theme.colorScheme.onSecondaryContainer,
                 statusBarLight: theme.isLight,
@@ -495,7 +503,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
                 initAspectRatio: const CropAspectRatioPresetCustom(),
               ),
               IOSUiSettings(
-                title: '裁剪',
+                title: tr('pages.member_profile.view.title_18450630'),
                 aspectRatioPresets: const [CropAspectRatioPresetCustom()],
                 cropStyle: CropStyle.circle,
                 aspectRatioLockEnabled: true,
@@ -511,9 +519,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
           Request()
               .post(
                 '/x/member/web/face/update',
-                queryParameters: {
-                  'csrf': Accounts.main.csrf,
-                },
+                queryParameters: {'csrf': Accounts.main.csrf},
                 data: FormData.fromMap({
                   'dopost': 'save',
                   'DisplayRank': 10000,
@@ -522,7 +528,9 @@ class _EditProfilePageState extends State<EditProfilePage> {
               )
               .then((res) {
                 if (res.data['code'] == 0) {
-                  SmartDialog.showToast('修改成功');
+                  SmartDialog.showToast(
+                    tr('pages.member_profile.view.showtoast_3602152b'),
+                  );
                   Timer(const Duration(milliseconds: 500), () {
                     if (mounted) {
                       _getInfo();

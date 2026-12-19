@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/image/image_save.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
@@ -10,17 +11,12 @@ import 'package:material_ui/material_ui.dart';
 class LiveCardVFollow extends StatelessWidget {
   final LiveFollowItem liveItem;
 
-  const LiveCardVFollow({
-    super.key,
-    required this.liveItem,
-  });
+  const LiveCardVFollow({super.key, required this.liveItem});
 
   @override
   Widget build(BuildContext context) {
-    void onLongPress() => imageSaveDialog(
-      title: liveItem.title,
-      cover: liveItem.roomCover,
-    );
+    void onLongPress() =>
+        imageSaveDialog(title: liveItem.title, cover: liveItem.roomCover);
     return Card(
       child: InkWell(
         onTap: () => PageUtils.toLiveRoom(liveItem.roomid),
@@ -75,9 +71,7 @@ class LiveCardVFollow extends StatelessWidget {
             Text(
               liveItem.title.toString(),
               textAlign: TextAlign.start,
-              style: const TextStyle(
-                letterSpacing: 0.3,
-              ),
+              style: const TextStyle(letterSpacing: 0.3),
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
             ),
@@ -105,10 +99,7 @@ class LiveCardVFollow extends StatelessWidget {
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: <Color>[
-            Colors.transparent,
-            Colors.black54,
-          ],
+          colors: <Color>[Colors.transparent, Colors.black54],
           tileMode: TileMode.mirror,
         ),
       ),
@@ -121,7 +112,9 @@ class LiveCardVFollow extends StatelessWidget {
           ),
           if (liveItem.textSmall case final textSmall?)
             Text(
-              '$textSmall围观',
+              tr('pages.live_follow.widgets.live_item_follow.text_04e4e2d7', [
+                textSmall,
+              ]),
               style: const TextStyle(fontSize: 11, color: Colors.white),
             ),
         ],

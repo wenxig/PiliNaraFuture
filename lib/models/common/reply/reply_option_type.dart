@@ -1,14 +1,16 @@
+import 'package:pilinarafuture/i18n/strings.dart';
+
 import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
 import 'package:material_ui/material_ui.dart';
 
 enum ReplyOptionType {
-  allow('允许评论'),
-  close('关闭评论'),
-  choose('精选评论'),
-  ;
+  allow('models.replyOptionType.allow'),
+  close('models.replyOptionType.close'),
+  choose('models.replyOptionType.choose');
 
-  final String title;
-  const ReplyOptionType(this.title);
+  String get title => tr(_titleKey);
+  final String _titleKey;
+  const ReplyOptionType(this._titleKey);
 
   IconData get iconData => switch (this) {
     ReplyOptionType.allow => MdiIcons.commentTextOutline,

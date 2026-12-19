@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/pages/setting/widgets/checkbox_num_list_tile.dart';
 import 'package:collection/collection.dart';
 import 'package:get/get.dart';
@@ -52,10 +53,7 @@ class _OrderedMultiSelectDialogState<T>
                   return OrderedCheckboxListTile(
                     dense: true,
                     value: _tempValues[i.key],
-                    title: Text(
-                      i.value,
-                      style: theme.textTheme.titleMedium!,
-                    ),
+                    title: Text(i.value, style: theme.textTheme.titleMedium!),
                     subtitle: widget.subtitleBuilder?.call(context, i.key),
                     onChanged: (value) {
                       if (value == null) {
@@ -85,20 +83,29 @@ class _OrderedMultiSelectDialogState<T>
         TextButton(
           onPressed: Get.back,
           child: Text(
-            '取消',
-            style: TextStyle(
-              color: theme.colorScheme.outline,
+            tr(
+              'pages.setting.widgets.ordered_multi_select_dialog.text_2cd0f3be',
             ),
+            style: TextStyle(color: theme.colorScheme.outline),
           ),
         ),
         TextButton(
-          onPressed: _tempValues.length < widget.minSelections ? null : () {
-            assert(_tempValues.values.isSorted(Comparable.compare));
-            Get.back(result: _tempValues.keys.toList());
-          },
-          child: Text(_tempValues.length < widget.minSelections
-              ? '至少选择${widget.minSelections}项'
-              : '确定'),
+          onPressed: _tempValues.length < widget.minSelections
+              ? null
+              : () {
+                  assert(_tempValues.values.isSorted(Comparable.compare));
+                  Get.back(result: _tempValues.keys.toList());
+                },
+          child: Text(
+            _tempValues.length < widget.minSelections
+                ? tr(
+                    'pages.setting.widgets.ordered_multi_select_dialog.text_7f8bb4f2',
+                    [widget.minSelections],
+                  )
+                : tr(
+                    'pages.setting.widgets.ordered_multi_select_dialog.text_fac2a67a',
+                  ),
+          ),
         ),
       ],
     );

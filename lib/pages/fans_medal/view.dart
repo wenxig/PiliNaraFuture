@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
@@ -53,11 +54,15 @@ class _FansMedalPageState extends State<FansMedalPage> with MedalSettingMixin {
       appBar: AppBar(
         title: Obx(() {
           final count = _controller.count.value;
-          return Text('粉丝勋章${count != null ? '($count)' : ''}');
+          return Text(
+            tr('pages.fans_medal.view.text_4648f6ee', [
+              count != null ? '($count)' : '',
+            ]),
+          );
         }),
         actions: [
           IconButton(
-            tooltip: '展示设置',
+            tooltip: tr('pages.fans_medal.view.tooltip_7ce72c08'),
             onPressed: showMedalSettingDialog,
             icon: const Icon(Icons.settings),
           ),
@@ -167,8 +172,8 @@ class _FansMedalPageState extends State<FansMedalPage> with MedalSettingMixin {
                             color: BiliColors.linkBlue.withValues(alpha: 0.6),
                           ),
                         ),
-                        child: const Text(
-                          '取消佩戴',
+                        child: Text(
+                          tr('pages.fans_medal.view.text_99bd7e7d'),
                           style: TextStyle(
                             height: 1,
                             fontSize: 12,
@@ -196,8 +201,8 @@ class _FansMedalPageState extends State<FansMedalPage> with MedalSettingMixin {
                               ),
                             ),
                           ),
-                          child: const Text(
-                            '佩戴',
+                          child: Text(
+                            tr('pages.fans_medal.view.text_b908432b'),
                             style: TextStyle(
                               height: 1,
                               fontSize: 12,
@@ -220,8 +225,8 @@ class _FansMedalPageState extends State<FansMedalPage> with MedalSettingMixin {
                               ),
                             ),
                           ),
-                          child: const Text(
-                            '删除',
+                          child: Text(
+                            tr('pages.fans_medal.view.text_2f9daa82'),
                             style: TextStyle(
                               height: 1,
                               fontSize: 12,
@@ -251,18 +256,33 @@ class _FansMedalPageState extends State<FansMedalPage> with MedalSettingMixin {
   Widget _header() {
     return DefaultTextStyle(
       style: TextStyle(fontSize: 13, color: colorScheme.onSurfaceVariant),
-      child: const Padding(
+      child: Padding(
         padding: .fromLTRB(12, 0, 12, 10),
         child: Row(
           children: [
             Expanded(
               flex: 5,
-              child: Align(alignment: _kMedalAlign, child: Text('勋章')),
+              child: Align(
+                alignment: _kMedalAlign,
+                child: Text(tr('pages.fans_medal.view.text_09afe990')),
+              ),
             ),
-            Expanded(flex: 6, child: Text('主播呢称')),
-            Expanded(flex: 3, child: Text('累计')),
-            Expanded(flex: 3, child: Text('获得')),
-            Expanded(flex: 5, child: Text('操作')),
+            Expanded(
+              flex: 6,
+              child: Text(tr('pages.fans_medal.view.text_aab54978')),
+            ),
+            Expanded(
+              flex: 3,
+              child: Text(tr('pages.fans_medal.view.text_23585a20')),
+            ),
+            Expanded(
+              flex: 3,
+              child: Text(tr('pages.fans_medal.view.text_614b4305')),
+            ),
+            Expanded(
+              flex: 5,
+              child: Text(tr('pages.fans_medal.view.text_ed31fbb4')),
+            ),
           ],
         ),
       ),
@@ -281,7 +301,7 @@ class _FansMedalPageState extends State<FansMedalPage> with MedalSettingMixin {
         );
         final color = checked ? colorScheme.primary : colorScheme.outline;
         return AlertDialog(
-          title: const Text('删除粉丝勋章须知'),
+          title: Text(tr('pages.fans_medal.view.text_03b507ab')),
           content: Column(
             spacing: 10,
             mainAxisSize: .min,
@@ -289,22 +309,23 @@ class _FansMedalPageState extends State<FansMedalPage> with MedalSettingMixin {
             children: [
               Row(
                 children: [
-                  Text('粉丝勋章:  ', style: descStyle),
+                  Text(
+                    tr('pages.fans_medal.view.text_d2fbc84c'),
+                    style: descStyle,
+                  ),
                   medalWidget,
                   const SizedBox(width: 12),
-                  Text('主播:  ', style: descStyle),
+                  Text(
+                    tr('pages.fans_medal.view.text_34d5c1e2'),
+                    style: descStyle,
+                  ),
                   Text(
                     item.anchorInfo.nickName,
-                    style: const TextStyle(
-                      fontWeight: .bold,
-                    ),
+                    style: const TextStyle(fontWeight: .bold),
                   ),
                 ],
               ),
-              Text(
-                '确认删除后，该粉丝勋章将从「我的勋章」中删除，该粉丝勋章的所有升级进度将会清零，同时将失去该粉丝勋章目前相关的所有权益，包括特权礼物、榜单排行等，删除后不可恢复。请勾选须知，阅读10秒，谨慎操作。',
-                style: descStyle,
-              ),
+              Text(tr('pages.fans_medal.view.text_aa138c8e'), style: descStyle),
               GestureDetector(
                 behavior: .translucent,
                 onTap: () {
@@ -320,7 +341,10 @@ class _FansMedalPageState extends State<FansMedalPage> with MedalSettingMixin {
                       color: color,
                       checked ? Icons.check_box : Icons.check_box_outline_blank,
                     ),
-                    Text('已知晓', style: TextStyle(color: color)),
+                    Text(
+                      tr('pages.fans_medal.view.text_2fd7bd21'),
+                      style: TextStyle(color: color),
+                    ),
                   ],
                 ),
               ),
@@ -329,13 +353,16 @@ class _FansMedalPageState extends State<FansMedalPage> with MedalSettingMixin {
           actions: [
             TextButton(
               onPressed: Get.back,
-              child: Text('取消', style: TextStyle(color: colorScheme.outline)),
+              child: Text(
+                tr('pages.fans_medal.view.text_2cd0f3be'),
+                style: TextStyle(color: colorScheme.outline),
+              ),
             ),
             TextButton(
               onPressed: checked
                   ? () => {Get.back(), _showDelSnackbar(item)}
                   : null,
-              child: const Text('确认删除'),
+              child: Text(tr('pages.fans_medal.view.text_a3ea3c17')),
             ),
           ],
         );
@@ -350,10 +377,10 @@ class _FansMedalPageState extends State<FansMedalPage> with MedalSettingMixin {
       SnackBar(
         persist: false,
         showCloseIcon: true,
-        content: const Text('即将删除'),
+        content: Text(tr('pages.fans_medal.view.text_f5c342dc')),
         backgroundColor: colorScheme.onInverseSurface,
         action: SnackBarAction(
-          label: '取消删除',
+          label: tr('pages.fans_medal.view.label_a6926595'),
           textColor: colorScheme.onSecondaryContainer,
           backgroundColor: colorScheme.secondaryContainer,
           onPressed: () {

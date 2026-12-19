@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
@@ -101,7 +102,7 @@ class HistoryItem extends StatelessWidget {
               height: 29,
               child: StaticPopupMenuButton(
                 padding: EdgeInsets.zero,
-                tooltip: '功能菜单',
+                tooltip: tr('pages.history.widgets.item.tooltip_df081a16'),
                 icon: Icon(
                   Icons.more_vert_outlined,
                   color: theme.colorScheme.outline,
@@ -115,13 +116,12 @@ class HistoryItem extends StatelessWidget {
                       height: 38,
                       child: Row(
                         children: [
-                          const Icon(
-                            MdiIcons.accountCircleOutline,
-                            size: 16,
-                          ),
+                          const Icon(MdiIcons.accountCircleOutline, size: 16),
                           const SizedBox(width: 6),
                           Text(
-                            '访问：${item.authorName}',
+                            tr('pages.history.widgets.item.text_452f6f14', [
+                              item.authorName,
+                            ]),
                             style: const TextStyle(fontSize: 13),
                           ),
                         ],
@@ -136,22 +136,28 @@ class HistoryItem extends StatelessWidget {
                       onTap: () =>
                           UserHttp.toViewLater(bvid: item.history.bvid),
                       height: 38,
-                      child: const Row(
+                      child: Row(
                         children: [
                           Icon(Icons.watch_later_outlined, size: 16),
                           SizedBox(width: 6),
-                          Text('稍后再看', style: TextStyle(fontSize: 13)),
+                          Text(
+                            tr('pages.history.widgets.item.text_5d2cb017'),
+                            style: TextStyle(fontSize: 13),
+                          ),
                         ],
                       ),
                     ),
                   PopupMenuItem(
                     onTap: () => onDelete(item.kid!, business!),
                     height: 38,
-                    child: const Row(
+                    child: Row(
                       children: [
                         Icon(Icons.close_outlined, size: 16),
                         SizedBox(width: 6),
-                        Text('删除记录', style: TextStyle(fontSize: 13)),
+                        Text(
+                          tr('pages.history.widgets.item.text_f2cf9101'),
+                          style: TextStyle(fontSize: 13),
+                        ),
                       ],
                     ),
                   ),
@@ -184,10 +190,7 @@ class HistoryItem extends StatelessWidget {
               item.showTitle?.isNotEmpty == true)
             Text(
               item.showTitle!,
-              style: TextStyle(
-                fontSize: 13,
-                color: theme.colorScheme.outline,
-              ),
+              style: TextStyle(fontSize: 13, color: theme.colorScheme.outline),
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
             ),
@@ -233,10 +236,7 @@ Future<void> onPushHistory(HistoryItemModel item) async {
     // 未开播的直播间已降级为聊天室，可直接进入
     PageUtils.toLiveRoom(item.history.oid);
   } else if (business == 'pgc') {
-    PageUtils.viewPgc(
-      epId: item.history.epid,
-      progress: item.playbackProgress,
-    );
+    PageUtils.viewPgc(epId: item.history.epid, progress: item.playbackProgress);
   } else if (business == 'cheese') {
     if (item.uri?.isNotEmpty == true) {
       PageUtils.viewPgcFromUri(

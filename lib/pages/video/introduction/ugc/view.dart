@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/assets.dart';
 import 'package:pilinarafuture/common/constants.dart';
@@ -107,128 +108,123 @@ class _UgcIntroPanelState extends State<UgcIntroPanel> {
         right: Style.safeSpace,
         top: 10,
       ),
-      sliver: Obx(
-        () {
-          final videoDetail = introController.videoDetail.value;
-          final isLoading = videoDetail.bvid == null;
-          return SliverToBoxAdapter(
-            child: GestureDetector(
-              onTap: () {
-                if (isLoading) return;
-                feedBack();
-                introController.expand.toggle();
-              },
-              child: TranslucentColumn(
-                crossAxisAlignment: .start,
-                children: [
-                  NoTranslucentArea(
-                    child: _buildOwnerInfo(
-                      isLoading,
-                      isPortrait,
-                      isHorizontal,
-                      videoDetail,
-                    ),
+      sliver: Obx(() {
+        final videoDetail = introController.videoDetail.value;
+        final isLoading = videoDetail.bvid == null;
+        return SliverToBoxAdapter(
+          child: GestureDetector(
+            onTap: () {
+              if (isLoading) return;
+              feedBack();
+              introController.expand.toggle();
+            },
+            child: TranslucentColumn(
+              crossAxisAlignment: .start,
+              children: [
+                NoTranslucentArea(
+                  child: _buildOwnerInfo(
+                    isLoading,
+                    isPortrait,
+                    isHorizontal,
+                    videoDetail,
                   ),
-                  const SizedBox(height: 8),
-                  _buildTitle(isLoading, isHorizontal, videoDetail),
-                  const SizedBox(height: 8),
-                  Row(
-                    crossAxisAlignment: .start,
-                    children: [
-                      Expanded(
-                        child: _buildInfo(
-                          videoDetail.stat,
-                          videoDetail.pubdate,
-                        ),
-                      ),
-                      if (introController.enableAi)
-                        Padding(
-                          padding: const .symmetric(horizontal: 8),
-                          child: SizedBox(
-                            width: 18,
-                            height: 26,
-                            child: _aiBtn,
-                          ),
-                        ),
-                    ],
-                  ),
-                  if (introController.showArgueMsg)
-                    if (videoDetail.argueInfo?.argueMsg case final argueMsg?
-                        when argueMsg.isNotEmpty) ...[
-                      const SizedBox(height: 2),
-                      _buildArgueInfo(argueMsg),
-                    ],
-                  if (isHorizontal && PlatformUtils.isDesktop)
-                    ..._infos(videoDetail)
-                  else
-                    Obx(
-                      () => AnimatedHeightWidgetExt(
-                        expand: introController.expand.value,
-                        duration: const Duration(milliseconds: 300),
-                        child: TranslucentColumn(
-                          mainAxisSize: .min,
-                          crossAxisAlignment: .start,
-                          children: _infos(videoDetail),
-                        ),
-                      ),
+                ),
+                const SizedBox(height: 8),
+                _buildTitle(isLoading, isHorizontal, videoDetail),
+                const SizedBox(height: 8),
+                Row(
+                  crossAxisAlignment: .start,
+                  children: [
+                    Expanded(
+                      child: _buildInfo(videoDetail.stat, videoDetail.pubdate),
                     ),
+                    if (introController.enableAi)
+                      Padding(
+                        padding: const .symmetric(horizontal: 8),
+                        child: SizedBox(width: 18, height: 26, child: _aiBtn),
+                      ),
+                  ],
+                ),
+                if (introController.showArgueMsg)
+                  if (videoDetail.argueInfo?.argueMsg case final argueMsg?
+                      when argueMsg.isNotEmpty) ...[
+                    const SizedBox(height: 2),
+                    _buildArgueInfo(argueMsg),
+                  ],
+                if (isHorizontal && PlatformUtils.isDesktop)
+                  ..._infos(videoDetail)
+                else
                   Obx(
-                    () => introController.status.value
-                        ? const SizedBox.shrink()
-                        : Center(
-                            child: TextButton.icon(
-                              icon: const Icon(Icons.refresh),
-                              onPressed: () {
-                                introController
-                                  ..status.value = true
-                                  ..queryVideoIntro();
-                                if (videoDetailCtr.videoUrl.isNullOrEmpty &&
-                                    !videoDetailCtr.isQuerying) {
-                                  videoDetailCtr.queryVideoUrl();
-                                }
-                              },
-                              label: const Text("点此重新加载"),
+                    () => AnimatedHeightWidgetExt(
+                      expand: introController.expand.value,
+                      duration: const Duration(milliseconds: 300),
+                      child: TranslucentColumn(
+                        mainAxisSize: .min,
+                        crossAxisAlignment: .start,
+                        children: _infos(videoDetail),
+                      ),
+                    ),
+                  ),
+                Obx(
+                  () => introController.status.value
+                      ? const SizedBox.shrink()
+                      : Center(
+                          child: TextButton.icon(
+                            icon: const Icon(Icons.refresh),
+                            onPressed: () {
+                              introController
+                                ..status.value = true
+                                ..queryVideoIntro();
+                              if (videoDetailCtr.videoUrl.isNullOrEmpty &&
+                                  !videoDetailCtr.isQuerying) {
+                                videoDetailCtr.queryVideoUrl();
+                              }
+                            },
+                            label: Text(
+                              tr(
+                                'pages.video.introduction.ugc.view.text_38002068',
+                              ),
                             ),
                           ),
+                        ),
+                ),
+                // 点赞收藏转发 布局样式2
+                if (!isHorizontal) ...[
+                  const SizedBox(height: 8),
+                  actionGrid(
+                    context,
+                    isLoading,
+                    introController,
+                    videoDetail.stat,
                   ),
-                  // 点赞收藏转发 布局样式2
-                  if (!isHorizontal) ...[
-                    const SizedBox(height: 8),
-                    actionGrid(
-                      context,
-                      isLoading,
-                      introController,
-                      videoDetail.stat,
-                    ),
-                  ],
-                  // 合集
-                  if (!isLoading &&
-                      (isPortrait ||
-                          !videoDetailCtr
-                              .plPlayerController
-                              .horizontalSeasonPanel)) ...[
-                    if (videoDetail.hasSeason)
-                      NoTranslucentArea(
-                        child: SeasonPanel(
-                          showEpisodes: widget.showEpisodes,
-                          ugcIntroController: introController,
-                        ),
-                      ),
-                    if (videoDetail.hasParts)
-                      NoTranslucentArea(
-                        child: PagePanel(
-                          ugcIntroController: introController,
-                          bvid: introController.bvid,
-                          showEpisodes: widget.showEpisodes,
-                        ),
-                      ),
-                  ],
                 ],
-              ),
+                // 合集
+                if (!isLoading &&
+                    (isPortrait ||
+                        !videoDetailCtr
+                            .plPlayerController
+                            .horizontalSeasonPanel)) ...[
+                  if (videoDetail.hasSeason)
+                    NoTranslucentArea(
+                      child: SeasonPanel(
+                        showEpisodes: widget.showEpisodes,
+                        ugcIntroController: introController,
+                      ),
+                    ),
+                  if (videoDetail.hasParts)
+                    NoTranslucentArea(
+                      child: PagePanel(
+                        ugcIntroController: introController,
+                        bvid: introController.bvid,
+                        showEpisodes: widget.showEpisodes,
+                      ),
+                    ),
+                ],
+              ],
             ),
-          );
-        },
-      ),
+          ),
+        );
+      }),
     );
   }
 
@@ -302,7 +298,9 @@ class _UgcIntroPanelState extends State<UgcIntroPanel> {
         GestureDetector(
           onTap: () => Utils.copyText('av${introController.aid}'),
           child: Text(
-            'av${introController.aid}',
+            tr('pages.video.introduction.ugc.view.text_6ef52c41', [
+              introController.aid,
+            ]),
             style: TextStyle(fontSize: 14, color: colorScheme.secondary),
           ),
         ),
@@ -338,11 +336,7 @@ class _UgcIntroPanelState extends State<UgcIntroPanel> {
         child: Text(
           text,
           textScaler: TextScaler.noScaling,
-          strutStyle: const StrutStyle(
-            leading: 0,
-            height: 1,
-            fontSize: 12,
-          ),
+          strutStyle: const StrutStyle(leading: 0, height: 1, fontSize: 12),
           style: TextStyle(
             height: 1,
             fontSize: 12,
@@ -413,7 +407,7 @@ class _UgcIntroPanelState extends State<UgcIntroPanel> {
           ],
           if (videoDetail.isUpowerExclusive == true) ...[
             _labelWidget(
-              '充电专属',
+              tr('pages.video.introduction.ugc.view.labelwidget_4997cd92'),
               colorScheme.isDark
                   ? colorScheme.error
                   : colorScheme.errorContainer,
@@ -424,7 +418,7 @@ class _UgcIntroPanelState extends State<UgcIntroPanel> {
             const TextSpan(text: ' '),
           ] else if (videoDetail.rights?.isSteinGate == 1) ...[
             _labelWidget(
-              '互动视频',
+              tr('pages.video.introduction.ugc.view.labelwidget_f6ee818b'),
               colorScheme.secondaryContainer,
               colorScheme.onSecondaryContainer,
             ),
@@ -454,35 +448,30 @@ class _UgcIntroPanelState extends State<UgcIntroPanel> {
   }
 
   Widget followButton(BuildContext context) {
-    return Obx(
-      () {
-        int attr = introController.followStatus.value.attribute ?? 0;
-        return TextButton(
-          onPressed: () => introController.actionRelationMod(context),
-          style: TextButton.styleFrom(
-            tapTargetSize: .shrinkWrap,
-            visualDensity: const VisualDensity(vertical: -2.8),
-            foregroundColor: attr != 0
-                ? colorScheme.outline
-                : colorScheme.onSecondaryContainer,
-            backgroundColor: attr != 0
-                ? colorScheme.onInverseSurface
-                : colorScheme.secondaryContainer,
-          ),
-          child: Text(
-            switch (attr) {
-              1 => '悄悄关注',
-              2 => '已关注',
-              4 || 6 => '已互关',
-              128 => '已拉黑',
-              -10 => '特别关注',
-              _ => ' 关注 ',
-            },
-            style: const TextStyle(fontSize: 13),
-          ),
-        );
-      },
-    );
+    return Obx(() {
+      int attr = introController.followStatus.value.attribute ?? 0;
+      return TextButton(
+        onPressed: () => introController.actionRelationMod(context),
+        style: TextButton.styleFrom(
+          tapTargetSize: .shrinkWrap,
+          visualDensity: const VisualDensity(vertical: -2.8),
+          foregroundColor: attr != 0
+              ? colorScheme.outline
+              : colorScheme.onSecondaryContainer,
+          backgroundColor: attr != 0
+              ? colorScheme.onInverseSurface
+              : colorScheme.secondaryContainer,
+        ),
+        child: Text(switch (attr) {
+          1 => tr('pages.video.introduction.ugc.view.text_d2f0917c'),
+          2 => tr('pages.video.introduction.ugc.view.text_9fe1d0c9'),
+          4 || 6 => tr('pages.video.introduction.ugc.view.text_04bec655'),
+          128 => tr('pages.video.introduction.ugc.view.text_7e661099'),
+          -10 => tr('pages.video.introduction.ugc.view.text_54148812'),
+          _ => tr('pages.video.introduction.ugc.view.text_e3a3699a'),
+        }, style: const TextStyle(fontSize: 13)),
+      );
+    });
   }
 
   Widget actionGrid(
@@ -502,7 +491,9 @@ class _UgcIntroPanelState extends State<UgcIntroPanel> {
               icon: const Icon(FontAwesomeIcons.thumbsUp),
               selectIcon: const Icon(FontAwesomeIcons.solidThumbsUp),
               selectStatus: introController.hasLike.value,
-              semanticsLabel: '点赞',
+              semanticsLabel: tr(
+                'pages.video.introduction.ugc.view.semanticslabel_aced5d7f',
+              ),
               text: !isLoading ? NumUtils.numFormat(stat!.like) : null,
               onStartTriple: introController.onStartTriple,
               onCancelTriple: introController.onCancelTriple,
@@ -516,8 +507,10 @@ class _UgcIntroPanelState extends State<UgcIntroPanel> {
                 introController.actionDislikeVideo,
               ),
               selectStatus: introController.hasDislike.value,
-              semanticsLabel: '点踩',
-              text: "点踩",
+              semanticsLabel: tr(
+                'pages.video.introduction.ugc.view.semanticslabel_85b73b13',
+              ),
+              text: tr('pages.video.introduction.ugc.view.text_85b73b13'),
             ),
           ),
           Obx(
@@ -527,7 +520,9 @@ class _UgcIntroPanelState extends State<UgcIntroPanel> {
               selectIcon: const Icon(FontAwesomeIcons.b),
               onTap: introController.actionCoinVideo,
               selectStatus: introController.hasCoin,
-              semanticsLabel: '投币',
+              semanticsLabel: tr(
+                'pages.video.introduction.ugc.view.semanticslabel_9e7e005e',
+              ),
               text: !isLoading ? NumUtils.numFormat(stat!.coin) : null,
             ),
           ),
@@ -542,7 +537,9 @@ class _UgcIntroPanelState extends State<UgcIntroPanel> {
                 isLongPress: true,
               ),
               selectStatus: introController.hasFav.value,
-              semanticsLabel: '收藏',
+              semanticsLabel: tr(
+                'pages.video.introduction.ugc.view.semanticslabel_60a53514',
+              ),
               text: !isLoading ? NumUtils.numFormat(stat!.favorite) : null,
             ),
           ),
@@ -550,8 +547,10 @@ class _UgcIntroPanelState extends State<UgcIntroPanel> {
             ActionItem(
               icon: const Icon(CustomIcons.download),
               onTap: () => videoDetailCtr.onDownload(context),
-              text: '缓存',
-              semanticsLabel: '缓存',
+              text: tr('pages.video.introduction.ugc.view.text_e3ca04a9'),
+              semanticsLabel: tr(
+                'pages.video.introduction.ugc.view.semanticslabel_e3ca04a9',
+              ),
             ),
           Obx(
             () => ActionItem(
@@ -560,15 +559,19 @@ class _UgcIntroPanelState extends State<UgcIntroPanel> {
               onTap: () =>
                   introController.handleAction(introController.viewLater),
               selectStatus: introController.hasLater.value,
-              semanticsLabel: '再看',
-              text: '再看',
+              semanticsLabel: tr(
+                'pages.video.introduction.ugc.view.semanticslabel_d2f25a68',
+              ),
+              text: tr('pages.video.introduction.ugc.view.text_d2f25a68'),
             ),
           ),
           ActionItem(
             icon: const Icon(FontAwesomeIcons.shareFromSquare),
             onTap: () => introController.actionShareVideo(context),
             selectStatus: false,
-            semanticsLabel: '分享',
+            semanticsLabel: tr(
+              'pages.video.introduction.ugc.view.semanticslabel_7e564575',
+            ),
             text: !isLoading ? NumUtils.numFormat(stat!.share!) : null,
           ),
           if (Pref.enableAiChat)
@@ -576,7 +579,9 @@ class _UgcIntroPanelState extends State<UgcIntroPanel> {
               icon: const Icon(Icons.auto_awesome),
               onTap: widget.showAiChatBottomSheet,
               selectStatus: false,
-              semanticsLabel: 'AI分析',
+              semanticsLabel: tr(
+                'pages.video.introduction.ugc.view.semanticslabel_27d19cdd',
+              ),
               text: 'AI',
             ),
         ],
@@ -642,9 +647,28 @@ class _UgcIntroPanelState extends State<UgcIntroPanel> {
                               if (!mounted) return;
                               final confirmed = await showConfirmDialog(
                                 context: context,
-                                title: const Text('空降助手：搬运视频同步'),
+                                title: Text(
+                                  tr(
+                                    'pages.video.introduction.ugc.view.text_6a6b213a',
+                                  ),
+                                ),
                                 content: Text(
-                                  '${hasPortVideo ? "" : "是否将"}该视频${hasPortVideo ? "已" : ""}绑定到此YouTube视频($ytbId)',
+                                  tr(
+                                    'pages.video.introduction.ugc.view.text_a7489597',
+                                    [
+                                      hasPortVideo
+                                          ? ""
+                                          : tr(
+                                              'pages.video.introduction.ugc.view.argument_6de6dee8',
+                                            ),
+                                      hasPortVideo
+                                          ? tr(
+                                              'pages.video.introduction.ugc.view.argument_a3b445ef',
+                                            )
+                                          : "",
+                                      ytbId,
+                                    ],
+                                  ),
                                 ),
                               );
                               if (!hasPortVideo && confirmed) {
@@ -655,7 +679,19 @@ class _UgcIntroPanelState extends State<UgcIntroPanel> {
                                   videoDuration: (duration / 1000).round(),
                                 );
                                 SmartDialog.showToast(
-                                  '提交搬运视频${res.isSuccess ? "成功" : "失败: $res"}',
+                                  tr(
+                                    'pages.video.introduction.ugc.view.showtoast_40b86c30',
+                                    [
+                                      res.isSuccess
+                                          ? tr(
+                                              'pages.video.introduction.ugc.view.argument_053461ce',
+                                            )
+                                          : tr(
+                                              'pages.video.introduction.ugc.view.argument_ad0fce57',
+                                              [res],
+                                            ),
+                                    ],
+                                  ),
                                 );
                                 return;
                               }
@@ -765,18 +801,16 @@ class _UgcIntroPanelState extends State<UgcIntroPanel> {
           Expanded(
             child: Align(
               alignment: .centerLeft,
-              child: _buildAvatar(
-                () {
-                  if (mid != null) {
-                    feedBack();
-                    if (!isPortrait && introController.horizontalMemberPage) {
-                      widget.onShowMemberPage(mid);
-                    } else {
-                      nav.space(mid, fromViewAid: videoDetailCtr.aid);
-                    }
+              child: _buildAvatar(() {
+                if (mid != null) {
+                  feedBack();
+                  if (!isPortrait && introController.horizontalMemberPage) {
+                    widget.onShowMemberPage(mid);
+                  } else {
+                    nav.space(mid, fromViewAid: videoDetailCtr.aid);
                   }
-                },
-              ),
+                }
+              }),
             ),
           ),
           followButton(context),
@@ -796,11 +830,7 @@ class _UgcIntroPanelState extends State<UgcIntroPanel> {
     );
   }
 
-  Widget _buildStaff(
-    bool isPortrait,
-    int? ownerMid,
-    Staff item,
-  ) {
+  Widget _buildStaff(bool isPortrait, int? ownerMid, Staff item) {
     void onTap() => nav.space(item.mid, fromViewAid: videoDetailCtr.aid);
     return GestureDetector(
       behavior: .opaque,
@@ -855,37 +885,35 @@ class _UgcIntroPanelState extends State<UgcIntroPanel> {
               Positioned(
                 top: 0,
                 right: -6,
-                child: Obx(
-                  () {
-                    if (introController.staffRelations['status'] == true &&
-                        introController.staffRelations['${item.mid}'] == null) {
-                      return Material(
-                        type: .circle,
-                        color: colorScheme.secondaryContainer,
-                        child: InkWell(
-                          customBorder: const CircleBorder(),
-                          onTap: () => RequestUtils.actionRelationMod(
-                            context: context,
-                            mid: item.mid,
-                            isFollow: false,
-                            afterMod: (val) =>
-                                introController.staffRelations['${item.mid}'] =
-                                    true,
-                          ),
-                          child: Padding(
-                            padding: const .all(2),
-                            child: Icon(
-                              MdiIcons.plus,
-                              size: 16,
-                              color: colorScheme.onSecondaryContainer,
-                            ),
+                child: Obx(() {
+                  if (introController.staffRelations['status'] == true &&
+                      introController.staffRelations['${item.mid}'] == null) {
+                    return Material(
+                      type: .circle,
+                      color: colorScheme.secondaryContainer,
+                      child: InkWell(
+                        customBorder: const CircleBorder(),
+                        onTap: () => RequestUtils.actionRelationMod(
+                          context: context,
+                          mid: item.mid,
+                          isFollow: false,
+                          afterMod: (val) =>
+                              introController.staffRelations['${item.mid}'] =
+                                  true,
+                        ),
+                        child: Padding(
+                          padding: const .all(2),
+                          child: Icon(
+                            MdiIcons.plus,
+                            size: 16,
+                            color: colorScheme.onSecondaryContainer,
                           ),
                         ),
-                      );
-                    }
-                    return const SizedBox.shrink();
-                  },
-                ),
+                      ),
+                    );
+                  }
+                  return const SizedBox.shrink();
+                }),
               ),
             ],
           ),
@@ -919,9 +947,7 @@ class _UgcIntroPanelState extends State<UgcIntroPanel> {
     );
   }
 
-  Widget _buildAvatar(
-    VoidCallback onPushMember,
-  ) => GestureDetector(
+  Widget _buildAvatar(VoidCallback onPushMember) => GestureDetector(
     onTap: onPushMember,
     behavior: .opaque,
     onSecondaryTap:
@@ -931,66 +957,66 @@ class _UgcIntroPanelState extends State<UgcIntroPanel> {
             fromViewAid: videoDetailCtr.aid,
           )
         : null,
-    child: Obx(
-      () {
-        final userStat = introController.userStat.value;
-        final isVip = (userStat.card?.vip?.status ?? 0) > 0;
-        final ownerMid = int.tryParse(userStat.card?.mid ?? '');
-        return Row(
-          spacing: 10,
-          mainAxisSize: .min,
-          children: [
-            PendantAvatar(
-              userStat.card?.face,
-              size: 35,
-              badgeSize: 14,
-              vipStatus: userStat.card?.vip?.status,
-              officialType: userStat.card?.official?.type,
-            ),
-            Flexible(
-              child: Column(
-                crossAxisAlignment: .start,
-                children: [
-                  Text.rich(
-                    maxLines: 1,
-                    overflow: .ellipsis,
-                    TextSpan(
-                      children: [
+    child: Obx(() {
+      final userStat = introController.userStat.value;
+      final isVip = (userStat.card?.vip?.status ?? 0) > 0;
+      final ownerMid = int.tryParse(userStat.card?.mid ?? '');
+      return Row(
+        spacing: 10,
+        mainAxisSize: .min,
+        children: [
+          PendantAvatar(
+            userStat.card?.face,
+            size: 35,
+            badgeSize: 14,
+            vipStatus: userStat.card?.vip?.status,
+            officialType: userStat.card?.official?.type,
+          ),
+          Flexible(
+            child: Column(
+              crossAxisAlignment: .start,
+              children: [
+                Text.rich(
+                  maxLines: 1,
+                  overflow: .ellipsis,
+                  TextSpan(
+                    children: [
+                      TextSpan(
+                        text: remarkedName(ownerMid, userStat.card?.name ?? ''),
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: isVip && userStat.card?.vip?.type == 2
+                              ? colorScheme.vipColor
+                              : null,
+                        ),
+                      ),
+                      if (!GlobalData().remarkReplaceName &&
+                          remarkOf(ownerMid) != null)
                         TextSpan(
-                          text: remarkedName(
-                            ownerMid,
-                            userStat.card?.name ?? '',
-                          ),
+                          text: '（${remarkOf(ownerMid)}）',
                           style: TextStyle(
-                            fontSize: 13,
-                            color: isVip && userStat.card?.vip?.type == 2
-                                ? colorScheme.vipColor
-                                : null,
+                            fontSize: 12,
+                            color: colorScheme.primary,
                           ),
                         ),
-                        if (!GlobalData().remarkReplaceName &&
-                            remarkOf(ownerMid) != null)
-                          TextSpan(
-                            text: '（${remarkOf(ownerMid)}）',
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: colorScheme.primary,
-                            ),
-                          ),
-                      ],
-                    ),
+                    ],
                   ),
-                  Text(
-                    '${NumUtils.numFormat(userStat.follower)}粉丝    ${'${NumUtils.numFormat(userStat.archiveCount)}视频'}',
-                    style: TextStyle(fontSize: 12, color: colorScheme.outline),
-                  ),
-                ],
-              ),
+                ),
+                Text(
+                  tr('pages.video.introduction.ugc.view.text_6e791c2a', [
+                    NumUtils.numFormat(userStat.follower),
+                    tr('pages.video.introduction.ugc.view.argument_c4fc91f5', [
+                      NumUtils.numFormat(userStat.archiveCount),
+                    ]),
+                  ]),
+                  style: TextStyle(fontSize: 12, color: colorScheme.outline),
+                ),
+              ],
             ),
-          ],
-        );
-      },
-    ),
+          ),
+        ],
+      );
+    }),
   );
 
   Widget _buildInfo(VideoStat? stat, int? pubdate) {
@@ -999,11 +1025,7 @@ class _UgcIntroPanelState extends State<UgcIntroPanel> {
       runSpacing: 2,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
-        StatWidget(
-          type: .play,
-          value: stat?.view,
-          color: colorScheme.outline,
-        ),
+        StatWidget(type: .play, value: stat?.view, color: colorScheme.outline),
         StatWidget(
           type: .danmaku,
           value: stat?.danmaku,
@@ -1011,29 +1033,28 @@ class _UgcIntroPanelState extends State<UgcIntroPanel> {
         ),
         Text(
           DateFormatUtils.format(pubdate),
-          style: TextStyle(
-            fontSize: 12,
-            color: colorScheme.outline,
-          ),
+          style: TextStyle(fontSize: 12, color: colorScheme.outline),
         ),
         if (MineController.anonymity.value)
           Icon(
             MdiIcons.incognito,
             size: 15,
             color: colorScheme.outline,
-            semanticLabel: '无痕',
+            semanticLabel: tr(
+              'pages.video.introduction.ugc.view.semanticlabel_21abaa39',
+            ),
           ),
         if (introController.isShowOnlineTotal)
           Obx(
             () => Text(
-              '${introController.total.value}人在看',
+              tr('pages.video.introduction.ugc.view.text_04768d50', [
+                introController.total.value,
+              ]),
               style: TextStyle(fontSize: 12, color: colorScheme.outline),
             ),
           ),
         if (!videoDetailCtr.isFileSource)
-          PlaybackDownloadSpeed(
-            controller: videoDetailCtr.plPlayerController,
-          ),
+          PlaybackDownloadSpeed(controller: videoDetailCtr.plPlayerController),
       ],
     );
   }
@@ -1052,12 +1073,16 @@ class _UgcIntroPanelState extends State<UgcIntroPanel> {
           if (summary?.isNotEmpty == true || outline?.isNotEmpty == true) {
             widget.showAiBottomSheet();
           } else {
-            SmartDialog.showToast("当前视频不支持AI视频总结");
+            SmartDialog.showToast(
+              tr('pages.video.introduction.ugc.view.showtoast_9da5a110'),
+            );
           }
         }
       },
       child: Image.asset(
-        semanticLabel: 'AI总结',
+        semanticLabel: tr(
+          'pages.video.introduction.ugc.view.semanticlabel_9d84b691',
+        ),
         Assets.ai,
         height: 18,
         width: 18,

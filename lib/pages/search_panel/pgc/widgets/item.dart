@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/badge.dart';
 import 'package:pilinarafuture/common/widgets/image/image_save.dart';
@@ -9,10 +10,7 @@ import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:material_ui/material_ui.dart';
 
 class SearchPgcItem extends StatelessWidget {
-  const SearchPgcItem({
-    super.key,
-    required this.item,
-  });
+  const SearchPgcItem({super.key, required this.item});
 
   final SearchPgcItemModel item;
 
@@ -42,11 +40,7 @@ class SearchPgcItem extends StatelessWidget {
               Stack(
                 clipBehavior: Clip.none,
                 children: [
-                  NetworkImgLayer(
-                    width: 111,
-                    height: 148,
-                    src: item.cover,
-                  ),
+                  NetworkImgLayer(width: 111, height: 148, src: item.cover),
                   PBadge(
                     text: item.seasonTypeName,
                     top: 6.0,
@@ -78,7 +72,12 @@ class SearchPgcItem extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 12),
-                    Text('评分:${item.mediaScore?['score']}', style: style),
+                    Text(
+                      tr('pages.search_panel.pgc.widgets.item.text_8f16d6a7', [
+                        item.mediaScore?['score'],
+                      ]),
+                      style: style,
+                    ),
                     Text.rich(
                       style: style,
                       TextSpan(

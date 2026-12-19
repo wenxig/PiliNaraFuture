@@ -1,5 +1,7 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
-import 'package:pilinarafuture/common/widgets/scroll_physics.dart' show tabBarView;
+import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
+    show tabBarView;
 import 'package:pilinarafuture/common/widgets/view_safe_area.dart';
 import 'package:pilinarafuture/models/common/reply/reply_search_type.dart';
 import 'package:pilinarafuture/pages/video/reply_search_item/child/view.dart';
@@ -9,11 +11,7 @@ import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
 class ReplySearchPage extends StatefulWidget {
-  const ReplySearchPage({
-    super.key,
-    required this.type,
-    required this.oid,
-  });
+  const ReplySearchPage({super.key, required this.type, required this.oid});
 
   final int type;
   final int oid;
@@ -40,7 +38,7 @@ class _ReplySearchPageState extends State<ReplySearchPage> {
       appBar: AppBar(
         actions: [
           IconButton(
-            tooltip: '搜索',
+            tooltip: tr('pages.video.reply_search_item.view.tooltip_44ce7ae9'),
             onPressed: _controller.submit,
             icon: const Icon(Icons.search, size: 22),
           ),
@@ -53,11 +51,15 @@ class _ReplySearchPageState extends State<ReplySearchPage> {
           textInputAction: TextInputAction.search,
           textAlignVertical: TextAlignVertical.center,
           decoration: InputDecoration(
-            hintText: '搜索',
+            hintText: tr(
+              'pages.video.reply_search_item.view.hinttext_44ce7ae9',
+            ),
             visualDensity: .standard,
             border: InputBorder.none,
             suffixIcon: IconButton(
-              tooltip: '清空',
+              tooltip: tr(
+                'pages.video.reply_search_item.view.tooltip_1ef3de06',
+              ),
               icon: const Icon(Icons.clear, size: 22),
               onPressed: _controller.onClear,
             ),
@@ -70,9 +72,13 @@ class _ReplySearchPageState extends State<ReplySearchPage> {
           children: [
             TabBar(
               controller: _controller.tabController,
-              tabs: const [
-                Tab(text: '视频'),
-                Tab(text: '专栏'),
+              tabs: [
+                Tab(
+                  text: tr('pages.video.reply_search_item.view.text_c20f7618'),
+                ),
+                Tab(
+                  text: tr('pages.video.reply_search_item.view.text_a503c23f'),
+                ),
               ],
               onTap: (index) {
                 if (!_controller.tabController.indexIsChanging) {

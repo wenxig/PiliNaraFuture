@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 
@@ -40,10 +41,7 @@ TextSpan? richNode(
       if (richTextNodes == null || richTextNodes.isEmpty) {
         return TextSpan(text: desc.text);
       }
-    } else if (opus case DynamicOpusModel(
-      :final title,
-      :final summary,
-    )) {
+    } else if (opus case DynamicOpusModel(:final title, :final summary)) {
       // 动态页面 richTextNodes 层级可能与主页动态层级不同
       richTextNodes = summary?.richTextNodes;
       if (title != null && title.isNotEmpty) {
@@ -90,12 +88,7 @@ TextSpan? richNode(
                 child: child,
               );
             }
-            spanChildren.add(
-              WidgetSpan(
-                rawText: i.origText,
-                child: child,
-              ),
-            );
+            spanChildren.add(WidgetSpan(rawText: i.origText, child: child));
             break;
           // @用户
           case 'RICH_TEXT_NODE_TYPE_AT':
@@ -161,7 +154,10 @@ TextSpan? richNode(
               )
               ..add(
                 TextSpan(
-                  text: '投票：${i.text}',
+                  text: tr(
+                    'pages.dynamics.widgets.rich_node_panel.text_8bec721b',
+                    [i.text],
+                  ),
                   style: style,
                   recognizer: NoDeadlineTapGestureRecognizer()
                     ..onTap = () => showVoteDialog(
@@ -368,8 +364,10 @@ TextSpan? richNode(
             text: '\n${DynamicOpusModel.redirectText}',
             style: style,
             recognizer: (NoDeadlineTapGestureRecognizer()
-              ..onTap = () =>
-                  nav.open(RouteId.articlePage, parameters: {'id': item.idStr, 'type': 'opus'})),
+              ..onTap = () => nav.open(
+                RouteId.articlePage,
+                parameters: {'id': item.idStr, 'type': 'opus'},
+              )),
           ),
         );
       }

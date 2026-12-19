@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/i18n/strings.dart';
+
 import 'dart:ffi';
 
 import 'package:pilinarafuture/utils/android/bindings.g.dart';
@@ -22,7 +24,7 @@ abstract final class SystemFonts {
       _ => true,
     }) {
       // TODO: ios/macos CTFontManagerCopyAvailableFontFamilyNames
-      SmartDialog.showToast('加载系统字体失败');
+      SmartDialog.showToast(tr('utils.system_fonts_native.showtoast_82006893'));
     }
     return _fonts;
   }

@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/i18n/strings.dart';
+
 import 'dart:async';
 import 'dart:math' as math;
 import 'dart:math' show max;
@@ -55,10 +57,7 @@ class PayCoinsPage extends StatefulWidget {
         },
         transitionDuration: const Duration(milliseconds: 225),
         transitionBuilder: (context, animation, secondaryAnimation, child) {
-          return FadeTransition(
-            opacity: animation,
-            child: child,
-          );
+          return FadeTransition(opacity: animation, child: child);
         },
       ),
     );
@@ -131,10 +130,7 @@ class _PayCoinsPageState extends State<PayCoinsPage>
       duration: const Duration(milliseconds: 50),
     );
     _slide22Anim = _slide22Controller.drive(
-      Tween<Offset>(
-        begin: Offset.zero,
-        end: const Offset(0.0, -0.2),
-      ),
+      Tween<Offset>(begin: Offset.zero, end: const Offset(0.0, -0.2)),
     );
     _scale22Controller = AnimationController(
       vsync: this,
@@ -163,10 +159,7 @@ class _PayCoinsPageState extends State<PayCoinsPage>
       duration: const Duration(milliseconds: 50),
     );
     _boxAnim = _boxAnimController.drive(
-      Tween<Offset>(
-        begin: Offset.zero,
-        end: const Offset(0.0, -0.2),
-      ),
+      Tween<Offset>(begin: Offset.zero, end: const Offset(0.0, -0.2)),
     );
 
     WidgetsBinding.instance.addPostFrameCallback(_scale);
@@ -329,58 +322,50 @@ class _PayCoinsPageState extends State<PayCoinsPage>
                             _scale();
                             _pageIndex.value = index;
                           },
-                          children: List.generate(
-                            2,
-                            (index) {
-                              return ListenableBuilder(
-                                listenable: _controller!,
-                                builder: (context, child) {
-                                  double factor = index == 0 ? 1 : 0;
-                                  if (_controller!
-                                      .position
-                                      .hasContentDimensions) {
-                                    factor =
-                                        1 - (_controller!.page! - index).abs();
+                          children: List.generate(2, (index) {
+                            return ListenableBuilder(
+                              listenable: _controller!,
+                              builder: (context, child) {
+                                double factor = index == 0 ? 1 : 0;
+                                if (_controller!
+                                    .position
+                                    .hasContentDimensions) {
+                                  factor =
+                                      1 - (_controller!.page! - index).abs();
+                                }
+                                return Obx(() {
+                                  if (_pageIndex.value != index && _isPaying) {
+                                    return const SizedBox.shrink();
                                   }
-                                  return Obx(
-                                    () {
-                                      if (_pageIndex.value != index &&
-                                          _isPaying) {
-                                        return const SizedBox.shrink();
-                                      }
-                                      return _buildCoinWidget(index, factor);
-                                    },
-                                  );
-                                },
-                              );
-                            },
-                          ),
+                                  return _buildCoinWidget(index, factor);
+                                });
+                              },
+                            );
+                          }),
                         ),
                       ),
                     ),
                     Align(
                       alignment: Alignment.centerLeft,
-                      child: Obx(
-                        () {
-                          final index = _pageIndex.value;
-                          if (_isPaying) {
-                            return const SizedBox.shrink();
-                          }
-                          return GestureDetector(
-                            onTap: index == 0 ? null : () => _onScroll(0),
-                            behavior: HitTestBehavior.opaque,
-                            child: Padding(
-                              padding: const EdgeInsets.only(left: 12),
-                              child: Image.asset(
-                                width: 16,
-                                height: 28,
-                                index == 0 ? Assets.leftDisable : Assets.left,
-                                cacheWidth: 16.cacheSize(context),
-                              ),
+                      child: Obx(() {
+                        final index = _pageIndex.value;
+                        if (_isPaying) {
+                          return const SizedBox.shrink();
+                        }
+                        return GestureDetector(
+                          onTap: index == 0 ? null : () => _onScroll(0),
+                          behavior: HitTestBehavior.opaque,
+                          child: Padding(
+                            padding: const EdgeInsets.only(left: 12),
+                            child: Image.asset(
+                              width: 16,
+                              height: 28,
+                              index == 0 ? Assets.leftDisable : Assets.left,
+                              cacheWidth: 16.cacheSize(context),
                             ),
-                          );
-                        },
-                      ),
+                          ),
+                        );
+                      }),
                     ),
                     Align(
                       alignment: Alignment.centerRight,
@@ -432,7 +417,7 @@ class _PayCoinsPageState extends State<PayCoinsPage>
                 const SizedBox(height: 10),
                 Center(
                   child: Text(
-                    '${_coins != null ? '硬币余额：${max(0.0, _coins.toDouble().toPrecision(1))}' : ''}${widget.hasCoin ? '${_coins != null ? '，' : ''}已投1枚硬币' : ''}',
+                    '${_coins != null ? tr('pages.video.pay_coins.view.text_9f7d3e54', [max(0.0, _coins.toDouble().toPrecision(1))]) : ''}${widget.hasCoin ? tr('pages.video.pay_coins.view.text_be35a202', [_coins != null ? '，' : '']) : ''}',
                     style: const TextStyle(color: Colors.white, fontSize: 13),
                   ),
                 ),
@@ -445,7 +430,10 @@ class _PayCoinsPageState extends State<PayCoinsPage>
                   padding: const EdgeInsets.only(top: 6),
                   child: Center(
                     child: Text(
-                      '经验值+$gainExp（今日$todayExp/50）',
+                      tr('pages.video.pay_coins.view.text_9bcc6139', [
+                        gainExp,
+                        todayExp,
+                      ]),
                       style: TextStyle(
                         color: Colors.white.withValues(alpha: 0.75),
                         fontSize: 12,
@@ -483,8 +471,8 @@ class _PayCoinsPageState extends State<PayCoinsPage>
                               color: Colors.white,
                             ),
                           ),
-                          const Text(
-                            ' 同时点赞',
+                          Text(
+                            tr('pages.video.pay_coins.view.text_84f2ec30'),
                             style: TextStyle(color: Colors.white),
                           ),
                         ],

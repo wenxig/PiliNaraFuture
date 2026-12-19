@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/grpc/bilibili/app/im/v1.pb.dart'
     show SessionPageType, SessionId, Session;
 import 'package:pilinarafuture/grpc/im.dart';
@@ -18,7 +19,9 @@ abstract class CommonWhisperController<R>
       loadingState
         ..value.data!.removeAt(index)
         ..refresh();
-      SmartDialog.showToast('删除成功');
+      SmartDialog.showToast(
+        tr('pages.common.common_whisper_controller.showtoast_5223f91b'),
+      );
     } else {
       res.toast();
     }
@@ -41,7 +44,13 @@ abstract class CommonWhisperController<R>
         list.insert(0, list.removeAt(index));
       }
       loadingState.refresh();
-      SmartDialog.showToast('${isTop ? '移除' : ''}置顶成功');
+      SmartDialog.showToast(
+        tr('pages.common.common_whisper_controller.showtoast_3331c605', [
+          isTop
+              ? tr('pages.common.common_whisper_controller.argument_6135d415')
+              : '',
+        ]),
+      );
     } else {
       res.toast();
     }
@@ -56,7 +65,9 @@ abstract class CommonWhisperController<R>
     if (res.isSuccess) {
       item.isMuted = !isMuted;
       loadingState.refresh();
-      SmartDialog.showToast('设置成功');
+      SmartDialog.showToast(
+        tr('pages.common.common_whisper_controller.showtoast_c48405ac'),
+      );
     } else {
       res.toast();
     }
@@ -75,7 +86,9 @@ abstract class CommonWhisperController<R>
           loadingState.refresh();
         }
       }
-      SmartDialog.showToast('已标记为已读');
+      SmartDialog.showToast(
+        tr('pages.common.common_whisper_controller.showtoast_0e194cdf'),
+      );
     } else {
       res.toast();
     }

@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/i18n/strings.dart';
+
 import 'package:pilinarafuture/models/common/enum_with_label.dart';
 import 'package:pilinarafuture/pages/common/common_controller.dart';
 import 'package:pilinarafuture/pages/hot/controller.dart';
@@ -14,17 +16,17 @@ import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
 enum HomeTabType implements EnumWithLabel {
-  live('直播'),
-  rcmd('推荐'),
-  hot('热门'),
-  rank('分区'),
-  bangumi('番剧'),
-  cinema('影视'),
-  ;
+  live('models.homeTabType.live'),
+  rcmd('models.homeTabType.rcmd'),
+  hot('models.homeTabType.hot'),
+  rank('models.homeTabType.rank'),
+  bangumi('models.homeTabType.bangumi'),
+  cinema('models.homeTabType.cinema');
 
   @override
-  final String label;
-  const HomeTabType(this.label);
+  String get label => tr(_labelKey);
+  final String _labelKey;
+  const HomeTabType(this._labelKey);
 
   ScrollOrRefreshMixin Function() get ctr => switch (this) {
     HomeTabType.live => Get.find<LiveController>,

@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/assets.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/models/common/image_type.dart';
@@ -8,20 +9,14 @@ import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:material_ui/material_ui.dart';
 
 class LiveSearchUserItem extends StatelessWidget {
-  const LiveSearchUserItem({
-    super.key,
-    required this.item,
-  });
+  const LiveSearchUserItem({super.key, required this.item});
 
   final LiveSearchUserItemModel item;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final style = TextStyle(
-      fontSize: 13,
-      color: theme.colorScheme.outline,
-    );
+    final style = TextStyle(fontSize: 13, color: theme.colorScheme.outline);
     return Material(
       type: MaterialType.transparency,
       child: InkWell(
@@ -43,12 +38,7 @@ class LiveSearchUserItem extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    Text(
-                      item.name!,
-                      style: const TextStyle(
-                        fontSize: 14,
-                      ),
-                    ),
+                    Text(item.name!, style: const TextStyle(fontSize: 14)),
                     if (item.liveStatus == 1) ...[
                       const SizedBox(width: 10),
                       Image.asset(
@@ -61,7 +51,13 @@ class LiveSearchUserItem extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  '分区: ${item.areaName ?? ''}    关注数: ${NumUtils.numFormat(item.fansNum ?? 0)}',
+                  tr(
+                    'pages.live_search.widgets.live_search_user.text_e85f45cb',
+                    [
+                      item.areaName ?? '',
+                      NumUtils.numFormat(item.fansNum ?? 0),
+                    ],
+                  ),
                   style: style,
                 ),
               ],

@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/image/image_save.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
@@ -29,10 +30,7 @@ class FavVideoItem extends StatelessWidget {
             onLongPress ??
             (onTap == null
                 ? null
-                : () => imageSaveDialog(
-                    title: item.title,
-                    cover: item.cover,
-                  )),
+                : () => imageSaveDialog(title: item.title, cover: item.cover)),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
           child: Row(
@@ -73,34 +71,23 @@ class FavVideoItem extends StatelessWidget {
           Text(
             item.title,
             textAlign: TextAlign.start,
-            style: const TextStyle(
-              letterSpacing: 0.3,
-            ),
+            style: const TextStyle(letterSpacing: 0.3),
           ),
           if (item.intro?.isNotEmpty == true)
             Text(
               item.intro!,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: fontSize,
-                color: color,
-              ),
+              style: TextStyle(fontSize: fontSize, color: color),
             ),
           Text(
-            '${item.mediaCount}个内容',
-            style: TextStyle(
-              fontSize: fontSize,
-              color: color,
-            ),
+            tr('pages.fav.video.widgets.item.text_b45db88a', [item.mediaCount]),
+            style: TextStyle(fontSize: fontSize, color: color),
           ),
           const Spacer(),
           Text(
             BiliUtils.isPublicFavText(item.attr),
-            style: TextStyle(
-              fontSize: fontSize,
-              color: color,
-            ),
+            style: TextStyle(fontSize: fontSize, color: color),
           ),
         ],
       ),

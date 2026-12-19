@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/widgets/flutter/list_tile.dart';
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
@@ -28,11 +29,7 @@ class MemberGuard extends StatefulWidget {
   }) {
     return nav.open(
       RouteId.memberGuard,
-      arguments: {
-        'ruid': mid,
-        'name': name,
-        'count': count,
-      },
+      arguments: {'ruid': mid, 'name': name, 'count': count},
     );
   }
 }
@@ -58,7 +55,12 @@ class _MemberGuardState extends State<MemberGuard> {
   Widget build(BuildContext context) {
     return SimpleScaffold(
       appBar: AppBar(
-        title: Text('$_userName的舰队${_count == null ? '' : '($_count)'}'),
+        title: Text(
+          tr('pages.member_guard.view.text_ec089105', [
+            _userName,
+            _count == null ? '' : '($_count)',
+          ]),
+        ),
       ),
       body: refreshIndicator(
         onRefresh: _controller.onRefresh,
@@ -136,10 +138,7 @@ class _MemberGuardState extends State<MemberGuard> {
       ),
     );
     if (PlatformUtils.isDesktop) {
-      return MouseRegion(
-        cursor: SystemMouseCursors.click,
-        child: child,
-      );
+      return MouseRegion(cursor: SystemMouseCursors.click, child: child);
     }
     return child;
   }
@@ -180,12 +179,7 @@ class _MemberGuardState extends State<MemberGuard> {
       clipBehavior: .none,
       alignment: .center,
       children: [
-        NetworkImgLayer(
-          src: url,
-          width: size,
-          height: size,
-          type: .avatar,
-        ),
+        NetworkImgLayer(src: url, width: size, height: size, type: .avatar),
         NetworkImgLayer(
           type: .emote,
           width: pendentSize,

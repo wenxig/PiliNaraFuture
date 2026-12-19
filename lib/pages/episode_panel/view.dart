@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/i18n/strings.dart';
+
 import 'dart:async' show StreamSubscription;
 
 import 'package:pilinarafuture/common/assets.dart';
@@ -16,10 +18,12 @@ import 'package:pilinarafuture/http/video.dart';
 import 'package:pilinarafuture/models/common/episode_panel_type.dart';
 import 'package:pilinarafuture/models/common/list_order.dart';
 import 'package:pilinarafuture/models/common/pgc_episode_type.dart';
-import 'package:pilinarafuture/models_new/pgc/pgc_info_model/episode.dart' as pgc;
+import 'package:pilinarafuture/models_new/pgc/pgc_info_model/episode.dart'
+    as pgc;
 import 'package:pilinarafuture/models_new/pgc/pgc_info_model/result.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/data.dart';
-import 'package:pilinarafuture/models_new/video/video_detail/episode.dart' as ugc;
+import 'package:pilinarafuture/models_new/video/video_detail/episode.dart'
+    as ugc;
 import 'package:pilinarafuture/models_new/video/video_detail/page.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/section.dart';
 import 'package:pilinarafuture/pages/common/common_intro_controller.dart';
@@ -127,9 +131,11 @@ class EpisodePanelState extends State<EpisodePanel>
     if (!_scrollController.hasClients) return null;
     if (!_hasSections) return _scrollController.position;
     final index = _posList[_tabController!.index];
-    if (index == null || index >= _scrollController.positions.length) return null;
+    if (index == null || index >= _scrollController.positions.length)
+      return null;
     return _scrollController.positions.elementAt(index);
   }
+
   late final List<int?> _posList;
 
   int _posIndex(int tabIndex) {
@@ -247,16 +253,14 @@ class EpisodePanelState extends State<EpisodePanel>
             _favState = RxnBool(favState);
           } else {
             _favState = RxnBool(null);
-            VideoHttp.videoRelation(bvid: _ugcController.bvid).then(
-              (result) {
-                if (!mounted) return;
-                if (result case Success(:final response)) {
-                  final seasonFav = response.seasonFav ?? false;
-                  _favState!.value = seasonFav;
-                  _ugcController.seasonFavState[_seasonId] = seasonFav;
-                }
-              },
-            );
+            VideoHttp.videoRelation(bvid: _ugcController.bvid).then((result) {
+              if (!mounted) return;
+              if (result case Success(:final response)) {
+                final seasonFav = response.seasonFav ?? false;
+                _favState!.value = seasonFav;
+                _ugcController.seasonFavState[_seasonId] = seasonFav;
+              }
+            });
           }
         }
 
@@ -489,7 +493,7 @@ class EpisodePanelState extends State<EpisodePanel>
     }
 
     if (episode.badge == "会员" && !_isVip) {
-      SmartDialog.showToast('需要大会员');
+      SmartDialog.showToast(tr('pages.episode_panel.view.showtoast_68dad89d'));
       // return;
     }
 
@@ -633,8 +637,8 @@ class EpisodePanelState extends State<EpisodePanel>
                             ),
                           )
                         else if (isCharging == true)
-                          const PBadge(
-                            text: '充电专属',
+                          PBadge(
+                            text: tr('pages.episode_panel.view.text_4997cd92'),
                             top: 6,
                             right: 6,
                             type: .error,
@@ -690,15 +694,9 @@ class EpisodePanelState extends State<EpisodePanel>
                           Row(
                             spacing: 8,
                             children: [
-                              StatWidget(
-                                value: view,
-                                type: .play,
-                              ),
+                              StatWidget(value: view, type: .play),
                               if (danmaku != null)
-                                StatWidget(
-                                  value: danmaku,
-                                  type: .danmaku,
-                                ),
+                                StatWidget(value: danmaku, type: .danmaku),
                             ],
                           ),
                         ],
@@ -715,14 +713,15 @@ class EpisodePanelState extends State<EpisodePanel>
   }
 
   Future<void> _onFavSeason(bool isFav) async {
-    final res = await FavHttp.seasonFav(
-      isFav: isFav,
-      seasonId: _seasonId,
-    );
+    final res = await FavHttp.seasonFav(isFav: isFav, seasonId: _seasonId);
     if (res.isSuccess) {
       _favState!.toggle();
       _ugcController.seasonFavState[_seasonId] = !isFav;
-      SmartDialog.showToast('${isFav ? '取消' : ''}订阅成功');
+      SmartDialog.showToast(
+        tr('pages.episode_panel.view.showtoast_d338803c', [
+          isFav ? tr('pages.episode_panel.view.argument_2cd0f3be') : '',
+        ]),
+      );
     } else {
       res.toast();
     }
@@ -732,7 +731,9 @@ class EpisodePanelState extends State<EpisodePanel>
     if (isFav == null) return const SizedBox.shrink();
     return iconButton(
       iconSize: 22,
-      tooltip: isFav ? '取消订阅' : '订阅',
+      tooltip: isFav
+          ? tr('pages.episode_panel.view.tooltip_6af7023b')
+          : tr('pages.episode_panel.view.tooltip_cf8efc45'),
       icon: isFav
           ? const Icon(Icons.notifications_off_outlined)
           : const Icon(Icons.notifications_active_outlined),
@@ -760,20 +761,20 @@ class EpisodePanelState extends State<EpisodePanel>
     );
   });
 
-  Widget get _buildUiReverseBtn => Obx(
-    () {
-      final tabIndex = _rxTabIndex.value;
-      final reversed = _isReversed(tabIndex);
-      return iconButton(
-        iconSize: 22,
-        tooltip: reversed ? '顺序' : '倒序',
-        icon: reversed
-            ? const Icon(MdiIcons.sortNumericDescending)
-            : const Icon(MdiIcons.sortNumericAscending),
-        onPressed: () => setState(() => _setReverse(tabIndex, !reversed)),
-      );
-    },
-  );
+  Widget get _buildUiReverseBtn => Obx(() {
+    final tabIndex = _rxTabIndex.value;
+    final reversed = _isReversed(tabIndex);
+    return iconButton(
+      iconSize: 22,
+      tooltip: reversed
+          ? tr('pages.episode_panel.view.tooltip_9249ca6c')
+          : tr('pages.episode_panel.view.tooltip_7fd0cf65'),
+      icon: reversed
+          ? const Icon(MdiIcons.sortNumericDescending)
+          : const Icon(MdiIcons.sortNumericAscending),
+      onPressed: () => setState(() => _setReverse(tabIndex, !reversed)),
+    );
+  });
 
   Widget _buildToolbar() => Container(
     height: 45,
@@ -786,26 +787,23 @@ class EpisodePanelState extends State<EpisodePanel>
     child: Row(
       children: [
         if (!_isSidePanel)
-          Text(
-            _type.title,
-            style: const TextStyle(fontSize: 16),
-          ),
+          Text(_type.title, style: const TextStyle(fontSize: 16)),
         if (_favState != null) Obx(() => _buildFavBtn(_favState!.value)),
         iconButton(
           iconSize: 22,
-          tooltip: '跳至顶部',
+          tooltip: tr('pages.episode_panel.view.tooltip_f483f0b9'),
           icon: const Icon(Icons.vertical_align_top),
           onPressed: _jumpToTop,
         ),
         iconButton(
           iconSize: 22,
-          tooltip: '跳至底部',
+          tooltip: tr('pages.episode_panel.view.tooltip_97a5e0f2'),
           icon: const Icon(Icons.vertical_align_bottom),
           onPressed: _jumpToBottom,
         ),
         iconButton(
           iconSize: 22,
-          tooltip: '跳至当前',
+          tooltip: tr('pages.episode_panel.view.tooltip_7209b59f'),
           icon: const Icon(Icons.my_location),
           onPressed: _jumpToCurrent,
         ),
@@ -815,7 +813,7 @@ class EpisodePanelState extends State<EpisodePanel>
         if (!_isSidePanel)
           iconButton(
             iconSize: 22,
-            tooltip: '关闭',
+            tooltip: tr('pages.episode_panel.view.tooltip_3fd47edc'),
             icon: const Icon(Icons.close),
             onPressed: Get.back,
           ),

@@ -1,4 +1,6 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
+
 import 'dart:math';
 
 import 'package:pilinarafuture/http/loading_state.dart';
@@ -32,13 +34,7 @@ class SearchArticleController
     ).matchAsPrefix(keyword)?.group(2);
     if (cvid != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        nav.open(
-          RouteId.articlePage,
-          parameters: {
-            'id': cvid,
-            'type': 'read',
-          },
-        );
+        nav.open(RouteId.articlePage, parameters: {'id': cvid, 'type': 'read'});
       });
     }
   }
@@ -46,7 +42,10 @@ class SearchArticleController
   Rx<ArticleOrderType> articleOrderType = ArticleOrderType.totalrank.obs;
 
   @override
-  bool customHandleResponse(bool isRefresh, Success<SearchArticleData> response) {
+  bool customHandleResponse(
+    bool isRefresh,
+    Success<SearchArticleData> response,
+  ) {
     searchResultController?.count[searchType.index] =
         response.response.numResults ?? 0;
     final list = response.response.list;
@@ -84,55 +83,57 @@ class SearchArticleController
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 const SizedBox(height: 10),
-                const Text('排序', style: TextStyle(fontSize: 16)),
+                Text(
+                  tr('pages.search_panel.article.controller.text_a96c9a85'),
+                  style: TextStyle(fontSize: 16),
+                ),
                 const SizedBox(height: 10),
                 Wrap(
                   spacing: 8,
                   runSpacing: 8,
-                  children: ArticleOrderType.values.map(
-                    (e) {
-                      final isCurr = e == articleOrderType.value;
-                      return SearchText(
-                        text: e.label,
-                        onTap: (_) {
-                          articleOrderType.value = e;
-                          order = e.order;
-                          onSortSearch(label: e.label);
-                        },
-                        bgColor: isCurr
-                            ? theme.colorScheme.secondaryContainer
-                            : null,
-                        textColor: isCurr
-                            ? theme.colorScheme.onSecondaryContainer
-                            : null,
-                      );
-                    },
-                  ).toList(),
+                  children: ArticleOrderType.values.map((e) {
+                    final isCurr = e == articleOrderType.value;
+                    return SearchText(
+                      text: e.label,
+                      onTap: (_) {
+                        articleOrderType.value = e;
+                        order = e.order;
+                        onSortSearch(label: e.label);
+                      },
+                      bgColor: isCurr
+                          ? theme.colorScheme.secondaryContainer
+                          : null,
+                      textColor: isCurr
+                          ? theme.colorScheme.onSecondaryContainer
+                          : null,
+                    );
+                  }).toList(),
                 ),
                 const SizedBox(height: 20),
-                const Text('分区', style: TextStyle(fontSize: 16)),
+                Text(
+                  tr('pages.search_panel.article.controller.text_5d6f637d'),
+                  style: TextStyle(fontSize: 16),
+                ),
                 const SizedBox(height: 10),
                 Wrap(
                   spacing: 8,
                   runSpacing: 8,
-                  children: ArticleZoneType.values.map(
-                    (e) {
-                      final isCurr = e == articleZoneType!.value;
-                      return SearchText(
-                        text: e.label,
-                        onTap: (_) {
-                          articleZoneType!.value = e;
-                          onSortSearch(label: e.label);
-                        },
-                        bgColor: isCurr
-                            ? theme.colorScheme.secondaryContainer
-                            : null,
-                        textColor: isCurr
-                            ? theme.colorScheme.onSecondaryContainer
-                            : null,
-                      );
-                    },
-                  ).toList(),
+                  children: ArticleZoneType.values.map((e) {
+                    final isCurr = e == articleZoneType!.value;
+                    return SearchText(
+                      text: e.label,
+                      onTap: (_) {
+                        articleZoneType!.value = e;
+                        onSortSearch(label: e.label);
+                      },
+                      bgColor: isCurr
+                          ? theme.colorScheme.secondaryContainer
+                          : null,
+                      textColor: isCurr
+                          ? theme.colorScheme.onSecondaryContainer
+                          : null,
+                    );
+                  }).toList(),
                 ),
                 buildKeywordFilterSection(context, theme, setState),
               ],

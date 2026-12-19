@@ -1,18 +1,16 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/widgets/badge.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/models/common/badge_type.dart';
 import 'package:pilinarafuture/models_new/history/list.dart';
-import 'package:pilinarafuture/pages/history/widgets/item.dart' show onPushHistory;
+import 'package:pilinarafuture/pages/history/widgets/item.dart'
+    show onPushHistory;
 import 'package:pilinarafuture/utils/duration_utils.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// 观看记录快捷卡片（我的页横向列表）
 class MineHistoryItem extends StatelessWidget {
-  const MineHistoryItem({
-    super.key,
-    required this.item,
-    required this.onPop,
-  });
+  const MineHistoryItem({super.key, required this.item, required this.onPop});
 
   final HistoryItemModel item;
   final VoidCallback onPop;
@@ -75,7 +73,13 @@ class MineHistoryItem extends StatelessWidget {
                     // 右上角：直播状态 / 专栏 / 已收藏 / 角标
                     if (_isLive)
                       PBadge(
-                        text: item.liveStatus == 1 ? '直播中' : '未开播',
+                        text: item.liveStatus == 1
+                            ? tr(
+                                'pages.mine.widgets.history_item.text_6c50a852',
+                              )
+                            : tr(
+                                'pages.mine.widgets.history_item.text_56210666',
+                              ),
                         top: 6.0,
                         right: 6.0,
                         type: item.liveStatus == 1
@@ -83,15 +87,19 @@ class MineHistoryItem extends StatelessWidget {
                             : PBadgeType.gray,
                       )
                     else if (_isArticle)
-                      const PBadge(
-                        text: '专栏',
+                      PBadge(
+                        text: tr(
+                          'pages.mine.widgets.history_item.text_a503c23f',
+                        ),
                         top: 6.0,
                         right: 6.0,
                         type: PBadgeType.secondary,
                       )
                     else if (item.isFav == 1)
-                      const PBadge(
-                        text: '已收藏',
+                      PBadge(
+                        text: tr(
+                          'pages.mine.widgets.history_item.text_471dd4d7',
+                        ),
                         top: 6.0,
                         right: 6.0,
                         type: PBadgeType.gray,
@@ -107,7 +115,9 @@ class MineHistoryItem extends StatelessWidget {
                     if (_isVideo && hasDuration)
                       PBadge(
                         text: item.progress == -1
-                            ? '已看完'
+                            ? tr(
+                                'pages.mine.widgets.history_item.text_4715b1c2',
+                              )
                             : '${DurationUtils.formatDuration(item.progress)}/${DurationUtils.formatDuration(item.duration)}',
                         right: 6.0,
                         bottom: 6.0,

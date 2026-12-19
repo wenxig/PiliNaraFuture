@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/http/loading_state.dart';
 import 'package:pilinarafuture/http/user.dart';
 import 'package:pilinarafuture/models_new/login_log/data.dart';
@@ -26,5 +27,5 @@ class LoginLogController extends LogController<LoginLogData, LoginLogItem> {
   );
 
   @override
-  final String title = '登录记录';
+  final String title = tr('pages.login_log.controller.title_fa21729e');
 }

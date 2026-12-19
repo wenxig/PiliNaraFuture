@@ -1,7 +1,8 @@
-import 'dart:convert';
-
+import 'package:pilinarafuture/i18n/reply_strings.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:pilinarafuture/pages/setting/pages/ai_reply_log.dart';
 import 'package:pilinarafuture/services/ai_reply/feedback.dart';
 import 'package:pilinarafuture/services/ai_reply/filter.dart';
 import 'package:pilinarafuture/services/ai_reply/model.dart';
@@ -51,11 +52,15 @@ class _AiReplySettingState extends State<AiReplySetting> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context),
-              child: const Text('取消'),
+              child: Text(
+                tr('pages.setting.pages.ai_reply_setting.text_2cd0f3be'),
+              ),
             ),
             TextButton(
               onPressed: () => Navigator.pop(context, value),
-              child: const Text('保存'),
+              child: Text(
+                tr('pages.setting.pages.ai_reply_setting.text_a3030bf8'),
+              ),
             ),
           ],
         ),
@@ -83,7 +88,9 @@ class _AiReplySettingState extends State<AiReplySetting> {
     try {
       await ReplyFeedback.exportToFile();
     } catch (error) {
-      SmartDialog.showToast('导出失败：$error');
+      SmartDialog.showToast(
+        tr('pages.setting.pages.ai_reply_setting.showtoast_8a0302dd', [error]),
+      );
     } finally {
       if (mounted) setState(() => exporting = false);
     }
@@ -93,7 +100,9 @@ class _AiReplySettingState extends State<AiReplySetting> {
   Widget build(BuildContext context) {
     final model = filter.model;
     return Scaffold(
-      appBar: AppBar(title: const Text('AI 评论过滤')),
+      appBar: AppBar(
+        title: Text(tr('pages.setting.pages.ai_reply_setting.text_48750c8c')),
+      ),
       body: SafeArea(
         child: ListenableBuilder(
           listenable: filter,
@@ -102,14 +111,20 @@ class _AiReplySettingState extends State<AiReplySetting> {
             return ListView(
               children: [
                 ListTile(
-                  title: const Text('过滤预设'),
-                  subtitle: const Text('选择检测顺序和阈值'),
+                  title: Text(
+                    tr('pages.setting.pages.ai_reply_setting.text_583d97fc'),
+                  ),
+                  subtitle: Text(
+                    tr('pages.setting.pages.ai_reply_setting.text_129b0f5c'),
+                  ),
                   trailing: DropdownButton<String>(
                     value: config['preset'] as String,
                     items: ReplyFilter.presets.keys
                         .map(
-                          (name) =>
-                              DropdownMenuItem(value: name, child: Text(name)),
+                          (name) => DropdownMenuItem(
+                            value: name,
+                            child: Text(replyPresetLabel(name)),
+                          ),
                         )
                         .toList(),
                     onChanged: (value) {
@@ -118,7 +133,12 @@ class _AiReplySettingState extends State<AiReplySetting> {
                   ),
                 ),
                 if (config['preset'] == '自定义') ...[
-                  const ListTile(title: Text('自定义规则顺序'), dense: true),
+                  ListTile(
+                    title: Text(
+                      tr('pages.setting.pages.ai_reply_setting.text_93cf64b0'),
+                    ),
+                    dense: true,
+                  ),
                   ReorderableListView(
                     shrinkWrap: true,
                     physics: const NeverScrollableScrollPhysics(),
@@ -148,11 +168,17 @@ class _AiReplySettingState extends State<AiReplySetting> {
                   ),
                 ],
                 SwitchListTile(
-                  title: const Text('启用 AI 评论过滤'),
+                  title: Text(
+                    tr('pages.setting.pages.ai_reply_setting.text_bae36495'),
+                  ),
                   subtitle: Text(
                     ReplyFilter.supported
-                        ? '按所选预设过滤评论，点击评论旁的 AI 率可查看各项检测结果'
-                        : '当前设备架构缺少推理库，可手动标记评论',
+                        ? tr(
+                            'pages.setting.pages.ai_reply_setting.text_d1289a45',
+                          )
+                        : tr(
+                            'pages.setting.pages.ai_reply_setting.text_c3287291',
+                          ),
                   ),
                   value: filter.enabled,
                   onChanged: ReplyFilter.supported
@@ -160,52 +186,95 @@ class _AiReplySettingState extends State<AiReplySetting> {
                       : null,
                 ),
                 SwitchListTile(
-                  title: const Text('启用时间基线'),
-                  subtitle: const Text('AI 过滤开启时，早于基线日期的评论直接放行'),
+                  title: Text(
+                    tr('pages.setting.pages.ai_reply_setting.text_41d893bd'),
+                  ),
+                  subtitle: Text(
+                    tr('pages.setting.pages.ai_reply_setting.text_9ebb2a69'),
+                  ),
                   value: config['baselineEnabled'] as bool,
                   onChanged: (value) =>
                       filter.update({'baselineEnabled': value}),
                 ),
                 ListTile(
-                  title: const Text('基线日期'),
+                  title: Text(
+                    tr('pages.setting.pages.ai_reply_setting.text_a674adec'),
+                  ),
                   trailing: Text(config['baselineDate'] as String),
                   enabled: config['baselineEnabled'] as bool,
                   onTap: () => _pickBaseline(config['baselineDate'] as String),
                 ),
                 SwitchListTile(
-                  title: const Text('跟随外部保留规则'),
-                  subtitle: const Text('白名单和命中 UP 主保留规则的评论只显示正文评分，不会被 AI 过滤'),
+                  title: Text(
+                    tr('pages.setting.pages.ai_reply_setting.text_f3229358'),
+                  ),
+                  subtitle: Text(
+                    tr('pages.setting.pages.ai_reply_setting.text_7b42daa5'),
+                  ),
                   value: config['followRetention'] as bool,
                   onChanged: (value) =>
                       filter.update({'followRetention': value}),
                 ),
                 ListTile(
-                  title: const Text('正文复核阈值'),
-                  subtitle: const Text('不超过此值时保留评论'),
+                  title: Text(
+                    tr('pages.setting.pages.ai_reply_setting.text_095406b5'),
+                  ),
+                  subtitle: Text(
+                    tr('pages.setting.pages.ai_reply_setting.text_2201426d'),
+                  ),
                   trailing: Text('${config['textLowThreshold']}%'),
-                  onTap: () => _editThreshold('textLowThreshold', '正文复核阈值'),
+                  onTap: () => _editThreshold(
+                    'textLowThreshold',
+                    tr(
+                      'pages.setting.pages.ai_reply_setting.editthreshold_095406b5',
+                    ),
+                  ),
                 ),
                 ListTile(
-                  title: const Text('正文直接过滤阈值'),
-                  subtitle: const Text('超过此值时直接过滤评论'),
+                  title: Text(
+                    tr('pages.setting.pages.ai_reply_setting.text_ac00a099'),
+                  ),
+                  subtitle: Text(
+                    tr('pages.setting.pages.ai_reply_setting.text_c9d54670'),
+                  ),
                   trailing: Text('${config['textHighThreshold']}%'),
-                  onTap: () => _editThreshold('textHighThreshold', '正文直接过滤阈值'),
+                  onTap: () => _editThreshold(
+                    'textHighThreshold',
+                    tr(
+                      'pages.setting.pages.ai_reply_setting.editthreshold_ac00a099',
+                    ),
+                  ),
                 ),
                 ListTile(
-                  title: const Text('头像匹配阈值'),
-                  subtitle: const Text('用户名不匹配后，超过此值时过滤评论'),
+                  title: Text(
+                    tr('pages.setting.pages.ai_reply_setting.text_67155590'),
+                  ),
+                  subtitle: Text(
+                    tr('pages.setting.pages.ai_reply_setting.text_4f91b8ec'),
+                  ),
                   trailing: Text('${config['imageThreshold']}%'),
-                  onTap: () => _editThreshold('imageThreshold', '头像匹配阈值'),
+                  onTap: () => _editThreshold(
+                    'imageThreshold',
+                    tr(
+                      'pages.setting.pages.ai_reply_setting.editthreshold_67155590',
+                    ),
+                  ),
                 ),
                 const Divider(),
-                const ListTile(
-                  title: Text('模型下载管理'),
+                ListTile(
+                  title: Text(
+                    tr('pages.setting.pages.ai_reply_setting.text_6a321206'),
+                  ),
                   dense: true,
                 ),
-                const ListTile(
-                  title: Text('正文与用户名模型'),
+                ListTile(
+                  title: Text(
+                    tr('pages.setting.pages.ai_reply_setting.text_63c88739'),
+                  ),
                   subtitle: Text(
-                    'Anti-DeepSeek ${ReplyAvatarModel.version} · 随应用安装',
+                    tr('pages.setting.pages.ai_reply_setting.text_8989bac3', [
+                      ReplyAvatarModel.version,
+                    ]),
                   ),
                 ),
                 ValueListenableBuilder(
@@ -213,16 +282,33 @@ class _AiReplySettingState extends State<AiReplySetting> {
                   builder: (context, progress, _) {
                     final installed = model.installed.value;
                     return ListTile(
-                      title: const Text('头像编码器'),
+                      title: Text(
+                        tr(
+                          'pages.setting.pages.ai_reply_setting.text_2dd9cf14',
+                        ),
+                      ),
                       subtitle: Text(
                         progress != null
-                            ? '下载与校验中 · ${(progress * 100).round()}%'
+                            ? tr(
+                                'pages.setting.pages.ai_reply_setting.text_1d1ee5b1',
+                                [(progress * 100).round()],
+                              )
                             : installed
-                            ? '已安装 · 85 MiB'
-                            : '按需下载 · 85 MiB',
+                            ? tr(
+                                'pages.setting.pages.ai_reply_setting.text_7a0479cb',
+                              )
+                            : tr(
+                                'pages.setting.pages.ai_reply_setting.text_e6b6c696',
+                              ),
                       ),
                       trailing: IconButton(
-                        tooltip: installed ? '移除模型' : '下载模型',
+                        tooltip: installed
+                            ? tr(
+                                'pages.setting.pages.ai_reply_setting.tooltip_11c67ef2',
+                              )
+                            : tr(
+                                'pages.setting.pages.ai_reply_setting.tooltip_bac34140',
+                              ),
                         icon: Icon(
                           installed
                               ? Icons.delete_outline
@@ -238,7 +324,12 @@ class _AiReplySettingState extends State<AiReplySetting> {
                                     await model.download();
                                   }
                                 } catch (error) {
-                                  SmartDialog.showToast('模型管理失败：$error');
+                                  SmartDialog.showToast(
+                                    tr(
+                                      'pages.setting.pages.ai_reply_setting.showtoast_fe542b4f',
+                                      [error],
+                                    ),
+                                  );
                                 }
                               },
                       ),
@@ -247,18 +338,28 @@ class _AiReplySettingState extends State<AiReplySetting> {
                 ),
                 const Divider(),
                 SwitchListTile(
-                  title: const Text('记录 AI 处理日志'),
-                  subtitle: const Text('保留本次运行最近 100 条结果和评论原文'),
+                  title: Text(
+                    tr('pages.setting.pages.ai_reply_setting.text_02ddff39'),
+                  ),
+                  subtitle: Text(
+                    tr('pages.setting.pages.ai_reply_setting.text_04080d13'),
+                  ),
                   value: config['logging'] as bool,
                   onChanged: (value) => filter.update({'logging': value}),
                 ),
                 ListTile(
-                  title: const Text('AI 处理日志'),
-                  subtitle: const Text('查看评论原文和各阶段模型结果'),
+                  title: Text(
+                    tr('pages.setting.pages.ai_reply_setting.text_52593f1e'),
+                  ),
+                  subtitle: Text(
+                    tr('pages.setting.pages.ai_reply_setting.text_e61cfff7'),
+                  ),
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => Navigator.push(
                     context,
-                    MaterialPageRoute<void>(builder: (_) => const _LogPage()),
+                    MaterialPageRoute<void>(
+                      builder: (_) => const AiReplyLogPage(),
+                    ),
                   ),
                 ),
                 FutureBuilder(
@@ -271,11 +372,21 @@ class _AiReplySettingState extends State<AiReplySetting> {
                         final count = box?.length ?? 0;
                         return ListTile(
                           leading: const Icon(Icons.archive_outlined),
-                          title: const Text('帮助我们改进模型'),
+                          title: Text(
+                            tr(
+                              'pages.setting.pages.ai_reply_setting.text_92ccc89c',
+                            ),
+                          ),
                           subtitle: Text(
                             result.hasError
-                                ? '读取记录失败：${result.error}'
-                                : '共 $count 条标记。导出包含评论、作者和决策快照的 ZIP 后清空已导出记录，并打开 Issue 供你上传。',
+                                ? tr(
+                                    'pages.setting.pages.ai_reply_setting.text_18a8007e',
+                                    [result.error],
+                                  )
+                                : tr(
+                                    'pages.setting.pages.ai_reply_setting.text_9562fb35',
+                                    [count],
+                                  ),
                           ),
                           enabled: count > 0 && !exporting,
                           onTap: _export,
@@ -291,67 +402,4 @@ class _AiReplySettingState extends State<AiReplySetting> {
       ),
     );
   }
-}
-
-class _LogPage extends StatelessWidget {
-  const _LogPage();
-
-  @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('AI 处理日志')),
-    body: ValueListenableBuilder(
-      valueListenable: ReplyFilter.instance.logs,
-      builder: (context, logs, _) => logs.isEmpty
-          ? const Center(child: Text('暂无处理日志'))
-          : ListView.builder(
-              itemCount: logs.length,
-              itemBuilder: (context, index) {
-                final entry = logs[index];
-                final comment = entry['comment'] is Map
-                    ? Map<String, dynamic>.from(entry['comment'] as Map)
-                    : <String, dynamic>{};
-                final text = comment['text']?.toString() ?? '';
-                final username = comment['username']?.toString() ?? '';
-                final confidence = (entry['confidence'] as num?)
-                    ?.toStringAsFixed(1);
-                final decisions = entry['decisions'] is Map
-                    ? Map<String, dynamic>.from(entry['decisions'] as Map)
-                    : <String, dynamic>{};
-                return Card(
-                  margin: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 6,
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          '评论 ${entry['rpid']} · ${entry['filtered'] == true ? '已过滤' : '已保留'}',
-                          style: Theme.of(context).textTheme.titleSmall,
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          '${entry['time']} · 正文置信度 ${confidence == null ? '不可用' : '$confidence%'} · ${entry['reason'] ?? ''}',
-                        ),
-                        if (username.isNotEmpty) ...[
-                          const SizedBox(height: 10),
-                          Text('用户：$username'),
-                        ],
-                        const SizedBox(height: 8),
-                        SelectableText(text.isEmpty ? '（无正文）' : text),
-                        const SizedBox(height: 10),
-                        SelectableText(
-                          const JsonEncoder.withIndent('  ').convert(decisions),
-                          style: Theme.of(context).textTheme.bodySmall,
-                        ),
-                      ],
-                    ),
-                  ),
-                );
-              },
-            ),
-    ),
-  );
 }

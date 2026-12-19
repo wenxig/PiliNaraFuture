@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/pages/common/publish/publish_route.dart';
 import 'package:pilinarafuture/pages/fans_medal/medal_setting_mixin.dart';
 import 'package:pilinarafuture/pages/fans_medal/view.dart';
@@ -43,8 +44,8 @@ mixin LiveMedalMixin<T extends StatefulWidget>
             border: .all(color: Colors.white70),
             borderRadius: const .all(.circular(4)),
           ),
-          child: const Text(
-            '未佩戴',
+          child: Text(
+            tr('pages.live_room.medal.medal_mixin.text_61221a06'),
             style: TextStyle(color: Colors.white70, fontSize: 12, height: 1),
             strutStyle: StrutStyle(fontSize: 12, height: 1, leading: 0),
           ),

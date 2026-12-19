@@ -1,4 +1,6 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/widgets/ai_reply_filter.dart';
+import 'package:pilinarafuture/common/widgets/filtered_replies.dart';
 import 'package:pilinarafuture/services/ai_reply/filter.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/http/reply.dart';
@@ -272,7 +274,7 @@ class _ShortsCommentsState extends State<ShortsComments> {
     String text = _input.text.trim();
     if (text.isEmpty) return;
     if (!Accounts.main.isLogin) {
-      SmartDialog.showToast('请先登录 B 站账号');
+      SmartDialog.showToast(tr('pages.shorts.comments.showtoast_da0f191d'));
       return;
     }
     final t = _thread;
@@ -297,7 +299,7 @@ class _ShortsCommentsState extends State<ShortsComments> {
       return;
     }
     _input.clear();
-    SmartDialog.showToast('评论已发布');
+    SmartDialog.showToast(tr('pages.shorts.comments.showtoast_627f93f5'));
     if (t != null) {
       t.items.clear();
       t.seen.clear();
@@ -318,9 +320,7 @@ class _ShortsCommentsState extends State<ShortsComments> {
   Widget build(BuildContext context) {
     final t = _thread;
     return Padding(
-      padding: EdgeInsets.only(
-        bottom: MediaQuery.viewInsetsOf(context).bottom,
-      ),
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
       child: SizedBox(
         height: MediaQuery.sizeOf(context).height * 0.72,
         child: Column(
@@ -336,7 +336,23 @@ class _ShortsCommentsState extends State<ShortsComments> {
             ),
             _header(t),
             const Divider(height: 1, color: Colors.white12),
-            Expanded(child: t != null ? _threadBody(t) : _rootBody()),
+            Expanded(
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  t != null ? _threadBody(t) : _rootBody(),
+                  PositionedDirectional(
+                    end: 12,
+                    bottom: 12,
+                    child: FilteredRepliesButton(
+                      oid: '${widget.aid}',
+                      replyType: 1,
+                      rootId: t?.root.rpid?.toString(),
+                    ),
+                  ),
+                ],
+              ),
+            ),
             const Divider(height: 1, color: Colors.white12),
             _inputRow(t),
           ],
@@ -361,7 +377,9 @@ class _ShortsCommentsState extends State<ShortsComments> {
             ),
             Expanded(
               child: Text(
-                '${NumUtils.numFormat(t.total > 0 ? t.total : t.items.length)} 条回复',
+                tr('pages.shorts.comments.text_be483a60', [
+                  NumUtils.numFormat(t.total > 0 ? t.total : t.items.length),
+                ]),
                 textAlign: TextAlign.center,
                 style: const TextStyle(
                   color: Colors.white,
@@ -395,7 +413,9 @@ class _ShortsCommentsState extends State<ShortsComments> {
         mainAxisAlignment: MainAxisAlignment.center,
         children: <Widget>[
           Text(
-            '评论 ${NumUtils.numFormat(_total > 0 ? _total : widget.count)}',
+            tr('pages.shorts.comments.text_b6803bbd', [
+              NumUtils.numFormat(_total > 0 ? _total : widget.count),
+            ]),
             style: const TextStyle(
               color: Colors.white,
               fontSize: 14,
@@ -416,7 +436,9 @@ class _ShortsCommentsState extends State<ShortsComments> {
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Text(
-                _sort == 1 ? '按热度' : '按时间',
+                _sort == 1
+                    ? tr('pages.shorts.comments.text_3658e42f')
+                    : tr('pages.shorts.comments.text_5f622df4'),
                 style: const TextStyle(color: Colors.white70, fontSize: 11),
               ),
             ),
@@ -446,16 +468,19 @@ class _ShortsCommentsState extends State<ShortsComments> {
                 mainAxisSize: MainAxisSize.min,
                 children: <Widget>[
                   Text(
-                    '加载失败：$_error',
+                    tr('pages.shorts.comments.text_e86014ba', [_error]),
                     style: const TextStyle(color: Colors.white54, fontSize: 12),
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: 10),
-                  TextButton(onPressed: _load, child: const Text('重试')),
+                  TextButton(
+                    onPressed: _load,
+                    child: Text(tr('pages.shorts.comments.text_b8784c8d')),
+                  ),
                 ],
               )
-            : const Text(
-                '还没有评论，来抢个沙发',
+            : Text(
+                tr('pages.shorts.comments.text_eed92d70'),
                 style: TextStyle(color: Colors.white54),
               ),
       );
@@ -488,11 +513,14 @@ class _ShortsCommentsState extends State<ShortsComments> {
         child: Column(
           children: <Widget>[
             Text(
-              '加载更多失败：$_error',
+              tr('pages.shorts.comments.text_02bce79d', [_error]),
               style: const TextStyle(color: Colors.white38, fontSize: 11),
               textAlign: TextAlign.center,
             ),
-            TextButton(onPressed: _loadMore, child: const Text('重试')),
+            TextButton(
+              onPressed: _loadMore,
+              child: Text(tr('pages.shorts.comments.text_b8784c8d')),
+            ),
           ],
         ),
       );
@@ -501,7 +529,7 @@ class _ShortsCommentsState extends State<ShortsComments> {
       return Padding(
         padding: const EdgeInsets.all(14),
         child: Text(
-          '— 已加载 ${_roots.length} 条评论 —',
+          tr('pages.shorts.comments.text_d98f10bf', [_roots.length]),
           textAlign: TextAlign.center,
           style: const TextStyle(color: Colors.white30, fontSize: 11),
         ),
@@ -513,7 +541,7 @@ class _ShortsCommentsState extends State<ShortsComments> {
         child: TextButton.icon(
           onPressed: _loadMore,
           icon: const Icon(Icons.expand_more, size: 16),
-          label: const Text('加载更多评论'),
+          label: Text(tr('pages.shorts.comments.text_018bc601')),
         ),
       ),
     );
@@ -539,7 +567,7 @@ class _ShortsCommentsState extends State<ShortsComments> {
       ),
       onPressed: () async {
         if (!Accounts.main.isLogin) {
-          SmartDialog.showToast('账号未登录');
+          SmartDialog.showToast(tr('pages.shorts.comments.showtoast_14a2c5dc'));
           return;
         }
         final id = reply.rpid;
@@ -575,7 +603,9 @@ class _ShortsCommentsState extends State<ShortsComments> {
             liked ? Icons.thumb_up_alt : Icons.thumb_up_alt_outlined,
             size: 14,
             color: color,
-            semanticLabel: liked ? '已赞' : '点赞',
+            semanticLabel: liked
+                ? tr('pages.shorts.comments.semanticlabel_6c1fdbbf')
+                : tr('pages.shorts.comments.semanticlabel_aced5d7f'),
           ),
         ],
       ),
@@ -604,7 +634,8 @@ class _ShortsCommentsState extends State<ShortsComments> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
                       Text(
-                        member?.uname ?? '用户',
+                        member?.uname ??
+                            tr('pages.shorts.comments.text_0d0e1a86'),
                         style: const TextStyle(
                           color: Colors.white54,
                           fontSize: 11,
@@ -671,7 +702,7 @@ class _ShortsCommentsState extends State<ShortsComments> {
                                 child: Padding(
                                   padding: const EdgeInsets.only(bottom: 3),
                                   child: Text(
-                                    '${s.member?.uname ?? '用户'}：${s.content?.message ?? ''}',
+                                    '${s.member?.uname ?? tr('pages.shorts.comments.text_0d0e1a86')}：${s.content?.message ?? ''}',
                                     maxLines: 2,
                                     overflow: TextOverflow.ellipsis,
                                     style: const TextStyle(
@@ -695,7 +726,9 @@ class _ShortsCommentsState extends State<ShortsComments> {
                 child: GestureDetector(
                   onTap: () => _openThread(r),
                   child: Text(
-                    '查看全部 ${NumUtils.numFormat(subCount)} 条回复 ›',
+                    tr('pages.shorts.comments.text_9ddb03d1', [
+                      NumUtils.numFormat(subCount),
+                    ]),
                     style: const TextStyle(
                       color: Color(0xFFFB7299),
                       fontSize: 11,
@@ -750,7 +783,8 @@ class _ShortsCommentsState extends State<ShortsComments> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: <Widget>[
                           Text(
-                            r.member?.uname ?? '用户',
+                            r.member?.uname ??
+                                tr('pages.shorts.comments.text_0d0e1a86'),
                             style: const TextStyle(
                               color: Colors.white54,
                               fontSize: 11,
@@ -766,7 +800,9 @@ class _ShortsCommentsState extends State<ShortsComments> {
                           ),
                           const SizedBox(height: 3),
                           Text(
-                            '${NumUtils.numFormat(r.like ?? 0)} 赞 · 点此回复',
+                            tr('pages.shorts.comments.text_be05b7d3', [
+                              NumUtils.numFormat(r.like ?? 0),
+                            ]),
                             style: const TextStyle(
                               color: Colors.white30,
                               fontSize: 10,
@@ -809,7 +845,8 @@ class _ShortsCommentsState extends State<ShortsComments> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
                   Text(
-                    r.member?.uname ?? '用户',
+                    r.member?.uname ??
+                        tr('pages.shorts.comments.text_0d0e1a86'),
                     style: const TextStyle(color: Colors.white70, fontSize: 11),
                   ),
                   const SizedBox(height: 3),
@@ -845,11 +882,14 @@ class _ShortsCommentsState extends State<ShortsComments> {
         child: Column(
           children: <Widget>[
             Text(
-              '加载失败：${t.error}',
+              tr('pages.shorts.comments.text_e86014ba', [t.error]),
               style: const TextStyle(color: Colors.white38, fontSize: 11),
               textAlign: TextAlign.center,
             ),
-            TextButton(onPressed: _loadThread, child: const Text('重试')),
+            TextButton(
+              onPressed: _loadThread,
+              child: Text(tr('pages.shorts.comments.text_b8784c8d')),
+            ),
           ],
         ),
       );
@@ -858,7 +898,7 @@ class _ShortsCommentsState extends State<ShortsComments> {
       return Padding(
         padding: const EdgeInsets.all(14),
         child: Text(
-          '— 共 ${t.items.length} 条回复 —',
+          tr('pages.shorts.comments.text_b1382eea', [t.items.length]),
           textAlign: TextAlign.center,
           style: const TextStyle(color: Colors.white30, fontSize: 11),
         ),
@@ -870,7 +910,7 @@ class _ShortsCommentsState extends State<ShortsComments> {
         child: TextButton.icon(
           onPressed: _loadThread,
           icon: const Icon(Icons.expand_more, size: 16),
-          label: const Text('加载更多回复'),
+          label: Text(tr('pages.shorts.comments.text_8273d8d3')),
         ),
       ),
     );
@@ -879,14 +919,17 @@ class _ShortsCommentsState extends State<ShortsComments> {
   Widget _inputRow(_Thread? t) {
     String hint;
     if (!Accounts.main.isLogin) {
-      hint = '登录后可以发评论';
+      hint = tr('pages.shorts.comments.label_3d1f226e');
     } else if (t != null) {
       final toName = t.replyTo?.member?.uname;
       hint = toName != null
-          ? '回复 @$toName'
-          : '回复 @${t.root.member?.uname ?? '楼主'}';
+          ? tr('pages.shorts.comments.label_d34c20a2', [toName])
+          : tr('pages.shorts.comments.label_d34c20a2', [
+              t.root.member?.uname ??
+                  tr('pages.shorts.comments.argument_840f8447'),
+            ]);
     } else {
-      hint = '说点什么…';
+      hint = tr('pages.shorts.comments.label_72a70e76');
     }
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
@@ -916,7 +959,7 @@ class _ShortsCommentsState extends State<ShortsComments> {
           ),
           if (t?.replyTo != null)
             IconButton(
-              tooltip: '取消回复对象',
+              tooltip: tr('pages.shorts.comments.tooltip_a8113dfc'),
               onPressed: () {
                 t!.replyTo = null;
                 setState(() {});

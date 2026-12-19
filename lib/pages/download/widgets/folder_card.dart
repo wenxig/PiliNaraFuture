@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/i18n/strings.dart';
+
 import 'dart:io';
 
 import 'package:pilinarafuture/common/style.dart';
@@ -76,7 +78,9 @@ class DownloadFolderCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      '$count 个视频',
+                      tr('pages.download.widgets.folder_card.text_74d8797f', [
+                        count,
+                      ]),
                       style: TextStyle(
                         fontSize: 12,
                         color: Theme.of(context).colorScheme.outline,
@@ -84,7 +88,14 @@ class DownloadFolderCard extends StatelessWidget {
                     ),
                     const Spacer(),
                     Text(
-                      subtitle ?? (count == 0 ? '空文件夹' : '本地离线缓存'),
+                      subtitle ??
+                          (count == 0
+                              ? tr(
+                                  'pages.download.widgets.folder_card.text_8413b6ce',
+                                )
+                              : tr(
+                                  'pages.download.widgets.folder_card.text_23fe137b',
+                                )),
                       style: TextStyle(
                         fontSize: 12,
                         color: Theme.of(context).colorScheme.outline,
@@ -93,10 +104,7 @@ class DownloadFolderCard extends StatelessWidget {
                   ],
                 ),
               ),
-              if (trailing != null) ...[
-                const SizedBox(width: 8),
-                trailing!,
-              ],
+              if (trailing != null) ...[const SizedBox(width: 8), trailing!],
             ],
           ),
         ),
@@ -106,7 +114,9 @@ class DownloadFolderCard extends StatelessWidget {
 
   Widget _buildCover(BuildContext context, double width, double height) {
     if (entry case final entry?) {
-      final coverFile = File(path.join(entry.entryDirPath, PathUtils.coverName));
+      final coverFile = File(
+        path.join(entry.entryDirPath, PathUtils.coverName),
+      );
       if (coverFile.existsSync()) {
         return Image.file(
           coverFile,
@@ -115,11 +125,7 @@ class DownloadFolderCard extends StatelessWidget {
           fit: BoxFit.cover,
         );
       }
-      return NetworkImgLayer(
-        src: entry.cover,
-        width: width,
-        height: height,
-      );
+      return NetworkImgLayer(src: entry.cover, width: width, height: height);
     }
     final theme = Theme.of(context);
     return DecoratedBox(

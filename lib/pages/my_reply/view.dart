@@ -1,5 +1,7 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:fixnum/fixnum.dart' show Int64;
 import 'package:pilinarafuture/router/navigation.dart';
+
 import 'dart:typed_data';
 
 import 'package:pilinarafuture/common/widgets/dialog/dialog.dart';
@@ -58,14 +60,14 @@ class _MyReplyState extends State<MyReply> with DynMixin {
   Widget build(BuildContext context) {
     return SimpleScaffold(
       appBar: AppBar(
-        title: const Text('我的评论'),
+        title: Text(tr('pages.my_reply.view.text_ba728da6')),
         actions: [
           if (kDebugMode) ...[
             IconButton(
               tooltip: 'Clear',
               onPressed: () => showConfirmDialog(
                 context: context,
-                title: const Text('Clear Local Storage?'),
+                title: Text(tr('pages.my_reply.view.text_74805e3d')),
                 onConfirm: () {
                   GStorage.reply!.clear();
                   _replies.clear();
@@ -81,12 +83,12 @@ class _MyReplyState extends State<MyReply> with DynMixin {
             ),
           ],
           IconButton(
-            tooltip: '导出',
+            tooltip: tr('pages.my_reply.view.tooltip_76420433'),
             onPressed: _showExportDialog,
             icon: const Icon(Icons.file_upload_outlined),
           ),
           IconButton(
-            tooltip: '导入',
+            tooltip: tr('pages.my_reply.view.tooltip_576d81bb'),
             onPressed: _showImportDialog,
             icon: const Icon(Icons.file_download_outlined),
           ),
@@ -141,14 +143,8 @@ class _MyReplyState extends State<MyReply> with DynMixin {
       case 12:
         PageUtils.toDupNamed(
           RouteId.articlePage,
-          parameters: {
-            'id': replyInfo.oid.toString(),
-            'type': 'read',
-          },
-          arguments: {
-            rootRpIdKey: rootRpId,
-            secondRpIdKey: ?secondRpId,
-          },
+          parameters: {'id': replyInfo.oid.toString(), 'type': 'read'},
+          arguments: {rootRpIdKey: rootRpId, secondRpIdKey: ?secondRpId},
         );
       case _:
         if (BiliUtils.isDynOrArticle(type)) {
@@ -204,7 +200,7 @@ class _MyReplyState extends State<MyReply> with DynMixin {
         children: [
           ListTile(
             dense: true,
-            title: const Text('导出至剪贴板', style: style),
+            title: Text(tr('pages.my_reply.view.text_f312d065'), style: style),
             onTap: () {
               Get.back();
               exportToClipBoard(onExport: _onExport);
@@ -212,7 +208,7 @@ class _MyReplyState extends State<MyReply> with DynMixin {
           ),
           ListTile(
             dense: true,
-            title: const Text('导出文件至本地', style: style),
+            title: Text(tr('pages.my_reply.view.text_45dd76a1'), style: style),
             onTap: () {
               Get.back();
               exportToLocalFile(
@@ -244,12 +240,12 @@ class _MyReplyState extends State<MyReply> with DynMixin {
         children: [
           ListTile(
             dense: true,
-            title: const Text('从剪贴板导入', style: style),
+            title: Text(tr('pages.my_reply.view.text_7eb31818'), style: style),
             onTap: () {
               Get.back();
               importFromClipBoard<List<dynamic>>(
                 context,
-                title: '评论',
+                title: tr('pages.my_reply.view.title_6849b825'),
                 onExport: _onExport,
                 onImport: _onImport,
                 showConfirmDialog: false,
@@ -258,7 +254,7 @@ class _MyReplyState extends State<MyReply> with DynMixin {
           ),
           ListTile(
             dense: true,
-            title: const Text('从本地文件导入', style: style),
+            title: Text(tr('pages.my_reply.view.text_1a918ce9'), style: style),
             onTap: () {
               Get.back();
               importFromLocalFile<List<dynamic>>(onImport: _onImport);

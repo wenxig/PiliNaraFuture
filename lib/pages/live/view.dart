@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/skeleton/video_card_v.dart';
 import 'package:pilinarafuture/common/sliver_single_child_delegate.dart';
@@ -85,9 +86,7 @@ class _LivePageState extends State<LivePage>
         areaHeight: areaHeight + 16 /* padding */,
         backgroundColor: colorScheme.surface,
         callback: controller.onTopHeightChanged,
-        child: Column(
-          children: [..._buildFollowList(follow), area],
-        ),
+        child: Column(children: [..._buildFollowList(follow), area]),
       );
     }
 
@@ -122,17 +121,17 @@ class _LivePageState extends State<LivePage>
                       height: 1,
                       fontSize: 14,
                       padding: const .symmetric(horizontal: 8, vertical: 5),
-                      text: isFirst ? '推荐' : item.title!,
+                      text: isFirst
+                          ? tr('pages.live.view.text_1452deaf')
+                          : item.title!,
                       bgColor: isCurr
                           ? colorScheme.secondaryContainer
                           : Colors.transparent,
                       textColor: isCurr
                           ? colorScheme.onSecondaryContainer
                           : null,
-                      onTap: (_) => controller.onSelectArea(
-                        index,
-                        isFirst ? null : item,
-                      ),
+                      onTap: (_) =>
+                          controller.onSelectArea(index, isFirst ? null : item),
                     );
                   },
                   itemCount: list.length + 1,
@@ -144,7 +143,11 @@ class _LivePageState extends State<LivePage>
             size: 26,
             iconSize: 18,
             context: context,
-            tooltip: '切换${controller.showFirstFrame ? '封面' : '首帧'}',
+            tooltip: tr('pages.live.view.tooltip_2ffa361b', [
+              controller.showFirstFrame
+                  ? tr('pages.live.view.argument_ccbb5ee6')
+                  : tr('pages.live.view.argument_0eee5141'),
+            ]),
             icon: controller.showFirstFrame
                 ? const Icon(MdiIcons.alphaFBox)
                 : const Icon(MdiIcons.image),
@@ -158,7 +161,7 @@ class _LivePageState extends State<LivePage>
             size: 26,
             iconSize: 16,
             context: context,
-            tooltip: '游戏赛事',
+            tooltip: tr('pages.live.view.tooltip_0f05a7a1'),
             icon: const Icon(Icons.gamepad),
             onPressed: () => nav.open(
               RouteId.webview,
@@ -174,7 +177,7 @@ class _LivePageState extends State<LivePage>
             size: 26,
             iconSize: 16,
             context: context,
-            tooltip: '全部标签',
+            tooltip: tr('pages.live.view.tooltip_b709cb12'),
             icon: const Icon(Icons.widgets),
             onPressed: () => nav.open(RouteId.liveArea),
           ),
@@ -286,20 +289,14 @@ class _LivePageState extends State<LivePage>
           Text.rich(
             TextSpan(
               children: [
-                const TextSpan(text: '我的关注  '),
+                TextSpan(text: tr('pages.live.view.text_f5e4c207')),
                 TextSpan(
                   text: totalCount.toString(),
-                  style: TextStyle(
-                    fontSize: 13,
-                    color: colorScheme.primary,
-                  ),
+                  style: TextStyle(fontSize: 13, color: colorScheme.primary),
                 ),
                 TextSpan(
-                  text: '人正在直播',
-                  style: TextStyle(
-                    fontSize: 13,
-                    color: colorScheme.outline,
-                  ),
+                  text: tr('pages.live.view.text_26e3f5e7'),
+                  style: TextStyle(fontSize: 13, color: colorScheme.outline),
                 ),
               ],
             ),
@@ -316,10 +313,7 @@ class _LivePageState extends State<LivePage>
     }
   }
 
-  Widget _buildFollowBody(
-    List<CardLiveItem> followList,
-    int totalCount,
-  ) {
+  Widget _buildFollowBody(List<CardLiveItem> followList, int totalCount) {
     final listLength = followList.length;
     return SizedBox(
       // 3+4+45+6+2+12*textScaler

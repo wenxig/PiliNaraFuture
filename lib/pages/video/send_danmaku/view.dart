@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/i18n/strings.dart';
+
 import 'dart:async';
 
 import 'package:pilinarafuture/common/widgets/button/icon_button.dart';
@@ -90,48 +92,44 @@ class _SendDanmakuPanelState extends CommonTextPubPageState<SendDanmakuPanel> {
   }
 
   Widget get _buildColorPanel => Expanded(
-    child: Obx(
-      () {
-        final bool isCustomColor = !_colorList.contains(_color.value);
-        final int length = _colorList.length + (isCustomColor ? 1 : 0) + 1;
-        return GridView.builder(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          padding: EdgeInsets.zero,
-          gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-            maxCrossAxisExtent: 42,
-            crossAxisSpacing: 4,
-            mainAxisSpacing: 4,
-          ),
-          itemCount: length,
-          itemBuilder: (context, index) {
-            if (index == length - 1) {
-              return GestureDetector(
-                onTap: _showColorPicker,
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: theme.colorScheme.secondaryContainer,
-                    borderRadius: const BorderRadius.all(
-                      Radius.circular(8),
-                    ),
-                  ),
-                  alignment: Alignment.center,
-                  margin: const EdgeInsets.all(2),
-                  child: Icon(
-                    size: 22,
-                    Icons.edit,
-                    color: theme.colorScheme.onSecondaryContainer,
-                  ),
+    child: Obx(() {
+      final bool isCustomColor = !_colorList.contains(_color.value);
+      final int length = _colorList.length + (isCustomColor ? 1 : 0) + 1;
+      return GridView.builder(
+        shrinkWrap: true,
+        physics: const NeverScrollableScrollPhysics(),
+        padding: EdgeInsets.zero,
+        gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+          maxCrossAxisExtent: 42,
+          crossAxisSpacing: 4,
+          mainAxisSpacing: 4,
+        ),
+        itemCount: length,
+        itemBuilder: (context, index) {
+          if (index == length - 1) {
+            return GestureDetector(
+              onTap: _showColorPicker,
+              child: Container(
+                decoration: BoxDecoration(
+                  color: theme.colorScheme.secondaryContainer,
+                  borderRadius: const BorderRadius.all(Radius.circular(8)),
                 ),
-              );
-            } else if (index == length - 2 && isCustomColor) {
-              return _buildColorItem(_color.value);
-            }
-            return _buildColorItem(_colorList[index]);
-          },
-        );
-      },
-    ),
+                alignment: Alignment.center,
+                margin: const EdgeInsets.all(2),
+                child: Icon(
+                  size: 22,
+                  Icons.edit,
+                  color: theme.colorScheme.onSecondaryContainer,
+                ),
+              ),
+            );
+          } else if (index == length - 2 && isCustomColor) {
+            return _buildColorItem(_color.value);
+          }
+          return _buildColorItem(_colorList[index]);
+        },
+      );
+    }),
   );
 
   @override
@@ -177,34 +175,49 @@ class _SendDanmakuPanelState extends CommonTextPubPageState<SendDanmakuPanel> {
         Row(
           children: [
             Text(
-              '弹幕字号',
+              tr('pages.video.send_danmaku.view.text_ba0be1da'),
               style: TextStyle(
                 fontSize: 15,
                 color: theme.colorScheme.onSurface,
               ),
             ),
             const SizedBox(width: 16),
-            _buildFontSizeItem(18, '小'),
+            _buildFontSizeItem(
+              18,
+              tr('pages.video.send_danmaku.view.buildfontsizeitem_6a7339bb'),
+            ),
             const SizedBox(width: 5),
-            _buildFontSizeItem(25, '标准'),
+            _buildFontSizeItem(
+              25,
+              tr('pages.video.send_danmaku.view.buildfontsizeitem_6bea77ac'),
+            ),
           ],
         ),
         const SizedBox(height: 12),
         Row(
           children: [
             Text(
-              '弹幕样式',
+              tr('pages.video.send_danmaku.view.text_e2a325db'),
               style: TextStyle(
                 fontSize: 15,
                 color: theme.colorScheme.onSurface,
               ),
             ),
             const SizedBox(width: 16),
-            _buildPositionItem(1, '滚动'),
+            _buildPositionItem(
+              1,
+              tr('pages.video.send_danmaku.view.buildpositionitem_34dedaff'),
+            ),
             const SizedBox(width: 5),
-            _buildPositionItem(5, '顶部'),
+            _buildPositionItem(
+              5,
+              tr('pages.video.send_danmaku.view.buildpositionitem_6f2a4a02'),
+            ),
             const SizedBox(width: 5),
-            _buildPositionItem(4, '底部'),
+            _buildPositionItem(
+              4,
+              tr('pages.video.send_danmaku.view.buildpositionitem_3f049887'),
+            ),
           ],
         ),
         const SizedBox(height: 12),
@@ -212,7 +225,7 @@ class _SendDanmakuPanelState extends CommonTextPubPageState<SendDanmakuPanel> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              '弹幕颜色',
+              tr('pages.video.send_danmaku.view.text_9daa16e0'),
               style: TextStyle(
                 fontSize: 15,
                 color: theme.colorScheme.onSurface,
@@ -235,10 +248,7 @@ class _SendDanmakuPanelState extends CommonTextPubPageState<SendDanmakuPanel> {
           borderRadius: const BorderRadius.all(Radius.circular(8)),
           border: _color.value != color
               ? null
-              : Border.all(
-                  width: 2,
-                  color: theme.colorScheme.primary,
-                ),
+              : Border.all(width: 2, color: theme.colorScheme.primary),
         ),
         child: DecoratedBox(
           decoration: BoxDecoration(
@@ -254,10 +264,7 @@ class _SendDanmakuPanelState extends CommonTextPubPageState<SendDanmakuPanel> {
                       decoration: const BoxDecoration(
                         borderRadius: BorderRadius.all(Radius.circular(6)),
                         gradient: LinearGradient(
-                          colors: [
-                            Color(0xFFDD94DA),
-                            Color(0xFF72B2EA),
-                          ],
+                          colors: [Color(0xFFDD94DA), Color(0xFF72B2EA)],
                         ),
                       ),
                     ),
@@ -337,34 +344,30 @@ class _SendDanmakuPanelState extends CommonTextPubPageState<SendDanmakuPanel> {
       padding: const EdgeInsets.only(left: 8, top: 2, right: 8),
       child: Row(
         children: [
-          Obx(
-            () {
-              final isEmoji = panelType.value == PanelType.emoji;
-              return iconButton(
-                tooltip: '弹幕样式',
-                iconSize: 24,
-                onPressed: () => updatePanelType(isEmoji ? .keyboard : .emoji),
-                icon: const Icon(Icons.text_format),
-                iconColor: isEmoji
-                    ? theme.colorScheme.primary
-                    : theme.colorScheme.onSurfaceVariant,
-              );
-            },
-          ),
+          Obx(() {
+            final isEmoji = panelType.value == PanelType.emoji;
+            return iconButton(
+              tooltip: tr('pages.video.send_danmaku.view.tooltip_e2a325db'),
+              iconSize: 24,
+              onPressed: () => updatePanelType(isEmoji ? .keyboard : .emoji),
+              icon: const Icon(Icons.text_format),
+              iconColor: isEmoji
+                  ? theme.colorScheme.primary
+                  : theme.colorScheme.onSurfaceVariant,
+            );
+          }),
           const SizedBox(width: 12),
           Expanded(
             child: TextField(
               controller: editController,
               autofocus: false,
-              inputFormatters: [
-                LengthLimitingTextInputFormatter(100),
-              ],
+              inputFormatters: [LengthLimitingTextInputFormatter(100)],
               onChanged: onChanged,
               textInputAction: TextInputAction.send,
               onSubmitted: onSubmitted,
               focusNode: focusNode,
               decoration: InputDecoration(
-                hintText: "输入弹幕内容",
+                hintText: tr('pages.video.send_danmaku.view.hinttext_135e6199'),
                 border: InputBorder.none,
                 hintStyle: TextStyle(
                   fontSize: 15,
@@ -390,7 +393,7 @@ class _SendDanmakuPanelState extends CommonTextPubPageState<SendDanmakuPanel> {
           const SizedBox(width: 12),
           Obx(
             () => iconButton(
-              tooltip: '发送',
+              tooltip: tr('pages.video.send_danmaku.view.tooltip_edecf0ae'),
               iconSize: 22,
               iconColor: enablePublish.value
                   ? theme.colorScheme.primary
@@ -410,7 +413,7 @@ class _SendDanmakuPanelState extends CommonTextPubPageState<SendDanmakuPanel> {
       builder: (context) => AlertDialog(
         clipBehavior: Clip.hardEdge,
         contentPadding: const EdgeInsets.symmetric(vertical: 16),
-        title: const Text('Color Picker'),
+        title: Text(tr('pages.video.send_danmaku.view.text_ba42602c')),
         content: SlideColorPicker(
           color: _color.value,
           onChanged: (Color? color) {
@@ -425,7 +428,9 @@ class _SendDanmakuPanelState extends CommonTextPubPageState<SendDanmakuPanel> {
 
   @override
   Future<void> onCustomPublish({List? pictures}) async {
-    SmartDialog.showLoading(msg: '发送中...');
+    SmartDialog.showLoading(
+      msg: tr('pages.video.send_danmaku.view.msg_9d2ee1e4'),
+    );
     bool isColorful = _color.value == Colors.transparent;
     final res = await DanmakuHttp.shootDanmaku(
       oid: widget.cid,
@@ -441,7 +446,9 @@ class _SendDanmakuPanelState extends CommonTextPubPageState<SendDanmakuPanel> {
     if (res case Success(:final response)) {
       hasPub = true;
       Get.back();
-      SmartDialog.showToast('发送成功');
+      SmartDialog.showToast(
+        tr('pages.video.send_danmaku.view.showtoast_34c680fe'),
+      );
       VideoDanmaku? extra;
       if (response.dmid case final dmid?) {
         final player = PlPlayerController.instance!;

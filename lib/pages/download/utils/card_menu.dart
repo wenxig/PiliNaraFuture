@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 
 import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
@@ -29,28 +30,35 @@ List<PopupMenuEntry<void>> buildAddToFolderMenuItems({
   return [
     CustomPopupMenuItem<void>(
       height: 38,
-      child: const Text('添加到文件夹…', style: TextStyle(fontSize: 13)),
+      child: Text(
+        tr('pages.download.utils.card_menu.text_e403ecf0'),
+        style: TextStyle(fontSize: 13),
+      ),
       onTap: () async {
-        final selected = await showDownloadFolderPickerDialog(
-          context: context,
-        );
+        final selected = await showDownloadFolderPickerDialog(context: context);
         if (selected == null || selected.isEmpty) {
           return;
         }
         await folderService.addItemsToFolders(list, selected);
-        SmartDialog.showToast('已添加到文件夹');
+        SmartDialog.showToast(
+          tr('pages.download.utils.card_menu.showtoast_45495610'),
+        );
       },
     ),
     for (final folder in folderService.folders.take(_quickAddLimit))
       CustomPopupMenuItem<void>(
         height: 38,
         child: Text(
-          '添加到「${folder.title}」',
+          tr('pages.download.utils.card_menu.text_d274d789', [folder.title]),
           style: const TextStyle(fontSize: 13),
         ),
         onTap: () async {
           await folderService.addItemsToFolders(list, [folder.id]);
-          SmartDialog.showToast('已添加到「${folder.title}」');
+          SmartDialog.showToast(
+            tr('pages.download.utils.card_menu.showtoast_9b9e9073', [
+              folder.title,
+            ]),
+          );
         },
       ),
   ];
@@ -82,7 +90,10 @@ List<PopupMenuEntry<void>> buildGroupCardMenuItems({
     if (PlatformUtils.isAndroid)
       CustomPopupMenuItem<void>(
         height: 38,
-        child: const Text('导出', style: TextStyle(fontSize: 13)),
+        child: Text(
+          tr('pages.download.utils.card_menu.text_76420433'),
+          style: TextStyle(fontSize: 13),
+        ),
         onTap: () => exportDownloadEntries(list),
       ),
     ...buildAddToFolderMenuItems(context: context, items: [item]),
