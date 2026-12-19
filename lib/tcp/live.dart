@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/i18n/strings.dart';
+
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -163,11 +165,7 @@ class LiveMessageStream {
 
   Future<void> init() async {
     final authPackage = AuthPackage(
-      header: const PackageHeader(
-        protocolVer: 1,
-        operationCode: 7,
-        seq: 1,
-      ),
+      header: const PackageHeader(protocolVer: 1, operationCode: 7, seq: 1),
       body: AuthMessage(
         roomid: roomId,
         uid: uid,
@@ -208,7 +206,7 @@ class LiveMessageStream {
       );
       _channel?.sink.add(authPackage.marshal());
     } catch (e) {
-      SmartDialog.showToast("弹幕地址链接失败: $e");
+      SmartDialog.showToast(tr('tcp.live.showtoast_3e3153c4', [e]));
     }
   }
 

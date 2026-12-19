@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/http/browser_ua.dart';
 import 'package:pilinarafuture/http/constants.dart';
 import 'package:pilinarafuture/http/video.dart';
@@ -11,6 +12,7 @@ import 'package:pilinarafuture/utils/storage.dart';
 import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/video_utils.dart';
+
 import 'dart:async';
 
 import 'package:dio/dio.dart';
@@ -50,15 +52,29 @@ Future<void> applyCdnSelectResult(
       VideoUtils.customCDNUrl = null;
       await GStorage.setting.put(SettingBoxKey.CDNService, service.name);
       await GStorage.setting.delete(SettingBoxKey.customCDNUrl);
-      SmartDialog.showToast('已设置为 ${service.desc}$toastSuffix');
+      SmartDialog.showToast(
+        tr('pages.setting.widgets.cdn_select_dialog.showtoast_68cdc7e5', [
+          service.desc,
+          toastSuffix,
+        ]),
+      );
     case CdnCustomResult(:final host):
       VideoUtils.customCDNUrl = host;
       await GStorage.setting.put(SettingBoxKey.customCDNUrl, host);
-      SmartDialog.showToast('已设置自定义 CDN：$host$toastSuffix');
+      SmartDialog.showToast(
+        tr('pages.setting.widgets.cdn_select_dialog.showtoast_8f80b24f', [
+          host,
+          toastSuffix,
+        ]),
+      );
     case CdnClearCustomResult():
       VideoUtils.customCDNUrl = null;
       await GStorage.setting.delete(SettingBoxKey.customCDNUrl);
-      SmartDialog.showToast('已清除自定义 CDN$toastSuffix');
+      SmartDialog.showToast(
+        tr('pages.setting.widgets.cdn_select_dialog.showtoast_e2460802', [
+          toastSuffix,
+        ]),
+      );
   }
 }
 
@@ -74,10 +90,7 @@ class CdnSpeedTester {
     BaseOptions(
       connectTimeout: const Duration(seconds: 15),
       receiveTimeout: const Duration(seconds: 15),
-      headers: {
-        'user-agent': BrowserUa.pc,
-        'referer': HttpString.baseUrl,
-      },
+      headers: {'user-agent': BrowserUa.pc, 'referer': HttpString.baseUrl},
     ),
   );
 
@@ -93,7 +106,10 @@ class CdnSpeedTester {
       videoType: VideoType.ugc,
     );
     final item = result.dataOrNull?.dash?.video?.first;
-    if (item == null) throw Exception('无法获取视频流');
+    if (item == null)
+      throw Exception(
+        tr('pages.setting.widgets.cdn_select_dialog.error_4343c826'),
+      );
     return sample = item;
   }
 
@@ -166,10 +182,14 @@ class CdnSpeedTester {
   String _describeError(DioException error) {
     final statusCode = error.response?.statusCode;
     if (statusCode != null && 400 <= statusCode && statusCode < 500) {
-      return '此视频可能无法替换为该CDN';
+      return tr(
+        'pages.setting.widgets.cdn_select_dialog.describeerror_8430aeb1',
+      );
     }
     final message = error.toString();
-    return message.isEmpty ? '测速失败' : message;
+    return message.isEmpty
+        ? tr('pages.setting.widgets.cdn_select_dialog.describeerror_e2c3a337')
+        : message;
   }
 
   void dispose() {
@@ -212,7 +232,8 @@ class M3eOptionItem extends StatelessWidget {
     final secondary = selected
         ? colorScheme.onSecondaryContainer
         : colorScheme.onSurfaceVariant;
-    final effectiveLeading = leading ??
+    final effectiveLeading =
+        leading ??
         (selectionControl
             ? Icon(
                 selected
@@ -227,9 +248,7 @@ class M3eOptionItem extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         child: ConstrainedBox(
-          constraints: BoxConstraints(
-            minHeight: subtitle == null ? 56 : 72,
-          ),
+          constraints: BoxConstraints(minHeight: subtitle == null ? 56 : 72),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
             child: Row(
@@ -247,9 +266,7 @@ class M3eOptionItem extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       DefaultTextStyle(
-                        style: textTheme.bodyLarge!.copyWith(
-                          color: foreground,
-                        ),
+                        style: textTheme.bodyLarge!.copyWith(color: foreground),
                         child: title,
                       ),
                       if (subtitle case final subtitle?)
@@ -355,6 +372,7 @@ class _CdnSelectDialogState extends State<CdnSelectDialog> {
           }
         }
       }
+
       await Future.wait(List.generate(3, (_) => measureNext()));
     } catch (e) {
       if (kDebugMode) debugPrint('CDN speed test failed: $e');
@@ -393,9 +411,13 @@ class _CdnSelectDialogState extends State<CdnSelectDialog> {
     final selected = widget.uposOnly ? Pref.bangumiUpos : VideoUtils.cdnService;
     return AlertDialog(
       clipBehavior: Clip.hardEdge,
-      title: Text(widget.uposOnly
-          ? (_cdnSpeedTest ? 'UPOS 服务器测速' : 'UPOS 服务器设置')
-          : 'CDN 设置'),
+      title: Text(
+        widget.uposOnly
+            ? (_cdnSpeedTest
+                  ? tr('pages.setting.widgets.cdn_select_dialog.text_1c30689d')
+                  : tr('pages.setting.widgets.cdn_select_dialog.text_4d3bab32'))
+            : tr('pages.setting.widgets.cdn_select_dialog.text_7121f01e'),
+      ),
       constraints: const BoxConstraints.tightFor(width: 320),
       contentPadding: const EdgeInsets.fromLTRB(8, 8, 8, 12),
       content: SingleChildScrollView(
@@ -406,14 +428,21 @@ class _CdnSelectDialogState extends State<CdnSelectDialog> {
               M3eOptionItem(
                 selected: true,
                 selectionControl: true,
-                title: Text(CdnNodeStore.labelOf(customHost) ?? '自定义节点'),
+                title: Text(
+                  CdnNodeStore.labelOf(customHost) ??
+                      tr(
+                        'pages.setting.widgets.cdn_select_dialog.text_75a6a164',
+                      ),
+                ),
                 subtitle: Text(
                   customHost,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
                 trailing: IconButton(
-                  tooltip: '清除自定义 CDN',
+                  tooltip: tr(
+                    'pages.setting.widgets.cdn_select_dialog.tooltip_8f9427b7',
+                  ),
                   visualDensity: VisualDensity.compact,
                   icon: const Icon(Icons.close),
                   onPressed: () =>
@@ -426,27 +455,31 @@ class _CdnSelectDialogState extends State<CdnSelectDialog> {
               M3eOptionItem(
                 selected: selected == null,
                 selectionControl: true,
-                title: const Text('跟随音视频设置'),
-                onTap: () => Navigator.pop(context, const CdnClearCustomResult()),
+                title: Text(
+                  tr('pages.setting.widgets.cdn_select_dialog.text_0f0aaedd'),
+                ),
+                onTap: () =>
+                    Navigator.pop(context, const CdnClearCustomResult()),
               ),
             for (final service in _services)
               M3eOptionItem(
-                selected:
-                    customHost == null && service == selected,
+                selected: customHost == null && service == selected,
                 selectionControl: true,
                 title: Text(service.desc),
                 subtitle: _cdnSpeedTest
                     ? ValueListenableBuilder(
                         valueListenable: _speedResults[service.index],
                         builder: (context, value, _) => Text(
-                          value ?? '测速中',
+                          value ??
+                              tr(
+                                'pages.setting.widgets.cdn_select_dialog.text_fdac5c4e',
+                              ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
                       )
                     : null,
-                onTap: () =>
-                    Navigator.pop(context, CdnBuiltinResult(service)),
+                onTap: () => Navigator.pop(context, CdnBuiltinResult(service)),
               ),
             if (!widget.uposOnly) ...[
               const SizedBox(height: 8),
@@ -454,15 +487,23 @@ class _CdnSelectDialogState extends State<CdnSelectDialog> {
               const SizedBox(height: 8),
               M3eOptionItem(
                 leading: const Icon(Icons.travel_explore_outlined),
-                title: const Text('从节点列表选择'),
-                subtitle: const Text('按地区选择全国 CDN 节点'),
+                title: Text(
+                  tr('pages.setting.widgets.cdn_select_dialog.text_c1449dae'),
+                ),
+                subtitle: Text(
+                  tr('pages.setting.widgets.cdn_select_dialog.text_5201364b'),
+                ),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: _pickNode,
               ),
               M3eOptionItem(
                 leading: const Icon(Icons.edit_outlined),
-                title: const Text('手动输入'),
-                subtitle: const Text('输入任意节点 host 或完整 URL'),
+                title: Text(
+                  tr('pages.setting.widgets.cdn_select_dialog.text_c6dd40c3'),
+                ),
+                subtitle: Text(
+                  tr('pages.setting.widgets.cdn_select_dialog.text_6426f186'),
+                ),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: _inputCustom,
               ),
@@ -507,13 +548,17 @@ class _CdnInputDialogState extends State<_CdnInputDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('自定义 CDN 节点'),
+      title: Text(tr('pages.setting.widgets.cdn_select_dialog.text_7bed873a')),
       content: TextField(
         controller: _controller,
         autofocus: true,
         decoration: InputDecoration(
-          hintText: 'upos-sz-mirrorali.bilivideo.com',
-          helperText: '支持输入完整 URL，自动提取 host',
+          hintText: tr(
+            'pages.setting.widgets.cdn_select_dialog.hinttext_6fe68487',
+          ),
+          helperText: tr(
+            'pages.setting.widgets.cdn_select_dialog.helpertext_747ee415',
+          ),
           errorText: _errorText,
         ),
         onChanged: (_) {
@@ -527,13 +572,15 @@ class _CdnInputDialogState extends State<_CdnInputDialog> {
         TextButton(
           onPressed: () => Navigator.pop(context),
           child: Text(
-            '取消',
+            tr('pages.setting.widgets.cdn_select_dialog.text_2cd0f3be'),
             style: TextStyle(color: ColorScheme.of(context).outline),
           ),
         ),
         TextButton(
           onPressed: _onConfirm,
-          child: const Text('确定'),
+          child: Text(
+            tr('pages.setting.widgets.cdn_select_dialog.text_fac2a67a'),
+          ),
         ),
       ],
     );

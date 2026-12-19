@@ -1,69 +1,71 @@
-enum VideoPubTimeType {
-  all('不限'),
-  day('最近一天'),
-  week('最近一周'),
-  halfYear('最近半年'),
-  ;
+import 'package:pilinarafuture/i18n/strings.dart';
 
-  final String label;
-  const VideoPubTimeType(this.label);
+enum VideoPubTimeType {
+  all('models.videoPubTimeType.all'),
+  day('models.videoPubTimeType.day'),
+  week('models.videoPubTimeType.week'),
+  halfYear('models.videoPubTimeType.halfYear');
+
+  String get label => tr(_labelKey);
+  final String _labelKey;
+  const VideoPubTimeType(this._labelKey);
 }
 
 enum VideoDurationType {
-  all('全部时长'),
-  tenMins('0-10分钟'),
-  halfHour('10-30分钟'),
-  hour('30-60分钟'),
-  hourPlus('60分钟+'),
-  ;
+  all('models.videoDurationType.all'),
+  tenMins('models.videoDurationType.tenMins'),
+  halfHour('models.videoDurationType.halfHour'),
+  hour('models.videoDurationType.hour'),
+  hourPlus('models.videoDurationType.hourPlus');
 
-  final String label;
-  const VideoDurationType(this.label);
+  String get label => tr(_labelKey);
+  final String _labelKey;
+  const VideoDurationType(this._labelKey);
 }
 
 enum VideoZoneType {
-  all('全部'),
-  douga('动画', tids: 1),
-  anime('番剧', tids: 13),
-  guochuang('国创', tids: 167),
-  music('音乐', tids: 3),
-  dance('舞蹈', tids: 129),
-  game('游戏', tids: 4),
-  knowledge('知识', tids: 36),
-  tech('科技', tids: 188),
-  sports('运动', tids: 234),
-  car('汽车', tids: 223),
-  life('生活', tids: 160),
-  food('美食', tids: 221),
-  animal('动物', tids: 217),
-  kichiku('鬼畜', tids: 119),
-  fashion('时尚', tids: 115),
-  info('资讯', tids: 202),
-  ent('娱乐', tids: 5),
-  cinephile('影视', tids: 181),
-  documentary('记录', tids: 177),
-  movie('电影', tids: 23),
-  tv('电视', tids: 11),
-  ;
+  all('models.videoZoneType.all'),
+  douga('models.videoZoneType.douga', tids: 1),
+  anime('models.videoZoneType.anime', tids: 13),
+  guochuang('models.videoZoneType.guochuang', tids: 167),
+  music('models.videoZoneType.music', tids: 3),
+  dance('models.videoZoneType.dance', tids: 129),
+  game('models.videoZoneType.game', tids: 4),
+  knowledge('models.videoZoneType.knowledge', tids: 36),
+  tech('models.videoZoneType.tech', tids: 188),
+  sports('models.videoZoneType.sports', tids: 234),
+  car('models.videoZoneType.car', tids: 223),
+  life('models.videoZoneType.life', tids: 160),
+  food('models.videoZoneType.food', tids: 221),
+  animal('models.videoZoneType.animal', tids: 217),
+  kichiku('models.videoZoneType.kichiku', tids: 119),
+  fashion('models.videoZoneType.fashion', tids: 115),
+  info('models.videoZoneType.info', tids: 202),
+  ent('models.videoZoneType.ent', tids: 5),
+  cinephile('models.videoZoneType.cinephile', tids: 181),
+  documentary('models.videoZoneType.documentary', tids: 177),
+  movie('models.videoZoneType.movie', tids: 23),
+  tv('models.videoZoneType.tv', tids: 11);
 
-  final String label;
+  String get label => tr(_labelKey);
+  final String _labelKey;
   final int? tids;
-  const VideoZoneType(this.label, {this.tids});
+  const VideoZoneType(this._labelKey, {this.tids});
 }
 
 // 搜索类型为视频、专栏及相簿时
 enum ArchiveFilterType {
-  totalrank('默认排序'),
-  click('播放多'),
-  pubdate('新发布'),
-  dm('弹幕多'),
-  stow('收藏多'),
-  scores('评论多'),
-  ;
+  totalrank('models.archiveFilterType.totalrank'),
+  click('models.archiveFilterType.click'),
+  pubdate('models.archiveFilterType.pubdate'),
+  dm('models.archiveFilterType.dm'),
+  stow('models.archiveFilterType.stow'),
+  scores('models.archiveFilterType.scores');
 
   // 专栏
   // attention('最多喜欢'),
 
-  final String desc;
-  const ArchiveFilterType(this.desc);
+  String get desc => tr(_descKey);
+  final String _descKey;
+  const ArchiveFilterType(this._descKey);
 }

@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/badge.dart';
 import 'package:pilinarafuture/common/widgets/image/image_save.dart';
@@ -12,11 +13,7 @@ import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
 class ReplySearchItem extends StatelessWidget {
-  const ReplySearchItem({
-    super.key,
-    required this.item,
-    required this.type,
-  });
+  const ReplySearchItem({super.key, required this.item, required this.type});
 
   final SearchItem item;
   final ReplySearchType type;
@@ -48,10 +45,7 @@ class ReplySearchItem extends StatelessWidget {
         cover = article.covers.firstOrNull ?? '';
         upNickname = article.upNickname;
     }
-    void onLongPress() => imageSaveDialog(
-      title: title,
-      cover: cover,
-    );
+    void onLongPress() => imageSaveDialog(title: title, cover: cover);
     return Material(
       type: MaterialType.transparency,
       child: InkWell(
@@ -78,11 +72,7 @@ class ReplySearchItem extends StatelessWidget {
                           height: boxConstraints.maxHeight,
                         ),
                         if (category != null)
-                          PBadge(
-                            right: 6,
-                            top: 6,
-                            text: category,
-                          ),
+                          PBadge(right: 6, top: 6, text: category),
                         if (duration != null)
                           PBadge(
                             right: 6,
@@ -110,7 +100,10 @@ class ReplySearchItem extends StatelessWidget {
                     ),
                     if (upNickname != null)
                       Text(
-                        'UP: $upNickname',
+                        tr(
+                          'pages.video.reply_search_item.child.widgets.item.text_7731611f',
+                          [upNickname],
+                        ),
                         style: TextStyle(
                           fontSize: 12,
                           color: Theme.of(context).colorScheme.outline,

@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/widgets/button/icon_button.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/common/widgets/self_sized_horizontal_list.dart';
@@ -40,11 +41,7 @@ class UserModel {
 }
 
 class SharePanel extends StatefulWidget {
-  const SharePanel({
-    super.key,
-    required this.content,
-    this.userList,
-  });
+  const SharePanel({super.key, required this.content, this.userList});
 
   final Map content;
   final List<UserModel>? userList;
@@ -88,11 +85,11 @@ class _SharePanelState extends State<SharePanel> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Text('分享给'),
+                Text(tr('pages.share.view.text_3bb607e9')),
                 iconButton(
                   size: 32,
                   iconSize: 18,
-                  tooltip: '关闭',
+                  tooltip: tr('pages.share.view.tooltip_3fd47edc'),
                   icon: const Icon(Icons.clear),
                   onPressed: Get.back,
                 ),
@@ -149,9 +146,7 @@ class _SharePanelState extends State<SharePanel> {
                                       height: 50,
                                       decoration: BoxDecoration(
                                         color: theme.colorScheme.primary
-                                            .withValues(
-                                              alpha: 0.3,
-                                            ),
+                                            .withValues(alpha: 0.3),
                                         shape: BoxShape.circle,
                                         border: Border.all(
                                           width: 1.5,
@@ -177,9 +172,7 @@ class _SharePanelState extends State<SharePanel> {
                   onTap: () async {
                     _focusNode.unfocus();
                     final UserModel? userModel = await Navigator.of(context)
-                        .push(
-                          GetPageRoute(page: () => const ContactPage()),
-                        );
+                        .push(GetPageRoute(page: () => const ContactPage()));
                     if (userModel != null) {
                       _userList
                         ..remove(userModel)
@@ -211,7 +204,10 @@ class _SharePanelState extends State<SharePanel> {
                           ),
                         ),
                         const SizedBox(height: 2),
-                        const Text('更多', style: TextStyle(fontSize: 12)),
+                        Text(
+                          tr('pages.share.view.text_38844b13'),
+                          style: TextStyle(fontSize: 12),
+                        ),
                       ],
                     ),
                   ),
@@ -229,7 +225,7 @@ class _SharePanelState extends State<SharePanel> {
                     maxLines: 2,
                     textInputAction: TextInputAction.newline,
                     decoration: InputDecoration(
-                      hintText: '说说你的想法吧...',
+                      hintText: tr('pages.share.view.hinttext_869bab66'),
                       visualDensity: .standard,
                       hintStyle: const TextStyle(fontSize: 14),
                       border: const OutlineInputBorder(
@@ -257,7 +253,7 @@ class _SharePanelState extends State<SharePanel> {
                       vertical: -1,
                     ),
                   ),
-                  child: const Text('发送'),
+                  child: Text(tr('pages.share.view.text_edecf0ae')),
                 ),
               ],
             ),
@@ -270,7 +266,7 @@ class _SharePanelState extends State<SharePanel> {
   Future<void> _onSend() async {
     final list = _userList.where((user) => user.selected);
     if (list.isEmpty) {
-      SmartDialog.showToast('请选择分享的用户');
+      SmartDialog.showToast(tr('pages.share.view.showtoast_4fa3108c'));
       return;
     }
     SmartDialog.showLoading();
@@ -286,11 +282,11 @@ class _SharePanelState extends State<SharePanel> {
     SmartDialog.dismiss();
     if (res.every((e) => e)) {
       Get.back();
-      SmartDialog.showToast('分享成功');
+      SmartDialog.showToast(tr('pages.share.view.showtoast_0b94eb5e'));
     } else if (res.every((e) => !e)) {
-      SmartDialog.showToast('分享失败');
+      SmartDialog.showToast(tr('pages.share.view.showtoast_9063bb4e'));
     } else {
-      SmartDialog.showToast('部分分享失败');
+      SmartDialog.showToast(tr('pages.share.view.showtoast_1b188617'));
     }
   }
 }

@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/i18n/strings.dart';
+
 import 'dart:io';
 
 import 'package:pilinarafuture/common/constants.dart';
@@ -55,9 +57,9 @@ abstract final class MemberHttp {
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
     if (res.data['status'] == true) {
-      SmartDialog.showToast('举报成功');
+      SmartDialog.showToast(tr('http.member.showtoast_8927af8e'));
     } else {
-      SmartDialog.showToast('举报失败');
+      SmartDialog.showToast(tr('http.member.showtoast_c34b8396'));
     }
   }
 
@@ -101,11 +103,7 @@ abstract final class MemberHttp {
   }) async {
     final res = await Request().get(
       Api.seasonSeries,
-      queryParameters: {
-        'mid': mid,
-        'page_num': pn,
-        'page_size': 10,
-      },
+      queryParameters: {'mid': mid, 'page_num': pn, 'page_size': 10},
     );
     if (res.data['code'] == 0) {
       return Success(
@@ -291,10 +289,7 @@ abstract final class MemberHttp {
   }) async {
     final res = await Request().get(
       Api.memberCardInfo,
-      queryParameters: {
-        'mid': mid,
-        'photo': false,
-      },
+      queryParameters: {'mid': mid, 'photo': false},
     );
     if (res.data['code'] == 0) {
       return Success(MemberCardInfoData.fromJson(res.data['data']));
@@ -483,10 +478,7 @@ abstract final class MemberHttp {
   }) async {
     final res = await Request().post(
       isAdd ? Api.addSpecial : Api.delSpecial,
-      data: {
-        'fid': fid,
-        'csrf': Accounts.main.csrf,
-      },
+      data: {'fid': fid, 'csrf': Accounts.main.csrf},
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
     if (res.data['code'] == 0) {
@@ -559,10 +551,7 @@ abstract final class MemberHttp {
         'x-bili-device-req-json':
             '{"platform":"web","device":"pc","spmid":"333.1387"}',
       },
-      data: {
-        'tag': tagName,
-        'csrf': Accounts.main.csrf,
-      },
+      data: {'tag': tagName, 'csrf': Accounts.main.csrf},
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
     if (res.data['code'] == 0) {
@@ -582,11 +571,7 @@ abstract final class MemberHttp {
         'x-bili-device-req-json':
             '{"platform":"web","device":"pc","spmid":"333.1387"}',
       },
-      data: {
-        'tagid': tagid,
-        'name': name,
-        'csrf': Accounts.main.csrf,
-      },
+      data: {'tagid': tagid, 'name': name, 'csrf': Accounts.main.csrf},
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
     if (res.data['code'] == 0) {
@@ -603,10 +588,7 @@ abstract final class MemberHttp {
         'x-bili-device-req-json':
             '{"platform":"web","device":"pc","spmid":"333.1387"}',
       },
-      data: {
-        'tagid': tagid,
-        'csrf': Accounts.main.csrf,
-      },
+      data: {'tagid': tagid, 'csrf': Accounts.main.csrf},
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
     if (res.data['code'] == 0) {
@@ -715,11 +697,7 @@ abstract final class MemberHttp {
   }) async {
     final res = await Request().get(
       Api.coinArc,
-      queryParameters: {
-        'pn': page,
-        'ps': 20,
-        'vmid': mid,
-      },
+      queryParameters: {'pn': page, 'ps': 20, 'vmid': mid},
     );
     if (res.data['code'] == 0) {
       return Success(CoinLikeArcData.fromJson(res.data['data']));
@@ -734,11 +712,7 @@ abstract final class MemberHttp {
   }) async {
     final res = await Request().get(
       Api.likeArc,
-      queryParameters: {
-        'pn': page,
-        'ps': 20,
-        'vmid': mid,
-      },
+      queryParameters: {'pn': page, 'ps': 20, 'vmid': mid},
     );
     if (res.data['code'] == 0) {
       return Success(CoinLikeArcData.fromJson(res.data['data']));
@@ -783,11 +757,7 @@ abstract final class MemberHttp {
   }) async {
     final res = await Request().get(
       Api.memberGuard,
-      queryParameters: {
-        'page': page,
-        'page_size': 20,
-        'ruid': ruid,
-      },
+      queryParameters: {'page': page, 'page_size': 20, 'ruid': ruid},
     );
     if (res.data['code'] == 0) {
       return Success(MemberGuardData.fromJson(res.data['data']));

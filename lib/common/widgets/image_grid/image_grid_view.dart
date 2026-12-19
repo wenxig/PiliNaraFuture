@@ -15,7 +15,7 @@
  * along with PiliPlus.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/assets.dart';
 import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/badge.dart';
@@ -78,19 +78,17 @@ class ImageGridView extends StatelessWidget {
   static final _regex = RegExp(r'/videoV|/dynamicDetail$|/articlePage');
 
   void _onTap(BuildContext context, int index) {
-    final imgList = picArr.map(
-      (item) {
-        bool isLive = item.isLivePhoto;
-        return SourceModel(
-          sourceType: isLive ? .livePhoto : .networkImage,
-          url: item.url,
-          liveUrl: isLive ? item.liveUrl : null,
-          width: isLive ? item.width.toInt() : null,
-          height: isLive ? item.height.toInt() : null,
-          isLongPic: item.isLongPic,
-        );
-      },
-    ).toList();
+    final imgList = picArr.map((item) {
+      bool isLive = item.isLivePhoto;
+      return SourceModel(
+        sourceType: isLive ? .livePhoto : .networkImage,
+        url: item.url,
+        liveUrl: isLive ? item.liveUrl : null,
+        width: isLive ? item.width.toInt() : null,
+        height: isLive ? item.height.toInt() : null,
+        isLongPic: item.isLongPic,
+      );
+    }).toList();
     if (horizontalPreview &&
         !fullScreen &&
         Get.currentRoute.startsWith(_regex) &&
@@ -153,29 +151,44 @@ class ImageGridView extends StatelessWidget {
           CustomPopupMenuItem<void>(
             height: 42,
             onTap: () => ImageUtils.onShareImg(item.url),
-            child: const Text('分享', style: TextStyle(fontSize: 14)),
+            child: Text(
+              tr('common.widgets.image_grid.image_grid_view.text_7e564575'),
+              style: TextStyle(fontSize: 14),
+            ),
           ),
         CustomPopupMenuItem<void>(
           height: 42,
           onTap: () => ImageUtils.copyImg(item.url),
-          child: const Text('复制图片', style: TextStyle(fontSize: 14)),
+          child: Text(
+            tr('common.widgets.image_grid.image_grid_view.text_4c2b82e6'),
+            style: TextStyle(fontSize: 14),
+          ),
         ),
         CustomPopupMenuItem<void>(
           height: 42,
           onTap: () => ImageUtils.downloadImg([item.url]),
-          child: const Text('保存图片', style: TextStyle(fontSize: 14)),
+          child: Text(
+            tr('common.widgets.image_grid.image_grid_view.text_850de13a'),
+            style: TextStyle(fontSize: 14),
+          ),
         ),
         if (PlatformUtils.isDesktop)
           CustomPopupMenuItem<void>(
             height: 42,
             onTap: () => PageUtils.launchURL(item.url),
-            child: const Text('网页打开', style: TextStyle(fontSize: 14)),
+            child: Text(
+              tr('common.widgets.image_grid.image_grid_view.text_46302248'),
+              style: TextStyle(fontSize: 14),
+            ),
           ),
         if (picArr.length > 1)
           CustomPopupMenuItem<void>(
             onTap: () =>
                 ImageUtils.downloadImg(picArr.map((item) => item.url).toList()),
-            child: const Text('保存全部', style: TextStyle(fontSize: 14)),
+            child: Text(
+              tr('common.widgets.image_grid.image_grid_view.text_10f83016'),
+              style: TextStyle(fontSize: 14),
+            ),
           ),
         if (item.isLivePhoto)
           CustomPopupMenuItem<void>(
@@ -187,7 +200,15 @@ class ImageGridView extends StatelessWidget {
               height: item.height.toInt(),
             ),
             child: Text(
-              '保存${PlatformUtils.isIOS ? '实况' : '视频'}',
+              tr('common.widgets.image_grid.image_grid_view.text_d747ef4c', [
+                PlatformUtils.isIOS
+                    ? tr(
+                        'common.widgets.image_grid.image_grid_view.argument_50349a59',
+                      )
+                    : tr(
+                        'common.widgets.image_grid.image_grid_view.argument_c20f7618',
+                      ),
+              ]),
               style: const TextStyle(fontSize: 14),
             ),
           ),
@@ -215,9 +236,8 @@ class ImageGridView extends StatelessWidget {
             width: width,
             height: height,
             decoration: BoxDecoration(
-              color: ColorScheme.of(
-                context,
-              ).onInverseSurface.withValues(alpha: 0.4),
+              color: ColorScheme.of(context).onInverseSurface
+                  .withValues(alpha: 0.4),
             ),
             child: Image.asset(
               Assets.loading,
@@ -250,14 +270,23 @@ class ImageGridView extends StatelessWidget {
                 if (item.isLivePhoto)
                   const PBadge(text: 'Live', right: 8, bottom: 8, type: .gray)
                 else if (item.isLongPic)
-                  const PBadge(text: '长图', right: 8, bottom: 8),
+                  PBadge(
+                    text: tr(
+                      'common.widgets.image_grid.image_grid_view.text_d8ba70e2',
+                    ),
+                    right: 8,
+                    bottom: 8,
+                  ),
               ],
             );
             if (!item.isLongPic) {
               child = Hero(tag: '${item.url}$hashCode', child: child);
             }
             child = Semantics(
-              label: '图片，第 ${index + 1} 张，共 ${picArr.length} 张',
+              label: tr(
+                'common.widgets.image_grid.image_grid_view.label_a5df85d0',
+                [index + 1, picArr.length],
+              ),
               button: true,
               onTap: onTap,
               child: child,

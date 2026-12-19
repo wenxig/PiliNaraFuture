@@ -1,14 +1,16 @@
+import 'package:pilinarafuture/i18n/strings.dart';
+
 import 'package:pilinarafuture/utils/bili_colors.dart';
 import 'package:material_ui/material_ui.dart';
 
 enum BadgeType {
   none(),
-  vip('大会员'),
-  person('认证个人', BiliColors.yellow),
-  institution('认证机构', Colors.lightBlueAccent),
-  ;
+  vip('models.badgeType.vip'),
+  person('models.badgeType.person', BiliColors.yellow),
+  institution('models.badgeType.institution', Colors.lightBlueAccent);
 
-  final String? desc;
+  String? get desc => _descKey == null ? null : tr(_descKey);
+  final String? _descKey;
   final Color? color;
-  const BadgeType([this.desc, this.color]);
+  const BadgeType([this._descKey, this.color]);
 }

@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/pages/fav/note/child_view.dart';
 import 'package:pilinarafuture/pages/fav/note/controller.dart';
 import 'package:pilinarafuture/utils/extension/scroll_controller_ext.dart';
@@ -18,10 +19,7 @@ class _FavNotePageState extends State<FavNotePage>
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(
-      length: 2,
-      vsync: this,
-    );
+    _tabController = TabController(length: 2, vsync: this);
   }
 
   @override
@@ -62,15 +60,14 @@ class _FavNotePageState extends State<FavNotePage>
                 ),
                 indicatorSize: TabBarIndicatorSize.tab,
                 labelStyle:
-                    TabBarTheme.of(
-                      context,
-                    ).labelStyle?.copyWith(fontSize: 14) ??
+                    TabBarTheme.of(context).labelStyle
+                        ?.copyWith(fontSize: 14) ??
                     const TextStyle(fontSize: 14),
                 labelColor: theme.colorScheme.onSecondaryContainer,
                 unselectedLabelColor: theme.colorScheme.outline,
-                tabs: const [
-                  Tab(text: '未发布笔记'),
-                  Tab(text: '公开笔记'),
+                tabs: [
+                  Tab(text: tr('pages.fav.note.view.text_196fbec4')),
+                  Tab(text: tr('pages.fav.note.view.text_77d0786d')),
                 ],
                 onTap: (index) {
                   try {

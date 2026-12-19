@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/utils/extension/size_ext.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/style.dart';
@@ -100,16 +101,14 @@ class _HomePageState extends CommonPageState<HomePage>
       ],
     );
     if (_homeController.hideTopBar && _mainController.barHideType == .instant) {
-      tabBar = Material(
-        color: _colorScheme.surface,
-        child: tabBar,
-      );
+      tabBar = Material(color: _colorScheme.surface, child: tabBar);
     }
     return HomePreviewScope(
       enabled: widget.preview,
       child: Column(
         children: [
-          if (!_mainController.useSideBar && (MediaQuery.orientationOf(context) == Orientation.portrait))
+          if (!_mainController.useSideBar &&
+              (MediaQuery.orientationOf(context) == Orientation.portrait))
             customAppBar(),
           tabBar,
           Expanded(
@@ -138,19 +137,14 @@ class _HomePageState extends CommonPageState<HomePage>
     );
     if (_homeController.hideTopBar) {
       if (_mainController.barOffset case final barOffset?) {
-        return Obx(
-          () {
-            final offset = barOffset.value;
-            return CustomHeightWidget(
-              offset: Offset(0, -offset),
-              height: Style.topBarHeight - offset,
-              child: Padding(
-                padding: padding,
-                child: child,
-              ),
-            );
-          },
-        );
+        return Obx(() {
+          final offset = barOffset.value;
+          return CustomHeightWidget(
+            offset: Offset(0, -offset),
+            height: Style.topBarHeight - offset,
+            child: Padding(padding: padding, child: child),
+          );
+        });
       }
       if (_homeController.showTopBar case final showTopBar?) {
         return Obx(() {
@@ -197,7 +191,7 @@ class _HomePageState extends CommonPageState<HomePage>
         children: [
           if (useBottomNav)
             _iconBtn(
-              tooltip: '搜索',
+              tooltip: tr('pages.home.view.tooltip_44ce7ae9'),
               icon: Icons.search_outlined,
               onPressed: _openSearch,
             ),
@@ -211,7 +205,7 @@ class _HomePageState extends CommonPageState<HomePage>
               ),
             ),
           _iconBtn(
-            tooltip: '快捷导航',
+            tooltip: tr('pages.home.view.tooltip_89f51bb8'),
             icon: Icons.apps_outlined,
             onPressed: () => showQuickNav(context),
           ),
@@ -261,9 +255,7 @@ class _HomePageState extends CommonPageState<HomePage>
           color: _colorScheme.onSecondaryContainer.withValues(alpha: 0.05),
           child: InkWell(
             borderRadius: borderRadius,
-            splashColor: _colorScheme.primaryContainer.withValues(
-              alpha: 0.3,
-            ),
+            splashColor: _colorScheme.primaryContainer.withValues(alpha: 0.3),
             onTap: _openSearch,
             child: Row(
               children: [
@@ -271,7 +263,7 @@ class _HomePageState extends CommonPageState<HomePage>
                 Icon(
                   Icons.search_outlined,
                   color: _colorScheme.onSecondaryContainer,
-                  semanticLabel: '搜索',
+                  semanticLabel: tr('pages.home.view.semanticlabel_44ce7ae9'),
                 ),
                 const SizedBox(width: 10),
                 Expanded(
@@ -301,104 +293,100 @@ Widget userAvatar({
 }) {
   final tap = onTap ?? openMemberProfile;
   return Semantics(
-    label: "我的",
-    child: Obx(
-      () {
-        if (mainController.accountService.isLogin.value) {
-          return Stack(
-            clipBehavior: .none,
-            children: [
-              NetworkImgLayer(
-                type: .avatar,
-                width: 34,
-                height: 34,
-                src: mainController.accountService.face.value,
-              ),
-              Positioned.fill(
-                child: Material(
-                  type: .transparency,
-                  child: InkWell(
-                    onTap: tap,
-                    splashColor: colorScheme.primaryContainer.withValues(
-                      alpha: 0.3,
-                    ),
-                    customBorder: const CircleBorder(),
+    label: tr('pages.home.view.label_7f1d9dd0'),
+    child: Obx(() {
+      if (mainController.accountService.isLogin.value) {
+        return Stack(
+          clipBehavior: .none,
+          children: [
+            NetworkImgLayer(
+              type: .avatar,
+              width: 34,
+              height: 34,
+              src: mainController.accountService.face.value,
+            ),
+            Positioned.fill(
+              child: Material(
+                type: .transparency,
+                child: InkWell(
+                  onTap: tap,
+                  splashColor: colorScheme.primaryContainer.withValues(
+                    alpha: 0.3,
                   ),
+                  customBorder: const CircleBorder(),
                 ),
               ),
-              Positioned(
-                right: -4,
-                bottom: -4,
-                child: Obx(
-                  () => MineController.anonymity.value
-                      ? IgnorePointer(
-                          child: Container(
-                            padding: const .all(2),
-                            decoration: BoxDecoration(
-                              shape: .circle,
-                              color: colorScheme.secondaryContainer,
-                            ),
-                            child: Icon(
-                              size: 14,
-                              MdiIcons.incognito,
-                              color: colorScheme.onSecondaryContainer,
-                            ),
+            ),
+            Positioned(
+              right: -4,
+              bottom: -4,
+              child: Obx(
+                () => MineController.anonymity.value
+                    ? IgnorePointer(
+                        child: Container(
+                          padding: const .all(2),
+                          decoration: BoxDecoration(
+                            shape: .circle,
+                            color: colorScheme.secondaryContainer,
                           ),
-                        )
-                      : const SizedBox.shrink(),
-                ),
+                          child: Icon(
+                            size: 14,
+                            MdiIcons.incognito,
+                            color: colorScheme.onSecondaryContainer,
+                          ),
+                        ),
+                      )
+                    : const SizedBox.shrink(),
               ),
-            ],
-          );
-        }
-        return SizedBox(
-          width: 38,
-          height: 38,
-          child: IconButton(
-            tooltip: '点击登录',
-            style: IconButton.styleFrom(
-              padding: .zero,
-              backgroundColor: colorScheme.onInverseSurface,
             ),
-            onPressed: tap,
-            icon: Icon(
-              Icons.person_rounded,
-              size: 22,
-              color: colorScheme.primary,
-            ),
-          ),
+          ],
         );
-      },
-    ),
+      }
+      return SizedBox(
+        width: 38,
+        height: 38,
+        child: IconButton(
+          tooltip: tr('pages.home.view.tooltip_a6d06e2c'),
+          style: IconButton.styleFrom(
+            padding: .zero,
+            backgroundColor: colorScheme.onInverseSurface,
+          ),
+          onPressed: tap,
+          icon: Icon(
+            Icons.person_rounded,
+            size: 22,
+            color: colorScheme.primary,
+          ),
+        ),
+      );
+    }),
   );
 }
 
 Widget msgBadge(MainController mainController) {
-  return Obx(
-    () {
-      if (mainController.accountService.isLogin.value) {
-        final count = mainController.msgUnReadCount.value;
-        final isNumBadge = mainController.msgBadgeMode == .number;
-        return IconButton(
-          tooltip: '消息',
-          onPressed: () {
-            mainController
-              ..clearUnreadMsg()
-              ..lastCheckUnreadAt = DateTime.now().millisecondsSinceEpoch;
-            nav.open(RouteId.whisper);
-          },
-          icon: Badge(
-            isLabelVisible:
-                mainController.msgBadgeMode != .hidden && count != null,
-            alignment: isNumBadge
-                ? const Alignment(0.0, -0.85)
-                : const Alignment(1.0, -0.85),
-            label: isNumBadge && count != null ? Text(count) : null,
-            child: const Icon(Icons.notifications_none),
-          ),
-        );
-      }
-      return const SizedBox.shrink();
-    },
-  );
+  return Obx(() {
+    if (mainController.accountService.isLogin.value) {
+      final count = mainController.msgUnReadCount.value;
+      final isNumBadge = mainController.msgBadgeMode == .number;
+      return IconButton(
+        tooltip: tr('pages.home.view.tooltip_4da199fa'),
+        onPressed: () {
+          mainController
+            ..clearUnreadMsg()
+            ..lastCheckUnreadAt = DateTime.now().millisecondsSinceEpoch;
+          nav.open(RouteId.whisper);
+        },
+        icon: Badge(
+          isLabelVisible:
+              mainController.msgBadgeMode != .hidden && count != null,
+          alignment: isNumBadge
+              ? const Alignment(0.0, -0.85)
+              : const Alignment(1.0, -0.85),
+          label: isNumBadge && count != null ? Text(count) : null,
+          child: const Icon(Icons.notifications_none),
+        ),
+      );
+    }
+    return const SizedBox.shrink();
+  });
 }

@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/i18n/strings.dart';
+
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
@@ -56,7 +58,9 @@ class _FeaturedDanmakuOverlayState extends State<FeaturedDanmakuOverlay> {
           command,
           submitGrade: (id, score) {
             if (!Accounts.main.isLogin) {
-              return Future.value(const Error('请先登录后评分'));
+              return Future.value(
+                Error(tr('pages.danmaku.featured_overlay.error_18ea8aee')),
+              );
             }
             return DanmakuHttp.grade(
               aid: widget.aid,
@@ -186,7 +190,9 @@ class _VoteCardState extends State<_VoteCard> {
     final cue = widget.cue;
     if (cue.pending || cue.selected != 0) return;
     if (!Accounts.main.isLogin) {
-      SmartDialog.showToast('请先登录后投票');
+      SmartDialog.showToast(
+        tr('pages.danmaku.featured_overlay.showtoast_41c64e9b'),
+      );
       return;
     }
     cue.pending = true;
@@ -201,7 +207,9 @@ class _VoteCardState extends State<_VoteCard> {
         result.toast();
       }
     } catch (e) {
-      SmartDialog.showToast('投票失败，请重试');
+      SmartDialog.showToast(
+        tr('pages.danmaku.featured_overlay.showtoast_bde421a1'),
+      );
     } finally {
       cue.pending = false;
       if (mounted) setState(() {});
@@ -236,7 +244,11 @@ class _VoteCardState extends State<_VoteCard> {
                 AnimatedOpacity(
                   opacity: voted ? 1 : 0,
                   duration: const Duration(milliseconds: 350),
-                  child: Text('${cue.total}人'),
+                  child: Text(
+                    tr('pages.danmaku.featured_overlay.text_68b116d4', [
+                      cue.total,
+                    ]),
+                  ),
                 ),
                 GestureDetector(
                   onTap: widget.onClose,
@@ -330,7 +342,12 @@ class _VoteRow extends StatelessWidget {
                             if (voted) ...[
                               Opacity(
                                 opacity: shrink,
-                                child: Text('${option.cnt}票'),
+                                child: Text(
+                                  tr(
+                                    'pages.danmaku.featured_overlay.text_24eba3a6',
+                                    [option.cnt],
+                                  ),
+                                ),
                               ),
                               ClipRect(
                                 child: Align(

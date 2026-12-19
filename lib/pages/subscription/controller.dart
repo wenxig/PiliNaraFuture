@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/http/fav.dart';
 import 'package:pilinarafuture/http/loading_state.dart';
 import 'package:pilinarafuture/http/user.dart';
@@ -21,7 +22,9 @@ class SubController extends CommonListController<SubData, SubItemModel> {
   @override
   Future<void> queryData([bool isRefresh = true]) {
     if (!account.isLogin) {
-      loadingState.value = const Error('账号未登录');
+      loadingState.value = Error(
+        tr('pages.subscription.controller.error_14a2c5dc'),
+      );
       return Future.syncValue(null);
     }
     return super.queryData(isRefresh);
@@ -32,13 +35,13 @@ class SubController extends CommonListController<SubData, SubItemModel> {
     showDialog(
       context: Get.context!,
       builder: (context) => AlertDialog(
-        title: const Text('提示'),
-        content: const Text('确定取消订阅吗？'),
+        title: Text(tr('pages.subscription.controller.text_f56c6c82')),
+        content: Text(tr('pages.subscription.controller.text_bdab0310')),
         actions: [
           TextButton(
             onPressed: Get.back,
             child: Text(
-              '取消',
+              tr('pages.subscription.controller.text_2cd0f3be'),
               style: TextStyle(color: Theme.of(context).colorScheme.outline),
             ),
           ),
@@ -52,13 +55,15 @@ class SubController extends CommonListController<SubData, SubItemModel> {
                 loadingState
                   ..value.data!.remove(subFolderItem)
                   ..refresh();
-                SmartDialog.showToast('取消订阅成功');
+                SmartDialog.showToast(
+                  tr('pages.subscription.controller.showtoast_a49d6164'),
+                );
               } else {
                 res.toast();
               }
               Get.back();
             },
-            child: const Text('确定'),
+            child: Text(tr('pages.subscription.controller.text_fac2a67a')),
           ),
         ],
       ),
@@ -74,9 +79,6 @@ class SubController extends CommonListController<SubData, SubItemModel> {
   }
 
   @override
-  Future<LoadingState<SubData>> customGetData() => UserHttp.userSubFolder(
-    pn: page,
-    ps: 20,
-    mid: account.mid,
-  );
+  Future<LoadingState<SubData>> customGetData() =>
+      UserHttp.userSubFolder(pn: page, ps: 20, mid: account.mid);
 }

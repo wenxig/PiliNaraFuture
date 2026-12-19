@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 
 import 'package:pilinarafuture/common/constants.dart';
@@ -6,7 +7,8 @@ import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
-import 'package:pilinarafuture/common/widgets/scroll_physics.dart' show tabBarView;
+import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
+    show tabBarView;
 import 'package:pilinarafuture/common/widgets/view_insets_safe_area.dart';
 import 'package:pilinarafuture/http/loading_state.dart';
 import 'package:pilinarafuture/pages/login/controller.dart';
@@ -56,11 +58,13 @@ class _LoginPageState extends State<LoginPage> {
     return Column(
       children: [
         const SizedBox(height: 20),
-        const Text('使用 bilibili 官方 App 扫码登录'),
+        Text(tr('pages.login.view.text_732042f6')),
         const SizedBox(height: 20),
         Obx(
           () => Text(
-            '剩余有效时间: ${_loginPageCtr.qrCodeLeftTime} 秒',
+            tr('pages.login.view.text_29237ff3', [
+              _loginPageCtr.qrCodeLeftTime,
+            ]),
             style: TextStyle(
               fontFeatures: const [FontFeature.tabularFigures()],
               color: theme.colorScheme.primaryFixedDim,
@@ -74,11 +78,13 @@ class _LoginPageState extends State<LoginPage> {
             TextButton.icon(
               onPressed: _loginPageCtr.refreshQRCode,
               icon: const Icon(Icons.refresh),
-              label: const Text('刷新二维码'),
+              label: Text(tr('pages.login.view.text_20cc23f0')),
             ),
             TextButton.icon(
               onPressed: () async {
-                SmartDialog.showLoading(msg: '正在生成截图');
+                SmartDialog.showLoading(
+                  msg: tr('pages.login.view.msg_0674f458'),
+                );
                 final boundary =
                     globalKey.currentContext!.findRenderObject()
                         as RenderRepaintBoundary;
@@ -92,7 +98,7 @@ class _LoginPageState extends State<LoginPage> {
                 ImageUtils.saveByteImg(bytes: pngBytes, fileName: picName);
               },
               icon: const Icon(Icons.save),
-              label: const Text('保存至相册'),
+              label: Text(tr('pages.login.view.text_c2e9aff5')),
             ),
             if (kDebugMode || PlatformUtils.isMobile)
               TextButton.icon(
@@ -101,7 +107,7 @@ class _LoginPageState extends State<LoginPage> {
                   mode: LaunchMode.externalNonBrowserApplication,
                 ),
                 icon: const Icon(Icons.open_in_browser_outlined),
-                label: const Text('其他应用打开'),
+                label: Text(tr('pages.login.view.text_f7155052')),
               ),
           ],
         ),
@@ -122,9 +128,7 @@ class _LoginPageState extends State<LoginPage> {
                 child: PrettyQrView.data(
                   data: response.url,
                   decoration: const PrettyQrDecoration(
-                    shape: PrettyQrSquaresSymbol(
-                      color: Colors.black87,
-                    ),
+                    shape: PrettyQrSquaresSymbol(color: Colors.black87),
                   ),
                 ),
               ),
@@ -143,33 +147,28 @@ class _LoginPageState extends State<LoginPage> {
             style: TextStyle(color: theme.colorScheme.secondaryFixedDim),
           ),
         ),
-        Obx(
-          () {
-            final url = _loginPageCtr.codeInfo.value.dataOrNull?.url ?? '';
-            return GestureDetector(
-              onTap: () => Utils.copyText(
+        Obx(() {
+          final url = _loginPageCtr.codeInfo.value.dataOrNull?.url ?? '';
+          return GestureDetector(
+            onTap: () => Utils.copyText(
+              url,
+              toastText: '已复制到剪贴板，可粘贴至已登录的app私信处发送，然后点击已发送的链接打开',
+            ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
+              child: Text(
                 url,
-                toastText: '已复制到剪贴板，可粘贴至已登录的app私信处发送，然后点击已发送的链接打开',
-              ),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 20,
-                  vertical: 20,
-                ),
-                child: Text(
-                  url,
-                  style: theme.textTheme.labelSmall!.copyWith(
-                    color: theme.colorScheme.onSurface.withValues(alpha: 0.4),
-                  ),
+                style: theme.textTheme.labelSmall!.copyWith(
+                  color: theme.colorScheme.onSurface.withValues(alpha: 0.4),
                 ),
               ),
-            );
-          },
-        ),
+            ),
+          );
+        }),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 20),
           child: Text(
-            '请务必在 ${Constants.appName} 开源仓库等可信渠道下载安装。',
+            tr('pages.login.view.text_d173eb2a', [Constants.appName]),
             style: theme.textTheme.labelSmall!.copyWith(
               color: theme.colorScheme.onSurface.withValues(alpha: 0.4),
             ),
@@ -184,12 +183,12 @@ class _LoginPageState extends State<LoginPage> {
       mainAxisSize: MainAxisSize.min,
       children: [
         const SizedBox(height: 20),
-        const Text('使用Cookie登录'),
+        Text(tr('pages.login.view.text_71b01ad6')),
         const SizedBox(height: 10),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 20),
           child: Text(
-            '使用App端Api实现的功能将不可用',
+            tr('pages.login.view.text_a421ade1'),
             style: theme.textTheme.labelMedium!.copyWith(
               color: theme.colorScheme.primary,
             ),
@@ -206,7 +205,7 @@ class _LoginPageState extends State<LoginPage> {
             decoration: InputDecoration(
               prefixIcon: const Icon(Icons.cookie_outlined),
               border: const UnderlineInputBorder(),
-              labelText: 'Cookie',
+              labelText: tr('pages.login.view.labeltext_45823eaa'),
               suffixIcon: IconButton(
                 onPressed: _loginPageCtr.cookieTextController.clear,
                 icon: const Icon(Icons.clear),
@@ -217,14 +216,14 @@ class _LoginPageState extends State<LoginPage> {
         OutlinedButton.icon(
           onPressed: _loginPageCtr.loginByCookie,
           icon: const Icon(Icons.login),
-          label: const Text('登录'),
+          label: Text(tr('pages.login.view.text_1e2df9c3')),
         ),
         if (PlatformUtils.isAndroid) ...[
           const SizedBox(height: 8),
           TextButton.icon(
             onPressed: _openWebLogin,
             icon: const Icon(Icons.language_outlined),
-            label: const Text('网页登录获取 Cookie'),
+            label: Text(tr('pages.login.view.text_1df1146c')),
           ),
         ],
       ],
@@ -242,9 +241,9 @@ class _LoginPageState extends State<LoginPage> {
           children: [
             ListTile(
               leading: const Icon(Icons.language_outlined),
-              title: const Text('网页登录'),
+              title: Text(tr('pages.login.view.text_658333c8')),
               trailing: IconButton(
-                tooltip: '关闭',
+                tooltip: tr('pages.login.view.tooltip_3fd47edc'),
                 icon: const Icon(Icons.close),
                 onPressed: () => Navigator.of(context).pop(false),
               ),
@@ -268,7 +267,7 @@ class _LoginPageState extends State<LoginPage> {
     return Column(
       children: [
         const SizedBox(height: 20),
-        const Text('使用账号密码登录'),
+        Text(tr('pages.login.view.text_be4ece4b')),
         const SizedBox(height: 20),
         Padding(
           padding: const .symmetric(horizontal: 20),
@@ -288,8 +287,8 @@ class _LoginPageState extends State<LoginPage> {
                   decoration: InputDecoration(
                     prefixIcon: const Icon(Icons.account_box),
                     border: const UnderlineInputBorder(),
-                    labelText: '账号',
-                    hintText: '邮箱/手机号',
+                    labelText: tr('pages.login.view.labeltext_311bb313'),
+                    hintText: tr('pages.login.view.hinttext_c473188f'),
                     suffixIcon: IconButton(
                       onPressed: _loginPageCtr.usernameTextController.clear,
                       icon: const Icon(Icons.clear),
@@ -307,7 +306,7 @@ class _LoginPageState extends State<LoginPage> {
                   decoration: InputDecoration(
                     prefixIcon: const Icon(Icons.password),
                     border: const UnderlineInputBorder(),
-                    labelText: '密码',
+                    labelText: tr('pages.login.view.labeltext_a621ab60'),
                     suffixIcon: IconButton(
                       onPressed: _loginPageCtr.passwordTextController.clear,
                       icon: const Icon(Icons.clear),
@@ -325,7 +324,7 @@ class _LoginPageState extends State<LoginPage> {
               value: showPassword,
               onChanged: (value) => setState(() => showPassword = value!),
             ),
-            const Text('显示密码'),
+            Text(tr('pages.login.view.text_ffe21a67')),
             const Spacer(),
             TextButton(
               onPressed: () {
@@ -335,21 +334,17 @@ class _LoginPageState extends State<LoginPage> {
                   context: context,
                   builder: (context) => SimpleDialog(
                     clipBehavior: Clip.hardEdge,
-                    title: const Text('忘记密码？'),
+                    title: Text(tr('pages.login.view.text_1d02d7f1')),
                     contentPadding: const .only(top: 2, bottom: 16),
                     children: [
-                      const Padding(
+                      Padding(
                         padding: .fromLTRB(25, 0, 25, 10),
-                        child: Text("试试扫码、手机号登录，或选择"),
+                        child: Text(tr('pages.login.view.text_9f48d216')),
                       ),
                       ListTile(
-                        title: const Text(
-                          '找回密码（手机版）',
-                        ),
+                        title: Text(tr('pages.login.view.text_6e85b9e7')),
                         leading: const Icon(Icons.smartphone_outlined),
-                        subtitle: const Text(
-                          'https://passport.bilibili.com/h5-app/passport/login/findPassword',
-                        ),
+                        subtitle: Text(tr('pages.login.view.text_30ade2c0')),
                         dense: false,
                         onTap: () {
                           Get.back();
@@ -364,11 +359,9 @@ class _LoginPageState extends State<LoginPage> {
                         },
                       ),
                       ListTile(
-                        title: const Text('找回密码（电脑版）'),
+                        title: Text(tr('pages.login.view.text_f24bb2ab')),
                         leading: const Icon(Icons.desktop_windows_outlined),
-                        subtitle: const Text(
-                          'https://passport.bilibili.com/pc/passport/findPassword',
-                        ),
+                        subtitle: Text(tr('pages.login.view.text_99bccaee')),
                         dense: false,
                         onTap: () {
                           Get.back();
@@ -387,7 +380,7 @@ class _LoginPageState extends State<LoginPage> {
                   ),
                 );
               },
-              child: const Text('忘记密码'),
+              child: Text(tr('pages.login.view.text_d832a978')),
             ),
             const SizedBox(width: 20),
           ],
@@ -395,16 +388,13 @@ class _LoginPageState extends State<LoginPage> {
         OutlinedButton.icon(
           onPressed: _loginPageCtr.loginByPassword,
           icon: const Icon(Icons.login),
-          label: const Text('登录'),
+          label: Text(tr('pages.login.view.text_1e2df9c3')),
         ),
         const SizedBox(height: 20),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 20),
           child: Text(
-            '根据 bilibili 官方登录接口规范，密码将在本地加盐、加密后传输。\n'
-            '盐与公钥均由官方提供；以 RSA/ECB/PKCS1Padding 方式加密。\n'
-            '账号密码仅用于该登录接口，不予保存；本地仅存储登录凭证。\n'
-            '请务必在 ${Constants.appName} 开源仓库等可信渠道下载安装。',
+            tr('pages.login.view.text_a2488573', [Constants.appName]),
             textAlign: TextAlign.center,
             style: theme.textTheme.labelSmall!.copyWith(
               color: theme.colorScheme.onSurface.withValues(alpha: 0.4),
@@ -419,7 +409,7 @@ class _LoginPageState extends State<LoginPage> {
     return Column(
       children: [
         const SizedBox(height: 20),
-        const Text('使用手机短信验证码登录'),
+        Text(tr('pages.login.view.text_413dc0a1')),
         const SizedBox(height: 10),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
@@ -436,10 +426,10 @@ class _LoginPageState extends State<LoginPage> {
                   builder: (context) {
                     return StaticPopupMenuButton(
                       padding: EdgeInsets.zero,
-                      tooltip:
-                          '选择国际冠码，'
-                          '当前为${_loginPageCtr.selectedCountryCodeId.cname}，'
-                          '+${_loginPageCtr.selectedCountryCodeId.countryId}',
+                      tooltip: tr('pages.login.view.tooltip_f008c235', [
+                        _loginPageCtr.selectedCountryCodeId.cname,
+                        _loginPageCtr.selectedCountryCodeId.countryId,
+                      ]),
                       onSelected: (item) {
                         _loginPageCtr.selectedCountryCodeId = item;
                         (context as Element).markNeedsBuild();
@@ -489,7 +479,7 @@ class _LoginPageState extends State<LoginPage> {
                     ],
                     decoration: InputDecoration(
                       border: InputBorder.none,
-                      labelText: '手机号',
+                      labelText: tr('pages.login.view.labeltext_6f52cc94'),
                       suffixIcon: IconButton(
                         onPressed: _loginPageCtr.telTextController.clear,
                         icon: const Icon(Icons.clear),
@@ -514,10 +504,10 @@ class _LoginPageState extends State<LoginPage> {
                 Expanded(
                   child: TextField(
                     controller: _loginPageCtr.smsCodeTextController,
-                    decoration: const InputDecoration(
+                    decoration: InputDecoration(
                       prefixIcon: Icon(Icons.sms_outlined),
                       border: InputBorder.none,
-                      labelText: '验证码',
+                      labelText: tr('pages.login.view.labeltext_bb015c60'),
                     ),
                     keyboardType: TextInputType.number,
                     inputFormatters: <TextInputFormatter>[
@@ -533,8 +523,10 @@ class _LoginPageState extends State<LoginPage> {
                     icon: const Icon(Icons.send),
                     label: Text(
                       _loginPageCtr.smsSendCooldown > 0
-                          ? '等待${_loginPageCtr.smsSendCooldown}秒'
-                          : '获取验证码',
+                          ? tr('pages.login.view.text_2d5dc52c', [
+                              _loginPageCtr.smsSendCooldown,
+                            ])
+                          : tr('pages.login.view.text_3b91d186'),
                     ),
                   ),
                 ),
@@ -546,15 +538,13 @@ class _LoginPageState extends State<LoginPage> {
         OutlinedButton.icon(
           onPressed: _loginPageCtr.loginBySmsCode,
           icon: const Icon(Icons.login),
-          label: const Text('登录'),
+          label: Text(tr('pages.login.view.text_1e2df9c3')),
         ),
         const SizedBox(height: 20),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 20),
           child: Text(
-            '手机号仅用于 bilibili 官方发送验证码与登录接口，不予保存；\n'
-            '本地仅存储登录凭证。\n'
-            '请务必在 ${Constants.appName} 开源仓库等可信渠道下载安装。',
+            tr('pages.login.view.text_83488977', [Constants.appName]),
             textAlign: TextAlign.center,
             style: theme.textTheme.labelSmall!.copyWith(
               color: theme.colorScheme.onSurface.withValues(alpha: 0.4),
@@ -570,13 +560,13 @@ class _LoginPageState extends State<LoginPage> {
     return SimpleScaffold(
       appBar: AppBar(
         leading: IconButton(
-          tooltip: '关闭',
+          tooltip: tr('pages.login.view.tooltip_3fd47edc'),
           icon: const Icon(Icons.close_outlined),
           onPressed: Get.back,
         ),
         title: Row(
           children: [
-            const Text('登录'),
+            Text(tr('pages.login.view.text_1e2df9c3')),
             if (!isPortrait)
               Expanded(
                 child: Align(
@@ -584,23 +574,32 @@ class _LoginPageState extends State<LoginPage> {
                   child: TabBar(
                     isScrollable: true,
                     dividerHeight: 0,
-                    tabs: const [
+                    tabs: [
                       Tab(
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
-                          children: [Icon(Icons.password), Text(' 密码')],
+                          children: [
+                            Icon(Icons.password),
+                            Text(tr('pages.login.view.text_99cb50c1')),
+                          ],
                         ),
                       ),
                       Tab(
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
-                          children: [Icon(Icons.sms_outlined), Text(' 短信')],
+                          children: [
+                            Icon(Icons.sms_outlined),
+                            Text(tr('pages.login.view.text_d1ad0611')),
+                          ],
                         ),
                       ),
                       Tab(
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
-                          children: [Icon(Icons.qr_code), Text(' 扫码')],
+                          children: [
+                            Icon(Icons.qr_code),
+                            Text(tr('pages.login.view.text_06e7f943')),
+                          ],
                         ),
                       ),
                       Tab(
@@ -608,7 +607,7 @@ class _LoginPageState extends State<LoginPage> {
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             Icon(Icons.cookie_outlined),
-                            Text(' Cookie'),
+                            Text(tr('pages.login.view.text_79f7dd7d')),
                           ],
                         ),
                       ),
@@ -624,11 +623,23 @@ class _LoginPageState extends State<LoginPage> {
         children: [
           if (isPortrait)
             TabBar(
-              tabs: const [
-                Tab(icon: Icon(Icons.password), text: '密码'),
-                Tab(icon: Icon(Icons.sms_outlined), text: '短信'),
-                Tab(icon: Icon(Icons.qr_code), text: '扫码'),
-                Tab(icon: Icon(Icons.cookie_outlined), text: 'Cookie'),
+              tabs: [
+                Tab(
+                  icon: Icon(Icons.password),
+                  text: tr('pages.login.view.text_a621ab60'),
+                ),
+                Tab(
+                  icon: Icon(Icons.sms_outlined),
+                  text: tr('pages.login.view.text_81a4ceb7'),
+                ),
+                Tab(
+                  icon: Icon(Icons.qr_code),
+                  text: tr('pages.login.view.text_0e5a6b3f'),
+                ),
+                Tab(
+                  icon: Icon(Icons.cookie_outlined),
+                  text: tr('pages.login.view.text_45823eaa'),
+                ),
               ],
               controller: _loginPageCtr.tabController,
             ),

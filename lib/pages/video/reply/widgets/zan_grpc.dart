@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
     show ReplyInfo;
 import 'package:pilinarafuture/http/reply.dart';
@@ -37,7 +38,11 @@ class ZanButtonGrpc extends StatelessWidget {
     );
     // SmartDialog.dismiss();
     if (res.isSuccess) {
-      SmartDialog.showToast(isDislike ? '取消踩' : '点踩成功');
+      SmartDialog.showToast(
+        isDislike
+            ? tr('pages.video.reply.widgets.zan_grpc.showtoast_65096626')
+            : tr('pages.video.reply.widgets.zan_grpc.showtoast_9ebeb188'),
+      );
       if (isDislike) {
         replyItem.replyControl.action = $fixnum.Int64.ZERO;
       } else {
@@ -70,7 +75,11 @@ class ZanButtonGrpc extends StatelessWidget {
       action: action,
     );
     if (res.isSuccess) {
-      SmartDialog.showToast(isLike ? '取消赞' : '点赞成功');
+      SmartDialog.showToast(
+        isLike
+            ? tr('pages.video.reply.widgets.zan_grpc.showtoast_341f41d6')
+            : tr('pages.video.reply.widgets.zan_grpc.showtoast_1b3f994b'),
+      );
       if (isLike) {
         replyItem
           ..like -= $fixnum.Int64.ONE
@@ -89,7 +98,9 @@ class ZanButtonGrpc extends StatelessWidget {
   }
 
   static void _toastNotLogin() {
-    SmartDialog.showToast('账号未登录');
+    SmartDialog.showToast(
+      tr('pages.video.reply.widgets.zan_grpc.showtoast_14a2c5dc'),
+    );
   }
 
   @override
@@ -140,7 +151,9 @@ class ZanButtonGrpc extends StatelessWidget {
               : FontAwesomeIcons.thumbsDown,
           size: 16,
           color: isDislike ? primary : outline,
-          semanticLabel: isDislike ? '已踩' : '点踩',
+          semanticLabel: isDislike
+              ? tr('pages.video.reply.widgets.zan_grpc.semanticlabel_bc3af2de')
+              : tr('pages.video.reply.widgets.zan_grpc.semanticlabel_85b73b13'),
         ),
       ),
     );
@@ -148,7 +161,9 @@ class ZanButtonGrpc extends StatelessWidget {
       isLike ? FontAwesomeIcons.solidThumbsUp : FontAwesomeIcons.thumbsUp,
       size: 16,
       color: isLike ? primary : outline,
-      semanticLabel: isLike ? '已赞' : '点赞',
+      semanticLabel: isLike
+          ? tr('pages.video.reply.widgets.zan_grpc.semanticlabel_6c1fdbbf')
+          : tr('pages.video.reply.widgets.zan_grpc.semanticlabel_aced5d7f'),
     );
     final likeCount = Text(
       preview
@@ -167,11 +182,7 @@ class ZanButtonGrpc extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           spacing: 4,
-          children: [
-            if (preview) likeCount,
-            likeIcon,
-            if (!preview) likeCount,
-          ],
+          children: [if (preview) likeCount, likeIcon, if (!preview) likeCount],
         ),
       ),
     );
@@ -179,10 +190,7 @@ class ZanButtonGrpc extends StatelessWidget {
     final swap = Pref.swapReplyLikeDislike;
     return Row(
       mainAxisSize: MainAxisSize.min,
-      children: [
-        swap ? likeBtn : dislikeBtn,
-        swap ? dislikeBtn : likeBtn,
-      ],
+      children: [swap ? likeBtn : dislikeBtn, swap ? dislikeBtn : likeBtn],
     );
   }
 }

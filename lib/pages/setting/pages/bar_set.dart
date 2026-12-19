@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/widgets/pair.dart';
 import 'package:pilinarafuture/common/widgets/reorder_mixin.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
@@ -52,13 +53,13 @@ class _BarSetPageState extends State<BarSetPage> with ReorderMixin {
       key,
       list.where((e) => e.second).map((e) => e.first.index).toList(),
     );
-    SmartDialog.showToast('保存成功，下次启动时生效');
+    SmartDialog.showToast(tr('pages.setting.pages.bar_set.showtoast_0cc12175'));
   }
 
   void onReset() {
     Get.back();
     GStorage.setting.delete(key);
-    SmartDialog.showToast('重置成功，下次启动时生效');
+    SmartDialog.showToast(tr('pages.setting.pages.bar_set.showtoast_75d1ba66'));
   }
 
   void onReorderItem(int oldIndex, int newIndex) {
@@ -70,10 +71,16 @@ class _BarSetPageState extends State<BarSetPage> with ReorderMixin {
   Widget build(BuildContext context) {
     return SimpleScaffold(
       appBar: AppBar(
-        title: Text('$title编辑'),
+        title: Text(tr('pages.setting.pages.bar_set.text_239d0755', [title])),
         actions: [
-          TextButton(onPressed: onReset, child: const Text('重置')),
-          TextButton(onPressed: saveEdit, child: const Text('保存')),
+          TextButton(
+            onPressed: onReset,
+            child: Text(tr('pages.setting.pages.bar_set.text_cb5d682b')),
+          ),
+          TextButton(
+            onPressed: saveEdit,
+            child: Text(tr('pages.setting.pages.bar_set.text_a3030bf8')),
+          ),
           const SizedBox(width: 12),
         ],
       ),
@@ -82,9 +89,9 @@ class _BarSetPageState extends State<BarSetPage> with ReorderMixin {
         proxyDecorator: proxyDecorator,
         footer: Padding(
           padding: padding,
-          child: const Align(
+          child: Align(
             alignment: Alignment.centerRight,
-            child: Text('*长按拖动排序'),
+            child: Text(tr('pages.setting.pages.bar_set.text_9b7cace5')),
           ),
         ),
         children: list

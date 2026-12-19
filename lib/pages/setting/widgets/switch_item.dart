@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/widgets/dialog/dialog.dart';
 import 'package:pilinarafuture/common/widgets/flutter/list_tile.dart';
 import 'package:pilinarafuture/utils/storage.dart';
@@ -64,8 +65,8 @@ class _SetSwitchItemState extends State<SetSwitchItem> {
     if (val && widget.setKey == SettingBoxKey.badCertificateCallback) {
       val = await showConfirmDialog(
         context: context,
-        title: const Text('确定禁用 SSL 证书验证？'),
-        content: const Text('禁用容易受到中间人攻击'),
+        title: Text(tr('pages.setting.widgets.switch_item.text_5f926ad1')),
+        content: Text(tr('pages.setting.widgets.switch_item.text_863b8897')),
       );
       if (!val) return;
     }
@@ -73,7 +74,10 @@ class _SetSwitchItemState extends State<SetSwitchItem> {
     await GStorage.setting.put(widget.setKey, val);
 
     widget.onChanged?.call(val);
-    if (widget.needReboot) SmartDialog.showToast('重启生效');
+    if (widget.needReboot)
+      SmartDialog.showToast(
+        tr('pages.setting.widgets.switch_item.showtoast_c58314ff'),
+      );
     if (mounted) setState(() {});
   }
 
@@ -94,10 +98,7 @@ class _SetSwitchItemState extends State<SetSwitchItem> {
     final switchBtn = Transform.scale(
       scale: 0.8,
       alignment: .centerRight,
-      child: Switch(
-        value: val,
-        onChanged: switchChange,
-      ),
+      child: Switch(value: val, onChanged: switchChange),
     );
 
     Widget child(Widget? trailing) => ListTile(
@@ -123,10 +124,7 @@ class _SetSwitchItemState extends State<SetSwitchItem> {
               color: theme.colorScheme.outline.withValues(alpha: .3),
             ),
           ),
-          Padding(
-            padding: const .only(left: 4, right: 24),
-            child: switchBtn,
-          ),
+          Padding(padding: const .only(left: 4, right: 24), child: switchBtn),
         ],
       );
     }

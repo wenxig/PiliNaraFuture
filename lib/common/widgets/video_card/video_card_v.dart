@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/route_link.dart';
 import 'package:pilinarafuture/routes/video/[bvid]/params.dart';
 import 'package:pilinarafuture/common/style.dart';
@@ -33,11 +34,7 @@ class VideoCardV extends StatelessWidget {
   final BaseRcmdVideoItemModel videoItem;
   final VoidCallback? onRemove;
 
-  const VideoCardV({
-    super.key,
-    required this.videoItem,
-    this.onRemove,
-  });
+  const VideoCardV({super.key, required this.videoItem, this.onRemove});
 
   Future<void> onPushDetail() async {
     switch (videoItem.goto) {
@@ -139,12 +136,12 @@ class VideoCardV extends StatelessWidget {
                                 ),
                               ),
                             if (videoItem
-                                case RcmdVideoItemAppModel(
-                                  :final canPlay,
-                                )
+                                case RcmdVideoItemAppModel(:final canPlay)
                                 when canPlay != 1)
-                              const PBadge(
-                                text: '充电专属',
+                              PBadge(
+                                text: tr(
+                                  'common.widgets.video_card.video_card_v.text_4997cd92',
+                                ),
                                 top: 6,
                                 right: 6,
                                 size: .small,
@@ -214,16 +211,20 @@ class VideoCardV extends StatelessWidget {
                     type: .secondary,
                   ),
                 if (videoItem.goto == 'picture')
-                  const PBadge(
-                    text: '动态',
+                  PBadge(
+                    text: tr(
+                      'common.widgets.video_card.video_card_v.text_780353e5',
+                    ),
                     isStack: false,
                     size: .small,
                     type: .line_primary,
                     fontSize: 9,
                   ),
                 if (Pref.showRcmdReason && videoItem.isFollowed)
-                  const PBadge(
-                    text: '已关注',
+                  PBadge(
+                    text: tr(
+                      'common.widgets.video_card.video_card_v.text_9fe1d0c9',
+                    ),
                     isStack: false,
                     size: .small,
                     type: .secondary,
@@ -237,11 +238,15 @@ class VideoCardV extends StatelessWidget {
                     ),
                     maxLines: 1,
                     overflow: .ellipsis,
-                    semanticsLabel:
-                        'UP：${remarkedName(
+                    semanticsLabel: tr(
+                      'common.widgets.video_card.video_card_v.text_92087ef3',
+                      [
+                        remarkedName(
                           videoItem.owner.mid,
                           videoItem.owner.name.toString(),
-                        )}',
+                        ),
+                      ],
+                    ),
                     style: TextStyle(
                       height: 1.5,
                       fontSize: theme.textTheme.labelMedium!.fontSize,
@@ -264,16 +269,10 @@ class VideoCardV extends StatelessWidget {
   Widget videoStat(ThemeData theme) {
     return Row(
       children: [
-        StatWidget(
-          type: .play,
-          value: videoItem.stat.view,
-        ),
+        StatWidget(type: .play, value: videoItem.stat.view),
         if (videoItem.goto != 'picture') ...[
           const SizedBox(width: 4),
-          StatWidget(
-            type: .danmaku,
-            value: videoItem.stat.danmu,
-          ),
+          StatWidget(type: .danmaku, value: videoItem.stat.danmu),
         ],
         if (videoItem is RcmdVideoItemModel) ...[
           const Spacer(),

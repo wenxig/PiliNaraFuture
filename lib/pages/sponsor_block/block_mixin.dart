@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/i18n/strings.dart';
+
 import 'dart:async' show StreamSubscription, Timer;
 import 'dart:math' as math;
 
@@ -88,7 +90,8 @@ mixin BlockMixin on GetxController {
     cancelBlockListener();
     // buffer 是无重放广播流，离线或已缓冲的视频可能不再发出 buffer 事件。
     _blockListener = currentPlayer.stream.position.listen((position) {
-      if (!isClosed && identical(player, currentPlayer) &&
+      if (!isClosed &&
+          identical(player, currentPlayer) &&
           currentPlayer.state.duration > Duration.zero) {
         _onPosChanged(position);
       }
@@ -106,7 +109,8 @@ mixin BlockMixin on GetxController {
         //   debugPrint(
         //       '${position.inSeconds},,${item.segment.first},,${item.segment.second},,${item.skipType.name},,${item.hasSkipped}');
         // }
-        if (msPos >= item.segment.$1 && msPos < item.segment.$2 &&
+        if (msPos >= item.segment.$1 &&
+            msPos < item.segment.$2 &&
             (blockConfig.blockSkipWhenSeekIntoSegment ||
                 msPos - item.segment.$1 < 1000)) {
           switch (item.skipType) {
@@ -161,20 +165,18 @@ mixin BlockMixin on GetxController {
                         blockConfig.enableList.contains(item.category)) &&
                     item.segment[1] >= item.segment[0],
               )
-              .map(
-                (item) {
-                  final segmentModel = SegmentModel.fromItemModel(
-                    item,
-                    effectiveUseBlockConfig ? blockConfig : null,
-                  );
-                  if (segmentModel.segment == const (0, 0)) {
-                    videoLabel?.value +=
-                        '${videoLabel!.value.isNotEmpty ? '/' : ''}${segmentModel.segmentType.title}';
-                  }
+              .map((item) {
+                final segmentModel = SegmentModel.fromItemModel(
+                  item,
+                  effectiveUseBlockConfig ? blockConfig : null,
+                );
+                if (segmentModel.segment == const (0, 0)) {
+                  videoLabel?.value +=
+                      '${videoLabel!.value.isNotEmpty ? '/' : ''}${segmentModel.segmentType.title}';
+                }
 
-                  return segmentModel;
-                },
-              ),
+                return segmentModel;
+              }),
         );
 
         // _segmentProgressList
@@ -243,7 +245,11 @@ mixin BlockMixin on GetxController {
 
   void _skipToast(SegmentModel item) {
     if (autoPlay && Pref.blockToast) {
-      _showBlockToast('已跳过${item.segmentType.shortTitle}片段');
+      _showBlockToast(
+        tr('pages.sponsor_block.block_mixin.showblocktoast_878e3757', [
+          item.segmentType.shortTitle,
+        ]),
+      );
     }
     if (_segmentSourceIsBlock && Pref.blockTrack) {
       SponsorBlock.viewedVideoSponsorTime(item.uuid);
@@ -263,14 +269,24 @@ mixin BlockMixin on GetxController {
       if (isSkip) {
         _skipToast(item);
       } else {
-        _showBlockToast('已跳至${item.segmentType.shortTitle}');
+        _showBlockToast(
+          tr('pages.sponsor_block.block_mixin.showblocktoast_03b96c30', [
+            item.segmentType.shortTitle,
+          ]),
+        );
       }
     } catch (e) {
       if (kDebugMode) debugPrint('failed to skip: $e');
       if (isSkip) {
-        _showBlockToast('${item.segmentType.shortTitle}片段跳过失败');
+        _showBlockToast(
+          tr('pages.sponsor_block.block_mixin.showblocktoast_8cd5b161', [
+            item.segmentType.shortTitle,
+          ]),
+        );
       } else {
-        _showBlockToast('跳转失败');
+        _showBlockToast(
+          tr('pages.sponsor_block.block_mixin.showblocktoast_eda742d0'),
+        );
       }
     }
   }
@@ -290,21 +306,30 @@ mixin BlockMixin on GetxController {
         contentPadding: const .symmetric(vertical: 10),
         children: [
           DialogOption(
-            child: const Text('赞成票', style: TextStyle(fontSize: 14)),
+            child: Text(
+              tr('pages.sponsor_block.block_mixin.text_927eae6c'),
+              style: TextStyle(fontSize: 14),
+            ),
             onPressed: () {
               Get.back();
               _doVote(segment.uuid, 1);
             },
           ),
           DialogOption(
-            child: const Text('反对票', style: TextStyle(fontSize: 14)),
+            child: Text(
+              tr('pages.sponsor_block.block_mixin.text_d5f9f38f'),
+              style: TextStyle(fontSize: 14),
+            ),
             onPressed: () {
               Get.back();
               _doVote(segment.uuid, 0);
             },
           ),
           DialogOption(
-            child: const Text('更改类别', style: TextStyle(fontSize: 14)),
+            child: Text(
+              tr('pages.sponsor_block.block_mixin.text_8db0d974'),
+              style: TextStyle(fontSize: 14),
+            ),
             onPressed: () {
               Get.back();
               _showCategoryDialog(segment);
@@ -315,10 +340,14 @@ mixin BlockMixin on GetxController {
     );
   }
 
-  void _doVote(String uuid, int type) => SponsorBlock.voteOnSponsorTime(
-    uuid: uuid,
-    type: type,
-  ).then((i) => SmartDialog.showToast(i.isSuccess ? '投票成功' : '投票失败: $i'));
+  void _doVote(String uuid, int type) =>
+      SponsorBlock.voteOnSponsorTime(uuid: uuid, type: type).then(
+        (i) => SmartDialog.showToast(
+          i.isSuccess
+              ? tr('pages.sponsor_block.block_mixin.showtoast_f43caa55')
+              : tr('pages.sponsor_block.block_mixin.showtoast_b10b5596', [i]),
+        ),
+      );
 
   void _showCategoryDialog(SegmentModel segment) {
     showDialog(
@@ -337,7 +366,16 @@ mixin BlockMixin on GetxController {
                     category: item,
                   ).then((i) {
                     SmartDialog.showToast(
-                      '类别更改${i.isSuccess ? '成功' : '失败: $i'}',
+                      tr('pages.sponsor_block.block_mixin.showtoast_3a891966', [
+                        i.isSuccess
+                            ? tr(
+                                'pages.sponsor_block.block_mixin.argument_053461ce',
+                              )
+                            : tr(
+                                'pages.sponsor_block.block_mixin.argument_ad0fce57',
+                                [i],
+                              ),
+                      ]),
                     );
                   });
                 },
@@ -410,7 +448,10 @@ mixin BlockMixin on GetxController {
                 ),
                 contentPadding: const EdgeInsets.only(left: 16, right: 8),
                 subtitle: Text(
-                  '${DurationUtils.formatDuration(item.segment.$1 / 1000)} 至 ${DurationUtils.formatDuration(item.segment.$2 / 1000)}',
+                  tr('pages.sponsor_block.block_mixin.text_d884d6af', [
+                    DurationUtils.formatDuration(item.segment.$1 / 1000),
+                    DurationUtils.formatDuration(item.segment.$2 / 1000),
+                  ]),
                   style: const TextStyle(fontSize: 13),
                 ),
                 trailing: Row(
@@ -426,8 +467,12 @@ mixin BlockMixin on GetxController {
                         height: 36,
                         child: IconButton(
                           tooltip: item.skipType == SkipType.showOnly
-                              ? '跳至此片段'
-                              : '跳过此片段',
+                              ? tr(
+                                  'pages.sponsor_block.block_mixin.tooltip_417c9fb4',
+                                )
+                              : tr(
+                                  'pages.sponsor_block.block_mixin.tooltip_151e0f46',
+                                ),
                           onPressed: () {
                             Get.back();
                             onSkip(
@@ -444,9 +489,8 @@ mixin BlockMixin on GetxController {
                                 ? Icons.my_location
                                 : MdiIcons.debugStepOver,
                             size: 18,
-                            color: ColorScheme.of(
-                              context,
-                            ).onSurface.withValues(alpha: 0.7),
+                            color: ColorScheme.of(context).onSurface
+                                .withValues(alpha: 0.7),
                           ),
                         ),
                       )

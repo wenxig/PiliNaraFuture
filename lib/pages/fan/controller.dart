@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/http/fan.dart';
 import 'package:pilinarafuture/http/loading_state.dart';
 import 'package:pilinarafuture/http/video.dart';
@@ -31,23 +32,16 @@ class FansController extends FollowTypeController {
   }
 
   @override
-  Future<LoadingState<FollowData>> customGetData() => FanHttp.fans(
-    vmid: mid,
-    pn: page,
-    orderType: 'attention',
-  );
+  Future<LoadingState<FollowData>> customGetData() =>
+      FanHttp.fans(vmid: mid, pn: page, orderType: 'attention');
 
   Future<void> onRemoveFan(int index, int mid) async {
-    final res = await VideoHttp.relationMod(
-      mid: mid,
-      act: 7,
-      reSrc: 11,
-    );
+    final res = await VideoHttp.relationMod(mid: mid, act: 7, reSrc: 11);
     if (res.isSuccess) {
       loadingState
         ..value.data!.removeAt(index)
         ..refresh();
-      SmartDialog.showToast('移除成功');
+      SmartDialog.showToast(tr('pages.fan.controller.showtoast_1ca489cc'));
     } else {
       res.toast();
     }

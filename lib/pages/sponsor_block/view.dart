@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
 import 'package:pilinarafuture/common/widgets/pair.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
@@ -81,19 +82,26 @@ class _SponsorBlockPageState extends State<SponsorBlockPage> {
           showDialog(
             context: context,
             builder: (_) => AlertDialog(
-              title: Text('最短片段时长', style: titleStyle),
+              title: Text(
+                tr('pages.sponsor_block.view.text_b290f187'),
+                style: titleStyle,
+              ),
               content: TextFormField(
                 keyboardType: const .numberWithOptions(decimal: true),
                 controller: _textController,
                 autofocus: true,
-                decoration: const InputDecoration(suffixText: 's'),
+                decoration: InputDecoration(
+                  suffixText: tr(
+                    'pages.sponsor_block.view.suffixtext_043a7187',
+                  ),
+                ),
                 inputFormatters: FilteringText.decimal,
               ),
               actions: [
                 TextButton(
                   onPressed: Get.back,
                   child: Text(
-                    '取消',
+                    tr('pages.sponsor_block.view.text_2cd0f3be'),
                     style: TextStyle(color: theme.colorScheme.outline),
                   ),
                 ),
@@ -108,19 +116,22 @@ class _SponsorBlockPageState extends State<SponsorBlockPage> {
                       SmartDialog.showToast(e.toString());
                     }
                   },
-                  child: const Text('确定'),
+                  child: Text(tr('pages.sponsor_block.view.text_fac2a67a')),
                 ),
               ],
             ),
           );
         },
-        title: Text('最短片段时长', style: titleStyle),
+        title: Text(
+          tr('pages.sponsor_block.view.text_b290f187'),
+          style: titleStyle,
+        ),
         subtitle: Text(
-          '忽略短于此时长的片段',
+          tr('pages.sponsor_block.view.text_2a4eb27a'),
           style: subTitleStyle,
         ),
         trailing: Text(
-          '${_blockLimit}s',
+          tr('pages.sponsor_block.view.text_c4c041f8', [_blockLimit]),
           style: const TextStyle(fontSize: 13),
         ),
       );
@@ -129,7 +140,10 @@ class _SponsorBlockPageState extends State<SponsorBlockPage> {
 
   Widget _aboutItem(TextStyle titleStyle, TextStyle subTitleStyle) => ListTile(
     dense: true,
-    title: Text('关于空降助手', style: titleStyle),
+    title: Text(
+      tr('pages.sponsor_block.view.text_134eaace'),
+      style: titleStyle,
+    ),
     subtitle: Text(_url, style: subTitleStyle),
     onTap: () => PageUtils.launchURL(_url),
   );
@@ -142,7 +156,10 @@ class _SponsorBlockPageState extends State<SponsorBlockPage> {
     builder: (context) {
       return ListTile(
         dense: true,
-        title: Text('用户ID', style: titleStyle),
+        title: Text(
+          tr('pages.sponsor_block.view.text_2b8eac25'),
+          style: titleStyle,
+        ),
         subtitle: Text(_userId, style: subTitleStyle),
         onTap: () {
           final key = GlobalKey<FormFieldState<String>>();
@@ -151,7 +168,10 @@ class _SponsorBlockPageState extends State<SponsorBlockPage> {
             context: context,
             builder: (_) {
               return AlertDialog(
-                title: Text('用户ID', style: titleStyle),
+                title: Text(
+                  tr('pages.sponsor_block.view.text_2b8eac25'),
+                  style: titleStyle,
+                ),
                 content: TextFormField(
                   key: key,
                   minLines: 1,
@@ -164,7 +184,7 @@ class _SponsorBlockPageState extends State<SponsorBlockPage> {
                   decoration: const InputDecoration(errorMaxLines: 2),
                   validator: (value) {
                     if ((value?.length ?? -1) < 30) {
-                      return '用户ID要求至少为30个字符长度的纯字符串';
+                      return tr('pages.sponsor_block.view.validator_010ace0d');
                     }
                     return null;
                   },
@@ -179,15 +199,13 @@ class _SponsorBlockPageState extends State<SponsorBlockPage> {
                       setting.put(SettingBoxKey.blockUserID, _userId);
                       (context as Element).markNeedsBuild();
                     },
-                    child: const Text('随机'),
+                    child: Text(tr('pages.sponsor_block.view.text_75ca4f92')),
                   ),
                   TextButton(
                     onPressed: Get.back,
                     child: Text(
-                      '取消',
-                      style: TextStyle(
-                        color: theme.colorScheme.outline,
-                      ),
+                      tr('pages.sponsor_block.view.text_2cd0f3be'),
+                      style: TextStyle(color: theme.colorScheme.outline),
                     ),
                   ),
                   TextButton(
@@ -199,7 +217,7 @@ class _SponsorBlockPageState extends State<SponsorBlockPage> {
                         (context as Element).markNeedsBuild();
                       }
                     },
-                    child: const Text('确定'),
+                    child: Text(tr('pages.sponsor_block.view.text_fac2a67a')),
                   ),
                 ],
               );
@@ -222,55 +240,47 @@ class _SponsorBlockPageState extends State<SponsorBlockPage> {
         dense: true,
         onTap: update,
         title: Text(
-          '显示跳过Toast',
+          tr('pages.sponsor_block.view.text_938710a7'),
           style: titleStyle,
         ),
         trailing: Transform.scale(
           alignment: Alignment.centerRight,
           scale: 0.8,
-          child: Switch(
-            value: _blockToast,
-            onChanged: (val) => update(),
-          ),
+          child: Switch(value: _blockToast, onChanged: (val) => update()),
         ),
       );
     },
   );
 
-  Widget _blockTrackItem(
-    TextStyle titleStyle,
-    TextStyle subTitleStyle,
-  ) => Builder(
-    builder: (context) {
-      void update() {
-        _blockTrack = !_blockTrack;
-        setting.put(SettingBoxKey.blockTrack, _blockTrack);
-        (context as Element).markNeedsBuild();
-      }
+  Widget _blockTrackItem(TextStyle titleStyle, TextStyle subTitleStyle) =>
+      Builder(
+        builder: (context) {
+          void update() {
+            _blockTrack = !_blockTrack;
+            setting.put(SettingBoxKey.blockTrack, _blockTrack);
+            (context as Element).markNeedsBuild();
+          }
 
-      return ListTile(
-        dense: true,
-        onTap: update,
-        title: Text(
-          '跳过次数统计跟踪',
-          style: titleStyle,
-        ),
-        subtitle: Text(
-          // from origin extension
-          '此功能追踪您跳过了哪些片段，让用户知道他们提交的片段帮助了多少人。同时点赞会作为依据，确保垃圾信息不会污染数据库。在您每次跳过片段时，我们都会向服务器发送一条消息。希望大家开启此项设置，以便得到更准确的统计数据。:)',
-          style: subTitleStyle,
-        ),
-        trailing: Transform.scale(
-          alignment: Alignment.centerRight,
-          scale: 0.8,
-          child: Switch(
-            value: _blockTrack,
-            onChanged: (val) => update(),
-          ),
-        ),
+          return ListTile(
+            dense: true,
+            onTap: update,
+            title: Text(
+              tr('pages.sponsor_block.view.text_25aaa826'),
+              style: titleStyle,
+            ),
+            subtitle: Text(
+              // from origin extension
+              tr('pages.sponsor_block.view.text_83ac7a48'),
+              style: subTitleStyle,
+            ),
+            trailing: Transform.scale(
+              alignment: Alignment.centerRight,
+              scale: 0.8,
+              child: Switch(value: _blockTrack, onChanged: (val) => update()),
+            ),
+          );
+        },
       );
-    },
-  );
 
   Widget _blockSkipWhenSeekIntoSegmentItem(
     TextStyle titleStyle,
@@ -290,11 +300,11 @@ class _SponsorBlockPageState extends State<SponsorBlockPage> {
         dense: true,
         onTap: update,
         title: Text(
-          '快进至片段中间时跳过',
+          tr('pages.sponsor_block.view.text_b102217c'),
           style: titleStyle,
         ),
         subtitle: Text(
-          '通过方向键或进度跳转进入片段中间时，仍按该片段的跳过类型处理',
+          tr('pages.sponsor_block.view.text_20090788'),
           style: subTitleStyle,
         ),
         trailing: Transform.scale(
@@ -313,32 +323,30 @@ class _SponsorBlockPageState extends State<SponsorBlockPage> {
     ThemeData theme,
     TextStyle titleStyle,
     TextStyle subTitleStyle,
-  ) => Obx(
-    () {
-      return ListTile(
-        dense: true,
-        onTap: () {
-          _userInfo.value = LoadingState.loading();
-          _getUserInfo();
-        },
-        title: Text(
-          '您的信息',
-          style: titleStyle,
+  ) => Obx(() {
+    return ListTile(
+      dense: true,
+      onTap: () {
+        _userInfo.value = LoadingState.loading();
+        _getUserInfo();
+      },
+      title: Text(
+        tr('pages.sponsor_block.view.text_95b4a7b6'),
+        style: titleStyle,
+      ),
+      subtitle: switch (_userInfo.value) {
+        Loading() => const SizedBox.shrink(),
+        Success<UserInfo>(:final response) => Text(
+          response.toString(),
+          style: subTitleStyle,
         ),
-        subtitle: switch (_userInfo.value) {
-          Loading() => const SizedBox.shrink(),
-          Success<UserInfo>(:final response) => Text(
-            response.toString(),
-            style: subTitleStyle,
-          ),
-          Error(:final errMsg) => Text(
-            errMsg ?? '服务器错误',
-            style: subTitleStyle.copyWith(color: theme.colorScheme.error),
-          ),
-        },
-      );
-    },
-  );
+        Error(:final errMsg) => Text(
+          errMsg ?? tr('pages.sponsor_block.view.text_24ad6a3d'),
+          style: subTitleStyle.copyWith(color: theme.colorScheme.error),
+        ),
+      },
+    );
+  });
 
   Widget _blockServerItem(
     ThemeData theme,
@@ -353,7 +361,10 @@ class _SponsorBlockPageState extends State<SponsorBlockPage> {
           showDialog(
             context: context,
             builder: (_) => AlertDialog(
-              title: Text('服务器地址', style: titleStyle),
+              title: Text(
+                tr('pages.sponsor_block.view.text_d3716cc5'),
+                style: titleStyle,
+              ),
               content: TextFormField(
                 keyboardType: TextInputType.url,
                 controller: _textController,
@@ -368,71 +379,67 @@ class _SponsorBlockPageState extends State<SponsorBlockPage> {
                     _getUserInfo();
                     (context as Element).markNeedsBuild();
                   },
-                  child: const Text('重置'),
+                  child: Text(tr('pages.sponsor_block.view.text_cb5d682b')),
                 ),
                 TextButton(
                   onPressed: Get.back,
                   child: Text(
-                    '取消',
-                    style: TextStyle(
-                      color: theme.colorScheme.outline,
-                    ),
+                    tr('pages.sponsor_block.view.text_2cd0f3be'),
+                    style: TextStyle(color: theme.colorScheme.outline),
                   ),
                 ),
                 TextButton(
                   onPressed: () {
                     Get.back();
-                    setting.put(SettingBoxKey.blockServer, _textController.text);
+                    setting.put(
+                      SettingBoxKey.blockServer,
+                      _textController.text,
+                    );
                     _checkServerStatus();
                     _getUserInfo();
                     (context as Element).markNeedsBuild();
                   },
-                  child: const Text('确定'),
+                  child: Text(tr('pages.sponsor_block.view.text_fac2a67a')),
                 ),
               ],
             ),
           );
         },
         title: Text(
-          '服务器地址',
+          tr('pages.sponsor_block.view.text_d3716cc5'),
           style: titleStyle,
         ),
-        subtitle: Text(
-          Pref.blockServer,
-          style: subTitleStyle,
-        ),
+        subtitle: Text(Pref.blockServer, style: subTitleStyle),
       );
     },
   );
 
-  Widget _serverStatusItem(ThemeData theme, TextStyle titleStyle) => Obx(
-    () {
-      String status;
-      Color? color;
-      switch (_serverStatus.value) {
-        case null:
-          status = '——';
-        case true:
-          status = '正常';
-          color = theme.colorScheme.primary;
-        case false:
-          status = '错误';
-          color = theme.colorScheme.error;
-      }
-      return ListTile(
-        dense: true,
-        onTap: () {
-          _serverStatus.value = null;
-          _checkServerStatus();
-        },
-        title: Text('服务器状态', style: titleStyle),
-        trailing: Text(
-          status,
-          style: TextStyle(fontSize: 13, color: color),
-        ),
-      );
-    },
-  );
+  Widget _serverStatusItem(ThemeData theme, TextStyle titleStyle) => Obx(() {
+    String status;
+    Color? color;
+    switch (_serverStatus.value) {
+      case null:
+        status = '——';
+      case true:
+        status = '正常';
+        color = theme.colorScheme.primary;
+      case false:
+        status = '错误';
+        color = theme.colorScheme.error;
+    }
+    return ListTile(
+      dense: true,
+      onTap: () {
+        _serverStatus.value = null;
+        _checkServerStatus();
+      },
+      title: Text(
+        tr('pages.sponsor_block.view.text_2e412e23'),
+        style: titleStyle,
+      ),
+      trailing: Text(status, style: TextStyle(fontSize: 13, color: color)),
+    );
+  });
 
   void onSelectColor(
     BuildContext context,
@@ -448,8 +455,8 @@ class _SponsorBlockPageState extends State<SponsorBlockPage> {
         title: Text.rich(
           TextSpan(
             children: [
-              const TextSpan(
-                text: 'Color Picker ',
+              TextSpan(
+                text: tr('pages.sponsor_block.view.text_c5d0588a'),
                 style: TextStyle(fontSize: 15),
               ),
               WidgetSpan(
@@ -515,7 +522,7 @@ class _SponsorBlockPageState extends State<SponsorBlockPage> {
     );
 
     return SimpleScaffold(
-      appBar: AppBar(title: const Text('空降助手')),
+      appBar: AppBar(title: Text(tr('pages.sponsor_block.view.text_2432833d'))),
       body: CustomScrollView(
         slivers: [
           dividerL,
@@ -528,10 +535,7 @@ class _SponsorBlockPageState extends State<SponsorBlockPage> {
           SliverToBoxAdapter(child: _blockToastItem(titleStyle)),
           sliverDivider,
           SliverToBoxAdapter(
-            child: _blockSkipWhenSeekIntoSegmentItem(
-              titleStyle,
-              subTitleStyle,
-            ),
+            child: _blockSkipWhenSeekIntoSegmentItem(titleStyle, subTitleStyle),
           ),
           sliverDivider,
           SliverToBoxAdapter(child: _blockTrackItem(titleStyle, subTitleStyle)),
@@ -637,9 +641,7 @@ class _SponsorBlockPageState extends State<SponsorBlockPage> {
                           height: 1,
                           fontSize: 14,
                           color: isDisable
-                              ? theme.colorScheme.outline.withValues(
-                                  alpha: 0.7,
-                                )
+                              ? theme.colorScheme.outline.withValues(alpha: 0.7)
                               : theme.colorScheme.secondary,
                         ),
                         strutStyle: const StrutStyle(

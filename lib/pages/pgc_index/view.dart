@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/animated_height.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
@@ -47,7 +48,9 @@ class _PgcIndexPageState extends State<PgcIndexPage>
     final theme = Theme.of(context);
     return widget.indexType == null
         ? SimpleScaffold(
-            appBar: AppBar(title: const Text('索引')),
+            appBar: AppBar(
+              title: Text(tr('pages.pgc_index.view.text_9ac22d24')),
+            ),
             body: Obx(() => _buildBody(theme, _ctr.conditionState.value)),
           )
         : Obx(() => _buildBody(theme, _ctr.conditionState.value));
@@ -204,7 +207,9 @@ class _PgcIndexPageState extends State<PgcIndexPage>
               mainAxisSize: .min,
               children: [
                 Text(
-                  _ctr.isExpand.value ? '收起' : '展开',
+                  _ctr.isExpand.value
+                      ? tr('pages.pgc_index.view.text_afd4b783')
+                      : tr('pages.pgc_index.view.text_00bd3960'),
                   style: TextStyle(color: theme.colorScheme.outline),
                 ),
                 Icon(

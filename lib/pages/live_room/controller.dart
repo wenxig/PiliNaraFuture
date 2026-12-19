@@ -1,5 +1,7 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/utils/android/android_helper.dart';
+
 import 'dart:async' show Timer, StreamSubscription;
 import 'dart:convert' show jsonDecode;
 
@@ -104,7 +106,8 @@ class LiveRoomController extends GetxController
 
   /// 直播页能否被 pop：页面 popScope 的 canPop 与三点菜单小窗入口共用
   bool get canPopPage =>
-      !plPlayerController.isFullScreen.value && !plPlayerController.isDesktopPip;
+      !plPlayerController.isFullScreen.value &&
+      !plPlayerController.isDesktopPip;
 
   void startService({bool startDM = true}) {
     _startLiveTimeTimer();
@@ -423,17 +426,13 @@ class LiveRoomController extends GetxController
     final currentUrl = videoUrl;
     final url = _preferredCastUrl() ?? currentUrl;
     if (url == null || url.isEmpty) {
-      SmartDialog.showToast('播放地址未就绪');
+      SmartDialog.showToast(
+        tr('pages.live_room.controller.showtoast_b4b36ca9'),
+      );
       return;
     }
     final castTitle = title.value.isNotEmpty ? title.value : null;
-    await nav.open(
-      RouteId.dlna,
-      parameters: {
-        'url': url,
-        'title': ?castTitle,
-      },
-    );
+    await nav.open(RouteId.dlna, parameters: {'url': url, 'title': ?castTitle});
   }
 
   void _showDialog(String title) {
@@ -445,7 +444,7 @@ class LiveRoomController extends GetxController
           TextButton(
             onPressed: Get.back,
             child: Text(
-              '关闭',
+              tr('pages.live_room.controller.text_3fd47edc'),
               style: TextStyle(color: ThemeUtils.theme.colorScheme.outline),
             ),
           ),
@@ -458,7 +457,7 @@ class LiveRoomController extends GetxController
                 ..back()
                 ..back();
             },
-            child: const Text('退出'),
+            child: Text(tr('pages.live_room.controller.text_498e1d59')),
           ),
         ],
       ),
@@ -492,7 +491,7 @@ class LiveRoomController extends GetxController
   }
 
   void toastNotLogin() {
-    SmartDialog.showToast('账号未登录');
+    SmartDialog.showToast(tr('pages.live_room.controller.showtoast_14a2c5dc'));
   }
 
   void onSendDanmaku([bool fromEmote = false]) {
@@ -572,10 +571,7 @@ class LiveRoomController extends GetxController
     final newVal = !plPlayerController.enableShowLiveDanmaku.rawValue;
     plPlayerController.enableShowLiveDanmaku.value = newVal;
     if (!plPlayerController.tempPlayerConf) {
-      GStorage.setting.put(
-        SettingBoxKey.enableShowLiveDanmaku,
-        newVal,
-      );
+      GStorage.setting.put(SettingBoxKey.enableShowLiveDanmaku, newVal);
     }
   }
 }

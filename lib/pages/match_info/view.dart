@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:fixnum/fixnum.dart' show Int64;
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
@@ -37,7 +38,7 @@ class _MatchInfoPageState extends CommonDynPageState<MatchInfoPage> {
   Widget build(BuildContext context) {
     return fabAnimWrapper(
       child: SimpleScaffold(
-        appBar: AppBar(title: const Text('比赛详情')),
+        appBar: AppBar(title: Text(tr('pages.match_info.view.text_43ae9953'))),
         body: ViewSafeArea(
           child: refreshIndicator(
             onRefresh: controller.onRefresh,
@@ -51,10 +52,7 @@ class _MatchInfoPageState extends CommonDynPageState<MatchInfoPage> {
             ),
           ),
         ).constraintWidth(),
-        fab: SlideTransition(
-          position: fabAnimation,
-          child: fabButton,
-        ),
+        fab: SlideTransition(position: fabAnimation, child: fabButton),
       ),
     );
   }
@@ -80,7 +78,7 @@ class _MatchInfoPageState extends CommonDynPageState<MatchInfoPage> {
     Get.to(
       SimpleScaffold(
         appBar: AppBar(
-          title: const Text('评论详情'),
+          title: Text(tr('pages.match_info.view.text_f7b44156')),
           shape: Border(
             bottom: BorderSide(
               color: theme.colorScheme.outline.withValues(alpha: 0.1),

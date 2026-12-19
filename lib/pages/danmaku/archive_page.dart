@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/i18n/strings.dart';
+
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -11,6 +13,19 @@ import 'package:pilinarafuture/services/danmaku/download_queue.dart';
 import 'package:pilinarafuture/utils/share_utils.dart';
 import 'package:share_plus/share_plus.dart';
 
+enum _ArchiveAction {
+  resume('pages.danmaku.archive_page.actions_7c969119'),
+  refresh('pages.danmaku.archive_page.actions_3055a035'),
+  pause('pages.danmaku.archive_page.actions_8d12fc0d'),
+  cancel('pages.danmaku.archive_page.actions_537d17f1'),
+  export('pages.danmaku.archive_page.actions_76420433'),
+  delete('pages.danmaku.archive_page.actions_2f9daa82');
+
+  const _ArchiveAction(this.labelKey);
+  final String labelKey;
+  String get label => tr(labelKey);
+}
+
 class DanmakuArchivePage extends StatelessWidget {
   const DanmakuArchivePage({super.key, this.cid});
   final int? cid;
@@ -22,10 +37,14 @@ class DanmakuArchivePage extends StatelessWidget {
         return _ArchiveContent(cid);
       }
       return Scaffold(
-        appBar: AppBar(title: const Text('弹幕管理')),
+        appBar: AppBar(
+          title: Text(tr('pages.danmaku.archive_page.text_a08d53b5')),
+        ),
         body: Center(
           child: Text(
-            state.hasError ? '弹幕库初始化失败，请刷新重试' : '等待弹幕库可用。如有其他标签页正在使用，请先关闭该页。',
+            state.hasError
+                ? tr('pages.danmaku.archive_page.text_5767ec76')
+                : tr('pages.danmaku.archive_page.text_b4813215'),
           ),
         ),
       );
@@ -112,12 +131,12 @@ class _ArchiveState extends State<_ArchiveContent> {
         await showDialog<void>(
           context: context,
           builder: (c) => AlertDialog(
-            title: const Text('导出结果'),
+            title: Text(tr('pages.danmaku.archive_page.text_1a418b92')),
             content: SingleChildScrollView(child: Text(results.join('\n'))),
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(c),
-                child: const Text('关闭'),
+                child: Text(tr('pages.danmaku.archive_page.text_3fd47edc')),
               ),
             ],
           ),
@@ -126,30 +145,32 @@ class _ArchiveState extends State<_ArchiveContent> {
     }
   }
 
-  Future<void> action(String action, int cid) async {
+  Future<void> action(_ArchiveAction action, int cid) async {
     switch (action) {
-      case '导出':
+      case _ArchiveAction.export:
         await export([cid]);
-      case '更新':
+      case _ArchiveAction.refresh:
         queue.update(cid);
-      case '暂停':
+      case _ArchiveAction.pause:
         queue.change(cid, 'paused');
-      case '取消任务':
+      case _ArchiveAction.cancel:
         queue.change(cid, 'cancelled');
-      case '删除':
+      case _ArchiveAction.delete:
         final confirmed = await showDialog<bool>(
           context: context,
           builder: (c) => AlertDialog(
-            title: const Text('删除弹幕归档？'),
-            content: Text('将停止 CID $cid 的下载并删除已收集的弹幕。'),
+            title: Text(tr('pages.danmaku.archive_page.text_00019153')),
+            content: Text(
+              tr('pages.danmaku.archive_page.text_c96434a4', [cid]),
+            ),
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(c, false),
-                child: const Text('返回'),
+                child: Text(tr('pages.danmaku.archive_page.text_572cf45b')),
               ),
               TextButton(
                 onPressed: () => Navigator.pop(c, true),
-                child: const Text('删除'),
+                child: Text(tr('pages.danmaku.archive_page.text_2f9daa82')),
               ),
             ],
           ),
@@ -158,7 +179,7 @@ class _ArchiveState extends State<_ArchiveContent> {
           selected.remove(cid);
           queue.remove(cid);
         }
-      default:
+      case _ArchiveAction.resume:
         queue.change(cid, 'queued');
     }
   }
@@ -174,7 +195,13 @@ class _ArchiveState extends State<_ArchiveContent> {
     final focus = entries.indexWhere((r) => r['cid'] == widget.cid);
     if (focus > 0) entries.insert(0, entries.removeAt(focus));
     if (entries.isEmpty)
-      return Center(child: Text(downloaded ? '暂无已下载弹幕' : '暂无下载任务'));
+      return Center(
+        child: Text(
+          downloaded
+              ? tr('pages.danmaku.archive_page.text_6fd42bc7')
+              : tr('pages.danmaku.archive_page.text_a760b56a'),
+        ),
+      );
     return ListView.builder(
       itemCount: entries.length,
       itemBuilder: (context, index) {
@@ -183,22 +210,27 @@ class _ArchiveState extends State<_ArchiveContent> {
         final status = switch (state) {
           'queued' =>
             queue.activeCid == cid
-                ? '下载中'
+                ? tr('pages.danmaku.archive_page.status_e2fc571a')
                 : until.difference(DateTime.now()).inSeconds > 2
-                ? '冷却至 $until'
-                : '排队中',
-          'done' => '已完成',
-          'login' => '等待登录',
-          'paused' => '已暂停',
-          'cancelled' => '已取消',
-          _ => '下载失败',
+                ? tr('pages.danmaku.archive_page.status_35d0ad16', [until])
+                : tr('pages.danmaku.archive_page.status_d6f766f2'),
+          'done' => tr('pages.danmaku.archive_page.status_f28461bb'),
+          'login' => tr('pages.danmaku.archive_page.status_d7f81b49'),
+          'paused' => tr('pages.danmaku.archive_page.status_eb0c326b'),
+          'cancelled' => tr('pages.danmaku.archive_page.status_a37778f1'),
+          _ => tr('pages.danmaku.archive_page.status_8a03e35a'),
         };
         final updated = r['updated'] as int;
         final actions = [
-          if (state == 'queued') '暂停' else if (state == 'done') '更新' else '继续',
-          if (state != 'done' && state != 'cancelled') '取消任务',
-          if (downloaded) '导出',
-          '删除',
+          if (state == 'queued')
+            _ArchiveAction.pause
+          else if (state == 'done')
+            _ArchiveAction.refresh
+          else
+            _ArchiveAction.resume,
+          if (state != 'done' && state != 'cancelled') _ArchiveAction.cancel,
+          if (downloaded) _ArchiveAction.export,
+          _ArchiveAction.delete,
         ];
         return ListTile(
           selected: cid == widget.cid,
@@ -213,17 +245,26 @@ class _ArchiveState extends State<_ArchiveContent> {
           title: Text([r['title'], if (r['part'] != '') r['part']].join(' · ')),
           subtitle: Text(
             [
-              'CID $cid · $status · 已收集 ${r['count']} 条',
-              if (r['visited'] != null) '已回溯至 ${r['visited']}',
+              tr('pages.danmaku.archive_page.text_365ac075', [
+                cid,
+                status,
+                r['count'],
+              ]),
+              if (r['visited'] != null)
+                tr('pages.danmaku.archive_page.text_b87423cf', [r['visited']]),
               if (downloaded)
-                '${r['bytes']} 字节弹幕数据 · ${DateTime.fromMillisecondsSinceEpoch(updated)}',
+                tr('pages.danmaku.archive_page.text_b6b85216', [
+                  r['bytes'],
+                  DateTime.fromMillisecondsSinceEpoch(updated),
+                ]),
               if (r['error'] != '') r['error'],
             ].join('\n'),
           ),
-          trailing: PopupMenuButton<String>(
+          trailing: PopupMenuButton<_ArchiveAction>(
             onSelected: (v) => action(v, cid),
             itemBuilder: (_) => [
-              for (final a in actions) PopupMenuItem(value: a, child: Text(a)),
+              for (final a in actions)
+                PopupMenuItem(value: a, child: Text(a.label)),
             ],
           ),
         );
@@ -240,18 +281,22 @@ class _ArchiveState extends State<_ArchiveContent> {
         : 0,
     child: Scaffold(
       appBar: AppBar(
-        title: const Text('弹幕管理'),
+        title: Text(tr('pages.danmaku.archive_page.text_a08d53b5')),
         actions: [
           if (selected.isNotEmpty)
             TextButton(
               onPressed: exporting ? null : () => export(selected.toList()),
-              child: Text('导出 (${selected.length})'),
+              child: Text(
+                tr('pages.danmaku.archive_page.text_0acfa65d', [
+                  selected.length,
+                ]),
+              ),
             ),
         ],
-        bottom: const TabBar(
+        bottom: TabBar(
           tabs: [
-            Tab(text: '任务'),
-            Tab(text: '已下载'),
+            Tab(text: tr('pages.danmaku.archive_page.text_5253040d')),
+            Tab(text: tr('pages.danmaku.archive_page.text_e2f12da7')),
           ],
         ),
       ),

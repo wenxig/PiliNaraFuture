@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 // 内容
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/widgets/custom_icon.dart';
@@ -52,10 +53,7 @@ Widget content(
           GestureDetector(
             onTap: () => nav.open(
               RouteId.dynTopic,
-              parameters: {
-                'id': topic.id!.toString(),
-                'name': topic.name!,
-              },
+              parameters: {'id': topic.id!.toString(), 'name': topic.name!},
             ),
             child: Text.rich(
               TextSpan(

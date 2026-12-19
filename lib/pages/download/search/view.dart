@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/models_new/download/download_playback.dart';
 import 'package:pilinarafuture/http/loading_state.dart';
@@ -14,10 +15,7 @@ import 'package:material_ui/material_ui.dart'
     hide SliverGridDelegateWithMaxCrossAxisExtent;
 
 class DownloadSearchPage extends StatefulWidget {
-  const DownloadSearchPage({
-    super.key,
-    required this.progress,
-  });
+  const DownloadSearchPage({super.key, required this.progress});
 
   final ChangeNotifier progress;
 
@@ -48,7 +46,7 @@ class _DownloadSearchPageState
   @override
   List<Widget>? get extraActions => [
     IconButton(
-      tooltip: '多选',
+      tooltip: tr('pages.download.search.view.tooltip_461e085d'),
       onPressed: () {
         if (controller.loadingState.value is! Success) {
           return;

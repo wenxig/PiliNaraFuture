@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/i18n/strings.dart';
+
 import 'package:pilinarafuture/models/video/play/url.dart';
 
 part 'audio_quality.dart';
@@ -6,11 +8,17 @@ part 'video_quality.dart';
 
 sealed class BaseQuality {
   final int code;
-  final String desc;
+  final String _description;
+  final bool _localized;
 
-  const BaseQuality(this.code, this.desc);
+  String get desc => _localized ? tr(_description) : _description;
 
-  BaseQuality.fromId(this.code) : desc = code.toString();
+  const BaseQuality(this.code, this._description) : _localized = false;
+  const BaseQuality.localized(this.code, this._description) : _localized = true;
+
+  BaseQuality.fromId(this.code)
+    : _description = code.toString(),
+      _localized = false;
 
   @override
   String toString() => 'code: $code, desc: $desc';

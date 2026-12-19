@@ -1,9 +1,11 @@
-enum SuperChatTimeType {
-  whenPersist('仅SC常驻模式下显示'),
-  always('始终显示'),
-  disable('不显示'),
-  ;
+import 'package:pilinarafuture/i18n/strings.dart';
 
-  final String title;
-  const SuperChatTimeType(this.title);
+enum SuperChatTimeType {
+  whenPersist('models.superChatTimeType.whenPersist'),
+  always('models.superChatTimeType.always'),
+  disable('models.superChatTimeType.disable');
+
+  String get title => tr(_titleKey);
+  final String _titleKey;
+  const SuperChatTimeType(this._titleKey);
 }

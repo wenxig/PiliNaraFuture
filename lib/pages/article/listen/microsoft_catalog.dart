@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/pages/article/listen/voice.dart';
 import 'package:pilinarafuture/utils/storage.dart';
 import 'package:pilinarafuture/utils/storage_key.dart';
@@ -34,7 +35,10 @@ class MicrosoftDemoCatalog {
         ),
       );
       final voices = parse(response.data ?? []);
-      if (voices.isEmpty) throw StateError('微软演示未返回音色目录');
+      if (voices.isEmpty)
+        throw StateError(
+          tr('pages.article.listen.microsoft_catalog.error_b57fc515'),
+        );
       await GStorage.setting.put(_key, voices.map((e) => e.toJson()).toList());
       return voices;
     } finally {

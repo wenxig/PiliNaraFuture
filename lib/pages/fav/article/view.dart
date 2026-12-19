@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/widgets/dialog/dialog.dart';
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
@@ -64,7 +65,7 @@ class _FavArticlePageState extends State<FavArticlePage>
                     item: item,
                     onDelete: () => showConfirmDialog(
                       context: context,
-                      title: const Text('确定取消收藏？'),
+                      title: Text(tr('pages.fav.article.view.text_787ea71e')),
                       onConfirm: () =>
                           _favArticleController.onRemove(index, item.opusId!),
                     ),

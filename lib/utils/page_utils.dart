@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:fixnum/fixnum.dart' show Int64;
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/utils/shorts_gate.dart';
@@ -90,9 +91,8 @@ abstract final class PageUtils {
     }
 
     if (userList.isEmpty && context.mounted) {
-      final UserModel? userModel = await Navigator.of(context).push(
-        GetPageRoute(page: () => const ContactPage()),
-      );
+      final UserModel? userModel = await Navigator.of(context)
+          .push(GetPageRoute(page: () => const ContactPage()));
       if (userModel != null) {
         userList.add(userModel);
       }
@@ -101,10 +101,7 @@ abstract final class PageUtils {
     if (context.mounted) {
       showModalBottomSheet(
         context: context,
-        builder: (context) => SharePanel(
-          content: content,
-          userList: userList,
-        ),
+        builder: (context) => SharePanel(content: content, userList: userList),
         useSafeArea: true,
         enableDrag: false,
         isScrollControlled: true,
@@ -132,14 +129,8 @@ abstract final class PageUtils {
       if (response.basic?.commentType == 12) {
         PageUtils.toDupNamed(
           RouteId.articlePage,
-          parameters: {
-            'id': id!,
-            'type': 'opus',
-          },
-          arguments: {
-            rootRpIdKey: ?rootRpId,
-            secondRpIdKey: ?secondRpId,
-          },
+          parameters: {'id': id!, 'type': 'opus'},
+          arguments: {rootRpIdKey: ?rootRpId, secondRpIdKey: ?secondRpId},
           off: off,
         );
       } else {
@@ -171,7 +162,8 @@ abstract final class PageUtils {
       ),
       builder: (BuildContext context) {
         final maxChildSize =
-            PlatformUtils.isMobile && !(MediaQuery.orientationOf(context) == Orientation.portrait)
+            PlatformUtils.isMobile &&
+                !(MediaQuery.orientationOf(context) == Orientation.portrait)
             ? 1.0
             : 0.7;
         return DraggableScrollableSheet(
@@ -182,10 +174,7 @@ abstract final class PageUtils {
           snapSizes: [maxChildSize],
           initialChildSize: maxChildSize,
           builder: (BuildContext context, ScrollController scrollController) {
-            return FavPanel(
-              ctr: ctr,
-              scrollController: scrollController,
-            );
+            return FavPanel(ctr: ctr, scrollController: scrollController);
           },
         );
       },
@@ -331,7 +320,7 @@ abstract final class PageUtils {
 
       case 'DYNAMIC_TYPE_PGC':
         // if (kDebugMode) debugPrint('番剧');
-        SmartDialog.showToast('暂未支持的类型，请联系开发者');
+        SmartDialog.showToast(tr('utils.page_utils.showtoast_1500fed4'));
         break;
 
       case 'DYNAMIC_TYPE_LIVE':
@@ -425,10 +414,7 @@ abstract final class PageUtils {
     }
   }
 
-  static void inAppWebview(
-    String url, {
-    bool off = false,
-  }) {
+  static void inAppWebview(String url, {bool off = false}) {
     if (Pref.openInBrowser) {
       LinkOpener.open(url);
     } else {
@@ -474,7 +460,8 @@ abstract final class PageUtils {
     return Get.key.currentState!.push(
       PublishRoute(
         pageBuilder: (context, animation, secondaryAnimation) {
-          final isPortrait = (MediaQuery.orientationOf(context) == Orientation.portrait);
+          final isPortrait =
+              (MediaQuery.orientationOf(context) == Orientation.portrait);
           return SafeArea(
             child: CustomFractionallySizedBox(
               maxWidth: maxWidth,
@@ -490,7 +477,8 @@ abstract final class PageUtils {
         },
         transitionDuration: const Duration(milliseconds: 350),
         transitionBuilder: (context, animation, secondaryAnimation, child) {
-          final begin = (MediaQuery.orientationOf(context) == Orientation.portrait)
+          final begin =
+              (MediaQuery.orientationOf(context) == Orientation.portrait)
               ? const Offset(0.0, 1.0)
               : const Offset(1.0, 0.0);
           return SlideTransition(
@@ -508,10 +496,7 @@ abstract final class PageUtils {
     );
   }
 
-  static void toLiveRoom(
-    int? roomId, {
-    bool off = false,
-  }) {
+  static void toLiveRoom(int? roomId, {bool off = false}) {
     if (roomId == null) {
       return;
     }
@@ -666,7 +651,7 @@ abstract final class PageUtils {
             off: off,
           );
         } else {
-          SmartDialog.showToast('剧集为空');
+          SmartDialog.showToast(tr('utils.page_utils.showtoast_e40fcb16'));
         }
       } else {
         res.toast();
@@ -719,7 +704,7 @@ abstract final class PageUtils {
             off: off,
           );
         } else {
-          SmartDialog.showToast('资源加载失败');
+          SmartDialog.showToast(tr('utils.page_utils.showtoast_57533634'));
         }
       } else {
         res.toast();

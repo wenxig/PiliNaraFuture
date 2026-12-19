@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 
 import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
@@ -81,18 +82,21 @@ class _FontSettingPageState extends State<FontSettingPage> {
   /// 应用字体菜单显示名：已导入字体显示族名，系统字体显示字体名
   String get _fontLabel {
     final font = _selectedFont;
-    if (font == null) return '系统默认';
-    return FontUtils.isCustomFont(font)
-        ? FontUtils.displayName(font)
-        : font;
+    if (font == null)
+      return tr('pages.setting.pages.font_setting.fontlabel_04b77083');
+    return FontUtils.isCustomFont(font) ? FontUtils.displayName(font) : font;
   }
 
   /// 弹幕字体菜单显示名（跟随应用字体 / 系统默认弹幕字体 / 导入字体族名）
   String get _danmakuLabel => switch (_selectedDanmaku) {
-    DanmakuFontSource.global => '跟随应用字体',
-    DanmakuFontSource.system => '系统默认弹幕字体',
+    DanmakuFontSource.global => tr(
+      'pages.setting.pages.font_setting.danmakulabel_3132b10d',
+    ),
+    DanmakuFontSource.system => tr(
+      'pages.setting.pages.font_setting.danmakulabel_7105a4e5',
+    ),
     String family => FontUtils.displayName(family),
-    _ => '系统默认弹幕字体',
+    _ => tr('pages.setting.pages.font_setting.danmakulabel_7105a4e5'),
   };
 
   /// 弹幕字体实际生效的 fontFamily（跟随应用字体时取应用字体；系统默认为 null）
@@ -200,11 +204,11 @@ class _FontSettingPageState extends State<FontSettingPage> {
               _selectedWeight = _normalFontWeight;
               _selectedScale = 1;
             }),
-            child: const Text('重置'),
+            child: Text(tr('pages.setting.pages.font_setting.text_cb5d682b')),
           ),
           TextButton(
             onPressed: _saveFontSetting,
-            child: const Text('确定'),
+            child: Text(tr('pages.setting.pages.font_setting.text_fac2a67a')),
           ),
           const SizedBox(width: 12),
         ],
@@ -220,15 +224,19 @@ class _FontSettingPageState extends State<FontSettingPage> {
                   crossAxisAlignment: .start,
                   children: [
                     Text(
-                      'abcdefghijklmnopqrstuvwxyz\n'
-                      'ABCDEFGHIJKLMNOPQRSTUVWXYZ\n'
-                      '1234567890.:,;\'"(!?)+-*/=\n'
-                      '${PlatformUtils.isWindows
-                          ? "中国智造，惠及全球"
-                          : PlatformUtils.isMacOS || PlatformUtils.isIOS
-                          ? "汉体书写信息技术标准相容"
-                          : "我能吞下玻璃而不伤身体"}\n\n'
-                      '注：部分字体可能无法应用',
+                      tr('pages.setting.pages.font_setting.text_c1433e09', [
+                        PlatformUtils.isWindows
+                            ? tr(
+                                'pages.setting.pages.font_setting.argument_ba9b465b',
+                              )
+                            : PlatformUtils.isMacOS || PlatformUtils.isIOS
+                            ? tr(
+                                'pages.setting.pages.font_setting.argument_1b8845b3',
+                              )
+                            : tr(
+                                'pages.setting.pages.font_setting.argument_d5bb7e93',
+                              ),
+                      ]),
                       style: TextStyle(
                         fontFamily: _selectedFont ?? _kDefaultFontFamily,
                         fontWeight: FontWeight.values[_selectedWeight],
@@ -237,7 +245,7 @@ class _FontSettingPageState extends State<FontSettingPage> {
                     ),
                     const SizedBox(height: 12),
                     Text(
-                      '弹幕预览：前方高能反应 666',
+                      tr('pages.setting.pages.font_setting.text_c89ed24f'),
                       style: TextStyle(
                         fontFamily: _danmakuFontFamily ?? _kDefaultFontFamily,
                         fontSize: 14 * _selectedScale,
@@ -250,7 +258,10 @@ class _FontSettingPageState extends State<FontSettingPage> {
             _buildItem(
               Row(
                 children: [
-                  const Text('字体：', style: TextStyle(fontWeight: .bold)),
+                  Text(
+                    tr('pages.setting.pages.font_setting.text_db2347de'),
+                    style: TextStyle(fontWeight: .bold),
+                  ),
                   const SizedBox(width: 8),
                   Expanded(
                     child: StaticPopupMenuButton<String>(
@@ -262,10 +273,14 @@ class _FontSettingPageState extends State<FontSettingPage> {
                             _importedFontItem(font),
                           const CustomPopupMenuDivider(height: 8),
                         ],
-                        const CustomPopupMenuItem<String>(
+                        CustomPopupMenuItem<String>(
                           value: _systemFontSentinel,
                           height: 40,
-                          child: Text('系统默认'),
+                          child: Text(
+                            tr(
+                              'pages.setting.pages.font_setting.text_04b77083',
+                            ),
+                          ),
                         ),
                         for (final font in _fonts)
                           CustomPopupMenuItem<String>(
@@ -288,13 +303,17 @@ class _FontSettingPageState extends State<FontSettingPage> {
                   ),
                   const SizedBox(width: 4),
                   _actionIcon(
-                    tooltip: '导入字体文件（TTF/OTF）',
+                    tooltip: tr(
+                      'pages.setting.pages.font_setting.tooltip_bbd348fe',
+                    ),
                     icon: Icons.file_open_outlined,
                     onPressed: () => _importFont(forDanmaku: false),
                   ),
                   if (customFonts.isNotEmpty)
                     _actionIcon(
-                      tooltip: '清空已导入字体',
+                      tooltip: tr(
+                        'pages.setting.pages.font_setting.tooltip_c0f84185',
+                      ),
                       icon: Icons.delete_sweep_outlined,
                       onPressed: _clearFonts,
                     ),
@@ -304,11 +323,14 @@ class _FontSettingPageState extends State<FontSettingPage> {
             _buildItem(
               Row(
                 children: [
-                  const Text('字重：', style: TextStyle(fontWeight: .bold)),
-                  const SizedBox(
+                  Text(
+                    tr('pages.setting.pages.font_setting.text_1c095b58'),
+                    style: TextStyle(fontWeight: .bold),
+                  ),
+                  SizedBox(
                     width: 40,
                     child: Text(
-                      'w100',
+                      tr('pages.setting.pages.font_setting.text_074e2c2d'),
                       style: TextStyle(fontWeight: .w100),
                     ),
                   ),
@@ -326,11 +348,14 @@ class _FontSettingPageState extends State<FontSettingPage> {
                       },
                     ),
                   ),
-                  const SizedBox(
+                  SizedBox(
                     width: 50,
                     child: Align(
                       alignment: .centerRight,
-                      child: Text('w900', style: TextStyle(fontWeight: .w900)),
+                      child: Text(
+                        tr('pages.setting.pages.font_setting.text_eae5afc8'),
+                        style: TextStyle(fontWeight: .w900),
+                      ),
                     ),
                   ),
                 ],
@@ -339,10 +364,16 @@ class _FontSettingPageState extends State<FontSettingPage> {
             _buildItem(
               Row(
                 children: [
-                  const Text('字号：', style: TextStyle(fontWeight: .bold)),
-                  const SizedBox(
+                  Text(
+                    tr('pages.setting.pages.font_setting.text_9258abb7'),
+                    style: TextStyle(fontWeight: .bold),
+                  ),
+                  SizedBox(
                     width: 40,
-                    child: Text('小', style: TextStyle(fontSize: 11.9)),
+                    child: Text(
+                      tr('pages.setting.pages.font_setting.text_6a7339bb'),
+                      style: TextStyle(fontSize: 11.9),
+                    ),
                   ),
                   Expanded(
                     child: Slider(
@@ -353,17 +384,22 @@ class _FontSettingPageState extends State<FontSettingPage> {
                       divisions: 15,
                       secondaryTrackValue: 1,
                       label: _selectedScale == 1.0
-                          ? '默认'
+                          ? tr(
+                              'pages.setting.pages.font_setting.label_844b8cc8',
+                            )
                           : _selectedScale.toStringAsFixed(2),
                       onChanged: (value) =>
                           setState(() => _selectedScale = value.toPrecision(2)),
                     ),
                   ),
-                  const SizedBox(
+                  SizedBox(
                     width: 50,
                     child: Align(
                       alignment: .centerRight,
-                      child: Text('大', style: TextStyle(fontSize: 22.4)),
+                      child: Text(
+                        tr('pages.setting.pages.font_setting.text_7d4ca7f4'),
+                        style: TextStyle(fontSize: 22.4),
+                      ),
                     ),
                   ),
                 ],
@@ -384,7 +420,7 @@ class _FontSettingPageState extends State<FontSettingPage> {
                   const Icon(Icons.subtitles_outlined, size: 18),
                   const SizedBox(width: 6),
                   Text(
-                    '弹幕字体',
+                    tr('pages.setting.pages.font_setting.text_5980e454'),
                     style: TextStyle(
                       fontSize: 13,
                       fontWeight: .bold,
@@ -397,7 +433,10 @@ class _FontSettingPageState extends State<FontSettingPage> {
             _buildItem(
               Row(
                 children: [
-                  const Text('弹幕：', style: TextStyle(fontWeight: .bold)),
+                  Text(
+                    tr('pages.setting.pages.font_setting.text_99dac431'),
+                    style: TextStyle(fontWeight: .bold),
+                  ),
                   const SizedBox(width: 8),
                   Expanded(
                     child: StaticPopupMenuButton<Object>(
@@ -418,15 +457,23 @@ class _FontSettingPageState extends State<FontSettingPage> {
                             ),
                           const CustomPopupMenuDivider(height: 8),
                         ],
-                        const CustomPopupMenuItem<Object>(
+                        CustomPopupMenuItem<Object>(
                           value: DanmakuFontSource.global,
                           height: 40,
-                          child: Text('跟随应用字体'),
+                          child: Text(
+                            tr(
+                              'pages.setting.pages.font_setting.text_3132b10d',
+                            ),
+                          ),
                         ),
-                        const CustomPopupMenuItem<Object>(
+                        CustomPopupMenuItem<Object>(
                           value: DanmakuFontSource.system,
                           height: 40,
-                          child: Text('系统默认弹幕字体'),
+                          child: Text(
+                            tr(
+                              'pages.setting.pages.font_setting.text_7105a4e5',
+                            ),
+                          ),
                         ),
                       ],
                       onSelected: _onDanmakuSelected,
@@ -435,7 +482,9 @@ class _FontSettingPageState extends State<FontSettingPage> {
                   ),
                   const SizedBox(width: 4),
                   _actionIcon(
-                    tooltip: '导入字体文件（TTF/OTF）',
+                    tooltip: tr(
+                      'pages.setting.pages.font_setting.tooltip_bbd348fe',
+                    ),
                     icon: Icons.file_open_outlined,
                     onPressed: () => _importFont(forDanmaku: true),
                   ),
@@ -465,7 +514,7 @@ class _FontSettingPageState extends State<FontSettingPage> {
             ),
           ),
           IconButton(
-            tooltip: '移除',
+            tooltip: tr('pages.setting.pages.font_setting.tooltip_6135d415'),
             icon: const Icon(Icons.close, size: 18),
             padding: EdgeInsets.zero,
             constraints: const BoxConstraints.tightFor(width: 32, height: 32),

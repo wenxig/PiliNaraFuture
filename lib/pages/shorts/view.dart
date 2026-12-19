@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/pages/shorts/controller.dart';
 import 'package:pilinarafuture/pages/shorts/item.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
@@ -73,7 +74,11 @@ class _ShortsPageState extends State<ShortsPage> with WidgetsBindingObserver {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (_page.hasClients) _page.jumpToPage(idx);
     });
-    SmartDialog.showToast('已移除无法播放的视频：${reason ?? '播放失败'}');
+    SmartDialog.showToast(
+      tr('pages.shorts.view.showtoast_93f9a0eb', [
+        reason ?? tr('pages.shorts.view.argument_20cca83d'),
+      ]),
+    );
   }
 
   @override
@@ -98,8 +103,8 @@ class _ShortsPageState extends State<ShortsPage> with WidgetsBindingObserver {
                           children: <Widget>[
                             const CircularProgressIndicator(),
                             const SizedBox(height: 14),
-                            const Text(
-                              '正在加载视频…',
+                            Text(
+                              tr('pages.shorts.view.text_5925013f'),
                               style: TextStyle(
                                 color: Colors.white54,
                                 fontSize: 12,
@@ -117,20 +122,23 @@ class _ShortsPageState extends State<ShortsPage> with WidgetsBindingObserver {
                               color: Colors.white54,
                             ),
                             const SizedBox(height: 12),
-                            const Text(
-                              'Shorts',
+                            Text(
+                              tr('pages.shorts.view.text_3c784a16'),
                               style: TextStyle(color: Colors.white70),
                             ),
                             const SizedBox(height: 8),
                             Text(
-                              _c.message.value ?? '暂时没有推荐视频',
+                              _c.message.value ??
+                                  tr('pages.shorts.view.text_93cb0388'),
                               style: const TextStyle(color: Colors.white54),
                               textAlign: TextAlign.center,
                             ),
                             const SizedBox(height: 16),
                             FilledButton(
                               onPressed: _c.refresh,
-                              child: const Text('换一批'),
+                              child: Text(
+                                tr('pages.shorts.view.text_36adbef6'),
+                              ),
                             ),
                             const SizedBox(height: 6),
                           ],

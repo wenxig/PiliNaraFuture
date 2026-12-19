@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/widgets/custom_icon.dart';
 import 'package:pilinarafuture/common/widgets/player_bar.dart';
 import 'package:pilinarafuture/common/widgets/progress_bar/audio_video_progress_bar.dart';
@@ -18,15 +19,16 @@ class FullscreenLayoutEditor extends StatefulWidget {
     required this.isMobile,
     required this.supportsPip,
     required this.onSave,
-    this.title = '视频标题',
+    String? title,
     this.removeSafeArea = false,
-  });
+  }) : _title = title;
 
   final FullscreenLayout initial;
   final bool isMobile;
   final bool supportsPip;
   final Future<void> Function(FullscreenLayout layout) onSave;
-  final String title;
+  final String? _title;
+  String get title => _title ?? tr('player.layout.title');
   final bool removeSafeArea;
 
   @override
@@ -77,7 +79,9 @@ class _FullscreenLayoutEditorState extends State<FullscreenLayoutEditor> {
       if (mounted) {
         setState(() {
           _saving = false;
-          _error = '保存失败，请重试';
+          _error = tr(
+            'plugin.pl_player.widgets.fullscreen_layout_editor.label_f42a1238',
+          );
         });
       }
     }
@@ -103,11 +107,15 @@ class _FullscreenLayoutEditorState extends State<FullscreenLayoutEditor> {
     final selected = _draft.shows(item);
     return Semantics(
       key: feedback ? null : ValueKey('layout-${item.name}'),
-      label: '显示${item.label}',
+      label: tr(
+        'plugin.pl_player.widgets.fullscreen_layout_editor.label_0a360dec',
+        [item.label],
+      ),
       toggled: selected,
       button: true,
       child: Tooltip(
-        message: '${selected ? '隐藏' : '显示'}${item.label}',
+        message:
+            '${selected ? tr('plugin.pl_player.widgets.fullscreen_layout_editor.message_145219e7') : tr('plugin.pl_player.widgets.fullscreen_layout_editor.message_4e1449e7')}${item.label}',
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: _saving || feedback ? null : () => _toggle(item),
@@ -185,10 +193,7 @@ class _FullscreenLayoutEditorState extends State<FullscreenLayoutEditor> {
         ),
         builder: (context, candidates, rejected) {
           final hover = _hover;
-          final face = _check(
-            item,
-            _face(item),
-          );
+          final face = _check(item, _face(item));
           return Stack(
             clipBehavior: Clip.none,
             children: [
@@ -273,10 +278,8 @@ class _FullscreenLayoutEditorState extends State<FullscreenLayoutEditor> {
         : Row(mainAxisSize: MainAxisSize.min, children: children);
   }
 
-  Widget _face(PlayerLayoutControl item) => PlayerControlFace(
-    control: item,
-    bottomWidth: _isPortrait ? 35 : 42,
-  );
+  Widget _face(PlayerLayoutControl item) =>
+      PlayerControlFace(control: item, bottomWidth: _isPortrait ? 35 : 42);
 
   Widget _standalone(PlayerLayoutControl item) => _check(
     item,
@@ -287,7 +290,10 @@ class _FullscreenLayoutEditorState extends State<FullscreenLayoutEditor> {
   );
 
   Widget _fixed(Widget child, String label, {double width = 42}) => Tooltip(
-    message: '$label（固定）',
+    message: tr(
+      'plugin.pl_player.widgets.fullscreen_layout_editor.message_a97bf5c2',
+      [label],
+    ),
     child: SizedBox(width: width, height: 34, child: child),
   );
 
@@ -303,21 +309,21 @@ class _FullscreenLayoutEditorState extends State<FullscreenLayoutEditor> {
         _slot(item, PlayerLayoutRegion.header),
       _fixed(
         const Icon(Icons.comment_outlined, size: 19, color: Colors.white),
-        '发弹幕',
+        tr('plugin.pl_player.widgets.fullscreen_layout_editor.fixed_cc6c505f'),
       ),
       _fixed(
         const Icon(CustomIcons.dm_on, size: 20, color: Colors.white),
-        '弹幕开关',
+        tr('plugin.pl_player.widgets.fullscreen_layout_editor.fixed_ecb5e756'),
       ),
       _fixed(
         const Icon(CustomIcons.dm_settings, size: 20, color: Colors.white),
-        '弹幕设置',
+        tr('plugin.pl_player.widgets.fullscreen_layout_editor.fixed_316cf8c1'),
       ),
       for (final item in header.skip(3).where(_supported))
         _slot(item, PlayerLayoutRegion.header),
       _fixed(
         const Icon(Icons.more_vert_outlined, size: 19, color: Colors.white),
-        '更多',
+        tr('plugin.pl_player.widgets.fullscreen_layout_editor.fixed_38844b13'),
       ),
     ];
     return PlayerBar(
@@ -330,12 +336,16 @@ class _FullscreenLayoutEditorState extends State<FullscreenLayoutEditor> {
               size: 15,
               color: Colors.white,
             ),
-            '返回',
+            tr(
+              'plugin.pl_player.widgets.fullscreen_layout_editor.fixed_572cf45b',
+            ),
           ),
           if (!_isPortrait)
             _fixed(
               const Icon(FontAwesomeIcons.house, size: 15, color: Colors.white),
-              '返回主页',
+              tr(
+                'plugin.pl_player.widgets.fullscreen_layout_editor.fixed_5ff221f0',
+              ),
             ),
         ],
       ),
@@ -370,14 +380,18 @@ class _FullscreenLayoutEditorState extends State<FullscreenLayoutEditor> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Text(
-            '点击勾选显示或隐藏，长按拖动调整同区顺序\n锁定与截图可拖至左侧或右侧',
+          Text(
+            tr(
+              'plugin.pl_player.widgets.fullscreen_layout_editor.text_c73ee0db',
+            ),
             textAlign: TextAlign.center,
             style: TextStyle(color: Colors.white70, fontSize: 12, height: 1.6),
           ),
           const SizedBox(height: 8),
-          const Text(
-            '因视频属性不同，部分功能可能不会展示在屏幕上',
+          Text(
+            tr(
+              'plugin.pl_player.widgets.fullscreen_layout_editor.text_79faa715',
+            ),
             textAlign: TextAlign.center,
             style: TextStyle(color: Colors.white54, fontSize: 12),
           ),
@@ -404,12 +418,20 @@ class _FullscreenLayoutEditorState extends State<FullscreenLayoutEditor> {
                         );
                         _error = null;
                       }),
-                child: const Text('恢复默认'),
+                child: Text(
+                  tr(
+                    'plugin.pl_player.widgets.fullscreen_layout_editor.text_ba2e93e7',
+                  ),
+                ),
               ),
               OutlinedButton(
                 style: OutlinedButton.styleFrom(foregroundColor: Colors.white),
                 onPressed: _saving ? null : () => Navigator.of(context).pop(),
-                child: const Text('取消'),
+                child: Text(
+                  tr(
+                    'plugin.pl_player.widgets.fullscreen_layout_editor.text_2cd0f3be',
+                  ),
+                ),
               ),
               FilledButton(
                 style: FilledButton.styleFrom(
@@ -417,7 +439,15 @@ class _FullscreenLayoutEditorState extends State<FullscreenLayoutEditor> {
                   foregroundColor: Colors.black,
                 ),
                 onPressed: _saving ? null : _save,
-                child: Text(_saving ? '保存中…' : '完成编辑'),
+                child: Text(
+                  _saving
+                      ? tr(
+                          'plugin.pl_player.widgets.fullscreen_layout_editor.text_ff509c9b',
+                        )
+                      : tr(
+                          'plugin.pl_player.widgets.fullscreen_layout_editor.text_37b5a369',
+                        ),
+                ),
               ),
             ],
           ),
@@ -482,17 +512,23 @@ class _FullscreenLayoutEditorState extends State<FullscreenLayoutEditor> {
                   color: Colors.white,
                 ),
               ),
-              '播放',
+              tr(
+                'plugin.pl_player.widgets.fullscreen_layout_editor.fixed_c3396195',
+              ),
             ),
             _time(),
             _fixed(
               const Icon(Icons.skip_previous, size: 22, color: Colors.white),
-              '上一集',
+              tr(
+                'plugin.pl_player.widgets.fullscreen_layout_editor.fixed_9af8d848',
+              ),
               width: _isPortrait ? 35 : 42,
             ),
             _fixed(
               const Icon(Icons.skip_next, size: 22, color: Colors.white),
-              '下一集',
+              tr(
+                'plugin.pl_player.widgets.fullscreen_layout_editor.fixed_5598ae0e',
+              ),
               width: _isPortrait ? 35 : 42,
             ),
           ],
@@ -503,7 +539,9 @@ class _FullscreenLayoutEditorState extends State<FullscreenLayoutEditor> {
             for (final item in controls) _slot(item, PlayerLayoutRegion.bottom),
             _fixed(
               const Icon(Icons.fullscreen_exit, size: 24, color: Colors.white),
-              '退出全屏',
+              tr(
+                'plugin.pl_player.widgets.fullscreen_layout_editor.fixed_0f1505b6',
+              ),
               width: _isPortrait ? 35 : 42,
             ),
           ],

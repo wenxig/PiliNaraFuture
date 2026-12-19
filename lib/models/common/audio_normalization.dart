@@ -1,8 +1,11 @@
+import 'package:pilinarafuture/i18n/strings.dart';
+
 import 'dart:math' as math;
 
 import 'package:pilinarafuture/models/video/play/url.dart' show Volume;
 import 'package:flutter/foundation.dart' show VoidCallback;
-import 'package:pilinarafuture/plugin/pl_player/platform/player.dart' show Player;
+import 'package:pilinarafuture/plugin/pl_player/platform/player.dart'
+    show Player;
 
 class LoudnessActiveSummary {
   const LoudnessActiveSummary({
@@ -32,34 +35,45 @@ class LoudnessActiveSummary {
   final String mpvAfFilter;
 
   String get shortStatusText {
-    if (!enabled) return '已关闭';
+    if (!enabled) return tr('models.audioNormalization.status.disabled');
     if (!isBewlyMode) return modeTitle;
     if (measuredLufs != null && baseGainDb != null) {
       final sign = baseGainDb! >= 0 ? '+' : '';
       final lraSuffix = (measuredLra != null && measuredLra! > 0.1)
           ? ' · LRA ${measuredLra!.toStringAsFixed(1)} LU'
           : '';
-      return '原始 ${measuredLufs!.toStringAsFixed(1)} LUFS · 预增益 $sign${baseGainDb!.toStringAsFixed(1)} dB$lraSuffix';
+      return tr('models.audioNormalization.status.measured', [
+        measuredLufs!.toStringAsFixed(1),
+        sign,
+        baseGainDb!.toStringAsFixed(1),
+        lraSuffix,
+      ]);
     }
     if (isLive) {
-      return '直播低延迟动态均衡中（目标 $targetLufs LUFS）';
+      return tr('models.audioNormalization.status.live', [targetLufs]);
     }
-    return '自适应动态均衡生效中（目标 $targetLufs LUFS）';
+    return tr('models.audioNormalization.status.adaptive', [targetLufs]);
   }
 }
 
 enum AudioNormalization {
-  disable('禁用'),
-  bewly('智能音量平衡'),
+  disable('models.audioNormalization.disable'),
+  bewly('models.audioNormalization.bewly'),
   // ref https://github.com/KRTirtho/spotube/commit/da10ab2e291d4ba4d3082b9a6ae535639fb8f1b7
-  dynaudnorm('动态平滑 dynaudnorm', 'dynaudnorm=g=5:f=250:r=0.9:p=0.5'),
-  loudnorm('标准响度 loudnorm', 'loudnorm=I=-16:LRA=11:TP=-1.5'),
-  custom('自定义参数'),
-  ;
+  dynaudnorm(
+    'models.audioNormalization.dynaudnorm',
+    'dynaudnorm=g=5:f=250:r=0.9:p=0.5',
+  ),
+  loudnorm(
+    'models.audioNormalization.loudnorm',
+    'loudnorm=I=-16:LRA=11:TP=-1.5',
+  ),
+  custom('models.audioNormalization.custom');
 
-  final String title;
+  String get title => tr(_titleKey);
+  final String _titleKey;
   final String param;
-  const AudioNormalization(this.title, [this.param = '']);
+  const AudioNormalization(this._titleKey, [this.param = '']);
 
   static const String disableCode = '0';
   static const String bewlyCode = 'bewly';
@@ -97,17 +111,24 @@ enum AudioNormalization {
     String fallback = disableCode,
   }) {
     if (!isEnabledConfig(config)) {
-      return '当前:「已禁用」';
+      return tr('models.audioNormalization.summary.disabled');
     }
     if (config == bewlyCode) {
-      return '当前:「${bewly.title}」· 目标 $targetLufs LUFS · 强度 $strength%';
+      return tr('models.audioNormalization.summary.bewly', [
+        bewly.title,
+        targetLufs,
+        strength,
+      ]);
     }
     final modeTitle = getTitleFromConfig(config);
     if ((config == loudnormCode || loudnormRegExp.hasMatch(config)) &&
         fallback != disableCode) {
-      return '当前:「$modeTitle」，无参数时:「${getTitleFromConfig(fallback)}」';
+      return tr('models.audioNormalization.summary.fallback', [
+        modeTitle,
+        getTitleFromConfig(fallback),
+      ]);
     }
-    return '当前:「$modeTitle」';
+    return tr('models.audioNormalization.summary.mode', [modeTitle]);
   }
 
   static String getParamFromConfig(String config) => switch (config) {
@@ -160,7 +181,8 @@ enum AudioNormalization {
     int gaussFrames,
     double maxGainLinear,
     double lraFactor,
-  }) resolveBewlyParameters({
+  })
+  resolveBewlyParameters({
     required int targetLufs,
     required int strength,
     Volume? volume,
@@ -237,9 +259,9 @@ enum AudioNormalization {
         params.baseGainDb != null && params.baseGainDb!.abs() >= 0.05;
     final preGainLinear = hasPreGain
         ? math
-            .pow(10.0, params.baseGainDb! / 20.0)
-            .toDouble()
-            .clamp(0.015625, 64.0)
+              .pow(10.0, params.baseGainDb! / 20.0)
+              .toDouble()
+              .clamp(0.015625, 64.0)
         : null;
 
     // 强度为 0% 且具备服务端精准响度时，合并为单级 alimiter，同时完成预增益与 -1.0 dBFS 峰值限幅
@@ -302,14 +324,10 @@ enum AudioNormalization {
       return param.replaceFirstMapped(
         loudnormRegExp,
         (i) =>
-            'loudnorm=${volume.format(
-              Map.fromEntries(
-                i.group(1)!.split(':').map((item) {
-                  final parts = item.split('=');
-                  return MapEntry(parts[0].toLowerCase(), num.parse(parts[1]));
-                }),
-              ),
-            )}',
+            'loudnorm=${volume.format(Map.fromEntries(i.group(1)!.split(':').map((item) {
+              final parts = item.split('=');
+              return MapEntry(parts[0].toLowerCase(), num.parse(parts[1]));
+            })))}',
       );
     } else {
       final replacement = fallbackConfig == bewlyCode
@@ -397,8 +415,9 @@ enum AudioNormalization {
     if (normStages.startsWith('lavfi=')) {
       return boostStage == null ? normStages : '$normStages,$boostStage';
     }
-    final combined =
-        boostStage == null ? normStages : '$normStages,$boostStage';
+    final combined = boostStage == null
+        ? normStages
+        : '$normStages,$boostStage';
     return 'lavfi=[$combined]';
   }
 

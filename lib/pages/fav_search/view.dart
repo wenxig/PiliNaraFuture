@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
 import 'package:pilinarafuture/models/common/fav_order_type.dart';
 import 'package:pilinarafuture/models_new/fav/fav_detail/data.dart';
@@ -45,7 +46,10 @@ class _FavSearchPageState
           mediaId: controller.mediaId,
           mid: Accounts.main.mid,
         ),
-        child: Text('复制', style: textStyle),
+        child: Text(
+          tr('pages.fav_search.view.text_63d90d97'),
+          style: textStyle,
+        ),
       ),
       TextButton(
         style: btnStyle,
@@ -56,34 +60,30 @@ class _FavSearchPageState
           mediaId: controller.mediaId,
           mid: Accounts.main.mid,
         ),
-        child: Text('移动', style: textStyle),
+        child: Text(
+          tr('pages.fav_search.view.text_fc6bb436'),
+          style: textStyle,
+        ),
       ),
     ];
   }
 
   @override
   List<Widget>? get extraActions => [
-    Obx(
-      () {
-        return StaticPopupMenuButton<FavOrderType>(
-          icon: const Icon(Icons.sort),
-          requestFocus: false,
-          initialValue: controller.order.value,
-          tooltip: '排序方式',
-          onSelected: (value) => controller
-            ..order.value = value
-            ..onReload(),
-          itemBuilder: (context) => FavOrderType.values
-              .map(
-                (e) => PopupMenuItem(
-                  value: e,
-                  child: Text(e.label),
-                ),
-              )
-              .toList(),
-        );
-      },
-    ),
+    Obx(() {
+      return StaticPopupMenuButton<FavOrderType>(
+        icon: const Icon(Icons.sort),
+        requestFocus: false,
+        initialValue: controller.order.value,
+        tooltip: tr('pages.fav_search.view.tooltip_1ce6b1d7'),
+        onSelected: (value) => controller
+          ..order.value = value
+          ..onReload(),
+        itemBuilder: (context) => FavOrderType.values
+            .map((e) => PopupMenuItem(value: e, child: Text(e.label)))
+            .toList(),
+      );
+    }),
   ];
 
   @override
@@ -95,11 +95,7 @@ class _FavSearchPageState
           controller.onLoadMore();
         }
         final item = list[index];
-        return FavVideoCardH(
-          item: item,
-          index: index,
-          ctr: controller,
-        );
+        return FavVideoCardH(item: item, index: index, ctr: controller);
       },
       itemCount: list.length,
     );

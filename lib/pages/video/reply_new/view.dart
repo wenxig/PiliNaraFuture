@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/i18n/strings.dart';
+
 import 'dart:async';
 import 'dart:io';
 import 'dart:math' show max;
@@ -116,24 +118,22 @@ class _ReplyPageState extends CommonRichTextPubPageState<ReplyPage> {
   Widget? get customPanel => EmotePanel(onChoose: onChooseEmote);
 
   Widget buildImagePreview() {
-    return Obx(
-      () {
-        if (imageList.isNotEmpty) {
-          return SizedBox(
-            height: 85,
-            child: ListView.separated(
-              scrollDirection: .horizontal,
-              padding: const .fromLTRB(15, 0, 15, 10),
-              itemCount: imageList.length,
-              itemBuilder: (_, index) => buildImage(index, 75),
-              separatorBuilder: (_, _) => const SizedBox(width: 10),
-            ),
-          );
-        } else {
-          return const SizedBox.shrink();
-        }
-      },
-    );
+    return Obx(() {
+      if (imageList.isNotEmpty) {
+        return SizedBox(
+          height: 85,
+          child: ListView.separated(
+            scrollDirection: .horizontal,
+            padding: const .fromLTRB(15, 0, 15, 10),
+            itemCount: imageList.length,
+            itemBuilder: (_, index) => buildImage(index, 75),
+            separatorBuilder: (_, _) => const SizedBox(width: 10),
+          ),
+        );
+      } else {
+        return const SizedBox.shrink();
+      }
+    });
   }
 
   List<Widget> buildInputView() {
@@ -150,17 +150,16 @@ class _ReplyPageState extends CommonRichTextPubPageState<ReplyPage> {
           onSubmitted: onSubmitted,
           focusNode: focusNode,
           decoration: InputDecoration(
-            hintText: widget.hint ?? "输入回复内容",
+            hintText:
+                widget.hint ??
+                tr('pages.video.reply_new.view.hinttext_ad05a5b9'),
             border: InputBorder.none,
             hintStyle: const TextStyle(fontSize: 14),
           ),
           style: theme.textTheme.bodyLarge,
         ),
       ),
-      Divider(
-        height: 1,
-        color: theme.dividerColor.withValues(alpha: 0.1),
-      ),
+      Divider(height: 1, color: theme.dividerColor.withValues(alpha: 0.1)),
       Container(
         height: 52,
         padding: const EdgeInsets.only(left: 12, right: 12),
@@ -170,14 +169,16 @@ class _ReplyPageState extends CommonRichTextPubPageState<ReplyPage> {
             if (widget.root == 0) ...[
               const SizedBox(width: 8),
               ToolbarIconButton(
-                tooltip: '图片',
+                tooltip: tr('pages.video.reply_new.view.tooltip_d24c10d3'),
                 selected: false,
                 icon: widget.canUploadPic
                     ? const Icon(Icons.image, size: 22)
                     : const Icon(Icons.image_not_supported, size: 22),
                 onPressed: widget.canUploadPic
                     ? onPickImageThrottle
-                    : () => SmartDialog.showToast('当前评论区不支持发送图片'),
+                    : () => SmartDialog.showToast(
+                        tr('pages.video.reply_new.view.showtoast_daf66956'),
+                      ),
               ),
             ],
             const SizedBox(width: 8),
@@ -189,7 +190,7 @@ class _ReplyPageState extends CommonRichTextPubPageState<ReplyPage> {
             const SizedBox(width: 8),
             Obx(
               () => ToolbarIconButton(
-                tooltip: '转到动态',
+                tooltip: tr('pages.video.reply_new.view.tooltip_b35be29d'),
                 onPressed: _syncToDynamic.toggle,
                 icon: const Icon(
                   CustomIcons.repeat_rounded_rotate_90,
@@ -210,7 +211,7 @@ class _ReplyPageState extends CommonRichTextPubPageState<ReplyPage> {
                   ),
                   visualDensity: VisualDensity.compact,
                 ),
-                child: const Text('发送'),
+                child: Text(tr('pages.video.reply_new.view.text_edecf0ae')),
               ),
             ),
           ],
@@ -221,7 +222,9 @@ class _ReplyPageState extends CommonRichTextPubPageState<ReplyPage> {
 
   @override
   Widget buildMorePanel() {
-    double height = (MediaQuery.sizeOf(context).shortestSide >= 600) ? 300 : 170;
+    double height = (MediaQuery.sizeOf(context).shortestSide >= 600)
+        ? 300
+        : 170;
     final keyboardHeight = controller.keyboardHeight;
     if (keyboardHeight != 0) {
       height = max(height, keyboardHeight);
@@ -293,7 +296,7 @@ class _ReplyPageState extends CommonRichTextPubPageState<ReplyPage> {
               }
             },
             icon: Icon(Icons.post_add, size: 28, color: color),
-            title: '插入内容',
+            title: tr('pages.video.reply_new.view.title_9bac27ee'),
           ),
           if (heroTag != null) ...[
             // if (isRoot)
@@ -325,13 +328,17 @@ class _ReplyPageState extends CommonRichTextPubPageState<ReplyPage> {
                 }
               },
               icon: Icon(Icons.my_location, size: 28, color: color),
-              title: '视频进度',
+              title: tr('pages.video.reply_new.view.title_7dbd24c9'),
             ),
             if (isRoot && widget.canUploadPic)
               item(
                 onTap: () async {
                   if (imageList.length >= limit) {
-                    SmartDialog.showToast('最多选择$limit张图片');
+                    SmartDialog.showToast(
+                      tr('pages.video.reply_new.view.showtoast_75fb5435', [
+                        limit,
+                      ]),
+                    );
                     return;
                   }
                   try {
@@ -363,7 +370,7 @@ class _ReplyPageState extends CommonRichTextPubPageState<ReplyPage> {
                   size: 28,
                   color: color,
                 ),
-                title: '视频截图',
+                title: tr('pages.video.reply_new.view.title_4f73da0e'),
               ),
           ],
         ],
@@ -386,7 +393,10 @@ class _ReplyPageState extends CommonRichTextPubPageState<ReplyPage> {
       root: widget.root,
       parent: widget.parent,
       message: widget.replyItem != null && widget.replyItem!.root != 0
-          ? ' 回复 @${widget.replyItem!.member.name} : $message'
+          ? tr('pages.video.reply_new.view.message_9e1dbb32', [
+              widget.replyItem!.member.name,
+              message,
+            ])
           : message,
       atNameToMid: atNameToMid,
       pictures: pictures,
@@ -394,7 +404,9 @@ class _ReplyPageState extends CommonRichTextPubPageState<ReplyPage> {
     );
     if (res case Success(:final response)) {
       hasPub = true;
-      SmartDialog.showToast('发送成功');
+      SmartDialog.showToast(
+        tr('pages.video.reply_new.view.showtoast_34c680fe'),
+      );
       Get.back(result: response);
     } else {
       res.toast();
@@ -406,7 +418,7 @@ class _ReplyPageState extends CommonRichTextPubPageState<ReplyPage> {
     return ToolbarIconButton(
       onPressed: latexOn ? _unlatexify : _latexify,
       icon: const Icon(Icons.functions, size: 22),
-      tooltip: '公式',
+      tooltip: tr('pages.video.reply_new.view.tooltip_f3fcceda'),
       selected: latexOn,
     );
   });
@@ -422,8 +434,10 @@ class _ReplyPageState extends CommonRichTextPubPageState<ReplyPage> {
     if (spans.isEmpty) {
       SmartDialog.showToast(
         warnings.isEmpty
-            ? '未发现用 \$ 括起的公式'
-            : '公式未能识别：${warnings.join('、')}（已保留原文）',
+            ? tr('pages.video.reply_new.view.showtoast_0447cbc2')
+            : tr('pages.video.reply_new.view.showtoast_e472c672', [
+                warnings.join('、'),
+              ]),
       );
       return;
     }
@@ -432,7 +446,9 @@ class _ReplyPageState extends CommonRichTextPubPageState<ReplyPage> {
     _latexOn.value = true;
     if (warnings.isNotEmpty) {
       SmartDialog.showToast(
-        '无法识别：${warnings.join('、')}（已保留原文）',
+        tr('pages.video.reply_new.view.showtoast_6daea0eb', [
+          warnings.join('、'),
+        ]),
       );
     }
   }
@@ -451,10 +467,7 @@ class _ReplyPageState extends CommonRichTextPubPageState<ReplyPage> {
       final delta = RichTextEditingDeltaReplacement(
         oldText: oldValue.text,
         replacementText: item.rawText,
-        replacedRange: TextRange(
-          start: item.range.start,
-          end: item.range.end,
-        ),
+        replacedRange: TextRange(start: item.range.start, end: item.range.end),
         selection: TextSelection.collapsed(
           offset: item.range.start + item.rawText.length,
         ),

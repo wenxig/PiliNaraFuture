@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/i18n/strings.dart';
+
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
@@ -56,10 +58,7 @@ class BackwardSeekIndicatorState extends State<BackwardSeekIndicator> {
         child: Container(
           decoration: const BoxDecoration(
             gradient: LinearGradient(
-              colors: [
-                Color(0x88767676),
-                Color(0x00767676),
-              ],
+              colors: [Color(0x88767676), Color(0x00767676)],
               begin: Alignment.centerLeft,
               end: Alignment.centerRight,
             ),
@@ -70,18 +69,13 @@ class BackwardSeekIndicatorState extends State<BackwardSeekIndicator> {
             mainAxisAlignment: MainAxisAlignment.center,
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              const Icon(
-                Icons.fast_rewind,
-                size: 24.0,
-                color: Colors.white,
-              ),
+              const Icon(Icons.fast_rewind, size: 24.0, color: Colors.white),
               const SizedBox(height: 8.0),
               Text(
-                '快退${duration.inSeconds}秒',
-                style: const TextStyle(
-                  fontSize: 12.0,
-                  color: Colors.white,
-                ),
+                tr('plugin.pl_player.widgets.backward_seek.text_6f047b9f', [
+                  duration.inSeconds,
+                ]),
+                style: const TextStyle(fontSize: 12.0, color: Colors.white),
               ),
             ],
           ),

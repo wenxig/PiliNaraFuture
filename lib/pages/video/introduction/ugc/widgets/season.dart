@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/assets.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/episode.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/ugc_season.dart';
@@ -79,7 +80,10 @@ class _SeasonPanelState extends State<SeasonPanel> {
               children: [
                 Expanded(
                   child: Text(
-                    '合集：${_ugcSeason.title}',
+                    tr(
+                      'pages.video.introduction.ugc.widgets.season.text_b53c6421',
+                      [_ugcSeason.title],
+                    ),
                     style: const TextStyle(fontSize: 12),
                     maxLines: 1,
                     overflow: .ellipsis,
@@ -91,7 +95,9 @@ class _SeasonPanelState extends State<SeasonPanel> {
                   color: colorScheme.primary,
                   height: 12,
                   cacheHeight: 12.cacheSize(context),
-                  semanticLabel: "正在播放：",
+                  semanticLabel: tr(
+                    'pages.video.introduction.ugc.widgets.season.semanticlabel_0c4880e3',
+                  ),
                 ),
                 const SizedBox(width: 10),
                 Text(
@@ -99,10 +105,12 @@ class _SeasonPanelState extends State<SeasonPanel> {
                   style: const TextStyle(fontSize: 12),
                 ),
                 const SizedBox(width: 6),
-                const Icon(
+                Icon(
                   Icons.arrow_forward_ios_outlined,
                   size: 13,
-                  semanticLabel: '查看',
+                  semanticLabel: tr(
+                    'pages.video.introduction.ugc.widgets.season.semanticlabel_db8db053',
+                  ),
                 ),
               ],
             ),

@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/skeleton/video_reply.dart';
 import 'package:pilinarafuture/common/sliver_single_child_delegate.dart';
 import 'package:pilinarafuture/common/style.dart';
@@ -71,10 +72,10 @@ class VideoReplyReplyPanel extends CommonSlidePage {
       },
       () => SimpleScaffold(
         appBar: AppBar(
-          title: const Text('评论详情'),
+          title: Text(tr('pages.video.reply_reply.view.text_f7b44156')),
           actions: [
             IconButton(
-              tooltip: '前往',
+              tooltip: tr('pages.video.reply_reply.view.tooltip_fa96079c'),
               onPressed: uri == null
                   ? null
                   : () => PiliScheme.routePush(uri, businessId: type),
@@ -180,9 +181,17 @@ class _VideoReplyReplyPanelState extends State<VideoReplyReplyPanel>
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: <Widget>[
-                        Text(isDialogue ? '对话列表' : '评论详情'),
+                        Text(
+                          isDialogue
+                              ? tr('pages.video.reply_reply.view.text_3cbd2c1e')
+                              : tr(
+                                  'pages.video.reply_reply.view.text_f7b44156',
+                                ),
+                        ),
                         IconButton(
-                          tooltip: '关闭',
+                          tooltip: tr(
+                            'pages.video.reply_reply.view.tooltip_3fd47edc',
+                          ),
                           icon: const Icon(Icons.close, size: 20),
                           onPressed: Get.back,
                         ),
@@ -270,7 +279,9 @@ class _VideoReplyReplyPanelState extends State<VideoReplyReplyPanel>
               final count = controller.count.value;
               return count != -1
                   ? Text(
-                      '相关回复共${NumUtils.numFormat(count)}条',
+                      tr('pages.video.reply_reply.view.text_eb421855', [
+                        NumUtils.numFormat(count),
+                      ]),
                       style: const TextStyle(fontSize: 13),
                     )
                   : const SizedBox.shrink();
@@ -288,7 +299,9 @@ class _VideoReplyReplyPanelState extends State<VideoReplyReplyPanel>
                 if (controller.isEnd && controller.foldCard == null) {
                   controller.buildTree();
                 } else if (controller.inFetchReply) {
-                  SmartDialog.showToast('正在拉取评论，请稍后');
+                  SmartDialog.showToast(
+                    tr('pages.video.reply_reply.view.showtoast_75dcccba'),
+                  );
                 } else {
                   if (controller.foldCard != null) {
                     controller.nextReplyRound();
@@ -305,15 +318,19 @@ class _VideoReplyReplyPanelState extends State<VideoReplyReplyPanel>
                   }
                   showConfirmDialog(
                     context: context,
-                    title: const Text('是否加载全部评论以显示线程化评论？'),
-                    content: const Text('这将消耗一定流量\n且可能导致IP或账号风控'),
+                    title: Text(
+                      tr('pages.video.reply_reply.view.text_512bad90'),
+                    ),
+                    content: Text(
+                      tr('pages.video.reply_reply.view.text_5b34e868'),
+                    ),
                     onConfirm: controller.nextReplyRound,
                   );
                 }
               },
               icon: const Icon(Icons.view_comfortable_outlined, size: 22),
               color: colorScheme.outline,
-              tooltip: '线程化展示',
+              tooltip: tr('pages.video.reply_reply.view.tooltip_9ee93365'),
             ),
             Expanded(
               child: Obx(
@@ -433,7 +450,9 @@ class _VideoReplyReplyPanelState extends State<VideoReplyReplyPanel>
 
   void _onJumpToParent(ReplyInfo replyItem) {
     if (!controller.setIndexById(replyItem.parent)) {
-      SmartDialog.showToast('评论可能已被删除');
+      SmartDialog.showToast(
+        tr('pages.video.reply_reply.view.showtoast_220b7c71'),
+      );
     }
   }
 

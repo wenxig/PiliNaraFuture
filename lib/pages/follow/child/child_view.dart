@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/i18n/strings.dart';
+
 import 'dart:math';
 
 import 'package:pilinarafuture/common/skeleton/msg_feed_top.dart';
@@ -161,7 +163,7 @@ class _FollowChildPageState extends State<FollowChildPage>
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           Text(
-                            '我们的共同关注',
+                            tr('pages.follow.child.child_view.text_e9c36732'),
                             style: TextStyle(
                               color: colorScheme.onSurfaceVariant,
                             ),
@@ -190,10 +192,8 @@ class _FollowChildPageState extends State<FollowChildPage>
                         bottom: 6,
                       ),
                       child: Text(
-                        '全部关注',
-                        style: TextStyle(
-                          color: colorScheme.onSurfaceVariant,
-                        ),
+                        tr('pages.follow.child.child_view.text_0adf394c'),
+                        style: TextStyle(color: colorScheme.onSurfaceVariant),
                       ),
                     ),
                   ),

@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/i18n/strings.dart';
+
 import 'dart:async';
 
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
@@ -7,10 +9,7 @@ import 'package:pilinarafuture/plugin/pl_player/platform/player.dart';
 class PlayOrPauseButton extends StatefulWidget {
   final PlPlayerController plPlayerController;
 
-  const PlayOrPauseButton({
-    super.key,
-    required this.plPlayerController,
-  });
+  const PlayOrPauseButton({super.key, required this.plPlayerController});
 
   @override
   PlayOrPauseButtonState createState() => PlayOrPauseButtonState();
@@ -57,7 +56,13 @@ class PlayOrPauseButtonState extends State<PlayOrPauseButton>
         onTap: widget.plPlayerController.onDoubleTapCenter,
         child: Center(
           child: AnimatedIcon(
-            semanticLabel: player.state.playing ? '暂停' : '播放',
+            semanticLabel: player.state.playing
+                ? tr(
+                    'plugin.pl_player.widgets.play_pause_btn.semanticlabel_8d12fc0d',
+                  )
+                : tr(
+                    'plugin.pl_player.widgets.play_pause_btn.semanticlabel_c3396195',
+                  ),
             progress: controller,
             icon: AnimatedIcons.play_pause,
             color: Colors.white,

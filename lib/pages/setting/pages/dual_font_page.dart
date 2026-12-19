@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/utils/font_utils.dart';
 import 'package:pilinarafuture/utils/storage.dart';
@@ -31,11 +32,15 @@ class _DualFontPageState extends State<DualFontPage> {
     final chosen = await showDialog<String>(
       context: context,
       builder: (context) => SimpleDialog(
-        title: Text(forCjk ? '选择中文字体' : '选择英文/数字字体'),
+        title: Text(
+          forCjk
+              ? tr('pages.setting.pages.dual_font_page.text_d5233199')
+              : tr('pages.setting.pages.dual_font_page.text_7f6e578d'),
+        ),
         children: [
           SimpleDialogOption(
             onPressed: () => Get.back(result: ''),
-            child: const Text('系统默认'),
+            child: Text(tr('pages.setting.pages.dual_font_page.text_04b77083')),
           ),
           ...FontUtils.customFonts.keys.map(
             (f) => SimpleDialogOption(
@@ -71,7 +76,9 @@ class _DualFontPageState extends State<DualFontPage> {
   void _save() {
     GStorage.setting.put(SettingBoxKey.cjkFontFamily, _cjk);
     GStorage.setting.put(SettingBoxKey.latinFontFamily, _latin);
-    SmartDialog.showToast('已保存，重启应用后全局生效');
+    SmartDialog.showToast(
+      tr('pages.setting.pages.dual_font_page.showtoast_0d2dbbfa'),
+    );
     try {
       Get.back();
     } catch (_) {}
@@ -91,9 +98,12 @@ class _DualFontPageState extends State<DualFontPage> {
     final theme = Theme.of(context);
     return Scaffold(
       appBar: AppBar(
-        title: const Text('中英文字体'),
+        title: Text(tr('pages.setting.pages.dual_font_page.text_29b95390')),
         actions: [
-          TextButton(onPressed: _save, child: const Text('保存')),
+          TextButton(
+            onPressed: _save,
+            child: Text(tr('pages.setting.pages.dual_font_page.text_a3030bf8')),
+          ),
           const SizedBox(width: 12),
         ],
       ),
@@ -103,8 +113,7 @@ class _DualFontPageState extends State<DualFontPage> {
           Padding(
             padding: const EdgeInsets.all(16),
             child: Text(
-              '分别指定全局字体：中文（CJK）用一套，英文与数字用另一套。'
-              '优先级高于「字体设置」里的单一全局字体。',
+              tr('pages.setting.pages.dual_font_page.text_a1110985'),
               style: TextStyle(
                 fontSize: 13,
                 color: theme.colorScheme.onSurfaceVariant,
@@ -119,17 +128,17 @@ class _DualFontPageState extends State<DualFontPage> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    '中文预览：前方高能反应 弹幕 666',
+                    tr('pages.setting.pages.dual_font_page.text_cd1a3280'),
                     style: TextStyle(fontFamily: _cjk, fontSize: 16),
                   ),
                   const SizedBox(height: 10),
                   Text(
-                    'English 123 ABC abc 0.5x Smooth',
+                    tr('pages.setting.pages.dual_font_page.text_27a05674'),
                     style: TextStyle(fontFamily: _latin, fontSize: 16),
                   ),
                   const SizedBox(height: 10),
                   Text(
-                    '中英混排：PiliNaraFuture · 弹幕 666',
+                    tr('pages.setting.pages.dual_font_page.text_e31a0485'),
                     style: TextStyle(
                       fontFamily: _latin,
                       fontFamilyFallback: _cjk == null ? null : [_cjk!],
@@ -143,15 +152,14 @@ class _DualFontPageState extends State<DualFontPage> {
           _row('中文全局字体', _cjk, () => _pick(true)),
           _row('英文/数字全局字体', _latin, () => _pick(false)),
           ListTile(
-            title: const Text('字体设置（字重 / 缩放 / 弹幕字体）'),
+            title: Text(tr('pages.setting.pages.dual_font_page.text_ae76471b')),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => nav.open(RouteId.fontSetting),
           ),
           Padding(
             padding: const EdgeInsets.all(16),
             child: Text(
-              '提示：字体文件可在「字体设置」页导入，导入后会自动出现在此列表。'
-              '若某字体不含中文字形，中文会自动回退到中文字体。',
+              tr('pages.setting.pages.dual_font_page.text_039c03e6'),
               style: TextStyle(
                 fontSize: 12,
                 color: theme.colorScheme.onSurfaceVariant,

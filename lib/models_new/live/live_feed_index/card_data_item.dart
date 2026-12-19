@@ -1,13 +1,11 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/live/live_feed_index/card_data_list_item.dart';
 
 class CardDataItem {
   final List<CardLiveItem>? list;
   final ExtraInfo? extraInfo;
 
-  const CardDataItem({
-    this.list,
-    this.extraInfo,
-  });
+  const CardDataItem({this.list, this.extraInfo});
 
   factory CardDataItem.fromJson(Map<String, dynamic> json) => CardDataItem(
     list: (json['list'] as List<dynamic>?)
@@ -20,78 +18,92 @@ class CardDataItem {
 
   static const kAreaEntrance = CardDataItem(
     list: [
-      CardLiveItem(
+      _AreaEntrance(
         areaV2Id: 0,
         areaV2ParentId: 0,
-        title: '人气',
+        titleKey: 'ui_metadata.live_area.popular',
       ),
-      CardLiveItem(
+      _AreaEntrance(
         areaV2Id: 0,
         areaV2ParentId: 9,
-        title: '虚拟主播',
+        titleKey: 'ui_metadata.live_area.virtual_streamers',
       ),
-      CardLiveItem(
+      _AreaEntrance(
         areaV2Id: 0,
         areaV2ParentId: 14,
-        title: '聊天室',
+        titleKey: 'ui_metadata.live_area.chat_rooms',
       ),
-      CardLiveItem(
+      _AreaEntrance(
         areaV2Id: 145,
         areaV2ParentId: 1,
-        title: '颜值',
+        titleKey: 'ui_metadata.live_area.appearance',
       ),
-      CardLiveItem(
+      _AreaEntrance(
         areaV2Id: 0,
         areaV2ParentId: 1,
-        title: '娱乐',
+        titleKey: 'ui_metadata.live_area.entertainment',
       ),
-      CardLiveItem(
+      _AreaEntrance(
         areaV2Id: 86,
         areaV2ParentId: 2,
-        title: '英雄联盟',
+        titleKey: 'ui_metadata.live_area.league_of_legends',
       ),
-      CardLiveItem(
+      _AreaEntrance(
         areaV2Id: 35,
         areaV2ParentId: 3,
-        title: '王者荣耀',
+        titleKey: 'ui_metadata.live_area.honor_of_kings',
       ),
-      CardLiveItem(
+      _AreaEntrance(
         areaV2Id: 0,
         areaV2ParentId: 5,
-        title: '电台',
+        titleKey: 'ui_metadata.live_area.radio',
       ),
-      CardLiveItem(
+      _AreaEntrance(
         areaV2Id: 89,
         areaV2ParentId: 2,
-        title: 'CS2',
+        titleKey: 'ui_metadata.live_area.cs2',
       ),
-      CardLiveItem(
+      _AreaEntrance(
         areaV2Id: 0,
         areaV2ParentId: 15,
-        title: '互动玩法',
+        titleKey: 'ui_metadata.live_area.interactive',
       ),
-      CardLiveItem(
+      _AreaEntrance(
         areaV2Id: 0,
         areaV2ParentId: 6,
-        title: '单机游戏',
+        titleKey: 'ui_metadata.live_area.single_player',
       ),
-      CardLiveItem(
+      _AreaEntrance(
         areaV2Id: 21,
         areaV2ParentId: 1,
-        title: '视频唱见',
+        titleKey: 'ui_metadata.live_area.singers',
       ),
-      CardLiveItem(
+      _AreaEntrance(
         areaV2Id: 301000,
         areaV2ParentId: 301,
-        title: '帮我玩',
+        titleKey: 'ui_metadata.live_area.help_me_play',
       ),
-      CardLiveItem(
+      _AreaEntrance(
         areaV2Id: 1013,
         areaV2ParentId: 1,
-        title: '团播',
+        titleKey: 'ui_metadata.live_area.group_live',
       ),
     ],
   );
+}
+
+/// A bundled caption, unlike a room title received from the API.
+class _AreaEntrance extends CardLiveItem {
+  const _AreaEntrance({
+    required super.areaV2Id,
+    required super.areaV2ParentId,
+    required String titleKey,
+  }) : _titleKey = titleKey;
+
+  final String _titleKey;
+
+  @override
+  String get title => tr(_titleKey);
 }
 
 class ExtraInfo {

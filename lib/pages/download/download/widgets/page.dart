@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/badge.dart';
 import 'package:pilinarafuture/common/widgets/dialog/simple_dialog_option.dart';
@@ -75,45 +76,61 @@ class PageInfoItem<T extends MultiSelectData> extends StatelessWidget {
                   context: menuContext,
                   downloadService: downloadService,
                   pages: [pageInfo],
-                  title: '确定删除该视频？',
+                  title: tr(
+                    'pages.download.download.widgets.page.title_f1ef73e1',
+                  ),
                 );
               },
-              child: const Text('删除', style: TextStyle(fontSize: 14)),
+              child: Text(
+                tr('pages.download.download.widgets.page.text_2f9daa82'),
+                style: TextStyle(fontSize: 14),
+              ),
             ),
             DialogOption(
               onPressed: () {
                 Get.back();
                 updatePageDm(pageInfo);
               },
-              child: const Text('更新弹幕', style: TextStyle(fontSize: 14)),
+              child: Text(
+                tr('pages.download.download.widgets.page.text_58d9f3e2'),
+                style: TextStyle(fontSize: 14),
+              ),
             ),
             DialogOption(
               onPressed: () {
                 Get.back();
                 updatePageSeg(pageInfo);
               },
-              child: const Text('更新片段'),
+              child: Text(
+                tr('pages.download.download.widgets.page.text_600f77b2'),
+              ),
             ),
             DialogOption(
               onPressed: () {
                 Get.back();
                 updatePageSeasonInfo(pageInfo);
               },
-              child: const Text('更新合集信息'),
+              child: Text(
+                tr('pages.download.download.widgets.page.text_b3d6f089'),
+              ),
             ),
             DialogOption(
               onPressed: () {
                 Get.back();
                 updatePageVolume(pageInfo);
               },
-              child: const Text('更新音量均衡'),
+              child: Text(
+                tr('pages.download.download.widgets.page.text_5fc269cf'),
+              ),
             ),
             DialogOption(
               onPressed: () {
                 Get.back();
                 updatePagePlayInfo(pageInfo);
               },
-              child: const Text('更新字幕、分段信息'),
+              child: Text(
+                tr('pages.download.download.widgets.page.text_2686c51c'),
+              ),
             ),
           ],
         ),
@@ -161,7 +178,10 @@ class PageInfoItem<T extends MultiSelectData> extends StatelessWidget {
                     ),
                   ),
                   PBadge(
-                    text: '${pageInfo.entries.length}个视频',
+                    text: tr(
+                      'pages.download.download.widgets.page.text_58ab443f',
+                      [pageInfo.entries.length],
+                    ),
                     right: 6.0,
                     bottom: 6.0,
                     isBold: false,
@@ -169,11 +189,7 @@ class PageInfoItem<T extends MultiSelectData> extends StatelessWidget {
                   ),
                   if (pageInfo.seasonType case final pgcType?)
                     if (BiliUtils.pgcType2Label(pgcType) case final label?)
-                      PBadge(
-                        text: label,
-                        right: 6.0,
-                        top: 6.0,
-                      ),
+                      PBadge(text: label, right: 6.0, top: 6.0),
                   Positioned.fill(
                     child: selectMask(colorScheme, selectable.checked),
                   ),

@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/button/icon_button.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
@@ -90,7 +91,9 @@ void imageSaveDialog({
                       if (aid != null || bvid != null)
                         iconButton(
                           iconSize: _iconSize,
-                          tooltip: '稍后再看',
+                          tooltip: tr(
+                            'common.widgets.image.image_save.tooltip_5d2cb017',
+                          ),
                           onPressed: () => {
                             Get.back(),
                             UserHttp.toViewLater(aid: aid, bvid: bvid),
@@ -101,7 +104,9 @@ void imageSaveDialog({
                         if (PlatformUtils.isMobile)
                           iconButton(
                             iconSize: _iconSize,
-                            tooltip: '分享',
+                            tooltip: tr(
+                              'common.widgets.image.image_save.tooltip_7e564575',
+                            ),
                             onPressed: () {
                               Get.back();
                               ImageUtils.onShareImg(cover);
@@ -111,7 +116,9 @@ void imageSaveDialog({
                         else
                           iconButton(
                             iconSize: 18,
-                            tooltip: '复制链接',
+                            tooltip: tr(
+                              'common.widgets.image.image_save.tooltip_8e86f9b1',
+                            ),
                             onPressed: () {
                               Get.back();
                               Utils.copyText(cover);
@@ -120,7 +127,9 @@ void imageSaveDialog({
                           ),
                         iconButton(
                           iconSize: _iconSize,
-                          tooltip: '保存封面图',
+                          tooltip: tr(
+                            'common.widgets.image.image_save.tooltip_527deafe',
+                          ),
                           onPressed: () async {
                             bool saveStatus = await ImageUtils.downloadImg([
                               cover,
@@ -141,10 +150,7 @@ void imageSaveDialog({
         );
       },
       transitionBuilder: (context, animation, secondaryAnimation, child) =>
-          ScaleTransition(
-            scale: animation,
-            child: child,
-          ),
+          ScaleTransition(scale: animation, child: child),
     ),
   );
 }

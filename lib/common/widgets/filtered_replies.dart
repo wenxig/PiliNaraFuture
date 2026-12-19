@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/i18n/reply_strings.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pilinarafuture/services/ai_reply/filter.dart';
@@ -26,7 +28,9 @@ class FilteredRepliesButton extends StatelessWidget {
         final count = _rows(filter).length;
         return FloatingActionButton.small(
           heroTag: null,
-          tooltip: count == 0 ? '被过滤的评论' : '被过滤的评论（$count 条）',
+          tooltip: count == 0
+              ? tr('common.widgets.filtered_replies.tooltip_bc835f29')
+              : tr('common.widgets.filtered_replies.tooltip_079e5917', [count]),
           onPressed: () => showModalBottomSheet<void>(
             context: context,
             useRootNavigator: true,
@@ -39,9 +43,13 @@ class FilteredRepliesButton extends StatelessWidget {
                 child: Column(
                   children: [
                     ListTile(
-                      title: const Text('被过滤的评论'),
+                      title: Text(
+                        tr('common.widgets.filtered_replies.text_bc835f29'),
+                      ),
                       trailing: IconButton(
-                        tooltip: '关闭',
+                        tooltip: tr(
+                          'common.widgets.filtered_replies.tooltip_3fd47edc',
+                        ),
                         onPressed: () => Navigator.pop(context),
                         icon: const Icon(Icons.close),
                       ),
@@ -52,7 +60,13 @@ class FilteredRepliesButton extends StatelessWidget {
                         builder: (context, _, _) {
                           final rows = _rows(filter);
                           if (rows.isEmpty) {
-                            return const Center(child: Text('暂无被过滤的评论'));
+                            return Center(
+                              child: Text(
+                                tr(
+                                  'common.widgets.filtered_replies.text_a72b8dab',
+                                ),
+                              ),
+                            );
                           }
                           return ListView.separated(
                             itemCount: rows.length,
@@ -78,14 +92,16 @@ class FilteredRepliesButton extends StatelessWidget {
                                       ),
                                     SelectableText(
                                       sample.text.isEmpty
-                                          ? '（无正文）'
+                                          ? tr(
+                                              'common.widgets.filtered_replies.selectabletext_45248cc1',
+                                            )
                                           : sample.text,
                                     ),
                                     Row(
                                       children: [
                                         Expanded(
                                           child: Text(
-                                            '${row.decision['origin'] == 'ai' ? 'AI' : '规则'} · ${row.decision['reason']}',
+                                            '${row.decision['origin'] == 'ai' ? tr('common.widgets.filtered_replies.text_11fb682b') : tr('common.widgets.filtered_replies.text_1123245d')} · ${replyReason(row.decision['reason'])}',
                                             style: Theme.of(context)
                                                 .textTheme
                                                 .bodySmall,
@@ -141,9 +157,13 @@ class _AcquitReplyButtonState extends State<AcquitReplyButton> {
     setState(() => _saving = true);
     try {
       await filter.acquit(widget.comment, widget.decision);
-      SmartDialog.showToast('已恢复显示，记录为错误屏蔽');
+      SmartDialog.showToast(
+        tr('common.widgets.filtered_replies.showtoast_ac31d03f'),
+      );
     } catch (_) {
-      SmartDialog.showToast('平反记录保存失败，请重试');
+      SmartDialog.showToast(
+        tr('common.widgets.filtered_replies.showtoast_74f93e78'),
+      );
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -158,7 +178,7 @@ class _AcquitReplyButtonState extends State<AcquitReplyButton> {
     return TextButton.icon(
       onPressed: _saving ? null : () => _acquit(filter),
       icon: const Icon(Icons.restore),
-      label: const Text('平反'),
+      label: Text(tr('common.widgets.filtered_replies.text_ec51e144')),
     );
   }
 }

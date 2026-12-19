@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/http/loading_state.dart';
 import 'package:pilinarafuture/http/member.dart';
 import 'package:pilinarafuture/models/common/follow_order_type.dart';
@@ -104,7 +105,7 @@ class FollowController extends GetxController with GetTickerProviderStateMixin {
     if (res.isSuccess) {
       item.name = tagName;
       tabs.refresh();
-      SmartDialog.showToast('修改成功');
+      SmartDialog.showToast(tr('pages.follow.controller.showtoast_3602152b'));
     } else {
       res.toast();
     }
@@ -116,7 +117,7 @@ class FollowController extends GetxController with GetTickerProviderStateMixin {
       tabs.removeAt(index);
       onInitTab();
       followState.refresh();
-      SmartDialog.showToast('删除成功');
+      SmartDialog.showToast(tr('pages.follow.controller.showtoast_5223f91b'));
     } else {
       res.toast();
     }

@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/widgets/badge.dart';
 import 'package:pilinarafuture/common/widgets/image/image_save.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
@@ -7,10 +8,7 @@ import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:material_ui/material_ui.dart';
 
 class SearchActivityItem extends StatelessWidget {
-  const SearchActivityItem({
-    super.key,
-    required this.item,
-  });
+  const SearchActivityItem({super.key, required this.item});
 
   final SearchActivity item;
 
@@ -35,13 +33,15 @@ class SearchActivityItem extends StatelessWidget {
                   Stack(
                     clipBehavior: .none,
                     children: [
-                      NetworkImgLayer(
-                        src: item.cover,
-                        width: 160,
-                        height: 100,
-                      ),
+                      NetworkImgLayer(src: item.cover, width: 160, height: 100),
                       if (item.status == 1)
-                        const PBadge(text: '直播', top: 6.0, right: 6.0),
+                        PBadge(
+                          text: tr(
+                            'pages.search_panel.all.widgets.activity.text_e472b37c',
+                          ),
+                          top: 6.0,
+                          right: 6.0,
+                        ),
                     ],
                   ),
                   Expanded(

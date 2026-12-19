@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/widgets/sliver/sliver_floating_header.dart';
 import 'package:pilinarafuture/common/widgets/video_card/video_card_h.dart';
 import 'package:pilinarafuture/models/common/search/video_search_type.dart';
@@ -59,8 +60,11 @@ mixin SearchVideoPanelMixin<S extends SearchVideoPanel>
   @override
   Iterable<String>? getTags(SearchVideoItemModel item) {
     if (item.isLive == true || item.isPugv == true) return null;
-    return item.tag?.split(',').map((tag) => tag.trim())
-        .where((tag) => tag.isNotEmpty) ?? const <String>[];
+    return item.tag
+            ?.split(',')
+            .map((tag) => tag.trim())
+            .where((tag) => tag.isNotEmpty) ??
+        const <String>[];
   }
 
   @override
@@ -101,19 +105,21 @@ mixin SearchVideoPanelMixin<S extends SearchVideoPanel>
               width: 32,
               height: 32,
               child: IconButton(
-                tooltip: '筛选',
+                tooltip: tr('pages.search_panel.video.view.tooltip_b5f15473'),
                 style: const ButtonStyle(
                   padding: WidgetStatePropertyAll(EdgeInsets.zero),
                 ),
                 onPressed: () => controller.onShowFilterDialog(context),
-                icon: Obx(() => Icon(
-                  controller.includeKeywords.isNotEmpty ||
-                          controller.excludeKeywords.isNotEmpty
-                      ? Icons.filter_list
-                      : Icons.filter_list_off,
-                  size: 18,
-                  color: colorScheme.primary,
-                )),
+                icon: Obx(
+                  () => Icon(
+                    controller.includeKeywords.isNotEmpty ||
+                            controller.excludeKeywords.isNotEmpty
+                        ? Icons.filter_list
+                        : Icons.filter_list_off,
+                    size: 18,
+                    color: colorScheme.primary,
+                  ),
+                ),
               ),
             ),
           ],

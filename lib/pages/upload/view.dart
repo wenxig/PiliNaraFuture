@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/widgets/flutter/list_tile.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/http/creative_upload.dart';
@@ -16,24 +17,24 @@ class UploadPage extends StatefulWidget {
 }
 
 class _UploadPageState extends State<UploadPage> {
-  static const Map<int, String> _tids = <int, String>{
-    21: '日常',
-    124: '鬼畜',
-    160: '生活',
-    188: '科技数码',
-    36: '知识',
-    201: '科学科普',
-    65: '游戏',
-    3: '音乐',
-    4: '影视',
-    23: '电影',
-    47: '动画',
+  static Map<int, String> get _tids => <int, String>{
+    21: tr('upload.category.21'),
+    124: tr('upload.category.124'),
+    160: tr('upload.category.160'),
+    188: tr('upload.category.188'),
+    36: tr('upload.category.36'),
+    201: tr('upload.category.201'),
+    65: tr('upload.category.65'),
+    3: tr('upload.category.3'),
+    4: tr('upload.category.4'),
+    23: tr('upload.category.23'),
+    47: tr('upload.category.47'),
     27: 'MAD·AMV',
-    98: '运动',
-    229: '汽车',
-    176: '汽车生活',
-    217: '动物圈',
-    11: '电视剧',
+    98: tr('upload.category.98'),
+    229: tr('upload.category.229'),
+    176: tr('upload.category.176'),
+    217: tr('upload.category.217'),
+    11: tr('upload.category.11'),
   };
 
   final _title = TextEditingController();
@@ -84,26 +85,26 @@ class _UploadPageState extends State<UploadPage> {
         }
       });
     } catch (e) {
-      SmartDialog.showToast('选择文件失败：$e');
+      SmartDialog.showToast(tr('pages.upload.view.showtoast_a9dab7aa', [e]));
     }
   }
 
   Future<void> _start() async {
     final file = _file;
     if (file == null) {
-      SmartDialog.showToast('请先选择影片');
+      SmartDialog.showToast(tr('pages.upload.view.showtoast_7219601a'));
       return;
     }
     if (_title.text.trim().isEmpty) {
-      SmartDialog.showToast('请填标题');
+      SmartDialog.showToast(tr('pages.upload.view.showtoast_1ef74844'));
       return;
     }
     if (_copyright == 2 && _source.text.trim().isEmpty) {
-      SmartDialog.showToast('转载请填写来源链接');
+      SmartDialog.showToast(tr('pages.upload.view.showtoast_6d418413'));
       return;
     }
     if (!Accounts.main.isLogin) {
-      SmartDialog.showToast('请先登录 B 站账号');
+      SmartDialog.showToast(tr('pages.upload.view.showtoast_da0f191d'));
       return;
     }
     setState(() {
@@ -126,7 +127,10 @@ class _UploadPageState extends State<UploadPage> {
         },
       );
     } catch (e) {
-      res = UploadResult(ok: false, message: '投稿失败：$e');
+      res = UploadResult(
+        ok: false,
+        message: tr('pages.upload.view.message_18bba23e', [e]),
+      );
     }
     if (!mounted) return;
     setState(() {
@@ -139,20 +143,24 @@ class _UploadPageState extends State<UploadPage> {
         needToast: false,
       );
     }
-    SmartDialog.showToast(res.message ?? (res.ok ? '完成' : '失败'));
+    SmartDialog.showToast(
+      res.message ??
+          (res.ok
+              ? tr('pages.upload.view.showtoast_c0b3fbff')
+              : tr('pages.upload.view.showtoast_28384d7a')),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return SimpleScaffold(
-      appBar: AppBar(title: const Text('投稿到 B 站')),
+      appBar: AppBar(title: Text(tr('pages.upload.view.text_b8109e80'))),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
         children: [
           Text(
-            '用当前登录账号上传本机影片到创作中心。分片上传，进度实时显示；'
-            '提交后仍需在 B 站完成审核。',
+            tr('pages.upload.view.text_e0fd1d34'),
             style: TextStyle(
               fontSize: 12,
               color: theme.colorScheme.onSurfaceVariant,
@@ -161,9 +169,9 @@ class _UploadPageState extends State<UploadPage> {
           const SizedBox(height: 12),
           ListTile(
             leading: const Icon(Icons.video_file_outlined),
-            title: Text(_file?.name ?? '选择影片'),
+            title: Text(_file?.name ?? tr('pages.upload.view.text_4b616fc9')),
             subtitle: Text(
-              _file?.path ?? 'mp4 / flv / mkv / mov …',
+              _file?.path ?? tr('pages.upload.view.text_87449d99'),
               style: const TextStyle(fontSize: 11),
             ),
             onTap: _busy ? null : _pick,
@@ -173,8 +181,8 @@ class _UploadPageState extends State<UploadPage> {
           TextField(
             controller: _title,
             enabled: !_busy,
-            decoration: const InputDecoration(
-              labelText: '标题（必填）',
+            decoration: InputDecoration(
+              labelText: tr('pages.upload.view.labeltext_9cf8e863'),
               border: OutlineInputBorder(),
             ),
           ),
@@ -199,9 +207,15 @@ class _UploadPageState extends State<UploadPage> {
                 child: DropdownButton<int>(
                   value: _copyright,
                   isExpanded: true,
-                  items: const <DropdownMenuItem<int>>[
-                    DropdownMenuItem<int>(value: 1, child: Text('自制')),
-                    DropdownMenuItem<int>(value: 2, child: Text('转载')),
+                  items: <DropdownMenuItem<int>>[
+                    DropdownMenuItem<int>(
+                      value: 1,
+                      child: Text(tr('pages.upload.view.text_b7fdc82c')),
+                    ),
+                    DropdownMenuItem<int>(
+                      value: 2,
+                      child: Text(tr('pages.upload.view.text_f11331ce')),
+                    ),
                   ],
                   onChanged: _busy
                       ? null
@@ -216,8 +230,8 @@ class _UploadPageState extends State<UploadPage> {
             TextField(
               controller: _source,
               enabled: !_busy,
-              decoration: const InputDecoration(
-                labelText: '转载来源（必填，原视频链接）',
+              decoration: InputDecoration(
+                labelText: tr('pages.upload.view.labeltext_8d5436e8'),
                 border: OutlineInputBorder(),
               ),
             ),
@@ -226,8 +240,8 @@ class _UploadPageState extends State<UploadPage> {
             controller: _desc,
             enabled: !_busy,
             maxLines: 3,
-            decoration: const InputDecoration(
-              labelText: '简介',
+            decoration: InputDecoration(
+              labelText: tr('pages.upload.view.labeltext_8131eafd'),
               border: OutlineInputBorder(),
             ),
           ),
@@ -235,8 +249,8 @@ class _UploadPageState extends State<UploadPage> {
           TextField(
             controller: _tag,
             enabled: !_busy,
-            decoration: const InputDecoration(
-              labelText: '标签（逗号分隔）',
+            decoration: InputDecoration(
+              labelText: tr('pages.upload.view.labeltext_34544a92'),
               border: OutlineInputBorder(),
             ),
           ),
@@ -257,7 +271,7 @@ class _UploadPageState extends State<UploadPage> {
           FilledButton.icon(
             onPressed: _busy ? null : _start,
             icon: const Icon(Icons.cloud_upload_outlined),
-            label: const Text('开始投稿'),
+            label: Text(tr('pages.upload.view.text_25624231')),
           ),
           if (_result != null) ...[
             const SizedBox(height: 20),
@@ -270,15 +284,14 @@ class _UploadPageState extends State<UploadPage> {
               subtitle: (_result!.bvid ?? '').isEmpty
                   ? null
                   : Text(
-                      '${_result!.bvid} · 链接已复制',
+                      tr('pages.upload.view.text_c8351504', [_result!.bvid]),
                       style: const TextStyle(fontSize: 12),
                     ),
             ),
           ],
           const SizedBox(height: 8),
           Text(
-            '仅使用你自己的登录凭据，不代理、不伪装身份；'
-            '未登录时按钮不会执行上传。',
+            tr('pages.upload.view.text_27fc3454'),
             style: TextStyle(
               fontSize: 11,
               color: theme.colorScheme.onSurfaceVariant,

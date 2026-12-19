@@ -1,33 +1,48 @@
+import 'package:pilinarafuture/i18n/strings.dart';
+
 enum PlayerLayoutRegion { header, actions, bottom, left, right }
 
 enum PlayerLayoutControl {
-  pin('窗口置顶', PlayerLayoutRegion.header),
-  sponsorSubmit('提交片段', PlayerLayoutRegion.header),
-  sponsorInfo('片段信息', PlayerLayoutRegion.header),
-  pip('画中画', PlayerLayoutRegion.header),
-  like('点赞', PlayerLayoutRegion.actions),
-  coin('投币', PlayerLayoutRegion.actions),
-  favorite('收藏', PlayerLayoutRegion.actions),
-  download('缓存', PlayerLayoutRegion.actions),
-  share('分享', PlayerLayoutRegion.actions),
-  viewPoints('章节', PlayerLayoutRegion.bottom),
-  dmChart('高能进度条', PlayerLayoutRegion.bottom),
-  superResolution('超分辨率', PlayerLayoutRegion.bottom),
-  episode('选集', PlayerLayoutRegion.bottom),
-  fit('画面比例', PlayerLayoutRegion.bottom),
-  aiTranslate('翻译', PlayerLayoutRegion.bottom),
-  subtitle('字幕', PlayerLayoutRegion.bottom),
-  speed('倍速', PlayerLayoutRegion.bottom),
-  qa('画质', PlayerLayoutRegion.bottom),
-  lock('锁定', PlayerLayoutRegion.left),
-  screenshot('截图', PlayerLayoutRegion.right),
-  clock('时间', null),
-  battery('电量', null),
-  online('观看人数', null),
-  dmCount('弹幕数', null);
+  pin('player.fullscreenControl.pin', PlayerLayoutRegion.header),
+  sponsorSubmit(
+    'player.fullscreenControl.sponsorSubmit',
+    PlayerLayoutRegion.header,
+  ),
+  sponsorInfo(
+    'player.fullscreenControl.sponsorInfo',
+    PlayerLayoutRegion.header,
+  ),
+  pip('player.fullscreenControl.pip', PlayerLayoutRegion.header),
+  like('player.fullscreenControl.like', PlayerLayoutRegion.actions),
+  coin('player.fullscreenControl.coin', PlayerLayoutRegion.actions),
+  favorite('player.fullscreenControl.favorite', PlayerLayoutRegion.actions),
+  download('player.fullscreenControl.download', PlayerLayoutRegion.actions),
+  share('player.fullscreenControl.share', PlayerLayoutRegion.actions),
+  viewPoints('player.fullscreenControl.viewPoints', PlayerLayoutRegion.bottom),
+  dmChart('player.fullscreenControl.dmChart', PlayerLayoutRegion.bottom),
+  superResolution(
+    'player.fullscreenControl.superResolution',
+    PlayerLayoutRegion.bottom,
+  ),
+  episode('player.fullscreenControl.episode', PlayerLayoutRegion.bottom),
+  fit('player.fullscreenControl.fit', PlayerLayoutRegion.bottom),
+  aiTranslate(
+    'player.fullscreenControl.aiTranslate',
+    PlayerLayoutRegion.bottom,
+  ),
+  subtitle('player.fullscreenControl.subtitle', PlayerLayoutRegion.bottom),
+  speed('player.fullscreenControl.speed', PlayerLayoutRegion.bottom),
+  qa('player.fullscreenControl.qa', PlayerLayoutRegion.bottom),
+  lock('player.fullscreenControl.lock', PlayerLayoutRegion.left),
+  screenshot('player.fullscreenControl.screenshot', PlayerLayoutRegion.right),
+  clock('player.fullscreenControl.clock', null),
+  battery('player.fullscreenControl.battery', null),
+  online('player.fullscreenControl.online', null),
+  dmCount('player.fullscreenControl.dmCount', null);
 
-  const PlayerLayoutControl(this.label, this.region);
-  final String label;
+  const PlayerLayoutControl(this._labelKey, this.region);
+  String get label => tr(_labelKey);
+  final String _labelKey;
   final PlayerLayoutRegion? region;
 
   bool get isSide => this == lock || this == screenshot;

@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/widgets/reorder_mixin.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/http/follow.dart';
@@ -39,7 +40,7 @@ class _FollowTagSortPageState extends State<FollowTagSortPage>
   Widget build(BuildContext context) {
     return SimpleScaffold(
       appBar: AppBar(
-        title: const Text('关注分组排序'),
+        title: Text(tr('pages.follow_tag_sort.view.text_b3b21560')),
         actions: _customTags.isNotEmpty
             ? [
                 TextButton(
@@ -48,7 +49,9 @@ class _FollowTagSortPageState extends State<FollowTagSortPage>
                       tagids: _customTags.map((e) => e.tagid).join(','),
                     );
                     if (res.isSuccess) {
-                      SmartDialog.showToast('排序完成');
+                      SmartDialog.showToast(
+                        tr('pages.follow_tag_sort.view.showtoast_3082ee02'),
+                      );
                       final tabs = _defTags + _customTags;
                       widget.controller
                         ..tabs.value = tabs
@@ -61,7 +64,7 @@ class _FollowTagSortPageState extends State<FollowTagSortPage>
                       res.toast();
                     }
                   },
-                  child: const Text('完成'),
+                  child: Text(tr('pages.follow_tag_sort.view.text_c0b3fbff')),
                 ),
                 const SizedBox(width: 16),
               ]
@@ -94,20 +97,13 @@ class _FollowTagSortPageState extends State<FollowTagSortPage>
     );
   }
 
-  Widget _buildItem(
-    MemberTagItemModel item, {
-    bool enabled = true,
-  }) {
+  Widget _buildItem(MemberTagItemModel item, {bool enabled = true}) {
     return ListTile(
       textColor: enabled ? null : scheme.outline,
       key: ValueKey(item.tagid),
       leading: enabled
           ? const Icon(Icons.group_outlined)
-          : Icon(
-              size: 23,
-              Icons.lock_outline,
-              color: scheme.outline,
-            ),
+          : Icon(size: 23, Icons.lock_outline, color: scheme.outline),
       minLeadingWidth: 0,
       title: Text('${item.name} (${item.count})'),
       subtitle: item.tip?.isNotEmpty == true ? Text(item.tip!) : null,

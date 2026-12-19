@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/pages/webview/view.dart';
 import 'package:pilinarafuture/utils/link_opener.dart';
@@ -81,7 +82,7 @@ class _RuleChaptersPageState extends State<RuleChaptersPage> {
             ),
             ListTile(
               leading: const Icon(Icons.web_outlined),
-              title: const Text('内置浏览器打开播放页'),
+              title: Text(tr('pages.custom_rules.chapters.text_f166fcfd')),
               onTap: () {
                 Get.back();
                 Get.to(() => WebviewPage(url: c.url));
@@ -89,7 +90,7 @@ class _RuleChaptersPageState extends State<RuleChaptersPage> {
             ),
             ListTile(
               leading: const Icon(Icons.copy_outlined),
-              title: const Text('复制链接'),
+              title: Text(tr('pages.custom_rules.chapters.text_8e86f9b1')),
               onTap: () {
                 Get.back();
                 Utils.copyText(c.url);
@@ -98,7 +99,7 @@ class _RuleChaptersPageState extends State<RuleChaptersPage> {
             if (_isDirect(c.url))
               ListTile(
                 leading: const Icon(Icons.play_arrow_outlined),
-                title: const Text('交给系统播放器'),
+                title: Text(tr('pages.custom_rules.chapters.text_ac16b88f')),
                 onTap: () {
                   Get.back();
                   LinkOpener.open(c.url);
@@ -118,11 +119,15 @@ class _RuleChaptersPageState extends State<RuleChaptersPage> {
       body: _busy
           ? const Center(child: CircularProgressIndicator())
           : _error != null
-          ? Center(child: Text('解析失败：$_error'))
+          ? Center(
+              child: Text(
+                tr('pages.custom_rules.chapters.text_7c4070dd', [_error]),
+              ),
+            )
           : _chapters.isEmpty
           ? Center(
               child: Text(
-                '没有解析到剧集，检查 chapterRoads / chapterResult',
+                tr('pages.custom_rules.chapters.text_a5053cf9'),
                 style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
               ),
             )

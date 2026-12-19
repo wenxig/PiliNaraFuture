@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/widgets/custom_icon.dart';
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart'
@@ -55,6 +56,7 @@ class MineController extends GetxController
     scrollController.dispose();
     super.onClose();
   }
+
   // 用户信息 头像、昵称、lv
   Rx<UserInfoData> get userInfo => accountService.userInfo;
   // 用户状态 动态、关注、粉丝
@@ -71,17 +73,17 @@ class MineController extends GetxController
   late final list = <({IconData icon, String title, VoidCallback onTap})>[
     (
       icon: CustomIcons.folderDownloadOutline,
-      title: '离线缓存',
+      title: tr('pages.mine.controller.title_ed068529'),
       onTap: () => nav.open(RouteId.download),
     ),
     (
       icon: Icons.subtitles_outlined,
-      title: '弹幕管理',
+      title: tr('pages.mine.controller.title_a08d53b5'),
       onTap: () => nav.open(RouteId.danmakuArchive),
     ),
     (
       icon: CustomIcons.history,
-      title: '观看记录',
+      title: tr('pages.mine.controller.title_4f7668cd'),
       onTap: () {
         if (isLogin) {
           nav.open(RouteId.history);
@@ -90,7 +92,7 @@ class MineController extends GetxController
     ),
     (
       icon: CustomIcons.subscriptions_outlined,
-      title: '我的订阅',
+      title: tr('pages.mine.controller.title_79aad303'),
       onTap: () {
         if (isLogin) {
           nav.open(RouteId.subscription);
@@ -99,7 +101,7 @@ class MineController extends GetxController
     ),
     (
       icon: CustomIcons.watch_later_outlined,
-      title: '稍后再看',
+      title: tr('pages.mine.controller.title_5d2cb017'),
       onTap: () {
         if (isLogin) {
           nav.open(RouteId.later);
@@ -161,7 +163,7 @@ class MineController extends GetxController
 
   static void onChangeAnonymity() {
     if (Accounts.account.isEmpty) {
-      SmartDialog.showToast('请先登录');
+      SmartDialog.showToast(tr('pages.mine.controller.showtoast_48144f96'));
       return;
     }
     final newVal = !anonymity.value;
@@ -195,17 +197,15 @@ class MineController extends GetxController
                     children: <Widget>[
                       const Icon(MdiIcons.incognito, size: 20),
                       const SizedBox(width: 10),
-                      Text('已进入无痕模式', style: theme.textTheme.titleMedium),
+                      Text(
+                        tr('pages.mine.controller.text_33dd27ca'),
+                        style: theme.textTheme.titleMedium,
+                      ),
                     ],
                   ),
                   const SizedBox(height: 10),
                   Text(
-                    '搜索不携带身份信息\n'
-                    '不产生查询或播放记录\n'
-                    '点赞等其它操作不受影响\n'
-                    '播放进度信息跟随视频取流\n'
-                    '上次观看分p信息跟随主账号\n'
-                    '(前往隐私设置了解详情)',
+                    tr('pages.mine.controller.text_813b593e'),
                     style: theme.textTheme.bodySmall,
                   ),
                   Row(
@@ -214,17 +214,27 @@ class MineController extends GetxController
                       TextButton(
                         onPressed: () {
                           SmartDialog.dismiss(result: true);
-                          SmartDialog.showToast('已设为永久无痕模式');
+                          SmartDialog.showToast(
+                            tr('pages.mine.controller.showtoast_ba82fb00'),
+                          );
                         },
-                        child: Text('保存为永久', style: style),
+                        child: Text(
+                          tr('pages.mine.controller.text_7d8c1e23'),
+                          style: style,
+                        ),
                       ),
                       const SizedBox(width: 10),
                       TextButton(
                         onPressed: () {
                           SmartDialog.dismiss();
-                          SmartDialog.showToast('已设为临时无痕模式');
+                          SmartDialog.showToast(
+                            tr('pages.mine.controller.showtoast_c3e4da50'),
+                          );
                         },
-                        child: Text('仅本次（默认）', style: style),
+                        child: Text(
+                          tr('pages.mine.controller.text_e2a3539c'),
+                          style: style,
+                        ),
                       ),
                     ],
                   ),
@@ -265,7 +275,10 @@ class MineController extends GetxController
                 children: [
                   const Icon(MdiIcons.incognitoOff, size: 20),
                   const SizedBox(width: 10),
-                  Text('已退出无痕模式', style: theme.textTheme.titleMedium),
+                  Text(
+                    tr('pages.mine.controller.text_27ee00c6'),
+                    style: theme.textTheme.titleMedium,
+                  ),
                 ],
               ),
             ),
@@ -354,11 +367,8 @@ class FavCtr extends CommonListController<FavFolderData, FavFolderInfo>
   }
 
   @override
-  Future<LoadingState<FavFolderData>> customGetData() => FavHttp.userfavFolder(
-    pn: page,
-    ps: _ps,
-    mid: Accounts.main.mid,
-  );
+  Future<LoadingState<FavFolderData>> customGetData() =>
+      FavHttp.userfavFolder(pn: page, ps: _ps, mid: Accounts.main.mid);
 }
 
 class HistoryCtr extends CommonListController<HistoryData, HistoryItemModel>
@@ -406,11 +416,8 @@ class LaterCtr extends CommonListController<LaterData, LaterItemModel>
   }
 
   @override
-  Future<LoadingState<LaterData>> customGetData() => UserHttp.seeYouLater(
-    page: page,
-    ps: _ps,
-    viewed: LaterViewType.all.type,
-  );
+  Future<LoadingState<LaterData>> customGetData() =>
+      UserHttp.seeYouLater(page: page, ps: _ps, viewed: LaterViewType.all.type);
 }
 
 class SubCtr extends CommonListController<SubData, SubItemModel>
@@ -423,9 +430,6 @@ class SubCtr extends CommonListController<SubData, SubItemModel>
   }
 
   @override
-  Future<LoadingState<SubData>> customGetData() => UserHttp.userSubFolder(
-    pn: page,
-    ps: _ps,
-    mid: Accounts.main.mid,
-  );
+  Future<LoadingState<SubData>> customGetData() =>
+      UserHttp.userSubFolder(pn: page, ps: _ps, mid: Accounts.main.mid);
 }

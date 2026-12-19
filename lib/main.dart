@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/services/danmaku/download_queue.dart';
 
 import 'dart:io';
@@ -114,6 +115,7 @@ void configureNavigation(AppNavigation nav) {
 
 void main() async {
   ScaledWidgetsFlutterBinding.ensureInitialized();
+  await loadChineseStrings();
   initializeMediaPlayback();
   await _initAppPath();
   try {
@@ -336,9 +338,9 @@ class MyApp extends StatelessWidget {
       darkTheme: dark,
       themeMode: ThemeUtils.themeMode = Pref.themeMode,
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      locale: const Locale("zh", "CN"),
-      fallbackLocale: const Locale("zh", "CN"),
-      supportedLocales: const [Locale("zh", "CN"), Locale("en", "US")],
+      locale: const Locale('zh', 'CN'),
+      fallbackLocale: const Locale('zh', 'CN'),
+      supportedLocales: const [Locale('zh', 'CN')],
       routerDelegate: nav,
       routeInformationParser: const AddressParser(),
       defaultTransition: Pref.pageTransition,

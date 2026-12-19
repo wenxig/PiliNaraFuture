@@ -1,4 +1,6 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
+
 import 'dart:math';
 
 import 'package:pilinarafuture/http/loading_state.dart';
@@ -144,11 +146,7 @@ class MemberController extends CommonDataController<SpaceData, SpaceData?>
         tabs = tab2!
             .map(
               (item) => Tab(
-                child: Text(
-                  item.title ?? '',
-                  softWrap: false,
-                  overflow: .fade,
-                ),
+                child: Text(item.title ?? '', softWrap: false, overflow: .fade),
               ),
             )
             .toList();
@@ -170,32 +168,41 @@ class MemberController extends CommonDataController<SpaceData, SpaceData?>
 
   @override
   bool handleError(String? errMsg) {
-    tab2 = const [
-      SpaceTab2(title: '动态', param: 'dynamic'),
+    tab2 = [
       SpaceTab2(
-        title: '投稿',
-        param: 'contribute',
-        items: [SpaceTab2Item(title: '视频', param: 'video')],
+        title: tr('pages.member.controller.title_780353e5'),
+        param: 'dynamic',
       ),
-      SpaceTab2(title: '收藏', param: 'favorite'),
-      SpaceTab2(title: '追番', param: 'bangumi'),
+      SpaceTab2(
+        title: tr('pages.member.controller.title_d627c377'),
+        param: 'contribute',
+        items: [
+          SpaceTab2Item(
+            title: tr('pages.member.controller.title_c20f7618'),
+            param: 'video',
+          ),
+        ],
+      ),
+      SpaceTab2(
+        title: tr('pages.member.controller.title_60a53514'),
+        param: 'favorite',
+      ),
+      SpaceTab2(
+        title: tr('pages.member.controller.title_0cf49169'),
+        param: 'bangumi',
+      ),
     ];
     tabs = tab2!.map((item) => Tab(text: item.title)).toList();
     tabController?.dispose();
-    tabController = TabController(
-      vsync: this,
-      length: tabs.length,
-    );
+    tabController = TabController(vsync: this, length: tabs.length);
     username = errMsg;
     loadingState.value = const Success(null);
     return true;
   }
 
   @override
-  Future<LoadingState<SpaceData>> customGetData() => MemberHttp.space(
-    mid: mid,
-    fromViewAid: fromViewAid,
-  );
+  Future<LoadingState<SpaceData>> customGetData() =>
+      MemberHttp.space(mid: mid, fromViewAid: fromViewAid);
 
   void editRemark(BuildContext context) {
     final textController = TextEditingController(text: remark.value);
@@ -204,7 +211,7 @@ class MemberController extends CommonDataController<SpaceData, SpaceData?>
       builder: (context) {
         final theme = Theme.of(context);
         return AlertDialog(
-          title: const Text('设置备注'),
+          title: Text(tr('pages.member.controller.text_4e02726a')),
           content: TextField(
             controller: textController,
             minLines: 1,
@@ -212,7 +219,7 @@ class MemberController extends CommonDataController<SpaceData, SpaceData?>
             autofocus: true,
             style: const TextStyle(fontSize: 14),
             decoration: InputDecoration(
-              hintText: '留空则删除备注',
+              hintText: tr('pages.member.controller.hinttext_53832250'),
               hintStyle: TextStyle(
                 fontSize: 14,
                 color: theme.colorScheme.outline,
@@ -223,7 +230,7 @@ class MemberController extends CommonDataController<SpaceData, SpaceData?>
             TextButton(
               onPressed: Get.back,
               child: Text(
-                '取消',
+                tr('pages.member.controller.text_2cd0f3be'),
                 style: TextStyle(color: theme.colorScheme.outline),
               ),
             ),
@@ -241,7 +248,7 @@ class MemberController extends CommonDataController<SpaceData, SpaceData?>
                 GlobalData().remarkVersion.value++;
                 Get.back();
               },
-              child: const Text('确定'),
+              child: Text(tr('pages.member.controller.text_fac2a67a')),
             ),
           ],
         );
@@ -252,26 +259,30 @@ class MemberController extends CommonDataController<SpaceData, SpaceData?>
   void blockUser(BuildContext context) {
     if (!account.isLogin) {
       Pref.setBlackMid(mid);
-      SmartDialog.showToast('屏蔽成功');
+      SmartDialog.showToast(tr('pages.member.controller.showtoast_e04041df'));
       return;
     }
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('提示'),
-        content: Text(relation.value != 128 ? '确定拉黑UP主?' : '从黑名单移除UP主'),
+        title: Text(tr('pages.member.controller.text_f56c6c82')),
+        content: Text(
+          relation.value != 128
+              ? tr('pages.member.controller.text_4e90b656')
+              : tr('pages.member.controller.text_4996610f'),
+        ),
         actions: [
           TextButton(
             onPressed: () {
               Get.back();
               Pref.setBlackMid(mid);
             },
-            child: const Text('本地屏蔽'),
+            child: Text(tr('pages.member.controller.text_384a3e67')),
           ),
           TextButton(
             onPressed: Get.back,
             child: Text(
-              '取消',
+              tr('pages.member.controller.text_2cd0f3be'),
               style: TextStyle(color: Theme.of(context).colorScheme.outline),
             ),
           ),
@@ -280,7 +291,7 @@ class MemberController extends CommonDataController<SpaceData, SpaceData?>
               Get.back();
               _onBlock();
             },
-            child: const Text('确认'),
+            child: Text(tr('pages.member.controller.text_36f33ada')),
           ),
         ],
       ),
@@ -310,7 +321,7 @@ class MemberController extends CommonDataController<SpaceData, SpaceData?>
       _onBlock();
     } else {
       if (!account.isLogin) {
-        SmartDialog.showToast('账号未登录');
+        SmartDialog.showToast(tr('pages.member.controller.showtoast_14a2c5dc'));
         return;
       }
       RequestUtils.actionRelationMod(
@@ -335,7 +346,7 @@ class MemberController extends CommonDataController<SpaceData, SpaceData?>
       if (relation.value == 4) {
         relation.value = 2;
       }
-      SmartDialog.showToast('移除成功');
+      SmartDialog.showToast(tr('pages.member.controller.showtoast_1ca489cc'));
     } else {
       res.toast();
     }
@@ -350,7 +361,7 @@ class MemberController extends CommonDataController<SpaceData, SpaceData?>
   Future<void> vipExpAdd() async {
     final res = await UserHttp.vipExpAdd();
     if (res.isSuccess) {
-      SmartDialog.showToast('领取成功');
+      SmartDialog.showToast(tr('pages.member.controller.showtoast_097c4d58'));
     } else {
       res.toast();
     }

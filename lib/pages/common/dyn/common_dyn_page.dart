@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:fixnum/fixnum.dart' show Int64;
 import 'package:pilinarafuture/common/skeleton/video_reply.dart';
 import 'package:pilinarafuture/common/sliver_single_child_delegate.dart';
@@ -31,13 +32,15 @@ import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
 enum DynType implements EnumWithLabel {
-  repost('转发'),
-  reply('评论'),
-  like('赞');
+  repost('dynamic.tab.repost'),
+  reply('dynamic.tab.reply'),
+  like('dynamic.tab.like');
+
+  final String _localeKey;
 
   @override
-  final String label;
-  const DynType(this.label);
+  String get label => tr(_localeKey);
+  const DynType(this._localeKey);
 }
 
 mixin DynReplyLocateStateMixin<T extends StatefulWidget>
@@ -158,7 +161,11 @@ mixin CommonDynPageMixin<T extends StatefulWidget>
           children: [
             Obx(() {
               final count = controller.count.value;
-              return Text('${count == -1 ? 0 : NumUtils.numFormat(count)}条回复');
+              return Text(
+                tr('pages.common.dyn.common_dyn_page.text_2a6e3f08', [
+                  count == -1 ? 0 : NumUtils.numFormat(count),
+                ]),
+              );
             }),
             TextButton.icon(
               style: Style.buttonStyle,
@@ -215,7 +222,10 @@ mixin CommonDynPageMixin<T extends StatefulWidget>
           );
         }
 
-        final child = httpError(errMsg: '还没有评论', onReload: controller.onReload);
+        final child = httpError(
+          errMsg: tr('pages.common.dyn.common_dyn_page.errmsg_42784f50'),
+          onReload: controller.onReload,
+        );
         if (controller.voteCard case final voteCard?) {
           return SliverMainAxisGroup(
             slivers: [
@@ -283,7 +293,7 @@ mixin CommonDynPageMixin<T extends StatefulWidget>
       if (showBackBtn) {
         return SimpleScaffold(
           appBar: AppBar(
-            title: const Text('评论详情'),
+            title: Text(tr('pages.common.dyn.common_dyn_page.text_f7b44156')),
             shape: Border(
               bottom: BorderSide(
                 color: theme.colorScheme.outline.withValues(alpha: 0.1),
@@ -316,7 +326,7 @@ mixin CommonDynPageMixin<T extends StatefulWidget>
   }
 
   Widget ratioWidget(double maxWidth) => IconButton(
-    tooltip: '页面比例调节',
+    tooltip: tr('pages.common.dyn.common_dyn_page.tooltip_59a9e969'),
     onPressed: () => showDialog(
       context: context,
       builder: (context) => Align(
@@ -387,7 +397,7 @@ mixin CommonDynPageMixin<T extends StatefulWidget>
             );
           } catch (_) {}
         },
-        tooltip: '评论',
+        tooltip: tr('pages.common.dyn.common_dyn_page.tooltip_6849b825'),
         child: const Icon(Icons.reply),
       ),
     ],

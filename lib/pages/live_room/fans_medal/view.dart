@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart';
 import 'package:pilinarafuture/http/loading_state.dart';
@@ -58,7 +59,9 @@ class _FansMedalPanelState extends State<FansMedalPanel> {
             return switch (_medalController.loadingState.value) {
               Loading() => const SizedBox(height: 160, child: m3eLoading),
               Error(:final errMsg) => _ErrorView(
-                error: errMsg ?? '加载失败',
+                error:
+                    errMsg ??
+                    tr('pages.live_room.fans_medal.view.error_d1d04482'),
                 onRetry: _medalController.onRefresh,
               ),
               Success(:final response) => () {
@@ -66,7 +69,7 @@ class _FansMedalPanelState extends State<FansMedalPanel> {
                 if (items.isEmpty) {
                   return Center(
                     child: Text(
-                      '还没有粉丝勋章',
+                      tr('pages.live_room.fans_medal.view.text_c566603b'),
                       style: theme.textTheme.bodyLarge?.copyWith(
                         color: theme.colorScheme.onSurfaceVariant,
                       ),
@@ -108,7 +111,7 @@ class _TitleBar extends StatelessWidget {
         child: Row(
           children: [
             Text(
-              '粉丝勋章',
+              tr('pages.live_room.fans_medal.view.text_c466d326'),
               style: theme.textTheme.titleMedium,
             ),
             const Spacer(),
@@ -118,7 +121,9 @@ class _TitleBar extends StatelessWidget {
                 return Padding(
                   padding: const EdgeInsets.only(right: 4),
                   child: Text(
-                    '共 $total 枚',
+                    tr('pages.live_room.fans_medal.view.text_20204ef0', [
+                      total,
+                    ]),
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: theme.colorScheme.onSurfaceVariant,
                     ),
@@ -131,18 +136,18 @@ class _TitleBar extends StatelessWidget {
               IconButton(
                 icon: const Icon(Icons.tune_outlined, size: 20),
                 onPressed: onOpenSetting,
-                tooltip: '展示设置',
+                tooltip: tr('pages.live_room.fans_medal.view.tooltip_7ce72c08'),
               ),
             if (onOpenManage != null)
               IconButton(
                 icon: const Icon(Icons.open_in_new_outlined, size: 20),
                 onPressed: onOpenManage,
-                tooltip: '勋章管理',
+                tooltip: tr('pages.live_room.fans_medal.view.tooltip_500213a7'),
               ),
             IconButton(
               icon: const Icon(Icons.refresh, size: 20),
               onPressed: medalController.onRefresh,
-              tooltip: '刷新',
+              tooltip: tr('pages.live_room.fans_medal.view.tooltip_aee88743'),
             ),
           ],
         ),
@@ -155,10 +160,7 @@ class _ErrorView extends StatelessWidget {
   final String error;
   final VoidCallback onRetry;
 
-  const _ErrorView({
-    required this.error,
-    required this.onRetry,
-  });
+  const _ErrorView({required this.error, required this.onRetry});
 
   @override
   Widget build(BuildContext context) {
@@ -180,7 +182,7 @@ class _ErrorView extends StatelessWidget {
           const SizedBox(height: 12),
           TextButton(
             onPressed: onRetry,
-            child: const Text('重试'),
+            child: Text(tr('pages.live_room.fans_medal.view.text_b8784c8d')),
           ),
         ],
       ),
@@ -245,10 +247,7 @@ class _FansMedalListState extends State<_FansMedalList> {
         separatorBuilder: (_, _) => const SizedBox(height: 2),
         itemBuilder: (context, index) {
           if (hasMore && index == widget.items.length) {
-            return const SizedBox(
-              height: 48,
-              child: m3eLoading,
-            );
+            return const SizedBox(height: 48, child: m3eLoading);
           }
           final item = widget.items[index];
           return _FansMedalTile(
@@ -273,13 +272,21 @@ class _FansMedalListState extends State<_FansMedalList> {
       final res = await widget.liveRoomController.getUserMedal();
       if (!mounted) return;
       if (isWearing) {
-        SmartDialog.showToast('已取消佩戴');
+        SmartDialog.showToast(
+          tr('pages.live_room.fans_medal.view.showtoast_28f58dea'),
+        );
       } else {
         final medal = widget.liveRoomController.medal.rawValue;
         if (res && medal != null && medal.id != item.uinfoMedal.id) {
-          SmartDialog.showToast('该直播间不支持展示其他粉丝牌');
+          SmartDialog.showToast(
+            tr('pages.live_room.fans_medal.view.showtoast_a853958a'),
+          );
         } else {
-          SmartDialog.showToast('已佩戴 ${item.uinfoMedal.name ?? ''}');
+          SmartDialog.showToast(
+            tr('pages.live_room.fans_medal.view.showtoast_6ed1c527', [
+              item.uinfoMedal.name ?? '',
+            ]),
+          );
         }
       }
     } finally {
@@ -307,8 +314,7 @@ class _FansMedalTile extends StatelessWidget {
   String? get _supportingText {
     final medal = item.medal;
     final parts = [
-      if (medal.nextIntimacy > 0)
-        '${medal.intimacy}/${medal.nextIntimacy} 亲密度',
+      if (medal.nextIntimacy > 0) '${medal.intimacy}/${medal.nextIntimacy} 亲密度',
       if (medal.dayLimit > 0)
         '今日上限 ${NumUtils.numFormat(medal.todayFeed)}/${NumUtils.numFormat(medal.dayLimit)}',
     ];
@@ -393,9 +399,10 @@ class _FansMedalTile extends StatelessWidget {
                           Padding(
                             padding: const EdgeInsets.only(bottom: 6),
                             child: LinearProgressIndicator(
-                              value: (item.medal.intimacy /
-                                      item.medal.nextIntimacy)
-                                  .clamp(0.0, 1.0),
+                              value:
+                                  (item.medal.intimacy /
+                                          item.medal.nextIntimacy)
+                                      .clamp(0.0, 1.0),
                               minHeight: 4,
                               // 默认轨道色就是 secondaryContainer，与佩戴中的容器色同色会整段隐形
                               backgroundColor: isWearing

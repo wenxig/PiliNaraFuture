@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/i18n/strings.dart';
+
 import 'dart:async';
 
 import 'package:pilinarafuture/pages/video/models/pane_geometry.dart';
@@ -193,7 +195,7 @@ class VideoPaneResizerState extends State<VideoPaneResizer> {
       final divider = SizedBox(
         height: constraints.maxHeight,
         child: Semantics(
-          label: '页面比例',
+          label: tr('pages.video.widgets.pane_resizer.label_6afd199c'),
           value: '左侧 ${(width / geometry.width * 100).round()}%',
           onTap: showRatioDialog,
           child: MouseRegion(
@@ -346,14 +348,20 @@ class _PaneRatioDialogState extends State<_PaneRatioDialog> {
       child: AlertDialog(
         alignment: Alignment.bottomRight,
         scrollable: true,
-        title: const Text('页面比例'),
+        title: Text(tr('pages.video.widgets.pane_resizer.text_6afd199c')),
         content: SizedBox(
           width: 320,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                '${_ratio == null ? '自动 · ' : ''}左侧 $percent% · 右侧 ${100 - percent}%',
+                tr('pages.video.widgets.pane_resizer.text_942c9e0f', [
+                  _ratio == null
+                      ? tr('pages.video.widgets.pane_resizer.argument_28a80587')
+                      : '',
+                  percent,
+                  100 - percent,
+                ]),
               ),
               Slider(
                 autofocus: true,
@@ -361,8 +369,10 @@ class _PaneRatioDialogState extends State<_PaneRatioDialog> {
                 max: geometry.maxRatio,
                 value: value,
                 label: '$percent%',
-                semanticFormatterCallback: (value) =>
-                    '左侧 ${(value * 100).round()}%',
+                semanticFormatterCallback: (value) => tr(
+                  'pages.video.widgets.pane_resizer.semanticformattercallback_ffbc7ee9',
+                  [(value * 100).round()],
+                ),
                 onChanged: _saving
                     ? null
                     : (value) {
@@ -370,10 +380,10 @@ class _PaneRatioDialogState extends State<_PaneRatioDialog> {
                         widget.onPreview(value);
                       },
               ),
-              const Text('调节范围受窗口大小限制，保留简介和右侧内容的显示空间。'),
+              Text(tr('pages.video.widgets.pane_resizer.text_06504ab1')),
               if (_failed)
                 Text(
-                  '保存失败，请重试',
+                  tr('pages.video.widgets.pane_resizer.text_f42a1238'),
                   style: TextStyle(color: Theme.of(context).colorScheme.error),
                 ),
             ],
@@ -387,15 +397,19 @@ class _PaneRatioDialogState extends State<_PaneRatioDialog> {
                     setState(() => _ratio = null);
                     widget.onPreview(null);
                   },
-            child: const Text('恢复自动'),
+            child: Text(tr('pages.video.widgets.pane_resizer.text_8836276c')),
           ),
           TextButton(
             onPressed: _saving ? null : () => Navigator.of(context).pop(),
-            child: const Text('取消'),
+            child: Text(tr('pages.video.widgets.pane_resizer.text_2cd0f3be')),
           ),
           FilledButton(
             onPressed: _saving ? null : _save,
-            child: Text(_saving ? '保存中' : '完成'),
+            child: Text(
+              _saving
+                  ? tr('pages.video.widgets.pane_resizer.text_a1a1720d')
+                  : tr('pages.video.widgets.pane_resizer.text_c0b3fbff'),
+            ),
           ),
         ],
       ),

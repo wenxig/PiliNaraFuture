@@ -1,12 +1,14 @@
+import 'package:pilinarafuture/i18n/strings.dart';
+
 import 'package:pilinarafuture/models/common/enum_with_label.dart';
 
 enum SuperResolutionType with EnumWithLabel {
-  disable('禁用'),
-  efficiency('效率'),
-  quality('画质'),
-  ;
+  disable('models.superResolutionType.disable'),
+  efficiency('models.superResolutionType.efficiency'),
+  quality('models.superResolutionType.quality');
 
   @override
-  final String label;
-  const SuperResolutionType(this.label);
+  String get label => tr(_labelKey);
+  final String _labelKey;
+  const SuperResolutionType(this._labelKey);
 }

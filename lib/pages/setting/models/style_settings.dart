@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/pages/article/widgets/reading_settings.dart';
 import 'package:pilinarafuture/pages/article/listen/settings_view.dart';
@@ -56,27 +57,27 @@ import 'package:material_ui/material_ui.dart' hide StatefulBuilder;
 import 'package:path/path.dart' as path;
 
 List<SettingsModel> get styleSettings => [
-  const NormalModel(
-    title: '专栏阅读设置',
+  NormalModel(
+    title: tr('pages.setting.models.style_settings.title_b3659f2c'),
     leading: Icon(Icons.article_outlined),
     onTap: _showReadingSettings,
   ),
   NormalModel(
-    title: '听书语音设置',
+    title: tr('pages.setting.models.style_settings.title_bf87751e'),
     leading: const Icon(Icons.record_voice_over_outlined),
     onTap: (context, setState) => showArticleSpeechSettings(context),
   ),
 
   if (PlatformUtils.isDesktop) ...[
-    const SwitchModel(
-      title: '显示窗口标题栏',
+    SwitchModel(
+      title: tr('pages.setting.models.style_settings.title_77cf06ba'),
       leading: Icon(Icons.window),
       setKey: SettingBoxKey.showWindowTitleBar,
       defaultVal: true,
       needReboot: true,
     ),
-    const SwitchModel(
-      title: '显示托盘图标',
+    SwitchModel(
+      title: tr('pages.setting.models.style_settings.title_7cab5f0b'),
       leading: Icon(Icons.donut_large_rounded),
       setKey: SettingBoxKey.showTrayIcon,
       defaultVal: true,
@@ -85,128 +86,134 @@ List<SettingsModel> get styleSettings => [
   ],
   if (PlatformUtils.isLinux) _useSSDModel(),
   SwitchModel(
-    title: '横屏适配',
-    subtitle: '启用横屏布局与逻辑，平板、折叠屏等可开启；建议全屏方向设为【不改变当前方向】',
+    title: tr('pages.setting.models.style_settings.title_e512c25c'),
+    subtitle: tr('pages.setting.models.style_settings.subtitle_82c184f8'),
     leading: const Icon(Icons.phonelink_outlined),
     setKey: SettingBoxKey.horizontalScreen,
     defaultVal: Pref.horizontalScreen,
     onChanged: _onHorizontalScreenChanged,
   ),
-  const SwitchModel(
-    title: '改用侧边栏',
-    subtitle: '开启后底栏与顶栏被替换，且相关设置失效',
+  SwitchModel(
+    title: tr('pages.setting.models.style_settings.title_c9ad0068'),
+    subtitle: tr('pages.setting.models.style_settings.subtitle_5cbbe9c2'),
     leading: Icon(Icons.chrome_reader_mode_outlined),
     setKey: SettingBoxKey.useSideBar,
     defaultVal: false,
     needReboot: true,
   ),
   SwitchModel(
-    title: '横屏也用底部导航栏',
-    subtitle: '横屏和宽屏时保留底栏，切换后即时生效',
+    title: tr('pages.setting.models.style_settings.title_1bb6c46a'),
+    subtitle: tr('pages.setting.models.style_settings.subtitle_93755a21'),
     leading: const Icon(Icons.call_to_action_outlined),
     setKey: 'alwaysBottomNav',
     defaultVal: false,
     onChanged: _onNavLayoutChanged,
   ),
   SwitchModel(
-    title: '自动侧边栏切换',
-    subtitle: '屏幕较宽时（如折叠屏展开）自动改用侧边栏。点击自定义触发宽度。',
+    title: tr('pages.setting.models.style_settings.title_3c9aede0'),
+    subtitle: tr('pages.setting.models.style_settings.subtitle_61fa0ba9'),
     leading: const Icon(Icons.vertical_split_outlined),
     setKey: SettingBoxKey.autoSideBar,
     defaultVal: false,
     onTap: _showSideBarThresholdDialog,
   ),
-  const SwitchModel(
-    title: '隐藏侧边栏文字',
-    subtitle: '仅显示图标，减少侧边栏占用宽度',
+  SwitchModel(
+    title: tr('pages.setting.models.style_settings.title_ce5f4608'),
+    subtitle: tr('pages.setting.models.style_settings.subtitle_ed47c135'),
     leading: Icon(Icons.label_off_outlined),
     setKey: SettingBoxKey.hideSideBarLabel,
     defaultVal: false,
     needReboot: true,
   ),
   NormalModel(
-    title: 'App字体设置',
-    subtitle: '点击设置',
+    title: tr('pages.setting.models.style_settings.title_5b6aa682'),
+    subtitle: tr('pages.setting.models.style_settings.subtitle_8ca15eee'),
     leading: const Icon(Icons.text_fields),
     onTap: (context, setState) => nav.open(RouteId.fontSetting),
   ),
   NormalModel(
-    title: '界面缩放',
-    getSubtitle: () => '当前缩放比例：${Pref.uiScale.toStringAsFixed(2)}',
+    title: tr('pages.setting.models.style_settings.title_3a3ebd8a'),
+    getSubtitle: () => tr(
+      'pages.setting.models.style_settings.getsubtitle_689c2d1d',
+      [Pref.uiScale.toStringAsFixed(2)],
+    ),
     leading: const Icon(Icons.zoom_in_outlined),
     onTap: _showUiScaleDialog,
   ),
-  const SwitchModel(
-    title: '首页切换页面动画',
+  SwitchModel(
+    title: tr('pages.setting.models.style_settings.title_db392d70'),
     leading: Icon(Icons.home_outlined),
     setKey: SettingBoxKey.mainTabBarView,
     defaultVal: true,
     needReboot: true,
   ),
   if (PlatformUtils.isDesktop)
-    const SwitchModel(
-      title: '首页显示刷新按钮',
+    SwitchModel(
+      title: tr('pages.setting.models.style_settings.title_23cac7c4'),
       leading: Icon(Icons.refresh),
       setKey: SettingBoxKey.showRefreshFAB,
       defaultVal: true,
       needReboot: true,
     ),
   NormalModel(
-    title: '页面过渡动画',
+    title: tr('pages.setting.models.style_settings.title_27fdbda5'),
     leading: const Icon(Icons.animation),
-    getSubtitle: () => '当前：${Pref.pageTransition.name}',
+    getSubtitle: () => tr(
+      'pages.setting.models.style_settings.getsubtitle_4c0a929b',
+      [Pref.pageTransition.name],
+    ),
     onTap: _showTransitionDialog,
   ),
   if (PlatformUtils.isIOS || PlatformUtils.isMacOS)
     SwitchModel(
-      title: '二级页面侧滑返回',
-      subtitle: '从屏幕左边缘右滑关闭详情页；关闭则回到以前的无手势模式（即时生效）',
+      title: tr('pages.setting.models.style_settings.title_ff6c9d90'),
+      subtitle: tr('pages.setting.models.style_settings.subtitle_53fd3d8d'),
       leading: const Icon(Icons.swipe_right_alt_outlined),
       setKey: 'enableSwipeBack',
       defaultVal: true,
       onChanged: _onSwipeBackChanged,
     ),
   if (PlatformUtils.isAndroid)
-    const SwitchModel(
-      title: '预测性返回动画',
-      subtitle: '开启后侧滑返回可原生预览上一页及桌面，需将页面过渡动画设为Native',
+    SwitchModel(
+      title: tr('pages.setting.models.style_settings.title_f652b59e'),
+      subtitle: tr('pages.setting.models.style_settings.subtitle_f50e9714'),
       leading: Icon(Icons.swipe_left_outlined),
       setKey: SettingBoxKey.enablePredictiveBack,
       defaultVal: true,
       needReboot: true,
     ),
-  const SwitchModel(
-    title: '优化平板导航栏',
+  SwitchModel(
+    title: tr('pages.setting.models.style_settings.title_1e10faa5'),
     leading: Icon(Icons.auto_fix_high),
     setKey: SettingBoxKey.optTabletNav,
     defaultVal: true,
     needReboot: true,
   ),
   SwitchModel(
-    title: 'MD3样式底栏',
-    subtitle: 'Material You设计规范底栏，关闭可变窄；切换即时生效',
+    title: tr('pages.setting.models.style_settings.title_a819261c'),
+    subtitle: tr('pages.setting.models.style_settings.subtitle_6e56d5d1'),
     leading: Icon(Icons.design_services_outlined),
     setKey: SettingBoxKey.enableMYBar,
     defaultVal: false,
     onChanged: _onNavLayoutChanged,
   ),
-  const SwitchModel(
-    title: '首页背景渐变',
-    subtitle: '主框架背景由纯色改为渐变色',
+  SwitchModel(
+    title: tr('pages.setting.models.style_settings.title_46e70756'),
+    subtitle: tr('pages.setting.models.style_settings.subtitle_f58c471c'),
     leading: Icon(Icons.gradient_outlined),
     setKey: SettingBoxKey.enableGradientBg,
     defaultVal: false,
   ),
   SwitchModel(
-    title: '悬浮底栏',
-    subtitle: '开启为居中胶囊底栏，关闭为贴底满宽底栏；两种形态都会给内容留出空间，切换即时生效',
+    title: tr('pages.setting.models.style_settings.title_5d4ac4d1'),
+    subtitle: tr('pages.setting.models.style_settings.subtitle_7eb73598'),
     leading: Icon(MdiIcons.soundbar),
     setKey: SettingBoxKey.floatingNavBar,
     defaultVal: false,
     onChanged: _onNavLayoutChanged,
   ),
   PopupModel(
-    title: '悬浮底栏样式',
+    title: tr('pages.setting.models.style_settings.title_7f0fa9f3'),
     leading: const Icon(Icons.label_outline),
     value: () => Pref.floatingNavBarStyle,
     items: FloatingNavBarStyle.values,
@@ -219,27 +226,27 @@ List<SettingsModel> get styleSettings => [
     },
   ),
   SwitchModel(
-    title: '显示粉丝勋章',
+    title: tr('pages.setting.models.style_settings.title_156f2594'),
     leading: const Icon(MdiIcons.medalOutline),
     setKey: SettingBoxKey.showMedal,
     defaultVal: true,
     onChanged: (value) => GlobalData().showMedal = value,
   ),
-  const SwitchModel(
-    title: '显示缓存按钮',
+  SwitchModel(
+    title: tr('pages.setting.models.style_settings.title_b7781e9a'),
     leading: Icon(Icons.download_outlined),
     setKey: SettingBoxKey.showCacheBtn,
     defaultVal: true,
   ),
   SwitchModel(
-    title: '展示头像/评论/动态装饰',
+    title: tr('pages.setting.models.style_settings.title_1a26dc9b'),
     leading: const Icon(MdiIcons.stickerCircleOutline),
     setKey: SettingBoxKey.showDecorate,
     defaultVal: true,
     onChanged: (value) => PendantAvatar.showDecorate = value,
   ),
   SwitchModel(
-    title: '点击表情显示 Tooltip',
+    title: tr('pages.setting.models.style_settings.title_4696fac9'),
     leading: const Icon(Icons.emoji_emotions_outlined),
     setKey: SettingBoxKey.enableEmoteTooltip,
     defaultVal: true,
@@ -247,33 +254,37 @@ List<SettingsModel> get styleSettings => [
   ),
   NormalModel(
     leading: const Icon(Icons.calendar_view_week_outlined),
-    title: '列表宽度（dp）限制',
+    title: tr('pages.setting.models.style_settings.title_dcf94061'),
     getSubtitle: () =>
-        '当前: 主页${Pref.recommendCardWidth.toInt()}dp 其他${Pref.smallCardWidth.toInt()}dp，屏幕宽度:${MediaQuery.widthOf(Get.context!).toPrecision(2)}dp。宽度越小列数越多。',
+        tr('pages.setting.models.style_settings.getsubtitle_ff6d0f65', [
+          Pref.recommendCardWidth.toInt(),
+          Pref.smallCardWidth.toInt(),
+          MediaQuery.widthOf(Get.context!).toPrecision(2),
+        ]),
     onTap: _showCardWidthDialog,
   ),
-  const SwitchModel(
-    title: '播放页移除安全边距',
+  SwitchModel(
+    title: tr('pages.setting.models.style_settings.title_74ef13da'),
     leading: Icon(Icons.fit_screen_outlined),
     setKey: SettingBoxKey.removeSafeArea,
     defaultVal: false,
   ),
-  const SwitchModel(
-    title: '视频播放页使用深色主题',
+  SwitchModel(
+    title: tr('pages.setting.models.style_settings.title_795eaf5e'),
     leading: Icon(Icons.dark_mode_outlined),
     setKey: SettingBoxKey.darkVideoPage,
     defaultVal: false,
   ),
   SwitchModel(
-    title: '动态页启用瀑布流',
-    subtitle: '关闭会显示为单列',
+    title: tr('pages.setting.models.style_settings.title_55a41d47'),
+    subtitle: tr('pages.setting.models.style_settings.subtitle_7353d9f0'),
     leading: const Icon(Icons.view_array_outlined),
     setKey: SettingBoxKey.dynamicsWaterfallFlow,
     defaultVal: Pref.horizontalScreen,
     needReboot: true,
   ),
   PopupModel(
-    title: '动态页UP主显示位置',
+    title: tr('pages.setting.models.style_settings.title_f4a39655'),
     leading: const Icon(Icons.person_outlined),
     value: () => Pref.upPanelPosition,
     items: UpPanelPosition.values,
@@ -281,39 +292,41 @@ List<SettingsModel> get styleSettings => [
       GStorage.setting
           .put(SettingBoxKey.upPanelPosition, value.index)
           .whenComplete(setState);
-      SmartDialog.showToast('重启生效');
+      SmartDialog.showToast(
+        tr('pages.setting.models.style_settings.showtoast_c58314ff'),
+      );
     },
   ),
-  const SwitchModel(
-    title: '动态页UP主列表显示“我”置顶',
-    subtitle: '用于快速查看个人的动态',
+  SwitchModel(
+    title: tr('pages.setting.models.style_settings.title_d8cab1b2'),
+    subtitle: tr('pages.setting.models.style_settings.subtitle_c56fa443'),
     leading: Icon(Icons.push_pin_outlined),
     setKey: SettingBoxKey.dynamicsShowSelfUp,
     defaultVal: true,
   ),
-  const SwitchModel(
-    title: '动态页显示所有已关注UP主',
+  SwitchModel(
+    title: tr('pages.setting.models.style_settings.title_6b8834c4'),
     leading: Icon(Icons.people_alt_outlined),
     setKey: SettingBoxKey.dynamicsShowAllFollowedUp,
     defaultVal: true,
     needReboot: true,
   ),
-  const SwitchModel(
-    title: '动态页展开正在直播UP列表',
+  SwitchModel(
+    title: tr('pages.setting.models.style_settings.title_b609b4b7'),
     leading: Icon(Icons.live_tv),
     setKey: SettingBoxKey.expandDynLivePanel,
     defaultVal: false,
     needReboot: true,
   ),
   PopupModel(
-    title: '动态未读标记',
+    title: tr('pages.setting.models.style_settings.title_2c879819'),
     leading: const Icon(Icons.motion_photos_on_outlined),
     value: () => Pref.dynamicBadgeType,
     items: DynamicBadgeMode.values,
     onSelected: _setDynBadge,
   ),
   PopupModel(
-    title: '消息未读标记',
+    title: tr('pages.setting.models.style_settings.title_78deba22'),
     leading: const Icon(MdiIcons.bellBadgeOutline),
     value: () => Pref.msgBadgeMode,
     items: DynamicBadgeMode.values,
@@ -321,13 +334,15 @@ List<SettingsModel> get styleSettings => [
   ),
   NormalModel(
     onTap: _showMsgUnReadDialog,
-    title: '消息未读类型',
+    title: tr('pages.setting.models.style_settings.title_309cb8cf'),
     leading: const Icon(MdiIcons.bellCogOutline),
-    getSubtitle: () =>
-        '当前消息类型：${Pref.msgUnReadTypeV2.map((item) => item.title).join('、')}',
+    getSubtitle: () => tr(
+      'pages.setting.models.style_settings.getsubtitle_6a75bccb',
+      [Pref.msgUnReadTypeV2.map((item) => item.title).join('、')],
+    ),
   ),
   PopupModel(
-    title: '顶/底栏收起类型',
+    title: tr('pages.setting.models.style_settings.title_b2bf3090'),
     leading: const Icon(MdiIcons.arrowExpandVertical),
     value: () => Pref.barHideType,
     items: BarHideType.values,
@@ -335,33 +350,38 @@ List<SettingsModel> get styleSettings => [
       GStorage.setting
           .put(SettingBoxKey.barHideType, value.index)
           .whenComplete(setState);
-      SmartDialog.showToast('重启生效');
+      SmartDialog.showToast(
+        tr('pages.setting.models.style_settings.showtoast_c58314ff'),
+      );
     },
   ),
   NormalModel(
-    title: '用户页默认展示TAB',
+    title: tr('pages.setting.models.style_settings.title_ea1515c0'),
     leading: const Icon(Icons.tab),
-    getSubtitle: () => '当前优先展示「${Pref.memberTab.title}」',
+    getSubtitle: () => tr(
+      'pages.setting.models.style_settings.getsubtitle_e2b362f1',
+      [Pref.memberTab.title],
+    ),
     onTap: _showMemberTabDialog,
   ),
   SwitchModel(
-    title: '显示UP主页小店TAB',
+    title: tr('pages.setting.models.style_settings.title_e9d80d44'),
     leading: const Icon(Icons.shop_outlined),
     setKey: SettingBoxKey.showMemberShop,
     defaultVal: true,
     onChanged: (value) => MemberTabType.showMemberShop = value,
   ),
   SwitchModel(
-    title: '首页顶栏收起',
-    subtitle: '首页列表滑动时，收起顶栏',
+    title: tr('pages.setting.models.style_settings.title_0c75d140'),
+    subtitle: tr('pages.setting.models.style_settings.subtitle_e8153817'),
     leading: const Icon(Icons.vertical_align_top_outlined),
     setKey: SettingBoxKey.hideTopBar,
     defaultVal: PlatformUtils.isMobile,
     needReboot: true,
   ),
   SwitchModel(
-    title: '首页底栏收起',
-    subtitle: '首页列表滑动时，收起底栏',
+    title: tr('pages.setting.models.style_settings.title_180b09ca'),
+    subtitle: tr('pages.setting.models.style_settings.subtitle_b672d79f'),
     leading: const Icon(Icons.vertical_align_bottom_outlined),
     setKey: SettingBoxKey.hideBottomBar,
     defaultVal: PlatformUtils.isMobile,
@@ -370,7 +390,7 @@ List<SettingsModel> get styleSettings => [
   NormalModel(
     onTap: (context, setState) => _showQualityDialog(
       context: context,
-      title: const Text('图片质量'),
+      title: Text(tr('pages.setting.models.style_settings.text_0ab5629b')),
       initValue: Pref.picQuality,
       onChanged: (picQuality) async {
         GlobalData().imgQuality = picQuality;
@@ -378,36 +398,32 @@ List<SettingsModel> get styleSettings => [
         setState();
       },
     ),
-    title: '图片质量',
-    subtitle: '选择合适的图片清晰度，上限100%',
+    title: tr('pages.setting.models.style_settings.title_0ab5629b'),
+    subtitle: tr('pages.setting.models.style_settings.subtitle_6174e1eb'),
     leading: const Icon(Icons.image_outlined),
-    getTrailing: (theme) => Text(
-      '${Pref.picQuality}%',
-      style: theme.textTheme.titleSmall,
-    ),
+    getTrailing: (theme) =>
+        Text('${Pref.picQuality}%', style: theme.textTheme.titleSmall),
   ),
   NormalModel(
     onTap: (context, setState) => _showQualityDialog(
       context: context,
-      title: const Text('查看大图质量'),
+      title: Text(tr('pages.setting.models.style_settings.text_8bcfab9c')),
       initValue: Pref.previewQ,
       onChanged: (picQuality) async {
         await GStorage.setting.put(SettingBoxKey.previewQuality, picQuality);
         setState();
       },
     ),
-    title: '查看大图质量',
-    subtitle: '选择合适的图片清晰度，上限100%',
+    title: tr('pages.setting.models.style_settings.title_8bcfab9c'),
+    subtitle: tr('pages.setting.models.style_settings.subtitle_6174e1eb'),
     leading: const Icon(Icons.image_outlined),
-    getTrailing: (theme) => Text(
-      '${Pref.previewQ}%',
-      style: theme.textTheme.titleSmall,
-    ),
+    getTrailing: (theme) =>
+        Text('${Pref.previewQ}%', style: theme.textTheme.titleSmall),
   ),
   NormalModel(
     onTap: _showReduceColorDialog,
-    title: '深色下图片颜色叠加',
-    subtitle: '显示颜色=图片原色x所选颜色，大图查看不受影响',
+    title: tr('pages.setting.models.style_settings.title_4cb3f82f'),
+    subtitle: tr('pages.setting.models.style_settings.subtitle_05cbc693'),
     leading: const Icon(Icons.format_color_fill_outlined),
     getTrailing: (theme) => Container(
       width: 20,
@@ -420,8 +436,8 @@ List<SettingsModel> get styleSettings => [
   ),
   NormalModel(
     leading: const Icon(Icons.opacity_outlined),
-    title: '气泡提示不透明度',
-    subtitle: '自定义气泡提示(Toast)不透明度',
+    title: tr('pages.setting.models.style_settings.title_f26050c7'),
+    subtitle: tr('pages.setting.models.style_settings.subtitle_a280c9cd'),
     getTrailing: (theme) => Text(
       CustomToast.toastOpacity.toStringAsFixed(1),
       style: theme.textTheme.titleSmall,
@@ -430,14 +446,14 @@ List<SettingsModel> get styleSettings => [
   ),
   PopupModel(
     leading: const Icon(Icons.flashlight_on_outlined),
-    title: '主题模式',
+    title: tr('pages.setting.models.style_settings.title_44fb814b'),
     value: () => Pref.themeType,
     items: ThemeType.values,
     onSelected: _setThemeType,
   ),
   SwitchModel(
     leading: const Icon(Icons.invert_colors),
-    title: '纯黑主题',
+    title: tr('pages.setting.models.style_settings.title_9e2d11e7'),
     setKey: SettingBoxKey.isPureBlackTheme,
     defaultVal: false,
     onChanged: (value) {
@@ -449,31 +465,40 @@ List<SettingsModel> get styleSettings => [
   NormalModel(
     onTap: (context, setState) => nav.open(RouteId.colorSetting),
     leading: const Icon(Icons.color_lens_outlined),
-    title: '应用主题',
-    getSubtitle: () => '当前主题：${Pref.dynamicColor ? '动态取色' : '指定颜色'}',
+    title: tr('pages.setting.models.style_settings.title_0e61f173'),
+    getSubtitle: () =>
+        tr('pages.setting.models.style_settings.getsubtitle_69fb33dd', [
+          Pref.dynamicColor
+              ? tr('pages.setting.models.style_settings.argument_f4fc70f4')
+              : tr('pages.setting.models.style_settings.argument_d66f5ca9'),
+        ]),
     getTrailing: _themeTrailing,
   ),
   NormalModel(
     onTap: _showMineTabsDialog,
-    title: '我的页卡片',
+    title: tr('pages.setting.models.style_settings.title_413292d8'),
     leading: const Icon(Icons.person_outline),
-    getSubtitle: () =>
-        '当前显示：${Pref.mineTabs.map((item) => item.label).join('、')}',
+    getSubtitle: () => tr(
+      'pages.setting.models.style_settings.getsubtitle_487cbf22',
+      [Pref.mineTabs.map((item) => item.label).join('、')],
+    ),
   ),
   PopupModel(
     leading: const Icon(Icons.home_outlined),
-    title: '默认启动页',
+    title: tr('pages.setting.models.style_settings.title_a399c7b6'),
     value: () => Pref.defaultHomePage,
     items: NavigationBarType.values,
     onSelected: (value, setState) {
       GStorage.setting
           .put(SettingBoxKey.defaultHomePage, value.index)
           .whenComplete(setState);
-      SmartDialog.showToast('重启生效');
+      SmartDialog.showToast(
+        tr('pages.setting.models.style_settings.showtoast_c58314ff'),
+      );
     },
   ),
-  const NormalModel(
-    title: '滑动动画弹簧参数',
+  NormalModel(
+    title: tr('pages.setting.models.style_settings.title_17e1b274'),
     leading: Icon(Icons.chrome_reader_mode_outlined),
     onTap: _showSpringDialog,
   ),
@@ -486,8 +511,8 @@ List<SettingsModel> get styleSettings => [
         'title': '首页标签页',
       },
     ),
-    title: '首页标签页',
-    subtitle: '删除或调换首页标签页',
+    title: tr('pages.setting.models.style_settings.title_cd59bfa1'),
+    subtitle: tr('pages.setting.models.style_settings.subtitle_887a08fc'),
     leading: const Icon(Icons.toc_outlined),
   ),
   NormalModel(
@@ -499,13 +524,13 @@ List<SettingsModel> get styleSettings => [
         'title': 'Navbar',
       },
     ),
-    title: 'Navbar编辑',
-    subtitle: '删除或调换Navbar',
+    title: tr('pages.setting.models.style_settings.title_e610f91a'),
+    subtitle: tr('pages.setting.models.style_settings.subtitle_e731f2cd'),
     leading: const Icon(Icons.toc_outlined),
   ),
   SwitchModel(
-    title: '备注替换昵称',
-    subtitle: '开启后备注首行将替换原昵称，建议首行填写为称呼；余下行仅在主页可见',
+    title: tr('pages.setting.models.style_settings.title_4a1f12a1'),
+    subtitle: tr('pages.setting.models.style_settings.subtitle_62b7b5c2'),
     leading: const Icon(Icons.badge_outlined),
     setKey: SettingBoxKey.remarkReplaceName,
     defaultVal: false,
@@ -515,8 +540,8 @@ List<SettingsModel> get styleSettings => [
     },
   ),
   SwitchModel(
-    title: '返回时直接退出',
-    subtitle: '开启后在主页任意tab按返回键都直接退出，关闭则先回到Navbar的第一个tab',
+    title: tr('pages.setting.models.style_settings.title_d5322397'),
+    subtitle: tr('pages.setting.models.style_settings.subtitle_dd41860c'),
     leading: const Icon(Icons.exit_to_app_outlined),
     setKey: SettingBoxKey.directExitOnBack,
     defaultVal: false,
@@ -525,7 +550,7 @@ List<SettingsModel> get styleSettings => [
   if (PlatformUtils.isAndroid)
     NormalModel(
       onTap: (context, setState) => nav.open(RouteId.displayModeSetting),
-      title: '屏幕帧率',
+      title: tr('pages.setting.models.style_settings.title_a392a634'),
       leading: const Icon(Icons.autofps_select_outlined),
     ),
 ];
@@ -549,16 +574,15 @@ void _showQualityDialog({
     ),
   ).then((result) {
     if (result != null) {
-      SmartDialog.showToast('设置成功');
+      SmartDialog.showToast(
+        tr('pages.setting.models.style_settings.showtoast_c48405ac'),
+      );
       onChanged(result.toInt());
     }
   });
 }
 
-void _showUiScaleDialog(
-  BuildContext context,
-  VoidCallback setState,
-) {
+void _showUiScaleDialog(BuildContext context, VoidCallback setState) {
   const minUiScale = 0.5;
   const maxUiScale = 2.0;
 
@@ -570,7 +594,7 @@ void _showUiScaleDialog(
   showDialog(
     context: context,
     builder: (context) => AlertDialog(
-      title: const Text('界面缩放'),
+      title: Text(tr('pages.setting.models.style_settings.text_3a3ebd8a')),
       contentPadding: const EdgeInsets.fromLTRB(24, 20, 24, 12),
       content: StatefulBuilder(
         onDispose: textController.dispose,
@@ -598,8 +622,10 @@ void _showUiScaleDialog(
                 LengthLimitingTextInputFormatter(4),
                 FilteringTextInputFormatter.allow(RegExp(r'[\d.]+')),
               ],
-              decoration: const InputDecoration(
-                labelText: '缩放比例',
+              decoration: InputDecoration(
+                labelText: tr(
+                  'pages.setting.models.style_settings.labeltext_92e83f4d',
+                ),
                 hintText: '0.50 - 2.00',
                 border: OutlineInputBorder(),
               ),
@@ -627,12 +653,12 @@ void _showUiScaleDialog(
               ScaledWidgetsFlutterBinding.instance.scaleFactor = 1.0;
             });
           },
-          child: const Text('重置'),
+          child: Text(tr('pages.setting.models.style_settings.text_cb5d682b')),
         ),
         TextButton(
           onPressed: () => Navigator.pop(context),
           child: Text(
-            '取消',
+            tr('pages.setting.models.style_settings.text_2cd0f3be'),
             style: TextStyle(color: ColorScheme.of(context).outline),
           ),
         ),
@@ -647,7 +673,7 @@ void _showUiScaleDialog(
               },
             );
           },
-          child: const Text('确定'),
+          child: Text(tr('pages.setting.models.style_settings.text_fac2a67a')),
         ),
       ],
     ),
@@ -695,7 +721,7 @@ void _showSpringDialog(BuildContext context, _) {
       title: Row(
         mainAxisAlignment: .spaceBetween,
         children: [
-          const Text('弹簧参数'),
+          Text(tr('pages.setting.models.style_settings.text_2a2a466d')),
           TextButton(
             style: TextButton.styleFrom(
               visualDensity: .compact,
@@ -714,7 +740,11 @@ void _showSpringDialog(BuildContext context, _) {
                 SmartDialog.showToast(e.toString());
               }
             },
-            child: Text(physicalMode ? '滑动时间' : '物理参数'),
+            child: Text(
+              physicalMode
+                  ? tr('pages.setting.models.style_settings.text_3230df7f')
+                  : tr('pages.setting.models.style_settings.text_ea1c89e4'),
+            ),
           ),
         ],
       ),
@@ -738,9 +768,30 @@ void _showSpringDialog(BuildContext context, _) {
             ],
             decoration: InputDecoration(
               labelText: (physicalMode
-                  ? const ['mass', 'stiffness', 'damping']
-                  : const ['duration', 'bounce'])[index],
-              suffixText: !physicalMode && index == 0 ? 's' : null,
+                  ? [
+                      tr(
+                        'pages.setting.models.style_settings.labeltext_4084a32b',
+                      ),
+                      tr(
+                        'pages.setting.models.style_settings.labeltext_019deb15',
+                      ),
+                      tr(
+                        'pages.setting.models.style_settings.labeltext_fc738e51',
+                      ),
+                    ]
+                  : [
+                      tr(
+                        'pages.setting.models.style_settings.labeltext_caa79af4',
+                      ),
+                      tr(
+                        'pages.setting.models.style_settings.labeltext_4d6723e5',
+                      ),
+                    ])[index],
+              suffixText: !physicalMode && index == 0
+                  ? tr(
+                      'pages.setting.models.style_settings.suffixtext_043a7187',
+                    )
+                  : null,
             ),
           ),
         ),
@@ -750,14 +801,16 @@ void _showSpringDialog(BuildContext context, _) {
           onPressed: () {
             Get.back();
             GStorage.setting.delete(SettingBoxKey.springDescription);
-            SmartDialog.showToast('重置成功，重启生效');
+            SmartDialog.showToast(
+              tr('pages.setting.models.style_settings.showtoast_245040c5'),
+            );
           },
-          child: const Text('重置'),
+          child: Text(tr('pages.setting.models.style_settings.text_cb5d682b')),
         ),
         TextButton(
           onPressed: Get.back,
           child: Text(
-            '取消',
+            tr('pages.setting.models.style_settings.text_2cd0f3be'),
             style: TextStyle(color: ColorScheme.of(context).outline),
           ),
         ),
@@ -775,12 +828,14 @@ void _showSpringDialog(BuildContext context, _) {
                 stiffness: res[1],
                 damping: res[2],
               );
-              SmartDialog.showToast('设置成功');
+              SmartDialog.showToast(
+                tr('pages.setting.models.style_settings.showtoast_c48405ac'),
+              );
             } catch (e) {
               SmartDialog.showToast(e.toString());
             }
           },
-          child: const Text('确定'),
+          child: Text(tr('pages.setting.models.style_settings.text_fac2a67a')),
         ),
       ],
     ),
@@ -806,7 +861,7 @@ Future<void> _showTransitionDialog(
   final res = await showDialog<Transition>(
     context: context,
     builder: (context) => SelectDialog<Transition>(
-      title: '页面过渡动画',
+      title: tr('pages.setting.models.style_settings.title_27fdbda5'),
       value: Pref.pageTransition,
       values: Transition.values.map((e) => (e, e.name)).toList(),
     ),
@@ -825,11 +880,15 @@ Future<void> _showCardWidthDialog(
   final res = await showDialog<(double, double)>(
     context: context,
     builder: (context) => DualSliderDialog(
-      title: const Text('列表最大列宽度（默认240dp）'),
+      title: Text(tr('pages.setting.models.style_settings.text_0d8bebbb')),
       value1: Pref.recommendCardWidth,
       value2: Pref.smallCardWidth,
-      description1: const Text('主页推荐流'),
-      description2: const Text('其他'),
+      description1: Text(
+        tr('pages.setting.models.style_settings.text_a29608af'),
+      ),
+      description2: Text(
+        tr('pages.setting.models.style_settings.text_d2909f16'),
+      ),
       min: 150.0,
       max: 500.0,
       divisions: 35,
@@ -841,7 +900,9 @@ Future<void> _showCardWidthDialog(
       SettingBoxKey.recommendCardWidth: res.$1,
       SettingBoxKey.smallCardWidth: res.$2,
     });
-    SmartDialog.showToast('重启生效');
+    SmartDialog.showToast(
+      tr('pages.setting.models.style_settings.showtoast_c58314ff'),
+    );
     setState();
   }
 }
@@ -852,16 +913,18 @@ void _showSideBarThresholdDialog(BuildContext context) {
     context: context,
     builder: (context) => StatefulBuilder(
       builder: (context, setState) => AlertDialog(
-        title: const Text('自定义侧边栏触发宽度'),
+        title: Text(tr('pages.setting.models.style_settings.text_7b078d9e')),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              '当前屏幕宽度: ${MediaQuery.sizeOf(context).width.toStringAsFixed(1)}dp',
+              tr('pages.setting.models.style_settings.text_59453258', [
+                MediaQuery.sizeOf(context).width.toStringAsFixed(1),
+              ]),
             ),
             const SizedBox(height: 8),
-            const Text('当屏幕宽度大于该阈值时，会自动切换为侧边栏。'),
+            Text(tr('pages.setting.models.style_settings.text_2d9a7bec')),
             Slider(
               value: threshold,
               min: 400,
@@ -875,7 +938,9 @@ void _showSideBarThresholdDialog(BuildContext context) {
         actions: [
           TextButton(
             onPressed: () => setState(() => threshold = 600),
-            child: const Text('恢复默认'),
+            child: Text(
+              tr('pages.setting.models.style_settings.text_ba2e93e7'),
+            ),
           ),
           TextButton(
             onPressed: () async {
@@ -885,7 +950,9 @@ void _showSideBarThresholdDialog(BuildContext context) {
               );
               Get.back();
             },
-            child: const Text('确定'),
+            child: Text(
+              tr('pages.setting.models.style_settings.text_fac2a67a'),
+            ),
           ),
         ],
       ),
@@ -920,7 +987,7 @@ Future<void> _showMsgUnReadDialog(
   final res = await showDialog<Set<MsgUnReadType>>(
     context: context,
     builder: (context) => MultiSelectDialog<MsgUnReadType>(
-      title: '消息未读类型',
+      title: tr('pages.setting.models.style_settings.title_309cb8cf'),
       initValues: Pref.msgUnReadTypeV2,
       values: {for (final i in MsgUnReadType.values) i: i.title},
     ),
@@ -934,22 +1001,21 @@ Future<void> _showMsgUnReadDialog(
       SettingBoxKey.msgUnReadTypeV2,
       res.map((item) => item.index).toList()..sort(),
     );
-    SmartDialog.showToast('设置成功');
+    SmartDialog.showToast(
+      tr('pages.setting.models.style_settings.showtoast_c48405ac'),
+    );
     setState();
   }
 }
 
-void _showReduceColorDialog(
-  BuildContext context,
-  VoidCallback setState,
-) {
+void _showReduceColorDialog(BuildContext context, VoidCallback setState) {
   final reduceLuxColor = Pref.reduceLuxColor;
   showDialog(
     context: context,
     builder: (context) => AlertDialog(
       clipBehavior: Clip.hardEdge,
       contentPadding: const EdgeInsets.symmetric(vertical: 16),
-      title: const Text('Color Picker'),
+      title: Text(tr('pages.setting.models.style_settings.text_ba42602c')),
       content: SlideColorPicker(
         color: reduceLuxColor ?? Colors.white,
         onChanged: (Color? color) {
@@ -957,7 +1023,9 @@ void _showReduceColorDialog(
             if (color == Colors.white) {
               NetworkImgLayer.reduceLuxColor = null;
               GStorage.setting.delete(SettingBoxKey.reduceLuxColor);
-              SmartDialog.showToast('设置成功');
+              SmartDialog.showToast(
+                tr('pages.setting.models.style_settings.showtoast_c48405ac'),
+              );
               setState();
             } else {
               void onConfirm() {
@@ -966,7 +1034,9 @@ void _showReduceColorDialog(
                   SettingBoxKey.reduceLuxColor,
                   color.toARGB32(),
                 );
-                SmartDialog.showToast('设置成功');
+                SmartDialog.showToast(
+                  tr('pages.setting.models.style_settings.showtoast_c48405ac'),
+                );
                 setState();
               }
 
@@ -974,9 +1044,16 @@ void _showReduceColorDialog(
                 showConfirmDialog(
                   context: context,
                   title: Text(
-                    '确认使用#${(color.toARGB32() & 0xFFFFFF).toRadixString(16).toUpperCase().padLeft(6)}？',
+                    tr('pages.setting.models.style_settings.text_3900c54f', [
+                      (color.toARGB32() & 0xFFFFFF)
+                          .toRadixString(16)
+                          .toUpperCase()
+                          .padLeft(6),
+                    ]),
                   ),
-                  content: const Text('所选颜色过于昏暗，可能会影响图片观看'),
+                  content: Text(
+                    tr('pages.setting.models.style_settings.text_da86c484'),
+                  ),
                   onConfirm: onConfirm,
                 );
               } else {
@@ -997,7 +1074,7 @@ Future<void> _showToastDialog(
   final res = await showDialog<double>(
     context: context,
     builder: (context) => SliderDialog(
-      title: const Text('Toast不透明度'),
+      title: Text(tr('pages.setting.models.style_settings.text_930fd61a')),
       value: CustomToast.toastOpacity,
       min: 0.0,
       max: 1.0,
@@ -1007,7 +1084,9 @@ Future<void> _showToastDialog(
   if (res != null) {
     CustomToast.toastOpacity = res;
     await GStorage.setting.put(SettingBoxKey.defaultToastOp, res);
-    SmartDialog.showToast('设置成功');
+    SmartDialog.showToast(
+      tr('pages.setting.models.style_settings.showtoast_c48405ac'),
+    );
     setState();
   }
 }
@@ -1028,7 +1107,7 @@ NormalModel _useSSDModel() {
   }
 
   return NormalModel(
-    title: '使用SSD（Server-Side Decoration）',
+    title: tr('pages.setting.models.style_settings.title_36d154f3'),
     leading: const Icon(Icons.web_asset),
     onTap: onChanged,
     getTrailing: (theme) => Builder(
@@ -1080,7 +1159,7 @@ Future<void> _showMineTabsDialog(
   final res = await showDialog<List<MineTabType>>(
     context: context,
     builder: (context) => OrderedMultiSelectDialog<MineTabType>(
-      title: const Text('我的页卡片'),
+      title: Text(tr('pages.setting.models.style_settings.text_413292d8')),
       initValues: Pref.mineTabs,
       values: {for (final i in MineTabType.values) i: i.label},
     ),
@@ -1090,7 +1169,9 @@ Future<void> _showMineTabsDialog(
       SettingBoxKey.mineTabs,
       res.map((item) => item.index).toList(),
     );
-    SmartDialog.showToast('重启生效');
+    SmartDialog.showToast(
+      tr('pages.setting.models.style_settings.showtoast_c58314ff'),
+    );
     setState();
   }
 }
@@ -1102,7 +1183,7 @@ Future<void> _showMemberTabDialog(
   final res = await showDialog<MemberTabType>(
     context: context,
     builder: (context) => SelectDialog<MemberTabType>(
-      title: '用户页默认展示TAB',
+      title: tr('pages.setting.models.style_settings.title_ea1515c0'),
       value: Pref.memberTab,
       values: MemberTabType.values.map((e) => (e, e.title)).toList(),
     ),
@@ -1126,7 +1207,9 @@ void _showReadingSettings(BuildContext context, VoidCallback setState) {
       onSpeechSettings: () => showArticleSpeechSettings(context),
       onChanged: (value) {
         value.save().catchError((Object error) {
-          SmartDialog.showToast('阅读设置保存失败，请重试');
+          SmartDialog.showToast(
+            tr('pages.setting.models.style_settings.showtoast_13c45d19'),
+          );
         });
       },
     ),

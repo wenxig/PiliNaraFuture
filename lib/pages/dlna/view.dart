@@ -1,4 +1,7 @@
+import 'package:pilinarafuture/i18n/strings.dart';
+
 import 'dart:async';
+
 import 'package:pilinarafuture/utils/platform_utils.dart';
 
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
@@ -93,10 +96,10 @@ class _DLNAPageState extends State<DLNAPage> {
     final colorScheme = ColorScheme.of(context);
     return SimpleScaffold(
       appBar: AppBar(
-        title: const Text('投屏'),
+        title: Text(tr('pages.dlna.view.text_f842e7a3')),
         actions: [
           IconButton(
-            tooltip: '搜索',
+            tooltip: tr('pages.dlna.view.tooltip_44ce7ae9'),
             onPressed: _onSearch,
             icon: const Icon(Icons.refresh),
           ),
@@ -118,14 +121,14 @@ class _DLNAPageState extends State<DLNAPage> {
         final permanentlyDenied = status.isPermanentlyDenied;
         return HttpError(
           errMsg: permanentlyDenied
-              ? '局域网权限未授权，请在系统设置中允许附近的设备，返回后点击搜索'
-              : '需要局域网权限才能搜索投屏设备',
+              ? tr('pages.dlna.view.errmsg_5b747493')
+              : tr('pages.dlna.view.errmsg_1ac95e25'),
           btnText: permanentlyDenied ? '前往设置' : '授予权限',
           onReload: permanentlyDenied ? openAppSettings : _onSearch,
         );
       }
       return HttpError(
-        errMsg: _searchError ?? '没有设备',
+        errMsg: _searchError ?? tr('pages.dlna.view.errmsg_b23f615d'),
         onReload: _onSearch,
       );
     }

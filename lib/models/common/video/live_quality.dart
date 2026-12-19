@@ -1,17 +1,46 @@
 part of 'base_quality.dart';
 
 class LiveQuality extends BaseQuality {
-  const LiveQuality(super.code, super.desc);
+  const LiveQuality(int code, String desc) : super(code, desc);
+  const LiveQuality._localized(int code, String descKey)
+    : super.localized(code, descKey);
 
-  static const LiveQuality dolby = .new(30000, '杜比');
-  static const LiveQuality origin4K = .new(25000, '4K 原画');
-  static const LiveQuality super4K = .new(20000, '4K');
-  static const LiveQuality super2K = .new(15000, '2K');
-  static const LiveQuality origin = .new(10000, '原画');
-  static const LiveQuality bluRay = .new(400, '蓝光');
-  static const LiveQuality superHD = .new(250, '超清');
-  static const LiveQuality smooth = .new(150, '高清');
-  static const LiveQuality flunt = .new(80, '流畅');
+  static const LiveQuality dolby = ._localized(
+    30000,
+    'models.liveQuality.dolby.description',
+  );
+  static const LiveQuality origin4K = ._localized(
+    25000,
+    'models.liveQuality.origin4K.description',
+  );
+  static const LiveQuality super4K = ._localized(
+    20000,
+    'models.liveQuality.super4K.description',
+  );
+  static const LiveQuality super2K = ._localized(
+    15000,
+    'models.liveQuality.super2K.description',
+  );
+  static const LiveQuality origin = ._localized(
+    10000,
+    'models.liveQuality.origin.description',
+  );
+  static const LiveQuality bluRay = ._localized(
+    400,
+    'models.liveQuality.bluRay.description',
+  );
+  static const LiveQuality superHD = ._localized(
+    250,
+    'models.liveQuality.superHD.description',
+  );
+  static const LiveQuality smooth = ._localized(
+    150,
+    'models.liveQuality.smooth.description',
+  );
+  static const LiveQuality flunt = ._localized(
+    80,
+    'models.liveQuality.flunt.description',
+  );
 
   static const List<LiveQuality> values = [
     dolby,

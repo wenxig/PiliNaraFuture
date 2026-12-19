@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/i18n/strings.dart';
+
 import 'dart:async' show Timer;
 import 'dart:convert' show jsonDecode;
 
@@ -75,14 +77,11 @@ class _LogsPageState extends State<LogsPage> {
   }
 
   void copyLogs() {
-    Utils.copyText(
-      '```\n${logsContent.join('\n\n')}```',
-      needToast: false,
-    );
+    Utils.copyText('```\n${logsContent.join('\n\n')}```', needToast: false);
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('复制成功'),
+        SnackBar(
+          content: Text(tr('pages.setting.pages.logs.text_324408ed')),
           duration: _snackBarDisplayDuration,
         ),
       );
@@ -93,8 +92,8 @@ class _LogsPageState extends State<LogsPage> {
     if (await LoggerUtils.clearLogs()) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('已清空'),
+          SnackBar(
+            content: Text(tr('pages.setting.pages.logs.text_9790c6e7')),
             duration: _snackBarDisplayDuration,
           ),
         );
@@ -109,7 +108,7 @@ class _LogsPageState extends State<LogsPage> {
     final padding = MediaQuery.viewPaddingOf(context);
     return Scaffold(
       appBar: AppBar(
-        title: const Text('日志'),
+        title: Text(tr('pages.setting.pages.logs.text_7dbac1c2')),
         actions: [
           StaticPopupMenuButton(
             itemBuilder: (_) => [
@@ -125,7 +124,7 @@ class _LogsPageState extends State<LogsPage> {
                       }
                     },
                   ),
-                  child: const Text('引发错误'),
+                  child: Text(tr('pages.setting.pages.logs.text_a1b68096')),
                 ),
               PopupMenuItem(
                 onTap: () {
@@ -133,25 +132,39 @@ class _LogsPageState extends State<LogsPage> {
                   GStorage.setting.put(SettingBoxKey.enableLog, enableLog);
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
-                      content: Text('已${enableLog ? '开启' : '关闭'}，重启生效'),
+                      content: Text(
+                        tr('pages.setting.pages.logs.text_12b672e0', [
+                          enableLog
+                              ? tr('pages.setting.pages.logs.argument_8da97ddd')
+                              : tr(
+                                  'pages.setting.pages.logs.argument_3fd47edc',
+                                ),
+                        ]),
+                      ),
                       duration: _snackBarDisplayDuration,
                     ),
                   );
                 },
-                child: Text('${enableLog ? '关闭' : '开启'}日志'),
+                child: Text(
+                  tr('pages.setting.pages.logs.text_8cd85397', [
+                    enableLog
+                        ? tr('pages.setting.pages.logs.argument_3fd47edc')
+                        : tr('pages.setting.pages.logs.argument_8da97ddd'),
+                  ]),
+                ),
               ),
               PopupMenuItem(
                 onTap: copyLogs,
-                child: const Text('复制日志'),
+                child: Text(tr('pages.setting.pages.logs.text_01eeb554')),
               ),
               PopupMenuItem(
                 onTap: () =>
                     PageUtils.launchURL('${Constants.sourceCodeUrl}/issues'),
-                child: const Text('错误反馈'),
+                child: Text(tr('pages.setting.pages.logs.text_43dc8475')),
               ),
               PopupMenuItem(
                 onTap: clearLogs,
-                child: const Text('清空日志'),
+                child: Text(tr('pages.setting.pages.logs.text_cca50ac5')),
               ),
             ],
           ),
@@ -201,11 +214,7 @@ class _InfoCard extends StatelessWidget {
 
   const _InfoCard({required this.info});
 
-  Widget _buildMapSection(
-    Color color,
-    String title,
-    Map<String, dynamic> map,
-  ) {
+  Widget _buildMapSection(Color color, String title, Map<String, dynamic> map) {
     if (map.isEmpty) {
       return const SizedBox.shrink();
     }
@@ -227,9 +236,7 @@ class _InfoCard extends StatelessWidget {
                   text: '• ${entry.key}: ',
                   style: const TextStyle(fontWeight: FontWeight.w500),
                 ),
-                TextSpan(
-                  text: entry.value.toString(),
-                ),
+                TextSpan(text: entry.value.toString()),
               ],
             ),
           ),
@@ -244,15 +251,11 @@ class _InfoCard extends StatelessWidget {
     return _card([
       Row(
         children: [
-          Icon(
-            Icons.info_outline,
-            size: 22,
-            color: colorScheme.primary,
-          ),
+          Icon(Icons.info_outline, size: 22, color: colorScheme.primary),
           const SizedBox(width: 8),
-          const Expanded(
+          Expanded(
             child: Text(
-              '相关信息',
+              tr('pages.setting.pages.logs.text_b10a4430'),
               style: TextStyle(fontWeight: .bold, fontSize: 15),
               maxLines: 1,
               overflow: .ellipsis,
@@ -261,7 +264,7 @@ class _InfoCard extends StatelessWidget {
           iconButton(
             size: 34,
             iconSize: 22,
-            tooltip: '复制',
+            tooltip: tr('pages.setting.pages.logs.tooltip_63d90d97'),
             onPressed: () {
               final report = Report(
                 '',
@@ -274,8 +277,8 @@ class _InfoCard extends StatelessWidget {
               ).formatInfo();
               Utils.copyText('```\n$report```', needToast: false);
               ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('已将相关信息复制至剪贴板'),
+                SnackBar(
+                  content: Text(tr('pages.setting.pages.logs.text_ab398cbb')),
                   duration: _snackBarDisplayDuration,
                 ),
               );
@@ -285,10 +288,10 @@ class _InfoCard extends StatelessWidget {
           iconButton(
             size: 34,
             iconSize: 22,
-            tooltip: info.isExpanded ? '收起' : '展开',
-            icon: Icon(
-              info.isExpanded ? Icons.expand_less : Icons.expand_more,
-            ),
+            tooltip: info.isExpanded
+                ? tr('pages.setting.pages.logs.tooltip_afd4b783')
+                : tr('pages.setting.pages.logs.tooltip_00bd3960'),
+            icon: Icon(info.isExpanded ? Icons.expand_less : Icons.expand_more),
             onPressed: () {
               info.isExpanded = !info.isExpanded;
               (context as Element).markNeedsBuild();
@@ -297,9 +300,21 @@ class _InfoCard extends StatelessWidget {
         ],
       ),
       if (info.isExpanded) ...[
-        _buildMapSection(colorScheme.primary, '设备信息', info.item.$1),
-        _buildMapSection(colorScheme.primary, '应用信息', info.item.$2),
-        _buildMapSection(colorScheme.primary, '编译信息', info.item.$3),
+        _buildMapSection(
+          colorScheme.primary,
+          tr('pages.setting.pages.logs.buildmapsection_6c07bb6f'),
+          info.item.$1,
+        ),
+        _buildMapSection(
+          colorScheme.primary,
+          tr('pages.setting.pages.logs.buildmapsection_31d713a6'),
+          info.item.$2,
+        ),
+        _buildMapSection(
+          colorScheme.primary,
+          tr('pages.setting.pages.logs.buildmapsection_ad528e04'),
+          info.item.$3,
+        ),
       ],
     ]);
   }
@@ -347,12 +362,14 @@ class _ReportCard extends StatelessWidget {
           iconButton(
             size: 34,
             iconSize: 22,
-            tooltip: '复制',
+            tooltip: tr('pages.setting.pages.logs.tooltip_63d90d97'),
             onPressed: () {
               Utils.copyText('```\n$report```', needToast: false);
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
-                  content: Text('已将 $dateTime 复制至剪贴板'),
+                  content: Text(
+                    tr('pages.setting.pages.logs.text_831e8f6d', [dateTime]),
+                  ),
                   duration: _snackBarDisplayDuration,
                 ),
               );
@@ -362,7 +379,9 @@ class _ReportCard extends StatelessWidget {
           iconButton(
             size: 34,
             iconSize: 22,
-            tooltip: report.isExpanded ? '收起' : '展开',
+            tooltip: report.isExpanded
+                ? tr('pages.setting.pages.logs.tooltip_afd4b783')
+                : tr('pages.setting.pages.logs.tooltip_00bd3960'),
             icon: Icon(
               report.isExpanded ? Icons.expand_less : Icons.expand_more,
             ),
@@ -376,7 +395,7 @@ class _ReportCard extends StatelessWidget {
       if (report.isExpanded) ...[
         const SizedBox(height: 16),
         Text(
-          '错误详情',
+          tr('pages.setting.pages.logs.text_4e4e753b'),
           style: TextStyle(
             fontWeight: FontWeight.bold,
             color: colorScheme.error,
@@ -403,7 +422,7 @@ class _ReportCard extends StatelessWidget {
         if (stackTrace != null && stackTrace.isNotEmpty) ...[
           const SizedBox(height: 16),
           Text(
-            '堆栈跟踪',
+            tr('pages.setting.pages.logs.text_44892798'),
             style: TextStyle(
               fontWeight: FontWeight.bold,
               color: colorScheme.error,
@@ -447,10 +466,7 @@ Widget _card(List<Widget> contents) {
   return Card(
     child: Padding(
       padding: const .all(12),
-      child: Column(
-        crossAxisAlignment: .stretch,
-        children: contents,
-      ),
+      child: Column(crossAxisAlignment: .stretch, children: contents),
     ),
   );
 }

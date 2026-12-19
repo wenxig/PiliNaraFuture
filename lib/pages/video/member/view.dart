@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/skeleton/video_card_h.dart';
 import 'package:pilinarafuture/common/sliver_single_child_delegate.dart';
@@ -89,9 +90,7 @@ class _HorizontalMemberPageState extends State<HorizontalMemberPage> {
   @override
   Widget build(BuildContext context) {
     return Material(
-      child: Obx(
-        () => _buildUserPage(_controller.userState.value),
-      ),
+      child: Obx(() => _buildUserPage(_controller.userState.value)),
     );
   }
 
@@ -175,10 +174,7 @@ class _HorizontalMemberPageState extends State<HorizontalMemberPage> {
         padding: const EdgeInsets.fromLTRB(12, 4, 6, 4),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            ?_buildCount(),
-            _buildSortBtn(),
-          ],
+          children: [?_buildCount(), _buildSortBtn()],
         ),
       ),
     );
@@ -188,7 +184,7 @@ class _HorizontalMemberPageState extends State<HorizontalMemberPage> {
     final count = _controller.count;
     if (count != null) {
       return Text(
-        '共$count视频',
+        tr('pages.video.member.view.text_20872a03', [count]),
         style: const TextStyle(fontSize: 13),
       );
     }
@@ -201,24 +197,15 @@ class _HorizontalMemberPageState extends State<HorizontalMemberPage> {
       onPressed: () => _controller
         ..lastAid = widget.videoDetailController.aid.toString()
         ..queryBySort(),
-      icon: Icon(
-        Icons.sort,
-        size: 16,
-        color: colorScheme.secondary,
-      ),
+      icon: Icon(Icons.sort, size: 16, color: colorScheme.secondary),
       label: Text(
         _controller.order.label,
-        style: TextStyle(
-          fontSize: 13,
-          color: colorScheme.secondary,
-        ),
+        style: TextStyle(fontSize: 13, color: colorScheme.secondary),
       ),
     );
   }
 
-  Widget _buildVideoList(
-    LoadingState<List<SpaceArchiveItem>?> loadingState,
-  ) {
+  Widget _buildVideoList(LoadingState<List<SpaceArchiveItem>?> loadingState) {
     return switch (loadingState) {
       Loading() => const SliverFixedExtentList(
         delegate: SliverSingleChildDelegate(
@@ -326,10 +313,7 @@ class _HorizontalMemberPageState extends State<HorizontalMemberPage> {
                 yield SizedBox(
                   height: 10,
                   width: 20,
-                  child: VerticalDivider(
-                    width: 1,
-                    color: colorScheme.outline,
-                  ),
+                  child: VerticalDivider(width: 1, color: colorScheme.outline),
                 );
                 yield child;
               })
@@ -359,7 +343,9 @@ class _HorizontalMemberPageState extends State<HorizontalMemberPage> {
                   nav.open(RouteId.editProfile);
                 } else {
                   if (!account.isLogin) {
-                    SmartDialog.showToast('账号未登录');
+                    SmartDialog.showToast(
+                      tr('pages.video.member.view.showtoast_14a2c5dc'),
+                    );
                     return;
                   }
                   RequestUtils.actionRelationMod(
@@ -376,10 +362,10 @@ class _HorizontalMemberPageState extends State<HorizontalMemberPage> {
               },
               child: Text(
                 widget.mid == account.mid
-                    ? '编辑资料'
+                    ? tr('pages.video.member.view.text_6e7ecbfd')
                     : memberInfoModel.isFollowed == true
-                    ? '已关注'
-                    : '关注',
+                    ? tr('pages.video.member.view.text_9fe1d0c9')
+                    : tr('pages.video.member.view.text_eb137dee'),
                 maxLines: 1,
                 style: const TextStyle(fontSize: 14),
               ),
@@ -393,8 +379,8 @@ class _HorizontalMemberPageState extends State<HorizontalMemberPage> {
                 visualDensity: const VisualDensity(vertical: -2),
               ),
               onPressed: () => nav.space(widget.mid),
-              child: const Text(
-                '查看主页',
+              child: Text(
+                tr('pages.video.member.view.text_186d0afe'),
                 maxLines: 1,
                 style: TextStyle(fontSize: 14),
               ),
@@ -417,10 +403,8 @@ class _HorizontalMemberPageState extends State<HorizontalMemberPage> {
         num = userStat['follower'] != null
             ? NumUtils.numFormat(userStat['follower'])
             : '';
-        onTap = () => FansPage.toFansPage(
-          mid: widget.mid,
-          name: memberInfoModel.name,
-        );
+        onTap = () =>
+            FansPage.toFansPage(mid: widget.mid, name: memberInfoModel.name);
       case UserInfoType.follow:
         num = userStat['following'] ?? '';
         onTap = () => FollowPage.toFollowPage(
@@ -436,18 +420,13 @@ class _HorizontalMemberPageState extends State<HorizontalMemberPage> {
       onTap: onTap,
       child: Text(
         '$num${type.title}',
-        style: TextStyle(
-          fontSize: 14,
-          color: colorScheme.outline,
-        ),
+        style: TextStyle(fontSize: 14, color: colorScheme.outline),
       ),
     );
   }
 
   Widget _buildAvatar(String face) => GestureDetector(
-    onTap: () => PageUtils.imageView(
-      imgList: [SourceModel(url: face)],
-    ),
+    onTap: () => PageUtils.imageView(imgList: [SourceModel(url: face)]),
     child: NetworkImgLayer(
       src: face,
       type: ImageType.avatar,

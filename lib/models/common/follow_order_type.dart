@@ -1,10 +1,12 @@
+import 'package:pilinarafuture/i18n/strings.dart';
+
 enum FollowOrderType {
-  def('', '最近关注'),
-  attention('attention', '最常访问'),
-  ;
+  def('', 'models.followOrderType.def'),
+  attention('attention', 'models.followOrderType.attention');
 
   final String type;
-  final String title;
+  String get title => tr(_titleKey);
+  final String _titleKey;
 
-  const FollowOrderType(this.type, this.title);
+  const FollowOrderType(this.type, this._titleKey);
 }

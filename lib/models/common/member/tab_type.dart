@@ -1,15 +1,16 @@
+import 'package:pilinarafuture/i18n/strings.dart';
+
 import 'package:pilinarafuture/utils/storage_pref.dart';
 
 enum MemberTabType {
-  def('默认'),
-  home('主页'),
-  dynamic('动态'),
-  contribute('投稿'),
-  favorite('收藏'),
-  bangumi('番剧'),
-  cheese('课堂'),
-  shop('小店'),
-  ;
+  def('models.memberTabType.def'),
+  home('models.memberTabType.home'),
+  dynamic('models.memberTabType.dynamic'),
+  contribute('models.memberTabType.contribute'),
+  favorite('models.memberTabType.favorite'),
+  bangumi('models.memberTabType.bangumi'),
+  cheese('models.memberTabType.cheese'),
+  shop('models.memberTabType.shop');
 
   static bool showMemberShop = Pref.showMemberShop;
 
@@ -25,6 +26,7 @@ enum MemberTabType {
     return false;
   }
 
-  final String title;
-  const MemberTabType(this.title);
+  String get title => tr(_titleKey);
+  final String _titleKey;
+  const MemberTabType(this._titleKey);
 }

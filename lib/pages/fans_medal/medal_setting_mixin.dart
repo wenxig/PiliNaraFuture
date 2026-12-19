@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/live/live_config_plugs/data.dart';
 import 'package:pilinarafuture/pages/fans_medal/controller.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
@@ -26,13 +27,13 @@ mixin MedalSettingMixin<T extends StatefulWidget> on State<T> {
 
         final child = SimpleDialog(
           clipBehavior: .hardEdge,
-          title: const Text('展示设置'),
+          title: Text(tr('pages.fans_medal.medal_setting_mixin.text_7ce72c08')),
           children: [
             SwitchListTile(
               dense: true,
               controlAffinity: .trailing,
-              title: const Text(
-                '个人空间公开显示佩戴的粉丝勋章',
+              title: Text(
+                tr('pages.fans_medal.medal_setting_mixin.text_69ec46cd'),
                 style: TextStyle(fontSize: 14),
               ),
               value: !config.closeSpaceMedal,
@@ -42,15 +43,21 @@ mixin MedalSettingMixin<T extends StatefulWidget> on State<T> {
             SwitchListTile(
               dense: true,
               controlAffinity: .trailing,
-              title: const Text(
-                '勋章墙公开显示所有的粉丝勋章',
+              title: Text(
+                tr('pages.fans_medal.medal_setting_mixin.text_fe0b21ce'),
                 style: TextStyle(fontSize: 14),
               ),
-              subtitle: const Text('关闭后，勋章墙仅显示佩戴中的勋章'),
+              subtitle: Text(
+                tr('pages.fans_medal.medal_setting_mixin.text_d0dc6522'),
+              ),
               value: !config.closeSpaceMedal && !config.onlyShowWearing,
               onChanged: (value) => !config.closeSpaceMedal
                   ? onChanged(ConfigPlusData.kOnlyShowWearingKey, value)
-                  : SmartDialog.showToast('需先开启"个人空间公开显示佩戴的粉丝勋章"'),
+                  : SmartDialog.showToast(
+                      tr(
+                        'pages.fans_medal.medal_setting_mixin.showtoast_392ec15d',
+                      ),
+                    ),
             ),
           ],
         );

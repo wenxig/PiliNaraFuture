@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart';
 import 'package:pilinarafuture/http/loading_state.dart';
@@ -10,11 +11,7 @@ import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
 class FavPanel extends StatefulWidget {
-  const FavPanel({
-    super.key,
-    required this.ctr,
-    this.scrollController,
-  });
+  const FavPanel({super.key, required this.ctr, this.scrollController});
 
   final FavMixin ctr;
   final ScrollController? scrollController;
@@ -90,15 +87,18 @@ class _FavPanelState extends State<FavPanel> {
                                 )
                               : const Icon(Icons.folder_outlined)
                         : isFull
-                        ? Icon(
-                            Icons.lock_outline,
-                            color: colorScheme.outline,
-                          )
+                        ? Icon(Icons.lock_outline, color: colorScheme.outline)
                         : const Icon(Icons.lock_outline),
                     minLeadingWidth: 0,
                     title: Text(item.title),
                     subtitle: Text(
-                      '${NumUtils.numFormat(item.mediaCount)}个内容${isFull ? '(已满)' : ''} · ${BiliUtils.isPublicFavText(item.attr)}',
+                      tr('pages.fav_panel.view.text_e00d47a6', [
+                        NumUtils.numFormat(item.mediaCount),
+                        isFull
+                            ? tr('pages.fav_panel.view.argument_3ce3c910')
+                            : '',
+                        BiliUtils.isPublicFavText(item.attr),
+                      ]),
                       style: textStyle,
                     ),
                     trailing: isFull
@@ -141,11 +141,11 @@ class _FavPanelState extends State<FavPanel> {
         AppBar(
           backgroundColor: Colors.transparent,
           leading: IconButton(
-            tooltip: '关闭',
+            tooltip: tr('pages.fav_panel.view.tooltip_3fd47edc'),
             onPressed: Get.back,
             icon: const Icon(Icons.close_outlined),
           ),
-          title: const Text('添加到收藏夹'),
+          title: Text(tr('pages.fav_panel.view.text_5c662104')),
           actions: [
             TextButton.icon(
               onPressed: () => nav.open(RouteId.createFav)?.then((data) {
@@ -160,7 +160,7 @@ class _FavPanelState extends State<FavPanel> {
                 }
               }),
               icon: Icon(Icons.add, color: colorScheme.primary),
-              label: const Text('新建收藏夹'),
+              label: Text(tr('pages.fav_panel.view.text_fdf0b569')),
               style: const ButtonStyle(
                 visualDensity: .compact,
                 padding: WidgetStatePropertyAll(
@@ -172,10 +172,7 @@ class _FavPanelState extends State<FavPanel> {
           ],
         ),
         Expanded(child: _buildBody),
-        Divider(
-          height: 1,
-          color: colorScheme.outline.withValues(alpha: 0.1),
-        ),
+        Divider(height: 1, color: colorScheme.outline.withValues(alpha: 0.1)),
         Padding(
           padding: .only(
             left: 20,
@@ -194,7 +191,7 @@ class _FavPanelState extends State<FavPanel> {
                   foregroundColor: colorScheme.outline,
                   backgroundColor: colorScheme.onInverseSurface,
                 ),
-                child: const Text('取消'),
+                child: Text(tr('pages.fav_panel.view.text_2cd0f3be')),
               ),
               FilledButton.tonal(
                 onPressed: () {
@@ -202,7 +199,7 @@ class _FavPanelState extends State<FavPanel> {
                   widget.ctr.actionFavVideo();
                 },
                 style: const ButtonStyle(visualDensity: .compact),
-                child: const Text('完成'),
+                child: Text(tr('pages.fav_panel.view.text_c0b3fbff')),
               ),
             ],
           ),

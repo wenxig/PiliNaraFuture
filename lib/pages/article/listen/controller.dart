@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/i18n/strings.dart';
+
 import 'dart:async';
 import 'dart:io';
 
@@ -545,7 +547,8 @@ class ArticleListeningController extends ChangeNotifier {
         cacheable = false;
       }
     }
-    if (!isRelevant()) throw StateError('已取消合成');
+    if (!isRelevant())
+      throw StateError(tr('pages.article.listen.controller.error_cd2846ba'));
     final extension = settings.provider == SpeechProvider.microsoftDemo
         ? 'mp3'
         : 'wav';
@@ -564,7 +567,10 @@ class ArticleListeningController extends ChangeNotifier {
           extension,
           destination,
         );
-        if (!isRelevant()) throw StateError('已取消合成');
+        if (!isRelevant())
+          throw StateError(
+            tr('pages.article.listen.controller.error_cd2846ba'),
+          );
         if (cached != null) {
           onStatus?.call('正在使用本地语音缓存');
           return cached;
@@ -573,7 +579,8 @@ class ArticleListeningController extends ChangeNotifier {
         /* Cache failures must not block playback. */
       }
     }
-    if (!isRelevant()) throw StateError('已取消合成');
+    if (!isRelevant())
+      throw StateError(tr('pages.article.listen.controller.error_cd2846ba'));
     final file = await synthesizer.synthesize(
       chunks[segment],
       settings,
@@ -671,10 +678,7 @@ class ArticleListeningController extends ChangeNotifier {
       targetIndex++;
     }
     final local = Duration(
-      milliseconds: remaining.clamp(
-        0,
-        _segmentMilliseconds(targetIndex, rate),
-      ),
+      milliseconds: remaining.clamp(0, _segmentMilliseconds(targetIndex, rate)),
     );
     if (targetIndex != index) {
       await select(targetIndex, startAt: local, play: _wanted);

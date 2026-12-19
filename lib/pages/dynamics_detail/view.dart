@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/i18n/strings.dart';
+
 import 'dart:async';
 import 'dart:math';
 
@@ -108,25 +110,20 @@ class _DynamicDetailPageState extends CommonDynPageMultiState<DynamicDetailPage>
 
   @override
   Widget build(BuildContext context) {
-    return Obx(
-      () {
-        controller.detailVersion.value;
-        return SelectionTapRegionSurface(
-          isScrolling: () => _scrollable?.shouldIgnorePointer ?? false,
-          child: SimpleScaffold(
-            appBar: _buildAppBar(),
-            body: Padding(
-              padding: EdgeInsets.only(left: padding.left, right: padding.right),
-              child: _buildBody(),
-            ),
-            fab: SlideTransition(
-              position: fabAnimation,
-              child: _buildBottom(),
-            ),
+    return Obx(() {
+      controller.detailVersion.value;
+      return SelectionTapRegionSurface(
+        isScrolling: () => _scrollable?.shouldIgnorePointer ?? false,
+        child: SimpleScaffold(
+          appBar: _buildAppBar(),
+          body: Padding(
+            padding: EdgeInsets.only(left: padding.left, right: padding.right),
+            child: _buildBody(),
           ),
-        );
-      },
-    );
+          fab: SlideTransition(position: fabAnimation, child: _buildBottom()),
+        ),
+      );
+    });
   }
 
   void _onEdit() {
@@ -161,10 +158,7 @@ class _DynamicDetailPageState extends CommonDynPageMultiState<DynamicDetailPage>
                   start: buffer.length,
                   end: buffer.length + Style.placeHolder.length,
                 ),
-                emote: Emote(
-                  url: e.emoji!.url!,
-                  width: 22,
-                ),
+                emote: Emote(url: e.emoji!.url!, width: 22),
               ),
             );
             buffer.write(Style.placeHolder);
@@ -196,10 +190,7 @@ class _DynamicDetailPageState extends CommonDynPageMultiState<DynamicDetailPage>
               range: range,
               id: e.rid,
             ),
-            _ => RichTextItem(
-              text: e.origText!,
-              range: range,
-            ),
+            _ => RichTextItem(text: e.origText!, range: range),
           };
           items.add(item);
           buffer.write(e.origText!);
@@ -223,9 +214,7 @@ class _DynamicDetailPageState extends CommonDynPageMultiState<DynamicDetailPage>
     } else {
       final text = desc?.text ?? opus?.summary?.text;
       if (text != null && text.isNotEmpty) {
-        items = [
-          RichTextItem.fromStart(text),
-        ];
+        items = [RichTextItem.fromStart(text)];
       }
     }
     ReplyOptionType? replyOption;
@@ -242,24 +231,18 @@ class _DynamicDetailPageState extends CommonDynPageMultiState<DynamicDetailPage>
       topic: topic,
       replyOption: replyOption ?? .allow,
       isPrivate: item.modules.moduleAuthor?.badgeText != null,
-      editConfig: (
-        dynId: item.idStr,
-        repostDynId: item.orig?.idStr,
-      ),
+      editConfig: (dynId: item.idStr, repostDynId: item.orig?.idStr),
       onSuccess: () {
-        Timer(
-          const Duration(milliseconds: 500),
-          () async {
-            if (!mounted) return;
-            final res = await DynamicsHttp.dynamicDetail(id: item.idStr);
-            if (res case Success(:final response)) {
-              if (mounted) {
-                controller.dynItem = response;
-                controller.detailVersion.value++;
-              }
+        Timer(const Duration(milliseconds: 500), () async {
+          if (!mounted) return;
+          final res = await DynamicsHttp.dynamicDetail(id: item.idStr);
+          if (res case Success(:final response)) {
+            if (mounted) {
+              controller.dynItem = response;
+              controller.detailVersion.value++;
             }
-          },
-        );
+          }
+        });
       },
     );
   }
@@ -267,25 +250,23 @@ class _DynamicDetailPageState extends CommonDynPageMultiState<DynamicDetailPage>
   PreferredSizeWidget _buildAppBar() => AppBar(
     title: Padding(
       padding: const EdgeInsets.only(right: 12),
-      child: Obx(
-        () {
-          final showTitle = controller.showTitle.value;
-          return AnimatedOpacity(
-            opacity: showTitle ? 1 : 0,
-            duration: const Duration(milliseconds: 300),
-            child: IgnorePointer(
-              ignoring: !showTitle,
-              child: AuthorPanel(
-                item: controller.dynItem,
-                isDetail: true,
-                onSetPubSetting: controller.onSetPubSetting,
-                onEdit: _onEdit,
-                onSetReplySubject: controller.onSetReplySubject,
-              ),
+      child: Obx(() {
+        final showTitle = controller.showTitle.value;
+        return AnimatedOpacity(
+          opacity: showTitle ? 1 : 0,
+          duration: const Duration(milliseconds: 300),
+          child: IgnorePointer(
+            ignoring: !showTitle,
+            child: AuthorPanel(
+              item: controller.dynItem,
+              isDetail: true,
+              onSetPubSetting: controller.onSetPubSetting,
+              onEdit: _onEdit,
+              onSetReplySubject: controller.onSetReplySubject,
             ),
-          );
-        },
-      ),
+          ),
+        );
+      }),
     ),
     actions: isPortrait
         ? null
@@ -563,7 +544,7 @@ class _DynamicDetailPageState extends CommonDynPageMultiState<DynamicDetailPage>
                       final forward = moduleStat?.forward;
                       return textIconButton(
                         icon: FontAwesomeIcons.shareFromSquare,
-                        text: '转发',
+                        text: tr('pages.dynamics_detail.view.text_02107ba3'),
                         stat: forward,
                         onPressed: (_) => showModalBottomSheet(
                           context: context,
@@ -595,7 +576,7 @@ class _DynamicDetailPageState extends CommonDynPageMultiState<DynamicDetailPage>
                 Expanded(
                   child: textIconButton(
                     icon: CustomIcons.share_node,
-                    text: '分享',
+                    text: tr('pages.dynamics_detail.view.text_7e564575'),
                     stat: null,
                     onPressed: (_) => ShareUtils.shareText(
                       '${HttpString.opusBaseUrl}/${controller.dynItem.idStr}',
@@ -605,7 +586,7 @@ class _DynamicDetailPageState extends CommonDynPageMultiState<DynamicDetailPage>
                 Expanded(
                   child: textIconButton(
                     icon: FontAwesomeIcons.comment,
-                    text: '评论',
+                    text: tr('pages.dynamics_detail.view.text_6849b825'),
                     stat: moduleStat?.comment,
                     onPressed: _jumpToComment,
                   ),
@@ -616,7 +597,7 @@ class _DynamicDetailPageState extends CommonDynPageMultiState<DynamicDetailPage>
                       return textIconButton(
                         icon: FontAwesomeIcons.thumbsUp,
                         activatedIcon: FontAwesomeIcons.solidThumbsUp,
-                        text: '点赞',
+                        text: tr('pages.dynamics_detail.view.text_aced5d7f'),
                         stat: moduleStat?.like,
                         onPressed: (iconColor) => RequestUtils.onLikeDynamic(
                           dynItem,
@@ -644,26 +625,24 @@ class _DynamicDetailPageState extends CommonDynPageMultiState<DynamicDetailPage>
     final secondary = theme.colorScheme.secondary;
     final child = Padding(
       padding: const .fromLTRB(12, 2.5, 6, 2.5),
-      child: Obx(
-        () {
-          final sortType = controller.sortType.value;
-          return Row(
-            mainAxisAlignment: .spaceBetween,
-            children: [
-              Text(sortType.desc),
-              TextButton.icon(
-                style: Style.buttonStyle,
-                onPressed: controller.queryBySort,
-                icon: Icon(Icons.sort, size: 16, color: secondary),
-                label: Text(
-                  sortType.descShort,
-                  style: TextStyle(fontSize: 13, color: secondary),
-                ),
+      child: Obx(() {
+        final sortType = controller.sortType.value;
+        return Row(
+          mainAxisAlignment: .spaceBetween,
+          children: [
+            Text(sortType.desc),
+            TextButton.icon(
+              style: Style.buttonStyle,
+              onPressed: controller.queryBySort,
+              icon: Icon(Icons.sort, size: 16, color: secondary),
+              label: Text(
+                sortType.descShort,
+                style: TextStyle(fontSize: 13, color: secondary),
               ),
-            ],
-          );
-        },
-      ),
+            ),
+          ],
+        );
+      }),
     );
     return SliverFloatingHeaderWidget(
       backgroundColor: theme.colorScheme.surface,

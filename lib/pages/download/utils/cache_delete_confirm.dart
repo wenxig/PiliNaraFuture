@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/widgets/dialog/dialog.dart';
 import 'package:pilinarafuture/models_new/download/bili_download_entry_info.dart';
 import 'package:pilinarafuture/models_new/download/download_folder.dart';
@@ -27,28 +28,34 @@ Future<bool> showDeleteConfirm({
   }
   final totalBytes = list.fold<int>(0, (sum, entry) => sum + entry.totalBytes);
   final messages = <String>[
-    '将删除 ${list.length} 个本地离线缓存，释放约 ${totalBytes.formatSize}。',
-    '删除后无法恢复。',
+    tr('pages.download.utils.cache_delete_confirm.messages_3e4f8696', [
+      list.length,
+      totalBytes.formatSize,
+    ]),
+    tr('pages.download.utils.cache_delete_confirm.messages_0e31f451'),
   ];
   final colorScheme = ColorScheme.of(context);
   return showDialog<bool>(
     context: context,
     builder: (context) => AlertDialog(
       title: Text(
-        title ?? (list.length == 1 ? '确定删除该视频？' : '确定删除选中视频？'),
+        title ??
+            (list.length == 1
+                ? tr('pages.download.utils.cache_delete_confirm.text_f1ef73e1')
+                : tr(
+                    'pages.download.utils.cache_delete_confirm.text_410071c0',
+                  )),
       ),
       content: Builder(
         builder: (context) {
-          final textStyle = Theme.of(
-            context,
-          ).textTheme.bodySmall?.copyWith(height: 1.3);
+          final textStyle = Theme.of(context).textTheme.bodySmall
+              ?.copyWith(height: 1.3);
           return Column(
             spacing: 8,
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              for (final message in messages)
-                Text(message, style: textStyle),
+              for (final message in messages) Text(message, style: textStyle),
             ],
           );
         },
@@ -57,14 +64,15 @@ Future<bool> showDeleteConfirm({
         TextButton(
           onPressed: Get.back,
           child: Text(
-            '取消',
+            tr('pages.download.utils.cache_delete_confirm.text_2cd0f3be'),
             style: TextStyle(color: colorScheme.outline),
           ),
         ),
         TextButton(
           onPressed: () => Get.back(result: true),
           child: Text(
-            confirmText ?? '删除',
+            confirmText ??
+                tr('pages.download.utils.cache_delete_confirm.text_2f9daa82'),
             style: TextStyle(color: colorScheme.error),
           ),
         ),
@@ -103,11 +111,7 @@ Future<bool> confirmDeleteEntries({
   if (list.isEmpty) {
     return false;
   }
-  if (!await showDeleteConfirm(
-    context: context,
-    entries: list,
-    title: title,
-  )) {
+  if (!await showDeleteConfirm(context: context, entries: list, title: title)) {
     return false;
   }
   SmartDialog.showLoading();
@@ -138,10 +142,7 @@ Future<void> deletePages({
     await libraryService.clearLastLocalPlayedIfCid(entry.cid);
   }
   for (final page in pageList) {
-    await downloadService.deletePage(
-      pageDirPath: page.dirPath,
-      refresh: false,
-    );
+    await downloadService.deletePage(pageDirPath: page.dirPath, refresh: false);
   }
   downloadService.flagNotifier.refresh();
 }
@@ -204,8 +205,14 @@ Future<bool> confirmRemoveFromFolders({
   }
   final confirmed = await showConfirmDialog(
     context: context,
-    title: Text(list.length == 1 ? '确定移出当前文件夹？' : '确定移出选中内容？'),
-    content: const Text('只移出文件夹分类，不会删除本地离线缓存。'),
+    title: Text(
+      list.length == 1
+          ? tr('pages.download.utils.cache_delete_confirm.text_762e37ba')
+          : tr('pages.download.utils.cache_delete_confirm.text_a4ab3dd6'),
+    ),
+    content: Text(
+      tr('pages.download.utils.cache_delete_confirm.text_eece0378'),
+    ),
   );
   if (!confirmed) {
     return false;
@@ -227,8 +234,14 @@ Future<bool> confirmDeleteFolders({
   }
   final confirmed = await showConfirmDialog(
     context: context,
-    title: Text(list.length == 1 ? '确定删除该文件夹？' : '确定删除选中文件夹？'),
-    content: const Text('只删除文件夹分类，不会删除本地离线缓存。'),
+    title: Text(
+      list.length == 1
+          ? tr('pages.download.utils.cache_delete_confirm.text_30407365')
+          : tr('pages.download.utils.cache_delete_confirm.text_c41953c9'),
+    ),
+    content: Text(
+      tr('pages.download.utils.cache_delete_confirm.text_b05003dc'),
+    ),
   );
   if (!confirmed) {
     return false;

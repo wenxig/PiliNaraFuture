@@ -1,14 +1,11 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/widgets/custom_icon.dart';
 import 'package:pilinarafuture/models_new/dynamic/dyn_topic_top/topic_item.dart';
 import 'package:pilinarafuture/utils/num_utils.dart';
 import 'package:material_ui/material_ui.dart';
 
 class DynTopicItem extends StatelessWidget {
-  const DynTopicItem({
-    super.key,
-    required this.item,
-    required this.onTap,
-  });
+  const DynTopicItem({super.key, required this.item, required this.onTap});
 
   final TopicItem item;
   final ValueChanged<TopicItem> onTap;
@@ -27,23 +24,20 @@ class DynTopicItem extends StatelessWidget {
                 alignment: PlaceholderAlignment.middle,
                 child: Padding(
                   padding: EdgeInsets.only(right: 5),
-                  child: Icon(
-                    CustomIcons.topic_tag,
-                    size: 18,
-                  ),
+                  child: Icon(CustomIcons.topic_tag, size: 18),
                 ),
               ),
-              TextSpan(
-                text: item.name,
-                style: const TextStyle(fontSize: 14),
-              ),
+              TextSpan(text: item.name, style: const TextStyle(fontSize: 14)),
             ],
           ),
         ),
         subtitle: Padding(
           padding: const EdgeInsets.only(left: 23),
           child: Text(
-            '${NumUtils.numFormat(item.view)}浏览 · ${NumUtils.numFormat(item.discuss)}讨论',
+            tr('pages.dynamics_select_topic.widgets.item.text_1dbe7ca9', [
+              NumUtils.numFormat(item.view),
+              NumUtils.numFormat(item.discuss),
+            ]),
             style: TextStyle(color: Theme.of(context).colorScheme.outline),
           ),
         ),

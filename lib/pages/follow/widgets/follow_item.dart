@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/models_new/follow/list.dart';
@@ -42,7 +43,11 @@ class FollowItem extends StatelessWidget {
           backgroundColor: isFollow ? colorScheme.onInverseSurface : null,
         ),
         child: Text(
-          '${isFollow ? '已' : ''}关注',
+          tr('pages.follow.widgets.follow_item.text_e694ea86', [
+            isFollow
+                ? tr('pages.follow.widgets.follow_item.argument_a3b445ef')
+                : '',
+          ]),
           style: const TextStyle(fontSize: 12),
         ),
       );
@@ -100,7 +105,9 @@ class FollowItem extends StatelessWidget {
                     if (!GlobalData().remarkReplaceName &&
                         remarkOf(item.mid) != null)
                       Text(
-                        '备注：${remarkOf(item.mid)}',
+                        tr('pages.follow.widgets.follow_item.text_e8dfcd56', [
+                          remarkOf(item.mid),
+                        ]),
                         maxLines: 1,
                         overflow: .ellipsis,
                         style: TextStyle(

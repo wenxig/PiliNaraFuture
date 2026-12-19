@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/skeleton/video_reply.dart';
 import 'package:pilinarafuture/common/sliver_single_child_delegate.dart';
 import 'package:pilinarafuture/common/style.dart';
@@ -143,7 +144,7 @@ class _VideoReplyPanelState extends State<VideoReplyPanel>
                         mentionItem: controller.mentionItem,
                       );
                     },
-                    tooltip: '发表评论',
+                    tooltip: tr('pages.video.reply.view.tooltip_0bfca7bd'),
                     child: const Icon(Icons.reply),
                   ),
                 ],

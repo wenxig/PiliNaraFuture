@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/widgets/ai_reply_filter.dart';
 import 'package:pilinarafuture/services/ai_reply/filter.dart';
@@ -172,10 +173,7 @@ Widget _replyContentLayout({
         Padding(padding: padding, child: pictures),
         const SizedBox(height: 4),
       ],
-      if (actions != null) ...[
-        const SizedBox(height: 4),
-        actions,
-      ],
+      if (actions != null) ...[const SizedBox(height: 4), actions],
       if (subReplies != null)
         Padding(padding: const .only(top: 5, bottom: 12), child: subReplies),
     ],
@@ -506,7 +504,14 @@ class ReplyItemGrpc extends StatelessWidget {
           leftButtons: [
             const MarkAiReply(),
             _replyTextButton(
-              label: collapsed == 0 ? '折叠' : '展开 $collapsed 条评论',
+              label: collapsed == 0
+                  ? tr(
+                      'pages.video.reply.widgets.reply_item_grpc.label_84a07f29',
+                    )
+                  : tr(
+                      'pages.video.reply.widgets.reply_item_grpc.label_238075f0',
+                      [collapsed],
+                    ),
               textStyle: _getActionStyle(colorScheme),
               onPressed: toggleCollapse,
             ),
@@ -636,11 +641,7 @@ class ReplyItemGrpc extends StatelessWidget {
                 )
               : DateFormatUtils.dateFormat(replyItem.ctime.toInt()),
           children: replyItem.replyControl.hasLocation()
-              ? [
-                  TextSpan(
-                    text: ' • ${replyItem.replyControl.location}',
-                  ),
-                ]
+              ? [TextSpan(text: ' • ${replyItem.replyControl.location}')]
               : null,
         ),
       ),
@@ -656,15 +657,21 @@ class ReplyItemGrpc extends StatelessWidget {
         children: [
           switch (voteOption.labelKind) {
             .RED => TextSpan(
-              text: '红方  ',
+              text: tr(
+                'pages.video.reply.widgets.reply_item_grpc.text_44cf1c42',
+              ),
               style: TextStyle(color: colorScheme.vipColor),
             ),
             .BLUE => TextSpan(
-              text: '蓝方  ',
+              text: tr(
+                'pages.video.reply.widgets.reply_item_grpc.text_c1a11902',
+              ),
               style: TextStyle(color: colorScheme.blue),
             ),
             _ => TextSpan(
-              text: '投票  ',
+              text: tr(
+                'pages.video.reply.widgets.reply_item_grpc.text_6d2f1f46',
+              ),
               style: TextStyle(color: colorScheme.outline),
             ),
           },
@@ -745,7 +752,9 @@ class ReplyItemGrpc extends StatelessWidget {
         ? colorScheme.primary
         : colorScheme.outline.withValues(alpha: 0.8);
     return _replyTranslateButton(
-      label: replyControl.showTranslation ? '原文' : '翻译',
+      label: replyControl.showTranslation
+          ? tr('pages.video.reply.widgets.reply_item_grpc.label_354b28c8')
+          : tr('pages.video.reply.widgets.reply_item_grpc.label_a52a0833'),
       color: color,
       textStyle: textStyle,
       onPressed: () async {
@@ -774,10 +783,19 @@ class ReplyItemGrpc extends StatelessWidget {
                 (context as Element).markNeedsBuild();
               }
             } else {
-              SmartDialog.showToast('翻译结果为空');
+              SmartDialog.showToast(
+                tr(
+                  'pages.video.reply.widgets.reply_item_grpc.showtoast_0d88845c',
+                ),
+              );
             }
           } else if (res case Error(:final errMsg)) {
-            SmartDialog.showToast('翻译失败: $errMsg');
+            SmartDialog.showToast(
+              tr(
+                'pages.video.reply.widgets.reply_item_grpc.showtoast_bb39e88f',
+                [errMsg],
+              ),
+            );
           }
           isProcessing = false;
         }
@@ -803,19 +821,23 @@ class ReplyItemGrpc extends StatelessWidget {
     Widget? dialogBtn;
     if (replyLevel == 2 && needDivider && replyItem.id != replyItem.dialog) {
       dialogBtn = _replyTextButton(
-        label: '查看对话',
+        label: tr('pages.video.reply.widgets.reply_item_grpc.label_0ca06fc3'),
         textStyle: textStyle,
         onPressed: () => dialogueCallback?.call(replyItem),
       );
     } else if (replyLevel == 3 && replyItem.parent != replyItem.root) {
       dialogBtn = _replyTextButton(
-        label: '跳转回复',
+        label: tr('pages.video.reply.widgets.reply_item_grpc.label_2841df9c'),
         textStyle: textStyle,
         onPressed: () => dialogueCallback?.call(replyItem),
       );
     } else if (toggleCollapse != null) {
       dialogBtn = _replyTextButton(
-        label: collapsed == 0 ? '折叠' : '展开 $collapsed 条评论',
+        label: collapsed == 0
+            ? tr('pages.video.reply.widgets.reply_item_grpc.label_84a07f29')
+            : tr('pages.video.reply.widgets.reply_item_grpc.label_238075f0', [
+                collapsed,
+              ]),
         textStyle: textStyle,
         onPressed: toggleCollapse,
       );
@@ -827,7 +849,9 @@ class ReplyItemGrpc extends StatelessWidget {
         const MarkAiReply(),
         if (onReply != null)
           _replyTextButton(
-            label: '回复',
+            label: tr(
+              'pages.video.reply.widgets.reply_item_grpc.label_cf945e21',
+            ),
             textStyle: textStyle,
             icon: Icon(
               Icons.reply,
@@ -841,12 +865,7 @@ class ReplyItemGrpc extends StatelessWidget {
           ),
         if (replyControl.translationSwitch ==
             .TRANSLATION_SWITCH_SHOW_TRANSLATION)
-          _buildTranslateBtn(
-            context,
-            colorScheme,
-            replyControl,
-            textStyle,
-          )
+          _buildTranslateBtn(context, colorScheme, replyControl, textStyle)
         else if (replyControl.cardLabels.isNotEmpty)
           Text(
             dialogBtn != null
@@ -999,13 +1018,18 @@ class ReplyItemGrpc extends StatelessWidget {
             children: [
               if (replyItem.replyControl.upReply)
                 TextSpan(
-                  text: 'UP主等人 ',
+                  text: tr(
+                    'pages.video.reply.widgets.reply_item_grpc.text_68e9bb0c',
+                  ),
                   style: TextStyle(
                     color: colorScheme.onSurface.withValues(alpha: 0.85),
                   ),
                 ),
               TextSpan(
-                text: '共${replyItem.count}条回复',
+                text: tr(
+                  'pages.video.reply.widgets.reply_item_grpc.text_edd560f4',
+                  [replyItem.count],
+                ),
                 style: TextStyle(color: colorScheme.primary),
               ),
             ],
@@ -1069,7 +1093,9 @@ class ReplyItemGrpc extends StatelessWidget {
             ),
           ),
         TextSpan(
-          text: isCv ? '[笔记] ' : url.title,
+          text: isCv
+              ? tr('pages.video.reply.widgets.reply_item_grpc.text_c69f1570')
+              : url.title,
           style: TextStyle(color: colorScheme.primary),
           recognizer: NoDeadlineTapGestureRecognizer()
             ..onTap = () {
@@ -1089,10 +1115,7 @@ class ReplyItemGrpc extends StatelessWidget {
                   if (cvid != null) {
                     nav.open(
                       RouteId.articlePage,
-                      parameters: {
-                        'id': cvid,
-                        'type': 'read',
-                      },
+                      parameters: {'id': cvid, 'type': 'read'},
                     );
                     return;
                   }
@@ -1162,7 +1185,10 @@ class ReplyItemGrpc extends StatelessWidget {
         } else if (_voteRegExp.hasMatch(matchStr)) {
           spanChildren.add(
             TextSpan(
-              text: '投票: ${content.vote.title}',
+              text: tr(
+                'pages.video.reply.widgets.reply_item_grpc.text_30571325',
+                [content.vote.title],
+              ),
               style: TextStyle(color: colorScheme.primary),
               recognizer: NoDeadlineTapGestureRecognizer()
                 ..onTap = () =>
@@ -1196,7 +1222,12 @@ class ReplyItemGrpc extends StatelessWidget {
                   ? (NoDeadlineTapGestureRecognizer()
                       ..onTap = () {
                         try {
-                          SmartDialog.showToast('跳转至：$matchStr');
+                          SmartDialog.showToast(
+                            tr(
+                              'pages.video.reply.widgets.reply_item_grpc.showtoast_2b5cb06a',
+                              [matchStr],
+                            ),
+                          );
                           final tag =
                               getTag?.call() ?? Get.arguments?['heroTag'];
                           final duration = Duration(
@@ -1211,7 +1242,12 @@ class ReplyItemGrpc extends StatelessWidget {
                                 .seekTo(duration);
                           }
                         } catch (e) {
-                          SmartDialog.showToast('跳转失败: $e');
+                          SmartDialog.showToast(
+                            tr(
+                              'pages.video.reply.widgets.reply_item_grpc.showtoast_8a6d0c77',
+                              [e],
+                            ),
+                          );
                         }
                       })
                   : null,
@@ -1289,7 +1325,7 @@ class ReplyItemGrpc extends StatelessWidget {
       spanChildren.insert(
         0,
         TextSpan(
-          text: '[笔记] ',
+          text: tr('pages.video.reply.widgets.reply_item_grpc.text_c69f1570'),
           style: TextStyle(color: color),
           recognizer: recognizer,
         ),
@@ -1329,7 +1365,7 @@ class ReplyItemGrpc extends StatelessWidget {
               );
             },
             title: Text(
-              'save to local',
+              tr('pages.video.reply.widgets.reply_item_grpc.text_e4f0eccb'),
               style: style.copyWith(color: colorScheme.primary),
             ),
           ),
@@ -1340,7 +1376,7 @@ class ReplyItemGrpc extends StatelessWidget {
               GStorage.reply!.delete(item.id.toString());
             },
             title: Text(
-              'remove from local',
+              tr('pages.video.reply.widgets.reply_item_grpc.text_98a8075a'),
               style: style.copyWith(color: colorScheme.primary),
             ),
           ),
@@ -1359,7 +1395,7 @@ class ReplyItemGrpc extends StatelessWidget {
               });
             },
             title: Text(
-              'save to local (x1000)',
+              tr('pages.video.reply.widgets.reply_item_grpc.text_8f6b88d3'),
               style: style.copyWith(color: colorScheme.primary),
             ),
           ),
@@ -1373,11 +1409,19 @@ class ReplyItemGrpc extends StatelessWidget {
                 builder: (context) {
                   final colorScheme = ColorScheme.of(context);
                   return AlertDialog(
-                    title: const Text('删除评论'),
+                    title: Text(
+                      tr(
+                        'pages.video.reply.widgets.reply_item_grpc.text_dd75eaf7',
+                      ),
+                    ),
                     content: Text.rich(
                       TextSpan(
                         children: [
-                          const TextSpan(text: '确定删除这条评论吗？\n\n'),
+                          TextSpan(
+                            text: tr(
+                              'pages.video.reply.widgets.reply_item_grpc.text_1edb9531',
+                            ),
+                          ),
                           if (ownerMid != item.member.mid) ...[
                             TextSpan(
                               text: '@${item.member.name}',
@@ -1393,13 +1437,19 @@ class ReplyItemGrpc extends StatelessWidget {
                       TextButton(
                         onPressed: () => Get.back(result: false),
                         child: Text(
-                          '取消',
+                          tr(
+                            'pages.video.reply.widgets.reply_item_grpc.text_2cd0f3be',
+                          ),
                           style: TextStyle(color: colorScheme.outline),
                         ),
                       ),
                       TextButton(
                         onPressed: () => Get.back(result: true),
-                        child: const Text('确定'),
+                        child: Text(
+                          tr(
+                            'pages.video.reply.widgets.reply_item_grpc.text_fac2a67a',
+                          ),
+                        ),
                       ),
                     ],
                   );
@@ -1408,7 +1458,11 @@ class ReplyItemGrpc extends StatelessWidget {
               if (isDelete == null || !isDelete) {
                 return;
               }
-              SmartDialog.showLoading(msg: '删除中...');
+              SmartDialog.showLoading(
+                msg: tr(
+                  'pages.video.reply.widgets.reply_item_grpc.msg_4669785a',
+                ),
+              );
               final res = await VideoHttp.replyDel(
                 type: item.type.toInt(),
                 oid: item.oid.toInt(),
@@ -1416,15 +1470,27 @@ class ReplyItemGrpc extends StatelessWidget {
               );
               SmartDialog.dismiss();
               if (res.isSuccess) {
-                SmartDialog.showToast('删除成功');
+                SmartDialog.showToast(
+                  tr(
+                    'pages.video.reply.widgets.reply_item_grpc.showtoast_5223f91b',
+                  ),
+                );
                 onDelete?.call();
               } else {
-                SmartDialog.showToast('删除失败, $res');
+                SmartDialog.showToast(
+                  tr(
+                    'pages.video.reply.widgets.reply_item_grpc.showtoast_42120d52',
+                    [res],
+                  ),
+                );
               }
             },
             minLeadingWidth: 0,
             leading: Icon(Icons.delete_outlined, color: errorColor, size: 19),
-            title: Text('删除', style: style.copyWith(color: errorColor)),
+            title: Text(
+              tr('pages.video.reply.widgets.reply_item_grpc.text_2f9daa82'),
+              style: style.copyWith(color: errorColor),
+            ),
           ),
         if (ownerMid.isZero)
           ListTile(
@@ -1432,13 +1498,17 @@ class ReplyItemGrpc extends StatelessWidget {
               Get.back();
               Pref.setBlackMid(item.mid.toInt());
               onDelete?.call();
-              SmartDialog.showToast('屏蔽成功');
+              SmartDialog.showToast(
+                tr(
+                  'pages.video.reply.widgets.reply_item_grpc.showtoast_e04041df',
+                ),
+              );
               return;
             },
             minLeadingWidth: 0,
             leading: Icon(Icons.error_outline, color: errorColor, size: 19),
             title: Text(
-              '屏蔽',
+              tr('pages.video.reply.widgets.reply_item_grpc.text_5e2a9472'),
               style: TextStyle(fontSize: 14, color: errorColor),
             ),
           )
@@ -1476,7 +1546,10 @@ class ReplyItemGrpc extends StatelessWidget {
             },
             minLeadingWidth: 0,
             leading: Icon(Icons.error_outline, color: errorColor, size: 19),
-            title: Text('举报', style: style.copyWith(color: errorColor)),
+            title: Text(
+              tr('pages.video.reply.widgets.reply_item_grpc.text_d2433b5a'),
+              style: style.copyWith(color: errorColor),
+            ),
           ),
         if (item.member.mid != Int64.ZERO)
           ListTile(
@@ -1488,11 +1561,19 @@ class ReplyItemGrpc extends StatelessWidget {
               mids[mid] = name;
               Pref.replyBlockedMids = mids;
               Get.back();
-              SmartDialog.showToast('已屏蔽 $name');
+              SmartDialog.showToast(
+                tr(
+                  'pages.video.reply.widgets.reply_item_grpc.showtoast_1affe740',
+                  [name],
+                ),
+              );
             },
             minLeadingWidth: 0,
             leading: const Icon(Icons.person_off_outlined, size: 19),
-            title: Text('屏蔽用户', style: style),
+            title: Text(
+              tr('pages.video.reply.widgets.reply_item_grpc.text_50808ea5'),
+              style: style,
+            ),
           ),
         if (replyLevel == 1 && !isSubReply && ownerMid == upMid)
           ListTile(
@@ -1503,7 +1584,13 @@ class ReplyItemGrpc extends StatelessWidget {
             minLeadingWidth: 0,
             leading: const Icon(Icons.vertical_align_top, size: 19),
             title: Text(
-              '${replyItem.replyControl.isUpTop ? '取消' : ''}置顶',
+              tr('pages.video.reply.widgets.reply_item_grpc.text_f33fa88e', [
+                replyItem.replyControl.isUpTop
+                    ? tr(
+                        'pages.video.reply.widgets.reply_item_grpc.argument_2cd0f3be',
+                      )
+                    : '',
+              ]),
               style: style,
             ),
           ),
@@ -1514,7 +1601,10 @@ class ReplyItemGrpc extends StatelessWidget {
           },
           minLeadingWidth: 0,
           leading: const Icon(Icons.copy_all_outlined, size: 19),
-          title: Text('复制全部', style: style),
+          title: Text(
+            tr('pages.video.reply.widgets.reply_item_grpc.text_75c39392'),
+            style: style,
+          ),
         ),
         ListTile(
           onTap: () {
@@ -1523,7 +1613,10 @@ class ReplyItemGrpc extends StatelessWidget {
           },
           minLeadingWidth: 0,
           leading: const Icon(Icons.copy_outlined, size: 19),
-          title: Text('自由复制', style: style),
+          title: Text(
+            tr('pages.video.reply.widgets.reply_item_grpc.text_4b54dc16'),
+            style: style,
+          ),
         ),
         ListTile(
           onTap: () {
@@ -1532,7 +1625,10 @@ class ReplyItemGrpc extends StatelessWidget {
           },
           minLeadingWidth: 0,
           leading: const Icon(Icons.save_alt, size: 19),
-          title: Text('保存评论', style: style),
+          title: Text(
+            tr('pages.video.reply.widgets.reply_item_grpc.text_80c50b4a'),
+            style: style,
+          ),
         ),
         if (getReplyChain != null && item.id != item.root)
           ListTile(
@@ -1542,7 +1638,10 @@ class ReplyItemGrpc extends StatelessWidget {
             },
             minLeadingWidth: 0,
             leading: const Icon(Icons.save_alt, size: 19),
-            title: Text('保存评论链', style: style),
+            title: Text(
+              tr('pages.video.reply.widgets.reply_item_grpc.text_6051d2ee'),
+              style: style,
+            ),
           ),
         if (kDebugMode || item.mid == ownerMid)
           ListTile(
@@ -1552,7 +1651,10 @@ class ReplyItemGrpc extends StatelessWidget {
             },
             minLeadingWidth: 0,
             leading: const Icon(CustomIcons.shield_reply, size: 19),
-            title: Text('检查评论', style: style),
+            title: Text(
+              tr('pages.video.reply.widgets.reply_item_grpc.text_91826d40'),
+              style: style,
+            ),
           ),
       ],
     );

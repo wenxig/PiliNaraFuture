@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/grpc/bilibili/community/service/dm/v1.pb.dart';
 import 'package:pilinarafuture/models/user/danmaku_block.dart';
 import 'package:pilinarafuture/services/logger.dart';
@@ -39,7 +40,9 @@ class RuleFilter {
         dmRegExp.add(RegExp(normalized, caseSensitive: false));
       } catch (error, stackTrace) {
         final displayFilter = _shortText(raw);
-        SmartDialog.showToast('"$displayFilter"无法处理，已跳过');
+        SmartDialog.showToast(
+          tr('models.user.danmaku_rule.showtoast_8b5ed1c4', [displayFilter]),
+        );
 
         final message =
             '[DanmakuFilter] skip invalid regex: '
@@ -67,7 +70,8 @@ class RuleFilter {
 
   bool hasSameRules(RuleFilter other) {
     const strings = UnorderedIterableEquality<String>();
-    const regexps = UnorderedIterableEquality<(String, bool, bool, bool, bool)>();
+    const regexps =
+        UnorderedIterableEquality<(String, bool, bool, bool, bool)>();
     (String, bool, bool, bool, bool) signature(RegExp rule) => (
       rule.pattern,
       rule.isCaseSensitive,
@@ -77,14 +81,18 @@ class RuleFilter {
     );
     return strings.equals(_dmFilterString, other._dmFilterString) &&
         const SetEquality<String>().equals(_dmUid, other._dmUid) &&
-        regexps.equals(_dmRegExp.map(signature), other._dmRegExp.map(signature));
+        regexps.equals(
+          _dmRegExp.map(signature),
+          other._dmRegExp.map(signature),
+        );
   }
 
   bool remove(DanmakuElem elem) {
     if (isEmpty) return false;
     final cached = _matchCache[elem];
     if (cached != null) return cached;
-    final blocked = _dmUid.contains(elem.midHash) ||
+    final blocked =
+        _dmUid.contains(elem.midHash) ||
         _dmFilterString.any((i) => elem.content.contains(i)) ||
         _dmRegExp.any((i) => i.hasMatch(elem.content));
     _matchCache[elem] = blocked;

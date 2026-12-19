@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/badge.dart';
 import 'package:pilinarafuture/common/widgets/image/image_save.dart';
@@ -122,14 +123,18 @@ class VideoCardVMemberHome extends StatelessWidget {
                               : PBadgeType.primary,
                         )
                       else if (videoItem.isCooperation == true)
-                        const PBadge(
-                          text: '合作',
+                        PBadge(
+                          text: tr(
+                            'pages.member_home.widgets.video_card_v_member_home.text_54af4ede',
+                          ),
                           top: 6,
                           right: 6,
                         )
                       else if (videoItem.isSteins == true)
-                        const PBadge(
-                          text: '互动',
+                        PBadge(
+                          text: tr(
+                            'pages.member_home.widgets.video_card_v_member_home.text_49031a25',
+                          ),
                           top: 6,
                           right: 6,
                         ),
@@ -153,9 +158,7 @@ class VideoCardVMemberHome extends StatelessWidget {
           '${videoItem.title}\n',
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
-          style: const TextStyle(
-            height: 1.38,
-          ),
+          style: const TextStyle(height: 1.38),
         ),
       ),
     );

@@ -1,5 +1,7 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/audio_normalization.dart';
-import 'package:pilinarafuture/pages/audio/controller.dart' show AudioController;
+import 'package:pilinarafuture/pages/audio/controller.dart'
+    show AudioController;
 import 'package:pilinarafuture/pages/setting/widgets/select_dialog.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
 import 'package:pilinarafuture/utils/storage.dart';
@@ -78,19 +80,10 @@ class _LoudnessSettingPageState extends State<LoudnessSettingPage> {
     final options = <(String, String)>[
       if (isFallback)
         (AudioNormalization.disableCode, AudioNormalization.disable.title),
-      (
-        AudioNormalization.bewlyCode,
-        '${AudioNormalization.bewly.title}（推荐）',
-      ),
-      (
-        AudioNormalization.dynaudnormCode,
-        AudioNormalization.dynaudnorm.title,
-      ),
+      (AudioNormalization.bewlyCode, '${AudioNormalization.bewly.title}（推荐）'),
+      (AudioNormalization.dynaudnormCode, AudioNormalization.dynaudnorm.title),
       if (!isFallback)
-        (
-          AudioNormalization.loudnormCode,
-          AudioNormalization.loudnorm.title,
-        ),
+        (AudioNormalization.loudnormCode, AudioNormalization.loudnorm.title),
       if (current != AudioNormalization.disableCode &&
           current != AudioNormalization.bewlyCode &&
           current != AudioNormalization.dynaudnormCode &&
@@ -103,7 +96,9 @@ class _LoudnessSettingPageState extends State<LoudnessSettingPage> {
     final res = await showDialog<String>(
       context: context,
       builder: (context) => SelectDialog<String>(
-        title: isFallback ? '无服务端响度数据时回退模式' : '均衡模式',
+        title: isFallback
+            ? tr('pages.setting.pages.loudness_setting.title_3ebfefe9')
+            : tr('pages.setting.pages.loudness_setting.title_af94a914'),
         toggleable: false,
         value: current,
         values: options,
@@ -113,7 +108,8 @@ class _LoudnessSettingPageState extends State<LoudnessSettingPage> {
     if (res == null || !mounted) return;
 
     if (res == AudioNormalization.customCode) {
-      final initialCustom = (current != AudioNormalization.disableCode &&
+      final initialCustom =
+          (current != AudioNormalization.disableCode &&
               current != AudioNormalization.bewlyCode &&
               current != AudioNormalization.dynaudnormCode &&
               current != AudioNormalization.loudnormCode &&
@@ -159,18 +155,20 @@ class _LoudnessSettingPageState extends State<LoudnessSettingPage> {
     return showDialog<String>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('自定义滤镜参数'),
+        title: Text(tr('pages.setting.pages.loudness_setting.text_416093be')),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           spacing: 12,
           children: [
-            const Text('等同于 mpv --af="lavfi=[参数]"'),
+            Text(tr('pages.setting.pages.loudness_setting.text_b1bcc57a')),
             TextField(
               controller: textController,
               autofocus: true,
-              decoration: const InputDecoration(
-                hintText: '例如 dynaudnorm=f=200:g=7:p=0.89',
+              decoration: InputDecoration(
+                hintText: tr(
+                  'pages.setting.pages.loudness_setting.hinttext_fbe66f95',
+                ),
               ),
             ),
           ],
@@ -179,13 +177,15 @@ class _LoudnessSettingPageState extends State<LoudnessSettingPage> {
           TextButton(
             onPressed: Get.back,
             child: Text(
-              '取消',
+              tr('pages.setting.pages.loudness_setting.text_2cd0f3be'),
               style: TextStyle(color: ColorScheme.of(context).outline),
             ),
           ),
           TextButton(
             onPressed: () => Get.back(result: textController.text),
-            child: const Text('确定'),
+            child: Text(
+              tr('pages.setting.pages.loudness_setting.text_fac2a67a'),
+            ),
           ),
         ],
       ),
@@ -261,12 +261,18 @@ class _LoudnessSettingPageState extends State<LoudnessSettingPage> {
   }
 
   String _modeSubtitle(String mode) => switch (mode) {
-    AudioNormalization.bewlyCode =>
-      '跨视频对齐目标响度 + LRA 自适应动态平滑 + -1.0 dBFS 自适应峰值防爆音（推荐）',
-    AudioNormalization.dynaudnormCode => '使用传统 dynaudnorm 动态增益平滑',
-    AudioNormalization.loudnormCode =>
-      '使用服务端响度测量值进行 EBU R128 线性校准',
-    _ => '自定义滤镜参数: $mode',
+    AudioNormalization.bewlyCode => tr(
+      'pages.setting.pages.loudness_setting.modesubtitle_471996d6',
+    ),
+    AudioNormalization.dynaudnormCode => tr(
+      'pages.setting.pages.loudness_setting.modesubtitle_257179a7',
+    ),
+    AudioNormalization.loudnormCode => tr(
+      'pages.setting.pages.loudness_setting.modesubtitle_d191c735',
+    ),
+    _ => tr('pages.setting.pages.loudness_setting.modesubtitle_42ec9464', [
+      mode,
+    ]),
   };
 
   @override
@@ -278,11 +284,13 @@ class _LoudnessSettingPageState extends State<LoudnessSettingPage> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('音量均衡'),
+        title: Text(tr('pages.setting.pages.loudness_setting.text_5431dc7b')),
         actions: [
           TextButton(
             onPressed: _reset,
-            child: const Text('重置'),
+            child: Text(
+              tr('pages.setting.pages.loudness_setting.text_cb5d682b'),
+            ),
           ),
         ],
       ),
@@ -290,14 +298,23 @@ class _LoudnessSettingPageState extends State<LoudnessSettingPage> {
         padding: const EdgeInsets.only(bottom: 24),
         children: [
           SwitchListTile(
-            title: const Text('启用音量均衡'),
-            subtitle: const Text('自动拉齐不同视频音量，平滑单视频内轻声与高音起伏'),
+            title: Text(
+              tr('pages.setting.pages.loudness_setting.text_8f7179f4'),
+            ),
+            subtitle: Text(
+              tr('pages.setting.pages.loudness_setting.text_53c6994b'),
+            ),
             value: _isEnabled,
             onChanged: _toggleEnabled,
           ),
-          _SectionTitle('基础设置', theme),
+          _SectionTitle(
+            tr('pages.setting.pages.loudness_setting.sectiontitle_692873dd'),
+            theme,
+          ),
           ListTile(
-            title: const Text('均衡模式'),
+            title: Text(
+              tr('pages.setting.pages.loudness_setting.text_af94a914'),
+            ),
             subtitle: Text(_modeSubtitle(_activeOrLastMode)),
             trailing: Row(
               mainAxisSize: MainAxisSize.min,
@@ -325,8 +342,12 @@ class _LoudnessSettingPageState extends State<LoudnessSettingPage> {
           ),
           if (_usesLoudnorm)
             ListTile(
-              title: const Text('无响度数据时回退模式'),
-              subtitle: const Text('离线缓存、直播或未返回响度元数据的视频使用该回退方案'),
+              title: Text(
+                tr('pages.setting.pages.loudness_setting.text_bffd9b6d'),
+              ),
+              subtitle: Text(
+                tr('pages.setting.pages.loudness_setting.text_b244f804'),
+              ),
               trailing: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -348,10 +369,18 @@ class _LoudnessSettingPageState extends State<LoudnessSettingPage> {
             ),
           if (isBewly) ...[
             ListTile(
-              title: const Text('目标响度'),
-              subtitle: Text('将不同视频整体音量对齐至 ${_targetLufs.round()} LUFS 左右'),
+              title: Text(
+                tr('pages.setting.pages.loudness_setting.text_8af0e5d3'),
+              ),
+              subtitle: Text(
+                tr('pages.setting.pages.loudness_setting.text_6b738380', [
+                  _targetLufs.round(),
+                ]),
+              ),
               trailing: Text(
-                '${_targetLufs.round()} LUFS',
+                tr('pages.setting.pages.loudness_setting.text_5785ff87', [
+                  _targetLufs.round(),
+                ]),
                 style: TextStyle(
                   color: theme.colorScheme.primary,
                   fontSize: 16,
@@ -364,7 +393,8 @@ class _LoudnessSettingPageState extends State<LoudnessSettingPage> {
                 value: _targetLufs,
                 min: AudioNormalization.minTargetLufs.toDouble(),
                 max: AudioNormalization.maxTargetLufs.toDouble(),
-                divisions: AudioNormalization.maxTargetLufs -
+                divisions:
+                    AudioNormalization.maxTargetLufs -
                     AudioNormalization.minTargetLufs,
                 label: '${_targetLufs.round()} LUFS',
                 onChanged: _onTargetChanged,
@@ -374,15 +404,21 @@ class _LoudnessSettingPageState extends State<LoudnessSettingPage> {
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
               child: Text(
-                '数值越大整体声音越响；默认 -18 LUFS 兼顾人声清晰度与峰值防破音余量。',
+                tr('pages.setting.pages.loudness_setting.text_173fdbdf'),
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: theme.colorScheme.outline,
                 ),
               ),
             ),
             ListTile(
-              title: const Text('均衡强度'),
-              subtitle: Text('视频内轻声提亮与突发高音压制力度 ${_strength.round()}%'),
+              title: Text(
+                tr('pages.setting.pages.loudness_setting.text_69b1d596'),
+              ),
+              subtitle: Text(
+                tr('pages.setting.pages.loudness_setting.text_47be9f02', [
+                  _strength.round(),
+                ]),
+              ),
               trailing: Text(
                 '${_strength.round()}%',
                 style: TextStyle(
@@ -406,17 +442,24 @@ class _LoudnessSettingPageState extends State<LoudnessSettingPage> {
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
               child: Text(
-                '有响度数据时，0% 仅对齐整体响度并限制峰值。提高强度可进一步平滑视频内的音量变化。',
+                tr('pages.setting.pages.loudness_setting.text_dca592e6'),
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: theme.colorScheme.outline,
                 ),
               ),
             ),
           ],
-          _SectionTitle('播放器与生效范围', theme),
+          _SectionTitle(
+            tr('pages.setting.pages.loudness_setting.sectiontitle_88b9b73f'),
+            theme,
+          ),
           SwitchListTile(
-            title: const Text('横屏/全屏顶栏显示快捷按钮'),
-            subtitle: const Text('在横屏或全屏顶栏展示音量均衡入口；竖屏小窗可在右上角更多菜单调节'),
+            title: Text(
+              tr('pages.setting.pages.loudness_setting.text_d349a376'),
+            ),
+            subtitle: Text(
+              tr('pages.setting.pages.loudness_setting.text_dcf2d356'),
+            ),
             value: _showPlayerBtn,
             onChanged: _onShowBtnChanged,
           ),
@@ -424,7 +467,9 @@ class _LoudnessSettingPageState extends State<LoudnessSettingPage> {
             Obx(() {
               final summary = activePlayer!.loudnessActiveSummary;
               return ListTile(
-                title: const Text('当前播放状态'),
+                title: Text(
+                  tr('pages.setting.pages.loudness_setting.text_f453a8fa'),
+                ),
                 subtitle: Text(summary.shortStatusText),
                 leading: Icon(
                   Icons.graphic_eq,
@@ -437,7 +482,7 @@ class _LoudnessSettingPageState extends State<LoudnessSettingPage> {
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
             child: Text(
-              '支持普通视频、后台播放、后台只听音频、听视频、独立听音频、画中画、离线缓存与直播场景，调节参数无需重开视频即可实时生效。',
+              tr('pages.setting.pages.loudness_setting.text_4822309b'),
               style: theme.textTheme.bodySmall?.copyWith(
                 color: theme.colorScheme.outline,
               ),

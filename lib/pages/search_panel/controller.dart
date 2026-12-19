@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/i18n/strings.dart';
+
 import 'dart:async' show StreamSubscription, Timer;
 
 import 'package:pilinarafuture/http/loading_state.dart';
@@ -97,7 +99,8 @@ class SearchPanelController<R extends SearchNumData<T>, T>
       final tags = hasTagFilter
           ? getTags?.call(item)?.map((tag) => tag.toLowerCase()).toList()
           : null;
-      final needsInclude = (title != null && inc != null) ||
+      final needsInclude =
+          (title != null && inc != null) ||
           (tags != null && incTags.isNotEmpty);
       if (needsInclude &&
           !(title != null && (inc?.hasMatch(title) ?? false)) &&
@@ -124,12 +127,21 @@ class SearchPanelController<R extends SearchNumData<T>, T>
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const SizedBox(height: 20),
-        const Text('关键词过滤', style: TextStyle(fontSize: 16)),
+        Text(
+          tr('pages.search_panel.controller.text_f42867f2'),
+          style: TextStyle(fontSize: 16),
+        ),
         const SizedBox(height: 6),
         Text(
-          '${supportsVideoTagFilter ? '普通内容匹配标题，支持正则；以 # 开头匹配视频标签中的文字，如 #历史。\n' : ''}'
-          '包含项任一匹配即可，排除项任一匹配即隐藏。',
-          style: TextStyle(fontSize: 12, color: theme.colorScheme.onSurfaceVariant),
+          tr('pages.search_panel.controller.text_8c33a82c', [
+            supportsVideoTagFilter
+                ? tr('pages.search_panel.controller.argument_a447c385')
+                : '',
+          ]),
+          style: TextStyle(
+            fontSize: 12,
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
         ),
         const SizedBox(height: 10),
         if (hasAny) ...[
@@ -140,11 +152,13 @@ class SearchPanelController<R extends SearchNumData<T>, T>
               if (hasInc)
                 ...includeKeywords.asMap().entries.map(
                   (e) => InputChip(
-                    avatar: Text('+',
-                        style: TextStyle(
-                          color: primary,
-                          fontWeight: FontWeight.bold,
-                        )),
+                    avatar: Text(
+                      '+',
+                      style: TextStyle(
+                        color: primary,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
                     label: Text(e.value),
                     labelStyle: TextStyle(
                       fontSize: 13,
@@ -161,11 +175,13 @@ class SearchPanelController<R extends SearchNumData<T>, T>
               if (hasExc)
                 ...excludeKeywords.asMap().entries.map(
                   (e) => InputChip(
-                    avatar: Text('-',
-                        style: TextStyle(
-                          color: error,
-                          fontWeight: FontWeight.bold,
-                        )),
+                    avatar: Text(
+                      '-',
+                      style: TextStyle(
+                        color: error,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
                     label: Text(e.value),
                     labelStyle: TextStyle(
                       fontSize: 13,
@@ -190,16 +206,17 @@ class SearchPanelController<R extends SearchNumData<T>, T>
                 onPressed: () => _editKeywords(
                   context,
                   setState,
-                  title: '包含关键词',
+                  title: tr('pages.search_panel.controller.title_26f33d5c'),
                   keywords: includeKeywords,
                   theme: theme,
                   isInclude: true,
                 ),
-                icon: Icon(
-                  hasInc ? Icons.edit : Icons.add,
-                  size: 16,
+                icon: Icon(hasInc ? Icons.edit : Icons.add, size: 16),
+                label: Text(
+                  hasInc
+                      ? tr('pages.search_panel.controller.text_48b22366')
+                      : tr('pages.search_panel.controller.text_b8b82edd'),
                 ),
-                label: Text(hasInc ? '编辑包含词' : '添加包含词'),
               ),
             ),
             const SizedBox(width: 8),
@@ -208,16 +225,17 @@ class SearchPanelController<R extends SearchNumData<T>, T>
                 onPressed: () => _editKeywords(
                   context,
                   setState,
-                  title: '排除关键词',
+                  title: tr('pages.search_panel.controller.title_4b75b363'),
                   keywords: excludeKeywords,
                   theme: theme,
                   isInclude: false,
                 ),
-                icon: Icon(
-                  hasExc ? Icons.edit : Icons.remove,
-                  size: 16,
+                icon: Icon(hasExc ? Icons.edit : Icons.remove, size: 16),
+                label: Text(
+                  hasExc
+                      ? tr('pages.search_panel.controller.text_81981324')
+                      : tr('pages.search_panel.controller.text_3b1aff14'),
                 ),
-                label: Text(hasExc ? '编辑排除词' : '添加排除词'),
               ),
             ),
           ],
@@ -229,7 +247,7 @@ class SearchPanelController<R extends SearchNumData<T>, T>
               excludeKeywords.clear();
               setState(() {});
             },
-            child: const Text('清除所有关键词'),
+            child: Text(tr('pages.search_panel.controller.text_29ba2993')),
           ),
       ],
     );
@@ -249,20 +267,26 @@ class SearchPanelController<R extends SearchNumData<T>, T>
         title: title,
         initialItems: List.from(keywords),
         hintText: supportsVideoTagFilter
-            ? '输入关键词、正则或 #标签文字'
-            : '输入关键词或正则表达式',
-        itemLabel: isInclude ? '包含词' : '排除词',
+            ? tr('pages.search_panel.controller.hinttext_18874498')
+            : tr('pages.search_panel.controller.hinttext_1d288988'),
+        itemLabel: isInclude
+            ? tr('pages.search_panel.controller.itemlabel_0ce17fc2')
+            : tr('pages.search_panel.controller.itemlabel_584a4dca'),
         validator: (value) {
-          if (value.isEmpty) return '请输入关键词';
+          if (value.isEmpty)
+            return tr('pages.search_panel.controller.validator_8225dee9');
           if (value.startsWith('#')) {
-            if (!supportsVideoTagFilter) return '标签筛选仅适用于综合和视频搜索';
-            return value.substring(1).trim().isEmpty ? '请输入 # 后的标签文字' : null;
+            if (!supportsVideoTagFilter)
+              return tr('pages.search_panel.controller.validator_ef8eea16');
+            return value.substring(1).trim().isEmpty
+                ? tr('pages.search_panel.controller.validator_46970c82')
+                : null;
           }
           try {
             RegExp(value);
             return null;
           } catch (_) {
-            return '无效的正则表达式';
+            return tr('pages.search_panel.controller.validator_4c888103');
           }
         },
       ),
@@ -270,18 +294,19 @@ class SearchPanelController<R extends SearchNumData<T>, T>
     if (result != null) {
       keywords.value = result;
       setState(() {});
-      SmartDialog.showToast('已更新$title');
+      SmartDialog.showToast(
+        tr('pages.search_panel.controller.showtoast_45c09649', [title]),
+      );
     }
   }
 
-  void onSortSearch({
-    bool getBack = true,
-    String? label,
-  }) {
+  void onSortSearch({bool getBack = true, String? label}) {
     if (getBack) Get.back();
     SmartDialog.dismiss();
     if (label != null) {
-      SmartDialog.showToast("「$label」的筛选结果");
+      SmartDialog.showToast(
+        tr('pages.search_panel.controller.showtoast_97aaea86', [label]),
+      );
     }
     SmartDialog.showLoading(msg: 'loading');
     onReload().whenComplete(SmartDialog.dismiss);

@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/image/image_save.dart';
@@ -28,10 +29,7 @@ class SearchArticleItem extends StatelessWidget {
       child: InkWell(
         onTap: () => nav.open(
           RouteId.articlePage,
-          parameters: {
-            'id': '${item.id}',
-            'type': 'read',
-          },
+          parameters: {'id': '${item.id}', 'type': 'read'},
         ),
         onLongPress: onLongPress,
         onSecondaryTap: PlatformUtils.isMobile ? null : onLongPress,
@@ -88,9 +86,21 @@ class SearchArticleItem extends StatelessWidget {
                     ),
                     Row(
                       children: [
-                        Text('${item.view}浏览', style: textStyle),
+                        Text(
+                          tr(
+                            'pages.search_panel.article.widgets.item.text_25d56aa6',
+                            [item.view],
+                          ),
+                          style: textStyle,
+                        ),
                         Text(' • ', style: textStyle),
-                        Text('${item.reply}评论', style: textStyle),
+                        Text(
+                          tr(
+                            'pages.search_panel.article.widgets.item.text_5bb46280',
+                            [item.reply],
+                          ),
+                          style: textStyle,
+                        ),
                       ],
                     ),
                   ],

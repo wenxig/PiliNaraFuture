@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/utils/extension/num_ext.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -95,13 +96,15 @@ class _DualSliderDialogState extends State<DualSliderDialog> {
         TextButton(
           onPressed: Navigator.of(context).pop,
           child: Text(
-            '取消',
+            tr('pages.setting.widgets.dual_slider_dialog.text_2cd0f3be'),
             style: TextStyle(color: Theme.of(context).colorScheme.outline),
           ),
         ),
         TextButton(
           onPressed: () => Navigator.pop(context, (_tempValue1, _tempValue2)),
-          child: const Text('确定'),
+          child: Text(
+            tr('pages.setting.widgets.dual_slider_dialog.text_fac2a67a'),
+          ),
         ),
       ],
     );

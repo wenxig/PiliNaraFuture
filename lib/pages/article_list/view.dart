@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
@@ -59,9 +60,7 @@ class _ArticleListPageState extends State<ArticleListPage> with GridMixin {
                 right: padding.right,
                 bottom: padding.bottom + 100,
               ),
-              sliver: Obx(
-                () => _buildBody(_controller.loadingState.value),
-              ),
+              sliver: Obx(() => _buildBody(_controller.loadingState.value)),
             ),
           ],
         ),
@@ -71,9 +70,7 @@ class _ArticleListPageState extends State<ArticleListPage> with GridMixin {
 
   @override
   Widget get gridSkeleton => SliverPadding(
-    padding: EdgeInsets.only(
-      top: padding.top + kToolbarHeight + 120,
-    ),
+    padding: EdgeInsets.only(top: padding.top + kToolbarHeight + 120),
     sliver: super.gridSkeleton,
   );
 
@@ -126,9 +123,7 @@ class _ArticleListPageState extends State<ArticleListPage> with GridMixin {
                   width: 91,
                   height: 120,
                   src: item.imageUrl,
-                  borderRadius: const BorderRadius.all(
-                    Radius.circular(6),
-                  ),
+                  borderRadius: const BorderRadius.all(Radius.circular(6)),
                 ),
                 const SizedBox(width: 10),
               ],
@@ -169,12 +164,22 @@ class _ArticleListPageState extends State<ArticleListPage> with GridMixin {
                     TextSpan(
                       children: [
                         TextSpan(
-                          text: '${NumUtils.numFormat(item.articlesCount)}篇专栏',
+                          text: tr('pages.article_list.view.text_17e06a4b', [
+                            NumUtils.numFormat(item.articlesCount),
+                          ]),
                         ),
                         divider,
-                        TextSpan(text: '${NumUtils.numFormat(item.words)}个字'),
+                        TextSpan(
+                          text: tr('pages.article_list.view.text_3ec7950a', [
+                            NumUtils.numFormat(item.words),
+                          ]),
+                        ),
                         divider,
-                        TextSpan(text: '${NumUtils.numFormat(item.read)}次阅读'),
+                        TextSpan(
+                          text: tr('pages.article_list.view.text_8fddc0bd', [
+                            NumUtils.numFormat(item.read),
+                          ]),
+                        ),
                       ],
                       style: style,
                     ),
@@ -183,11 +188,16 @@ class _ArticleListPageState extends State<ArticleListPage> with GridMixin {
                     TextSpan(
                       children: [
                         TextSpan(
-                          text:
-                              '${DateFormatUtils.dateFormat(item.updateTime)}更新',
+                          text: tr('pages.article_list.view.text_7f0dbaec', [
+                            DateFormatUtils.dateFormat(item.updateTime),
+                          ]),
                         ),
                         divider,
-                        TextSpan(text: '文集号: ${item.id}'),
+                        TextSpan(
+                          text: tr('pages.article_list.view.text_c8123d5d', [
+                            item.id,
+                          ]),
+                        ),
                       ],
                       style: style,
                     ),
@@ -204,15 +214,21 @@ class _ArticleListPageState extends State<ArticleListPage> with GridMixin {
               ? const Icon(MdiIcons.sortNumericDescending)
               : const Icon(MdiIcons.sortNumericAscending),
           initialValue: _reverse,
-          tooltip: '排序方式',
+          tooltip: tr('pages.article_list.view.tooltip_1ce6b1d7'),
           onSelected: (value) => setState(() => _reverse = value),
-          itemBuilder: (context) => const [
-            PopupMenuItem(value: false, child: Text('正序')),
-            PopupMenuItem(value: true, child: Text('倒序')),
+          itemBuilder: (context) => [
+            PopupMenuItem(
+              value: false,
+              child: Text(tr('pages.article_list.view.text_6d916243')),
+            ),
+            PopupMenuItem(
+              value: true,
+              child: Text(tr('pages.article_list.view.text_7fd0cf65')),
+            ),
           ],
         ),
         IconButton(
-          tooltip: '浏览器打开',
+          tooltip: tr('pages.article_list.view.tooltip_b2315878'),
           onPressed: () => PageUtils.inAppWebview(
             '${HttpString.baseUrl}/read/mobile-readlist/rl${_controller.id}',
           ),

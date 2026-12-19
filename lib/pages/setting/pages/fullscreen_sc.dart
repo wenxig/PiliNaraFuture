@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/i18n/strings.dart';
+
 import 'dart:math' as math;
 
 import 'package:pilinarafuture/common/widgets/custom_icon.dart';
@@ -103,18 +105,20 @@ class _FullScreenScState extends State<FullScreenSc> {
       appBar: AppBar(
         title: Row(
           children: [
-            const Text('全屏 SuperChat 设置'),
+            Text(tr('pages.setting.pages.fullscreen_sc.text_69db2199')),
             Transform.scale(
               scale: 0.8,
               alignment: .centerRight,
-              child: Switch(
-                value: _enable,
-                onChanged: _onEnableChanged,
-              ),
+              child: Switch(value: _enable, onChanged: _onEnableChanged),
             ),
           ],
         ),
-        actions: [TextButton(onPressed: _onReset, child: const Text('重置'))],
+        actions: [
+          TextButton(
+            onPressed: _onReset,
+            child: Text(tr('pages.setting.pages.fullscreen_sc.text_cb5d682b')),
+          ),
+        ],
       ),
       body: SafeArea(
         top: false,
@@ -154,7 +158,10 @@ class _FullScreenScState extends State<FullScreenSc> {
                             Expanded(
                               flex: 3,
                               child: Text(
-                                '不透明度: ${_opacity.toStringAsFixed(2)}',
+                                tr(
+                                  'pages.setting.pages.fullscreen_sc.text_71e764dd',
+                                  [_opacity.toStringAsFixed(2)],
+                                ),
                               ),
                             ),
                             Expanded(
@@ -174,7 +181,12 @@ class _FullScreenScState extends State<FullScreenSc> {
                           children: [
                             Expanded(
                               flex: 3,
-                              child: Text('缩放: ${_scale.toStringAsFixed(2)}'),
+                              child: Text(
+                                tr(
+                                  'pages.setting.pages.fullscreen_sc.text_d791e486',
+                                  [_scale.toStringAsFixed(2)],
+                                ),
+                              ),
                             ),
                             Expanded(
                               flex: 7,
@@ -210,10 +222,7 @@ class _FullScreenScState extends State<FullScreenSc> {
           SizedBox(
             width: _width,
             child: IgnorePointer(
-              child: SuperChatCard(
-                item: _randomSC,
-                persistentSC: true,
-              ),
+              child: SuperChatCard(item: _randomSC, persistentSC: true),
             ),
           ),
           Positioned(

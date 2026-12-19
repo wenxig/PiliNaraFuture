@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/assets.dart';
 import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/badge.dart';
@@ -66,8 +67,8 @@ Widget livePanelSub(
                 ),
               )
             else
-              const PBadge(
-                text: '直播结束',
+              PBadge(
+                text: tr('pages.dynamics.widgets.live_panel_sub.text_39d0ce20'),
                 top: 6,
                 right: 6,
               ),
@@ -84,10 +85,7 @@ Widget livePanelSub(
                     gradient: LinearGradient(
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
-                      colors: <Color>[
-                        Colors.transparent,
-                        Colors.black45,
-                      ],
+                      colors: <Color>[Colors.transparent, Colors.black45],
                     ),
                     borderRadius: BorderRadius.vertical(
                       bottom: Style.imgRadius,

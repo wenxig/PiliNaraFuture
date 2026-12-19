@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/pages/follow_type/followed/controller.dart';
 import 'package:pilinarafuture/pages/follow_type/view.dart';
@@ -17,10 +18,7 @@ class FollowedPage extends StatefulWidget {
     if (mid == null) return;
     nav.open(
       RouteId.followed,
-      arguments: {
-        'mid': safeToInt(mid),
-        'name': name,
-      },
+      arguments: {'mid': safeToInt(mid), 'name': name},
     );
   }
 }
@@ -36,7 +34,10 @@ class _FollowedPageState extends FollowTypePageState<FollowedPage> {
   PreferredSizeWidget get appBar => AppBar(
     title: Obx(
       () => Text(
-        '我关注的${controller.total.value}人也关注了${controller.name.value ?? 'TA'}',
+        tr('pages.follow_type.followed.view.text_439a0659', [
+          controller.total.value,
+          controller.name.value ?? 'TA',
+        ]),
       ),
     ),
   );

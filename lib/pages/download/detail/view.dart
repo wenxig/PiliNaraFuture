@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 
 import 'package:pilinarafuture/common/widgets/appbar/appbar.dart';
@@ -121,7 +122,11 @@ class _DownloadDetailPageState extends State<DownloadDetailPage>
       folderIds,
     );
     handleSelect();
-    SmartDialog.showToast(added == 0 ? '已经在文件夹里了' : '已添加到文件夹');
+    SmartDialog.showToast(
+      added == 0
+          ? tr('pages.download.detail.view.showtoast_83b366ae')
+          : tr('pages.download.detail.view.showtoast_45495610'),
+    );
   }
 
   @override
@@ -160,7 +165,7 @@ class _DownloadDetailPageState extends State<DownloadDetailPage>
                   visualDensity: VisualDensity.compact,
                 ),
                 onPressed: checkedCount == 0 ? null : _addSelectedToFolder,
-                child: const Text('添加到'),
+                child: Text(tr('pages.download.detail.view.text_54276be3')),
               ),
               if (PlatformUtils.isAndroid)
                 TextButton(
@@ -168,14 +173,14 @@ class _DownloadDetailPageState extends State<DownloadDetailPage>
                     visualDensity: VisualDensity.compact,
                   ),
                   onPressed: checkedCount == 0 ? null : _exportSelected,
-                  child: const Text('导出'),
+                  child: Text(tr('pages.download.detail.view.text_76420433')),
                 ),
             ],
             child: AppBar(
               title: Text(widget.title),
               actions: [
                 IconButton(
-                  tooltip: '多选',
+                  tooltip: tr('pages.download.detail.view.tooltip_461e085d'),
                   onPressed: () {
                     if (enableMultiSelect) {
                       handleSelect();

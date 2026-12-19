@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/i18n/strings.dart';
+
 import 'dart:math';
 
 import 'package:flutter/foundation.dart';
@@ -251,11 +253,7 @@ class ProgressBar extends LeafRenderObjectWidget {
       ..add(StringProperty('total', total.toString()))
       ..add(StringProperty('buffered', buffered.toString()))
       ..add(
-        ObjectFlagProperty<OnSeek>(
-          'onSeek',
-          onSeek,
-          ifNull: 'unimplemented',
-        ),
+        ObjectFlagProperty<OnSeek>('onSeek', onSeek, ifNull: 'unimplemented'),
       )
       ..add(
         ObjectFlagProperty<ThumbDragStartCallback>(
@@ -906,7 +904,9 @@ class RenderProgressBar extends RenderBox implements MouseTrackerAnnotation {
     config
       ..textDirection = TextDirection.ltr
       ..label =
-          '进度条' //'Progress bar';
+          tr(
+            'common.widgets.progress_bar.audio_video_progress_bar.label_cd2e8707',
+          ) //'Progress bar';
       ..value = '${(_thumbValue * 100).round()}%'
       // increase action
       ..onIncrease = increaseAction;

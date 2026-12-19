@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:material_ui/material_ui.dart';
 
 class RouteFailurePage extends StatelessWidget {
@@ -20,8 +21,14 @@ class RouteFailurePage extends StatelessWidget {
         children: [
           Text(message),
           if (retry != null)
-            TextButton(onPressed: retry, child: const Text('重试')),
-          TextButton(onPressed: home, child: const Text('回到首页')),
+            TextButton(
+              onPressed: retry,
+              child: Text(tr('routes.not_found.text_b8784c8d')),
+            ),
+          TextButton(
+            onPressed: home,
+            child: Text(tr('routes.not_found.text_6774a77d')),
+          ),
         ],
       ),
     ),

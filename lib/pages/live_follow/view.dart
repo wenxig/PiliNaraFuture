@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/skeleton/video_card_v.dart';
 import 'package:pilinarafuture/common/sliver_single_child_delegate.dart';
 import 'package:pilinarafuture/common/style.dart';
@@ -27,12 +28,14 @@ class _LiveFollowPageState extends State<LiveFollowPage> {
     final padding = MediaQuery.viewPaddingOf(context);
     return SimpleScaffold(
       appBar: AppBar(
-        title: Obx(
-          () {
-            final count = _controller.count.value;
-            return Text(count != null ? '$count人正在直播' : '关注直播');
-          },
-        ),
+        title: Obx(() {
+          final count = _controller.count.value;
+          return Text(
+            count != null
+                ? tr('pages.live_follow.view.text_30913037', [count])
+                : tr('pages.live_follow.view.text_0967e879'),
+          );
+        }),
       ),
       body: refreshIndicator(
         onRefresh: _controller.onRefresh,
@@ -78,9 +81,7 @@ class _LiveFollowPageState extends State<LiveFollowPage> {
                   if (index == response.length - 1) {
                     _controller.onLoadMore();
                   }
-                  return LiveCardVFollow(
-                    liveItem: response[index],
-                  );
+                  return LiveCardVFollow(liveItem: response[index]);
                 },
                 itemCount: response.length,
               )

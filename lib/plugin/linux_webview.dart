@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/i18n/strings.dart';
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -138,7 +140,7 @@ class _LinuxWebviewState extends State<LinuxWebview> {
   @override
   Widget build(BuildContext context) {
     if (_error != null) {
-      return const Center(child: Text('网页加载失败'));
+      return Center(child: Text(tr('plugin.linux_webview.text_a9a08062')));
     }
     if (!_ready) {
       return const Center(child: CircularProgressIndicator());

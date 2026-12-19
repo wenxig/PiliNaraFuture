@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/http/loading_state.dart';
 import 'package:pilinarafuture/http/video.dart';
 import 'package:pilinarafuture/models/common/rcmd_source.dart';
@@ -16,8 +17,12 @@ typedef _RcmdBatchContext = ({
   List<Object?> filters,
 });
 
-class RcmdController extends CommonListController<
-    List<BaseRcmdVideoItemModel>, BaseRcmdVideoItemModel> {
+class RcmdController
+    extends
+        CommonListController<
+          List<BaseRcmdVideoItemModel>,
+          BaseRcmdVideoItemModel
+        > {
   late bool enableSaveLastData = Pref.enableSaveLastData;
   List<RcmdSource> rcmdSources = Pref.rcmdSources;
   int? lastRefreshAt;
@@ -50,8 +55,11 @@ class RcmdController extends CommonListController<
     final position = scrollController.position;
     final movingDown = position.pixels > _lastScrollOffset;
     _lastScrollOffset = position.pixels;
-    if (Pref.rcmdLoadLimit > 0 && !isLoading && movingDown &&
-        position.extentBefore > 0 && position.extentAfter < 200) {
+    if (Pref.rcmdLoadLimit > 0 &&
+        !isLoading &&
+        movingDown &&
+        position.extentBefore > 0 &&
+        position.extentAfter < 200) {
       onLoadMore();
     }
   }
@@ -65,7 +73,9 @@ class RcmdController extends CommonListController<
         RcmdSource.app => VideoHttp.rcmdVideoListApp(freshIdx: freshIdx),
         RcmdSource.web => VideoHttp.rcmdVideoList(freshIdx: freshIdx, ps: 20),
         RcmdSource.desktop => VideoHttp.rcmdVideoList(
-          freshIdx: freshIdx, ps: 30, desktop: true,
+          freshIdx: freshIdx,
+          ps: 30,
+          desktop: true,
         ),
       };
     } catch (e) {
@@ -95,7 +105,8 @@ class RcmdController extends CommonListController<
         default:
       }
     }
-    if (lists.isEmpty) return error ?? const Error('推荐获取失败');
+    if (lists.isEmpty)
+      return error ?? Error(tr('pages.rcmd.controller.error_fef75faa'));
     if (sources.length == 1) {
       return Success(RcmdQuality.improve(lists.single));
     }
@@ -131,14 +142,15 @@ class RcmdController extends CommonListController<
   bool _hasBatchContextChanged(_RcmdBatchContext context) {
     final previous = _batchContext;
     const equality = DeepCollectionEquality();
-    return previous == null || previous.account != context.account ||
+    return previous == null ||
+        previous.account != context.account ||
         !equality.equals(previous.sources, context.sources) ||
         !equality.equals(previous.filters, context.filters);
   }
 
   void _invalidateBatchContext(_RcmdBatchContext context) {
-    final accountChanged = _batchContext != null &&
-        _batchContext!.account != context.account;
+    final accountChanged =
+        _batchContext != null && _batchContext!.account != context.account;
     _batchContext = context;
     _generation++;
     _pendingVideos.clear();
@@ -199,7 +211,8 @@ class RcmdController extends CommonListController<
         }
         final limit = Pref.rcmdLoadLimit;
         final count = limit > 0 && limit < _pendingVideos.length
-            ? limit : _pendingVideos.length;
+            ? limit
+            : _pendingVideos.length;
         final items = _pendingVideos.sublist(0, count);
         _pendingVideos.removeRange(0, count);
         if (_pendingVideos.isEmpty) _pendingFetchedAt = null;
@@ -209,7 +222,9 @@ class RcmdController extends CommonListController<
             if (loadingState.value case Success(:final response)) {
               if (response != null && response.isNotEmpty) {
                 nextRefreshAt = savedRcmdTip ? items.length : null;
-                items.addAll(response.length > 200 ? response.take(50) : response);
+                items.addAll(
+                  response.length > 200 ? response.take(50) : response,
+                );
               }
             }
           }
@@ -223,8 +238,11 @@ class RcmdController extends CommonListController<
         _replaceOnNextBatch = false;
         page++;
       } else if (res case Error failure) {
-        if (isRefresh && (_replaceOnNextBatch || !enableSaveLastData ||
-            loadingState.value is! Success<List<BaseRcmdVideoItemModel>?>)) {
+        if (isRefresh &&
+            (_replaceOnNextBatch ||
+                !enableSaveLastData ||
+                loadingState.value
+                    is! Success<List<BaseRcmdVideoItemModel>?>)) {
           lastRefreshAt = null;
           loadingState.value = failure;
         } else {

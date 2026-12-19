@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/i18n/strings.dart';
+
 import 'dart:math';
 
 import 'package:pilinarafuture/common/widgets/badge.dart';
@@ -100,7 +102,8 @@ class _MediaListPanelState extends State<MediaListPanel>
                 const SizedBox(width: 16),
                 Expanded(
                   child: Text(
-                    widget.panelTitle ?? '稍后再看',
+                    widget.panelTitle ??
+                        tr('pages.video.medialist.view.text_5d2cb017'),
                     style: const TextStyle(fontSize: 16),
                   ),
                 ),
@@ -119,7 +122,7 @@ class _MediaListPanelState extends State<MediaListPanel>
                 ),
                 iconButton(
                   iconSize: 20,
-                  tooltip: '关闭',
+                  tooltip: tr('pages.video.medialist.view.tooltip_3fd47edc'),
                   icon: const Icon(Icons.close),
                   onPressed: Get.back,
                 ),
@@ -136,10 +139,7 @@ class _MediaListPanelState extends State<MediaListPanel>
   @override
   Widget buildList() {
     return widget.loadPrevious != null
-        ? refreshIndicator(
-            onRefresh: widget.loadPrevious!,
-            child: _buildList(),
-          )
+        ? refreshIndicator(onRefresh: widget.loadPrevious!, child: _buildList())
         : _buildList();
   }
 
@@ -196,7 +196,9 @@ class _MediaListPanelState extends State<MediaListPanel>
           child: InkWell(
             onTap: () {
               if (item.type != 2) {
-                SmartDialog.showToast('不支持播放该类型视频');
+                SmartDialog.showToast(
+                  tr('pages.video.medialist.view.showtoast_1536844e'),
+                );
                 return;
               }
               Get.back();
@@ -234,9 +236,7 @@ class _MediaListPanelState extends State<MediaListPanel>
                               },
                             ),
                           PBadge(
-                            text: DurationUtils.formatDuration(
-                              item.duration,
-                            ),
+                            text: DurationUtils.formatDuration(item.duration),
                             right: 6.0,
                             bottom: 6.0,
                             type: PBadgeType.gray,
@@ -312,7 +312,9 @@ class _MediaListPanelState extends State<MediaListPanel>
                       customBorder: const CircleBorder(),
                       onTap: () => showConfirmDialog(
                         context: context,
-                        title: const Text('确定移除该视频？'),
+                        title: Text(
+                          tr('pages.video.medialist.view.text_d0bf4b3a'),
+                        ),
                         onConfirm: () => widget.onDelete!(item, index),
                       ),
                       onLongPress: () => widget.onDelete!(item, index),

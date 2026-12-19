@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/i18n/strings.dart';
+
 import 'dart:typed_data' show Uint8List;
 
 import 'package:file_picker/file_picker.dart';
@@ -9,18 +11,15 @@ abstract final class StorageUtils {
     required Uint8List bytes,
   }) async {
     try {
-      final path = await FilePicker.saveFile(
-        fileName: name,
-        bytes: bytes,
-      );
+      final path = await FilePicker.saveFile(fileName: name, bytes: bytes);
       if (path == null) {
-        SmartDialog.showToast("取消保存");
+        SmartDialog.showToast(tr('utils.storage_utils.showtoast_fa316ddb'));
         return false;
       }
-      SmartDialog.showToast("已保存");
+      SmartDialog.showToast(tr('utils.storage_utils.showtoast_1bd91a7d'));
       return true;
     } catch (e) {
-      SmartDialog.showToast("保存失败: $e");
+      SmartDialog.showToast(tr('utils.storage_utils.showtoast_54ae50e5', [e]));
       return false;
     }
   }

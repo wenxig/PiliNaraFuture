@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/widgets/flutter/list_tile.dart';
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
@@ -5,7 +6,8 @@ import 'package:pilinarafuture/common/widgets/keep_alive_wrapper.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
-import 'package:pilinarafuture/common/widgets/scroll_physics.dart' show tabBarView;
+import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
+    show tabBarView;
 import 'package:pilinarafuture/http/loading_state.dart';
 import 'package:pilinarafuture/models_new/bubble/dyn_list.dart';
 import 'package:pilinarafuture/pages/bubble/controller.dart';
@@ -62,9 +64,7 @@ class _BubblePageState extends State<BubblePage>
         slivers: [
           SliverPadding(
             padding: EdgeInsets.only(bottom: padding.bottom + 100),
-            sliver: Obx(
-              () => _buildBody(_controller.loadingState.value),
-            ),
+            sliver: Obx(() => _buildBody(_controller.loadingState.value)),
           ),
         ],
       ),
@@ -79,54 +79,50 @@ class _BubblePageState extends State<BubblePage>
             right: kFloatingActionButtonMargin,
             bottom: kFloatingActionButtonMargin + padding.bottom,
           ),
-          child: Obx(
-            () {
-              final sortInfo = _controller.sortInfo.value;
-              if (sortInfo == null || sortInfo.showSort != true) {
-                return const SizedBox.shrink();
-              }
-              final item = sortInfo.sortItems?.firstWhereOrNull(
-                (e) => e.sortType == sortInfo.curSortType,
-              );
-              if (item != null) {
-                return FloatingActionButton.extended(
-                  tooltip: '排序',
-                  onPressed: () => showDialog(
-                    context: context,
-                    builder: (context) => SimpleDialog(
-                      clipBehavior: .hardEdge,
-                      contentPadding: const .symmetric(vertical: 12),
-                      children: sortInfo.sortItems!.map(
-                        (e) {
-                          final isSelected = item.sortType == e.sortType;
-                          return ListTile(
-                            dense: true,
-                            enabled: !isSelected,
-                            onTap: () {
-                              Get.back();
-                              if (!isSelected) {
-                                _controller.onSort(e.sortType);
-                              }
-                            },
-                            title: Text(
-                              e.text!,
-                              style: const TextStyle(fontSize: 14),
-                            ),
-                            trailing: isSelected
-                                ? const Icon(size: 22, Icons.check)
-                                : null,
-                          );
-                        },
-                      ).toList(),
-                    ),
-                  ),
-                  icon: const Icon(Icons.sort, size: 20),
-                  label: Text(item.text!),
-                );
-              }
+          child: Obx(() {
+            final sortInfo = _controller.sortInfo.value;
+            if (sortInfo == null || sortInfo.showSort != true) {
               return const SizedBox.shrink();
-            },
-          ),
+            }
+            final item = sortInfo.sortItems?.firstWhereOrNull(
+              (e) => e.sortType == sortInfo.curSortType,
+            );
+            if (item != null) {
+              return FloatingActionButton.extended(
+                tooltip: tr('pages.bubble.view.tooltip_a96c9a85'),
+                onPressed: () => showDialog(
+                  context: context,
+                  builder: (context) => SimpleDialog(
+                    clipBehavior: .hardEdge,
+                    contentPadding: const .symmetric(vertical: 12),
+                    children: sortInfo.sortItems!.map((e) {
+                      final isSelected = item.sortType == e.sortType;
+                      return ListTile(
+                        dense: true,
+                        enabled: !isSelected,
+                        onTap: () {
+                          Get.back();
+                          if (!isSelected) {
+                            _controller.onSort(e.sortType);
+                          }
+                        },
+                        title: Text(
+                          e.text!,
+                          style: const TextStyle(fontSize: 14),
+                        ),
+                        trailing: isSelected
+                            ? const Icon(size: 22, Icons.check)
+                            : null,
+                      );
+                    }).toList(),
+                  ),
+                ),
+                icon: const Icon(Icons.sort, size: 20),
+                label: Text(item.text!),
+              );
+            }
+            return const SizedBox.shrink();
+          }),
         ),
       );
     }
@@ -137,7 +133,7 @@ class _BubblePageState extends State<BubblePage>
           if (tribeName == null) {
             return const SizedBox.shrink();
           }
-          return Text('$tribeName小站');
+          return Text(tr('pages.bubble.view.text_759e4fc7', [tribeName]));
         }),
       ),
       body: Padding(
@@ -205,16 +201,9 @@ class _BubblePageState extends State<BubblePage>
                   // PageUtils.pushDynFromId(id: item.dynId);
                   onTap: () => nav.open(
                     RouteId.articlePage,
-                    parameters: {
-                      'id': item.dynId!,
-                      'type': 'opus',
-                    },
+                    parameters: {'id': item.dynId!, 'type': 'opus'},
                   ),
-                  title: Text(
-                    item.title!,
-                    maxLines: 1,
-                    overflow: .ellipsis,
-                  ),
+                  title: Text(item.title!, maxLines: 1, overflow: .ellipsis),
                   trailing: item.meta?.timeText == null
                       ? null
                       : Text(
@@ -229,10 +218,7 @@ class _BubblePageState extends State<BubblePage>
         }
         return HttpError(onReload: _controller.onReload);
       case Error(:final errMsg):
-        return HttpError(
-          errMsg: errMsg,
-          onReload: _controller.onReload,
-        );
+        return HttpError(errMsg: errMsg, onReload: _controller.onReload);
     }
   }
 

@@ -1,3 +1,6 @@
+import 'package:pilinarafuture/i18n/reply_strings.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
+
 import 'dart:convert';
 
 import 'package:material_ui/material_ui.dart';
@@ -5,13 +8,14 @@ import 'package:pilinarafuture/common/widgets/filtered_replies.dart';
 import 'package:pilinarafuture/services/ai_reply/filter.dart';
 
 enum _LogStatus {
-  all('全部'),
-  filtered('已过滤'),
-  kept('已保留'),
-  acquitted('错误屏蔽');
+  all('reply.log.status.all'),
+  filtered('reply.log.status.filtered'),
+  kept('reply.log.status.kept'),
+  acquitted('reply.log.status.acquitted');
 
-  const _LogStatus(this.label);
-  final String label;
+  const _LogStatus(this._labelKey);
+  final String _labelKey;
+  String get label => tr(_labelKey);
 }
 
 class AiReplyLogPage extends StatefulWidget {
@@ -37,7 +41,9 @@ class _AiReplyLogPageState extends State<AiReplyLogPage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('AI 处理日志')),
+    appBar: AppBar(
+      title: Text(tr('pages.setting.pages.ai_reply_log.text_52593f1e')),
+    ),
     body: Column(
       children: [
         SingleChildScrollView(
@@ -64,7 +70,11 @@ class _AiReplyLogPageState extends State<AiReplyLogPage> {
                   : all.where((entry) => _getStatus(entry) == _status).toList();
               if (logs.isEmpty) {
                 return Center(
-                  child: Text(all.isEmpty ? '暂无处理日志' : '没有符合条件的日志'),
+                  child: Text(
+                    all.isEmpty
+                        ? tr('pages.setting.pages.ai_reply_log.text_db8d3658')
+                        : tr('pages.setting.pages.ai_reply_log.text_da3a855e'),
+                  ),
                 );
               }
               return ListView.builder(
@@ -91,19 +101,44 @@ class _AiReplyLogPageState extends State<AiReplyLogPage> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            '评论 ${entry['rpid']} · ${_getStatus(entry).label}',
+                            tr(
+                              'pages.setting.pages.ai_reply_log.text_2c9c1c88',
+                              [entry['rpid'], _getStatus(entry).label],
+                            ),
                             style: Theme.of(context).textTheme.titleSmall,
                           ),
                           const SizedBox(height: 4),
                           Text(
-                            '${entry['time']} · 正文置信度 ${confidence == null ? '不可用' : '$confidence%'} · ${entry['reason'] ?? ''}',
+                            tr(
+                              'pages.setting.pages.ai_reply_log.text_5e47164e',
+                              [
+                                entry['time'],
+                                confidence == null
+                                    ? tr(
+                                        'pages.setting.pages.ai_reply_log.argument_460b3574',
+                                      )
+                                    : '$confidence%',
+                                replyReason(entry['reason']),
+                              ],
+                            ),
                           ),
                           if (username.isNotEmpty) ...[
                             const SizedBox(height: 10),
-                            Text('用户：$username'),
+                            Text(
+                              tr(
+                                'pages.setting.pages.ai_reply_log.text_16556ff1',
+                                [username],
+                              ),
+                            ),
                           ],
                           const SizedBox(height: 8),
-                          SelectableText(text.isEmpty ? '（无正文）' : text),
+                          SelectableText(
+                            text.isEmpty
+                                ? tr(
+                                    'pages.setting.pages.ai_reply_log.selectabletext_45248cc1',
+                                  )
+                                : text,
+                          ),
                           AcquitReplyButton(comment: comment, decision: entry),
                           const SizedBox(height: 10),
                           SelectableText(

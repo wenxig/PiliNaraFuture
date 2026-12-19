@@ -1,3 +1,6 @@
+import 'package:pilinarafuture/i18n/reply_strings.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
+
 import 'dart:async';
 
 import 'package:flutter/rendering.dart' show RenderAbstractViewport;
@@ -197,12 +200,20 @@ class _MarkAiReplyState extends State<MarkAiReply> {
       setState(() => _marked = true);
       final messenger = ScaffoldMessenger.maybeOf(context);
       if (messenger != null) {
-        messenger.showSnackBar(const SnackBar(content: Text('已保存到本地改进记录')));
+        messenger.showSnackBar(
+          SnackBar(
+            content: Text(tr('common.widgets.ai_reply_filter.text_5f656071')),
+          ),
+        );
       } else {
-        SmartDialog.showToast('已保存到本地改进记录');
+        SmartDialog.showToast(
+          tr('common.widgets.ai_reply_filter.showtoast_5f656071'),
+        );
       }
     } catch (error) {
-      SmartDialog.showToast('记录保存失败：$error');
+      SmartDialog.showToast(
+        tr('common.widgets.ai_reply_filter.showtoast_38c094f4', [error]),
+      );
     } finally {
       if (mounted && key == _sampleKey) setState(() => _saving = false);
     }
@@ -212,7 +223,10 @@ class _MarkAiReplyState extends State<MarkAiReply> {
   Widget build(BuildContext context) {
     final scope = context.dependOnInheritedWidgetOfExactType<_SampleScope>();
     if (scope?.acquitted == true) {
-      return Text('错误屏蔽', style: Theme.of(context).textTheme.labelSmall);
+      return Text(
+        tr('common.widgets.ai_reply_filter.text_13322403'),
+        style: Theme.of(context).textTheme.labelSmall,
+      );
     }
     if (scope == null || scope.review == null) {
       return const SizedBox.shrink();
@@ -221,7 +235,9 @@ class _MarkAiReplyState extends State<MarkAiReply> {
       mainAxisSize: MainAxisSize.min,
       children: [
         IconButton(
-          tooltip: _marked == true ? '已标记为 AI 评论' : '标记为 AI 评论',
+          tooltip: _marked == true
+              ? tr('common.widgets.ai_reply_filter.tooltip_b28d44e5')
+              : tr('common.widgets.ai_reply_filter.tooltip_a5481bf4'),
           visualDensity: VisualDensity.compact,
           iconSize: 17,
           icon: _saving
@@ -254,14 +270,17 @@ class _RateLabel extends StatelessWidget {
 
   static String _detail(Json progress, String stage) {
     final decision = progress['decisions']?[stage];
-    if (progress['error'] == true || decision?['error'] != null) return '检测失败';
-    if (decision == null) return '等待中';
-    if (decision['skipped'] case final String reason) return reason;
+    if (progress['error'] == true || decision?['error'] != null)
+      return tr('common.widgets.ai_reply_filter.detail_78fc411a');
+    if (decision == null)
+      return tr('common.widgets.ai_reply_filter.detail_26c8cfcb');
+    if (decision['skipped'] case final String reason)
+      return replyReason(reason);
     if (stage == 'username') {
       return switch (decision['label']) {
-        'avatar_match' => '匹配',
-        'control' => '未匹配',
-        _ => '结果不可用',
+        'avatar_match' => tr('common.widgets.ai_reply_filter.detail_fd047ccb'),
+        'control' => tr('common.widgets.ai_reply_filter.detail_1c6022b7'),
+        _ => tr('common.widgets.ai_reply_filter.detail_3389d3c0'),
       };
     }
     return _percent(decision['confidence']);
@@ -280,16 +299,16 @@ class _RateLabel extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 for (final (stage, title) in const [
-                  ('text', '正文'),
-                  ('username', '用户名'),
-                  ('image', '头像'),
+                  ('text', 'reply.stage.text'),
+                  ('username', 'reply.stage.username'),
+                  ('image', 'reply.stage.image'),
                 ])
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 5),
                     child: Row(
                       children: [
                         Text(
-                          title,
+                          tr(title),
                           style: Theme.of(context).textTheme.bodyMedium,
                         ),
                         const SizedBox(width: 12),
@@ -310,7 +329,7 @@ class _RateLabel extends StatelessWidget {
       ),
     ],
     builder: (context, controller, child) => Tooltip(
-      message: '查看 AI 检测详情',
+      message: tr('common.widgets.ai_reply_filter.message_44c081da'),
       child: InkWell(
         onTap: () => controller.isOpen ? controller.close() : controller.open(),
         borderRadius: BorderRadius.circular(6),
@@ -326,7 +345,9 @@ class _RateLabel extends StatelessWidget {
         final percentage = _percent(progress['confidence']);
         final retained = progress['retained'] == true;
         return Text(
-          retained ? '被保留($percentage)' : percentage,
+          retained
+              ? tr('common.widgets.ai_reply_filter.text_4d61c470', [percentage])
+              : percentage,
           style: TextStyle(
             fontSize: 12,
             fontWeight: FontWeight.w300,

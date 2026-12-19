@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/skeleton/msg_feed_top.dart';
 import 'package:pilinarafuture/common/sliver_single_child_delegate.dart';
 import 'package:pilinarafuture/common/widgets/sliver/sliver_floating_header.dart';
@@ -55,7 +56,9 @@ class _SearchUserPanelState
           children: [
             Obx(
               () => Text(
-                '排序: ${controller.userOrderType!.value.label}',
+                tr('pages.search_panel.user.view.text_82bb152f', [
+                  controller.userOrderType!.value.label,
+                ]),
                 maxLines: 1,
                 style: TextStyle(color: colorScheme.outline),
               ),
@@ -63,7 +66,9 @@ class _SearchUserPanelState
             const Spacer(),
             Obx(
               () => Text(
-                '用户类型: ${controller.userType!.value.label}',
+                tr('pages.search_panel.user.view.text_f3a550cc', [
+                  controller.userType!.value.label,
+                ]),
                 maxLines: 1,
                 style: TextStyle(color: colorScheme.outline),
               ),
@@ -73,7 +78,7 @@ class _SearchUserPanelState
               width: 32,
               height: 32,
               child: IconButton(
-                tooltip: '筛选',
+                tooltip: tr('pages.search_panel.user.view.tooltip_b5f15473'),
                 style: const ButtonStyle(
                   padding: WidgetStatePropertyAll(EdgeInsets.zero),
                 ),
@@ -104,9 +109,7 @@ class _SearchUserPanelState
         if (index == list.length - 1) {
           controller.onLoadMore();
         }
-        return SearchUserItem(
-          item: list[index],
-        );
+        return SearchUserItem(item: list[index]);
       },
       itemCount: list.length,
     );

@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/skeleton/video_card_v.dart';
 import 'package:pilinarafuture/common/sliver_single_child_delegate.dart';
 import 'package:pilinarafuture/common/style.dart';
@@ -65,7 +66,7 @@ class _RcmdPageState extends State<RcmdPage>
             bottom: 80 + kFloatingActionButtonMargin,
           ),
           child: FloatingActionButton(
-            tooltip: '刷新',
+            tooltip: tr('pages.rcmd.view.tooltip_aee88743'),
             onPressed: controller.toTopAndRefresh,
             backgroundColor: colorScheme.secondaryContainer,
             foregroundColor: colorScheme.onSecondaryContainer,
@@ -94,8 +95,7 @@ class _RcmdPageState extends State<RcmdPage>
             ? SliverGrid.builder(
                 gridDelegate: gridDelegate,
                 itemBuilder: (context, index) {
-                  if (index == response.length - 1 &&
-                      Pref.rcmdLoadLimit == 0) {
+                  if (index == response.length - 1 && Pref.rcmdLoadLimit == 0) {
                     controller.onLoadMore();
                   }
                   if (lastRefreshAt != null) {
@@ -110,7 +110,7 @@ class _RcmdPageState extends State<RcmdPage>
                             alignment: Alignment.center,
                             padding: const .symmetric(horizontal: 10),
                             child: Text(
-                              '上次看到这里\n点击刷新',
+                              tr('pages.rcmd.view.text_9db7b767'),
                               textAlign: .center,
                               style: TextStyle(
                                 color: colorScheme.onSurfaceVariant,

@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/utils/danmaku_utils.dart';
 import 'package:flutter/services.dart'
     show LengthLimitingTextInputFormatter, FilteringTextInputFormatter;
@@ -71,10 +72,7 @@ class _SlideColorPickerState extends State<SlideColorPicker> {
         const SizedBox(width: 12),
         SizedBox(
           width: MediaQuery.textScalerOf(context).scale(25) + 16,
-          child: Text(
-            value.toString(),
-            textAlign: TextAlign.start,
-          ),
+          child: Text(value.toString(), textAlign: TextAlign.start),
         ),
       ],
     );
@@ -86,10 +84,7 @@ class _SlideColorPickerState extends State<SlideColorPicker> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Container(
-            height: 100,
-            color: DmUtils.decimalToColor(_rgb),
-          ),
+          Container(height: 100, color: DmUtils.decimalToColor(_rgb)),
           const SizedBox(height: 10),
           IntrinsicWidth(
             child: TextField(
@@ -152,14 +147,16 @@ class _SlideColorPickerState extends State<SlideColorPicker> {
                     Get.back();
                     widget.onChanged(null);
                   },
-                  child: const Text('重置'),
+                  child: Text(
+                    tr('pages.setting.slide_color_picker.text_cb5d682b'),
+                  ),
                 ),
               ],
               const Spacer(),
               TextButton(
                 onPressed: Get.back,
                 child: Text(
-                  '取消',
+                  tr('pages.setting.slide_color_picker.text_2cd0f3be'),
                   style: TextStyle(
                     color: Theme.of(context).colorScheme.outline,
                   ),
@@ -170,7 +167,9 @@ class _SlideColorPickerState extends State<SlideColorPicker> {
                   Get.back();
                   widget.onChanged(DmUtils.decimalToColor(_rgb));
                 },
-                child: const Text('确定'),
+                child: Text(
+                  tr('pages.setting.slide_color_picker.text_fac2a67a'),
+                ),
               ),
               const SizedBox(width: 16),
             ],

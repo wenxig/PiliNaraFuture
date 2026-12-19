@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/badge.dart';
 import 'package:pilinarafuture/common/widgets/image/image_save.dart';
@@ -96,7 +97,7 @@ class VideoCardHMemberVideo extends StatelessWidget {
                               height: maxHeight,
                             ),
                             if (fromViewAid == videoItem.param)
-                              const Positioned.fill(
+                              Positioned.fill(
                                 child: DecoratedBox(
                                   decoration: BoxDecoration(
                                     borderRadius: Style.mdRadius,
@@ -104,7 +105,9 @@ class VideoCardHMemberVideo extends StatelessWidget {
                                   ),
                                   child: Center(
                                     child: Text(
-                                      '上次观看',
+                                      tr(
+                                        'pages.member_video.widgets.video_card_h_member_video.text_8072653a',
+                                      ),
                                       style: TextStyle(
                                         color: Colors.white,
                                         fontSize: 15,
@@ -155,7 +158,9 @@ class VideoCardHMemberVideo extends StatelessWidget {
                                       text:
                                           videoItem.history!.progress ==
                                               videoItem.history!.duration
-                                          ? '已看完'
+                                          ? tr(
+                                              'pages.member_video.widgets.video_card_h_member_video.text_4715b1c2',
+                                            )
                                           : '${DurationUtils.formatDuration(videoItem.history!.progress)}/${DurationUtils.formatDuration(videoItem.history!.duration)}',
                                       right: 6.0,
                                       bottom: 6.0,
@@ -198,10 +203,7 @@ class VideoCardHMemberVideo extends StatelessWidget {
             right: 12,
             width: 29,
             height: 29,
-            child: VideoPopupMenu(
-              iconSize: 17,
-              videoItem: videoItem,
-            ),
+            child: VideoPopupMenu(iconSize: 17, videoItem: videoItem),
           ),
         ],
       ),
@@ -247,14 +249,8 @@ class VideoCardHMemberVideo extends StatelessWidget {
           Row(
             spacing: 8,
             children: [
-              StatWidget(
-                type: StatType.play,
-                value: videoItem.stat.view,
-              ),
-              StatWidget(
-                type: StatType.danmaku,
-                value: videoItem.stat.danmu,
-              ),
+              StatWidget(type: StatType.play, value: videoItem.stat.view),
+              StatWidget(type: StatType.danmaku, value: videoItem.stat.danmu),
             ],
           ),
         ],

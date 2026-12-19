@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/badge.dart';
@@ -20,10 +21,7 @@ class MemberFavItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    void onLongPress() => imageSaveDialog(
-      title: item.title,
-      cover: item.cover,
-    );
+    void onLongPress() => imageSaveDialog(title: item.title, cover: item.cover);
     return Material(
       type: MaterialType.transparency,
       child: InkWell(
@@ -43,10 +41,7 @@ class MemberFavItem extends StatelessWidget {
             );
             onDelete?.call(isDeleted);
           } else {
-            SubDetailPage.toSubDetailPage(
-              item.id!,
-              subInfo: item,
-            );
+            SubDetailPage.toSubDetailPage(item.id!, subInfo: item);
           }
         },
         onLongPress: onLongPress,
@@ -73,16 +68,20 @@ class MemberFavItem extends StatelessWidget {
                     ),
                   ),
                   if (item.type == 21)
-                    const PBadge(
+                    PBadge(
                       right: 6,
                       top: 6,
-                      text: '合集',
+                      text: tr(
+                        'pages.member_favorite.widget.item.text_535af439',
+                      ),
                     )
                   else if (item.type == 11)
-                    const PBadge(
+                    PBadge(
                       right: 6,
                       top: 6,
-                      text: '收藏夹',
+                      text: tr(
+                        'pages.member_favorite.widget.item.text_796d20e9',
+                      ),
                     ),
                 ],
               ),
@@ -100,12 +99,31 @@ class MemberFavItem extends StatelessWidget {
                     const Spacer(),
                     Text(
                       item.type == 0
-                          ? '${item.mediaCount}个内容 · ${BiliUtils.isPublicFavText(item.attr)}'
+                          ? tr(
+                              'pages.member_favorite.widget.item.text_5d4b6ba1',
+                              [
+                                item.mediaCount,
+                                BiliUtils.isPublicFavText(item.attr),
+                              ],
+                            )
                           : item.type == 11
-                          ? '${item.mediaCount}个内容 · ${item.upper?.name}'
+                          ? tr(
+                              'pages.member_favorite.widget.item.text_5d4b6ba1',
+                              [item.mediaCount, item.upper?.name],
+                            )
                           : item.type == 21
-                          ? '创建者: ${item.upper?.name}\n${item.mediaCount}个视频 · ${NumUtils.numFormat(item.viewCount)}播放'
-                          : '${item.mediaCount}个内容',
+                          ? tr(
+                              'pages.member_favorite.widget.item.text_a7b0e064',
+                              [
+                                item.upper?.name,
+                                item.mediaCount,
+                                NumUtils.numFormat(item.viewCount),
+                              ],
+                            )
+                          : tr(
+                              'pages.member_favorite.widget.item.text_b45db88a',
+                              [item.mediaCount],
+                            ),
                       style: TextStyle(
                         fontSize: 12,
                         color: theme.colorScheme.outline,

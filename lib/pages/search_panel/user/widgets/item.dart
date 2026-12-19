@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/route_link.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
@@ -8,10 +9,7 @@ import 'package:pilinarafuture/utils/num_utils.dart';
 import 'package:material_ui/material_ui.dart';
 
 class SearchUserItem extends StatelessWidget {
-  const SearchUserItem({
-    super.key,
-    required this.item,
-  });
+  const SearchUserItem({super.key, required this.item});
 
   final SearchUserItemModel item;
 
@@ -79,14 +77,14 @@ class SearchUserItem extends StatelessWidget {
                     ],
                   ),
                   Text(
-                    '粉丝：${NumUtils.numFormat(item.fans)}  视频：${NumUtils.numFormat(item.videos)}',
+                    tr('pages.search_panel.user.widgets.item.text_fa380225', [
+                      NumUtils.numFormat(item.fans),
+                      NumUtils.numFormat(item.videos),
+                    ]),
                     style: style,
                   ),
                   if (item.officialVerify?.desc?.isNotEmpty == true)
-                    Text(
-                      item.officialVerify!.desc!,
-                      style: style,
-                    ),
+                    Text(item.officialVerify!.desc!, style: style),
                 ],
               ),
             ],

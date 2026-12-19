@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/http/loading_state.dart';
 import 'package:pilinarafuture/http/msg.dart';
 import 'package:pilinarafuture/models_new/msg/msg_reply/data.dart';
@@ -44,7 +45,9 @@ class ReplyMeController
         loadingState
           ..value.data!.removeAt(index)
           ..refresh();
-        SmartDialog.showToast('删除成功');
+        SmartDialog.showToast(
+          tr('pages.msg_feed_top.reply_me.controller.showtoast_5223f91b'),
+        );
       } else {
         res.toast();
       }

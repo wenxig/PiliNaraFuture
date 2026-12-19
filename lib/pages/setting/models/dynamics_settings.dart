@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/widgets/custom_icon.dart';
 import 'package:pilinarafuture/models/common/dynamic/dynamics_type.dart';
 import 'package:pilinarafuture/models/dynamics/result.dart'
@@ -16,9 +17,9 @@ import 'package:material_ui/material_ui.dart' hide RefreshIndicator;
 
 List<SettingsModel> get dynamicsSettings => [
   SplitModel(
-    normalModel: const NormalModel.split(
-      title: '检查未读动态',
-      subtitle: '点击设置检查周期(min)',
+    normalModel: NormalModel.split(
+      title: tr('pages.setting.models.dynamics_settings.title_2195ba42'),
+      subtitle: tr('pages.setting.models.dynamics_settings.subtitle_caae6c35'),
       leading: Icon(Icons.notifications_none),
     ),
     switchModel: SwitchModel.split(
@@ -28,28 +29,28 @@ List<SettingsModel> get dynamicsSettings => [
       onTap: _showDynDialog,
     ),
   ),
-  const SwitchModel(
-    title: '发布/转发动态反诈',
-    subtitle: '发布/转发动态后检查动态是否可见',
+  SwitchModel(
+    title: tr('pages.setting.models.dynamics_settings.title_7d4026a6'),
+    subtitle: tr('pages.setting.models.dynamics_settings.subtitle_9497133a'),
     leading: Icon(CustomIcons.shield_published),
     setKey: SettingBoxKey.enableCreateDynAntifraud,
     defaultVal: true,
   ),
   SwitchModel(
-    title: '显示动态警告/争议信息',
+    title: tr('pages.setting.models.dynamics_settings.title_a725f669'),
     leading: const Icon(Icons.warning_amber_rounded),
     setKey: SettingBoxKey.showDynDispute,
     defaultVal: true,
     onChanged: (val) => ItemModulesModel.showDynDispute = val,
   ),
-  const SwitchModel(
-    title: '动态/专栏详情页展示底部操作栏',
+  SwitchModel(
+    title: tr('pages.setting.models.dynamics_settings.title_8e09adb1'),
     leading: Icon(Icons.more_horiz),
     setKey: SettingBoxKey.showDynActionBar,
     defaultVal: true,
   ),
   PopupModel(
-    title: '动态展示',
+    title: tr('pages.setting.models.dynamics_settings.title_6f3a9794'),
     leading: const Icon(Icons.dynamic_feed_rounded),
     value: () => Pref.defaultDynamicType,
     items: DynamicsTabType.values.take(4),
@@ -58,15 +59,15 @@ List<SettingsModel> get dynamicsSettings => [
         .whenComplete(setState),
   ),
   SwitchModel(
-    title: '显示动态互动内容',
-    subtitle: '开启后则在动态卡片底部显示互动内容（如关注的人点赞、热评等）',
+    title: tr('pages.setting.models.dynamics_settings.title_c90f1e8a'),
+    subtitle: tr('pages.setting.models.dynamics_settings.subtitle_ef9fd101'),
     leading: const Icon(Icons.quickreply_outlined),
     setKey: SettingBoxKey.showDynInteraction,
     defaultVal: true,
     onChanged: (val) => ItemModulesModel.showDynInteraction = val,
   ),
   getListBanWordModel(
-    title: '动态关键词过滤',
+    title: tr('pages.setting.models.dynamics_settings.title_98e60075'),
     key: SettingBoxKey.banWordForDyn,
     onChanged: (value) {
       DynamicsDataModel.banWordForDyn = value;
@@ -74,7 +75,7 @@ List<SettingsModel> get dynamicsSettings => [
     },
   ),
   getListUidModel(
-    title: '动态屏蔽用户',
+    title: tr('pages.setting.models.dynamics_settings.title_853e5726'),
     getUids: () => Pref.dynamicsBlockedMids,
     setUids: (uids) {
       Pref.dynamicsBlockedMids = uids;
@@ -86,10 +87,15 @@ List<SettingsModel> get dynamicsSettings => [
     },
   ),
   getListUidWithNameModel(
-    title: '动态白名单用户',
+    title: tr('pages.setting.models.dynamics_settings.title_bffc4718'),
     leading: const Icon(Icons.person_add_alt_1_outlined),
-    emptySubtitle: '点击添加白名单用户',
-    countSubtitleBuilder: (count) => '已加入白名单 $count 个用户',
+    emptySubtitle: tr(
+      'pages.setting.models.dynamics_settings.emptysubtitle_10f0109c',
+    ),
+    countSubtitleBuilder: (count) => tr(
+      'pages.setting.models.dynamics_settings.countsubtitlebuilder_e7ff21a0',
+      [count],
+    ),
     getUidsMap: () => Pref.whitelistMids,
     setUidsMap: UserWhitelist.save,
     onUpdate: () {
@@ -97,8 +103,8 @@ List<SettingsModel> get dynamicsSettings => [
     },
   ),
   SwitchModel(
-    title: '屏蔽带货动态',
-    subtitle: '过滤包含商品推广的动态',
+    title: tr('pages.setting.models.dynamics_settings.title_32d4c1b9'),
+    subtitle: tr('pages.setting.models.dynamics_settings.subtitle_57f7ae98'),
     leading: const Icon(Icons.shopping_bag_outlined),
     setKey: SettingBoxKey.antiGoodsDyn,
     defaultVal: false,
@@ -107,8 +113,8 @@ List<SettingsModel> get dynamicsSettings => [
     },
   ),
   SwitchModel(
-    title: '屏蔽无权查看的动态',
-    subtitle: '过滤当前账号无权查看的受限动态,如充电专属(文章,图文等)动态',
+    title: tr('pages.setting.models.dynamics_settings.title_92744f35'),
+    subtitle: tr('pages.setting.models.dynamics_settings.subtitle_3d585b5a'),
     leading: const Icon(Icons.visibility_off_outlined),
     setKey: SettingBoxKey.removeBlockedDyn,
     defaultVal: false,
@@ -117,8 +123,8 @@ List<SettingsModel> get dynamicsSettings => [
     },
   ),
   SwitchModel(
-    title: '屏蔽充电专属视频动态',
-    subtitle: '过滤充电专属视频动态',
+    title: tr('pages.setting.models.dynamics_settings.title_5d9b0c3d'),
+    subtitle: tr('pages.setting.models.dynamics_settings.subtitle_5ca7776e'),
     leading: const Icon(Icons.video_library_outlined),
     setKey: SettingBoxKey.removeOnlyFansVideoDyn,
     defaultVal: false,
@@ -127,8 +133,8 @@ List<SettingsModel> get dynamicsSettings => [
     },
   ),
   SwitchModel(
-    title: '屏蔽动态视频',
-    subtitle: '过滤动态流中的动态视频（信息密度较低，仅非 UP 页生效）',
+    title: tr('pages.setting.models.dynamics_settings.title_cf42cd68'),
+    subtitle: tr('pages.setting.models.dynamics_settings.subtitle_e1c901f5'),
     leading: const Icon(Icons.smart_display_outlined),
     setKey: SettingBoxKey.removeDynVideoDyn,
     defaultVal: false,
@@ -136,7 +142,6 @@ List<SettingsModel> get dynamicsSettings => [
       DynamicsDataModel.removeDynVideoDyn = value;
     },
   ),
-
 ];
 
 void _showDynDialog(BuildContext context) {
@@ -144,20 +149,24 @@ void _showDynDialog(BuildContext context) {
   showDialog(
     context: context,
     builder: (context) => AlertDialog(
-      title: const Text('检查周期'),
+      title: Text(tr('pages.setting.models.dynamics_settings.text_6e7065be')),
       content: TextFormField(
         autofocus: true,
         initialValue: dynamicPeriod,
         keyboardType: TextInputType.number,
         onChanged: (value) => dynamicPeriod = value,
         inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-        decoration: const InputDecoration(suffixText: 'min'),
+        decoration: InputDecoration(
+          suffixText: tr(
+            'pages.setting.models.dynamics_settings.suffixtext_1f6fa6f6',
+          ),
+        ),
       ),
       actions: [
         TextButton(
           onPressed: Get.back,
           child: Text(
-            '取消',
+            tr('pages.setting.models.dynamics_settings.text_2cd0f3be'),
             style: TextStyle(color: ColorScheme.of(context).outline),
           ),
         ),
@@ -172,7 +181,9 @@ void _showDynDialog(BuildContext context) {
               SmartDialog.showToast(e.toString());
             }
           },
-          child: const Text('确定'),
+          child: Text(
+            tr('pages.setting.models.dynamics_settings.text_fac2a67a'),
+          ),
         ),
       ],
     ),

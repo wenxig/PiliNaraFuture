@@ -1,4 +1,6 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
+
 import 'dart:convert';
 import 'dart:math' as math;
 
@@ -116,7 +118,7 @@ class ChatItem extends StatelessWidget {
                 isPic ? const SizedBox(height: 7) : const SizedBox(height: 2),
                 if (item.msgStatus == 1)
                   Text(
-                    '  已撤回',
+                    tr('pages.whisper_detail.widget.chat_item.text_a72b1a24'),
                     style: theme.textTheme.labelSmall!.copyWith(
                       color: theme.colorScheme.onErrorContainer,
                     ),
@@ -128,7 +130,7 @@ class ChatItem extends StatelessWidget {
                     color: theme.colorScheme.outline.withValues(alpha: 0.2),
                   ),
                   Text(
-                    '此条消息为自动回复',
+                    tr('pages.whisper_detail.widget.chat_item.text_78dc8694'),
                     style: theme.textTheme.labelMedium!.copyWith(
                       color: theme.colorScheme.outline,
                     ),
@@ -212,11 +214,7 @@ class ChatItem extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            NetworkImgLayer(
-              width: 220,
-              height: 123.75,
-              src: content['cover'],
-            ),
+            NetworkImgLayer(width: 220, height: 123.75, src: content['cover']),
             const SizedBox(height: 6),
             Text(
               content['title'] ?? "",
@@ -229,7 +227,9 @@ class ChatItem extends StatelessWidget {
             ),
             const SizedBox(height: 1),
             Text(
-              '${content['author']} · 直播',
+              tr('pages.whisper_detail.widget.chat_item.text_140ba368', [
+                content['author'],
+              ]),
               style: TextStyle(
                 letterSpacing: 0.6,
                 height: 1.5,
@@ -250,10 +250,7 @@ class ChatItem extends StatelessWidget {
       behavior: .opaque,
       onTap: () => nav.open(
         RouteId.articlePage,
-        parameters: {
-          'id': '${content['rid']}',
-          'type': "read",
-        },
+        parameters: {'id': '${content['rid']}', 'type': "read"},
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -263,11 +260,7 @@ class ChatItem extends StatelessWidget {
             Row(
               children: [
                 for (final url in urls)
-                  NetworkImgLayer(
-                    width: 130,
-                    height: 73.125,
-                    src: url,
-                  ),
+                  NetworkImgLayer(width: 130, height: 73.125, src: url),
               ],
             ),
             const SizedBox(height: 6),
@@ -352,7 +345,11 @@ class ChatItem extends StatelessWidget {
                       SmartDialog.showToast(err.toString());
                     }
                   } else {
-                    SmartDialog.showToast('未匹配到 BV 号');
+                    SmartDialog.showToast(
+                      tr(
+                        'pages.whisper_detail.widget.chat_item.showtoast_6d9ed24b',
+                      ),
+                    );
                     PageUtils.handleWebview(i['jump_url']);
                   }
                 },
@@ -474,7 +471,11 @@ class ChatItem extends StatelessWidget {
                       vertical: 8,
                     ),
                     child: Text(
-                      content['times'] == 0 ? '内容已失效' : content['title'],
+                      content['times'] == 0
+                          ? tr(
+                              'pages.whisper_detail.widget.chat_item.text_b90aaf0f',
+                            )
+                          : content['title'],
                       style: TextStyle(
                         letterSpacing: 0.6,
                         height: 1.5,
@@ -526,13 +527,13 @@ class ChatItem extends StatelessWidget {
           }
           dynamic bvid = content["bvid"];
           if (aid == null && bvid == null) {
-            SmartDialog.showToast('null');
+            SmartDialog.showToast(
+              tr('pages.whisper_detail.widget.chat_item.showtoast_74234e98'),
+            );
           }
           bvid ??= IdUtils.av2bv(aid);
           SmartDialog.showLoading();
-          final res = await SearchHttp.ab2cWithDimension(
-            bvid: bvid,
-          );
+          final res = await SearchHttp.ab2cWithDimension(bvid: bvid);
           final cid = res?.cid;
           SmartDialog.dismiss();
           if (cid != null) {
@@ -553,10 +554,7 @@ class ChatItem extends StatelessWidget {
         type = '专栏';
         onTap = () => nav.open(
           RouteId.articlePage,
-          parameters: {
-            'id': '${content['id']}',
-            'type': 'read',
-          },
+          parameters: {'id': '${content['id']}', 'type': 'read'},
         );
         break;
 
@@ -573,7 +571,9 @@ class ChatItem extends StatelessWidget {
 
       default:
         onTap = () => SmartDialog.showToast(
-          'unsupported source type: ${content['source']}',
+          tr('pages.whisper_detail.widget.chat_item.showtoast_d12ca5c5', [
+            content['source'],
+          ]),
         );
     }
     return GestureDetector(
@@ -582,11 +582,7 @@ class ChatItem extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          NetworkImgLayer(
-            width: 220,
-            height: 123.75,
-            src: content['thumb'],
-          ),
+          NetworkImgLayer(width: 220, height: 123.75, src: content['thumb']),
           const SizedBox(height: 6),
           Text(
             content['title'] ?? "",
@@ -639,10 +635,7 @@ class ChatItem extends StatelessWidget {
       src: url,
     );
     if (ratio <= Style.imgMaxRatio) {
-      child = fromHero(
-        tag: url,
-        child: child,
-      );
+      child = fromHero(tag: url, child: child);
     }
     return GestureDetector(
       onTap: () => PageUtils.imageView(imgList: [SourceModel(url: url)]),
@@ -745,7 +738,9 @@ class ChatItem extends StatelessWidget {
             behavior: HitTestBehavior.opaque,
             onTap: () => PiliScheme.routePushFromUrl(uri),
             child: Text(
-              text != null && text.isNotEmpty ? text : '查看详情',
+              text != null && text.isNotEmpty
+                  ? text
+                  : tr('pages.whisper_detail.widget.chat_item.text_a748cc07'),
             ),
           ),
         ];
@@ -824,10 +819,7 @@ class ChatItem extends StatelessWidget {
         }
         return Align(
           alignment: Alignment.topCenter,
-          child: SizedBox(
-            width: maxWidth,
-            child: child,
-          ),
+          child: SizedBox(width: maxWidth, child: child),
         );
       },
     );
@@ -835,7 +827,7 @@ class ChatItem extends StatelessWidget {
 
   Widget def(Color textColor, {err}) {
     return Text(
-      '${item.content}${err != null ? '\n\ntype: ${msgTypeFromValue(item.msgType)}\nerr: $err' : ''}',
+      '${item.content}${err != null ? tr('pages.whisper_detail.widget.chat_item.text_54947bf7', [msgTypeFromValue(item.msgType), err]) : ''}',
       style: TextStyle(
         letterSpacing: 0.6,
         height: 1.5,

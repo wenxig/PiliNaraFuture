@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/utils/storage_key.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/widgets/flutter/list_tile.dart';
 import 'package:pilinarafuture/pages/setting/models/model.dart';
 import 'package:pilinarafuture/pages/setting/models/dynamics_settings.dart';
@@ -29,7 +31,7 @@ class _DynamicsSettingState extends State<DynamicsSetting> {
           return;
         }
         for (final item in list) {
-          if (item is NormalModel && item.effectiveTitle == '动态关键词过滤') {
+          if (item is NormalModel && item.id == SettingBoxKey.banWordForDyn) {
             item.onTap?.call(context, () {
               if (mounted) {
                 setState(() {});
@@ -49,7 +51,11 @@ class _DynamicsSettingState extends State<DynamicsSetting> {
     final theme = Theme.of(context);
     return Scaffold(
       resizeToAvoidBottomInset: false,
-      appBar: widget.showAppBar ? AppBar(title: const Text('动态流设置')) : null,
+      appBar: widget.showAppBar
+          ? AppBar(
+              title: Text(tr('pages.setting.dynamics_setting.text_224bcdd8')),
+            )
+          : null,
       body: ListView(
         padding: EdgeInsets.only(
           left: showAppBar ? padding.left : 0,
@@ -61,11 +67,7 @@ class _DynamicsSettingState extends State<DynamicsSetting> {
           ListTile(
             dense: true,
             subtitle: Text(
-              '* 屏蔽用户后，该用户发布的动态将不会显示。\n'
-              '* 动态流屏蔽用户优先于白名单生效。\n'
-              '* 白名单用户与推荐流/评论区共享，白名单优先于带货屏蔽和常规过滤。\n'
-              '* 每行一个关键词，每行都是一条独立的正则表达式，命中任一即过滤。\n'
-              '* 设置立即生效，刷新动态页面即可看到过滤结果。',
+              tr('pages.setting.dynamics_setting.text_f880dcbd'),
               style: theme.textTheme.labelSmall!.copyWith(
                 color: theme.colorScheme.outline.withValues(alpha: 0.7),
               ),

@@ -1,10 +1,12 @@
+import 'package:pilinarafuture/i18n/strings.dart';
+
 enum FavOrderType {
-  mtime('最近收藏'),
-  view('最多播放'),
-  pubtime('最近投稿'),
-  ;
+  mtime('models.favOrderType.mtime'),
+  view('models.favOrderType.view'),
+  pubtime('models.favOrderType.pubtime');
 
-  final String label;
+  String get label => tr(_labelKey);
+  final String _labelKey;
 
-  const FavOrderType(this.label);
+  const FavOrderType(this._labelKey);
 }

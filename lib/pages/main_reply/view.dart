@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:fixnum/fixnum.dart' show Int64;
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/skeleton/video_reply.dart';
@@ -67,7 +68,7 @@ class _MainReplyPageState extends State<MainReplyPage>
   @override
   Widget build(BuildContext context) {
     return SimpleScaffold(
-      appBar: AppBar(title: const Text('查看评论')),
+      appBar: AppBar(title: Text(tr('pages.main_reply.view.text_07f73642'))),
       body: fabAnimWrapper(
         child: refreshIndicator(
           onRefresh: controller.onRefresh,
@@ -110,7 +111,7 @@ class _MainReplyPageState extends State<MainReplyPage>
                     );
                   } catch (_) {}
                 },
-                tooltip: '评论',
+                tooltip: tr('pages.main_reply.view.tooltip_6849b825'),
                 child: const Icon(Icons.reply),
               ),
             ],
@@ -175,7 +176,11 @@ class _MainReplyPageState extends State<MainReplyPage>
           children: [
             Obx(() {
               final count = controller.count.value;
-              return Text('${count == -1 ? 0 : NumUtils.numFormat(count)}条回复');
+              return Text(
+                tr('pages.main_reply.view.text_2a6e3f08', [
+                  count == -1 ? 0 : NumUtils.numFormat(count),
+                ]),
+              );
             }),
             TextButton.icon(
               style: Style.buttonStyle,
@@ -206,7 +211,7 @@ class _MainReplyPageState extends State<MainReplyPage>
     Get.to(
       SimpleScaffold(
         appBar: AppBar(
-          title: const Text('评论详情'),
+          title: Text(tr('pages.main_reply.view.text_f7b44156')),
           shape: Border(
             bottom: BorderSide(
               color: colorScheme.outline.withValues(alpha: 0.1),

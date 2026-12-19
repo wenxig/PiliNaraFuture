@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/download/bili_download_entry_info.dart';
 import 'package:pilinarafuture/models_new/download/download_info.dart';
 import 'package:pilinarafuture/pages/common/multi_select/base.dart';
@@ -15,7 +16,11 @@ bool checkUpdateCount(int count) {
     case 0:
       return true;
     case > kMaxUpdateCount:
-      SmartDialog.showToast('数量超过$kMaxUpdateCount');
+      SmartDialog.showToast(
+        tr('pages.download.download_action_mixin.showtoast_823a86d7', [
+          kMaxUpdateCount,
+        ]),
+      );
       return true;
   }
   return false;
@@ -23,11 +28,17 @@ bool checkUpdateCount(int count) {
 
 void toastUpdateResult(bool dismiss, bool isSuccess) {
   if (dismiss) {
-    SmartDialog.showToast('已取消');
+    SmartDialog.showToast(
+      tr('pages.download.download_action_mixin.showtoast_a37778f1'),
+    );
   } else if (isSuccess) {
-    SmartDialog.showToast('更新成功');
+    SmartDialog.showToast(
+      tr('pages.download.download_action_mixin.showtoast_7c0d2664'),
+    );
   } else {
-    SmartDialog.showToast('更新失败');
+    SmartDialog.showToast(
+      tr('pages.download.download_action_mixin.showtoast_ec99e5c4'),
+    );
   }
   SmartDialog.dismiss();
 }
@@ -201,23 +212,23 @@ mixin BaseDownloadActionMixin<
       items: [
         PopupMenuItem(
           onTap: _onUpdateDm,
-          child: const Text('更新弹幕'),
+          child: Text(tr('pages.download.download_action_mixin.text_58d9f3e2')),
         ),
         PopupMenuItem(
           onTap: _onUpdateSeg,
-          child: const Text('更新片段'),
+          child: Text(tr('pages.download.download_action_mixin.text_600f77b2')),
         ),
         PopupMenuItem(
           onTap: _onUpdateSeasonInfo,
-          child: const Text('更新合集信息'),
+          child: Text(tr('pages.download.download_action_mixin.text_b3d6f089')),
         ),
         PopupMenuItem(
           onTap: _onUpdateVolume,
-          child: const Text('更新音量均衡'),
+          child: Text(tr('pages.download.download_action_mixin.text_5fc269cf')),
         ),
         PopupMenuItem(
           onTap: _onUpdatePlayInfo,
-          child: const Text('更新字幕、分段信息'),
+          child: Text(tr('pages.download.download_action_mixin.text_2686c51c')),
         ),
       ],
     );
@@ -228,7 +239,10 @@ mixin BaseDownloadActionMixin<
       builder: (context) => TextButton(
         style: TextButton.styleFrom(visualDensity: .compact),
         onPressed: () => _showUpdateMenu(context),
-        child: Text('更新', style: TextStyle(color: colorScheme.onSurface)),
+        child: Text(
+          tr('pages.download.download_action_mixin.text_3055a035'),
+          style: TextStyle(color: colorScheme.onSurface),
+        ),
       ),
     );
   }

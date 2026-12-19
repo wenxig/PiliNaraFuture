@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/i18n/strings.dart';
+
 import 'dart:math' as math;
 
 import 'package:pilinarafuture/common/style.dart';
@@ -72,7 +74,8 @@ class _LiveHeaderControlState extends State<LiveHeaderControl>
     showCurrTimeIfNeeded(isFullScreen);
     final liveController = widget.liveController;
     final showCastButton =
-        PlatformUtils.isDesktop || !(MediaQuery.orientationOf(context) == Orientation.portrait);
+        PlatformUtils.isDesktop ||
+        !(MediaQuery.orientationOf(context) == Orientation.portrait);
     Widget child;
     child = Obx(
       key: titleKey,
@@ -97,10 +100,7 @@ class _LiveHeaderControlState extends State<LiveHeaderControl>
               if (widget.upName case final upName?)
                 Text(
                   upName,
-                  style: const TextStyle(
-                    fontSize: 12,
-                    color: Colors.white,
-                  ),
+                  style: const TextStyle(fontSize: 12, color: Colors.white),
                 ),
               liveController.watchedWidget,
               widget.onlineWidget,
@@ -121,7 +121,9 @@ class _LiveHeaderControlState extends State<LiveHeaderControl>
           if (isFullScreen || plPlayerController.isDesktopPip)
             ComBtn(
               height: btnHeight,
-              tooltip: '返回',
+              tooltip: tr(
+                'pages.live_room.widgets.header_control.tooltip_572cf45b',
+              ),
               icon: const Icon(FontAwesomeIcons.arrowLeft, size: 15),
               onTap: () {
                 if (plPlayerController.isDesktopPip) {
@@ -139,13 +141,18 @@ class _LiveHeaderControlState extends State<LiveHeaderControl>
               final isAlwaysOnTop = plPlayerController.isAlwaysOnTop.value;
               return ComBtn(
                 height: btnHeight,
-                tooltip: '${isAlwaysOnTop ? '取消' : ''}置顶',
+                tooltip: tr(
+                  'pages.live_room.widgets.header_control.tooltip_f33fa88e',
+                  [
+                    isAlwaysOnTop
+                        ? tr(
+                            'pages.live_room.widgets.header_control.argument_2cd0f3be',
+                          )
+                        : '',
+                  ],
+                ),
                 icon: isAlwaysOnTop
-                    ? const Icon(
-                        size: 18,
-                        Icons.push_pin,
-                        color: Colors.white,
-                      )
+                    ? const Icon(size: 18, Icons.push_pin, color: Colors.white)
                     : const Icon(
                         size: 18,
                         Icons.push_pin_outlined,
@@ -157,7 +164,9 @@ class _LiveHeaderControlState extends State<LiveHeaderControl>
           if (isFullScreen || PlatformUtils.isDesktop)
             ComBtn(
               height: btnHeight,
-              tooltip: '发弹幕',
+              tooltip: tr(
+                'pages.live_room.widgets.header_control.tooltip_cc6c505f',
+              ),
               icon: const Icon(
                 size: 18,
                 Icons.comment_outlined,
@@ -170,7 +179,9 @@ class _LiveHeaderControlState extends State<LiveHeaderControl>
               (PlatformUtils.isDesktop && !isFullScreen))
             ComBtn(
               height: btnHeight,
-              tooltip: '画中画',
+              tooltip: tr(
+                'pages.live_room.widgets.header_control.tooltip_850875a7',
+              ),
               onTap: () {
                 if (PlatformUtils.isDesktop) {
                   plPlayerController.toggleDesktopPip();
@@ -187,22 +198,23 @@ class _LiveHeaderControlState extends State<LiveHeaderControl>
           if (showCastButton)
             ComBtn(
               height: 30,
-              tooltip: '投屏',
-              onTap: liveController.onCast,
-              icon: const Icon(
-                size: 18,
-                Icons.cast,
-                color: Colors.white,
+              tooltip: tr(
+                'pages.live_room.widgets.header_control.tooltip_f842e7a3',
               ),
+              onTap: liveController.onCast,
+              icon: const Icon(size: 18, Icons.cast, color: Colors.white),
             ),
           Obx(
             () => ComBtn(
               height: btnHeight,
-              tooltip: '仅播放音频',
+              tooltip: tr(
+                'pages.live_room.widgets.header_control.tooltip_466c1c53',
+              ),
               onTap: () {
                 plPlayerController.onlyPlayAudio.toggle();
                 plPlayerController.markManualOnlyPlayAudio(
-                    plPlayerController.onlyPlayAudio.value);
+                  plPlayerController.onlyPlayAudio.value,
+                );
                 widget.onPlayAudio();
               },
               icon: plPlayerController.onlyPlayAudio.value
@@ -224,7 +236,16 @@ class _LiveHeaderControlState extends State<LiveHeaderControl>
                   plPlayerController.continuePlayInBackground.value;
               return ComBtn(
                 height: btnHeight,
-                tooltip: '${continuePlayInBackground ? '关闭' : ''}后台播放',
+                tooltip: tr(
+                  'pages.live_room.widgets.header_control.tooltip_0d873e55',
+                  [
+                    continuePlayInBackground
+                        ? tr(
+                            'pages.live_room.widgets.header_control.argument_3fd47edc',
+                          )
+                        : '',
+                  ],
+                ),
                 onTap: plPlayerController.setContinuePlayInBackground,
                 icon: continuePlayInBackground
                     ? const Icon(
@@ -241,17 +262,15 @@ class _LiveHeaderControlState extends State<LiveHeaderControl>
             }),
           ComBtn(
             height: btnHeight,
-            tooltip: '定时关闭',
+            tooltip: tr(
+              'pages.live_room.widgets.header_control.tooltip_8e4a4f2e',
+            ),
             onTap: () => shutdownTimerService.showScheduleExitDialog(
               context,
               isFullScreen: isFullScreen,
               isLive: true,
             ),
-            icon: const Icon(
-              size: 18,
-              Icons.schedule,
-              color: Colors.white,
-            ),
+            icon: const Icon(size: 18, Icons.schedule, color: Colors.white),
           ),
           if (plPlayerController.videoPlayerController case final player?)
             SizedBox.square(
@@ -266,11 +285,16 @@ class _LiveHeaderControlState extends State<LiveHeaderControl>
                   PopupMenuItem(
                     height: 42,
                     onTap: _showLiveStreamDialog,
-                    child: const Row(
+                    child: Row(
                       spacing: 8,
                       children: [
                         Icon(Icons.alt_route, size: 20),
-                        Text('切换路线', style: TextStyle(fontSize: 14)),
+                        Text(
+                          tr(
+                            'pages.live_room.widgets.header_control.text_25255078',
+                          ),
+                          style: TextStyle(fontSize: 14),
+                        ),
                       ],
                     ),
                   ),
@@ -278,11 +302,16 @@ class _LiveHeaderControlState extends State<LiveHeaderControl>
                     PopupMenuItem(
                       height: 42,
                       onTap: liveController.onCast,
-                      child: const Row(
+                      child: Row(
                         spacing: 8,
                         children: [
                           Icon(Icons.cast, size: 20),
-                          Text('投屏', style: TextStyle(fontSize: 14)),
+                          Text(
+                            tr(
+                              'pages.live_room.widgets.header_control.text_f842e7a3',
+                            ),
+                            style: TextStyle(fontSize: 14),
+                          ),
                         ],
                       ),
                     ),
@@ -293,21 +322,31 @@ class _LiveHeaderControlState extends State<LiveHeaderControl>
                     PopupMenuItem(
                       height: 42,
                       onTap: () => liveController.onRequestInAppPip?.call(),
-                      child: const Row(
+                      child: Row(
                         spacing: 8,
                         children: [
                           Icon(Icons.picture_in_picture_alt_outlined, size: 20),
-                          Text('应用内画中画', style: TextStyle(fontSize: 14)),
+                          Text(
+                            tr(
+                              'pages.live_room.widgets.header_control.text_001777b0',
+                            ),
+                            style: TextStyle(fontSize: 14),
+                          ),
                         ],
                       ),
                     ),
                   PopupMenuItem(
                     height: 42,
-                    child: const Row(
+                    child: Row(
                       spacing: 8,
                       children: [
                         Icon(Icons.info_outline, size: 20),
-                        Text('播放信息', style: TextStyle(fontSize: 14)),
+                        Text(
+                          tr(
+                            'pages.live_room.widgets.header_control.text_e3c4de28',
+                          ),
+                          style: TextStyle(fontSize: 14),
+                        ),
                       ],
                     ),
                     onTap: () => HeaderControlState.showPlayerInfo(
@@ -318,11 +357,16 @@ class _LiveHeaderControlState extends State<LiveHeaderControl>
                   PopupMenuItem(
                     height: 42,
                     onTap: showLoudnessBalanceSheet,
-                    child: const Row(
+                    child: Row(
                       spacing: 8,
                       children: [
                         Icon(Icons.graphic_eq, size: 20),
-                        Text('音量均衡', style: TextStyle(fontSize: 14)),
+                        Text(
+                          tr(
+                            'pages.live_room.widgets.header_control.text_5431dc7b',
+                          ),
+                          style: TextStyle(fontSize: 14),
+                        ),
                       ],
                     ),
                   ),
@@ -330,11 +374,16 @@ class _LiveHeaderControlState extends State<LiveHeaderControl>
                     PopupMenuItem(
                       height: 42,
                       onTap: showVideoPictureParameters,
-                      child: const Row(
+                      child: Row(
                         spacing: 8,
                         children: [
                           Icon(Icons.tune, size: 20),
-                          Text('视频参数', style: TextStyle(fontSize: 14)),
+                          Text(
+                            tr(
+                              'pages.live_room.widgets.header_control.text_9f1e237d',
+                            ),
+                            style: TextStyle(fontSize: 14),
+                          ),
                         ],
                       ),
                     ),
@@ -347,8 +396,13 @@ class _LiveHeaderControlState extends State<LiveHeaderControl>
                           const Icon(Icons.volume_up, size: 20),
                           Text(
                             Pref.enableAppVolume
-                                ? '应用内音量开启时不生效'
-                                : '播放器音量: ${Pref.playerVolume.toStringAsFixed(0)}%',
+                                ? tr(
+                                    'pages.live_room.widgets.header_control.text_38a1a702',
+                                  )
+                                : tr(
+                                    'pages.live_room.widgets.header_control.text_82739fb1',
+                                    [Pref.playerVolume.toStringAsFixed(0)],
+                                  ),
                             style: const TextStyle(fontSize: 14),
                           ),
                         ],
@@ -375,7 +429,9 @@ class _LiveHeaderControlState extends State<LiveHeaderControl>
   void _showLiveStreamDialog() {
     final controller = widget.liveController;
     if (controller.stream == null) {
-      SmartDialog.showToast('直播流信息未就绪');
+      SmartDialog.showToast(
+        tr('pages.live_room.widgets.header_control.showtoast_0f2559d7'),
+      );
       return;
     }
     showModalBottomSheet(
@@ -387,7 +443,8 @@ class _LiveHeaderControlState extends State<LiveHeaderControl>
       ),
       builder: (context) {
         final maxChildSize =
-            PlatformUtils.isMobile && !(MediaQuery.orientationOf(context) == Orientation.portrait)
+            PlatformUtils.isMobile &&
+                !(MediaQuery.orientationOf(context) == Orientation.portrait)
             ? 1.0
             : 0.7;
         return DynDraggableScrollableSheet(
@@ -535,8 +592,5 @@ class _ExpansionTile extends ExpansionTile {
     super.iconColor,
     super.collapsedIconColor,
     super.children,
-  }) : super(
-         dense: true,
-         childrenPadding: const .only(left: 20),
-       );
+  }) : super(dense: true, childrenPadding: const .only(left: 20));
 }

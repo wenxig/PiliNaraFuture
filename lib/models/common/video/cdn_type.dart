@@ -1,40 +1,42 @@
 // ignore_for_file: constant_identifier_names
 
+import 'package:pilinarafuture/i18n/strings.dart';
+
 //https://github.com/yujincheng08/BiliRoaming/blob/master/app/src/main/res/values/strings_raw.xml
 //https://github.com/yujincheng08/BiliRoaming/blob/master/app/src/main/res/values/arrays.xml
 
 enum CDNService {
-  baseUrl('基础URL（不推荐）'),
-  backupUrl('备用URL'),
-  ali('ali（阿里云）', 'upos-sz-mirrorali.bilivideo.com'),
-  alib('alib（阿里云）', 'upos-sz-mirroralib.bilivideo.com'),
-  alio1('alio1（阿里云）', 'upos-sz-mirroralio1.bilivideo.com'),
-  cos('cos（腾讯云）', 'upos-sz-mirrorcos.bilivideo.com'),
-  cosb('cosb（腾讯云，VOD加速类型）', 'upos-sz-mirrorcosb.bilivideo.com'),
-  coso1('coso1（腾讯云）', 'upos-sz-mirrorcoso1.bilivideo.com'),
-  hw('hw（华为云，融合CDN）', 'upos-sz-mirrorhw.bilivideo.com'),
-  hwb('hwb（华为云，融合CDN）', 'upos-sz-mirrorhwb.bilivideo.com'),
-  hwo1('hwo1（华为云，融合CDN）', 'upos-sz-mirrorhwo1.bilivideo.com'),
-  hw_08c('08c（华为云，融合CDN）', 'upos-sz-mirror08c.bilivideo.com'),
-  hw_08h('08h（华为云，融合CDN）', 'upos-sz-mirror08h.bilivideo.com'),
-  hw_08ct('08ct（华为云，融合CDN）', 'upos-sz-mirror08ct.bilivideo.com'),
-  tf_hw('tf_hw（华为云）', 'upos-tf-all-hw.bilivideo.com'),
-  tf_tx('tf_tx（腾讯云）', 'upos-tf-all-tx.bilivideo.com'),
-  akamai('akamai（Akamai海外）', 'upos-hz-mirrorakam.akamaized.net'),
-  aliov('aliov（阿里云海外）', 'upos-sz-mirroraliov.bilivideo.com'),
-  cosov('cosov（腾讯云海外）', 'upos-sz-mirrorcosov.bilivideo.com'),
-  hwov('hwov（华为云海外）', 'upos-sz-mirrorhwov.bilivideo.com'),
-  hk_bcache('hk_bcache（Bilibili海外）', 'cn-hk-eq-bcache-01.bilivideo.com'),
+  baseUrl('models.cdnService.baseUrl'),
+  backupUrl('models.cdnService.backupUrl'),
+  ali('models.cdnService.ali', 'upos-sz-mirrorali.bilivideo.com'),
+  alib('models.cdnService.alib', 'upos-sz-mirroralib.bilivideo.com'),
+  alio1('models.cdnService.alio1', 'upos-sz-mirroralio1.bilivideo.com'),
+  cos('models.cdnService.cos', 'upos-sz-mirrorcos.bilivideo.com'),
+  cosb('models.cdnService.cosb', 'upos-sz-mirrorcosb.bilivideo.com'),
+  coso1('models.cdnService.coso1', 'upos-sz-mirrorcoso1.bilivideo.com'),
+  hw('models.cdnService.hw', 'upos-sz-mirrorhw.bilivideo.com'),
+  hwb('models.cdnService.hwb', 'upos-sz-mirrorhwb.bilivideo.com'),
+  hwo1('models.cdnService.hwo1', 'upos-sz-mirrorhwo1.bilivideo.com'),
+  hw_08c('models.cdnService.hw_08c', 'upos-sz-mirror08c.bilivideo.com'),
+  hw_08h('models.cdnService.hw_08h', 'upos-sz-mirror08h.bilivideo.com'),
+  hw_08ct('models.cdnService.hw_08ct', 'upos-sz-mirror08ct.bilivideo.com'),
+  tf_hw('models.cdnService.tf_hw', 'upos-tf-all-hw.bilivideo.com'),
+  tf_tx('models.cdnService.tf_tx', 'upos-tf-all-tx.bilivideo.com'),
+  akamai('models.cdnService.akamai', 'upos-hz-mirrorakam.akamaized.net'),
+  aliov('models.cdnService.aliov', 'upos-sz-mirroraliov.bilivideo.com'),
+  cosov('models.cdnService.cosov', 'upos-sz-mirrorcosov.bilivideo.com'),
+  hwov('models.cdnService.hwov', 'upos-sz-mirrorhwov.bilivideo.com'),
+  hk_bcache('models.cdnService.hk_bcache', 'cn-hk-eq-bcache-01.bilivideo.com'),
   tw_jxnc_bcache(
     'tw_jxnc_bcache（RogerMod）',
     'cn-jxnc-cmcc-bcache-06.bilivideo.com',
-  ),
-  ;
+  );
 
-  final String desc;
+  String get desc => tr(_descKey);
+  final String _descKey;
   final String? host;
 
-  const CDNService(this.desc, [this.host]);
+  const CDNService(this._descKey, [this.host]);
 }
 
 // from https://rec.danmuji.org/dev/cdn-info/

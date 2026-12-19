@@ -1,15 +1,18 @@
+import 'package:pilinarafuture/i18n/strings.dart';
+
 import 'package:pilinarafuture/models/common/enum_with_label.dart';
 
 enum MineTabType implements EnumWithLabel {
-  favorite('我的收藏'),
-  history('观看记录'),
-  later('稍后再看'),
-  sub('我的订阅');
+  favorite('models.mineTabType.favorite'),
+  history('models.mineTabType.history'),
+  later('models.mineTabType.later'),
+  sub('models.mineTabType.sub');
 
   static const Set<MineTabType> kDefault = {.history, .favorite};
 
   @override
-  final String label;
+  String get label => tr(_labelKey);
+  final String _labelKey;
 
-  const MineTabType(this.label);
+  const MineTabType(this._labelKey);
 }

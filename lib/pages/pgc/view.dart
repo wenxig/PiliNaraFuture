@@ -1,4 +1,6 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
+
 import 'dart:math';
 
 import 'package:pilinarafuture/common/style.dart';
@@ -22,10 +24,7 @@ import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
 class PgcPage extends StatefulWidget {
-  const PgcPage({
-    super.key,
-    required this.tabType,
-  });
+  const PgcPage({super.key, required this.tabType});
 
   final HomeTabType tabType;
 
@@ -99,7 +98,7 @@ class _PgcPageState extends State<PgcPage> with AutomaticKeepAliveClientMixin {
                         children: [
                           const SizedBox(width: 16),
                           Text(
-                            '追番时间表',
+                            tr('pages.pgc.view.text_1cd45f93'),
                             style: theme.textTheme.titleMedium,
                           ),
                           const SizedBox(width: 16),
@@ -127,27 +126,18 @@ class _PgcPageState extends State<PgcPage> with AutomaticKeepAliveClientMixin {
                               labelColor:
                                   theme.colorScheme.onSecondaryContainer,
                               labelStyle:
-                                  TabBarTheme.of(
-                                    context,
-                                  ).labelStyle?.copyWith(fontSize: 14) ??
+                                  TabBarTheme.of(context).labelStyle
+                                      ?.copyWith(fontSize: 14) ??
                                   const TextStyle(fontSize: 14),
                               dividerColor: Colors.transparent,
-                              tabs: response.map(
-                                (item) {
-                                  return Tab(
-                                    text:
-                                        '${item.date} ${item.isToday == 1 ? '今天' : '周${const [
-                                                '一',
-                                                '二',
-                                                '三',
-                                                '四',
-                                                '五',
-                                                '六',
-                                                '日',
-                                              ][item.dayOfWeek! - 1]}'}',
-                                  );
-                                },
-                              ).toList(),
+                              tabs: response.map((item) {
+                                return Tab(
+                                  text:
+                                      '${item.date} ${item.isToday == 1 ? tr('pages.pgc.view.text_d5f5a7a0') : tr('pages.pgc.view.text_729ee916', [
+                                              [tr('pages.pgc.view.argument_51a75f46'), tr('pages.pgc.view.argument_084b42f6'), tr('pages.pgc.view.argument_a4c3313d'), tr('pages.pgc.view.argument_754a9d58'), tr('pages.pgc.view.argument_c9b87f51'), tr('pages.pgc.view.argument_de07b538'), tr('pages.pgc.view.argument_85217f7a')][item.dayOfWeek! - 1],
+                                            ])}',
+                                );
+                              }).toList(),
                             ),
                           ),
                         ],
@@ -195,10 +185,7 @@ class _PgcPageState extends State<PgcPage> with AutomaticKeepAliveClientMixin {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 16),
         alignment: Alignment.center,
-        child: Text(
-          errMsg ?? '',
-          textAlign: TextAlign.center,
-        ),
+        child: Text(errMsg ?? '', textAlign: TextAlign.center),
       ),
     ),
   };
@@ -211,25 +198,18 @@ class _PgcPageState extends State<PgcPage> with AutomaticKeepAliveClientMixin {
         right: Style.safeSpace,
         bottom: 100,
       ),
-      sliver: Obx(
-        () => _buildRcmdBody(controller.loadingState.value),
-      ),
+      sliver: Obx(() => _buildRcmdBody(controller.loadingState.value)),
     ),
   ];
 
   Widget _buildRcmdTitle(ThemeData theme) => SliverToBoxAdapter(
     child: Padding(
-      padding: const EdgeInsets.only(
-        top: 10,
-        bottom: 10,
-        left: 16,
-        right: 10,
-      ),
+      padding: const EdgeInsets.only(top: 10, bottom: 10, left: 16, right: 10),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Text(
-            '推荐',
+            tr('pages.pgc.view.text_1452deaf'),
             style: theme.textTheme.titleMedium,
           ),
           moreTextButton(
@@ -305,28 +285,32 @@ class _PgcPageState extends State<PgcPage> with AutomaticKeepAliveClientMixin {
       children: [
         Obx(
           () => Text(
-            '最近${widget.tabType == HomeTabType.bangumi ? '追番' : '追剧'}${controller.followCount.value == -1 ? '' : ' ${controller.followCount.value}'}',
+            tr('pages.pgc.view.text_1e777bbd', [
+              widget.tabType == HomeTabType.bangumi
+                  ? tr('pages.pgc.view.argument_0cf49169')
+                  : tr('pages.pgc.view.argument_d46a9603'),
+              controller.followCount.value == -1
+                  ? ''
+                  : ' ${controller.followCount.value}',
+            ]),
             style: theme.textTheme.titleMedium,
           ),
         ),
         const Spacer(),
         IconButton(
-          tooltip: '刷新',
+          tooltip: tr('pages.pgc.view.tooltip_aee88743'),
           onPressed: () => controller
             ..followPage = 1
             ..followEnd = false
             ..queryPgcFollow(),
-          icon: const Icon(
-            Icons.refresh,
-            size: 20,
-          ),
+          icon: const Icon(Icons.refresh, size: 20),
         ),
         Obx(
           () => controller.accountService.isLogin.value
               ? Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 10),
                   child: moreTextButton(
-                    text: '查看全部',
+                    text: tr('pages.pgc.view.text_fa2ff3c3'),
                     onTap: () => nav.open(
                       RouteId.fav,
                       arguments: widget.tabType == HomeTabType.bangumi
@@ -369,16 +353,17 @@ class _PgcPageState extends State<PgcPage> with AutomaticKeepAliveClientMixin {
               )
             : Center(
                 child: Text(
-                  '还没有${widget.tabType == HomeTabType.bangumi ? '追番' : '追剧'}',
+                  tr('pages.pgc.view.text_aa2bac0d', [
+                    widget.tabType == HomeTabType.bangumi
+                        ? tr('pages.pgc.view.argument_0cf49169')
+                        : tr('pages.pgc.view.argument_d46a9603'),
+                  ]),
                 ),
               ),
       Error(:final errMsg) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 16),
         alignment: Alignment.center,
-        child: Text(
-          errMsg ?? '',
-          textAlign: TextAlign.center,
-        ),
+        child: Text(errMsg ?? '', textAlign: TextAlign.center),
       ),
     };
   }

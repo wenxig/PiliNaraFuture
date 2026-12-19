@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/pages/common/multi_select/base.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
@@ -25,16 +26,22 @@ class MultiSelectAppBarWidget extends StatelessWidget
       return AppBar(
         bottom: child.bottom,
         leading: IconButton(
-          tooltip: '取消',
+          tooltip: tr('common.widgets.appbar.appbar.tooltip_2cd0f3be'),
           onPressed: ctr.handleSelect,
           icon: const Icon(Icons.close_outlined),
         ),
-        title: Obx(() => Text('已选: ${ctr.checkedCount}')),
+        title: Obx(
+          () => Text(
+            tr('common.widgets.appbar.appbar.text_9ca731a4', [
+              ctr.checkedCount,
+            ]),
+          ),
+        ),
         actions: [
           TextButton(
             style: style,
             onPressed: () => ctr.handleSelect(checked: true),
-            child: const Text('全选'),
+            child: Text(tr('common.widgets.appbar.appbar.text_3a5040b6')),
           ),
           ...?actions,
           TextButton(
@@ -44,7 +51,7 @@ class MultiSelectAppBarWidget extends StatelessWidget
               ctr.onRemove();
             },
             child: Text(
-              '移除',
+              tr('common.widgets.appbar.appbar.text_6135d415'),
               style: TextStyle(color: colorScheme.error),
             ),
           ),
