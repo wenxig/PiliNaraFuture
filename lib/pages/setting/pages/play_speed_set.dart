@@ -10,7 +10,7 @@ import 'package:pilinarafuture/models/common/search/search_type.dart';
 import 'package:pilinarafuture/models/common/video/author_play_speed.dart';
 import 'package:pilinarafuture/models/search/result.dart';
 import 'package:pilinarafuture/pages/setting/widgets/switch_item.dart';
-import 'package:pilinarafuture/utils/extension/context_ext.dart';
+import 'package:pilinarafuture/plugin/pl_player/controller.dart';
 import 'package:pilinarafuture/utils/filtering_text.dart';
 import 'package:pilinarafuture/utils/storage.dart';
 import 'package:pilinarafuture/utils/storage_key.dart';
@@ -366,7 +366,7 @@ class _PlaySpeedPageState extends State<PlaySpeedPage> {
       isScrollControlled: true,
       clipBehavior: Clip.hardEdge,
       constraints: BoxConstraints(
-        maxWidth: min(640, context.mediaQueryShortestSide),
+        maxWidth: min(640, MediaQuery.sizeOf(context).shortestSide),
       ),
       builder: (context) {
         return Column(
@@ -472,6 +472,17 @@ class _PlaySpeedPageState extends State<PlaySpeedPage> {
               defaultVal: enableAutoLongPressSpeed,
               onChanged: (val) =>
                   setState(() => enableAutoLongPressSpeed = val),
+            ),
+            SetSwitchItem(
+              title: '长按上滑锁定倍速',
+              subtitle: '关闭后仍可长按加速，松手恢复原速度',
+              setKey: SettingBoxKey.enableLongPressSpeedLock,
+              defaultVal: true,
+              onChanged: (val) {
+                if (!val) {
+                  PlPlayerController.instance?.releaseSpeedLock();
+                }
+              },
             ),
             if (!enableAutoLongPressSpeed)
               ListTile(

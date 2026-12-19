@@ -1,7 +1,6 @@
 import 'dart:math';
 
 import 'package:pilinarafuture/pages/member_video/video_filter.dart';
-import 'package:pilinarafuture/utils/extension/context_ext.dart';
 import 'package:pilinarafuture/utils/num_utils.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -22,7 +21,7 @@ abstract final class MemberVideoFilterDialog {
       useSafeArea: true,
       isScrollControlled: true,
       constraints: BoxConstraints(
-        maxWidth: min(640, context.mediaQueryShortestSide),
+        maxWidth: min(640, MediaQuery.sizeOf(context).shortestSide),
       ),
       builder: (context) => StatefulBuilder(
         builder: (context, setState) {

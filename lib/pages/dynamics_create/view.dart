@@ -29,7 +29,6 @@ import 'package:pilinarafuture/pages/emote/controller.dart';
 import 'package:pilinarafuture/pages/emote/view.dart';
 import 'package:pilinarafuture/utils/accounts.dart';
 import 'package:pilinarafuture/utils/date_utils.dart';
-import 'package:pilinarafuture/utils/extension/context_ext.dart';
 import 'package:pilinarafuture/utils/grid.dart';
 import 'package:pilinarafuture/utils/request_utils.dart';
 import 'package:collection/collection.dart';
@@ -584,7 +583,7 @@ class _CreateDynPanelState extends CommonRichTextPubPageState<CreateDynPanel> {
 
   @override
   Widget buildMorePanel() {
-    double height = context.isTablet ? 300 : 170;
+    double height = (MediaQuery.sizeOf(context).shortestSide >= 600) ? 300 : 170;
     final keyboardHeight = controller.keyboardHeight;
     if (keyboardHeight != 0) {
       height = max(height, keyboardHeight);

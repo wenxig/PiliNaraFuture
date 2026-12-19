@@ -12,7 +12,6 @@ import 'package:pilinarafuture/models_new/dynamic/dyn_mention/item.dart';
 import 'package:pilinarafuture/pages/dynamics_mention/controller.dart';
 import 'package:pilinarafuture/pages/dynamics_mention/widgets/item.dart';
 import 'package:pilinarafuture/pages/search/controller.dart' show DebounceStreamState;
-import 'package:pilinarafuture/utils/extension/context_ext.dart';
 import 'package:pilinarafuture/utils/extension/iterable_ext.dart';
 import 'package:pilinarafuture/utils/extension/scroll_controller_ext.dart';
 import 'package:get/get.dart';
@@ -41,7 +40,7 @@ class DynMentionPanel extends StatefulWidget {
       useSafeArea: true,
       isScrollControlled: true,
       constraints: BoxConstraints(
-        maxWidth: min(600, context.mediaQueryShortestSide),
+        maxWidth: min(600, MediaQuery.sizeOf(context).shortestSide),
       ),
       builder: (context) => DraggableScrollableSheet(
         expand: false,

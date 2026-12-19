@@ -32,9 +32,7 @@ import 'package:pilinarafuture/services/pip_overlay_service.dart';
 import 'package:pilinarafuture/services/live_pip_overlay_service.dart';
 import 'package:pilinarafuture/utils/date_utils.dart';
 import 'package:pilinarafuture/utils/duration_utils.dart';
-import 'package:pilinarafuture/utils/extension/context_ext.dart';
 import 'package:pilinarafuture/utils/extension/num_ext.dart';
-import 'package:pilinarafuture/utils/extension/size_ext.dart';
 import 'package:pilinarafuture/utils/extension/string_ext.dart';
 import 'package:pilinarafuture/utils/extension/theme_ext.dart';
 import 'package:pilinarafuture/utils/global_data.dart';
@@ -43,6 +41,7 @@ import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/utils/storage.dart';
 import 'package:pilinarafuture/utils/storage_key.dart';
+import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
@@ -94,6 +93,9 @@ class _AudioPageState extends State<AudioPage> {
     AudioController(),
     tag: Get.arguments['heroTag'] ?? Utils.generateRandomString(8),
   );
+  late bool isPortrait;
+  late ColorScheme colorScheme;
+  late EdgeInsets padding;
 
   @override
   void initState() {
@@ -119,13 +121,13 @@ class _AudioPageState extends State<AudioPage> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     _controller.didChangeDependencies(context);
+    colorScheme = ColorScheme.of(context);
+    isPortrait = (MediaQuery.orientationOf(context) == Orientation.portrait);
+    padding = MediaQuery.viewPaddingOf(context);
   }
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = ColorScheme.of(context);
-    final isPortrait = MediaQuery.sizeOf(context).isPortrait;
-    final padding = MediaQuery.viewPaddingOf(context);
     return SimpleScaffold(
       appBar: AppBar(
         actions: [
@@ -220,7 +222,7 @@ class _AudioPageState extends State<AudioPage> {
         useSafeArea: true,
         isScrollControlled: true,
         constraints: BoxConstraints(
-          maxWidth: min(640, context.mediaQueryShortestSide),
+          maxWidth: min(640, MediaQuery.sizeOf(context).shortestSide),
         ),
         builder: (context) {
           final colorScheme = ColorScheme.of(context);
@@ -405,7 +407,7 @@ class _AudioPageState extends State<AudioPage> {
           }
           return FractionallySizedBox(
             heightFactor:
-                PlatformUtils.isMobile && !context.mediaQuerySize.isPortrait
+                PlatformUtils.isMobile && !(MediaQuery.orientationOf(context) == Orientation.portrait)
                 ? 1.0
                 : 0.7,
             alignment: Alignment.bottomCenter,
@@ -469,7 +471,7 @@ class _AudioPageState extends State<AudioPage> {
       useSafeArea: true,
       isScrollControlled: true,
       constraints: BoxConstraints(
-        maxWidth: min(640, context.mediaQueryShortestSide),
+        maxWidth: min(640, MediaQuery.sizeOf(context).shortestSide),
       ),
       builder: (context) {
         final colorScheme = ColorScheme.of(context);
@@ -619,7 +621,7 @@ class _AudioPageState extends State<AudioPage> {
       useSafeArea: true,
       isScrollControlled: true,
       constraints: BoxConstraints(
-        maxWidth: min(640, context.mediaQueryShortestSide),
+        maxWidth: min(640, MediaQuery.sizeOf(context).shortestSide),
       ),
       builder: (context) {
         final colorScheme = ColorScheme.of(context);
@@ -682,7 +684,9 @@ class _AudioPageState extends State<AudioPage> {
                     dense: true,
                     leading: const Icon(Icons.volume_up, size: 20),
                     title: Text(
-                      '播放器音量: ${player.getProperty('volume').subLength(3)}%',
+                      Pref.enableAppVolume
+                          ? '应用内音量开启时不生效'
+                          : '播放器音量: ${Pref.playerVolume.toStringAsFixed(0)}%',
                       style: const TextStyle(fontSize: 14),
                     ),
                     onTap: () {

@@ -40,7 +40,6 @@ import 'package:pilinarafuture/utils/color_utils.dart';
 import 'package:pilinarafuture/utils/danmaku_utils.dart';
 import 'package:pilinarafuture/utils/date_utils.dart';
 import 'package:pilinarafuture/utils/duration_utils.dart';
-import 'package:pilinarafuture/utils/extension/context_ext.dart';
 import 'package:pilinarafuture/utils/extension/iterable_ext.dart';
 import 'package:pilinarafuture/utils/extension/num_ext.dart';
 import 'package:pilinarafuture/utils/extension/selectable_region_ext.dart';
@@ -460,7 +459,7 @@ class ReplyItemGrpc extends StatelessWidget {
     useSafeArea: true,
     isScrollControlled: true,
     constraints: BoxConstraints(
-      maxWidth: min(640, context.mediaQueryShortestSide),
+      maxWidth: min(640, MediaQuery.sizeOf(context).shortestSide),
     ),
     builder: (context) => _morePanel(
       context: context,
@@ -900,7 +899,7 @@ class ReplyItemGrpc extends StatelessWidget {
       useSafeArea: true,
       isScrollControlled: true,
       constraints: BoxConstraints(
-        maxWidth: min(640, context.mediaQueryShortestSide),
+        maxWidth: min(640, MediaQuery.sizeOf(context).shortestSide),
       ),
       builder: (context) => _morePanel(
         context: context,

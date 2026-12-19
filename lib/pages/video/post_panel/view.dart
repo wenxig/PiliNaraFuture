@@ -16,7 +16,6 @@ import 'package:pilinarafuture/pages/video/controller.dart';
 import 'package:pilinarafuture/pages/video/post_panel/popup_menu_text.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
 import 'package:pilinarafuture/utils/duration_utils.dart';
-import 'package:pilinarafuture/utils/extension/context_ext.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/services.dart' show FilteringTextInputFormatter;
@@ -127,7 +126,7 @@ class PostPanel extends CommonSlidePage {
                     FilteringTextInputFormatter.allow(RegExp(r'[\d:.]+')),
                   ],
                 );
-                if (PlatformUtils.isDesktop || context.isTablet) {
+                if (PlatformUtils.isDesktop || (MediaQuery.sizeOf(context).shortestSide >= 600)) {
                   res = await showDialog<String>(
                     context: context,
                     builder: (context) => AlertDialog(

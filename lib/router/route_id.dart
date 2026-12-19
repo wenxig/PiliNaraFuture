@@ -39,6 +39,7 @@ enum RouteId {
   dynTopicRcmd('/dyn-topic-rcmd'),
   dynamics('/dynamics'),
   fan('/fan'),
+  fansMedal('/fans-medal'),
   favDetail('/favorites/[mediaId]'),
   fav('/favorites'),
   follow('/follow'),

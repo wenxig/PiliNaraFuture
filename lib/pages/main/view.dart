@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/utils/extension/size_ext.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/pages/shorts/view.dart';
 
@@ -14,8 +15,6 @@ import 'package:pilinarafuture/utils/android/android_helper.dart';
 import 'package:pilinarafuture/utils/app_scheme.dart';
 import 'package:pilinarafuture/utils/desktop/tray_controller.dart';
 import 'package:pilinarafuture/utils/desktop/window_controller.dart';
-import 'package:pilinarafuture/utils/extension/context_ext.dart';
-import 'package:pilinarafuture/utils/extension/size_ext.dart';
 import 'package:pilinarafuture/utils/extension/theme_ext.dart';
 import 'package:pilinarafuture/utils/mobile_observer.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
@@ -217,7 +216,7 @@ class _MainAppState extends PopScopeState<MainApp>
 
   Widget _sideBar() {
     if (_mainController.navigationBars.length > 1) {
-      if (context.isTablet && _mainController.optTabletNav) {
+      if ((MediaQuery.sizeOf(context).shortestSide >= 600) && _mainController.optTabletNav) {
         return Padding(
           padding: const .only(top: 25),
           child: MediaQuery.removePadding(

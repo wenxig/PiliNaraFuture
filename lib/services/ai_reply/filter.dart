@@ -75,6 +75,7 @@ class ReplyFilter extends ChangeNotifier {
   final _subscriptions = <StreamSubscription<dynamic>>[];
   static const _ruleSettings = {
     SettingBoxKey.banWordForReply,
+    SettingBoxKey.banWordForReplyUpName,
     SettingBoxKey.replyMinLevel,
     SettingBoxKey.keepUpOwnerReply,
     SettingBoxKey.keepUpTopReply,

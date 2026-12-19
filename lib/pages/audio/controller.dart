@@ -46,7 +46,7 @@ import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 import 'package:pilinarafuture/utils/video_utils.dart';
 import 'package:fixnum/fixnum.dart' show Int64;
-import 'package:flutter/foundation.dart' show kDebugMode;
+import 'package:flutter/foundation.dart' show kDebugMode, visibleForTesting;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
@@ -286,6 +286,7 @@ class AudioController extends GetxController
 
   Future<void>? onSeek(Duration duration) {
     if (kDebugMode) debugPrint('AudioController: onSeek to $duration');
+    _videoDetailController?.syncPositionFromAudio(duration);
     _updatePlaybackState(position: duration);
     return player?.seek(duration);
   }
@@ -475,6 +476,25 @@ class AudioController extends GetxController
           : (Pref.enableAppVolume ? 1.0 : Pref.playerVolume / 100),
       reapplyFilters: applyAudioNormalization,
     );
+    _bindPlayerStreams();
+  }
+
+  @visibleForTesting
+  void attachForTesting({
+    required Player testPlayer,
+    VideoDetailController? videoDetailController,
+  }) {
+    _hasInit = true;
+    player = testPlayer;
+    _videoDetailController = videoDetailController;
+    animController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 200),
+    );
+    _bindPlayerStreams();
+  }
+
+  void _bindPlayerStreams() {
     final stream = player!.stream;
     _subscriptions = [
       stream.position.listen((position) {
@@ -485,7 +505,7 @@ class AudioController extends GetxController
             _updatePlaybackState(position: position);
           }
           this.position.value = seconds;
-          _videoDetailController?.playedTime = position;
+          _videoDetailController?.syncPositionFromAudio(position);
         }
       }),
       stream.duration.listen((duration) {
@@ -510,8 +530,11 @@ class AudioController extends GetxController
         }
       }),
       stream.completed.listen((completed) {
-        _videoDetailController?.playedTime = player!.state.duration;
         if (completed) {
+          final dur = player?.state.duration;
+          if (dur != null && dur > Duration.zero) {
+            _videoDetailController?.syncPositionFromAudio(dur);
+          }
           _playerStatus = .completed;
           _startStatusTimer();
           if (shutdownTimerService.isWaiting) {
@@ -874,7 +897,8 @@ class AudioController extends GetxController
   int? get timeLength => player?.state.duration.inMilliseconds ?? 0;
 
   @override
-  Future<void>? seekTo(Duration duration) => onSeek(duration);
+  Future<void>? seekTo(Duration duration, {bool userInitiated = true}) =>
+      onSeek(duration);
 
   @override
   bool get autoPlay => true;

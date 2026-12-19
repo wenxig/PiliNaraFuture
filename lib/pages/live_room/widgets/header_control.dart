@@ -14,12 +14,11 @@ import 'package:pilinarafuture/plugin/pl_player/widgets/common_btn.dart';
 import 'package:pilinarafuture/services/shutdown_timer_service.dart'
     show shutdownTimerService;
 import 'package:pilinarafuture/utils/android/android_helper.dart';
-import 'package:pilinarafuture/utils/extension/context_ext.dart';
-import 'package:pilinarafuture/utils/extension/size_ext.dart';
 import 'package:pilinarafuture/utils/ios/pip_helper.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/utils/storage.dart';
 import 'package:pilinarafuture/utils/storage_key.dart';
+import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:collection/collection.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
@@ -73,7 +72,7 @@ class _LiveHeaderControlState extends State<LiveHeaderControl>
     showCurrTimeIfNeeded(isFullScreen);
     final liveController = widget.liveController;
     final showCastButton =
-        PlatformUtils.isDesktop || !context.mediaQuerySize.isPortrait;
+        PlatformUtils.isDesktop || !(MediaQuery.orientationOf(context) == Orientation.portrait);
     Widget child;
     child = Obx(
       key: titleKey,
@@ -347,7 +346,9 @@ class _LiveHeaderControlState extends State<LiveHeaderControl>
                         children: [
                           const Icon(Icons.volume_up, size: 20),
                           Text(
-                            '播放器音量: ${(double.tryParse(player.getProperty('volume')) ?? 0).toStringAsFixed(1)}%',
+                            Pref.enableAppVolume
+                                ? '应用内音量开启时不生效'
+                                : '播放器音量: ${Pref.playerVolume.toStringAsFixed(0)}%',
                             style: const TextStyle(fontSize: 14),
                           ),
                         ],
@@ -382,11 +383,11 @@ class _LiveHeaderControlState extends State<LiveHeaderControl>
       useSafeArea: true,
       isScrollControlled: true,
       constraints: BoxConstraints(
-        maxWidth: math.min(640, context.mediaQueryShortestSide),
+        maxWidth: math.min(640, MediaQuery.sizeOf(context).shortestSide),
       ),
       builder: (context) {
         final maxChildSize =
-            PlatformUtils.isMobile && !context.mediaQuerySize.isPortrait
+            PlatformUtils.isMobile && !(MediaQuery.orientationOf(context) == Orientation.portrait)
             ? 1.0
             : 0.7;
         return DynDraggableScrollableSheet(

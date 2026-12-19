@@ -37,7 +37,6 @@ import 'package:pilinarafuture/pages/member_video_web/season_series/view.dart';
 import 'package:pilinarafuture/utils/android/android_helper.dart';
 import 'package:pilinarafuture/utils/cache_manager.dart';
 import 'package:pilinarafuture/utils/date_utils.dart';
-import 'package:pilinarafuture/utils/extension/context_ext.dart';
 import 'package:pilinarafuture/utils/extension/string_ext.dart';
 import 'package:pilinarafuture/utils/num_utils.dart';
 import 'package:pilinarafuture/utils/page_utils.dart';
@@ -195,7 +194,7 @@ class _MemberPageState extends State<MemberPage> {
       useSafeArea: true,
       isScrollControlled: true,
       constraints: BoxConstraints(
-        maxWidth: math.min(640, context.mediaQueryShortestSide),
+        maxWidth: math.min(640, MediaQuery.sizeOf(context).shortestSide),
       ),
       builder: (context) {
         final scheme = ColorScheme.of(context);
@@ -536,6 +535,10 @@ class _MemberPageState extends State<MemberPage> {
                   Text('经验记录'),
                 ],
               ),
+            ),
+            PopupMenuItem(
+              onTap: () => nav.open(RouteId.fansMedal),
+              child: const Text('粉丝勋章'),
             ),
             PopupMenuItem(
               onTap: () => nav.open(RouteId.spaceSetting),

@@ -172,6 +172,12 @@ List<SettingsModel> get replySettings => [
     key: SettingBoxKey.banWordForReply,
     onChanged: (_) {},
   ),
+  getListBanWordModel(
+    title: '评论用户名称关键词过滤',
+    key: SettingBoxKey.banWordForReplyUpName,
+    onChanged: (_) {},
+    banScope: '评论作者的原始昵称（不含本地备注）',
+  ),
   getListUidWithNameModel(
     title: '评论屏蔽用户',
     getUidsMap: () => Pref.replyBlockedMids,
