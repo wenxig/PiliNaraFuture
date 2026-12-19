@@ -3,9 +3,14 @@ import 'package:pilinarafuture/common/style.dart';
 import 'package:material_ui/material_ui.dart';
 
 class VideoCardVSkeleton extends StatelessWidget {
-  const VideoCardVSkeleton({super.key, this.skeleton = true});
+  const VideoCardVSkeleton({
+    super.key,
+    this.skeleton = true,
+    this.borderRadius = const BorderRadius.vertical(top: Style.imgRadius),
+  });
 
   final bool skeleton;
+  final BorderRadius borderRadius;
 
   @override
   Widget build(BuildContext context) {
@@ -18,7 +23,7 @@ class VideoCardVSkeleton extends StatelessWidget {
           child: DecoratedBox(
             decoration: BoxDecoration(
               color: color,
-              borderRadius: const .vertical(top: Style.imgRadius),
+              borderRadius: borderRadius,
             ),
           ),
         ),
