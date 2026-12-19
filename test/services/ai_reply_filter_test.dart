@@ -39,7 +39,7 @@ void main() {
     '789',
     '旅途中的大肥鱼',
     '',
-    '首先，我建议你试试！',
+    '具体来说，这个问题没有标准答案。关键是找到适合自己的方式。',
     [],
   );
   test(
@@ -51,6 +51,7 @@ void main() {
       final decision = filter.evaluate(sample);
       await filter.update({'textHighThreshold': 95});
       final result = await decision;
+      expect(result['config']['modelVersion'], 'v1.3.0');
       expect(result['config']['textLowThreshold'], 50);
       expect(result['config']['textHighThreshold'], 73);
       expect(result['decisions']['text']['likeDeepSeek'], true);
@@ -65,7 +66,7 @@ void main() {
         '10',
         '',
         '',
-        '首先，我建议你试试！',
+        '具体来说，这个问题没有标准答案。关键是找到适合自己的方式。',
         [],
       );
       final fallback = await filter.evaluate(unknownAuthor);
@@ -188,15 +189,55 @@ void main() {
     final results = await Future.wait([
       worker.predict(text: '你好'),
       worker.predict(username: '鲸鱼'),
-      worker.predict(text: '哈哈哈哈'),
+      worker.predict(text: sample.text),
     ]);
     expect(results[0]['text']?['score'], isA<num>());
     expect(results[1]['username']?['label'], 'control');
     expect(
-      results[2]['text']?['score'],
-      lessThan(results[0]['text']!['score']),
+      results[2]['text']?['threshold'],
+      lessThan(results[0]['text']!['threshold']),
     );
   });
+
+  test(
+    'applies each reply’s threshold before normalization at 24 code points',
+    () async {
+      final filter = ReplyFilter();
+      addTearDown(filter.dispose);
+      await filter.update({'enabled': true, 'preset': '纯正文'});
+      // The emoji counts once, and NFKC would expand the ligature.
+      final short = '${'好' * 21} 😀ﬃ';
+      Future<Json> predict(String text) async {
+        final result = await filter.evaluate(
+          ReplySample(text, '2', '3', '', '', text, []),
+        );
+        final Json decision = result['decisions']['text'];
+        expect(
+          result['confidence'],
+          ReplyFilter.textConfidence(
+            decision['score'],
+            decision['threshold'],
+          ),
+        );
+        expect(
+          decision['likeDeepSeek'],
+          decision['score'] >= decision['threshold'],
+        );
+        return decision;
+      }
+
+      final shortDecision = await predict('  $short  ');
+      final longDecision = await predict('$short好');
+      expect(
+        shortDecision['threshold'],
+        greaterThan(longDecision['threshold']),
+      );
+      expect(
+        (await predict('首先，我建议你试试！'))['threshold'],
+        shortDecision['threshold'],
+      );
+    },
+  );
 
   test('uses the model decision boundary as the 50% confidence point', () {
     expect(ReplyFilter.defaults['textLowThreshold'], 50);
@@ -392,7 +433,7 @@ void main() {
         '1',
         '鲸鱼',
         'https://example.org/a.jpg',
-        '哈哈哈哈',
+        '这个问题没有标准答案。',
         [],
       );
       late Future<Json> verdict;
@@ -413,8 +454,8 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('1.2%'), findsOneWidget);
-      await tester.tap(find.text('1.2%'));
+      expect(find.text('21.8%'), findsOneWidget);
+      await tester.tap(find.text('21.8%'));
       await tester.pumpAndSettle();
       expect(find.text('正文'), findsOneWidget);
       expect(find.text('未匹配'), findsOneWidget);
@@ -423,12 +464,12 @@ void main() {
         cache.release.complete();
         final result = await verdict;
         expect(result['filtered'], false);
-        expect(result['confidence'], closeTo(1.15, 0.01));
+        expect(result['confidence'], closeTo(21.84, 0.01));
       });
       await tester.pumpAndSettle();
       expect(cache.calls, 2);
       expect(find.text('检测失败'), findsOneWidget);
-      expect(find.text('1.2%'), findsNWidgets(2));
+      expect(find.text('21.8%'), findsNWidgets(2));
       await tester.pumpWidget(const SizedBox());
       filter.model.installed.value = false;
     },

@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:anti_deepseek/version.dart';
 import 'package:archive/archive.dart';
 import 'package:code_assets/code_assets.dart';
 import 'package:crypto/crypto.dart';
@@ -7,20 +8,20 @@ import 'package:hooks/hooks.dart';
 
 const checksums = {
   'android-arm64-v8a':
-      '5cfa79be993832688d03b8f25de22d40aadbdf107f09d0b36b5bb188e8cc248a',
+      '08a019df878c88dea1dfc3b8c186d86dbb0a4db4b586c4a55a3f2c4c656a924b',
   'android-x86_64':
-      '895e21ced6a8991c7de5d7934412d75e9bfdc733195670dca1c2efab5caa18ac',
-  'ios': '51c1a355c5f11479c324772d7401afa6151788ee836622e24db1614d3bdc7f23',
+      'e533d842f62c579754c0dc48df55ad2d23b822e5ab81cb3243f702c00484d7c8',
+  'ios': 'e63a614fa4eade419e9813918043cdc212673d36b9d198ccb43fd3d20855a50c',
   'linux-arm64':
-      '9f87fca2271314beb33b52f9b5a1d160367ee3735bbe3b4870058eaea8464900',
+      'b4a75b604dae8a2f8e381e36722f12375cb3660143ad4c6b21cfccdb7c283a48',
   'linux-x86_64':
-      '19c9443cde61db38ed938f16b39d1f8b2850c6c1ac394436540d8d5c2284491a',
+      'da9db9f3b1a131c976534336a02ab55ca652b16ac707cc8cfaabfce613245147',
   'macos-arm64':
-      '282e184efb2a514d941d8ea94fdd6c200fd21b75c908c8abb17d668f53a1ecc0',
+      'da1539cd84676be1cf60c6126f564bfc307a99a79146f27967a445574808a113',
   'macos-x86_64':
-      '06e55ad4c664d85026c70d83a72b3fd5c781bd37424a653f0e406626587a6298',
+      '9b031b36714ebcb9c29274d2add8a31f49c2a2283e9260a8e6e29d2076c99e8c',
   'windows-x86_64':
-      '998b18fac708cf7996da34d593db302c2d791e3266850071b33ab1251b763681',
+      '9e536288f022c8f331e6fee73059776bab83d93af3c3b0ad16eca5c93599649d',
 };
 
 Future<void> run(String executable, List<String> arguments) async {
@@ -64,7 +65,7 @@ void main(List<String> args) => build(args, (input, output) async {
       '15',
       '--output',
       archive.path,
-      'https://github.com/wenxig/anti-deepseek/releases/download/v1.0.0/$name',
+      'https://github.com/wenxig/anti-deepseek/releases/download/$antiDeepSeekVersion/$name',
     ]);
     if ((await sha256.bind(archive.openRead()).first).toString() != digest) {
       throw StateError('Invalid SHA-256: $name');
