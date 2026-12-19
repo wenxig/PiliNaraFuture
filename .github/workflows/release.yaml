@@ -395,11 +395,16 @@ jobs:
         with:
           channel: stable
           flutter-version-file: pubspec.yaml
-          cache: true
+          # patch.ps1 modifies both the SDK and the hosted package cache.
+          cache: false
 
       - name: Prepare build metadata
         shell: pwsh
         run: lib/scripts/build.ps1 web
+
+      - name: Apply Flutter and package patches
+        shell: pwsh
+        run: lib/scripts/patch.ps1 web
 
       - name: Build Flutter Web
         run: |
