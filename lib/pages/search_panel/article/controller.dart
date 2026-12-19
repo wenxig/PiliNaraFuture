@@ -7,7 +7,6 @@ import 'package:pilinarafuture/models/search/result.dart';
 import 'package:pilinarafuture/pages/search/widgets/search_text.dart';
 import 'package:pilinarafuture/pages/search_panel/controller.dart';
 import 'package:pilinarafuture/utils/recommend_filter.dart';
-import 'package:pilinarafuture/utils/extension/context_ext.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -68,7 +67,7 @@ class SearchArticleController
       useSafeArea: true,
       isScrollControlled: true,
       constraints: BoxConstraints(
-        maxWidth: min(640, context.mediaQueryShortestSide),
+        maxWidth: min(640, MediaQuery.sizeOf(context).shortestSide),
       ),
       builder: (context) => StatefulBuilder(
         builder: (context, setState) {

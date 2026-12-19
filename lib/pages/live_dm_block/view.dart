@@ -3,7 +3,7 @@ import 'package:pilinarafuture/common/widgets/keep_alive_wrapper.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart' show tabBarView;
-import 'package:pilinarafuture/models_new/live/live_dm_block/shield_user_list.dart';
+import 'package:pilinarafuture/models_new/live/live_info_by_user/shield_user_list.dart';
 import 'package:pilinarafuture/pages/live_dm_block/controller.dart';
 import 'package:pilinarafuture/pages/search/widgets/search_text.dart';
 import 'package:pilinarafuture/utils/utils.dart';

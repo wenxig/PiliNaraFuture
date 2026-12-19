@@ -1,6 +1,7 @@
 import 'package:pilinarafuture/common/widgets/progress_bar/audio_video_progress_bar.dart';
 import 'package:pilinarafuture/common/widgets/progress_bar/segment_progress_bar.dart';
 import 'package:pilinarafuture/pages/video/controller.dart';
+import 'package:pilinarafuture/pages/video/widgets/playback_download_speed.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
 import 'package:pilinarafuture/plugin/pl_player/view/view.dart';
 import 'package:pilinarafuture/utils/extension/theme_ext.dart';
@@ -76,6 +77,21 @@ class BottomControl extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
+          if (isFullScreen &&
+              !controller.isLive &&
+              !videoDetailController.isFileSource)
+            Align(
+              alignment: Alignment.centerRight,
+              child: Padding(
+                padding: const EdgeInsets.only(right: 10, bottom: 4),
+                child: IgnorePointer(
+                  child: PlaybackDownloadSpeed(
+                    controller: controller,
+                    alwaysVisible: true,
+                  ),
+                ),
+              ),
+            ),
           Padding(
             padding: const EdgeInsets.fromLTRB(10, 0, 10, 7),
             child: Obx(

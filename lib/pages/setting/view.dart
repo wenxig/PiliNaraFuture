@@ -14,7 +14,6 @@ import 'package:pilinarafuture/pages/setting/widgets/multi_select_dialog.dart';
 import 'package:pilinarafuture/pages/webdav/view.dart';
 import 'package:pilinarafuture/utils/accounts.dart';
 import 'package:pilinarafuture/utils/accounts/account.dart';
-import 'package:pilinarafuture/utils/extension/size_ext.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
@@ -110,9 +109,8 @@ class _SettingPageState extends State<SettingPage> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-
     theme = Theme.of(context);
-    _isPortrait = MediaQuery.sizeOf(context).isPortrait;
+    _isPortrait = (MediaQuery.orientationOf(context) == Orientation.portrait);
   }
 
   @override

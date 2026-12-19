@@ -11,7 +11,6 @@ import 'package:pilinarafuture/http/danmaku.dart';
 import 'package:pilinarafuture/pages/danmaku/danmaku_model.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/data_source.dart';
-import 'package:pilinarafuture/plugin/pl_player/utils/danmaku_options.dart';
 import 'package:pilinarafuture/utils/accounts.dart';
 import 'package:pilinarafuture/utils/danmaku_merge/models.dart';
 import 'package:pilinarafuture/utils/danmaku_merge/worker_client.dart';
@@ -389,20 +388,11 @@ class PlDanmakuController {
 
   void _storeDanmaku(List<DanmakuElem> elems) {
     _lastLikeWindow = null;
-    final filters = _plPlayerController.filters;
-    final shouldFilter = filters.count != 0;
-    final danmakuWeight = DanmakuOptions.danmakuWeight;
+
     final enlarge = Pref.danmakuEnlarge;
     final enlargeThreshold = Pref.danmakuEnlargeThreshold;
     final logBaseValue = log(Pref.danmakuEnlargeLogBase.toDouble());
     for (final element in elems) {
-      if (!element.isSelf) {
-        if (element.weight < danmakuWeight ||
-            (shouldFilter && filters.remove(element))) {
-          continue;
-        }
-      }
-
       if (element.count > 1) {
         // Enlarge rate adapted from Pakku.js: log(count) / log(base) once the
         // count passes the threshold; rate 1 keeps the 15px baseline that

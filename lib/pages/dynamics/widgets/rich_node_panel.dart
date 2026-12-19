@@ -11,6 +11,7 @@ import 'package:pilinarafuture/http/search.dart';
 import 'package:pilinarafuture/models/common/image_preview_type.dart'
     show SourceModel;
 import 'package:pilinarafuture/models/dynamics/result.dart';
+
 import 'package:pilinarafuture/pages/dynamics/widgets/vote.dart';
 import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:pilinarafuture/utils/parse_string.dart';
@@ -32,13 +33,14 @@ TextSpan? richNode(
     final List<InlineSpan> spanChildren = [];
 
     final moduleDynamic = item.modules.moduleDynamic;
+    final opus = moduleDynamic?.major?.opus;
     List<RichTextNodeItem>? richTextNodes;
     if (moduleDynamic?.desc case final desc?) {
       richTextNodes = desc.richTextNodes;
       if (richTextNodes == null || richTextNodes.isEmpty) {
         return TextSpan(text: desc.text);
       }
-    } else if (moduleDynamic?.major?.opus case DynamicOpusModel(
+    } else if (opus case DynamicOpusModel(
       :final title,
       :final summary,
     )) {
@@ -359,6 +361,17 @@ TextSpan? richNode(
             );
             break;
         }
+      }
+      if (opus?.redirect ?? false) {
+        spanChildren.add(
+          TextSpan(
+            text: '\n${DynamicOpusModel.redirectText}',
+            style: style,
+            recognizer: (NoDeadlineTapGestureRecognizer()
+              ..onTap = () =>
+                  nav.open(RouteId.articlePage, parameters: {'id': item.idStr, 'type': 'opus'})),
+          ),
+        );
       }
       return TextSpan(
         children: spanChildren,

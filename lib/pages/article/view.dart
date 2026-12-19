@@ -33,7 +33,7 @@ import 'package:pilinarafuture/pages/article/listen/settings_view.dart';
 import 'package:pilinarafuture/pages/article/widgets/article_ops.dart';
 import 'package:pilinarafuture/pages/article/widgets/html_render.dart';
 import 'package:pilinarafuture/pages/article/widgets/opus_content.dart';
-import 'package:pilinarafuture/pages/article/widgets/sliver_list_ext.dart';
+import 'package:pilinarafuture/common/widgets/sliver/sliver_reverse.dart';
 import 'package:pilinarafuture/pages/article/widgets/sliver_to_box_adapter.dart';
 import 'package:pilinarafuture/pages/common/dyn/common_dyn_page.dart';
 import 'package:pilinarafuture/pages/dynamics_repost/view.dart';
@@ -334,7 +334,7 @@ class _ArticlePageState extends CommonDynPageState<ArticlePage>
                 ),
               );
             } else {
-              content = SliverListExt.separated(
+              content = SliverListReverse.separated(
                 reverse: reverse,
                 itemCount: res.body!.children.length,
                 itemBuilder: (context, index) {

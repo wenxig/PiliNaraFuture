@@ -7,7 +7,6 @@ import 'package:pilinarafuture/models_new/dynamic/dyn_topic_top/topic_item.dart'
 import 'package:pilinarafuture/pages/dynamics_select_topic/controller.dart';
 import 'package:pilinarafuture/pages/dynamics_select_topic/widgets/item.dart';
 import 'package:pilinarafuture/pages/search/controller.dart' show DebounceStreamState;
-import 'package:pilinarafuture/utils/extension/context_ext.dart';
 import 'package:pilinarafuture/utils/extension/scroll_controller_ext.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
@@ -32,7 +31,7 @@ class SelectTopicPanel extends StatefulWidget {
       useSafeArea: true,
       isScrollControlled: true,
       constraints: BoxConstraints(
-        maxWidth: min(600, context.mediaQueryShortestSide),
+        maxWidth: min(600, MediaQuery.sizeOf(context).shortestSide),
       ),
       builder: (context) => DraggableScrollableSheet(
         expand: false,

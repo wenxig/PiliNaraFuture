@@ -4,31 +4,31 @@ import 'package:pilinarafuture/router/route_contract.dart';
 import 'package:pilinarafuture/routes/article/[id]/params.dart' as p26;
 import 'package:pilinarafuture/routes/download/danmaku/params.dart' as p32;
 import 'package:pilinarafuture/routes/fan/params.dart' as p39;
-import 'package:pilinarafuture/routes/favorites/[mediaId]/params.dart' as p40;
-import 'package:pilinarafuture/routes/favorites/params.dart' as p41;
-import 'package:pilinarafuture/routes/follow/params.dart' as p42;
-import 'package:pilinarafuture/routes/live/[roomId]/params.dart' as p49;
-import 'package:pilinarafuture/routes/opus/[id]/params.dart' as p61;
-import 'package:pilinarafuture/routes/search/params.dart' as p70;
-import 'package:pilinarafuture/routes/search/results/params.dart' as p71;
-import 'package:pilinarafuture/routes/shorts/params.dart' as p97;
-import 'package:pilinarafuture/routes/space/[mid]/params.dart' as p99;
-import 'package:pilinarafuture/routes/space/[mid]/search/params.dart' as p100;
-import 'package:pilinarafuture/routes/video/[bvid]/params.dart' as p105;
+import 'package:pilinarafuture/routes/favorites/[mediaId]/params.dart' as p41;
+import 'package:pilinarafuture/routes/favorites/params.dart' as p42;
+import 'package:pilinarafuture/routes/follow/params.dart' as p43;
+import 'package:pilinarafuture/routes/live/[roomId]/params.dart' as p50;
+import 'package:pilinarafuture/routes/opus/[id]/params.dart' as p62;
+import 'package:pilinarafuture/routes/search/params.dart' as p71;
+import 'package:pilinarafuture/routes/search/results/params.dart' as p72;
+import 'package:pilinarafuture/routes/shorts/params.dart' as p98;
+import 'package:pilinarafuture/routes/space/[mid]/params.dart' as p100;
+import 'package:pilinarafuture/routes/space/[mid]/search/params.dart' as p101;
+import 'package:pilinarafuture/routes/video/[bvid]/params.dart' as p106;
 
 const contracts = <RouteId, RouteContract<dynamic>>{
   RouteId.articlePage: p26.contract,
   RouteId.danmakuArchive: p32.contract,
   RouteId.fan: p39.contract,
-  RouteId.favDetail: p40.contract,
-  RouteId.fav: p41.contract,
-  RouteId.follow: p42.contract,
-  RouteId.liveRoom: p49.contract,
-  RouteId.dynamicDetail: p61.contract,
-  RouteId.search: p70.contract,
-  RouteId.searchResult: p71.contract,
-  RouteId.shorts: p97.contract,
-  RouteId.member: p99.contract,
-  RouteId.memberSearch: p100.contract,
-  RouteId.videoV: p105.contract,
+  RouteId.favDetail: p41.contract,
+  RouteId.fav: p42.contract,
+  RouteId.follow: p43.contract,
+  RouteId.liveRoom: p50.contract,
+  RouteId.dynamicDetail: p62.contract,
+  RouteId.search: p71.contract,
+  RouteId.searchResult: p72.contract,
+  RouteId.shorts: p98.contract,
+  RouteId.member: p100.contract,
+  RouteId.memberSearch: p101.contract,
+  RouteId.videoV: p106.contract,
 };

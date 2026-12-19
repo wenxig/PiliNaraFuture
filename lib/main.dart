@@ -51,7 +51,6 @@ import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pilinarafuture/plugin/pl_player/platform/player.dart';
-import 'package:nativeapi/nativeapi.dart' as nativeapi show Size, Rectangle;
 import 'package:path/path.dart' as path;
 import 'package:path_provider/path_provider.dart';
 import 'package:screen_brightness_platform_interface/screen_brightness_platform_interface.dart';
@@ -175,7 +174,7 @@ void main() async {
   SmartDialog.config.toast = SmartConfigToast(displayType: .onlyRefresh);
 
   // ESC 全平台注册：平板/手机外接键盘也可用（PageRoute 默认不消费 escape）
-  FocusManager.instance.addEarlyKeyEventHandler(_onKeyEvent);
+  FocusManager.instance.addEarlyKeyEventHandler(onAppKeyEvent);
 
   if (PlatformUtils.isMobile) {
     SystemChrome.setEnabledSystemUIMode(.edgeToEdge);
@@ -242,7 +241,7 @@ void main() async {
       final showTitleBar = Pref.showWindowTitleBar;
       // macOS 隐藏标题栏时改用 contentUnderTitleBar，保持窗口可拖动
       final useContentUnderTitleBar = PlatformUtils.isMacOS && !showTitleBar;
-      final (nativeapi.Size minSize, nativeapi.Rectangle bounds) =
+      final (:minSize, :bounds, :shouldMaximize) =
           calcWindowBounds();
       window
         ..titleBarStyle = useContentUnderTitleBar || showTitleBar
@@ -254,7 +253,14 @@ void main() async {
         ..isVisibleInTaskbar = true
         ..title = Constants.appName;
       if (useContentUnderTitleBar) window.setContentUnderTitleBar(true);
-      if (Pref.isWindowMaximized) window.maximize();
+      // phosh 等 Wayland 手机/平板的面板是 layer-shell，窗口以全屏状态恢复时
+      // 会压在状态栏下面（GDK 不感知 exclusive zone）。
+      if (Platform.isLinux && window.isFullScreen) window.isFullScreen = false;
+      // Windows / macOS 有正常的 workArea，且已有 WindowController 的源头
+      // 守卫，这里只给 Linux 上的 phosh 兜底。
+      if (Pref.isWindowMaximized || (Platform.isLinux && shouldMaximize)) {
+        window.maximize();
+      }
       void show([_]) => window
         ..focus()
         ..show();
@@ -268,15 +274,15 @@ void main() async {
   }
 }
 
-KeyEventResult _onKeyEvent(KeyEvent event) {
+KeyEventResult onAppKeyEvent(KeyEvent event) {
   if (event is KeyDownEvent && event.logicalKey == .escape) {
-    _onBack();
+    onAppBack();
     return .handled;
   }
   return .ignored;
 }
 
-void _onBack() {
+void onAppBack() {
   if (SmartDialog.checkExist()) {
     SmartDialog.dismiss();
     return;
@@ -402,7 +408,7 @@ class MyApp extends StatelessWidget {
       );
     }
     return BackDetector(
-      onBack: _onBack,
+      onBack: onAppBack,
       child: child,
     );
   }

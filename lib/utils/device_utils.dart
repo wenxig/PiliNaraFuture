@@ -3,6 +3,7 @@ import 'exit_app_native.dart' if (dart.library.js_interop) 'exit_app_web.dart';
 import 'package:pilinarafuture/utils/android/android_helper.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:flutter/widgets.dart' show WidgetsBinding, Size;
+import 'package:nativeapi/nativeapi.dart' as nativeapi show Size;
 
 abstract final class DeviceUtils {
   static final int sdkInt = PlatformUtils.isAndroid
@@ -27,5 +28,6 @@ abstract final class DeviceUtils {
       ? 'pad'
       : 'phone';
 
+  static const desktopMinSize = nativeapi.Size(width: 400, height: 720);
   static void exitApp() => exitApplication();
 }

@@ -142,6 +142,7 @@ class ReplyRules {
   final blocked = Pref.replyBlockedMids;
   final whitelist = Pref.whitelistMids;
   final blacklist = Pref.blackMids;
+  final names = Pref.compileBanWord(Pref.banWordForReplyUpName);
   final keywords = Pref.compileBanWord(Pref.banWordForReply);
   final minLevel = Pref.replyMinLevel;
   final keepOwner = Pref.keepUpOwnerReply,
@@ -181,7 +182,9 @@ class ReplyRules {
     if (keepLiked && r.upLiked) return ReplyRule.liked;
     if (keepReplied && r.upReplied) return ReplyRule.replied;
     if (r.level != null && r.level! < minLevel) return ReplyRule.level;
-    if (keywords.hasMatch(r.text)) return ReplyRule.keyword;
+    if (keywords.hasMatch(r.text) ||
+        (r.username.isNotEmpty && names.hasMatch(r.username)))
+      return ReplyRule.keyword;
     return null;
   }
 

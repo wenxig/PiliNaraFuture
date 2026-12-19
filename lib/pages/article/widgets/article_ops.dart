@@ -4,7 +4,7 @@ import 'dart:math' as math;
 import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/models_new/article/article_view/ops.dart';
 import 'package:pilinarafuture/pages/article/widgets/reading_settings.dart';
-import 'package:pilinarafuture/pages/article/widgets/sliver_list_ext.dart';
+import 'package:pilinarafuture/common/widgets/sliver/sliver_reverse.dart';
 import 'package:pilinarafuture/pages/dynamics/widgets/vote.dart';
 import 'package:pilinarafuture/utils/app_scheme.dart';
 import 'package:pilinarafuture/utils/extension/num_ext.dart';
@@ -32,7 +32,7 @@ class ArticleOpus extends StatelessWidget {
       return const SliverToBoxAdapter();
     }
 
-    return SliverListExt.separated(
+    return SliverListReverse.separated(
       reverse: reverse,
       itemCount: _ops.length,
       itemBuilder: (context, index) {

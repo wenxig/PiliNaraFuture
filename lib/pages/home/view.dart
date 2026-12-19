@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/utils/extension/size_ext.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/custom_height_widget.dart';
@@ -12,7 +13,6 @@ import 'package:pilinarafuture/pages/mine/controller.dart';
 import 'package:pilinarafuture/pages/quick_nav/view.dart';
 import 'package:pilinarafuture/utils/accounts.dart';
 import 'package:pilinarafuture/utils/extension/get_ext.dart';
-import 'package:pilinarafuture/utils/extension/size_ext.dart';
 import 'package:pilinarafuture/utils/feed_back.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:get/get.dart';
@@ -109,8 +109,7 @@ class _HomePageState extends CommonPageState<HomePage>
       enabled: widget.preview,
       child: Column(
         children: [
-          if (!_mainController.useSideBar &&
-              MediaQuery.sizeOf(context).isPortrait)
+          if (!_mainController.useSideBar && (MediaQuery.orientationOf(context) == Orientation.portrait))
             customAppBar(),
           tabBar,
           Expanded(
