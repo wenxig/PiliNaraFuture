@@ -1,0 +1,93 @@
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:hive_ce/hive.dart';
+import 'package:pilinarafuture/models/common/nav_bar_config.dart';
+import 'package:pilinarafuture/models/common/rcmd_source.dart';
+import 'package:pilinarafuture/plugin/pl_player/models/fullscreen_mode.dart';
+import 'package:pilinarafuture/utils/storage.dart';
+import 'package:pilinarafuture/utils/storage_key.dart';
+import 'package:pilinarafuture/utils/storage_pref.dart';
+
+void main() {
+  setUpAll(() async {
+    final directory = await Directory.systemTemp.createTemp('pili_defaults_');
+    addTearDown(() async {
+      await Hive.close();
+      await directory.delete(recursive: true);
+    });
+    Hive.init(directory.path);
+    GStorage.setting = await Hive.openBox('setting');
+  });
+
+  setUp(() async {
+    await GStorage.setting.clear();
+  });
+
+  test(
+    'applies defaults without persisting values in a fresh settings box',
+    () {
+      expect(Pref.autoPlayEnable, isTrue);
+      expect(Pref.enableInAppPip, isFalse);
+      expect(Pref.mergeDanmaku, isTrue);
+      expect(Pref.horizontalScreen, isFalse);
+      expect(Pref.horizontalSeasonPanel, isTrue);
+      expect(Pref.fullScreenMode, FullScreenMode.auto);
+      expect(Pref.rcmdSources, [
+        RcmdSource.app,
+        RcmdSource.web,
+        RcmdSource.desktop,
+      ]);
+      expect(Pref.blockSettings.map((rule) => rule.second.index), [
+        1,
+        1,
+        2,
+        3,
+        3,
+        2,
+        2,
+        3,
+        0,
+        3,
+        2,
+        3,
+      ]);
+      expect(NavigationBarType.defaultOrder.map((bar) => bar.index), [
+        0,
+        1,
+        3,
+        2,
+      ]);
+      expect(GStorage.setting.isEmpty, isTrue);
+    },
+  );
+
+  test(
+    'preserves explicit settings, including legacy recommendation modes',
+    () async {
+      await GStorage.setting.putAll({
+        SettingBoxKey.autoPlayEnable: false,
+        SettingBoxKey.enableInAppPip: true,
+        SettingBoxKey.horizontalScreen: true,
+        SettingBoxKey.fullScreenMode: FullScreenMode.vertical.index,
+        SettingBoxKey.blockSettings: [4],
+        SettingBoxKey.rcmdMode: 1,
+        SettingBoxKey.appRcmd: true,
+      });
+      expect(Pref.autoPlayEnable, isFalse);
+      expect(Pref.enableInAppPip, isTrue);
+      expect(Pref.horizontalScreen, isTrue);
+      expect(Pref.fullScreenMode, FullScreenMode.vertical);
+      expect(Pref.blockSettings.take(2).map((rule) => rule.second.index), [
+        4,
+        1,
+      ]);
+      expect(Pref.rcmdSources, [RcmdSource.web]);
+
+      await GStorage.setting.delete(SettingBoxKey.rcmdMode);
+      expect(Pref.rcmdSources, [RcmdSource.app]);
+      await GStorage.setting.put(SettingBoxKey.rcmdSources, ['desktop', 'web']);
+      expect(Pref.rcmdSources, [RcmdSource.desktop, RcmdSource.web]);
+    },
+  );
+}

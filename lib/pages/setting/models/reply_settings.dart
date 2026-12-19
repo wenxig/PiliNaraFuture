@@ -66,7 +66,7 @@ List<SettingsModel> get replySettings => [
     subtitle: '发送评论后检查评论是否可见',
     leading: Icon(CustomIcons.shield_reply),
     setKey: SettingBoxKey.enableCommAntifraud,
-    defaultVal: false,
+    defaultVal: true,
   ),
   if (PlatformUtils.isAndroid)
     const SwitchModel(
@@ -87,7 +87,7 @@ List<SettingsModel> get replySettings => [
     subtitle: '展示评论区搜索关键词',
     leading: const Icon(Icons.search_outlined),
     setKey: SettingBoxKey.enableWordRe,
-    defaultVal: false,
+    defaultVal: true,
     onChanged: (value) => ReplyItemGrpc.enableWordRe = value,
   ),
   const SwitchModel(
@@ -120,7 +120,7 @@ List<SettingsModel> get replySettings => [
     subtitle: '过滤包含商品推广的评论',
     leading: Icon(CustomIcons.shopping_bag_not_interested),
     setKey: SettingBoxKey.antiGoodsReply,
-    defaultVal: false,
+    defaultVal: true,
   ),
   const NormalModel(
     title: '屏蔽评论@数量',
@@ -132,12 +132,13 @@ List<SettingsModel> get replySettings => [
     title: '屏蔽只包含@的评论',
     leading: Icon(Icons.alternate_email),
     setKey: SettingBoxKey.blockAtOnlyReply,
+    defaultVal: true,
   ),
   const SwitchModel(
     title: '屏蔽复制简介评论',
     leading: Icon(Icons.summarize),
     setKey: SettingBoxKey.filterIntro,
-    defaultVal: false,
+    defaultVal: true,
   ),
   const SwitchModel(
     title: '保留 UP 主自己的评论',
@@ -158,14 +159,14 @@ List<SettingsModel> get replySettings => [
     subtitle: '保留 UP 主点赞的评论，黑名单和带货屏蔽仍会生效',
     leading: Icon(Icons.thumb_up_outlined),
     setKey: SettingBoxKey.keepUpLikeReply,
-    defaultVal: false,
+    defaultVal: true,
   ),
   const SwitchModel(
     title: '保留 UP 主参与回复的评论',
     subtitle: '保留 UP 主回复过的评论，黑名单和带货屏蔽仍会生效',
     leading: Icon(Icons.mark_chat_read_outlined),
     setKey: SettingBoxKey.keepUpReplyReply,
-    defaultVal: false,
+    defaultVal: true,
   ),
   getListBanWordModel(
     title: '评论关键词过滤',

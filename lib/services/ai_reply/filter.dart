@@ -39,9 +39,9 @@ class ReplyReview {
 class ReplyFilter extends ChangeNotifier {
   static final instance = ReplyFilter();
   static const defaults = {
-    'enabled': false,
+    'enabled': true,
     'baselineEnabled': true,
-    'baselineDate': '2026-06-01',
+    'baselineDate': '2026-09-01',
     'followRetention': true,
     'textLowThreshold': 50,
     'textHighThreshold': 73,

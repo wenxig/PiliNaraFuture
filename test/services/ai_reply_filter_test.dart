@@ -88,6 +88,25 @@ void main() {
     },
   );
 
+  test('defaults on but preserves an explicit AI filter opt-out', () async {
+    await GStorage.setting.delete('aiReplyFilter');
+    final defaults = ReplyFilter();
+    addTearDown(defaults.dispose);
+    expect(defaults.config['enabled'], true);
+    expect(defaults.config['baselineDate'], '2026-09-01');
+    expect(GStorage.setting.containsKey('aiReplyFilter'), false);
+
+    await GStorage.setting.put('aiReplyFilter', {
+      'enabled': false,
+      'baselineDate': '2026-07-01',
+    });
+    final optedOut = ReplyFilter();
+    addTearDown(optedOut.dispose);
+    expect(optedOut.config['enabled'], false);
+    expect(optedOut.config['baselineDate'], '2026-07-01');
+    await GStorage.setting.delete('aiReplyFilter');
+  });
+
   test('baseline uses local midnight before every blocking rule', () async {
     await GStorage.setting.put('aiReplyFilter', {
       'enabled': true,
@@ -97,8 +116,8 @@ void main() {
     final filter = ReplyFilter();
     addTearDown(filter.dispose);
     expect(filter.config['baselineEnabled'], true);
-    expect(filter.config['baselineDate'], '2026-06-01');
-    final boundary = DateTime(2026, 6).millisecondsSinceEpoch ~/ 1000;
+    expect(filter.config['baselineDate'], '2026-09-01');
+    final boundary = DateTime(2026, 9).millisecondsSinceEpoch ~/ 1000;
     ReplySample at(int? seconds) =>
         ReplySample('1', '2', '3', '', '', 'keyword', [], ctime: seconds);
     final before = at(boundary - 1);
@@ -111,7 +130,7 @@ void main() {
       isA<double>(),
     );
     expect((await filter.evaluate(exact))['filtered'], true);
-    await filter.update({'baselineDate': '2026-06-02'});
+    await filter.update({'baselineDate': '2026-09-02'});
     expect((await filter.evaluate(exact))['filtered'], false);
     await filter.update({'baselineEnabled': false});
     expect((await filter.evaluate(before))['filtered'], true);

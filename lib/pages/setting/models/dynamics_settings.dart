@@ -33,13 +33,13 @@ List<SettingsModel> get dynamicsSettings => [
     subtitle: '发布/转发动态后检查动态是否可见',
     leading: Icon(CustomIcons.shield_published),
     setKey: SettingBoxKey.enableCreateDynAntifraud,
-    defaultVal: false,
+    defaultVal: true,
   ),
   SwitchModel(
     title: '显示动态警告/争议信息',
     leading: const Icon(Icons.warning_amber_rounded),
     setKey: SettingBoxKey.showDynDispute,
-    defaultVal: false,
+    defaultVal: true,
     onChanged: (val) => ItemModulesModel.showDynDispute = val,
   ),
   const SwitchModel(

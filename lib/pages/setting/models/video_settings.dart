@@ -102,7 +102,7 @@ List<SettingsModel> get videoSettings => [
         '可提升起播与缓冲速度；注意开启后流量消耗会明显增加，'
         '且「CDN 设置」选定的节点不参与选点（全部节点按速度自动竞速）',
     setKey: SettingBoxKey.enableThreadRipper,
-    defaultVal: false,
+    defaultVal: true,
   ),
   const SwitchModel(
     title: '线程撕裂者屏蔽 PCDN',
@@ -221,7 +221,7 @@ List<SettingsModel> get videoSettings => [
         '${PlatformUtils.isIOS ? '\n开启后锁屏/通知栏/控制中心/车载不会显示正在播放的歌曲且不支持线控和Siri切歌（测试功能）' : ''}',
     leading: const Icon(Icons.compare_arrows_outlined),
     setKey: SettingBoxKey.mixWithOthers,
-    defaultVal: false,
+    defaultVal: true,
     onChanged: (value) {
       audioSessionHandler?.reconfigure();
     },

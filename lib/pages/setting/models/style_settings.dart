@@ -140,7 +140,7 @@ List<SettingsModel> get styleSettings => [
     title: '首页切换页面动画',
     leading: Icon(Icons.home_outlined),
     setKey: SettingBoxKey.mainTabBarView,
-    defaultVal: false,
+    defaultVal: true,
     needReboot: true,
   ),
   if (PlatformUtils.isDesktop)
@@ -187,7 +187,7 @@ List<SettingsModel> get styleSettings => [
     subtitle: 'Material You设计规范底栏，关闭可变窄；切换即时生效',
     leading: Icon(Icons.design_services_outlined),
     setKey: SettingBoxKey.enableMYBar,
-    defaultVal: true,
+    defaultVal: false,
     onChanged: _onNavLayoutChanged,
   ),
   const SwitchModel(
@@ -242,7 +242,7 @@ List<SettingsModel> get styleSettings => [
     title: '点击表情显示 Tooltip',
     leading: const Icon(Icons.emoji_emotions_outlined),
     setKey: SettingBoxKey.enableEmoteTooltip,
-    defaultVal: false,
+    defaultVal: true,
     onChanged: (value) => enableEmoteTooltip = value,
   ),
   NormalModel(
@@ -295,7 +295,7 @@ List<SettingsModel> get styleSettings => [
     title: '动态页显示所有已关注UP主',
     leading: Icon(Icons.people_alt_outlined),
     setKey: SettingBoxKey.dynamicsShowAllFollowedUp,
-    defaultVal: false,
+    defaultVal: true,
     needReboot: true,
   ),
   const SwitchModel(
@@ -348,7 +348,7 @@ List<SettingsModel> get styleSettings => [
     title: '显示UP主页小店TAB',
     leading: const Icon(Icons.shop_outlined),
     setKey: SettingBoxKey.showMemberShop,
-    defaultVal: false,
+    defaultVal: true,
     onChanged: (value) => MemberTabType.showMemberShop = value,
   ),
   SwitchModel(
@@ -495,7 +495,7 @@ List<SettingsModel> get styleSettings => [
       RouteId.barSetting,
       arguments: {
         'key': SettingBoxKey.navBarSort,
-        'defaultBars': NavigationBarType.values,
+        'defaultBars': NavigationBarType.defaultOrder,
         'title': 'Navbar',
       },
     ),

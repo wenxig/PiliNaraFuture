@@ -34,6 +34,8 @@ enum NavigationBarType implements EnumWithLabel {
   ),
   ;
 
+  static const defaultOrder = [home, dynamics, shorts, mine];
+
   @override
   final String label;
   final Icon icon;

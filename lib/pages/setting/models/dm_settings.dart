@@ -36,7 +36,7 @@ List<SettingsModel> get dmSettings => [
     title: '海量弹幕',
     leading: const Icon(CustomIcons.dm_settings),
     setKey: SettingBoxKey.danmakuMassiveMode,
-    defaultVal: false,
+    defaultVal: true,
     onChanged: (value) => DanmakuOptions.danmakuMassiveMode = value,
   ),
   SwitchModel(

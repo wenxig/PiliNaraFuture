@@ -163,7 +163,7 @@ List<SettingsModel> get playSettings => [
     subtitle: '进入详情页自动播放',
     leading: Icon(Icons.motion_photos_auto_outlined),
     setKey: SettingBoxKey.autoPlayEnable,
-    defaultVal: false,
+    defaultVal: true,
   ),
   const SwitchModel(
     title: '视频自动进入 Shorts',
@@ -230,7 +230,7 @@ List<SettingsModel> get playSettings => [
     subtitle: '左侧双击快退/右侧双击快进，关闭则双击均为暂停/播放',
     leading: Icon(Icons.touch_app_outlined),
     setKey: SettingBoxKey.enableQuickDouble,
-    defaultVal: true,
+    defaultVal: false,
   ),
   NormalModel(
     title: '双击区域调整',
@@ -285,7 +285,7 @@ List<SettingsModel> get playSettings => [
       title: '调节系统亮度',
       leading: Icon(Icons.brightness_6_outlined),
       setKey: SettingBoxKey.setSystemBrightness,
-      defaultVal: false,
+      defaultVal: true,
     ),
   if (PlatformUtils.isMobile)
     SwitchModel(
@@ -317,7 +317,7 @@ List<SettingsModel> get playSettings => [
     subtitle: '相对减少手动播放加载时间',
     leading: Icon(Icons.play_circle_outlined),
     setKey: SettingBoxKey.preInitPlayer,
-    defaultVal: false,
+    defaultVal: true,
   ),
   const SwitchModel(
     title: '滑动跳转预览视频缩略图',
@@ -366,19 +366,19 @@ List<SettingsModel> get playSettings => [
     title: '横屏分P/合集列表显示在Tab栏',
     leading: const Icon(Icons.format_list_numbered_rtl_sharp),
     setKey: SettingBoxKey.horizontalSeasonPanel,
-    defaultVal: Pref.horizontalScreen,
+    defaultVal: true,
   ),
   SwitchModel(
     title: '横屏播放页在侧栏打开UP主页',
     leading: const Icon(Icons.account_circle_outlined),
     setKey: SettingBoxKey.horizontalMemberPage,
-    defaultVal: Pref.horizontalScreen,
+    defaultVal: true,
   ),
   SwitchModel(
     title: '横屏在侧栏打开图片预览',
     leading: const Icon(Icons.photo_outlined),
     setKey: SettingBoxKey.horizontalPreview,
-    defaultVal: false,
+    defaultVal: true,
     onChanged: (value) => ImageGridView.horizontalPreview = value,
   ),
   const SwitchModel(
@@ -548,7 +548,7 @@ List<SettingsModel> get playSettings => [
     subtitle: '支持在应用内以小窗形式播放视频',
     leading: Icon(Icons.picture_in_picture_alt_outlined),
     setKey: SettingBoxKey.enableInAppPip,
-    defaultVal: true,
+    defaultVal: false,
   ),
   if ((PlatformUtils.isAndroid && PiliAndroidHelper.isPipAvailable) ||
       (PlatformUtils.isIOS && IOSPipHelper.isAvailable))
@@ -607,7 +607,7 @@ List<SettingsModel> get playSettings => [
         : '展示同时在看人数',
     leading: const Icon(Icons.people_outlined),
     setKey: SettingBoxKey.enableOnlineTotal,
-    defaultVal: false,
+    defaultVal: true,
   ),
   SwitchModel(
     title: '弹幕数',
@@ -616,7 +616,7 @@ List<SettingsModel> get playSettings => [
         : '展示当前播放视频的具体弹幕数',
     leading: const Icon(CustomIcons.dm_on),
     setKey: SettingBoxKey.enableDmCount,
-    defaultVal: false,
+    defaultVal: true,
   ),
   NormalModel(
     title: '默认全屏方向',

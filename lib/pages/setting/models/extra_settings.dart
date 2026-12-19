@@ -70,7 +70,7 @@ List<SettingsModel> get extraSettings => [
       leading: Icon(CustomIcons.shield_play_arrow),
     ),
     switchModel: SwitchModel.split(
-      defaultVal: false,
+      defaultVal: true,
       setKey: SettingBoxKey.enableSponsorBlock,
       onTap: (context) => nav.open(RouteId.sponsorBlock),
     ),
@@ -128,7 +128,7 @@ List<SettingsModel> get extraSettings => [
     subtitle: '热门页面显示每周必看等推荐内容入口',
     leading: Icon(Icons.local_fire_department_outlined),
     setKey: SettingBoxKey.showHotRcmd,
-    defaultVal: false,
+    defaultVal: true,
     needReboot: true,
   ),
   const SwitchModel(
@@ -184,11 +184,12 @@ List<SettingsModel> get extraSettings => [
     title: '长按/右键显示图片菜单',
     leading: const Icon(Icons.menu),
     setKey: SettingBoxKey.enableImgMenu,
-    defaultVal: false,
+    defaultVal: true,
     onChanged: (value) => ImageGridView.enableImgMenu = value,
   ),
   SwitchModel(
     setKey: SettingBoxKey.feedBackEnable,
+    defaultVal: true,
     onChanged: (value) {
       enableFeedback = value;
       feedBack();
@@ -216,7 +217,7 @@ List<SettingsModel> get extraSettings => [
     subtitle: '是否展示搜索框默认词',
     leading: const Icon(Icons.whatshot_outlined),
     setKey: SettingBoxKey.enableSearchWord,
-    defaultVal: false,
+    defaultVal: true,
     onChanged: (val) {
       try {
         final controller = Get.find<HomeController>()..enableSearchWord = val;
@@ -234,14 +235,14 @@ List<SettingsModel> get extraSettings => [
     leading: Icon(Icons.bookmark_add_outlined),
     setKey: SettingBoxKey.enableQuickFav,
     onTap: _showFavDialog,
-    defaultVal: false,
+    defaultVal: true,
   ),
   const SwitchModel(
     title: '启用AI总结',
     subtitle: '视频详情页开启AI总结',
     leading: Icon(Icons.engineering_outlined),
     setKey: SettingBoxKey.enableAi,
-    defaultVal: false,
+    defaultVal: true,
   ),
   const SwitchModel(
     title: '消息页禁用"收到的赞"功能',
@@ -254,7 +255,7 @@ List<SettingsModel> get extraSettings => [
     title: '启用HTTP/2',
     leading: Icon(Icons.swap_horizontal_circle_outlined),
     setKey: SettingBoxKey.enableHttp2,
-    defaultVal: false,
+    defaultVal: true,
     needReboot: true,
   ),
   const NormalModel(
