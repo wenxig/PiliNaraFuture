@@ -74,9 +74,14 @@ class _AiReplyFilterState extends State<AiReplyFilter> {
       return ReplyFilterTransition(
         key: ValueKey((sample.oid, sample.id)),
         decision: review.decision,
+        acquitted: filter.isAcquitted((sample.oid, sample.id)),
         child: _SampleScope(
           sample: sample,
-          review: filter.textEnabled ? review : null,
+          acquitted: filter.isAcquitted((sample.oid, sample.id)),
+          review:
+              filter.textEnabled && !filter.isAcquitted((sample.oid, sample.id))
+              ? review
+              : null,
           child: widget.child,
         ),
       );
@@ -88,10 +93,12 @@ class ReplyFilterTransition extends StatelessWidget {
   const ReplyFilterTransition({
     super.key,
     required this.decision,
+    this.acquitted = false,
     required this.child,
   });
 
   final Future<Json> decision;
+  final bool acquitted;
   final Widget child;
 
   @override
@@ -100,7 +107,8 @@ class ReplyFilterTransition extends StatelessWidget {
     builder: (context, result) {
       final hidden =
           result.connectionState == ConnectionState.done &&
-          result.data?['filtered'] == true;
+          result.data?['filtered'] == true &&
+          !(acquitted && result.data?['origin'] == 'ai');
       return TweenAnimationBuilder<double>(
         tween: Tween(end: hidden ? 0.0 : 1.0),
         duration: MediaQuery.disableAnimationsOf(context)
@@ -132,14 +140,18 @@ class ReplyFilterTransition extends StatelessWidget {
 class _SampleScope extends InheritedWidget {
   const _SampleScope({
     required this.sample,
+    required this.acquitted,
     required this.review,
     required super.child,
   });
   final ReplySample sample;
+  final bool acquitted;
   final ReplyReview? review;
   @override
   bool updateShouldNotify(_SampleScope oldWidget) =>
-      sample != oldWidget.sample || review != oldWidget.review;
+      sample != oldWidget.sample ||
+      review != oldWidget.review ||
+      acquitted != oldWidget.acquitted;
 }
 
 class MarkAiReply extends StatefulWidget {
@@ -180,17 +192,12 @@ class _MarkAiReplyState extends State<MarkAiReply> {
     final key = _sampleKey;
     setState(() => _saving = true);
     try {
-      await ReplyFeedback.mark(
-        scope.sample,
-        scope.review!.keep(),
-      );
+      await ReplyFeedback.mark(scope.sample, scope.review!.keep());
       if (!context.mounted || key != _sampleKey) return;
       setState(() => _marked = true);
       final messenger = ScaffoldMessenger.maybeOf(context);
       if (messenger != null) {
-        messenger.showSnackBar(
-          const SnackBar(content: Text('已保存到本地改进记录')),
-        );
+        messenger.showSnackBar(const SnackBar(content: Text('已保存到本地改进记录')));
       } else {
         SmartDialog.showToast('已保存到本地改进记录');
       }
@@ -204,6 +211,9 @@ class _MarkAiReplyState extends State<MarkAiReply> {
   @override
   Widget build(BuildContext context) {
     final scope = context.dependOnInheritedWidgetOfExactType<_SampleScope>();
+    if (scope?.acquitted == true) {
+      return Text('错误屏蔽', style: Theme.of(context).textTheme.labelSmall);
+    }
     if (scope == null || scope.review == null) {
       return const SizedBox.shrink();
     }

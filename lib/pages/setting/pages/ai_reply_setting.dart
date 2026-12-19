@@ -1,7 +1,6 @@
-import 'dart:convert';
-
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:pilinarafuture/pages/setting/pages/ai_reply_log.dart';
 import 'package:pilinarafuture/services/ai_reply/feedback.dart';
 import 'package:pilinarafuture/services/ai_reply/filter.dart';
 import 'package:pilinarafuture/services/ai_reply/model.dart';
@@ -198,10 +197,7 @@ class _AiReplySettingState extends State<AiReplySetting> {
                   onTap: () => _editThreshold('imageThreshold', '头像匹配阈值'),
                 ),
                 const Divider(),
-                const ListTile(
-                  title: Text('模型下载管理'),
-                  dense: true,
-                ),
+                const ListTile(title: Text('模型下载管理'), dense: true),
                 const ListTile(
                   title: Text('正文与用户名模型'),
                   subtitle: Text(
@@ -258,7 +254,9 @@ class _AiReplySettingState extends State<AiReplySetting> {
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => Navigator.push(
                     context,
-                    MaterialPageRoute<void>(builder: (_) => const _LogPage()),
+                    MaterialPageRoute<void>(
+                      builder: (_) => const AiReplyLogPage(),
+                    ),
                   ),
                 ),
                 FutureBuilder(
@@ -291,67 +289,4 @@ class _AiReplySettingState extends State<AiReplySetting> {
       ),
     );
   }
-}
-
-class _LogPage extends StatelessWidget {
-  const _LogPage();
-
-  @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('AI 处理日志')),
-    body: ValueListenableBuilder(
-      valueListenable: ReplyFilter.instance.logs,
-      builder: (context, logs, _) => logs.isEmpty
-          ? const Center(child: Text('暂无处理日志'))
-          : ListView.builder(
-              itemCount: logs.length,
-              itemBuilder: (context, index) {
-                final entry = logs[index];
-                final comment = entry['comment'] is Map
-                    ? Map<String, dynamic>.from(entry['comment'] as Map)
-                    : <String, dynamic>{};
-                final text = comment['text']?.toString() ?? '';
-                final username = comment['username']?.toString() ?? '';
-                final confidence = (entry['confidence'] as num?)
-                    ?.toStringAsFixed(1);
-                final decisions = entry['decisions'] is Map
-                    ? Map<String, dynamic>.from(entry['decisions'] as Map)
-                    : <String, dynamic>{};
-                return Card(
-                  margin: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 6,
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          '评论 ${entry['rpid']} · ${entry['filtered'] == true ? '已过滤' : '已保留'}',
-                          style: Theme.of(context).textTheme.titleSmall,
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          '${entry['time']} · 正文置信度 ${confidence == null ? '不可用' : '$confidence%'} · ${entry['reason'] ?? ''}',
-                        ),
-                        if (username.isNotEmpty) ...[
-                          const SizedBox(height: 10),
-                          Text('用户：$username'),
-                        ],
-                        const SizedBox(height: 8),
-                        SelectableText(text.isEmpty ? '（无正文）' : text),
-                        const SizedBox(height: 10),
-                        SelectableText(
-                          const JsonEncoder.withIndent('  ').convert(decisions),
-                          style: Theme.of(context).textTheme.bodySmall,
-                        ),
-                      ],
-                    ),
-                  ),
-                );
-              },
-            ),
-    ),
-  );
 }

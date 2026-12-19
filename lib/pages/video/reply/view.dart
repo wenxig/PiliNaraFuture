@@ -1,6 +1,7 @@
 import 'package:pilinarafuture/common/skeleton/video_reply.dart';
 import 'package:pilinarafuture/common/sliver_single_child_delegate.dart';
 import 'package:pilinarafuture/common/style.dart';
+import 'package:pilinarafuture/common/widgets/filtered_replies.dart';
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
@@ -123,19 +124,29 @@ class _VideoReplyPanelState extends State<VideoReplyPanel>
                 right: kFloatingActionButtonMargin,
                 bottom: kFloatingActionButtonMargin + padding.bottom,
               ),
-              child: FloatingActionButton(
-                heroTag: null,
-                onPressed: () {
-                  feedBack();
-                  controller.onReply(
-                    null,
-                    oid: controller.videoCtr.aid,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                spacing: 8,
+                children: [
+                  FilteredRepliesButton(
+                    oid: '${controller.videoCtr.aid}',
                     replyType: controller.replyType,
-                    mentionItem: controller.mentionItem,
-                  );
-                },
-                tooltip: '发表评论',
-                child: const Icon(Icons.reply),
+                  ),
+                  FloatingActionButton(
+                    heroTag: null,
+                    onPressed: () {
+                      feedBack();
+                      controller.onReply(
+                        null,
+                        oid: controller.videoCtr.aid,
+                        replyType: controller.replyType,
+                        mentionItem: controller.mentionItem,
+                      );
+                    },
+                    tooltip: '发表评论',
+                    child: const Icon(Icons.reply),
+                  ),
+                ],
               ),
             ),
           ),
@@ -193,10 +204,7 @@ class _VideoReplyPanelState extends State<VideoReplyPanel>
                   ),
                 );
                 if (item.id == controller.targetRootRpId) {
-                  return controller.colorAnimWrapper(
-                    colorScheme,
-                    child,
-                  );
+                  return controller.colorAnimWrapper(colorScheme, child);
                 }
                 return child;
               }
@@ -218,10 +226,7 @@ class _VideoReplyPanelState extends State<VideoReplyPanel>
         }
         return child;
       case Error(:final errMsg):
-        return HttpError(
-          errMsg: errMsg,
-          onReload: controller.onReload,
-        );
+        return HttpError(errMsg: errMsg, onReload: controller.onReload);
     }
   }
 }

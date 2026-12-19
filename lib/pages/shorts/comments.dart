@@ -1,4 +1,5 @@
 import 'package:pilinarafuture/common/widgets/ai_reply_filter.dart';
+import 'package:pilinarafuture/common/widgets/filtered_replies.dart';
 import 'package:pilinarafuture/services/ai_reply/filter.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/http/reply.dart';
@@ -318,9 +319,7 @@ class _ShortsCommentsState extends State<ShortsComments> {
   Widget build(BuildContext context) {
     final t = _thread;
     return Padding(
-      padding: EdgeInsets.only(
-        bottom: MediaQuery.viewInsetsOf(context).bottom,
-      ),
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
       child: SizedBox(
         height: MediaQuery.sizeOf(context).height * 0.72,
         child: Column(
@@ -336,7 +335,23 @@ class _ShortsCommentsState extends State<ShortsComments> {
             ),
             _header(t),
             const Divider(height: 1, color: Colors.white12),
-            Expanded(child: t != null ? _threadBody(t) : _rootBody()),
+            Expanded(
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  t != null ? _threadBody(t) : _rootBody(),
+                  PositionedDirectional(
+                    end: 12,
+                    bottom: 12,
+                    child: FilteredRepliesButton(
+                      oid: '${widget.aid}',
+                      replyType: 1,
+                      rootId: t?.root.rpid?.toString(),
+                    ),
+                  ),
+                ],
+              ),
+            ),
             const Divider(height: 1, color: Colors.white12),
             _inputRow(t),
           ],

@@ -2,6 +2,7 @@ import 'package:pilinarafuture/common/skeleton/video_reply.dart';
 import 'package:pilinarafuture/common/sliver_single_child_delegate.dart';
 import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/dialog/dialog.dart';
+import 'package:pilinarafuture/common/widgets/filtered_replies.dart';
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/mini_scaffold.dart';
@@ -144,7 +145,21 @@ class _VideoReplyReplyPanelState extends State<VideoReplyReplyPanel>
 
   @override
   Widget buildPage() {
-    Widget child() => enableSlide ? slideList() : buildList();
+    Widget child() => Stack(
+      fit: StackFit.expand,
+      children: [
+        enableSlide ? slideList() : buildList(),
+        PositionedDirectional(
+          end: 16,
+          bottom: 12 + MediaQuery.paddingOf(context).bottom,
+          child: FilteredRepliesButton(
+            oid: '${widget.oid}',
+            replyType: widget.replyType,
+            rootId: '${widget.rpid}',
+          ),
+        ),
+      ],
+    );
     return SimpleColoredBox(
       color: theme.canvasColor,
       child: MiniScaffold(
@@ -211,9 +226,7 @@ class _VideoReplyReplyPanelState extends State<VideoReplyReplyPanel>
               }),
             _sortWidget(theme.colorScheme),
           ],
-          Obx(
-            () => _buildBody(controller.loadingState.value),
-          ),
+          Obx(() => _buildBody(controller.loadingState.value)),
         ],
       ),
     );
@@ -230,7 +243,8 @@ class _VideoReplyReplyPanelState extends State<VideoReplyReplyPanel>
             onReply: (replyItem) => controller.onReply(replyItem, index: -1),
             upMid: widget.upMid ?? controller.upMid,
             getTag: () => widget.heroTag,
-      onCheckReply: (item) => controller.onCheckReply(item, isManual: true),
+            onCheckReply: (item) =>
+                controller.onCheckReply(item, isManual: true),
           ),
         ),
         SliverToBoxAdapter(
@@ -252,17 +266,15 @@ class _VideoReplyReplyPanelState extends State<VideoReplyReplyPanel>
         child: Row(
           spacing: 6,
           children: [
-            Obx(
-              () {
-                final count = controller.count.value;
-                return count != -1
-                    ? Text(
-                        '相关回复共${NumUtils.numFormat(count)}条',
-                        style: const TextStyle(fontSize: 13),
-                      )
-                    : const SizedBox.shrink();
-              },
-            ),
+            Obx(() {
+              final count = controller.count.value;
+              return count != -1
+                  ? Text(
+                      '相关回复共${NumUtils.numFormat(count)}条',
+                      style: const TextStyle(fontSize: 13),
+                    )
+                  : const SizedBox.shrink();
+            }),
             IconButton(
               visualDensity: .compact,
               onPressed: () {
@@ -299,10 +311,7 @@ class _VideoReplyReplyPanelState extends State<VideoReplyReplyPanel>
                   );
                 }
               },
-              icon: const Icon(
-                Icons.view_comfortable_outlined,
-                size: 22,
-              ),
+              icon: const Icon(Icons.view_comfortable_outlined, size: 22),
               color: colorScheme.outline,
               tooltip: '线程化展示',
             ),
@@ -362,7 +371,8 @@ class _VideoReplyReplyPanelState extends State<VideoReplyReplyPanel>
                 replyLevel: 2,
                 upMid: controller.upMid,
                 getTag: () => widget.heroTag,
-      onCheckReply: (item) => controller.onCheckReply(item, isManual: true),
+                onCheckReply: (item) =>
+                    controller.onCheckReply(item, isManual: true),
                 needDivider: false,
                 depth: node.depth,
                 reason: node.reason,
@@ -401,10 +411,7 @@ class _VideoReplyReplyPanelState extends State<VideoReplyReplyPanel>
           );
         }
       case Error(:final errMsg):
-        return HttpError(
-          errMsg: errMsg,
-          onReload: controller.onReload,
-        );
+        return HttpError(errMsg: errMsg, onReload: controller.onReload);
     }
   }
 

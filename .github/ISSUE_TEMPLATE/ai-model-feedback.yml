@@ -1,5 +1,5 @@
 name: AI 评论过滤模型反馈
-description: 上传应用导出的漏判记录，帮助改进本地评论模型
+description: 上传应用导出的漏判和误屏蔽记录，帮助改进本地评论模型
 title: '[AI 评论过滤] '
 body:
   - type: textarea
@@ -13,4 +13,4 @@ body:
     id: notes
     attributes:
       label: 补充说明
-      description: 可以描述哪些特征让你判断这些评论是漏判。
+      description: 可以描述哪些特征让你判断这些评论是漏判或误屏蔽。

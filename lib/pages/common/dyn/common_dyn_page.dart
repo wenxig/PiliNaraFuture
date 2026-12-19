@@ -2,6 +2,7 @@ import 'package:fixnum/fixnum.dart' show Int64;
 import 'package:pilinarafuture/common/skeleton/video_reply.dart';
 import 'package:pilinarafuture/common/sliver_single_child_delegate.dart';
 import 'package:pilinarafuture/common/style.dart';
+import 'package:pilinarafuture/common/widgets/filtered_replies.dart';
 import 'package:pilinarafuture/common/widgets/custom_icon.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/mini_scaffold.dart';
@@ -155,14 +156,10 @@ mixin CommonDynPageMixin<T extends StatefulWidget>
         child: Row(
           mainAxisAlignment: .spaceBetween,
           children: [
-            Obx(
-              () {
-                final count = controller.count.value;
-                return Text(
-                  '${count == -1 ? 0 : NumUtils.numFormat(count)}条回复',
-                );
-              },
-            ),
+            Obx(() {
+              final count = controller.count.value;
+              return Text('${count == -1 ? 0 : NumUtils.numFormat(count)}条回复');
+            }),
             TextButton.icon(
               style: Style.buttonStyle,
               onPressed: controller.queryBySort,
@@ -218,10 +215,7 @@ mixin CommonDynPageMixin<T extends StatefulWidget>
           );
         }
 
-        final child = httpError(
-          errMsg: '还没有评论',
-          onReload: controller.onReload,
-        );
+        final child = httpError(errMsg: '还没有评论', onReload: controller.onReload);
         if (controller.voteCard case final voteCard?) {
           return SliverMainAxisGroup(
             slivers: [
@@ -234,10 +228,7 @@ mixin CommonDynPageMixin<T extends StatefulWidget>
         }
         return child;
       case Error(:final errMsg):
-        return httpError(
-          errMsg: errMsg,
-          onReload: controller.onReload,
-        );
+        return httpError(errMsg: errMsg, onReload: controller.onReload);
     }
   }
 
@@ -261,10 +252,7 @@ mixin CommonDynPageMixin<T extends StatefulWidget>
   }
 
   Widget httpError({String? errMsg, VoidCallback? onReload}) {
-    return HttpError(
-      errMsg: errMsg,
-      onReload: controller.onReload,
-    );
+    return HttpError(errMsg: errMsg, onReload: controller.onReload);
   }
 
   void throttleReplyReply(BuildContext context, ReplyInfo replyItem, int? id) {
@@ -378,20 +366,30 @@ mixin CommonDynPageMixin<T extends StatefulWidget>
     child: replyButton,
   );
 
-  Widget get replyButton => FloatingActionButton(
-    heroTag: null,
-    onPressed: () {
-      try {
-        feedBack();
-        controller.onReply(
-          null,
-          oid: controller.oid,
-          replyType: controller.replyType,
-          mentionItem: controller.mentionItem,
-        );
-      } catch (_) {}
-    },
-    tooltip: '评论',
-    child: const Icon(Icons.reply),
+  Widget get replyButton => Column(
+    mainAxisSize: MainAxisSize.min,
+    spacing: 8,
+    children: [
+      FilteredRepliesButton(
+        oid: '${controller.oid}',
+        replyType: controller.replyType,
+      ),
+      FloatingActionButton(
+        heroTag: null,
+        onPressed: () {
+          try {
+            feedBack();
+            controller.onReply(
+              null,
+              oid: controller.oid,
+              replyType: controller.replyType,
+              mentionItem: controller.mentionItem,
+            );
+          } catch (_) {}
+        },
+        tooltip: '评论',
+        child: const Icon(Icons.reply),
+      ),
+    ],
   );
 }
