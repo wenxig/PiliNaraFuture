@@ -26,6 +26,13 @@ class DanmakuItem<T> {
 
   bool suspend = false;
 
+  /// Target lane of an existing static item retained beyond the primary
+  /// slots when the viewport becomes too small for all active static items.
+  int? staticTrack;
+
+  /// Preferred location, independent of temporary collisions after shrinking.
+  double? staticLaneFraction;
+
   @pragma("vm:prefer-inline")
   bool needRemove(bool needRemove) {
     if (needRemove) {
