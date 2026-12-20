@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:pilinarafuture/http/api.dart';
+import 'package:pilinarafuture/http/sponsor_block_api.dart';
 import 'package:pilinarafuture/http/init.dart';
 import 'package:pilinarafuture/models/common/account_type.dart';
 import 'package:pilinarafuture/models/common/sponsor_block/segment_model.dart';
@@ -195,7 +196,11 @@ void main() {
               Response(
                 requestOptions: options,
                 statusCode: 200,
-                data: {'code': 0, 'data': data},
+                data:
+                    options.uri.pathSegments.last ==
+                        SponsorBlockApi.skipSegments
+                    ? const []
+                    : {'code': 0, 'data': data},
               ),
             );
           },

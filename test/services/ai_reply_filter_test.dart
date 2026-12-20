@@ -46,6 +46,8 @@ void main() {
     'runs the model review and preserves its captured configuration and log',
     () async {
       final filter = ReplyFilter();
+      expect(filter.enabled, ReplyFilter.supported);
+      await filter.update({'enabled': false});
       expect((await filter.evaluate(sample))['confidence'], isNull);
       await filter.update({'enabled': true});
       final decision = filter.evaluate(sample);
