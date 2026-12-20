@@ -1,7 +1,8 @@
+import 'package:pilinarafuture/settings/settings.dart';
+
 import 'dart:convert';
 
 import 'package:pilinarafuture/utils/rules/rule_model.dart';
-import 'package:pilinarafuture/utils/storage.dart';
 
 /// 规则仓库：Hive setting box 里的 `customRules`（与上一版管理页共用）。
 /// 读出来立刻是 AnimeRule，改完保存即时生效，不需要重启。
@@ -9,7 +10,7 @@ abstract final class RuleRepo {
   static const String key = 'customRules';
 
   static List<AnimeRule> all() {
-    final raw = GStorage.setting.get(key);
+    final raw = prefs.stored(K.customRules);
     if (raw is! String || raw.isEmpty) return <AnimeRule>[];
     try {
       final decoded = jsonDecode(raw);
@@ -25,5 +26,5 @@ abstract final class RuleRepo {
   }
 
   static Future<void> save(List<dynamic> raw) =>
-      GStorage.setting.put(key, jsonEncode(raw));
+      prefs.write(K.customRules.to(jsonEncode(raw)));
 }

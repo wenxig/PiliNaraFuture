@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 
@@ -10,8 +11,6 @@ import 'package:flutter/services.dart';
 import 'package:pilinarafuture/pages/article/listen/synthesizer.dart';
 import 'package:pilinarafuture/common/widgets/node_slider.dart';
 import 'package:pilinarafuture/pages/article/listen/speech_cache.dart';
-import 'package:pilinarafuture/utils/storage.dart';
-import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:pilinarafuture/pages/article/listen/settings.dart';
 import 'package:pilinarafuture/pages/article/listen/qwen_catalog.dart';
 import 'package:pilinarafuture/pages/article/listen/voice.dart';
@@ -116,10 +115,7 @@ class _ArticleSpeechSettingsPageState extends State<ArticleSpeechSettingsPage> {
 
   Future<void> _setCacheLimit(int value) async {
     try {
-      await GStorage.setting.put(
-        SettingBoxKey.articleSpeechCacheLimitMb,
-        value,
-      );
+      await prefs.write(K.articleSpeechCacheLimitMb.to(value));
       await _speechCache.enforceLimit();
       await _refreshCacheSize();
     } catch (_) {

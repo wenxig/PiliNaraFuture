@@ -19,8 +19,7 @@ import 'package:pilinarafuture/pages/shorts/controller.dart';
 import 'package:pilinarafuture/pages/shorts/interaction.dart';
 import 'package:pilinarafuture/utils/num_utils.dart';
 import 'package:pilinarafuture/utils/shorts_gate.dart';
-import 'package:pilinarafuture/utils/storage.dart';
-import 'package:pilinarafuture/utils/storage_key.dart';
+import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/utils/share_utils.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 import 'package:pilinarafuture/utils/video_utils.dart';
@@ -100,8 +99,7 @@ class _ShortsItemState extends State<ShortsItem> with TickerProviderStateMixin {
   @override
   void initState() {
     super.initState();
-    _backgroundModeSub = GStorage.setting
-        .watch(key: SettingBoxKey.shortsBackgroundMode)
+    _backgroundModeSub = prefs.watch(K.shortsBackgroundMode)
         .listen((_) {
           if (mounted) setState(() {});
         });

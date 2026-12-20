@@ -11,6 +11,7 @@ import 'package:pilinarafuture/routes/live/[roomId]/params.dart' as p50;
 import 'package:pilinarafuture/routes/opus/[id]/params.dart' as p62;
 import 'package:pilinarafuture/routes/search/params.dart' as p71;
 import 'package:pilinarafuture/routes/search/results/params.dart' as p72;
+import 'package:pilinarafuture/routes/settings/params.dart' as p84;
 import 'package:pilinarafuture/routes/shorts/params.dart' as p98;
 import 'package:pilinarafuture/routes/space/[mid]/params.dart' as p100;
 import 'package:pilinarafuture/routes/space/[mid]/search/params.dart' as p101;
@@ -27,6 +28,7 @@ const contracts = <RouteId, RouteContract<dynamic>>{
   RouteId.dynamicDetail: p62.contract,
   RouteId.search: p71.contract,
   RouteId.searchResult: p72.contract,
+  RouteId.setting: p84.contract,
   RouteId.shorts: p98.contract,
   RouteId.member: p100.contract,
   RouteId.memberSearch: p101.contract,

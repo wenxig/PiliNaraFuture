@@ -4,8 +4,7 @@ import 'package:pilinarafuture/common/widgets/loading_widget/m3e_loading_indicat
 import 'package:pilinarafuture/models/video/play/url.dart';
 import 'package:pilinarafuture/pages/setting/widgets/cdn_select_dialog.dart';
 import 'package:pilinarafuture/utils/cdn_node_store.dart';
-import 'package:pilinarafuture/utils/storage.dart';
-import 'package:pilinarafuture/utils/storage_key.dart';
+import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/utils/video_utils.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
@@ -52,7 +51,7 @@ class _CdnNodeDialogState extends State<CdnNodeDialog> {
         return region;
       }
     }
-    final saved = GStorage.localCache.get(LocalCacheKey.cdnNodeRegion);
+    final saved = prefs.stored(K.cdnNodeRegion);
     if (saved is String && nodes.containsKey(saved)) {
       return saved;
     }
@@ -61,7 +60,7 @@ class _CdnNodeDialogState extends State<CdnNodeDialog> {
 
   void _selectRegion(String region) {
     setState(() => _region = region);
-    GStorage.localCache.put(LocalCacheKey.cdnNodeRegion, region);
+    prefs.write(K.cdnNodeRegion.to(region));
   }
 
   Future<void> _testNode(String host) async {

@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/services/ai_chat/codex.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/services/ai_chat/ai_chat_service.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
@@ -98,10 +99,36 @@ class AiSettingController extends GetxController {
     selectProfile(profiles.length - 1);
   }
 
+  bool get isCodex => Codex.matches(profiles[activeProfile.value]);
+
+  void selectCodex() {
+    final index = profiles.indexWhere(Codex.matches);
+    if (index >= 0) {
+      selectProfile(index);
+      return;
+    }
+    profiles.add({
+      'provider': 'codex',
+      'name': 'Codex',
+      'url': Codex.base,
+      'model': 'gpt-5.4',
+    });
+    selectProfile(profiles.length - 1);
+  }
+
   void renameProfile(String name) => _saveProfileField('name', name);
 
-  void deleteProfile() {
+  Future<void> deleteProfile() async {
     if (profiles.length <= 1) return;
+    if (isCodex) {
+      try {
+        await Codex.instance.logout();
+      } catch (_) {
+        SmartDialog.showToast('无法清除 Codex 登录信息');
+        return;
+      }
+      if (isClosed || !isCodex) return;
+    }
     profiles.removeAt(activeProfile.value);
     selectProfile(0);
   }

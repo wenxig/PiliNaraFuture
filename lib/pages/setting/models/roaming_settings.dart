@@ -1,10 +1,10 @@
+import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/http/bangumi_roaming.dart';
 import 'package:pilinarafuture/pages/setting/models/model.dart';
 import 'package:pilinarafuture/pages/setting/widgets/cdn_select_dialog.dart';
 import 'package:pilinarafuture/pages/setting/widgets/switch_item.dart';
-import 'package:pilinarafuture/utils/storage.dart';
 import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:get/get.dart';
@@ -51,7 +51,7 @@ List<SettingsModel> get roamingSettings => [
       'pages.setting.models.roaming_settings.searchtitle_dabf41f8',
     ),
     child: StreamBuilder(
-      stream: GStorage.setting.watch(key: SettingBoxKey.bangumiRegionServers),
+      stream: prefs.watchStored(K.bangumiRegionServers),
       builder: (context, _) {
         final servers = Pref.bangumiRegionServers.values.toSet().join('、');
         return SetSwitchItem(
@@ -103,9 +103,9 @@ Future<void> _showUpos(
     builder: (context) => CdnSelectDialog(uposOnly: true, speedTest: speedTest),
   );
   if (result case CdnBuiltinResult(:final service)) {
-    await GStorage.setting.put(SettingBoxKey.bangumiUpos, service.name);
+    await prefs.write(K.bangumiUpos.to(service.name));
   } else if (result is CdnClearCustomResult) {
-    await GStorage.setting.delete(SettingBoxKey.bangumiUpos);
+    await prefs.remove(K.bangumiUpos);
   }
   if (result != null && context.mounted) setState();
 }
@@ -195,8 +195,8 @@ Future<void> _showRegionServers(
       )) {
     return;
   }
-  await GStorage.setting.put(SettingBoxKey.bangumiAppAuth, false);
-  await GStorage.setting.put(SettingBoxKey.bangumiRegionServers, result);
+  await prefs.write(K.bangumiAppAuth.to(false));
+  await prefs.write(K.bangumiRegionServers.to(result));
   if (context.mounted) setState();
 }
 
@@ -264,9 +264,8 @@ Future<void> _showBangumiRoamingDialog(
     ),
   );
   if (result != null) {
-    await GStorage.setting.put(
-      search ? SettingBoxKey.bangumiSearchUrl : SettingBoxKey.bangumiRoamingUrl,
-      result,
+    await prefs.write(
+      (search ? K.bangumiSearchUrl : K.bangumiRoamingUrl).to(result),
     );
     if (context.mounted) setState();
   }

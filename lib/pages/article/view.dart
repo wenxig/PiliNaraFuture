@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 
@@ -19,8 +20,6 @@ import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show tabBarScrollPhysics;
 import 'package:pilinarafuture/pages/article/widgets/reading_settings.dart';
 import 'package:pilinarafuture/utils/font_utils.dart';
-import 'package:pilinarafuture/utils/storage.dart';
-import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:pilinarafuture/common/widgets/sliver/sliver_to_box_adapter.dart';
 import 'package:pilinarafuture/models/common/image_preview_type.dart';
 import 'package:pilinarafuture/models/dynamics/article_content_model.dart'
@@ -127,8 +126,8 @@ class _ArticlePageState extends CommonDynPageState<ArticlePage>
     }
     super.initState();
     _loadReadingFont();
-    _readingSettingsSubscription = GStorage.setting
-        .watch(key: SettingBoxKey.articleReadingSettings)
+    _readingSettingsSubscription = prefs
+        .watchStored(K.articleReadingSettings)
         .listen((_) {
           if (!mounted) return;
           setState(() => readingSettings = ArticleReadingSettings.load());

@@ -1,3 +1,5 @@
+import 'package:flutter/widgets.dart' show BuildContext;
+import 'package:pilinarafuture/pages/setting/import_preview.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 
 import 'dart:convert';
@@ -100,7 +102,7 @@ class WebDav {
     }
   }
 
-  Future<void> restore() async {
+  Future<void> restore(BuildContext context) async {
     final config = _getConfig();
     final webdav.Client client;
     try {
@@ -125,7 +127,15 @@ class WebDav {
           data = await client.read('$legacyDirectory/piliplus_$suffix');
         }
       }
-      await GStorage.importAllSettings(utf8.decode(data));
+      if (!context.mounted) return;
+      try {
+        await previewSettingsImport(
+          context,
+          jsonDecode(utf8.decode(data)) as Map<String, dynamic>,
+        );
+      } on SettingsImportCancelled {
+        return;
+      }
       SmartDialog.showToast(tr('pages.webdav.webdav.showtoast_9161dcfa'));
     } catch (e) {
       SmartDialog.showToast(tr('pages.webdav.webdav.showtoast_e55f4e3b', [e]));

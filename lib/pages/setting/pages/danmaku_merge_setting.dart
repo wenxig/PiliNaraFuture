@@ -1,6 +1,6 @@
+import 'package:pilinarafuture/settings/settings.dart';
+import 'package:pilinarafuture/pages/setting/widgets/settings_slider.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/utils/storage.dart';
-import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -123,7 +123,7 @@ class _DanmakuMergeSettingPageState extends State<DanmakuMergeSettingPage> {
             value: _mergeDanmaku,
             onChanged: (value) => _updateBool(
               () => _mergeDanmaku = value,
-              SettingBoxKey.mergeDanmaku,
+              K.mergeDanmaku,
               value,
             ),
           ),
@@ -151,15 +151,15 @@ class _DanmakuMergeSettingPageState extends State<DanmakuMergeSettingPage> {
           ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Slider(
+            child: SettingsSlider(
               value: _windowSeconds,
               min: 5,
               max: 40,
               divisions: 35,
               label: '${_windowSeconds.round()}',
-              onChanged: (value) => _updateDouble(() => _windowSeconds = value),
-              onChangeEnd: (value) => _persist(
-                SettingBoxKey.mergeDanmakuWindowSeconds,
+              onPreview: (value) => _updateDouble(() => _windowSeconds = value),
+              onCommit: (value) => _persist(
+                K.mergeDanmakuWindowSeconds,
                 value.round(),
               ),
             ),
@@ -189,7 +189,7 @@ class _DanmakuMergeSettingPageState extends State<DanmakuMergeSettingPage> {
             value: _crossMode,
             onChanged: (value) => _updateBool(
               () => _crossMode = value,
-              SettingBoxKey.mergeDanmakuCrossMode,
+              K.mergeDanmakuCrossMode,
               value,
             ),
           ),
@@ -200,7 +200,7 @@ class _DanmakuMergeSettingPageState extends State<DanmakuMergeSettingPage> {
             value: _skipSubtitle,
             onChanged: (value) => _updateBool(
               () => _skipSubtitle = value,
-              SettingBoxKey.mergeDanmakuSkipSubtitle,
+              K.mergeDanmakuSkipSubtitle,
               value,
             ),
           ),
@@ -211,7 +211,7 @@ class _DanmakuMergeSettingPageState extends State<DanmakuMergeSettingPage> {
             value: _skipAdvanced,
             onChanged: (value) => _updateBool(
               () => _skipAdvanced = value,
-              SettingBoxKey.mergeDanmakuSkipAdvanced,
+              K.mergeDanmakuSkipAdvanced,
               value,
             ),
           ),
@@ -222,7 +222,7 @@ class _DanmakuMergeSettingPageState extends State<DanmakuMergeSettingPage> {
             value: _skipBottom,
             onChanged: (value) => _updateBool(
               () => _skipBottom = value,
-              SettingBoxKey.mergeDanmakuSkipBottom,
+              K.mergeDanmakuSkipBottom,
               value,
             ),
           ),
@@ -279,7 +279,7 @@ class _DanmakuMergeSettingPageState extends State<DanmakuMergeSettingPage> {
                 final value = selection.first;
                 _updateInt(
                   () => _markPosition = value,
-                  SettingBoxKey.mergeDanmakuMarkPosition,
+                  K.mergeDanmakuMarkPosition,
                   value,
                 );
               },
@@ -301,15 +301,15 @@ class _DanmakuMergeSettingPageState extends State<DanmakuMergeSettingPage> {
           ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Slider(
+            child: SettingsSlider(
               value: _markThreshold,
               min: 1,
               max: 20,
               divisions: 19,
               label: '${_markThreshold.round()}',
-              onChanged: (value) => _updateDouble(() => _markThreshold = value),
-              onChangeEnd: (value) => _persist(
-                SettingBoxKey.mergeDanmakuMarkThreshold,
+              onPreview: (value) => _updateDouble(() => _markThreshold = value),
+              onCommit: (value) => _persist(
+                K.mergeDanmakuMarkThreshold,
                 value.round(),
               ),
             ),
@@ -324,7 +324,7 @@ class _DanmakuMergeSettingPageState extends State<DanmakuMergeSettingPage> {
             value: _enlarge,
             onChanged: (value) => _updateBool(
               () => _enlarge = value,
-              SettingBoxKey.danmakuEnlarge,
+              K.danmakuEnlarge,
               value,
             ),
           ),
@@ -348,16 +348,16 @@ class _DanmakuMergeSettingPageState extends State<DanmakuMergeSettingPage> {
             ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Slider(
+              child: SettingsSlider(
                 value: _enlargeThreshold,
                 min: 2,
                 max: 20,
                 divisions: 18,
                 label: '${_enlargeThreshold.round()}',
-                onChanged: (value) =>
+                onPreview: (value) =>
                     _updateDouble(() => _enlargeThreshold = value),
-                onChangeEnd: (value) => _persist(
-                  SettingBoxKey.danmakuEnlargeThreshold,
+                onCommit: (value) => _persist(
+                  K.danmakuEnlargeThreshold,
                   value.round(),
                 ),
               ),
@@ -381,16 +381,16 @@ class _DanmakuMergeSettingPageState extends State<DanmakuMergeSettingPage> {
             ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Slider(
+              child: SettingsSlider(
                 value: _enlargeLogBase,
                 min: 3,
                 max: 10,
                 divisions: 7,
                 label: '${_enlargeLogBase.round()}',
-                onChanged: (value) =>
+                onPreview: (value) =>
                     _updateDouble(() => _enlargeLogBase = value),
-                onChangeEnd: (value) => _persist(
-                  SettingBoxKey.danmakuEnlargeLogBase,
+                onCommit: (value) => _persist(
+                  K.danmakuEnlargeLogBase,
                   value.round(),
                 ),
               ),
@@ -420,7 +420,7 @@ class _DanmakuMergeSettingPageState extends State<DanmakuMergeSettingPage> {
               presets: _distancePresets,
               onChanged: (value) => _updateInt(
                 () => _maxDistance = value,
-                SettingBoxKey.mergeDanmakuMaxDistance,
+                K.mergeDanmakuMaxDistance,
                 value,
               ),
             ),
@@ -452,7 +452,7 @@ class _DanmakuMergeSettingPageState extends State<DanmakuMergeSettingPage> {
               presets: _cosinePresets,
               onChanged: (value) => _updateInt(
                 () => _maxCosine = value,
-                SettingBoxKey.mergeDanmakuMaxCosine,
+                K.mergeDanmakuMaxCosine,
                 value,
               ),
             ),
@@ -482,16 +482,16 @@ class _DanmakuMergeSettingPageState extends State<DanmakuMergeSettingPage> {
           ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Slider(
+            child: SettingsSlider(
               value: _representativePercent,
               min: 0,
               max: 100,
               divisions: 20,
               label: '${_representativePercent.round()}',
-              onChanged: (value) =>
+              onPreview: (value) =>
                   _updateDouble(() => _representativePercent = value),
-              onChangeEnd: (value) => _persist(
-                SettingBoxKey.mergeDanmakuRepresentativePercent,
+              onCommit: (value) => _persist(
+                K.mergeDanmakuRepresentativePercent,
                 value.round(),
               ),
             ),
@@ -506,7 +506,7 @@ class _DanmakuMergeSettingPageState extends State<DanmakuMergeSettingPage> {
             value: _usePinyin,
             onChanged: (value) => _updateBool(
               () => _usePinyin = value,
-              SettingBoxKey.mergeDanmakuUsePinyin,
+              K.mergeDanmakuUsePinyin,
               value,
             ),
           ),
@@ -515,45 +515,43 @@ class _DanmakuMergeSettingPageState extends State<DanmakuMergeSettingPage> {
     );
   }
 
-  void _updateBool(VoidCallback updateState, String key, bool value) {
+  void _updateBool(VoidCallback updateState, BoolKey key, bool value) {
     setState(updateState);
-    _persist(key, value);
+    prefs.write(key.to(value));
   }
 
-  void _updateInt(VoidCallback updateState, String key, int value) {
+  void _updateInt(VoidCallback updateState, IntKey key, int value) {
     setState(updateState);
-    _persist(key, value);
+    prefs.write(key.to(value));
   }
 
   void _updateDouble(VoidCallback updateState) {
     setState(updateState);
   }
 
-  void _persist(String key, dynamic value) {
-    GStorage.setting.put(key, value);
+  void _persist(IntKey key, int value) {
+    prefs.write(key.to(value));
   }
 
   void _reset() {
-    final keys = <String>[
-      SettingBoxKey.mergeDanmaku,
-      SettingBoxKey.mergeDanmakuWindowSeconds,
-      SettingBoxKey.mergeDanmakuMaxDistance,
-      SettingBoxKey.mergeDanmakuMaxCosine,
-      SettingBoxKey.mergeDanmakuRepresentativePercent,
-      SettingBoxKey.mergeDanmakuUsePinyin,
-      SettingBoxKey.mergeDanmakuCrossMode,
-      SettingBoxKey.mergeDanmakuSkipSubtitle,
-      SettingBoxKey.mergeDanmakuSkipAdvanced,
-      SettingBoxKey.mergeDanmakuSkipBottom,
-      SettingBoxKey.mergeDanmakuMarkPosition,
-      SettingBoxKey.mergeDanmakuMarkThreshold,
-      SettingBoxKey.danmakuEnlarge,
-      SettingBoxKey.danmakuEnlargeThreshold,
-      SettingBoxKey.danmakuEnlargeLogBase,
+    final keys = <PreferenceKey<Object>>[
+      K.mergeDanmaku,
+      K.mergeDanmakuWindowSeconds,
+      K.mergeDanmakuMaxDistance,
+      K.mergeDanmakuMaxCosine,
+      K.mergeDanmakuRepresentativePercent,
+      K.mergeDanmakuUsePinyin,
+      K.mergeDanmakuCrossMode,
+      K.mergeDanmakuSkipSubtitle,
+      K.mergeDanmakuSkipAdvanced,
+      K.mergeDanmakuSkipBottom,
+      K.mergeDanmakuMarkPosition,
+      K.mergeDanmakuMarkThreshold,
+      K.danmakuEnlarge,
+      K.danmakuEnlargeThreshold,
+      K.danmakuEnlargeLogBase,
     ];
-    for (final key in keys) {
-      GStorage.setting.delete(key);
-    }
+    prefs.resetAll(keys);
     setState(() {
       _mergeDanmaku = Pref.mergeDanmaku;
       _windowSeconds = Pref.mergeDanmakuWindowSeconds.toDouble();

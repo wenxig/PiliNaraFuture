@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 
 import 'dart:async' show FutureOr, Timer;
@@ -18,8 +19,6 @@ import 'package:pilinarafuture/utils/accounts.dart';
 import 'package:pilinarafuture/utils/global_data.dart';
 import 'package:pilinarafuture/utils/id_utils.dart';
 import 'package:pilinarafuture/utils/page_utils.dart';
-import 'package:pilinarafuture/utils/storage.dart';
-import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart';
@@ -219,7 +218,7 @@ mixin FavMixin on TripleMixin {
       if (folderInfo != null) {
         return this.quickFavId = quickFavId;
       } else {
-        GStorage.setting.delete(SettingBoxKey.quickFavId);
+        prefs.remove(K.quickFavId);
       }
     }
     return this.quickFavId = list.first.id;

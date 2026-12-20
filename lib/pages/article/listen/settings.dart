@@ -1,8 +1,8 @@
+import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 
 import 'dart:convert';
 
-import 'package:pilinarafuture/utils/storage.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 enum SpeechProvider {
@@ -39,8 +39,8 @@ class ArticleSpeechSettings {
 
   static Future<ArticleSpeechSettings> load() async {
     final result = ArticleSpeechSettings();
-    final data = GStorage.setting.get(_key);
-    if (data is Map) {
+    final data = prefs.stored(K.articleSpeechSettings);
+    if (data != null) {
       result
         ..provider = SpeechProvider.values.firstWhere(
           (e) => e.name == data['provider'],
@@ -113,21 +113,23 @@ class ArticleSpeechSettings {
           )
           .timeout(const Duration(seconds: 8));
     }
-    await GStorage.setting.put(_key, {
-      'provider': provider.name,
-      'systemEngine': systemEngine,
-      'systemVoice': systemVoice,
-      'systemLocale': systemLocale,
-      'microsoftVoice': microsoftVoice,
-      'microsoftLocale': microsoftLocale,
-      'qwenVoice': qwenVoice,
-      'qwenModel': qwenModel,
-      'qwenEndpoint': qwenEndpoint,
-      'qwenPrefetchParagraphs': qwenPrefetchParagraphs.clamp(
-        0,
-        maxQwenPrefetchParagraphs,
-      ),
-      'rate': rate,
-    });
+    await prefs.write(
+      K.articleSpeechSettings.to({
+        'provider': provider.name,
+        'systemEngine': systemEngine,
+        'systemVoice': systemVoice,
+        'systemLocale': systemLocale,
+        'microsoftVoice': microsoftVoice,
+        'microsoftLocale': microsoftLocale,
+        'qwenVoice': qwenVoice,
+        'qwenModel': qwenModel,
+        'qwenEndpoint': qwenEndpoint,
+        'qwenPrefetchParagraphs': qwenPrefetchParagraphs.clamp(
+          0,
+          maxQwenPrefetchParagraphs,
+        ),
+        'rate': rate,
+      }),
+    );
   }
 }

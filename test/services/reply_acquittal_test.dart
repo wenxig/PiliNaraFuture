@@ -151,8 +151,9 @@ void main() {
   testWidgets('filter sheet and log share acquittal and restore the row', (
     tester,
   ) async {
-    final filter = ReplyFilter.instance;
+    late final ReplyFilter filter;
     await tester.runAsync(() async {
+      filter = ReplyFilter.instance;
       await filter.update({'enabled': true, 'textHighThreshold': 60});
       await filter.prune([rule], (row) => row);
       expect((await filter.evaluate(ai))['filtered'], isTrue);

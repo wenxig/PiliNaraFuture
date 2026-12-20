@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/plugin/pl_player/utils/danmaku_options.dart';
@@ -14,7 +15,6 @@ import 'package:pilinarafuture/pages/setting/widgets/select_dialog.dart';
 import 'package:pilinarafuture/utils/extension/num_ext.dart';
 import 'package:pilinarafuture/utils/filtering_text.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
-import 'package:pilinarafuture/utils/storage.dart';
 import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
@@ -69,7 +69,7 @@ List<SettingsModel> get dmSettings => [
   ),
   sliderSetting(
     title: tr('pages.setting.models.dm_settings.title_4dba62bf'),
-    key: SettingBoxKey.danmakuShowArea,
+    key: K.danmakuShowArea,
     read: () => Pref.danmakuShowArea,
     min: 0.1,
     max: 1,
@@ -77,14 +77,14 @@ List<SettingsModel> get dmSettings => [
   ),
   sliderSetting(
     title: tr('pages.setting.models.dm_settings.title_d3d8e708'),
-    key: SettingBoxKey.danmakuOpacity,
+    key: K.danmakuOpacity,
     read: () => Pref.danmakuOpacity,
     min: 0,
     max: 1,
   ),
   sliderSetting(
     title: tr('pages.setting.models.dm_settings.title_ba0be1da'),
-    key: SettingBoxKey.danmakuFontScale,
+    key: K.danmakuFontScale,
     read: () => Pref.danmakuFontScale,
     min: 0.5,
     max: 2.5,
@@ -92,7 +92,7 @@ List<SettingsModel> get dmSettings => [
   ),
   sliderSetting(
     title: tr('pages.setting.models.dm_settings.title_88a72d5d'),
-    key: SettingBoxKey.danmakuFontScaleFS,
+    key: K.danmakuFontScaleFS,
     read: () => Pref.danmakuFontScaleFS,
     min: 0.5,
     max: 2.5,
@@ -100,7 +100,7 @@ List<SettingsModel> get dmSettings => [
   ),
   sliderSetting(
     title: tr('pages.setting.models.dm_settings.title_bcaae0a9'),
-    key: SettingBoxKey.danmakuFontWeight,
+    key: K.danmakuFontWeight,
     read: () => Pref.danmakuFontWeight,
     min: 0,
     max: 8,
@@ -108,7 +108,7 @@ List<SettingsModel> get dmSettings => [
   ),
   sliderSetting(
     title: tr('pages.setting.models.dm_settings.title_423497f0'),
-    key: SettingBoxKey.danmakuStrokeWidth,
+    key: K.danmakuStrokeWidth,
     read: () => Pref.danmakuStrokeWidth,
     min: 0,
     max: 5,
@@ -116,7 +116,7 @@ List<SettingsModel> get dmSettings => [
   ),
   sliderSetting(
     title: tr('pages.setting.models.dm_settings.title_6cb98144'),
-    key: SettingBoxKey.danmakuDuration,
+    key: K.danmakuDuration,
     read: () => Pref.danmakuDuration,
     min: 1,
     max: 50,
@@ -124,7 +124,7 @@ List<SettingsModel> get dmSettings => [
   ),
   sliderSetting(
     title: tr('pages.setting.models.dm_settings.title_96221278'),
-    key: SettingBoxKey.danmakuStaticDuration,
+    key: K.danmakuStaticDuration,
     read: () => Pref.danmakuStaticDuration,
     min: 1,
     max: 50,
@@ -132,7 +132,7 @@ List<SettingsModel> get dmSettings => [
   ),
   sliderSetting(
     title: tr('pages.setting.models.dm_settings.title_d1e24601'),
-    key: SettingBoxKey.danmakuWeight,
+    key: K.danmakuWeight,
     read: () => Pref.danmakuWeight,
     min: 0,
     max: 11,
@@ -248,7 +248,7 @@ void _showDmHeightDialog(BuildContext context, VoidCallback setState) {
                 double.parse(danmakuLineHeight).toPrecision(1),
               );
               Get.back();
-              await GStorage.setting.put(SettingBoxKey.danmakuLineHeight, val);
+              await prefs.write(K.danmakuLineHeight.to(val));
               setState();
             } catch (e) {
               SmartDialog.showToast(e.toString());
@@ -278,7 +278,7 @@ Future<void> _showDmChartSourceDialog(
     ),
   );
   if (res != null) {
-    await GStorage.setting.put(SettingBoxKey.dmChartSource, res.index);
+    await prefs.write(K.dmChartSource.to(res.index));
     setState();
   }
 }
@@ -300,5 +300,5 @@ Future<void> _showBlockTypes(
     ..clear()
     ..addAll(types);
   DanmakuOptions.blockColorful = types.contains(6);
-  await GStorage.setting.put(SettingBoxKey.danmakuBlockType, types.toList());
+  await prefs.write(K.danmakuBlockType.to(types.toList()));
 }

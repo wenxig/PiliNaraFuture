@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 
 import 'system_fonts_native.dart'
@@ -9,8 +10,6 @@ import 'dart:ui' show loadFontFromList;
 import 'package:pilinarafuture/models/common/danmaku/danmaku_font_sync_mode.dart';
 import 'package:pilinarafuture/utils/font_name_parser.dart';
 import 'package:pilinarafuture/utils/path_utils.dart';
-import 'package:pilinarafuture/utils/storage.dart';
-import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 import 'package:crypto/crypto.dart';
@@ -71,10 +70,10 @@ abstract final class FontUtils {
     return family;
   }
 
-  static Future<void> _saveFonts() => GStorage.setting.putAll({
-    SettingBoxKey.customAppFont: customFonts,
-    SettingBoxKey.customAppFontNames: _customFontNames,
-  });
+  static Future<void> _saveFonts() => prefs.writeAll([
+    K.customAppFont.optional(customFonts),
+    K.customAppFontNames.optional(_customFontNames),
+  ]);
 
   /// 启动初始化：迁移旧格式 → 剔除失效条目 → 清理孤儿文件 → 装载在用字体。
   ///
@@ -301,29 +300,30 @@ abstract final class FontUtils {
   /// 被移除的字体若正在使用，立即回落到默认，
   /// 避免设置项指向一个已经不存在的字体
   static Future<void> _resetSelection(Set<String> removed) async {
-    final updates = <String, dynamic>{};
-    final readingSettings = GStorage.setting.get(
-      SettingBoxKey.articleReadingSettings,
-    );
-    if (readingSettings is Map &&
+    final updates = <Change>[];
+    final readingSettings = prefs.stored(K.articleReadingSettings);
+    if (readingSettings != null &&
         removed.contains(readingSettings['fontFamily'])) {
-      updates[SettingBoxKey.articleReadingSettings] = {
-        ...readingSettings,
-        'fontFamily': null,
-      };
+      updates.add(
+        K.articleReadingSettings.optional({
+          ...readingSettings,
+          'fontFamily': null,
+        }),
+      );
     }
     if (removed.contains(Pref.appFont)) {
-      updates[SettingBoxKey.appFont] = null;
+      updates.add(K.appFont.optional(null));
     }
     if (removed.contains(Pref.customDanmakuFontFamily)) {
-      updates[SettingBoxKey.customDanmakuFontFamily] = null;
+      updates.add(K.customDanmakuFontFamily.optional(null));
       if (Pref.danmakuFontSyncMode == DanmakuFontSyncMode.custom) {
-        updates[SettingBoxKey.danmakuFontSyncMode] =
-            DanmakuFontSyncMode.global.index;
+        updates.add(
+          K.danmakuFontSyncMode.optional(DanmakuFontSyncMode.global.index),
+        );
       }
     }
     if (updates.isNotEmpty) {
-      await GStorage.setting.putAll(updates);
+      await prefs.writeAll(updates);
     }
   }
 
@@ -372,7 +372,7 @@ abstract final class FontUtils {
     final legacyDanmakuPath = Pref.customDanmakuFontPath;
     if (legacyAppPath == null && legacyDanmakuPath == null) return;
 
-    final updates = <String, dynamic>{};
+    final updates = <Change>[];
     var poolChanged = false;
 
     if (legacyAppPath != null) {
@@ -384,7 +384,7 @@ abstract final class FontUtils {
       // 宁可回到系统默认——字体已在池中，用户可自行选回。
       // 旧字体文件已丢失时 family 为 null，选中项一并置空。
       if (legacyFamily != null && Pref.appFont == legacyFamily) {
-        updates[SettingBoxKey.appFont] = family;
+        updates.add(K.appFont.optional(family));
       }
     }
 
@@ -397,11 +397,12 @@ abstract final class FontUtils {
       poolChanged |= family != null;
       if (legacyFamily != null) {
         // customDanmakuFontFamily 语义变更：改为存导入池的字体族名
-        updates[SettingBoxKey.customDanmakuFontFamily] = family;
+        updates.add(K.customDanmakuFontFamily.optional(family));
         if (family == null &&
             Pref.danmakuFontSyncMode == DanmakuFontSyncMode.custom) {
-          updates[SettingBoxKey.danmakuFontSyncMode] =
-              DanmakuFontSyncMode.global.index;
+          updates.add(
+            K.danmakuFontSyncMode.optional(DanmakuFontSyncMode.global.index),
+          );
         }
       }
     }
@@ -410,14 +411,14 @@ abstract final class FontUtils {
       await _saveFonts();
     }
     if (updates.isNotEmpty) {
-      await GStorage.setting.putAll(updates);
+      await prefs.writeAll(updates);
     }
-    await GStorage.setting.deleteAll(const {
-      SettingBoxKey.customFontPath,
-      SettingBoxKey.customFontFamily,
-      SettingBoxKey.customFontName,
-      SettingBoxKey.customDanmakuFontPath,
-      SettingBoxKey.customDanmakuFontName,
+    await prefs.resetAll(const {
+      K.customFontPath,
+      K.customFontFamily,
+      K.customFontName,
+      K.customDanmakuFontPath,
+      K.customDanmakuFontName,
     });
 
     for (final name in _kLegacyFontDirs) {

@@ -1,10 +1,9 @@
+import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/view_insets_safe_area.dart';
 import 'package:pilinarafuture/pages/webdav/webdav.dart';
-import 'package:pilinarafuture/utils/storage.dart';
-import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:material_ui/material_ui.dart';
@@ -112,7 +111,7 @@ class _WebDavSettingPageState extends State<WebDavSettingPage> {
                         borderRadius: Style.mdRadius,
                       ),
                     ),
-                    onPressed: WebDav().restore,
+                    onPressed: () => WebDav().restore(context),
                     child: Text(tr('pages.webdav.view.text_7e280308')),
                   ),
                 ),
@@ -130,12 +129,12 @@ class _WebDavSettingPageState extends State<WebDavSettingPage> {
           child: FloatingActionButton(
             child: const Icon(Icons.save),
             onPressed: () async {
-              await GStorage.setting.putAll({
-                SettingBoxKey.webdavUri: _uriCtr.text,
-                SettingBoxKey.webdavUsername: _usernameCtr.text,
-                SettingBoxKey.webdavPassword: _passwordCtr.text,
-                SettingBoxKey.webdavDirectory: _directoryCtr.text,
-              });
+              await prefs.writeAll([
+                K.webdavUri.to(_uriCtr.text),
+                K.webdavUsername.to(_usernameCtr.text),
+                K.webdavPassword.to(_passwordCtr.text),
+                K.webdavDirectory.to(_directoryCtr.text),
+              ]);
               if (_uriCtr.text.isEmpty) {
                 return;
               }

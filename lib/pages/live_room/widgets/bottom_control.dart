@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/widgets/custom_icon.dart';
@@ -9,8 +10,6 @@ import 'package:pilinarafuture/plugin/pl_player/controller.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/video_fit_type.dart';
 import 'package:pilinarafuture/plugin/pl_player/widgets/common_btn.dart';
 import 'package:pilinarafuture/plugin/pl_player/widgets/play_pause_btn.dart';
-import 'package:pilinarafuture/utils/storage.dart';
-import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:pilinarafuture/utils/theme_utils.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
@@ -119,10 +118,7 @@ class _BottomControlState extends State<BottomControl> with HeaderMixin {
                   final newVal = !enableShowLiveDanmaku;
                   plPlayerController.enableShowLiveDanmaku.value = newVal;
                   if (!plPlayerController.tempPlayerConf) {
-                    GStorage.setting.put(
-                      SettingBoxKey.enableShowLiveDanmaku,
-                      newVal,
-                    );
+                    prefs.write(K.enableShowLiveDanmaku.to(newVal));
                   }
                 },
               );

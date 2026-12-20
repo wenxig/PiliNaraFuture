@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/http/loading_state.dart';
 import 'package:pilinarafuture/http/member.dart';
@@ -5,8 +6,6 @@ import 'package:pilinarafuture/models/common/follow_order_type.dart';
 import 'package:pilinarafuture/models/member/tags.dart';
 import 'package:pilinarafuture/pages/follow/child/child_controller.dart';
 import 'package:pilinarafuture/utils/accounts.dart';
-import 'package:pilinarafuture/utils/storage.dart';
-import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
@@ -36,7 +35,7 @@ class FollowController extends GetxController with GetTickerProviderStateMixin {
         Get.find<FollowChildController>(tag: '$tag${e.tagid}').onReload();
       } catch (_) {}
     }
-    GStorage.setting.put(SettingBoxKey.followOrderType, type.index);
+    prefs.write(K.followOrderType.to(type.index));
   }
 
   @override

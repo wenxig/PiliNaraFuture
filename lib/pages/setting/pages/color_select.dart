@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 
@@ -18,8 +19,6 @@ import 'package:pilinarafuture/pages/setting/widgets/popup_item.dart';
 import 'package:pilinarafuture/pages/setting/widgets/select_dialog.dart';
 import 'package:pilinarafuture/utils/extension/get_ext.dart';
 import 'package:pilinarafuture/utils/extension/theme_ext.dart';
-import 'package:pilinarafuture/utils/storage.dart';
-import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/theme_utils.dart';
 import 'package:collection/collection.dart';
@@ -63,7 +62,7 @@ class _ColorSelectPageState extends State<ColorSelectPage> {
       }
     }
     ctr.dynamicColor.value = val;
-    await GStorage.setting.put(SettingBoxKey.dynamicColor, val);
+    await prefs.write(K.dynamicColor.to(val));
     Get.updateMyAppTheme();
   }
 
@@ -105,7 +104,7 @@ class _ColorSelectPageState extends State<ColorSelectPage> {
                   Get.find<MineController>().themeType.value = result;
                 } catch (_) {}
                 ctr.themeType.value = result;
-                GStorage.setting.put(SettingBoxKey.themeMode, result.index);
+                prefs.write(K.themeMode.to(result.index));
                 Get.changeThemeMode(ThemeUtils.themeMode = result.toThemeMode);
               }
             },
@@ -137,8 +136,8 @@ class _ColorSelectPageState extends State<ColorSelectPage> {
                   .toList(),
               onSelected: (value, setState) {
                 _dynamicSchemeVariant = value;
-                GStorage.setting
-                    .put(SettingBoxKey.schemeVariant, value.index)
+                prefs
+                    .write(K.schemeVariant.to(value.index))
                     .whenComplete(Get.updateMyAppTheme);
               },
             ),
@@ -203,8 +202,8 @@ class _ColorSelectPageState extends State<ColorSelectPage> {
                           if (color != null) {
                             final res = color.toARGB32();
                             ctr.currentColor.value = res;
-                            GStorage.setting
-                                .put(SettingBoxKey.customColor, res)
+                            prefs
+                                .write(K.customColor.to(res))
                                 .whenComplete(Get.updateMyAppTheme);
                           }
                         },
@@ -243,8 +242,8 @@ class _ColorSelectPageState extends State<ColorSelectPage> {
               behavior: .opaque,
               onTap: () {
                 ctr.currentColor.value = i;
-                GStorage.setting
-                    .put(SettingBoxKey.customColor, i)
+                prefs
+                    .write(K.customColor.to(i))
                     .whenComplete(Get.updateMyAppTheme);
               },
               child: Column(

@@ -1,22 +1,20 @@
+import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 
 import 'dart:convert';
 
 import 'package:pilinarafuture/pages/article/listen/voice.dart';
 
-import 'package:pilinarafuture/utils/storage.dart';
-import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:dio/dio.dart';
 import 'package:html/parser.dart' as html;
 
 class QwenVoiceCatalog {
   static const source =
       'https://help.aliyun.com/zh/model-studio/qwen-audio-tts-voice-list';
-  static const _cacheKey = SettingBoxKey.articleSpeechQwenCatalog;
 
   static List<SpeechVoice> cached() {
     try {
-      final data = GStorage.setting.get(_cacheKey) as Map?;
+      final data = prefs.stored(K.articleSpeechQwenCatalog);
       return (data?['voices'] as List? ?? [])
           .map((e) => SpeechVoice.fromJson(e as Map))
           .toList();
@@ -39,9 +37,11 @@ class QwenVoiceCatalog {
         throw StateError(
           tr('pages.article.listen.qwen_catalog.error_2f6d1c35'),
         );
-      await GStorage.setting.put(_cacheKey, {
-        'voices': voices.map((e) => e.toJson()).toList(),
-      });
+      await prefs.write(
+        K.articleSpeechQwenCatalog.to({
+          'voices': voices.map((e) => e.toJson()).toList(),
+        }),
+      );
       return voices;
     } finally {
       http.close();

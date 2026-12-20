@@ -1,0 +1,4029 @@
+[
+  {
+    "id": "category0",
+    "title": "settings.category0",
+    "icon": "palette_outlined",
+    "children": [
+      {
+        "id": "group1_0",
+        "title": "settings.group1_0",
+        "children": [
+          {
+            "address": "themeMode",
+            "enum": "ThemeType",
+            "storageType": "int",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "key": "isPureBlackTheme",
+            "type": "bool",
+            "default": false,
+            "address": "isPureBlackTheme",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "address": "dynamicColor",
+            "storageType": "bool",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "address": "customColor",
+            "backup": "standard",
+            "type": "int",
+            "key": "customColor",
+            "default": 0,
+            "legacy": true
+          },
+          {
+            "address": "schemeVariant",
+            "enum": "FlexSchemeVariant",
+            "storageType": "int",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "address": "reduceLuxColor",
+            "storageType": "int",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "key": "enableGradientBg",
+            "type": "bool",
+            "default": false,
+            "title": "pages.setting.models.style_settings.title_46e70756",
+            "icon": "gradient_outlined",
+            "description": "pages.setting.models.style_settings.subtitle_f58c471c",
+            "address": "enableGradientBg",
+            "backup": "standard",
+            "legacy": true
+          }
+        ]
+      },
+      {
+        "id": "group1_1",
+        "title": "settings.group1_1",
+        "children": [
+          {
+            "address": "textScale",
+            "backup": "standard",
+            "type": "double",
+            "key": "defaultTextScale",
+            "default": 1.0,
+            "legacy": true
+          },
+          {
+            "address": "appFontWeightV2",
+            "storageType": "int",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "address": "appFont",
+            "storageType": "String",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "address": "cjkFontFamily",
+            "storageType": "String",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "address": "latinFontFamily",
+            "storageType": "String",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "address": "customAppFont",
+            "storageType": "Map<String,String>",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "address": "customAppFontNames",
+            "storageType": "Map<String,String>",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "address": "customFontName",
+            "storageType": "String",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "address": "customFontFamily",
+            "storageType": "String",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "address": "customFontPath",
+            "storageType": "String",
+            "backup": "standard",
+            "legacy": true
+          }
+        ]
+      },
+      {
+        "id": "group1_2",
+        "title": "settings.group1_2",
+        "children": [
+          {
+            "address": "defaultHomePage",
+            "enum": "NavigationBarType",
+            "storageType": "int",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "key": "mainTabBarView",
+            "type": "bool",
+            "default": true,
+            "address": "mainTabBarView",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "address": "tabBarSort",
+            "storageType": "List<int>",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "address": "navBarSort",
+            "storageType": "List<int>",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "address": "hideSearchBar",
+            "storageType": "bool",
+            "backup": "standard",
+            "symbol": "hideTopBar",
+            "legacy": true
+          },
+          {
+            "address": "hideTabBar",
+            "storageType": "bool",
+            "backup": "standard",
+            "symbol": "hideBottomBar",
+            "legacy": true
+          },
+          {
+            "address": "barHideType",
+            "enum": "BarHideType",
+            "storageType": "int",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "key": "floatingNavBar",
+            "type": "bool",
+            "default": false,
+            "address": "floatingNavBar",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "address": "floatingNavBarStyle",
+            "enum": "FloatingNavBarStyle",
+            "storageType": "int",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "address": "alwaysBottomNav",
+            "backup": "standard",
+            "key": "alwaysBottomNav",
+            "type": "bool",
+            "default": false
+          },
+          {
+            "key": "enableMYBar",
+            "type": "bool",
+            "default": false,
+            "address": "enableMYBar",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "key": "showRefreshFAB",
+            "type": "bool",
+            "default": true,
+            "address": "showRefreshFAB",
+            "backup": "standard",
+            "legacy": true
+          }
+        ]
+      },
+      {
+        "id": "group1_3",
+        "title": "settings.group1_3",
+        "children": [
+          {
+            "key": "useSideBar",
+            "type": "bool",
+            "default": false,
+            "address": "useSideBar",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "key": "autoSideBar",
+            "type": "bool",
+            "default": false,
+            "address": "autoSideBar",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "address": "sideBarThreshold",
+            "storageType": "num",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "key": "hideSideBarLabel",
+            "type": "bool",
+            "default": false,
+            "address": "hideSideBarLabel",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "key": "optTabletNav",
+            "type": "bool",
+            "default": true,
+            "address": "optTabletNav",
+            "backup": "standard",
+            "legacy": true
+          }
+        ]
+      },
+      {
+        "id": "group1_4",
+        "title": "settings.group1_4",
+        "children": [
+          {
+            "address": "smallCardWidth",
+            "backup": "standard",
+            "type": "double",
+            "key": "smallCardWidth",
+            "default": 240.0,
+            "legacy": true
+          },
+          {
+            "address": "recommendCardWidth",
+            "backup": "standard",
+            "type": "double",
+            "key": "recommendCardWidth",
+            "default": 240.0,
+            "legacy": true
+          },
+          {
+            "address": "mineTabs",
+            "storageType": "List<int>",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "address": "mineCardSort",
+            "storageType": "List<int>",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "address": "memberTab",
+            "enum": "MemberTabType",
+            "storageType": "int",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "key": "showMemberShop",
+            "type": "bool",
+            "default": true,
+            "address": "showMemberShop",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "address": "followOrderType",
+            "enum": "FollowOrderType",
+            "storageType": "int",
+            "backup": "standard",
+            "legacy": true
+          }
+        ]
+      },
+      {
+        "id": "group1_5",
+        "title": "settings.group1_5",
+        "children": [
+          {
+            "address": "pageTransition",
+            "enum": "Transition",
+            "storageType": "int",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "address": "springDescription",
+            "storageType": "List<num>",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "address": "refreshDisplacement",
+            "storageType": "num",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "key": "enableCurrentPageRefresh",
+            "type": "bool",
+            "default": false,
+            "title": "pages.setting.models.extra_settings.title_39f0abd4",
+            "icon": "vertical_align_top",
+            "description": "pages.setting.models.extra_settings.subtitle_8dba2b4a",
+            "address": "enableCurrentPageRefresh",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "address": "defaultToastOp",
+            "backup": "standard",
+            "type": "double",
+            "key": "defaultToastOp",
+            "default": 1.0,
+            "legacy": true
+          },
+          {
+            "key": "feedBackEnable",
+            "type": "bool",
+            "default": true,
+            "address": "feedBackEnable",
+            "backup": "standard",
+            "legacy": true
+          }
+        ]
+      },
+      {
+        "action": "styleSetting",
+        "title": "settings.open.styleSetting",
+        "description": "settings.open.styleSetting.help",
+        "icon": "palette_outlined"
+      }
+    ]
+  },
+  {
+    "id": "category1",
+    "title": "settings.category1",
+    "icon": "explore_outlined",
+    "children": [
+      {
+        "id": "group2_0",
+        "title": "settings.group2_0",
+        "children": [
+          {
+            "address": "rcmdSources",
+            "storageType": "List<String>",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "address": "rcmdLoadLimit",
+            "storageType": "int",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "key": "enableSaveLastData",
+            "type": "bool",
+            "default": true,
+            "address": "enableSaveLastData",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "key": "savedRcmdTip",
+            "type": "bool",
+            "default": true,
+            "address": "savedRcmdTip",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "key": "showRcmdReason",
+            "type": "bool",
+            "default": true,
+            "title": "pages.setting.models.extra_settings.title_d93209fd",
+            "icon": "label_outline",
+            "description": "pages.setting.models.extra_settings.subtitle_0042352e",
+            "address": "showRcmdReason",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "key": "showHotRcmd",
+            "type": "bool",
+            "default": true,
+            "address": "showHotRcmd",
+            "backup": "standard",
+            "legacy": true
+          }
+        ]
+      },
+      {
+        "id": "group2_1",
+        "title": "settings.group2_1",
+        "children": [
+          {
+            "address": "minDurationForRcmd",
+            "backup": "standard",
+            "type": "int",
+            "key": "minDurationForRcmd",
+            "default": 0,
+            "legacy": true
+          },
+          {
+            "address": "minPlayForRcmd",
+            "backup": "standard",
+            "type": "int",
+            "key": "minPlayForRcmd",
+            "default": 0,
+            "legacy": true
+          },
+          {
+            "address": "minLikeRatioForRecommend",
+            "backup": "standard",
+            "type": "int",
+            "key": "minLikeRatioForRecommend",
+            "default": 0,
+            "legacy": true
+          },
+          {
+            "key": "removeBlockedRcmd",
+            "type": "bool",
+            "default": false,
+            "address": "removeBlockedRcmd",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "key": "exemptFilterForFollowed",
+            "type": "bool",
+            "default": true,
+            "address": "exemptFilterForFollowed",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "address": "banWordForRecommend",
+            "backup": "standard",
+            "type": "String",
+            "key": "banWordForRecommend",
+            "default": "",
+            "legacy": true
+          },
+          {
+            "address": "banWordForRecommendUpName",
+            "backup": "standard",
+            "type": "String",
+            "key": "banWordForRecommendUpName",
+            "default": "",
+            "legacy": true
+          },
+          {
+            "address": "banWordForZone",
+            "backup": "standard",
+            "type": "String",
+            "key": "banWordForZone",
+            "default": "",
+            "legacy": true
+          },
+          {
+            "address": "localCache.recommendBlockedMids",
+            "storageType": "Map<int,String>",
+            "backup": "standard",
+            "legacy": true
+          }
+        ]
+      },
+      {
+        "id": "group2_2",
+        "title": "settings.group2_2",
+        "children": [
+          {
+            "key": "applyFilterToRelatedVideos",
+            "type": "bool",
+            "default": true,
+            "address": "applyFilterToRelatedVideos",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "key": "applyFilterToHotVideos",
+            "type": "bool",
+            "default": false,
+            "address": "applyFilterToHotVideos",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "key": "applyFilterToRankVideos",
+            "type": "bool",
+            "default": false,
+            "address": "applyFilterToRankVideos",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "key": "applyFilterToSearch",
+            "type": "bool",
+            "default": false,
+            "address": "applyFilterToSearch",
+            "backup": "standard",
+            "legacy": true
+          }
+        ]
+      },
+      {
+        "id": "group2_3",
+        "title": "settings.group2_3",
+        "children": [
+          {
+            "address": "defaultDynamicType",
+            "enum": "DynamicsTabType",
+            "storageType": "int",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "address": "dynamicsWaterfallFlow",
+            "storageType": "bool",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "address": "dynamicDetailRatio",
+            "storageType": "List<num>",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "address": "upPanelPosition",
+            "enum": "UpPanelPosition",
+            "storageType": "int",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "key": "dynamicsShowAllFollowedUp",
+            "type": "bool",
+            "default": true,
+            "address": "dynamicsShowAllFollowedUp",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "key": "dynamicsShowSelfUp",
+            "type": "bool",
+            "default": true,
+            "title": "pages.setting.models.style_settings.title_d8cab1b2",
+            "icon": "push_pin_outlined",
+            "description": "pages.setting.models.style_settings.subtitle_c56fa443",
+            "address": "dynamicsShowSelfUp",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "key": "expandDynLivePanel",
+            "type": "bool",
+            "default": false,
+            "address": "expandDynLivePanel",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "key": "showDynInteraction",
+            "type": "bool",
+            "default": true,
+            "address": "showDynInteraction",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "key": "showDecorate",
+            "type": "bool",
+            "default": true,
+            "address": "showDynDecorate",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "key": "showDynActionBar",
+            "type": "bool",
+            "default": true,
+            "title": "pages.setting.models.dynamics_settings.title_8e09adb1",
+            "icon": "more_horiz",
+            "description": "settings.showDynActionBar.help",
+            "address": "showDynActionBar",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "key": "showDynDispute",
+            "type": "bool",
+            "default": true,
+            "address": "showDynDispute",
+            "backup": "standard",
+            "legacy": true
+          }
+        ]
+      },
+      {
+        "id": "group2_4",
+        "title": "settings.group2_4",
+        "children": [
+          {
+            "key": "antiGoodsDyn",
+            "type": "bool",
+            "default": false,
+            "address": "antiGoodsDyn",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "key": "removeBlockedDyn",
+            "type": "bool",
+            "default": false,
+            "address": "removeBlockedDyn",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "key": "removeOnlyFansVideoDyn",
+            "type": "bool",
+            "default": false,
+            "address": "removeOnlyFansVideoDyn",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "key": "removeDynVideoDyn",
+            "type": "bool",
+            "default": false,
+            "address": "removeDynVideoDyn",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "address": "banWordForDyn",
+            "backup": "standard",
+            "type": "String",
+            "key": "banWordForDyn",
+            "default": "",
+            "legacy": true
+          },
+          {
+            "address": "localCache.dynamicsBlockedMids",
+            "storageType": "Set<int>",
+            "backup": "standard",
+            "legacy": true
+          }
+        ]
+      },
+      {
+        "id": "group2_5",
+        "title": "settings.group2_5",
+        "children": [
+          {
+            "key": "enableHotKey",
+            "type": "bool",
+            "default": true,
+            "title": "pages.setting.models.extra_settings.title_7596dbc8",
+            "icon": "data_thresholding_outlined",
+            "description": "pages.setting.models.extra_settings.subtitle_f33c5cb4",
+            "address": "enableHotKey",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "key": "enableSearchRcmd",
+            "type": "bool",
+            "default": true,
+            "title": "pages.setting.models.extra_settings.title_b6dfe361",
+            "icon": "search_outlined",
+            "description": "pages.setting.models.extra_settings.subtitle_238cd7c3",
+            "address": "enableSearchRcmd",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "key": "enableSearchWord",
+            "type": "bool",
+            "default": true,
+            "address": "enableSearchWord",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "key": "searchSuggestion",
+            "type": "bool",
+            "default": true,
+            "title": "pages.setting.models.extra_settings.title_bef004a1",
+            "icon": "search",
+            "description": "settings.searchSuggestion.help",
+            "address": "searchSuggestion",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "key": "recordSearchHistory",
+            "type": "bool",
+            "default": true,
+            "title": "pages.setting.models.extra_settings.title_d7966160",
+            "icon": "history",
+            "description": "settings.recordSearchHistory.help",
+            "address": "recordSearchHistory",
+            "backup": "standard",
+            "legacy": true
+          }
+        ]
+      },
+      {
+        "id": "group2_6",
+        "title": "settings.group2_6",
+        "children": [
+          {
+            "address": "defaultPicQa",
+            "backup": "standard",
+            "type": "int",
+            "key": "defaultPicQa",
+            "default": 10,
+            "legacy": true
+          },
+          {
+            "address": "previewQuality",
+            "backup": "standard",
+            "type": "int",
+            "key": "previewQuality",
+            "default": 100,
+            "legacy": true
+          },
+          {
+            "key": "enableLivePhoto",
+            "type": "bool",
+            "default": true,
+            "address": "enableLivePhoto",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "key": "enableImgMenu",
+            "type": "bool",
+            "default": true,
+            "address": "enableImgMenu",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "key": "enableEmoteTooltip",
+            "type": "bool",
+            "default": true,
+            "address": "enableEmoteTooltip",
+            "backup": "standard",
+            "legacy": true
+          }
+        ]
+      },
+      {
+        "id": "group2_7",
+        "title": "settings.group2_7",
+        "children": [
+          {
+            "key": "enableQuickFav",
+            "type": "bool",
+            "default": true,
+            "address": "enableQuickFav",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "address": "quickFavId",
+            "storageType": "int",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "key": "coinWithLike",
+            "type": "bool",
+            "default": false,
+            "address": "coinWithLike",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "key": "enablePlayAll",
+            "type": "bool",
+            "default": true,
+            "address": "enablePlayAll",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "key": "showPgcTimeline",
+            "type": "bool",
+            "default": true,
+            "address": "showPgcTimeline",
+            "backup": "standard",
+            "legacy": true
+          }
+        ]
+      },
+      {
+        "action": "recommendSetting",
+        "title": "settings.open.recommendSetting",
+        "description": "settings.open.recommendSetting.help",
+        "icon": "explore_outlined"
+      },
+      {
+        "action": "dynamicsSetting",
+        "title": "settings.open.dynamicsSetting",
+        "description": "settings.open.dynamicsSetting.help",
+        "icon": "dynamic_feed"
+      }
+    ]
+  },
+  {
+    "id": "category2",
+    "title": "settings.category2",
+    "icon": "play_circle_outline",
+    "children": [
+      {
+        "id": "group3_0",
+        "title": "settings.group3_0",
+        "children": [
+          {
+            "key": "autoPlayEnable",
+            "type": "bool",
+            "default": true,
+            "title": "pages.setting.models.play_settings.title_a5a25e88",
+            "icon": "motion_photos_auto_outlined",
+            "description": "pages.setting.models.play_settings.subtitle_f5a5e806",
+            "address": "autoPlayEnable",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "key": "autoPlayWifiOnly",
+            "title": "pages.setting.models.play_settings.title_0fc8b9fd",
+            "description": "pages.setting.models.play_settings.subtitle_467f038c",
+            "icon": "wifi",
+            "platform": "mobile",
+            "enabledBy": "autoPlayEnable",
+            "type": "bool",
+            "default": false,
+            "address": "autoPlayWifiOnly",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "key": "continuePlayingPart",
+            "type": "bool",
+            "default": true,
+            "title": "pages.setting.models.play_settings.title_5e7f49d8",
+            "icon": "local_parking",
+            "description": "settings.continuePlayingPart.help",
+            "address": "continuePlayingPart",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "key": "reverseFromFirst",
+            "type": "bool",
+            "default": true,
+            "address": "reverseFromFirst",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "address": "pgcSkipType",
+            "enum": "SkipType",
+            "storageType": "int",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "address": "video.playRepeat",
+            "backup": "standard",
+            "key": "playRepeat",
+            "type": "PlayRepeat",
+            "default": "pause",
+            "legacy": true
+          },
+          {
+            "address": "audioPlayMode",
+            "enum": "PlayRepeat",
+            "storageType": "int",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "key": "tempPlayerConf",
+            "type": "bool",
+            "default": false,
+            "title": "pages.setting.models.play_settings.title_aaba014c",
+            "icon": "video_settings_outlined",
+            "description": "pages.setting.models.play_settings.subtitle_efc4e526",
+            "address": "tempPlayerConf",
+            "backup": "standard",
+            "legacy": true
+          }
+        ]
+      },
+      {
+        "id": "group3_1",
+        "title": "settings.group3_1",
+        "children": [
+          {
+            "key": "autoShortsMode",
+            "type": "bool",
+            "default": false,
+            "title": "pages.setting.models.play_settings.title_3bb78195",
+            "icon": "smart_display_outlined",
+            "description": "pages.setting.models.play_settings.subtitle_27cf188b",
+            "address": "autoShortsMode",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "key": "shortsBackgroundMode",
+            "type": "ShortsBackgroundMode",
+            "default": "blurredCover",
+            "title": "pages.setting.models.play_settings.title_4874b7fd",
+            "description": "settings.background.help",
+            "icon": "wallpaper_outlined",
+            "address": "shortsBackgroundMode",
+            "backup": "standard",
+            "legacy": true
+          }
+        ]
+      },
+      {
+        "id": "group3_2",
+        "title": "settings.group3_2",
+        "children": [
+          {
+            "address": "video.playSpeedDefault",
+            "backup": "standard",
+            "key": "playSpeedDefault",
+            "type": "double",
+            "default": 1.0,
+            "legacy": true
+          },
+          {
+            "address": "video.longPressSpeedDefault",
+            "backup": "standard",
+            "key": "longPressSpeedDefault",
+            "type": "double",
+            "default": 3.0,
+            "legacy": true
+          },
+          {
+            "address": "video.speedsList",
+            "backup": "standard",
+            "key": "speedsList",
+            "type": "speeds",
+            "default": [
+              0.5,
+              0.75,
+              1,
+              1.25,
+              1.5,
+              1.75,
+              2,
+              3
+            ],
+            "legacy": true
+          },
+          {
+            "address": "video.authorPlaySpeeds",
+            "backup": "standard",
+            "key": "authorPlaySpeeds",
+            "type": "authors",
+            "default": {},
+            "legacy": true
+          },
+          {
+            "key": "enableAutoLongPressSpeed",
+            "type": "bool",
+            "default": false,
+            "address": "enableAutoLongPressSpeed",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "key": "enableLongPressSpeedLock",
+            "type": "bool",
+            "default": true,
+            "address": "enableLongPressSpeedLock",
+            "backup": "standard",
+            "legacy": true
+          }
+        ]
+      },
+      {
+        "id": "group3_3",
+        "title": "settings.group3_3",
+        "children": [
+          {
+            "key": "useRelativeSlide",
+            "type": "bool",
+            "default": false,
+            "title": "pages.setting.models.play_settings.title_1f99ec1a",
+            "icon": "swap_horiz_outlined",
+            "description": "settings.useRelativeSlide.help",
+            "address": "useRelativeSlide",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "address": "sliderOffset",
+            "backup": "standard",
+            "type": "int",
+            "key": "sliderDuration",
+            "default": 90,
+            "legacy": true
+          },
+          {
+            "key": "enableQuickDouble",
+            "type": "bool",
+            "default": false,
+            "title": "pages.setting.models.play_settings.title_809c4a4a",
+            "icon": "touch_app_outlined",
+            "description": "pages.setting.models.play_settings.subtitle_7d395608",
+            "address": "enableQuickDouble",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "address": "fastForBackwardDuration",
+            "backup": "standard",
+            "type": "int",
+            "key": "fastForBackwardDuration",
+            "default": 10,
+            "legacy": true
+          },
+          {
+            "address": "doubleTapBackwardDuration",
+            "storageType": "int",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "address": "doubleTapForwardDuration",
+            "storageType": "int",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "address": "doubleTapBackwardZone",
+            "storageType": "int",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "address": "doubleTapForwardZone",
+            "storageType": "int",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "key": "enableTwoFingerTapPause",
+            "type": "bool",
+            "default": false,
+            "title": "pages.setting.models.play_settings.title_8fc1619b",
+            "icon": "touch_app",
+            "description": "pages.setting.models.play_settings.subtitle_7c4042d4",
+            "address": "enableTwoFingerTapPause",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "key": "enableSlideVolumeBrightness",
+            "type": "bool",
+            "default": true,
+            "address": "enableSlideVolumeBrightness",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "key": "enableScrollVolume",
+            "type": "bool",
+            "default": true,
+            "title": "pages.setting.models.play_settings.title_e126f467",
+            "icon": "mouse_outlined",
+            "description": "settings.enableScrollVolume.help",
+            "address": "enableScrollVolume",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "key": "enableSlideFS",
+            "type": "bool",
+            "default": true,
+            "address": "enableSlideFS",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "key": "enablePinchRotate",
+            "type": "bool",
+            "default": true,
+            "title": "pages.setting.models.play_settings.title_073b9b64",
+            "icon": "rotate_90_degrees_ccw",
+            "description": "pages.setting.models.play_settings.subtitle_e7f0b14d",
+            "address": "enablePinchRotate",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "key": "enableShrinkVideoSize",
+            "type": "bool",
+            "default": true,
+            "title": "pages.setting.models.play_settings.title_37505b59",
+            "icon": "pinch",
+            "description": "settings.enableShrinkVideoSize.help",
+            "address": "enableShrinkVideoSize",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "key": "fullScreenGestureReverse",
+            "type": "bool",
+            "default": false,
+            "title": "pages.setting.models.play_settings.title_8ac88e5c",
+            "icon": "swap_vert",
+            "description": "pages.setting.models.play_settings.subtitle_368dcf3d",
+            "address": "fullScreenGestureReverse",
+            "backup": "standard",
+            "legacy": true
+          }
+        ]
+      },
+      {
+        "id": "group3_4",
+        "title": "settings.group3_4",
+        "children": [
+          {
+            "address": "fullScreenMode",
+            "enum": "FullScreenMode",
+            "storageType": "int",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "key": "horizontalScreen",
+            "type": "bool",
+            "default": false,
+            "address": "horizontalScreen",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "address": "angleDegrees",
+            "backup": "standard",
+            "type": "int",
+            "key": "angleDegrees",
+            "default": 30,
+            "legacy": true
+          },
+          {
+            "key": "enableAutoEnter",
+            "type": "bool",
+            "default": false,
+            "title": "pages.setting.models.play_settings.title_219e728f",
+            "icon": "fullscreen_outlined",
+            "description": "pages.setting.models.play_settings.subtitle_2c75e2ba",
+            "address": "enableAutoEnter",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "key": "enableAutoExit",
+            "type": "bool",
+            "default": true,
+            "title": "pages.setting.models.play_settings.title_4b62407f",
+            "icon": "fullscreen_exit_outlined",
+            "description": "pages.setting.models.play_settings.subtitle_aaaf93db",
+            "address": "enableAutoExit",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "key": "lockFsRotation",
+            "type": "bool",
+            "default": false,
+            "title": "pages.setting.models.play_settings.title_88405641",
+            "icon": "screen_lock_rotation",
+            "description": "pages.setting.models.play_settings.subtitle_942a55ac",
+            "address": "lockFsRotation",
+            "backup": "standard",
+            "legacy": true
+          }
+        ]
+      },
+      {
+        "id": "group3_5",
+        "title": "settings.group3_5",
+        "children": [
+          {
+            "address": "fullscreenLayout",
+            "storageType": "Map<String,Object?>",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "key": "showFSActionItem",
+            "type": "bool",
+            "default": true,
+            "address": "showFSActionItem",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "key": "showFsLockBtn",
+            "type": "bool",
+            "default": true,
+            "address": "showFsLockBtn",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "key": "showFsLockBtnRight",
+            "type": "bool",
+            "default": false,
+            "address": "showFsLockBtnRight",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "key": "showFsScreenshotBtn",
+            "type": "bool",
+            "default": true,
+            "address": "showFsScreenshotBtn",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "address": "showBatteryLevel",
+            "storageType": "bool",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "key": "enableOnlineTotal",
+            "type": "bool",
+            "default": true,
+            "address": "enableOnlineTotal",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "key": "enableDmCount",
+            "type": "bool",
+            "default": true,
+            "address": "enableDmCount",
+            "backup": "standard",
+            "legacy": true
+          }
+        ]
+      },
+      {
+        "id": "group3_6",
+        "title": "settings.group3_6",
+        "children": [
+          {
+            "address": "btmProgressBehavior",
+            "enum": "BtmProgressBehavior",
+            "storageType": "int",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "key": "enableLongShowControl",
+            "type": "bool",
+            "default": false,
+            "title": "pages.setting.models.play_settings.title_1703ad21",
+            "icon": "timer_outlined",
+            "description": "pages.setting.models.play_settings.subtitle_13ac1f6a",
+            "address": "enableLongShowControl",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "key": "showControlsOnManualEpisodeChange",
+            "type": "bool",
+            "default": false,
+            "title": "pages.setting.models.play_settings.title_5b3d8e94",
+            "icon": "touch_app_outlined",
+            "description": "pages.setting.models.play_settings.subtitle_a9d84892",
+            "address": "showControlsOnManualEpisodeChange",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "key": "showSeekPreview",
+            "type": "bool",
+            "default": true,
+            "title": "pages.setting.models.play_settings.title_fe782c5d",
+            "icon": "preview_outlined",
+            "description": "settings.showSeekPreview.help",
+            "address": "showSeekPreview",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "key": "showViewPoints",
+            "type": "bool",
+            "default": true,
+            "address": "showViewPoints",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "key": "showViewPointsOverlay",
+            "type": "bool",
+            "default": true,
+            "address": "showViewPointsOverlay",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "key": "showCacheBtn",
+            "type": "bool",
+            "default": true,
+            "title": "pages.setting.models.style_settings.title_b7781e9a",
+            "icon": "download_outlined",
+            "description": "settings.showCacheBtn.help",
+            "address": "showCacheBtn",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "key": "showDmChart",
+            "type": "bool",
+            "default": false,
+            "address": "showDmChart",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "address": "dmChartSource",
+            "storageType": "int",
+            "backup": "standard",
+            "legacy": true
+          }
+        ]
+      },
+      {
+        "id": "group3_7",
+        "title": "settings.group3_7",
+        "children": [
+          {
+            "key": "showRelatedVideo",
+            "type": "bool",
+            "default": true,
+            "address": "showRelatedVideo",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "key": "showVideoReply",
+            "type": "bool",
+            "default": true,
+            "address": "showVideoReply",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "key": "showBangumiReply",
+            "type": "bool",
+            "default": true,
+            "address": "showBangumiReply",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "key": "alwaysExpandIntroPanel",
+            "type": "bool",
+            "default": false,
+            "title": "pages.setting.models.play_settings.title_4be08ec7",
+            "icon": "expand_more",
+            "description": "settings.alwaysExpandIntroPanel.help",
+            "address": "alwaysExapndIntroPanel",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "key": "expandIntroPanelH",
+            "type": "bool",
+            "default": false,
+            "title": "pages.setting.models.play_settings.title_eb7a2b53",
+            "icon": "expand_more",
+            "description": "settings.expandIntroPanelH.help",
+            "address": "exapndIntroPanelH",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "key": "horizontalSeasonPanel",
+            "type": "bool",
+            "default": true,
+            "title": "pages.setting.models.play_settings.title_4bf20ad5",
+            "icon": "format_list_numbered_rtl_sharp",
+            "description": "settings.horizontalSeasonPanel.help",
+            "address": "horizontalSeasonPanel",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "key": "horizontalMemberPage",
+            "type": "bool",
+            "default": true,
+            "title": "pages.setting.models.play_settings.title_8f407666",
+            "icon": "account_circle_outlined",
+            "description": "settings.horizontalMemberPage.help",
+            "address": "horizontalMemberPage",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "key": "horizontalPreview",
+            "type": "bool",
+            "default": true,
+            "address": "horizontalPreview",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "key": "showArgueMsg",
+            "type": "bool",
+            "default": true,
+            "title": "pages.setting.models.play_settings.title_0455de01",
+            "icon": "warning_amber_rounded",
+            "description": "settings.showArgueMsg.help",
+            "address": "showArgueMsg",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "key": "enableVerticalExpand",
+            "type": "bool",
+            "default": false,
+            "title": "pages.setting.models.play_settings.title_3b550ba9",
+            "icon": "expand_outlined",
+            "description": "pages.setting.models.play_settings.subtitle_756cf606",
+            "address": "enableVerticalExpand",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "key": "darkVideoPage",
+            "type": "bool",
+            "default": false,
+            "title": "pages.setting.models.style_settings.title_795eaf5e",
+            "icon": "dark_mode_outlined",
+            "description": "settings.darkVideoPage.help",
+            "address": "darkVideoPage",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "address": "videoPaneRatio",
+            "storageType": "num",
+            "backup": "standard",
+            "legacy": true
+          }
+        ]
+      },
+      {
+        "id": "group3_8",
+        "title": "settings.group3_8",
+        "children": [
+          {
+            "key": "autoPiP",
+            "type": "bool",
+            "default": false,
+            "address": "autoPiP",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "key": "enableInAppPip",
+            "type": "bool",
+            "default": false,
+            "title": "pages.setting.models.play_settings.title_001777b0",
+            "icon": "picture_in_picture_alt_outlined",
+            "description": "pages.setting.models.play_settings.subtitle_48a81a12",
+            "address": "enableInAppPip",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "key": "enableInAppPipToSystemPip",
+            "type": "bool",
+            "default": true,
+            "address": "enableInAppPipToSystemPip",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "key": "enableBackgroundPlay",
+            "type": "bool",
+            "default": true,
+            "address": "enableBackgroundPlay",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "key": "continuePlayInBackground",
+            "type": "bool",
+            "default": false,
+            "address": "continuePlayInBackground",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "key": "autoAudioOnlyInBackground",
+            "type": "bool",
+            "default": false,
+            "address": "autoAudioOnlyInBackground",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "key": "pauseOnMinimize",
+            "type": "bool",
+            "default": false,
+            "address": "pauseOnMinimize",
+            "backup": "standard",
+            "legacy": true
+          }
+        ]
+      },
+      {
+        "id": "group3_9",
+        "title": "settings.group3_9",
+        "children": [
+          {
+            "key": "enableSponsorBlock",
+            "type": "bool",
+            "default": true,
+            "address": "enableSponsorBlock",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "address": "blockSettings",
+            "enum": "SkipType",
+            "storageType": "List<int>",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "address": "blockLimit",
+            "backup": "standard",
+            "type": "double",
+            "key": "blockLimit",
+            "default": 0.0,
+            "legacy": true
+          },
+          {
+            "address": "blockColor",
+            "storageType": "List<String>",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "address": "blockUserID",
+            "storageType": "String",
+            "backup": "device",
+            "legacy": true
+          },
+          {
+            "key": "blockToast",
+            "type": "bool",
+            "default": true,
+            "address": "blockToast",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "address": "blockServer",
+            "storageType": "String",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "key": "blockSkipWhenSeekIntoSegment",
+            "type": "bool",
+            "default": false,
+            "address": "blockSkipWhenSeekIntoSegment",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "address": "blockTrack",
+            "storageType": "bool",
+            "backup": "standard",
+            "legacy": true
+          }
+        ]
+      },
+      {
+        "action": "playSetting",
+        "title": "settings.open.playSetting",
+        "description": "settings.open.playSetting.help",
+        "icon": "play_circle_outline"
+      },
+      {
+        "action": "playSpeedSet",
+        "title": "settings.open.playSpeedSet",
+        "description": "settings.open.playSpeedSet.help",
+        "icon": "settings_outlined"
+      }
+    ]
+  },
+  {
+    "id": "category3",
+    "title": "settings.category3",
+    "icon": "video_settings_outlined",
+    "children": [
+      {
+        "id": "group4_0",
+        "title": "settings.group4_0",
+        "children": [
+          {
+            "address": "defaultVideoQa",
+            "storageType": "int",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "address": "defaultVideoQaCellular",
+            "storageType": "int",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "address": "defaultVideoQaHalfScreen",
+            "storageType": "int",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "address": "blockedVideoQualities",
+            "storageType": "List<int>",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "key": "p1080",
+            "type": "bool",
+            "default": true,
+            "title": "pages.setting.models.video_settings.title_ec3f4049",
+            "icon": "hd_outlined",
+            "description": "pages.setting.models.video_settings.subtitle_2f3e9b7d",
+            "address": "p1080",
+            "backup": "standard",
+            "legacy": true
+          }
+        ]
+      },
+      {
+        "id": "group4_1",
+        "title": "settings.group4_1",
+        "children": [
+          {
+            "address": "preferCodecs",
+            "enum": "VideoDecodeFormatType",
+            "storageType": "List<String>",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "address": "preferCodecsCellular",
+            "enum": "VideoDecodeFormatType",
+            "storageType": "List<String>",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "key": "enableHA",
+            "type": "bool",
+            "default": true,
+            "title": "pages.setting.models.video_settings.title_f80c7980",
+            "icon": "flash_on_outlined",
+            "description": "pages.setting.models.video_settings.subtitle_26a059d6",
+            "address": "enableHA",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "address": "hardwareDecoding",
+            "storageType": "String",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "address": "videoSync",
+            "backup": "standard",
+            "type": "String",
+            "key": "videoSync",
+            "default": "display-resample",
+            "legacy": true
+          },
+          {
+            "address": "autosync",
+            "storageType": "String",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "address": "bufferSize",
+            "backup": "standard",
+            "type": "double",
+            "key": "bufferSize",
+            "default": 4.0,
+            "legacy": true
+          },
+          {
+            "address": "bufferSec",
+            "backup": "standard",
+            "type": "double",
+            "key": "bufferSec",
+            "default": 16.0,
+            "legacy": true
+          },
+          {
+            "key": "preInitPlayer",
+            "type": "bool",
+            "default": true,
+            "title": "pages.setting.models.play_settings.title_240981c4",
+            "icon": "play_circle_outlined",
+            "description": "pages.setting.models.play_settings.subtitle_aa15b350",
+            "address": "preInitPlayer",
+            "backup": "standard",
+            "legacy": true
+          }
+        ]
+      },
+      {
+        "id": "group4_2",
+        "title": "settings.group4_2",
+        "children": [
+          {
+            "address": "video.cacheVideoFit",
+            "backup": "standard",
+            "key": "cacheVideoFit",
+            "type": "int",
+            "default": 1,
+            "legacy": true
+          },
+          {
+            "address": "superResolutionType",
+            "storageType": "int",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "address": "videoBrightness",
+            "codec": "rounded",
+            "storageType": "int",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "address": "videoContrast",
+            "codec": "rounded",
+            "storageType": "int",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "address": "videoSaturation",
+            "codec": "rounded",
+            "storageType": "int",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "address": "videoGamma",
+            "codec": "rounded",
+            "storageType": "int",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "address": "videoHue",
+            "codec": "rounded",
+            "storageType": "int",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "key": "setSystemBrightness",
+            "type": "bool",
+            "default": true,
+            "address": "setSystemBrightness",
+            "backup": "standard",
+            "legacy": true
+          }
+        ]
+      },
+      {
+        "id": "group4_3",
+        "title": "settings.group4_3",
+        "children": [
+          {
+            "address": "defaultAudioQa",
+            "storageType": "int",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "address": "defaultAudioQaCellular",
+            "storageType": "int",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "address": "audioOutput",
+            "storageType": "String",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "key": "mixWithOthers",
+            "type": "bool",
+            "default": true,
+            "address": "mixWithOthers",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "address": "audioDelayMs",
+            "codec": "rounded",
+            "storageType": "int",
+            "backup": "standard",
+            "legacy": true
+          }
+        ]
+      },
+      {
+        "id": "group4_4",
+        "title": "settings.group4_4",
+        "children": [
+          {
+            "address": "playerVolume",
+            "storageType": "num",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "address": "maxVolume",
+            "storageType": "num",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "key": "enableAppVolume",
+            "type": "bool",
+            "default": false,
+            "address": "enableAppVolume",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "address": "appVolume",
+            "backup": "standard",
+            "type": "double",
+            "key": "appVolume",
+            "default": 1.0,
+            "legacy": true
+          },
+          {
+            "key": "enableVolumeBoost",
+            "type": "bool",
+            "default": false,
+            "address": "enableVolumeBoost",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "address": "desktopVolume",
+            "backup": "standard",
+            "type": "double",
+            "key": "desktopVolume",
+            "default": 1.0,
+            "legacy": true
+          },
+          {
+            "address": "video.volume",
+            "storageType": "num",
+            "backup": "standard"
+          }
+        ]
+      },
+      {
+        "id": "group4_5",
+        "title": "settings.group4_5",
+        "children": [
+          {
+            "address": "audioNormalization",
+            "backup": "standard",
+            "type": "String",
+            "key": "audioNormalization",
+            "default": "bewly",
+            "legacy": true
+          },
+          {
+            "address": "lastEnabledAudioNormalization",
+            "storageType": "String",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "address": "fallbackNormalization",
+            "backup": "standard",
+            "type": "String",
+            "key": "fallbackNormalization",
+            "default": "0",
+            "legacy": true
+          },
+          {
+            "address": "loudnessTarget",
+            "codec": "rounded",
+            "storageType": "int",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "address": "loudnessStrength",
+            "codec": "rounded",
+            "storageType": "int",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "key": "showPlayerLoudnessBtn",
+            "type": "bool",
+            "default": true,
+            "address": "showPlayerLoudnessBtn",
+            "backup": "standard",
+            "legacy": true
+          }
+        ]
+      },
+      {
+        "action": "videoSetting",
+        "title": "settings.open.videoSetting",
+        "description": "settings.open.videoSetting.help",
+        "icon": "video_settings_outlined"
+      },
+      {
+        "action": "loudnessSetting",
+        "title": "settings.open.loudnessSetting",
+        "description": "settings.open.loudnessSetting.help",
+        "icon": "graphic_eq"
+      }
+    ]
+  },
+  {
+    "id": "category4",
+    "title": "settings.category4",
+    "icon": "subtitles_outlined",
+    "children": [
+      {
+        "id": "group5_0",
+        "title": "settings.group5_0",
+        "children": [
+          {
+            "key": "enableShowDanmaku",
+            "type": "bool",
+            "default": true,
+            "address": "enableShowDanmaku",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "key": "enableDanmakuMask",
+            "type": "bool",
+            "default": false,
+            "title": "pages.setting.models.dm_settings.title_6a8913d2",
+            "icon": "person_off_outlined",
+            "description": "pages.setting.models.dm_settings.subtitle_cb22cb3d",
+            "address": "enableDanmakuMask",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "key": "pipNoDanmaku",
+            "type": "bool",
+            "default": false,
+            "address": "pipNoDanmaku",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "key": "showVipDanmaku",
+            "type": "bool",
+            "default": true,
+            "address": "showVipDanmaku",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "address": "fullDanmaku",
+            "storageType": "bool",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "key": "enableTapDm",
+            "type": "bool",
+            "default": true,
+            "address": "enableTapDm",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "address": "danmakuShowArea",
+            "backup": "standard",
+            "type": "double",
+            "key": "danmakuShowArea",
+            "default": 0.5,
+            "legacy": true
+          },
+          {
+            "address": "danmakuOpacity",
+            "backup": "standard",
+            "type": "double",
+            "key": "danmakuOpacity",
+            "default": 1.0,
+            "legacy": true
+          }
+        ]
+      },
+      {
+        "id": "group5_1",
+        "title": "settings.group5_1",
+        "children": [
+          {
+            "address": "danmakuFontScale",
+            "storageType": "num",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "address": "danmakuFontScaleFS",
+            "storageType": "num",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "address": "danmakuLineHeight",
+            "backup": "standard",
+            "type": "double",
+            "key": "danmakuLineHeight",
+            "default": 1.6,
+            "legacy": true
+          },
+          {
+            "address": "strokeWidth",
+            "storageType": "num",
+            "backup": "standard",
+            "symbol": "danmakuStrokeWidth",
+            "legacy": true
+          },
+          {
+            "address": "fontWeight",
+            "storageType": "int",
+            "backup": "standard",
+            "symbol": "danmakuFontWeight",
+            "legacy": true
+          },
+          {
+            "address": "danmakuFontSyncMode",
+            "enum": "DanmakuFontSyncMode",
+            "storageType": "int",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "key": "enableCustomDanmakuFont",
+            "type": "bool",
+            "default": false,
+            "address": "enableCustomDanmakuFont",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "address": "customDanmakuFontPath",
+            "storageType": "String",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "address": "customDanmakuFontFamily",
+            "storageType": "String",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "address": "customDanmakuFontName",
+            "storageType": "String",
+            "backup": "standard",
+            "legacy": true
+          }
+        ]
+      },
+      {
+        "id": "group5_2",
+        "title": "settings.group5_2",
+        "children": [
+          {
+            "address": "danmakuDuration",
+            "backup": "standard",
+            "type": "double",
+            "key": "danmakuDuration",
+            "default": 7.0,
+            "legacy": true
+          },
+          {
+            "address": "danmakuStaticDuration",
+            "backup": "standard",
+            "type": "double",
+            "key": "danmakuStaticDuration",
+            "default": 4.0,
+            "legacy": true
+          },
+          {
+            "key": "danmakuMassiveMode",
+            "type": "bool",
+            "default": true,
+            "address": "danmakuMassiveMode",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "key": "danmakuFixedV",
+            "type": "bool",
+            "default": false,
+            "address": "danmakuFixedV",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "key": "danmakuStatic2Scroll",
+            "type": "bool",
+            "default": false,
+            "address": "danmakuStatic2Scroll",
+            "backup": "standard",
+            "legacy": true
+          }
+        ]
+      },
+      {
+        "id": "group5_3",
+        "title": "settings.group5_3",
+        "children": [
+          {
+            "address": "danmakuWeight",
+            "backup": "standard",
+            "type": "int",
+            "key": "danmakuWeight",
+            "default": 0,
+            "legacy": true
+          },
+          {
+            "key": "danmakuFilterEnabled",
+            "type": "bool",
+            "default": true,
+            "address": "danmakuFilterEnabled",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "address": "danmakuBlockType",
+            "storageType": "List<int>",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "address": "localCache.danmakuFilterRules",
+            "storageType": "RuleFilter",
+            "backup": "device",
+            "legacy": true
+          }
+        ]
+      },
+      {
+        "id": "group5_4",
+        "title": "settings.group5_4",
+        "children": [
+          {
+            "key": "mergeDanmaku",
+            "type": "bool",
+            "default": true,
+            "address": "mergeDanmaku",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "address": "mergeDanmakuWindowSeconds",
+            "backup": "standard",
+            "type": "int",
+            "key": "mergeDanmakuWindowSeconds",
+            "default": 20,
+            "legacy": true
+          },
+          {
+            "address": "mergeDanmakuMaxDistance",
+            "backup": "standard",
+            "type": "int",
+            "key": "mergeDanmakuMaxDistance",
+            "default": 5,
+            "legacy": true
+          },
+          {
+            "address": "mergeDanmakuMaxCosine",
+            "backup": "standard",
+            "type": "int",
+            "key": "mergeDanmakuMaxCosine",
+            "default": 45,
+            "legacy": true
+          },
+          {
+            "address": "mergeDanmakuRepresentativePercent",
+            "backup": "standard",
+            "type": "int",
+            "key": "mergeDanmakuRepresentativePercent",
+            "default": 20,
+            "legacy": true
+          },
+          {
+            "key": "mergeDanmakuUsePinyin",
+            "type": "bool",
+            "default": true,
+            "address": "mergeDanmakuUsePinyin",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "key": "mergeDanmakuCrossMode",
+            "type": "bool",
+            "default": true,
+            "address": "mergeDanmakuCrossMode",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "key": "mergeDanmakuSkipSubtitle",
+            "type": "bool",
+            "default": true,
+            "address": "mergeDanmakuSkipSubtitle",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "key": "mergeDanmakuSkipAdvanced",
+            "type": "bool",
+            "default": true,
+            "address": "mergeDanmakuSkipAdvanced",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "key": "mergeDanmakuSkipBottom",
+            "type": "bool",
+            "default": false,
+            "address": "mergeDanmakuSkipBottom",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "address": "mergeDanmakuMarkPosition",
+            "backup": "standard",
+            "type": "int",
+            "key": "mergeDanmakuMarkPosition",
+            "default": 2,
+            "legacy": true
+          },
+          {
+            "address": "mergeDanmakuMarkThreshold",
+            "backup": "standard",
+            "type": "int",
+            "key": "mergeDanmakuMarkThreshold",
+            "default": 1,
+            "legacy": true
+          }
+        ]
+      },
+      {
+        "id": "group5_5",
+        "title": "settings.group5_5",
+        "children": [
+          {
+            "key": "danmakuEnlarge",
+            "type": "bool",
+            "default": true,
+            "address": "danmakuEnlarge",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "address": "danmakuEnlargeThreshold",
+            "backup": "standard",
+            "type": "int",
+            "key": "danmakuEnlargeThreshold",
+            "default": 7,
+            "legacy": true
+          },
+          {
+            "address": "danmakuEnlargeLogBase",
+            "backup": "standard",
+            "type": "int",
+            "key": "danmakuEnlargeLogBase",
+            "default": 7,
+            "legacy": true
+          }
+        ]
+      },
+      {
+        "id": "group5_6",
+        "title": "settings.group5_6",
+        "children": [
+          {
+            "address": "subtitlePreferenceV2",
+            "enum": "SubtitlePrefType",
+            "storageType": "int",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "key": "enableDragSubtitle",
+            "type": "bool",
+            "default": false,
+            "address": "enableDragSubtitle",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "address": "subtitlePaddingH",
+            "backup": "standard",
+            "type": "int",
+            "key": "subtitlePaddingH",
+            "default": 24,
+            "title": "pages.setting.models.play_settings.title_21dc19a0",
+            "icon": "subtitles_outlined",
+            "minimum": 0.0,
+            "maximum": 100.0,
+            "description": "settings.subtitlePaddingH.range",
+            "legacy": true
+          },
+          {
+            "address": "subtitlePaddingB",
+            "backup": "standard",
+            "type": "int",
+            "key": "subtitlePaddingB",
+            "default": 24,
+            "title": "pages.setting.models.play_settings.title_c05cc1f2",
+            "icon": "subtitles_outlined",
+            "minimum": 0.0,
+            "maximum": 200.0,
+            "description": "settings.subtitlePaddingB.range",
+            "legacy": true
+          }
+        ]
+      },
+      {
+        "id": "group5_7",
+        "title": "settings.group5_7",
+        "children": [
+          {
+            "address": "subtitleBgOpaticy",
+            "backup": "standard",
+            "type": "double",
+            "key": "subtitleBgOpacity",
+            "default": 0.67,
+            "title": "pages.setting.models.play_settings.title_e35142ad",
+            "icon": "subtitles_outlined",
+            "minimum": 0.0,
+            "maximum": 1.0,
+            "description": "settings.subtitleBgOpacity.range",
+            "legacy": true
+          },
+          {
+            "address": "subtitleStrokeWidth",
+            "backup": "standard",
+            "type": "double",
+            "key": "subtitleStrokeWidth",
+            "default": 2.0,
+            "title": "pages.setting.models.play_settings.title_02dad1ca",
+            "icon": "subtitles_outlined",
+            "minimum": 0.0,
+            "maximum": 5.0,
+            "description": "settings.subtitleStrokeWidth.range",
+            "legacy": true
+          },
+          {
+            "address": "subtitleFontScale",
+            "backup": "standard",
+            "type": "double",
+            "key": "subtitleFontScale",
+            "default": 1.0,
+            "title": "pages.setting.models.play_settings.title_70a8853b",
+            "icon": "subtitles_outlined",
+            "minimum": 0.5,
+            "maximum": 2.5,
+            "description": "settings.subtitleFontScale.range",
+            "legacy": true
+          },
+          {
+            "address": "subtitleFontScaleFS",
+            "backup": "standard",
+            "type": "double",
+            "key": "subtitleFontScaleFS",
+            "default": 1.5,
+            "title": "pages.setting.models.play_settings.title_81e8114a",
+            "icon": "subtitles_outlined",
+            "minimum": 0.5,
+            "maximum": 2.5,
+            "description": "settings.subtitleFontScaleFS.range",
+            "legacy": true
+          },
+          {
+            "address": "subtitleFontWeight",
+            "backup": "standard",
+            "type": "int",
+            "key": "subtitleFontWeight",
+            "default": 5,
+            "title": "pages.setting.models.play_settings.title_27ca0441",
+            "icon": "subtitles_outlined",
+            "minimum": 0.0,
+            "maximum": 8.0,
+            "description": "settings.subtitleFontWeight.range",
+            "legacy": true
+          }
+        ]
+      },
+      {
+        "id": "group5_8",
+        "title": "settings.group5_8",
+        "children": [
+          {
+            "address": "subtitleSecondaryBgOpacity",
+            "backup": "standard",
+            "type": "double",
+            "key": "subtitleSecondaryBgOpacity",
+            "default": 0.67,
+            "title": "pages.setting.models.play_settings.title_909e9b21",
+            "icon": "subtitles_outlined",
+            "minimum": 0.0,
+            "maximum": 1.0,
+            "description": "settings.subtitleSecondaryBgOpacity.range",
+            "legacy": true
+          },
+          {
+            "address": "subtitleSecondaryStrokeWidth",
+            "backup": "standard",
+            "type": "double",
+            "key": "subtitleSecondaryStrokeWidth",
+            "default": 2.0,
+            "title": "pages.setting.models.play_settings.title_e8e90fbb",
+            "icon": "subtitles_outlined",
+            "minimum": 0.0,
+            "maximum": 5.0,
+            "description": "settings.subtitleSecondaryStrokeWidth.range",
+            "legacy": true
+          },
+          {
+            "address": "subtitleSecondaryFontScale",
+            "backup": "standard",
+            "type": "double",
+            "key": "subtitleSecondaryFontScale",
+            "default": 0.8,
+            "title": "pages.setting.models.play_settings.title_a46c46c1",
+            "icon": "subtitles_outlined",
+            "minimum": 0.5,
+            "maximum": 2.5,
+            "description": "settings.subtitleSecondaryFontScale.range",
+            "legacy": true
+          },
+          {
+            "address": "subtitleSecondaryFontScaleFS",
+            "backup": "standard",
+            "type": "double",
+            "key": "subtitleSecondaryFontScaleFS",
+            "default": 1.1,
+            "title": "pages.setting.models.play_settings.title_865cac1b",
+            "icon": "subtitles_outlined",
+            "minimum": 0.5,
+            "maximum": 2.5,
+            "description": "settings.subtitleSecondaryFontScaleFS.range",
+            "legacy": true
+          },
+          {
+            "address": "subtitleSecondaryFontWeight",
+            "backup": "standard",
+            "type": "int",
+            "key": "subtitleSecondaryFontWeight",
+            "default": 5,
+            "title": "pages.setting.models.play_settings.title_b8ee7029",
+            "icon": "subtitles_outlined",
+            "minimum": 0.0,
+            "maximum": 8.0,
+            "description": "settings.subtitleSecondaryFontWeight.range",
+            "legacy": true
+          },
+          {
+            "address": "subtitleSecondarySpacing",
+            "backup": "standard",
+            "type": "double",
+            "key": "subtitleSecondarySpacing",
+            "default": 4.0,
+            "title": "pages.setting.models.play_settings.title_ab6a81cd",
+            "icon": "subtitles_outlined",
+            "minimum": 0.0,
+            "maximum": 40.0,
+            "description": "settings.subtitleSecondarySpacing.range",
+            "legacy": true
+          }
+        ]
+      },
+      {
+        "action": "dmSetting",
+        "title": "settings.open.dmSetting",
+        "description": "settings.open.dmSetting.help",
+        "icon": "subtitles_outlined"
+      }
+    ]
+  },
+  {
+    "id": "category5",
+    "title": "settings.category5",
+    "icon": "live_tv_outlined",
+    "children": [
+      {
+        "id": "group6_0",
+        "title": "settings.group6_0",
+        "children": [
+          {
+            "address": "liveQuality",
+            "storageType": "int",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "address": "liveQualityCellular",
+            "storageType": "int",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "address": "liveStream",
+            "storageType": "List<String>",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "address": "liveCdnUrl",
+            "storageType": "String",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "address": "liveBufferSize",
+            "backup": "standard",
+            "type": "double",
+            "key": "liveBufferSize",
+            "default": 0.0,
+            "legacy": true
+          },
+          {
+            "address": "liveBufferSec",
+            "backup": "standard",
+            "type": "double",
+            "key": "liveBufferSec",
+            "default": 0.0,
+            "legacy": true
+          }
+        ]
+      },
+      {
+        "id": "group6_1",
+        "title": "settings.group6_1",
+        "children": [
+          {
+            "key": "enableShowLiveDanmaku",
+            "type": "bool",
+            "default": true,
+            "title": "pages.setting.models.dm_settings.title_3cee5be3",
+            "icon": "live_tv",
+            "description": "settings.enableShowLiveDanmaku.help",
+            "address": "enableShowLiveDanmaku",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "key": "autoWearMedal",
+            "type": "bool",
+            "default": false,
+            "address": "autoWearMedal",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "address": "superChatType",
+            "enum": "SuperChatType",
+            "storageType": "int",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "address": "superChatTimeType",
+            "enum": "SuperChatTimeType",
+            "storageType": "int",
+            "backup": "standard",
+            "legacy": true
+          }
+        ]
+      },
+      {
+        "id": "group6_2",
+        "title": "settings.group6_2",
+        "children": [
+          {
+            "key": "enableFullScreenSC",
+            "type": "bool",
+            "default": true,
+            "address": "enableFullScreenSC",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "address": "fullScreenSCWidth",
+            "storageType": "num",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "address": "fullScreenSCOpacity",
+            "backup": "standard",
+            "type": "double",
+            "key": "fullScreenSCOpacity",
+            "default": 1.0,
+            "legacy": true
+          },
+          {
+            "address": "fullScreenSCScale",
+            "backup": "standard",
+            "type": "double",
+            "key": "fullScreenSCScale",
+            "default": 1.0,
+            "legacy": true
+          }
+        ]
+      },
+      {
+        "action": "fullscreenSetting",
+        "title": "settings.open.fullscreenSetting",
+        "description": "settings.open.fullscreenSetting.help",
+        "icon": "live_tv_outlined"
+      }
+    ]
+  },
+  {
+    "id": "category6",
+    "title": "settings.category6",
+    "icon": "comment_outlined",
+    "children": [
+      {
+        "id": "group7_0",
+        "title": "settings.group7_0",
+        "children": [
+          {
+            "key": "defaultShowComment",
+            "type": "bool",
+            "default": false,
+            "title": "pages.setting.models.reply_settings.title_e4629ad3",
+            "icon": "mode_comment_outlined",
+            "description": "pages.setting.models.reply_settings.subtitle_9180b261",
+            "address": "defaultShowComment",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "address": "replySortType",
+            "enum": "ReplySortType",
+            "storageType": "int",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "address": "reply2SortType",
+            "enum": "ReplySortType",
+            "storageType": "int",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "address": "replyLengthLimit",
+            "storageType": "int",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "address": "foldDepth",
+            "backup": "standard",
+            "type": "int",
+            "key": "foldDepth",
+            "default": 0,
+            "legacy": true
+          },
+          {
+            "key": "showMedal",
+            "type": "bool",
+            "default": true,
+            "address": "showMedal",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "key": "enableWordRe",
+            "type": "bool",
+            "default": true,
+            "address": "enableWordRe",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "key": "swapReplyLikeDislike",
+            "type": "bool",
+            "default": false,
+            "title": "pages.setting.models.reply_settings.title_0036f828",
+            "icon": "swap_horiz",
+            "description": "pages.setting.models.reply_settings.subtitle_027902fb",
+            "address": "swapReplyLikeDislike",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "address": "slideDismissReplyPage",
+            "storageType": "bool",
+            "backup": "standard",
+            "legacy": true
+          }
+        ]
+      },
+      {
+        "id": "group7_1",
+        "title": "settings.group7_1",
+        "children": [
+          {
+            "key": "antiGoodsReply",
+            "type": "bool",
+            "default": true,
+            "address": "antiGoodsReply",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "address": "replyMinLevel",
+            "backup": "standard",
+            "type": "int",
+            "key": "replyMinLevel",
+            "default": 0,
+            "legacy": true
+          },
+          {
+            "address": "banWordForReply",
+            "backup": "standard",
+            "type": "String",
+            "key": "banWordForReply",
+            "default": "",
+            "legacy": true
+          },
+          {
+            "address": "banWordForReplyUpName",
+            "backup": "standard",
+            "type": "String",
+            "key": "banWordForReplyUpName",
+            "default": "",
+            "legacy": true
+          },
+          {
+            "key": "filterIntro",
+            "type": "bool",
+            "default": true,
+            "title": "pages.setting.models.reply_settings.title_ce12d7ce",
+            "icon": "summarize",
+            "description": "settings.filterIntro.help",
+            "address": "filterIntro",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "key": "blockAtOnlyReply",
+            "type": "bool",
+            "default": true,
+            "title": "pages.setting.models.reply_settings.title_a732afb5",
+            "icon": "alternate_email",
+            "description": "settings.blockAtOnlyReply.help",
+            "address": "blockAtOnlyReply",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "address": "blockReplyAtCount",
+            "storageType": "int",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "address": "localCache.replyBlockedMids",
+            "storageType": "Map<int,String>",
+            "backup": "standard",
+            "legacy": true
+          }
+        ]
+      },
+      {
+        "id": "group7_2",
+        "title": "settings.group7_2",
+        "children": [
+          {
+            "key": "keepUpOwnerReply",
+            "type": "bool",
+            "default": true,
+            "title": "pages.setting.models.reply_settings.title_26130b77",
+            "icon": "person_outline",
+            "description": "pages.setting.models.reply_settings.subtitle_3dd2244e",
+            "address": "keepUpOwnerReply",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "key": "keepUpTopReply",
+            "type": "bool",
+            "default": true,
+            "title": "pages.setting.models.reply_settings.title_a71feab2",
+            "icon": "vertical_align_top_outlined",
+            "description": "pages.setting.models.reply_settings.subtitle_6485f4fc",
+            "address": "keepUpTopReply",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "key": "keepUpLikeReply",
+            "type": "bool",
+            "default": true,
+            "title": "pages.setting.models.reply_settings.title_155038e7",
+            "icon": "thumb_up_outlined",
+            "description": "pages.setting.models.reply_settings.subtitle_3b740e86",
+            "address": "keepUpLikeReply",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "key": "keepUpReplyReply",
+            "type": "bool",
+            "default": true,
+            "title": "pages.setting.models.reply_settings.title_c7129e59",
+            "icon": "mark_chat_read_outlined",
+            "description": "pages.setting.models.reply_settings.subtitle_4466cb26",
+            "address": "keepUpReplyReply",
+            "backup": "standard",
+            "legacy": true
+          }
+        ]
+      },
+      {
+        "id": "group7_3",
+        "title": "settings.group7_3",
+        "children": [
+          {
+            "address": "aiReplyFilter",
+            "storageType": "Map<String,Object?>",
+            "backup": "standard"
+          }
+        ]
+      },
+      {
+        "id": "group7_4",
+        "title": "settings.group7_4",
+        "children": [
+          {
+            "key": "disableLikeMsg",
+            "type": "bool",
+            "default": false,
+            "title": "pages.setting.models.extra_settings.title_8b3234a1",
+            "icon": "beach_access_outlined",
+            "description": "pages.setting.models.extra_settings.subtitle_5572bfcd",
+            "address": "disableLikeMsg",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "address": "msgBadgeMode",
+            "enum": "DynamicBadgeMode",
+            "storageType": "int",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "address": "msgUnReadTypeV2",
+            "enum": "MsgUnReadType",
+            "storageType": "List<int>",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "address": "dynamicBadgeMode",
+            "enum": "DynamicBadgeMode",
+            "storageType": "int",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "key": "checkDynamic",
+            "type": "bool",
+            "default": true,
+            "address": "checkDynamic",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "address": "dynamicPeriod",
+            "backup": "standard",
+            "type": "int",
+            "key": "dynamicPeriod",
+            "default": 5,
+            "legacy": true
+          }
+        ]
+      },
+      {
+        "action": "replySetting",
+        "title": "settings.open.replySetting",
+        "description": "settings.open.replySetting.help",
+        "icon": "comment_outlined"
+      },
+      {
+        "action": "aiReplies",
+        "title": "settings.open.aiReplies",
+        "description": "settings.open.aiReplies.help",
+        "icon": "settings_outlined"
+      }
+    ]
+  },
+  {
+    "id": "category7",
+    "title": "settings.category7",
+    "icon": "menu_book_outlined",
+    "children": [
+      {
+        "id": "group8_0",
+        "title": "settings.group8_0",
+        "children": [
+          {
+            "address": "articleReadingSettings",
+            "storageType": "Map<String,Object?>",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "address": "articleReadingSettings.fontSize",
+            "key": "articleFontSize",
+            "type": "double",
+            "default": 17,
+            "minimum": 12,
+            "maximum": 32,
+            "title": "settings.articleFontSize",
+            "description": "settings.articleFontSize.help",
+            "icon": "tune",
+            "backup": "standard"
+          },
+          {
+            "address": "articleReadingSettings.lineHeight",
+            "key": "articleLineHeight",
+            "type": "double",
+            "default": 1.5,
+            "minimum": 1,
+            "maximum": 2.5,
+            "title": "settings.articleLineHeight",
+            "description": "settings.articleLineHeight.help",
+            "icon": "tune",
+            "backup": "standard"
+          },
+          {
+            "address": "articleReadingSettings.paragraphSpacing",
+            "key": "articleParagraphSpacing",
+            "type": "double",
+            "default": 16,
+            "minimum": 0,
+            "maximum": 32,
+            "title": "settings.articleParagraphSpacing",
+            "description": "settings.articleParagraphSpacing.help",
+            "icon": "tune",
+            "backup": "standard"
+          },
+          {
+            "address": "articleReadingSettings.pageMargin",
+            "key": "articlePageMargin",
+            "type": "double",
+            "default": 24,
+            "minimum": 0,
+            "maximum": 48,
+            "title": "settings.articlePageMargin",
+            "description": "settings.articlePageMargin.help",
+            "icon": "tune",
+            "backup": "standard"
+          }
+        ]
+      },
+      {
+        "id": "group8_1",
+        "title": "settings.group8_1",
+        "children": [
+          {
+            "address": "articleSpeechSettings",
+            "storageType": "Map<String,Object?>",
+            "backup": "standard"
+          },
+          {
+            "address": "secure.articleSpeechSettings.qwenKey",
+            "backup": "secret"
+          },
+          {
+            "address": "articleSpeechCacheLimitMb",
+            "storageType": "int",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "address": "articleSpeechSettings.rate",
+            "key": "articleRate",
+            "type": "double",
+            "default": 1,
+            "minimum": 0.5,
+            "maximum": 2,
+            "title": "settings.articleRate",
+            "description": "settings.articleRate.help",
+            "icon": "tune",
+            "backup": "standard"
+          },
+          {
+            "address": "articleSpeechSettings.qwenPrefetchParagraphs",
+            "key": "articleQwenPrefetchParagraphs",
+            "type": "int",
+            "default": 5,
+            "minimum": 0,
+            "maximum": 15,
+            "title": "settings.articleQwenPrefetchParagraphs",
+            "description": "settings.articleQwenPrefetchParagraphs.help",
+            "icon": "tune",
+            "backup": "standard"
+          }
+        ]
+      },
+      {
+        "id": "group8_2",
+        "title": "settings.group8_2",
+        "children": [
+          {
+            "key": "enableAi",
+            "type": "bool",
+            "default": true,
+            "title": "pages.setting.models.extra_settings.title_bb536eda",
+            "icon": "engineering_outlined",
+            "description": "pages.setting.models.extra_settings.subtitle_f62c9cf5",
+            "address": "enableAi",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "key": "enableAiChat",
+            "type": "bool",
+            "default": false,
+            "address": "enableAiChat",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "key": "aiAutoScroll",
+            "type": "bool",
+            "default": true,
+            "address": "aiAutoScroll",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "address": "aiReasoningEffort",
+            "storageType": "String",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "address": "aiPromptTemplates",
+            "backup": "standard",
+            "type": "String",
+            "key": "aiPromptTemplates",
+            "default": "",
+            "legacy": true
+          }
+        ]
+      },
+      {
+        "id": "group8_3",
+        "title": "settings.group8_3",
+        "children": [
+          {
+            "address": "aiApiProfiles",
+            "storageType": "String",
+            "backup": "secret",
+            "legacy": true
+          },
+          {
+            "address": "aiApiUrl",
+            "storageType": "String",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "address": "aiApiKey",
+            "storageType": "String",
+            "backup": "secret",
+            "legacy": true
+          },
+          {
+            "address": "aiModel",
+            "storageType": "String",
+            "backup": "standard",
+            "legacy": true
+          }
+        ]
+      },
+      {
+        "action": "aiSetting",
+        "title": "settings.open.aiSetting",
+        "description": "settings.open.aiSetting.help",
+        "icon": "auto_awesome_outlined"
+      },
+      {
+        "action": "reading",
+        "title": "settings.open.reading",
+        "description": "settings.open.reading.help",
+        "icon": "settings_outlined"
+      },
+      {
+        "action": "speech",
+        "title": "settings.open.speech",
+        "description": "settings.open.speech.help",
+        "icon": "settings_outlined"
+      }
+    ]
+  },
+  {
+    "id": "category8",
+    "title": "settings.category8",
+    "icon": "privacy_tip_outlined",
+    "children": [
+      {
+        "id": "group9_0",
+        "title": "settings.group9_0",
+        "children": [
+          {
+            "address": "localCache.blackMids",
+            "storageType": "Set<int>",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "address": "localCache.whitelistMids",
+            "storageType": "Map<int,String>",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "address": "localCache.remarkMids",
+            "storageType": "Map<int,String>",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "key": "remarkReplaceName",
+            "type": "bool",
+            "default": false,
+            "address": "remarkReplaceName",
+            "backup": "standard",
+            "legacy": true
+          }
+        ]
+      },
+      {
+        "id": "group9_1",
+        "title": "settings.group9_1",
+        "children": [
+          {
+            "address": "localCache.historyPause",
+            "backup": "standard",
+            "key": "historyPause",
+            "type": "bool",
+            "default": false,
+            "legacy": true
+          },
+          {
+            "key": "saveReply",
+            "type": "bool",
+            "default": true,
+            "address": "saveReply",
+            "backup": "standard",
+            "legacy": true
+          }
+        ]
+      },
+      {
+        "id": "group9_2",
+        "title": "settings.group9_2",
+        "children": [
+          {
+            "key": "enableCommAntifraud",
+            "type": "bool",
+            "default": true,
+            "address": "enableCommAntifraud",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "address": "biliSendCommAntifraud",
+            "storageType": "bool",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "key": "enableCreateDynAntifraud",
+            "type": "bool",
+            "default": true,
+            "address": "enableCreateDynAntifraud",
+            "backup": "standard",
+            "legacy": true
+          }
+        ]
+      },
+      {
+        "action": "privacySetting",
+        "title": "settings.open.privacySetting",
+        "description": "settings.open.privacySetting.help",
+        "icon": "privacy_tip_outlined"
+      }
+    ]
+  },
+  {
+    "id": "category9",
+    "title": "settings.category9",
+    "icon": "public",
+    "children": [
+      {
+        "id": "group10_0",
+        "title": "settings.group10_0",
+        "children": [
+          {
+            "key": "enableHttp2",
+            "type": "bool",
+            "default": true,
+            "address": "enableHttp2",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "address": "retryCount",
+            "backup": "standard",
+            "type": "int",
+            "key": "retryCount",
+            "default": 2,
+            "legacy": true
+          },
+          {
+            "address": "retryDelay",
+            "backup": "standard",
+            "type": "int",
+            "key": "retryDelay",
+            "default": 500,
+            "legacy": true
+          },
+          {
+            "key": "badCertificateCallback",
+            "type": "bool",
+            "default": false,
+            "address": "badCertificateCallback",
+            "backup": "device",
+            "legacy": true
+          }
+        ]
+      },
+      {
+        "id": "group10_1",
+        "title": "settings.group10_1",
+        "children": [
+          {
+            "key": "enableSystemProxy",
+            "type": "bool",
+            "default": false,
+            "address": "enableSystemProxy",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "address": "systemProxyHost",
+            "backup": "standard",
+            "type": "String",
+            "key": "systemProxyHost",
+            "default": "",
+            "legacy": true
+          },
+          {
+            "address": "systemProxyPort",
+            "backup": "standard",
+            "type": "String",
+            "key": "systemProxyPort",
+            "default": "",
+            "legacy": true
+          }
+        ]
+      },
+      {
+        "id": "group10_2",
+        "title": "settings.group10_2",
+        "children": [
+          {
+            "address": "CDNService",
+            "enum": "CDNService",
+            "storageType": "String",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "address": "customCDNUrl",
+            "storageType": "String",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "key": "disableAudioCDN",
+            "type": "bool",
+            "default": false,
+            "address": "disableAudioCDN",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "key": "cdnSpeedTest",
+            "type": "bool",
+            "default": true,
+            "address": "cdnSpeedTest",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "address": "localCache.cdnNodeRegion",
+            "storageType": "String",
+            "backup": "device",
+            "legacy": true
+          },
+          {
+            "key": "enableThreadRipper",
+            "type": "bool",
+            "default": true,
+            "title": "pages.setting.models.video_settings.title_f4af27ba",
+            "icon": "radar",
+            "description": "pages.setting.models.video_settings.subtitle_c0de6ea3",
+            "address": "enableThreadRipper",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "key": "threadRipperBlockPcdn",
+            "enabledBy": "enableThreadRipper",
+            "type": "bool",
+            "default": true,
+            "title": "pages.setting.models.video_settings.title_9d9f4948",
+            "icon": "block",
+            "description": "pages.setting.models.video_settings.subtitle_45ebb654",
+            "address": "threadRipperBlockPcdn",
+            "backup": "standard",
+            "legacy": true
+          }
+        ]
+      },
+      {
+        "id": "group10_3",
+        "title": "settings.group10_3",
+        "children": [
+          {
+            "key": "bangumiRoamingEnabled",
+            "type": "bool",
+            "default": true,
+            "address": "bangumiRoamingEnabled",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "address": "bangumiRegionServers",
+            "storageType": "Map<String,String>",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "address": "bangumiUpos",
+            "storageType": "String",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "key": "bangumiUposForAll",
+            "type": "bool",
+            "default": false,
+            "title": "pages.setting.models.roaming_settings.title_3bb0ab9e",
+            "icon": "video_settings_outlined",
+            "description": "pages.setting.models.roaming_settings.subtitle_cb7c4ef9",
+            "address": "bangumiUposForAll",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "address": "bangumiAppUrl",
+            "storageType": "String",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "key": "bangumiAppAuth",
+            "type": "bool",
+            "default": false,
+            "address": "bangumiAppAuth",
+            "backup": "device",
+            "legacy": true
+          },
+          {
+            "address": "bangumiAppArea",
+            "backup": "standard",
+            "type": "String",
+            "key": "bangumiAppArea",
+            "default": "tw",
+            "legacy": true
+          },
+          {
+            "address": "bangumiSearchUrl",
+            "backup": "standard",
+            "type": "String",
+            "key": "bangumiSearchUrl",
+            "default": "",
+            "legacy": true
+          },
+          {
+            "address": "bangumiRoamingUrl",
+            "backup": "standard",
+            "type": "String",
+            "key": "bangumiRoamingUrl",
+            "default": "",
+            "legacy": true
+          }
+        ]
+      },
+      {
+        "id": "group10_4",
+        "title": "settings.group10_4",
+        "children": [
+          {
+            "address": "customRules",
+            "storageType": "String",
+            "backup": "standard"
+          }
+        ]
+      },
+      {
+        "action": "roamingSetting",
+        "title": "settings.open.roamingSetting",
+        "description": "settings.open.roamingSetting.help",
+        "icon": "public"
+      },
+      {
+        "id": "open.customRules",
+        "action": "customRules",
+        "title": "settings.open.customRules",
+        "description": "settings.open.customRules.help",
+        "icon": "rule"
+      }
+    ]
+  },
+  {
+    "id": "category10",
+    "title": "settings.category10",
+    "icon": "cloud_outlined",
+    "children": [
+      {
+        "id": "group11_0",
+        "title": "settings.group11_0",
+        "children": [
+          {
+            "address": "downloadPath",
+            "storageType": "String",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "key": "cachePlayInfo",
+            "type": "bool",
+            "default": true,
+            "address": "cachePlayInfo",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "address": "imageSavePath",
+            "storageType": "String",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "key": "silentDownImg",
+            "type": "bool",
+            "default": false,
+            "address": "silentDownImg",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "key": "enableDocProvider",
+            "type": "bool",
+            "default": true,
+            "address": "enableDocProvider",
+            "backup": "standard",
+            "legacy": true
+          }
+        ]
+      },
+      {
+        "id": "group11_1",
+        "title": "settings.group11_1",
+        "children": [
+          {
+            "address": "maxCacheSize",
+            "storageType": "int",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "action": "clearCache",
+            "title": "settings.clear",
+            "description": "settings.clearHelp",
+            "icon": "delete_outline",
+            "confirm": "settings.confirmClear"
+          }
+        ]
+      },
+      {
+        "id": "group11_2",
+        "title": "settings.group11_2",
+        "children": [
+          {
+            "address": "webdavUri",
+            "backup": "standard",
+            "type": "String",
+            "key": "webdavUri",
+            "default": "",
+            "legacy": true
+          },
+          {
+            "address": "webdavUsername",
+            "backup": "standard",
+            "type": "String",
+            "key": "webdavUsername",
+            "default": "",
+            "legacy": true
+          },
+          {
+            "address": "webdavPassword",
+            "storageType": "String",
+            "backup": "secret",
+            "legacy": true
+          },
+          {
+            "address": "webdavDirectory",
+            "backup": "standard",
+            "type": "String",
+            "key": "webdavDirectory",
+            "default": "/",
+            "title": "settings.webdavDirectory",
+            "description": "settings.webdavDirectory.help",
+            "icon": "folder_outlined",
+            "legacy": true
+          }
+        ]
+      },
+      {
+        "action": "webdavSetting",
+        "title": "settings.open.webdavSetting",
+        "description": "settings.open.webdavSetting.help",
+        "icon": "cloud_outlined"
+      }
+    ]
+  },
+  {
+    "id": "category11",
+    "title": "settings.category11",
+    "icon": "tune",
+    "children": [
+      {
+        "id": "group12_0",
+        "title": "settings.group12_0",
+        "children": [
+          {
+            "key": "minimizeOnExit",
+            "type": "bool",
+            "default": true,
+            "address": "minimizeOnExit",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "key": "showWindowTitleBar",
+            "type": "bool",
+            "default": true,
+            "address": "showWindowTitleBar",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "key": "showTrayIcon",
+            "type": "bool",
+            "default": true,
+            "address": "showTrayIcon",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "address": "uiScale",
+            "backup": "standard",
+            "type": "double",
+            "key": "uiScale",
+            "default": 1.0,
+            "legacy": true
+          },
+          {
+            "address": "displayMode",
+            "storageType": "String",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "key": "removeSafeArea",
+            "type": "bool",
+            "default": false,
+            "title": "pages.setting.models.style_settings.title_74ef13da",
+            "icon": "fit_screen_outlined",
+            "description": "settings.removeSafeArea.help",
+            "address": "removeSafeArea",
+            "backup": "standard",
+            "legacy": true
+          }
+        ]
+      },
+      {
+        "id": "group12_1",
+        "title": "settings.group12_1",
+        "children": [
+          {
+            "address": "enableSwipeBack",
+            "backup": "standard",
+            "key": "enableSwipeBack",
+            "type": "bool",
+            "default": true
+          },
+          {
+            "key": "enablePredictiveBack",
+            "type": "bool",
+            "default": true,
+            "address": "enablePredictiveBack",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "key": "directExitOnBack",
+            "type": "bool",
+            "default": false,
+            "address": "directExitOnBack",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "key": "enableAndroidRouteRestore",
+            "type": "bool",
+            "default": true,
+            "address": "enableAndroidRouteRestore",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "address": "touchSlopH",
+            "storageType": "num",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "key": "keyboardControl",
+            "type": "bool",
+            "default": true,
+            "title": "pages.setting.models.play_settings.title_730ff3cf",
+            "icon": "keyboard_alt_outlined",
+            "description": "settings.keyboardControl.help",
+            "address": "keyboardControl",
+            "backup": "standard",
+            "legacy": true
+          }
+        ]
+      },
+      {
+        "id": "group12_2",
+        "title": "settings.group12_2",
+        "children": [
+          {
+            "key": "openInBrowser",
+            "type": "bool",
+            "default": false,
+            "title": "pages.setting.models.extra_settings.title_864c8572",
+            "icon": "open_in_browser",
+            "description": "settings.openInBrowser.help",
+            "address": "openInBrowser",
+            "backup": "standard",
+            "legacy": true
+          }
+        ]
+      },
+      {
+        "id": "group12_3",
+        "title": "settings.group12_3",
+        "children": [
+          {
+            "key": "autoUpdate",
+            "type": "bool",
+            "default": true,
+            "address": "autoUpdate",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "key": "enableLog",
+            "type": "bool",
+            "default": true,
+            "address": "enableLog",
+            "backup": "standard",
+            "legacy": true
+          }
+        ]
+      },
+      {
+        "action": "about",
+        "title": "settings.open.about",
+        "description": "settings.open.about.help",
+        "icon": "info_outline"
+      },
+      {
+        "action": "playbackDiagnostics",
+        "title": "settings.open.playbackDiagnostics",
+        "description": "settings.open.playbackDiagnostics.help",
+        "icon": "troubleshoot"
+      },
+      {
+        "action": "extraSetting",
+        "title": "settings.open.extraSetting",
+        "description": "settings.open.extraSetting.help",
+        "icon": "settings_outlined"
+      }
+    ]
+  },
+  {
+    "id": "category12",
+    "title": "settings.category12",
+    "icon": "tune",
+    "children": [
+      {
+        "id": "group13_0",
+        "title": "settings.group13_0",
+        "children": [
+          {
+            "address": "windowSize",
+            "storageType": "List<num>",
+            "backup": "device",
+            "legacy": true
+          },
+          {
+            "address": "windowPosition",
+            "storageType": "List<num>",
+            "backup": "device",
+            "legacy": true
+          },
+          {
+            "key": "isWindowMaximized",
+            "type": "bool",
+            "default": false,
+            "address": "isWindowMaximized",
+            "backup": "device",
+            "legacy": true
+          }
+        ]
+      },
+      {
+        "id": "group13_1",
+        "title": "settings.group13_1",
+        "children": [
+          {
+            "address": "skipVersion",
+            "backup": "standard",
+            "type": "String",
+            "key": "skipVersion",
+            "default": "",
+            "legacy": true
+          },
+          {
+            "address": "updateCheckTag",
+            "backup": "cache",
+            "type": "String",
+            "key": "updateCheckTag",
+            "default": "",
+            "legacy": true
+          },
+          {
+            "address": "updateCheckLocalVersionCode",
+            "backup": "cache",
+            "type": "int",
+            "key": "updateCheckLocalVersionCode",
+            "default": 0,
+            "legacy": true
+          },
+          {
+            "address": "updateCheckRemoteVersionCode",
+            "backup": "cache",
+            "type": "int",
+            "key": "updateCheckRemoteVersionCode",
+            "default": 0,
+            "legacy": true
+          },
+          {
+            "address": "kazumiBuiltinTried",
+            "storageType": "bool",
+            "backup": "standard"
+          }
+        ]
+      },
+      {
+        "id": "group13_2",
+        "title": "settings.group13_2",
+        "children": [
+          {
+            "address": "buvid",
+            "storageType": "String",
+            "backup": "device",
+            "legacy": true
+          },
+          {
+            "address": "articleSpeechQwenCatalog",
+            "storageType": "Map<String,Object?>",
+            "backup": "cache",
+            "legacy": true
+          },
+          {
+            "address": "articleSpeechMicrosoftDemoCatalog",
+            "storageType": "List<Object?>",
+            "backup": "cache",
+            "legacy": true
+          },
+          {
+            "address": "aiModelListCache",
+            "backup": "cache",
+            "legacy": true
+          },
+          {
+            "address": "aiModelListCacheTime",
+            "storageType": "int",
+            "backup": "cache",
+            "legacy": true
+          },
+          {
+            "address": "localCache.mixinKey",
+            "backup": "cache",
+            "legacy": true
+          },
+          {
+            "address": "localCache.timeStamp",
+            "backup": "cache",
+            "legacy": true
+          },
+          {
+            "address": "localCache.cdnNodeList",
+            "backup": "cache",
+            "legacy": true
+          },
+          {
+            "address": "localCache.cdnNodeListTime",
+            "backup": "cache",
+            "legacy": true
+          }
+        ]
+      },
+      {
+        "id": "group13_3",
+        "title": "settings.group13_3",
+        "children": [
+          {
+            "address": "appRcmd",
+            "storageType": "bool",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "address": "rcmdMode",
+            "storageType": "int",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "address": "rcmdSource",
+            "storageType": "int",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "address": "appFontWeight",
+            "storageType": "int",
+            "backup": "standard"
+          },
+          {
+            "address": "replyReplySortType",
+            "storageType": "int",
+            "backup": "standard"
+          },
+          {
+            "address": "autoClearCache",
+            "storageType": "bool",
+            "backup": "standard"
+          },
+          {
+            "address": "forceInAppLinks",
+            "storageType": "bool",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "address": "localCache.buvid",
+            "backup": "device"
+          }
+        ]
+      },
+      {
+        "id": "group13_4",
+        "title": "settings.group13_4",
+        "children": [
+          {
+            "address": "localCache.lastLocalPlayed",
+            "backup": "device",
+            "legacy": true
+          },
+          {
+            "address": "localCache.downloadFolders",
+            "backup": "device",
+            "legacy": true
+          },
+          {
+            "address": "localCache.downloadCollections",
+            "backup": "device",
+            "symbol": "legacyDownloadCollections",
+            "legacy": true
+          }
+        ]
+      }
+    ]
+  }
+]

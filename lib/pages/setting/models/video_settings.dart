@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 
@@ -13,7 +14,6 @@ import 'package:pilinarafuture/plugin/pl_player/models/audio_output_type.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/hwdec_type.dart';
 import 'package:pilinarafuture/services/service_locator.dart';
 import 'package:pilinarafuture/utils/filtering_text.dart';
-import 'package:pilinarafuture/utils/storage.dart';
 import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/video_utils.dart';
@@ -399,12 +399,12 @@ Future<void> _showLiveCDNDialog(
   if (res != null) {
     if (res.isEmpty) {
       res = null;
-      await GStorage.setting.delete(SettingBoxKey.liveCdnUrl);
+      await prefs.remove(K.liveCdnUrl);
     } else {
       if (!res.startsWith('http')) {
         res = 'https://$res';
       }
-      await GStorage.setting.put(SettingBoxKey.liveCdnUrl, res);
+      await prefs.write(K.liveCdnUrl.to(res));
     }
     VideoUtils.liveCdnUrl = res;
     setState();
@@ -424,7 +424,7 @@ Future<void> _showVideoQaDialog(
     ),
   );
   if (res != null) {
-    await GStorage.setting.put(SettingBoxKey.defaultVideoQa, res);
+    await prefs.write(K.defaultVideoQa.to(res));
     setState();
   }
 }
@@ -446,7 +446,7 @@ Future<void> _showVideoQaHalfScreenDialog(
     ),
   );
   if (res != null) {
-    await GStorage.setting.put(SettingBoxKey.defaultVideoQaHalfScreen, res);
+    await prefs.write(K.defaultVideoQaHalfScreen.to(res));
     setState();
   }
 }
@@ -464,7 +464,7 @@ Future<void> _showVideoCellularQaDialog(
     ),
   );
   if (res != null) {
-    await GStorage.setting.put(SettingBoxKey.defaultVideoQaCellular, res);
+    await prefs.write(K.defaultVideoQaCellular.to(res));
     setState();
   }
 }
@@ -482,10 +482,7 @@ Future<void> _showBlockedVideoQaDialog(
     ),
   );
   if (res != null) {
-    await GStorage.setting.put(
-      SettingBoxKey.blockedVideoQualities,
-      res.toList(),
-    );
+    await prefs.write(K.blockedVideoQualities.to(res.toList()));
     SmartDialog.showToast(
       tr('pages.setting.models.video_settings.showtoast_c48405ac'),
     );
@@ -506,7 +503,7 @@ Future<void> _showAudioQaDialog(
     ),
   );
   if (res != null) {
-    await GStorage.setting.put(SettingBoxKey.defaultAudioQa, res);
+    await prefs.write(K.defaultAudioQa.to(res));
     setState();
   }
 }
@@ -524,7 +521,7 @@ Future<void> _showAudioCellularQaDialog(
     ),
   );
   if (res != null) {
-    await GStorage.setting.put(SettingBoxKey.defaultAudioQaCellular, res);
+    await prefs.write(K.defaultAudioQaCellular.to(res));
     setState();
   }
 }
@@ -542,7 +539,7 @@ Future<void> _showLiveQaDialog(
     ),
   );
   if (res != null) {
-    await GStorage.setting.put(SettingBoxKey.liveQuality, res);
+    await prefs.write(K.liveQuality.to(res));
     setState();
   }
 }
@@ -560,7 +557,7 @@ Future<void> _showLiveCellularQaDialog(
     ),
   );
   if (res != null) {
-    await GStorage.setting.put(SettingBoxKey.liveQualityCellular, res);
+    await prefs.write(K.liveQualityCellular.to(res));
     setState();
   }
 }
@@ -578,10 +575,7 @@ Future<void> _showCodecsDialog(
     ),
   );
   if (res != null && res.isNotEmpty) {
-    await GStorage.setting.put(
-      SettingBoxKey.preferCodecs,
-      res.map((i) => i.name).toList(),
-    );
+    await prefs.write(K.preferCodecs.to(res.map((i) => i.name).toList()));
     setState();
   }
 }
@@ -599,9 +593,8 @@ Future<void> _showCellularCodecsDialog(
     ),
   );
   if (res != null && res.isNotEmpty) {
-    await GStorage.setting.put(
-      SettingBoxKey.preferCodecsCellular,
-      res.map((i) => i.name).toList(),
+    await prefs.write(
+      K.preferCodecsCellular.to(res.map((i) => i.name).toList()),
     );
     setState();
   }
@@ -620,7 +613,7 @@ Future<void> _showAudioOutputDialog(
     ),
   );
   if (res != null && res.isNotEmpty) {
-    await GStorage.setting.put(SettingBoxKey.audioOutput, res.join(','));
+    await prefs.write(K.audioOutput.to(res.join(',')));
     setState();
   }
 }
@@ -648,7 +641,7 @@ Future<void> _showVideoSyncDialog(
     ),
   );
   if (res != null) {
-    await GStorage.setting.put(SettingBoxKey.videoSync, res);
+    await prefs.write(K.videoSync.to(res));
     setState();
   }
 }
@@ -668,7 +661,7 @@ Future<void> _showHwDecDialog(
     ),
   );
   if (res != null && res.isNotEmpty) {
-    await GStorage.setting.put(SettingBoxKey.hardwareDecoding, res.join(','));
+    await prefs.write(K.hardwareDecoding.to(res.join(',')));
     setState();
   }
 }
@@ -700,7 +693,7 @@ void _showAutoSyncDialog(BuildContext context, VoidCallback setState) {
               // validate
               int.parse(autosync);
               Get.back();
-              await GStorage.setting.put(SettingBoxKey.autosync, autosync);
+              await prefs.write(K.autosync.to(autosync));
               setState();
             } catch (e) {
               SmartDialog.showToast(e.toString());
@@ -716,12 +709,12 @@ void _showAutoSyncDialog(BuildContext context, VoidCallback setState) {
 void _showDecimalDialog(
   BuildContext context,
   VoidCallback setState, {
-  required String key,
-  required double defVal,
+  required DoubleKey key,
+
   required String title,
   required String? suffix,
 }) {
-  String value = (GStorage.setting.get(key) ?? defVal).toString();
+  String value = prefs.read(key).toString();
   showDialog(
     context: context,
     builder: (context) => AlertDialog(
@@ -747,7 +740,7 @@ void _showDecimalDialog(
             try {
               final val = double.parse(value);
               Get.back();
-              await GStorage.setting.put(key, val);
+              await prefs.write(key.to(val));
               setState();
             } catch (e) {
               SmartDialog.showToast(e.toString());
@@ -764,8 +757,8 @@ void _showBufferSizeDialog(BuildContext context, VoidCallback setState) =>
     _showDecimalDialog(
       context,
       setState,
-      key: SettingBoxKey.bufferSize,
-      defVal: Pref.bufferSize,
+      key: K.bufferSize,
+
       title: tr('pages.setting.models.video_settings.title_af2d7dd5'),
       suffix: 'MB',
     );
@@ -774,8 +767,8 @@ void _showBufferSecDialog(BuildContext context, VoidCallback setState) =>
     _showDecimalDialog(
       context,
       setState,
-      key: SettingBoxKey.bufferSec,
-      defVal: Pref.bufferSec,
+      key: K.bufferSec,
+
       title: tr('pages.setting.models.video_settings.title_f4ab51ba'),
       suffix: 's',
     );
@@ -784,8 +777,8 @@ void _showLiveBufferSizeDialog(BuildContext context, VoidCallback setState) =>
     _showDecimalDialog(
       context,
       setState,
-      key: SettingBoxKey.liveBufferSize,
-      defVal: Pref.liveBufferSize,
+      key: K.liveBufferSize,
+
       title: tr('pages.setting.models.video_settings.title_ef0daee4'),
       suffix: 'MB',
     );
@@ -794,8 +787,8 @@ void _showLiveBufferSecDialog(BuildContext context, VoidCallback setState) =>
     _showDecimalDialog(
       context,
       setState,
-      key: SettingBoxKey.liveBufferSec,
-      defVal: Pref.liveBufferSec,
+      key: K.liveBufferSec,
+
       title: tr('pages.setting.models.video_settings.title_ca6e466e'),
       suffix: 's',
     );

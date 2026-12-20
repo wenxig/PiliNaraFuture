@@ -24,8 +24,8 @@ void main() {
       expect(SettingBoxKey.enableThreadRipper, 'enableThreadRipper');
     });
 
-    test('defaults to OFF on a fresh box', () {
-      expect(Pref.enableThreadRipper, isFalse);
+    test('defaults to ON on a fresh box', () {
+      expect(Pref.enableThreadRipper, isTrue);
     });
 
     test('written value round-trips', () {

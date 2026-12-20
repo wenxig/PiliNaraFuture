@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 
@@ -81,7 +82,6 @@ import 'package:pilinarafuture/utils/path_utils.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/utils/reply_scheme_helper.dart';
 import 'package:pilinarafuture/utils/storage.dart';
-import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/subtitle_utils.dart';
 import 'package:pilinarafuture/utils/theme_utils.dart';
@@ -96,7 +96,6 @@ import 'package:flutter/foundation.dart' show kDebugMode, compute;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:flutter_volume_controller/flutter_volume_controller.dart';
 import 'package:get/get.dart';
-import 'package:hive_ce/hive.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pilinarafuture/plugin/pl_player/platform/player.dart'
     hide Subtitle;
@@ -239,8 +238,6 @@ class VideoDetailController extends GetxController
   }
 
   late final headerCtrKey = GlobalKey<TimeBatteryMixin>();
-
-  Box setting = GStorage.setting;
 
   // 预设的解码格式
   late List<VideoDecodeFormatType> preferCodecs = Pref.preferCodecs;
@@ -535,18 +532,18 @@ class VideoDetailController extends GetxController
     if (plPlayerController.tempPlayerConf) {
       return;
     }
-    final String key;
+    final StoredKey<int> key;
     if (!PlatformUtils.isMobile) {
-      key = SettingBoxKey.defaultVideoQa;
+      key = K.defaultVideoQa;
     } else if (!plPlayerController.isFullScreen.value &&
         Pref.defaultVideoQaHalfScreen != null) {
-      key = SettingBoxKey.defaultVideoQaHalfScreen;
+      key = K.defaultVideoQaHalfScreen;
     } else {
       key = await ConnectivityUtils.isWiFi
-          ? SettingBoxKey.defaultVideoQa
-          : SettingBoxKey.defaultVideoQaCellular;
+          ? K.defaultVideoQa
+          : K.defaultVideoQaCellular;
     }
-    GStorage.setting.put(key, quality);
+    await prefs.write(key.to(quality));
   }
 
   @override

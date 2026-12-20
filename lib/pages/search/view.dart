@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 
@@ -16,7 +17,6 @@ import 'package:pilinarafuture/pages/search/widgets/hot_keyword.dart';
 import 'package:pilinarafuture/pages/search/widgets/search_text.dart';
 import 'package:pilinarafuture/utils/em.dart' show Em;
 import 'package:pilinarafuture/utils/storage.dart';
-import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
@@ -395,7 +395,7 @@ class _SearchPageState extends State<SearchPage> {
       onPressed: () {
         enable = !enable;
         _searchController.recordSearchHistory.value = enable;
-        GStorage.setting.put(SettingBoxKey.recordSearchHistory, enable);
+        prefs.write(K.recordSearchHistory.to(enable));
       },
     );
   });

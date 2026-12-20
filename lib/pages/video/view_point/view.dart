@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 
 import 'dart:math';
@@ -11,8 +12,6 @@ import 'package:pilinarafuture/pages/common/slide/common_slide_page.dart';
 import 'package:pilinarafuture/pages/video/controller.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
 import 'package:pilinarafuture/utils/duration_utils.dart';
-import 'package:pilinarafuture/utils/storage.dart';
-import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:pilinarafuture/utils/scroll_offset_helper.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
@@ -107,10 +106,7 @@ class _ViewPointsPageState extends State<ViewPointsPage>
                   onChanged: (value) {
                     videoDetailController.showVP.call(value);
                     if (plPlayerController?.tempPlayerConf != true) {
-                      GStorage.setting.put(
-                        SettingBoxKey.showViewPointsOverlay,
-                        value,
-                      );
+                      prefs.write(K.showViewPointsOverlay.to(value));
                     }
                   },
                 ),

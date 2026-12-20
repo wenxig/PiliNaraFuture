@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/pages/setting/widgets/settings_slider.dart';
 import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/widgets/flutter/list_tile.dart';
@@ -99,7 +100,7 @@ class _ReplySettingState extends State<ReplySetting> {
             children: [
               Text(tr('pages.setting.reply_setting.text_166ee4c5')),
               Expanded(
-                child: Slider(
+                child: SettingsSlider(
                   min: 0,
                   max: 6,
                   divisions: 6,
@@ -107,11 +108,8 @@ class _ReplySettingState extends State<ReplySetting> {
                   label: _level == 0
                       ? tr('pages.setting.reply_setting.label_3fd47edc')
                       : 'Lv$_level',
-                  onChanged: (v) {
-                    final level = v.round();
-                    setState(() => _level = level);
-                    Pref.replyMinLevel = level;
-                  },
+                  onPreview: (v) => setState(() => _level = v.round()),
+                  onCommit: (v) => Pref.replyMinLevel = v.round(),
                 ),
               ),
               Text(tr('pages.setting.reply_setting.text_19b52801')),

@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/settings/settings.dart' show K, prefs;
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/widgets/custom_icon.dart';
@@ -22,7 +23,6 @@ import 'package:pilinarafuture/utils/desktop/window_controller.dart';
 import 'package:pilinarafuture/utils/extension/num_ext.dart';
 import 'package:pilinarafuture/utils/ios/pip_helper.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
-import 'package:pilinarafuture/utils/storage.dart';
 import 'package:pilinarafuture/utils/shorts_gate.dart';
 import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
@@ -34,91 +34,91 @@ import 'package:material_ui/material_ui.dart';
 List<SettingsModel> get playSettings => [
   sliderSetting(
     title: tr('pages.setting.models.play_settings.title_70a8853b'),
-    key: SettingBoxKey.subtitleFontScale,
+    key: K.subtitleFontScale,
     read: () => Pref.subtitleFontScale,
     min: 0.5,
     max: 2.5,
   ),
   sliderSetting(
     title: tr('pages.setting.models.play_settings.title_81e8114a'),
-    key: SettingBoxKey.subtitleFontScaleFS,
+    key: K.subtitleFontScaleFS,
     read: () => Pref.subtitleFontScaleFS,
     min: 0.5,
     max: 2.5,
   ),
   sliderSetting(
     title: tr('pages.setting.models.play_settings.title_27ca0441'),
-    key: SettingBoxKey.subtitleFontWeight,
+    key: K.subtitleFontWeight,
     read: () => Pref.subtitleFontWeight,
     min: 0,
     max: 8,
   ),
   sliderSetting(
     title: tr('pages.setting.models.play_settings.title_02dad1ca'),
-    key: SettingBoxKey.subtitleStrokeWidth,
+    key: K.subtitleStrokeWidth,
     read: () => Pref.subtitleStrokeWidth,
     min: 0,
     max: 5,
   ),
   sliderSetting(
     title: tr('pages.setting.models.play_settings.title_e35142ad'),
-    key: SettingBoxKey.subtitleBgOpacity,
+    key: K.subtitleBgOpacity,
     read: () => Pref.subtitleBgOpacity,
     min: 0,
     max: 1,
   ),
   sliderSetting(
     title: tr('pages.setting.models.play_settings.title_21dc19a0'),
-    key: SettingBoxKey.subtitlePaddingH,
+    key: K.subtitlePaddingH,
     read: () => Pref.subtitlePaddingH,
     min: 0,
     max: 100,
   ),
   sliderSetting(
     title: tr('pages.setting.models.play_settings.title_c05cc1f2'),
-    key: SettingBoxKey.subtitlePaddingB,
+    key: K.subtitlePaddingB,
     read: () => Pref.subtitlePaddingB,
     min: 0,
     max: 200,
   ),
   sliderSetting(
     title: tr('pages.setting.models.play_settings.title_a46c46c1'),
-    key: SettingBoxKey.subtitleSecondaryFontScale,
+    key: K.subtitleSecondaryFontScale,
     read: () => Pref.subtitleSecondaryFontScale,
     min: 0.5,
     max: 2.5,
   ),
   sliderSetting(
     title: tr('pages.setting.models.play_settings.title_865cac1b'),
-    key: SettingBoxKey.subtitleSecondaryFontScaleFS,
+    key: K.subtitleSecondaryFontScaleFS,
     read: () => Pref.subtitleSecondaryFontScaleFS,
     min: 0.5,
     max: 2.5,
   ),
   sliderSetting(
     title: tr('pages.setting.models.play_settings.title_b8ee7029'),
-    key: SettingBoxKey.subtitleSecondaryFontWeight,
+    key: K.subtitleSecondaryFontWeight,
     read: () => Pref.subtitleSecondaryFontWeight,
     min: 0,
     max: 8,
   ),
   sliderSetting(
     title: tr('pages.setting.models.play_settings.title_e8e90fbb'),
-    key: SettingBoxKey.subtitleSecondaryStrokeWidth,
+    key: K.subtitleSecondaryStrokeWidth,
     read: () => Pref.subtitleSecondaryStrokeWidth,
     min: 0,
     max: 5,
   ),
   sliderSetting(
     title: tr('pages.setting.models.play_settings.title_909e9b21'),
-    key: SettingBoxKey.subtitleSecondaryBgOpacity,
+    key: K.subtitleSecondaryBgOpacity,
     read: () => Pref.subtitleSecondaryBgOpacity,
     min: 0,
     max: 1,
   ),
   sliderSetting(
     title: tr('pages.setting.models.play_settings.title_ab6a81cd'),
-    key: SettingBoxKey.subtitleSecondarySpacing,
+    key: K.subtitleSecondarySpacing,
     read: () => Pref.subtitleSecondarySpacing,
     min: 0,
     max: 40,
@@ -272,7 +272,7 @@ List<SettingsModel> get playSettings => [
   getVideoFilterSelectModel(
     title: tr('pages.setting.models.play_settings.title_98103761'),
     suffix: 's',
-    key: SettingBoxKey.doubleTapBackwardDuration,
+    key: K.doubleTapBackwardDuration,
     values: [5, 10, 15, 20, 30],
     defaultValue: Pref.fastForBackwardDuration,
     isFilter: false,
@@ -280,7 +280,7 @@ List<SettingsModel> get playSettings => [
   getVideoFilterSelectModel(
     title: tr('pages.setting.models.play_settings.title_2194d695'),
     suffix: 's',
-    key: SettingBoxKey.doubleTapForwardDuration,
+    key: K.doubleTapForwardDuration,
     values: [5, 10, 15, 20, 30],
     defaultValue: Pref.fastForBackwardDuration,
     isFilter: false,
@@ -460,7 +460,7 @@ List<SettingsModel> get playSettings => [
     title: tr('pages.setting.models.play_settings.title_af05f5cf'),
     subtitle: tr('pages.setting.models.play_settings.subtitle_4ddb7151'),
     suffix: Pref.useRelativeSlide ? '%' : 's',
-    key: SettingBoxKey.sliderDuration,
+    key: K.sliderDuration,
     values: [25, 50, 90, 100],
     defaultValue: 90,
     isFilter: false,
@@ -499,9 +499,8 @@ List<SettingsModel> get playSettings => [
     leading: const Icon(Icons.live_tv),
     value: () => Pref.superChatType,
     items: SuperChatType.values,
-    onSelected: (value, setState) => GStorage.setting
-        .put(SettingBoxKey.superChatType, value.index)
-        .whenComplete(setState),
+    onSelected: (value, setState) =>
+        prefs.write(K.superChatType.to(value.index)).whenComplete(setState),
   ),
   NormalModel(
     title: tr('pages.setting.models.play_settings.title_a94f98ff'),
@@ -670,8 +669,8 @@ List<SettingsModel> get playSettings => [
     leading: const Icon(Icons.border_bottom_outlined),
     value: () => Pref.btmProgressBehavior,
     items: BtmProgressBehavior.values,
-    onSelected: (value, setState) => GStorage.setting
-        .put(SettingBoxKey.btmProgressBehavior, value.index)
+    onSelected: (value, setState) => prefs
+        .write(K.btmProgressBehavior.to(value.index))
         .whenComplete(setState),
   ),
   if (PlatformUtils.isMobile)
@@ -689,9 +688,8 @@ List<SettingsModel> get playSettings => [
     leading: const Icon(Icons.repeat),
     value: () => Pref.playRepeat,
     items: PlayRepeat.values,
-    onSelected: (value, setState) => GStorage.video
-        .put(VideoBoxKey.playRepeat, value.index)
-        .whenComplete(setState),
+    onSelected: (value, setState) =>
+        prefs.write(K.playRepeat.to(value)).whenComplete(setState),
   ),
   SwitchModel(
     title: tr('pages.setting.models.play_settings.title_aaba014c'),
@@ -715,7 +713,7 @@ Future<void> _showSubtitleDialog(
     ),
   );
   if (res != null) {
-    await GStorage.setting.put(SettingBoxKey.subtitlePreferenceV2, res.index);
+    await prefs.write(K.subtitlePreferenceV2.to(res.index));
     setState();
   }
 }
@@ -733,7 +731,7 @@ Future<void> _showSuperChatTimeDialog(
     ),
   );
   if (res != null) {
-    await GStorage.setting.put(SettingBoxKey.superChatTimeType, res.index);
+    await prefs.write(K.superChatTimeType.to(res.index));
     setState();
   }
 }
@@ -751,7 +749,7 @@ Future<void> _showFullScreenModeDialog(
     ),
   );
   if (res != null) {
-    await GStorage.setting.put(SettingBoxKey.fullScreenMode, res.index);
+    await prefs.write(K.fullScreenMode.to(res.index));
     setState();
   }
 }
@@ -773,7 +771,7 @@ Future<void> _showAngleDegreesDialog(
     ),
   );
   if (res != null) {
-    await GStorage.setting.put(SettingBoxKey.angleDegrees, res.toInt());
+    await prefs.write(K.angleDegrees.to(res.toInt()));
     setState();
   }
 }
@@ -793,9 +791,8 @@ Future<void> showPlayerVolumeDialog(
     context,
     title: Text(tr('pages.setting.models.play_settings.text_c82f4236')),
     value: Pref.playerVolume,
-    onChanged: (value) => GStorage.setting
-        .put(SettingBoxKey.playerVolume, value)
-        .whenComplete(() {
+    onChanged: (value) =>
+        prefs.write(K.playerVolume.to(value)).whenComplete(() {
           setState();
           onChanged?.call(value);
         }),
@@ -810,11 +807,9 @@ Future<void> _showMaxVolumeDialog(BuildContext context, VoidCallback setState) {
     onChanged: (rawValue) {
       final maxVolume = (rawValue / 100).toPrecision(2);
       if (Pref.desktopVolume > maxVolume) {
-        GStorage.setting.put(SettingBoxKey.desktopVolume, maxVolume);
+        prefs.write(K.desktopVolume.to(maxVolume));
       }
-      GStorage.setting
-          .put(SettingBoxKey.maxVolume, maxVolume)
-          .whenComplete(setState);
+      prefs.write(K.maxVolume.to(maxVolume)).whenComplete(setState);
     },
   );
 }
@@ -858,7 +853,7 @@ Future<void> _showSuperResolutionDialog(
     ),
   );
   if (res != null) {
-    await GStorage.setting.put(SettingBoxKey.superResolutionType, res.index);
+    await prefs.write(K.superResolutionType.to(res.index));
     setState();
   }
 }

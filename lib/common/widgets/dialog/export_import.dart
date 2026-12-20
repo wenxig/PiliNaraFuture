@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/pages/setting/import_preview.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 
 import 'dart:async' show FutureOr;
@@ -115,6 +116,8 @@ Future<void> importFromClipBoard<T>(
         SmartDialog.showToast(
           tr('common.widgets.dialog.export_import.showtoast_9911f5dc'),
         );
+      } on SettingsImportCancelled {
+        return;
       } catch (e) {
         SmartDialog.showToast(
           tr('common.widgets.dialog.export_import.showtoast_3a251a2a', [e]),
@@ -152,6 +155,8 @@ Future<void> importFromLocalFile<T>({
       SmartDialog.showToast(
         tr('common.widgets.dialog.export_import.showtoast_9911f5dc'),
       );
+    } on SettingsImportCancelled {
+      return;
     } catch (e) {
       SmartDialog.showToast(
         tr('common.widgets.dialog.export_import.showtoast_3a251a2a', [e]),
@@ -215,6 +220,8 @@ void importFromInput<T>(
                 SmartDialog.showToast(
                   tr('common.widgets.dialog.export_import.showtoast_9911f5dc'),
                 );
+                return;
+              } on SettingsImportCancelled {
                 return;
               } catch (e) {
                 forceErrorText = '导入失败：$e';
@@ -324,6 +331,7 @@ Future<void> _importAllDataFromArchive(BuildContext context) async {
   try {
     final res = await ConfigArchive.import(
       bytes,
+      onSettings: (data) => previewSettingsImport(context, data),
       onWarning: (warning) async {
         if (!context.mounted) return false;
         return await showDialog<bool>(
@@ -348,6 +356,8 @@ Future<void> _importAllDataFromArchive(BuildContext context) async {
               ]),
       );
     }
+  } on SettingsImportCancelled {
+    return;
   } catch (e) {
     SmartDialog.showToast(
       tr('common.widgets.dialog.export_import.showtoast_3a251a2a', [e]),

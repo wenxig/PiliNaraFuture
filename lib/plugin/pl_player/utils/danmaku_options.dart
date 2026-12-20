@@ -1,6 +1,4 @@
-import 'package:pilinarafuture/utils/extension/box_ext.dart';
-import 'package:pilinarafuture/utils/storage.dart';
-import 'package:pilinarafuture/utils/storage_key.dart';
+import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/models/common/danmaku/danmaku_font_sync_mode.dart';
 import 'package:canvas_danmaku/canvas_danmaku.dart';
@@ -30,7 +28,8 @@ abstract final class DanmakuOptions {
     double speed = 1.0,
   }) {
     String? fontFamily;
-    if (!Pref.enableCustomDanmakuFont || Pref.danmakuFontSyncMode == DanmakuFontSyncMode.system) {
+    if (!Pref.enableCustomDanmakuFont ||
+        Pref.danmakuFontSyncMode == DanmakuFontSyncMode.system) {
       fontFamily = null;
     } else if (Pref.danmakuFontSyncMode == DanmakuFontSyncMode.global) {
       fontFamily = Pref.appFont;
@@ -63,21 +62,21 @@ abstract final class DanmakuOptions {
 
   static Future<void> save(double danmakuOpacity) async {
     await saveFilterEnabled();
-    await GStorage.setting.putAllNE({
-      SettingBoxKey.danmakuBlockType: blockTypes.toList(),
-      SettingBoxKey.danmakuShowArea: danmakuShowArea,
-      SettingBoxKey.danmakuFontScale: danmakuFontScale,
-      SettingBoxKey.danmakuFontScaleFS: danmakuFontScaleFS,
-      SettingBoxKey.danmakuDuration: danmakuDuration,
-      SettingBoxKey.danmakuStaticDuration: danmakuStaticDuration,
-      SettingBoxKey.danmakuStrokeWidth: danmakuStrokeWidth,
-      SettingBoxKey.danmakuFontWeight: danmakuFontWeight,
-      SettingBoxKey.danmakuLineHeight: danmakuLineHeight,
-      SettingBoxKey.danmakuMassiveMode: danmakuMassiveMode,
-      SettingBoxKey.danmakuStatic2Scroll: danmakuStatic2Scroll,
-      SettingBoxKey.danmakuFixedV: danmakuFixedV,
-      SettingBoxKey.danmakuWeight: danmakuWeight,
-      SettingBoxKey.danmakuOpacity: danmakuOpacity,
-    });
+    await prefs.writeChanged([
+      K.danmakuBlockType.to(blockTypes.toList()),
+      K.danmakuShowArea.to(danmakuShowArea),
+      K.danmakuFontScale.to(danmakuFontScale),
+      K.danmakuFontScaleFS.to(danmakuFontScaleFS),
+      K.danmakuDuration.to(danmakuDuration),
+      K.danmakuStaticDuration.to(danmakuStaticDuration),
+      K.danmakuStrokeWidth.to(danmakuStrokeWidth),
+      K.danmakuFontWeight.to(danmakuFontWeight),
+      K.danmakuLineHeight.to(danmakuLineHeight),
+      K.danmakuMassiveMode.to(danmakuMassiveMode),
+      K.danmakuStatic2Scroll.to(danmakuStatic2Scroll),
+      K.danmakuFixedV.to(danmakuFixedV),
+      K.danmakuWeight.to(danmakuWeight),
+      K.danmakuOpacity.to(danmakuOpacity),
+    ]);
   }
 }

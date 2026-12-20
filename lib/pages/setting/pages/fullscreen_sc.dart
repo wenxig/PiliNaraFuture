@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/settings/settings.dart';
+import 'package:pilinarafuture/pages/setting/widgets/settings_slider.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 
 import 'dart:math' as math;
@@ -10,8 +12,6 @@ import 'package:pilinarafuture/pages/live_room/superchat/superchat_card.dart';
 import 'package:pilinarafuture/plugin/pl_player/utils/fullscreen.dart';
 import 'package:pilinarafuture/utils/extension/num_ext.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
-import 'package:pilinarafuture/utils/storage.dart';
-import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -66,11 +66,11 @@ class _FullScreenScState extends State<FullScreenSc> {
     _opacity = 1.0;
     _enable = true;
     _width = kFullScreenSCWidth;
-    GStorage.setting.deleteAll({
-      SettingBoxKey.enableFullScreenSC,
-      SettingBoxKey.fullScreenSCWidth,
-      SettingBoxKey.fullScreenSCOpacity,
-      SettingBoxKey.fullScreenSCScale,
+    prefs.resetAll({
+      K.enableFullScreenSC,
+      K.fullScreenSCWidth,
+      K.fullScreenSCOpacity,
+      K.fullScreenSCScale,
     });
     setState(() {});
   }
@@ -78,7 +78,7 @@ class _FullScreenScState extends State<FullScreenSc> {
   void _onEnableChanged([_]) {
     _enable = !_enable;
     setState(() {});
-    GStorage.setting.put(SettingBoxKey.enableFullScreenSC, _enable);
+    prefs.write(K.enableFullScreenSC.to(_enable));
   }
 
   void _onOpacityChanged(double value) {
@@ -87,7 +87,7 @@ class _FullScreenScState extends State<FullScreenSc> {
   }
 
   void _onOpacityChangeEnd(double value) {
-    GStorage.setting.put(SettingBoxKey.fullScreenSCOpacity, _opacity);
+    prefs.write(K.fullScreenSCOpacity.to(_opacity));
   }
 
   void _onScaleChanged(double value) {
@@ -96,7 +96,7 @@ class _FullScreenScState extends State<FullScreenSc> {
   }
 
   void _onScaleChangeEnd(double value) {
-    GStorage.setting.put(SettingBoxKey.fullScreenSCScale, _scale);
+    prefs.write(K.fullScreenSCScale.to(_scale));
   }
 
   @override
@@ -166,13 +166,13 @@ class _FullScreenScState extends State<FullScreenSc> {
                             ),
                             Expanded(
                               flex: 7,
-                              child: Slider(
+                              child: SettingsSlider(
                                 min: 0.1,
                                 max: 1.0,
                                 padding: .zero,
                                 value: _opacity,
-                                onChanged: _onOpacityChanged,
-                                onChangeEnd: _onOpacityChangeEnd,
+                                onPreview: _onOpacityChanged,
+                                onCommit: _onOpacityChangeEnd,
                               ),
                             ),
                           ],
@@ -190,13 +190,13 @@ class _FullScreenScState extends State<FullScreenSc> {
                             ),
                             Expanded(
                               flex: 7,
-                              child: Slider(
+                              child: SettingsSlider(
                                 min: 0.1,
                                 max: 1.0,
                                 padding: .zero,
                                 value: _scale,
-                                onChanged: _onScaleChanged,
-                                onChangeEnd: _onScaleChangeEnd,
+                                onPreview: _onScaleChanged,
+                                onCommit: _onScaleChangeEnd,
                               ),
                             ),
                           ],
@@ -263,6 +263,6 @@ class _FullScreenScState extends State<FullScreenSc> {
   }
 
   void _onHorizontalDragEnd(DragEndDetails details) {
-    GStorage.setting.put(SettingBoxKey.fullScreenSCWidth, _width);
+    prefs.write(K.fullScreenSCWidth.to(_width));
   }
 }

@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 
 import 'dart:math' as math;
@@ -18,8 +19,6 @@ import 'package:pilinarafuture/services/shutdown_timer_service.dart'
 import 'package:pilinarafuture/utils/android/android_helper.dart';
 import 'package:pilinarafuture/utils/ios/pip_helper.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
-import 'package:pilinarafuture/utils/storage.dart';
-import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:collection/collection.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
@@ -557,13 +556,12 @@ class _LiveHeaderControlState extends State<LiveHeaderControl>
                                               codecIndex: ci,
                                               liveUrlIndex: ui,
                                             );
-                                            GStorage.setting.put(
-                                              SettingBoxKey.liveStream,
-                                              [
+                                            prefs.write(
+                                              K.liveStream.to([
                                                 stream.protocolName!,
                                                 format.formatName!,
                                                 codec.codecName!,
-                                              ],
+                                              ]),
                                             );
                                           },
                                   );

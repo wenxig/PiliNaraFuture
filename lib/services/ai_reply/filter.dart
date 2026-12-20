@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/settings/settings.dart';
+
 import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
@@ -185,10 +187,7 @@ class ReplyFilter extends ChangeNotifier {
     }
 
     _subscriptions.add(
-      GStorage.setting
-          .watch()
-          .where((e) => _ruleSettings.contains(e.key))
-          .listen(refreshRules),
+      prefs.changes.where(_ruleSettings.contains).listen(refreshRules),
     );
     _subscriptions.add(
       GStorage.localCache
@@ -227,9 +226,9 @@ class ReplyFilter extends ChangeNotifier {
   }
 
   Json _readConfig() {
-    final saved = GStorage.setting.get('aiReplyFilter');
+    final saved = prefs.stored(K.aiReplyFilter);
     final cfg = Map<String, dynamic>.of(defaults);
-    if (saved is Map) {
+    if (saved != null) {
       for (final key in defaults.keys) {
         final v = saved[key];
         if (defaults[key] is int && v is int && v >= 0 && v <= 100 ||
@@ -300,7 +299,7 @@ class ReplyFilter extends ChangeNotifier {
       next['textLowThreshold'] = defaults['textLowThreshold'];
       next['textHighThreshold'] = defaults['textHighThreshold'];
     }
-    final save = GStorage.setting.put('aiReplyFilter', next);
+    final save = prefs.write(K.aiReplyFilter.to(next));
     config = next;
     _invalidate();
     await save;

@@ -1,8 +1,8 @@
+import 'package:pilinarafuture/settings/settings.dart';
+import 'package:pilinarafuture/pages/setting/import_preview.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/pages/quick_nav/view.dart';
-
-import 'dart:async';
 
 import 'package:pilinarafuture/build_config.dart';
 import 'package:pilinarafuture/common/assets.dart';
@@ -276,7 +276,7 @@ class _AboutPageState extends State<AboutPage> {
               title: tr('pages.about.view.title_df3d58c7'),
               localFileName: () => 'setting_${DeviceUtils.platformName}',
               onExport: GStorage.exportAllSettings,
-              onImport: GStorage.importAllJsonSettings,
+              onImport: (map) => previewSettingsImport(context, map),
             ),
           ),
           ListTile(
@@ -306,10 +306,7 @@ class _AboutPageState extends State<AboutPage> {
                     DialogOption(
                       onPressed: () async {
                         Get.back();
-                        await Future.wait([
-                          GStorage.setting.clear(),
-                          GStorage.video.clear(),
-                        ]);
+                        await prefs.clearAll();
                         SmartDialog.showToast(
                           tr('pages.about.view.showtoast_37193e97'),
                         );

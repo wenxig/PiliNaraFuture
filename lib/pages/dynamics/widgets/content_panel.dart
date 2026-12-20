@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 // 内容
 import 'package:pilinarafuture/router/navigation.dart';
@@ -12,8 +13,6 @@ import 'package:pilinarafuture/pages/dynamics/widgets/rich_node_panel.dart';
 import 'package:pilinarafuture/utils/extension/iterable_ext.dart';
 import 'package:pilinarafuture/utils/extension/selectable_region_ext.dart';
 import 'package:pilinarafuture/utils/page_utils.dart';
-import 'package:pilinarafuture/utils/storage.dart';
-import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:collection/collection.dart' show IterableExtension;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';

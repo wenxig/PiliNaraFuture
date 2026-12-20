@@ -1,3 +1,9 @@
+import 'package:pilinarafuture/pages/setting/widgets/settings_slider.dart';
+import 'package:pilinarafuture/services/ai_chat/codex.dart';
+import 'package:dio/dio.dart' show CancelToken, DioException;
+import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
 import 'package:pilinarafuture/pages/setting/ai_setting/controller.dart';
@@ -171,29 +177,45 @@ class AiSettingPage extends StatelessWidget {
                     );
                   }),
                   const SizedBox(height: 12),
-                  TextField(
-                    controller: controller.apiUrlCtl,
-                    decoration: _filledDecoration(
-                      colorScheme,
-                      labelText: tr(
-                        'pages.setting.ai_setting.view.labeltext_03b11112',
-                      ),
-                      hintText: 'https://api.example.com/v1',
-                      helperText: tr(
-                        'pages.setting.ai_setting.view.helpertext_66da6694',
-                      ),
-                      helperMaxLines: 3,
-                      prefixIcon: const Icon(Icons.link),
-                    ),
-                    onChanged: controller.saveApiUrl,
-                  ),
-                  const SizedBox(height: 12),
-                  Obx(
-                    () => _ApiKeyField(
-                      key: ValueKey(controller.activeProfile.value),
-                      controller: controller,
-                    ),
-                  ),
+                  Obx(() {
+                    if (controller.isCodex) {
+                      return _CodexAccount(controller: controller);
+                    }
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        TextField(
+                          controller: controller.apiUrlCtl,
+                          decoration: _filledDecoration(
+                            colorScheme,
+                            labelText: tr(
+                              'pages.setting.ai_setting.view.labeltext_03b11112',
+                            ),
+                            hintText: 'https://api.example.com/v1',
+                            helperText: tr(
+                              'pages.setting.ai_setting.view.helpertext_66da6694',
+                            ),
+                            helperMaxLines: 3,
+                            prefixIcon: const Icon(Icons.link),
+                          ),
+                          onChanged: controller.saveApiUrl,
+                        ),
+                        const SizedBox(height: 12),
+                        Obx(
+                          () => _ApiKeyField(
+                            key: ValueKey(controller.activeProfile.value),
+                            controller: controller,
+                          ),
+                        ),
+                        if (!kIsWeb)
+                          TextButton.icon(
+                            onPressed: controller.selectCodex,
+                            icon: const Icon(Icons.account_circle_outlined),
+                            label: const Text('使用 Codex（ChatGPT 登录）'),
+                          ),
+                      ],
+                    );
+                  }),
                 ],
               ),
             ),
@@ -879,13 +901,13 @@ class _ReasoningEffortSheetState extends State<_ReasoningEffortSheet> {
             AiSettingController.reasoningEffortLabel(_options[_index]),
             style: theme.textTheme.titleMedium,
           ),
-          Slider(
+          SettingsSlider(
             value: _value,
             max: (_options.length - 1).toDouble(),
             divisions: _options.length - 1,
             label: AiSettingController.reasoningEffortLabel(_options[_index]),
-            onChanged: (value) => setState(() => _value = value),
-            onChangeEnd: (value) =>
+            onPreview: (value) => setState(() => _value = value),
+            onCommit: (value) =>
                 widget.controller.saveReasoningEffort(_options[value.round()]),
           ),
           Row(
@@ -909,4 +931,151 @@ class _ReasoningEffortSheetState extends State<_ReasoningEffortSheet> {
       ),
     );
   }
+}
+
+class _CodexAccount extends StatefulWidget {
+  const _CodexAccount({required this.controller});
+  final AiSettingController controller;
+
+  @override
+  State<_CodexAccount> createState() => _CodexAccountState();
+}
+
+class _CodexAccountState extends State<_CodexAccount> {
+  late Future<bool> signedIn = Codex.instance.signedIn();
+
+  Future<void> _login() async {
+    final ok = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => const _CodexLogin(),
+    );
+    if (!mounted) return;
+    setState(() => signedIn = Codex.instance.signedIn());
+    if (ok == true) widget.controller.fetchModels();
+  }
+
+  Future<void> _logout() async {
+    try {
+      await Codex.instance.logout();
+      if (mounted) setState(() => signedIn = Codex.instance.signedIn());
+    } catch (_) {
+      SmartDialog.showToast('无法清除 Codex 登录信息');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (kIsWeb) return const Text('请在客户端登录 Codex');
+    return FutureBuilder<bool>(
+      future: signedIn,
+      builder: (context, state) {
+        if (state.hasError) return const Text('无法读取系统安全存储');
+        if (!state.hasData) return const LinearProgressIndicator();
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(state.data! ? 'Codex 已登录' : '登录后，视频上下文和提问将发送给 OpenAI。'),
+            Wrap(
+              children: [
+                TextButton(
+                  onPressed: _login,
+                  child: Text(state.data! ? '重新登录' : '使用 ChatGPT 登录'),
+                ),
+                if (state.data!)
+                  TextButton(onPressed: _logout, child: const Text('退出登录')),
+              ],
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _CodexLogin extends StatefulWidget {
+  const _CodexLogin();
+  @override
+  State<_CodexLogin> createState() => _CodexLoginState();
+}
+
+class _CodexLoginState extends State<_CodexLogin> {
+  final cancel = CancelToken();
+  String? code;
+  String? error;
+
+  @override
+  void initState() {
+    super.initState();
+    _start();
+  }
+
+  Future<void> _start() async {
+    try {
+      await Codex.instance.login(cancel, (value) {
+        if (mounted) setState(() => code = value);
+      });
+      if (mounted && !cancel.isCancelled) Navigator.pop(context, true);
+    } catch (e) {
+      if (!mounted || cancel.isCancelled) return;
+      setState(
+        () => error = e is DioException
+            ? 'Codex 授权失败，请检查网络及账号的设备码登录设置。'
+            : '登录失败，请检查设备码是否过期及系统安全存储是否可用。',
+      );
+    }
+  }
+
+  @override
+  void dispose() {
+    cancel.cancel();
+    super.dispose();
+  }
+
+  Future<void> _open() async {
+    try {
+      if (await launchUrl(
+        Uri.https('auth.openai.com', '/codex/device'),
+        mode: LaunchMode.externalApplication,
+      )) {
+        return;
+      }
+    } catch (_) {}
+    SmartDialog.showToast('请手动在浏览器打开上方网址');
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: const Text('登录 Codex'),
+    scrollable: true,
+    content: error != null
+        ? Text(error!)
+        : code == null
+        ? const LinearProgressIndicator()
+        : Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text('请在下方网址输入设备码，完成授权后返回。请勿向他人分享设备码。'),
+              const SelectableText('https://auth.openai.com/codex/device'),
+              const SizedBox(height: 12),
+              SelectableText(
+                code!,
+                style: Theme.of(context).textTheme.headlineSmall,
+              ),
+              const SizedBox(height: 12),
+              const Text('等待授权，设备码 15 分钟内有效'),
+            ],
+          ),
+    actions: [
+      TextButton(
+        onPressed: () {
+          cancel.cancel();
+          Navigator.pop(context);
+        },
+        child: Text(error == null ? '取消' : '关闭'),
+      ),
+      if (code != null && error == null)
+        FilledButton(onPressed: _open, child: const Text('打开浏览器')),
+    ],
+  );
 }

@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/http/video.dart';
 import 'package:pilinarafuture/models/common/rcmd_source.dart';
@@ -6,14 +7,12 @@ import 'package:pilinarafuture/pages/setting/models/model.dart';
 import 'package:pilinarafuture/pages/setting/widgets/ordered_multi_select_dialog.dart';
 import 'package:pilinarafuture/utils/global_data.dart';
 import 'package:pilinarafuture/utils/recommend_filter.dart';
-import 'package:pilinarafuture/utils/storage.dart';
 import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/user_whitelist.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
-import 'package:hive_ce/hive.dart';
 import 'package:material_ui/material_ui.dart';
 
 List<SettingsModel> get recommendSettings => [
@@ -26,7 +25,7 @@ List<SettingsModel> get recommendSettings => [
   getVideoFilterSelectModel(
     title: tr('pages.setting.models.recommend_settings.title_a21981c4'),
     suffix: '条',
-    key: SettingBoxKey.rcmdLoadLimit,
+    key: K.rcmdLoadLimit,
     values: [0, 10, 20, 30],
     isFilter: false,
     getValue: () => Pref.rcmdLoadLimit,
@@ -91,7 +90,7 @@ List<SettingsModel> get recommendSettings => [
   getVideoFilterSelectModel(
     title: tr('pages.setting.models.recommend_settings.title_79af09e6'),
     suffix: '%',
-    key: SettingBoxKey.minLikeRatioForRecommend,
+    key: K.minLikeRatioForRecommend,
     values: [0, 1, 2, 3, 4],
     onChanged: (value) => RecommendFilter.minLikeRatioForRecommend = value,
     filterScope: tr(
@@ -100,7 +99,7 @@ List<SettingsModel> get recommendSettings => [
   ),
   getListBanWordModel(
     title: tr('pages.setting.models.recommend_settings.title_54f5bb75'),
-    key: SettingBoxKey.banWordForRecommend,
+    key: K.banWordForRecommend,
     onChanged: (value) {
       RecommendFilter.rcmdRegExp = value;
       RecommendFilter.enableFilter = value.isNotEmpty;
@@ -109,7 +108,7 @@ List<SettingsModel> get recommendSettings => [
   ),
   getListBanWordModel(
     title: tr('pages.setting.models.recommend_settings.title_bdd6d9e4'),
-    key: SettingBoxKey.banWordForRecommendUpName,
+    key: K.banWordForRecommendUpName,
     onChanged: (value) {
       RecommendFilter.rcmdUpNameRegExp = value;
       RecommendFilter.enableUpNameFilter = value.isNotEmpty;
@@ -117,7 +116,7 @@ List<SettingsModel> get recommendSettings => [
   ),
   getListBanWordModel(
     title: tr('pages.setting.models.recommend_settings.title_e504838d'),
-    key: SettingBoxKey.banWordForZone,
+    key: K.banWordForZone,
     onChanged: (value) {
       VideoHttp.zoneRegExp = value;
       VideoHttp.enableFilter = value.isNotEmpty;
@@ -155,7 +154,7 @@ List<SettingsModel> get recommendSettings => [
   getVideoFilterSelectModel(
     title: tr('pages.setting.models.recommend_settings.title_27166564'),
     suffix: 's',
-    key: SettingBoxKey.minDurationForRcmd,
+    key: K.minDurationForRcmd,
     values: [0, 30, 60, 90, 120],
     onChanged: (value) => RecommendFilter.minDurationForRcmd = value,
     filterScope: tr(
@@ -164,7 +163,7 @@ List<SettingsModel> get recommendSettings => [
   ),
   getVideoFilterSelectModel(
     title: tr('pages.setting.models.recommend_settings.title_c33f56e5'),
-    key: SettingBoxKey.minPlayForRcmd,
+    key: K.minPlayForRcmd,
     values: [0, 50, 100, 500, 1000],
     onChanged: (value) => RecommendFilter.minPlayForRcmd = value,
     filterScope: tr(
@@ -177,17 +176,17 @@ List<SettingsModel> get recommendSettings => [
     getSubtitle: () => Pref.rcmdSources.contains(RcmdSource.app)
         ? tr('pages.setting.models.recommend_settings.getsubtitle_c8e2dea8')
         : tr('pages.setting.models.recommend_settings.getsubtitle_68dc0f81'),
-    getTrailing: (_) => StreamBuilder<BoxEvent>(
-      stream: GStorage.setting.watch().where(
+    getTrailing: (_) => StreamBuilder<String>(
+      stream: prefs.changes.where(
         (event) =>
-            event.key == SettingBoxKey.rcmdSources ||
-            event.key == SettingBoxKey.removeBlockedRcmd,
+            event == SettingBoxKey.rcmdSources ||
+            event == SettingBoxKey.removeBlockedRcmd,
       ),
       builder: (_, _) => Switch(
         value: Pref.removeBlockedRcmd,
         onChanged: Pref.rcmdSources.contains(RcmdSource.app)
             ? (value) {
-                GStorage.setting.put(SettingBoxKey.removeBlockedRcmd, value);
+                prefs.write(K.removeBlockedRcmd.to(value));
               }
             : null,
       ),
@@ -196,10 +195,7 @@ List<SettingsModel> get recommendSettings => [
       if (!Pref.rcmdSources.contains(RcmdSource.app)) {
         return;
       }
-      GStorage.setting.put(
-        SettingBoxKey.removeBlockedRcmd,
-        !Pref.removeBlockedRcmd,
-      );
+      prefs.write(K.removeBlockedRcmd.to(!Pref.removeBlockedRcmd));
       setState();
     },
   ),

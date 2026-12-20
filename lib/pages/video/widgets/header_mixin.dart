@@ -1,8 +1,8 @@
+import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/pages/danmaku/controller.dart';
 import 'package:pilinarafuture/utils/utils.dart';
-import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:pilinarafuture/services/danmaku/download_queue.dart';
 import 'package:pilinarafuture/common/widgets/button/icon_button.dart';
 import 'package:pilinarafuture/models/common/audio_normalization.dart';
@@ -206,10 +206,7 @@ mixin HeaderMixin<T extends StatefulWidget> on State<T> {
                         value: plPlayerController.fullDanmaku.value,
                         onChanged: (value) {
                           plPlayerController.fullDanmaku.value = value;
-                          plPlayerController.setting.put(
-                            SettingBoxKey.fullDanmaku,
-                            value,
-                          );
+                          prefs.write(K.fullDanmaku.to(value));
                         },
                       ),
                     ),

@@ -1,11 +1,10 @@
+import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/common/constants.dart';
 import 'package:pilinarafuture/http/init.dart';
 import 'package:pilinarafuture/models/common/account_type.dart';
 import 'package:pilinarafuture/utils/accounts.dart';
 import 'package:pilinarafuture/utils/accounts/grpc_headers.dart';
 import 'package:pilinarafuture/utils/id_utils.dart';
-import 'package:pilinarafuture/utils/storage.dart';
-import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:cookie_jar/cookie_jar.dart';
 import 'package:dio/dio.dart' show Options;
@@ -193,7 +192,7 @@ class AnonymousAccount extends Account {
     if (_buvid == value) return;
     _buvid = value;
     grpcHeaders.addAll(GrpcHeaders.newHeaders(this));
-    GStorage.setting.put(SettingBoxKey.buvid, value);
+    prefs.write(K.buvid.to(value));
   }
 
   @override

@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/pages/article/widgets/reading_settings.dart';
@@ -45,7 +46,6 @@ import 'package:pilinarafuture/utils/extension/theme_ext.dart';
 import 'package:pilinarafuture/utils/global_data.dart';
 import 'package:pilinarafuture/utils/path_utils.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
-import 'package:pilinarafuture/utils/storage.dart';
 import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/theme_utils.dart';
@@ -60,7 +60,7 @@ List<SettingsModel> get styleSettings => [
   NormalModel(
     title: tr('pages.setting.models.style_settings.title_b3659f2c'),
     leading: Icon(Icons.article_outlined),
-    onTap: _showReadingSettings,
+    onTap: showReadingSettings,
   ),
   NormalModel(
     title: tr('pages.setting.models.style_settings.title_bf87751e'),
@@ -218,7 +218,7 @@ List<SettingsModel> get styleSettings => [
     value: () => Pref.floatingNavBarStyle,
     items: FloatingNavBarStyle.values,
     onSelected: (value, setState) {
-      GStorage.setting.put(SettingBoxKey.floatingNavBarStyle, value.index);
+      prefs.write(K.floatingNavBarStyle.to(value.index));
       if (Get.isRegistered<MainController>()) {
         Get.find<MainController>().floatingNavBarStyle.value = value;
       }
@@ -289,9 +289,7 @@ List<SettingsModel> get styleSettings => [
     value: () => Pref.upPanelPosition,
     items: UpPanelPosition.values,
     onSelected: (value, setState) {
-      GStorage.setting
-          .put(SettingBoxKey.upPanelPosition, value.index)
-          .whenComplete(setState);
+      prefs.write(K.upPanelPosition.to(value.index)).whenComplete(setState);
       SmartDialog.showToast(
         tr('pages.setting.models.style_settings.showtoast_c58314ff'),
       );
@@ -347,9 +345,7 @@ List<SettingsModel> get styleSettings => [
     value: () => Pref.barHideType,
     items: BarHideType.values,
     onSelected: (value, setState) {
-      GStorage.setting
-          .put(SettingBoxKey.barHideType, value.index)
-          .whenComplete(setState);
+      prefs.write(K.barHideType.to(value.index)).whenComplete(setState);
       SmartDialog.showToast(
         tr('pages.setting.models.style_settings.showtoast_c58314ff'),
       );
@@ -394,7 +390,7 @@ List<SettingsModel> get styleSettings => [
       initValue: Pref.picQuality,
       onChanged: (picQuality) async {
         GlobalData().imgQuality = picQuality;
-        await GStorage.setting.put(SettingBoxKey.defaultPicQa, picQuality);
+        await prefs.write(K.defaultPicQa.to(picQuality));
         setState();
       },
     ),
@@ -410,7 +406,7 @@ List<SettingsModel> get styleSettings => [
       title: Text(tr('pages.setting.models.style_settings.text_8bcfab9c')),
       initValue: Pref.previewQ,
       onChanged: (picQuality) async {
-        await GStorage.setting.put(SettingBoxKey.previewQuality, picQuality);
+        await prefs.write(K.previewQuality.to(picQuality));
         setState();
       },
     ),
@@ -489,9 +485,7 @@ List<SettingsModel> get styleSettings => [
     value: () => Pref.defaultHomePage,
     items: NavigationBarType.values,
     onSelected: (value, setState) {
-      GStorage.setting
-          .put(SettingBoxKey.defaultHomePage, value.index)
-          .whenComplete(setState);
+      prefs.write(K.defaultHomePage.to(value.index)).whenComplete(setState);
       SmartDialog.showToast(
         tr('pages.setting.models.style_settings.showtoast_c58314ff'),
       );
@@ -647,7 +641,7 @@ void _showUiScaleDialog(BuildContext context, VoidCallback setState) {
         TextButton(
           onPressed: () {
             Navigator.pop(context);
-            GStorage.setting.delete(SettingBoxKey.uiScale).whenComplete(() {
+            prefs.reset(K.uiScale).whenComplete(() {
               setState();
               Get.appUpdate();
               ScaledWidgetsFlutterBinding.instance.scaleFactor = 1.0;
@@ -665,7 +659,7 @@ void _showUiScaleDialog(BuildContext context, VoidCallback setState) {
         TextButton(
           onPressed: () {
             Navigator.pop(context);
-            GStorage.setting.put(SettingBoxKey.uiScale, uiScale).whenComplete(
+            prefs.write(K.uiScale.to(uiScale)).whenComplete(
               () {
                 setState();
                 Get.appUpdate();
@@ -800,7 +794,7 @@ void _showSpringDialog(BuildContext context, _) {
         TextButton(
           onPressed: () {
             Get.back();
-            GStorage.setting.delete(SettingBoxKey.springDescription);
+            prefs.remove(K.springDescription);
             SmartDialog.showToast(
               tr('pages.setting.models.style_settings.showtoast_245040c5'),
             );
@@ -822,7 +816,7 @@ void _showSpringDialog(BuildContext context, _) {
               }
               final res = springDescription.map(double.parse).toList();
               Get.back();
-              GStorage.setting.put(SettingBoxKey.springDescription, res);
+              prefs.write(K.springDescription.to(res));
               kSpringDescription = SpringDescription(
                 mass: res[0],
                 stiffness: res[1],
@@ -868,7 +862,7 @@ Future<void> _showTransitionDialog(
   );
   if (res != null) {
     Get.rootController.defaultTransition = res;
-    await GStorage.setting.put(SettingBoxKey.pageTransition, res.index);
+    await prefs.write(K.pageTransition.to(res.index));
     setState();
   }
 }
@@ -896,10 +890,10 @@ Future<void> _showCardWidthDialog(
     ),
   );
   if (res != null) {
-    await GStorage.setting.putAll({
-      SettingBoxKey.recommendCardWidth: res.$1,
-      SettingBoxKey.smallCardWidth: res.$2,
-    });
+    await prefs.writeAll([
+      K.recommendCardWidth.to(res.$1),
+      K.smallCardWidth.to(res.$2),
+    ]);
     SmartDialog.showToast(
       tr('pages.setting.models.style_settings.showtoast_c58314ff'),
     );
@@ -944,10 +938,7 @@ void _showSideBarThresholdDialog(BuildContext context) {
           ),
           TextButton(
             onPressed: () async {
-              await GStorage.setting.put(
-                SettingBoxKey.sideBarThreshold,
-                threshold,
-              );
+              await prefs.write(K.sideBarThreshold.to(threshold));
               Get.back();
             },
             child: Text(
@@ -963,9 +954,7 @@ void _showSideBarThresholdDialog(BuildContext context) {
 void _setDynBadge(DynamicBadgeMode value, VoidCallback setState) {
   final mainController = Get.find<MainController>()..dynamicBadgeMode = value;
   if (value != DynamicBadgeMode.hidden) mainController.getUnreadDynamic();
-  GStorage.setting
-      .put(SettingBoxKey.dynamicBadgeMode, value.index)
-      .whenComplete(setState);
+  prefs.write(K.dynamicBadgeMode.to(value.index)).whenComplete(setState);
 }
 
 void _setMsgBadge(DynamicBadgeMode value, VoidCallback setState) {
@@ -975,9 +964,7 @@ void _setMsgBadge(DynamicBadgeMode value, VoidCallback setState) {
   } else {
     mainController.clearUnreadMsg();
   }
-  GStorage.setting
-      .put(SettingBoxKey.msgBadgeMode, value.index)
-      .whenComplete(setState);
+  prefs.write(K.msgBadgeMode.to(value.index)).whenComplete(setState);
 }
 
 Future<void> _showMsgUnReadDialog(
@@ -997,9 +984,8 @@ Future<void> _showMsgUnReadDialog(
     if (mainController.msgBadgeMode != DynamicBadgeMode.hidden) {
       mainController.queryUnreadMsg();
     }
-    await GStorage.setting.put(
-      SettingBoxKey.msgUnReadTypeV2,
-      res.map((item) => item.index).toList()..sort(),
+    await prefs.write(
+      K.msgUnReadTypeV2.to(res.map((item) => item.index).toList()..sort()),
     );
     SmartDialog.showToast(
       tr('pages.setting.models.style_settings.showtoast_c48405ac'),
@@ -1022,7 +1008,7 @@ void _showReduceColorDialog(BuildContext context, VoidCallback setState) {
           if (color != null && color != reduceLuxColor) {
             if (color == Colors.white) {
               NetworkImgLayer.reduceLuxColor = null;
-              GStorage.setting.delete(SettingBoxKey.reduceLuxColor);
+              prefs.remove(K.reduceLuxColor);
               SmartDialog.showToast(
                 tr('pages.setting.models.style_settings.showtoast_c48405ac'),
               );
@@ -1030,10 +1016,7 @@ void _showReduceColorDialog(BuildContext context, VoidCallback setState) {
             } else {
               void onConfirm() {
                 NetworkImgLayer.reduceLuxColor = color;
-                GStorage.setting.put(
-                  SettingBoxKey.reduceLuxColor,
-                  color.toARGB32(),
-                );
+                prefs.write(K.reduceLuxColor.to(color.toARGB32()));
                 SmartDialog.showToast(
                   tr('pages.setting.models.style_settings.showtoast_c48405ac'),
                 );
@@ -1083,7 +1066,7 @@ Future<void> _showToastDialog(
   );
   if (res != null) {
     CustomToast.toastOpacity = res;
-    await GStorage.setting.put(SettingBoxKey.defaultToastOp, res);
+    await prefs.write(K.defaultToastOp.to(res));
     SmartDialog.showToast(
       tr('pages.setting.models.style_settings.showtoast_c48405ac'),
     );
@@ -1095,7 +1078,7 @@ void _setThemeType(ThemeType value, VoidCallback setState) {
   try {
     Get.find<MineController>().themeType.value = value;
   } catch (_) {}
-  GStorage.setting.put(SettingBoxKey.themeMode, value.index);
+  prefs.write(K.themeMode.to(value.index));
   Get.changeThemeMode(ThemeUtils.themeMode = value.toThemeMode);
   setState();
 }
@@ -1165,10 +1148,7 @@ Future<void> _showMineTabsDialog(
     ),
   );
   if (res != null) {
-    await GStorage.setting.put(
-      SettingBoxKey.mineTabs,
-      res.map((item) => item.index).toList(),
-    );
+    await prefs.write(K.mineTabs.to(res.map((item) => item.index).toList()));
     SmartDialog.showToast(
       tr('pages.setting.models.style_settings.showtoast_c58314ff'),
     );
@@ -1189,12 +1169,12 @@ Future<void> _showMemberTabDialog(
     ),
   );
   if (res != null) {
-    await GStorage.setting.put(SettingBoxKey.memberTab, res.index);
+    await prefs.write(K.memberTab.to(res.index));
     setState();
   }
 }
 
-void _showReadingSettings(BuildContext context, VoidCallback setState) {
+void showReadingSettings(BuildContext context, VoidCallback setState) {
   showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,

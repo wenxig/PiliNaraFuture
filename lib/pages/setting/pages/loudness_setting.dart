@@ -1,11 +1,10 @@
+import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/audio_normalization.dart';
 import 'package:pilinarafuture/pages/audio/controller.dart'
     show AudioController;
 import 'package:pilinarafuture/pages/setting/widgets/select_dialog.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
-import 'package:pilinarafuture/utils/storage.dart';
-import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
@@ -67,11 +66,8 @@ class _LoudnessSettingPageState extends State<LoudnessSettingPage> {
         _mode = AudioNormalization.disableCode;
       }
     });
-    GStorage.setting.put(SettingBoxKey.audioNormalization, _mode);
-    GStorage.setting.put(
-      SettingBoxKey.lastEnabledAudioNormalization,
-      _lastEnabledMode,
-    );
+    prefs.write(K.audioNormalization.to(_mode));
+    prefs.write(K.lastEnabledAudioNormalization.to(_lastEnabledMode));
     _syncPlayers();
   }
 
@@ -129,7 +125,7 @@ class _LoudnessSettingPageState extends State<LoudnessSettingPage> {
   void _applySelectedMode(String selected, {required bool isFallback}) {
     if (isFallback) {
       setState(() => _fallbackMode = selected);
-      GStorage.setting.put(SettingBoxKey.fallbackNormalization, selected);
+      prefs.write(K.fallbackNormalization.to(selected));
       _syncPlayers();
       return;
     }
@@ -140,12 +136,9 @@ class _LoudnessSettingPageState extends State<LoudnessSettingPage> {
         _lastEnabledMode = selected;
       }
     });
-    GStorage.setting.put(SettingBoxKey.audioNormalization, _mode);
+    prefs.write(K.audioNormalization.to(_mode));
     if (AudioNormalization.isEnabledConfig(selected)) {
-      GStorage.setting.put(
-        SettingBoxKey.lastEnabledAudioNormalization,
-        _lastEnabledMode,
-      );
+      prefs.write(K.lastEnabledAudioNormalization.to(_lastEnabledMode));
     }
     _syncPlayers();
   }
@@ -206,12 +199,9 @@ class _LoudnessSettingPageState extends State<LoudnessSettingPage> {
 
   void _onTargetChangeEnd(double value) {
     final rounded = value.round();
-    GStorage.setting.put(SettingBoxKey.audioNormalization, _mode);
-    GStorage.setting.put(
-      SettingBoxKey.lastEnabledAudioNormalization,
-      _lastEnabledMode,
-    );
-    GStorage.setting.put(SettingBoxKey.loudnessTarget, rounded);
+    prefs.write(K.audioNormalization.to(_mode));
+    prefs.write(K.lastEnabledAudioNormalization.to(_lastEnabledMode));
+    prefs.write(K.loudnessTarget.to(rounded));
     _syncPlayers();
   }
 
@@ -229,33 +219,28 @@ class _LoudnessSettingPageState extends State<LoudnessSettingPage> {
 
   void _onStrengthChangeEnd(double value) {
     final rounded = value.round();
-    GStorage.setting.put(SettingBoxKey.audioNormalization, _mode);
-    GStorage.setting.put(
-      SettingBoxKey.lastEnabledAudioNormalization,
-      _lastEnabledMode,
-    );
-    GStorage.setting.put(SettingBoxKey.loudnessStrength, rounded);
+    prefs.write(K.audioNormalization.to(_mode));
+    prefs.write(K.lastEnabledAudioNormalization.to(_lastEnabledMode));
+    prefs.write(K.loudnessStrength.to(rounded));
     _syncPlayers();
   }
 
   void _onShowBtnChanged(bool value) {
     setState(() => _showPlayerBtn = value);
-    GStorage.setting.put(SettingBoxKey.showPlayerLoudnessBtn, value);
+    prefs.write(K.showPlayerLoudnessBtn.to(value));
     PlPlayerController.instance?.setShowPlayerLoudnessBtn(value);
   }
 
   void _reset() {
-    final keys = <String>[
-      SettingBoxKey.audioNormalization,
-      SettingBoxKey.lastEnabledAudioNormalization,
-      SettingBoxKey.fallbackNormalization,
-      SettingBoxKey.loudnessTarget,
-      SettingBoxKey.loudnessStrength,
-      SettingBoxKey.showPlayerLoudnessBtn,
+    final keys = <PreferenceKey<Object>>[
+      K.audioNormalization,
+      K.lastEnabledAudioNormalization,
+      K.fallbackNormalization,
+      K.loudnessTarget,
+      K.loudnessStrength,
+      K.showPlayerLoudnessBtn,
     ];
-    for (final key in keys) {
-      GStorage.setting.delete(key);
-    }
+    prefs.resetAll(keys);
     setState(_reloadFromPref);
     _syncPlayers();
   }

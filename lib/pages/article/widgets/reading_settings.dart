@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/settings/settings.dart';
+import 'package:pilinarafuture/pages/setting/widgets/settings_slider.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 
 import 'dart:io';
@@ -8,8 +10,6 @@ import 'package:flutter/services.dart' show rootBundle;
 
 import 'package:pilinarafuture/pages/setting/slide_color_picker.dart';
 import 'package:pilinarafuture/utils/font_utils.dart';
-import 'package:pilinarafuture/utils/storage.dart';
-import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:flutter/services.dart' show SystemUiOverlayStyle;
 import 'package:material_ui/material_ui.dart';
 
@@ -188,8 +188,8 @@ class ArticleReadingSettings {
 
   static ArticleReadingSettings load() {
     _registerFontLicenses();
-    final value = GStorage.setting.get(SettingBoxKey.articleReadingSettings);
-    final data = value is Map ? value : const {};
+    final value = prefs.stored(K.articleReadingSettings);
+    final data = value ?? const {};
     double number(String key, double fallback, double min, double max) {
       final value = data[key];
       return value is num && value.isFinite
@@ -225,16 +225,17 @@ class ArticleReadingSettings {
   TextStyle get textStyle =>
       TextStyle(fontSize: fontSize, height: lineHeight, fontFamily: fontFamily);
 
-  Future<void> save() =>
-      GStorage.setting.put(SettingBoxKey.articleReadingSettings, {
-        'fontSize': fontSize,
-        'lineHeight': lineHeight,
-        'paragraphSpacing': paragraphSpacing,
-        'pageMargin': pageMargin,
-        'fontFamily': fontFamily,
-        'lightBackground': lightBackground?.toARGB32(),
-        'darkBackground': darkBackground?.toARGB32(),
-      });
+  Future<void> save() => prefs.write(
+    K.articleReadingSettings.to({
+      'fontSize': fontSize,
+      'lineHeight': lineHeight,
+      'paragraphSpacing': paragraphSpacing,
+      'pageMargin': pageMargin,
+      'fontFamily': fontFamily,
+      'lightBackground': lightBackground?.toARGB32(),
+      'darkBackground': darkBackground?.toARGB32(),
+    }),
+  );
 }
 
 class ArticleReadingSettingsPanel extends StatefulWidget {
@@ -260,8 +261,8 @@ class _ArticleReadingSettingsPanelState
   bool importing = false;
 
   void update({double? size, double? height, double? spacing, double? margin}) {
-    apply(
-      ArticleReadingSettings(
+    setState(
+      () => settings = ArticleReadingSettings(
         fontSize: size ?? settings.fontSize,
         lineHeight: height ?? settings.lineHeight,
         paragraphSpacing: spacing ?? settings.paragraphSpacing,
@@ -420,13 +421,14 @@ class _ArticleReadingSettingsPanelState
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text('$label  $display'),
-        Slider(
+        SettingsSlider(
           value: value,
           min: min,
           max: max,
           divisions: divisions,
           label: display,
-          onChanged: onChanged,
+          onPreview: onChanged,
+          onCommit: (_) => widget.onChanged(settings),
         ),
       ],
     );

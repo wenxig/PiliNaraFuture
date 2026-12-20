@@ -1,4 +1,7 @@
+import 'package:pilinarafuture/settings/settings.dart';
+
 import 'dart:async';
+
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/services/danmaku/download_queue.dart';
 
@@ -37,7 +40,6 @@ import 'package:pilinarafuture/utils/path_utils.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/utils/request_utils.dart';
 import 'package:pilinarafuture/utils/storage.dart';
-import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/theme_utils.dart';
 import 'package:pilinarafuture/utils/utils.dart';
@@ -73,7 +75,7 @@ Future<void> _initDownPath() async {
         downloadPath = customDownPath;
       } catch (e) {
         downloadPath = defDownloadPath;
-        await GStorage.setting.delete(SettingBoxKey.downloadPath);
+        await prefs.remove(K.downloadPath);
         if (kDebugMode) {
           debugPrint('download path error: $e');
         }
@@ -190,9 +192,7 @@ void main() async {
     );
     if (PlatformUtils.isAndroid) {
       FlutterDisplayMode.supported.then((mode) {
-        final String? storageDisplay = GStorage.setting.get(
-          SettingBoxKey.displayMode,
-        );
+        final String? storageDisplay = prefs.stored(K.displayMode);
         DisplayMode? displayMode;
         if (storageDisplay != null) {
           displayMode = mode.firstWhereOrNull(
@@ -243,8 +243,7 @@ void main() async {
       final showTitleBar = Pref.showWindowTitleBar;
       // macOS 隐藏标题栏时改用 contentUnderTitleBar，保持窗口可拖动
       final useContentUnderTitleBar = PlatformUtils.isMacOS && !showTitleBar;
-      final (:minSize, :bounds, :shouldMaximize) =
-          calcWindowBounds();
+      final (:minSize, :bounds, :shouldMaximize) = calcWindowBounds();
       window
         ..titleBarStyle = useContentUnderTitleBar || showTitleBar
             ? .normal
@@ -459,7 +458,7 @@ class MyApp extends StatelessWidget {
     if (kDebugMode) {
       debugPrint('dynamic_color: Dynamic color not detected on this device.');
     }
-    GStorage.setting.put(SettingBoxKey.dynamicColor, false);
+    prefs.write(K.dynamicColor.to(false));
     return false;
   }
 }

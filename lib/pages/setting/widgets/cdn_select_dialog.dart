@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/http/browser_ua.dart';
 import 'package:pilinarafuture/http/constants.dart';
@@ -8,8 +9,6 @@ import 'package:pilinarafuture/models/common/video/video_type.dart';
 import 'package:pilinarafuture/models/video/play/url.dart';
 import 'package:pilinarafuture/pages/setting/widgets/cdn_node_dialog.dart';
 import 'package:pilinarafuture/utils/cdn_node_store.dart';
-import 'package:pilinarafuture/utils/storage.dart';
-import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/video_utils.dart';
 
@@ -50,8 +49,8 @@ Future<void> applyCdnSelectResult(
     case CdnBuiltinResult(:final service):
       VideoUtils.cdnService = service;
       VideoUtils.customCDNUrl = null;
-      await GStorage.setting.put(SettingBoxKey.CDNService, service.name);
-      await GStorage.setting.delete(SettingBoxKey.customCDNUrl);
+      await prefs.write(K.CDNService.to(service.name));
+      await prefs.remove(K.customCDNUrl);
       SmartDialog.showToast(
         tr('pages.setting.widgets.cdn_select_dialog.showtoast_68cdc7e5', [
           service.desc,
@@ -60,7 +59,7 @@ Future<void> applyCdnSelectResult(
       );
     case CdnCustomResult(:final host):
       VideoUtils.customCDNUrl = host;
-      await GStorage.setting.put(SettingBoxKey.customCDNUrl, host);
+      await prefs.write(K.customCDNUrl.to(host));
       SmartDialog.showToast(
         tr('pages.setting.widgets.cdn_select_dialog.showtoast_8f80b24f', [
           host,
@@ -69,7 +68,7 @@ Future<void> applyCdnSelectResult(
       );
     case CdnClearCustomResult():
       VideoUtils.customCDNUrl = null;
-      await GStorage.setting.delete(SettingBoxKey.customCDNUrl);
+      await prefs.remove(K.customCDNUrl);
       SmartDialog.showToast(
         tr('pages.setting.widgets.cdn_select_dialog.showtoast_e2460802', [
           toastSuffix,

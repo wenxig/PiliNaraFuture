@@ -1,8 +1,9 @@
+import 'package:pilinarafuture/settings/settings.dart';
+
 import 'dart:convert';
 
 import 'package:pilinarafuture/utils/rules/rule_model.dart';
 import 'package:pilinarafuture/utils/rules/rule_repo.dart';
-import 'package:pilinarafuture/utils/storage.dart';
 import 'package:dio/dio.dart';
 
 /// 内置 Kazumi 规则仓库（Predidit/KazumiRules，MIT）。
@@ -28,10 +29,9 @@ abstract final class KazumiBuiltin {
 
   static const String triedKey = 'kazumiBuiltinTried';
 
-  static bool get tried =>
-      GStorage.setting.get(triedKey, defaultValue: false) == true;
+  static bool get tried => prefs.stored(K.kazumiBuiltinTried) ?? false;
 
-  static Future<void> markTried() => GStorage.setting.put(triedKey, true);
+  static Future<void> markTried() => prefs.write(K.kazumiBuiltinTried.to(true));
 
   /// 同步一次，返回新增规则数（可能为 0）。
   static Future<int> sync() async {

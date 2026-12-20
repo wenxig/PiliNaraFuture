@@ -1,6 +1,5 @@
+import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/models/common/later_view_type.dart';
-import 'package:pilinarafuture/utils/storage.dart';
-import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:get/get.dart';
 
@@ -16,6 +15,6 @@ class LaterBaseController extends GetxController {
   void setIsPlayAll(bool isPlayAll) {
     if (this.isPlayAll.value == isPlayAll) return;
     this.isPlayAll.value = isPlayAll;
-    GStorage.setting.put(SettingBoxKey.enablePlayAll, isPlayAll);
+    prefs.write(K.enablePlayAll.to(isPlayAll));
   }
 }
