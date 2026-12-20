@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:pilinarafuture/services/ai_chat/codex.dart';
 import 'package:pilinarafuture/services/logger.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:dio/dio.dart';
@@ -214,11 +215,17 @@ class AiChatService {
   static Future<List<String>> fetchModels({
     Map<String, String>? profile,
   }) async {
-    final baseUrl = _baseUrl(
-      profile == null ? Pref.aiApiUrl : profile['url'] ?? '',
-    );
-    final apiKey = profile == null ? Pref.aiApiKey : profile['key'] ?? '';
+    profile ??= Pref.aiApiProfiles[Pref.activeAiApiProfile];
+    final baseUrl = _baseUrl(profile['url'] ?? '');
+    final apiKey = profile['key'] ?? '';
     if (baseUrl.isEmpty) throw Exception('请先配置 API 地址');
+    if (Codex.matches(profile)) {
+      try {
+        return await Codex.instance.models();
+      } on DioException catch (e) {
+        throw await _requestError('${Codex.base}/models', e);
+      }
+    }
     final url = '$baseUrl/models';
     final Response res;
     try {
@@ -258,14 +265,36 @@ class AiChatService {
     String? reasoningEffort,
     Map<String, String>? profile,
   }) async* {
-    final baseUrl = _baseUrl(
-      profile == null ? Pref.aiApiUrl : profile['url'] ?? '',
-    );
-    final apiKey = profile == null ? Pref.aiApiKey : profile['key'] ?? '';
+    profile ??= Pref.aiApiProfiles[Pref.activeAiApiProfile];
+    final baseUrl = _baseUrl(profile['url'] ?? '');
+    final apiKey = profile['key'] ?? '';
     if (baseUrl.isEmpty) throw Exception('请先配置 API 地址');
     final useModel = model ?? Pref.aiModel;
     if (useModel.isEmpty) throw Exception('请先选择模型');
 
+    if (Codex.matches(profile)) {
+      try {
+        await for (final part in Codex.instance.chat(
+          messages,
+          useModel,
+          reasoningEffort,
+          cancelToken,
+        )) {
+          yield AiStreamDelta(
+            contentDelta: part.content,
+            reasoningDelta: part.reasoning,
+          );
+        }
+      } on DioException catch (e) {
+        if (CancelToken.isCancel(e) || cancelToken.isCancelled) rethrow;
+        throw await _requestError(
+          '${Codex.base}/responses',
+          e,
+          cancelToken: cancelToken,
+        );
+      }
+      return;
+    }
     final url = '$baseUrl/chat/completions';
     final opts = _options(apiKey, receiveTimeout: const Duration(minutes: 10))
       ..responseType = ResponseType.stream;

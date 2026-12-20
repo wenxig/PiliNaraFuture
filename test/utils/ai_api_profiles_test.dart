@@ -40,6 +40,10 @@ void main() {
   test(
     'video override routes model discovery and chat to its own endpoint',
     () async {
+      // Flutter's test binding otherwise intercepts even the loopback server.
+      final previous = HttpOverrides.current;
+      HttpOverrides.global = null;
+      addTearDown(() => HttpOverrides.global = previous);
       final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
       addTearDown(() => server.close(force: true));
       final profile = {
