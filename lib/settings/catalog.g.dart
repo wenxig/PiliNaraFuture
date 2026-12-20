@@ -952,7 +952,7 @@ const policies = <String, BackupPolicy>{
 };
 
 const categories = <Node>[
-Node('category0', 'settings.category0', icon: Icons.tune, children: [
+Node('category0', 'settings.category0', icon: Icons.palette_outlined, children: [
 Node('group1_0', 'settings.group1_0', children: [
 Node('enableGradientBg', 'pages.setting.models.style_settings.title_46e70756', description: 'pages.setting.models.style_settings.subtitle_f58c471c', icon: Icons.gradient_outlined, field: K.enableGradientBg)
 ]),
@@ -961,7 +961,7 @@ Node('enableCurrentPageRefresh', 'pages.setting.models.extra_settings.title_39f0
 ]),
 Node('styleSetting', 'settings.open.styleSetting', description: 'settings.open.styleSetting.help', icon: Icons.palette_outlined, action: SettingAction.styleSetting)
 ]),
-Node('category1', 'settings.category1', icon: Icons.tune, children: [
+Node('category1', 'settings.category1', icon: Icons.explore_outlined, children: [
 Node('group2_0', 'settings.group2_0', children: [
 Node('showRcmdReason', 'pages.setting.models.extra_settings.title_d93209fd', description: 'pages.setting.models.extra_settings.subtitle_0042352e', icon: Icons.label_outline, field: K.showRcmdReason)
 ]),
@@ -978,7 +978,7 @@ Node('recordSearchHistory', 'pages.setting.models.extra_settings.title_d7966160'
 Node('recommendSetting', 'settings.open.recommendSetting', description: 'settings.open.recommendSetting.help', icon: Icons.explore_outlined, action: SettingAction.recommendSetting),
 Node('dynamicsSetting', 'settings.open.dynamicsSetting', description: 'settings.open.dynamicsSetting.help', icon: Icons.dynamic_feed, action: SettingAction.dynamicsSetting)
 ]),
-Node('category2', 'settings.category2', icon: Icons.tune, children: [
+Node('category2', 'settings.category2', icon: Icons.play_circle_outline, children: [
 Node('group3_0', 'settings.group3_0', children: [
 Node('autoPlayEnable', 'pages.setting.models.play_settings.title_a5a25e88', description: 'pages.setting.models.play_settings.subtitle_f5a5e806', icon: Icons.motion_photos_auto_outlined, field: K.autoPlayEnable),
 Node('continuePlayingPart', 'pages.setting.models.play_settings.title_5e7f49d8', description: 'settings.continuePlayingPart.help', icon: Icons.local_parking, field: K.continuePlayingPart),
@@ -1022,7 +1022,7 @@ Node('enableInAppPip', 'pages.setting.models.play_settings.title_001777b0', desc
 ]),
 Node('playSetting', 'settings.open.playSetting', description: 'settings.open.playSetting.help', icon: Icons.play_circle_outline, action: SettingAction.playSetting)
 ]),
-Node('category3', 'settings.category3', icon: Icons.tune, children: [
+Node('category3', 'settings.category3', icon: Icons.video_settings_outlined, children: [
 Node('group4_0', 'settings.group4_0', children: [
 Node('p1080', 'pages.setting.models.video_settings.title_ec3f4049', description: 'pages.setting.models.video_settings.subtitle_2f3e9b7d', icon: Icons.hd_outlined, field: K.p1080)
 ]),
@@ -1033,7 +1033,7 @@ Node('preInitPlayer', 'pages.setting.models.play_settings.title_240981c4', descr
 Node('videoSetting', 'settings.open.videoSetting', description: 'settings.open.videoSetting.help', icon: Icons.video_settings_outlined, action: SettingAction.videoSetting),
 Node('loudnessSetting', 'settings.open.loudnessSetting', description: 'settings.open.loudnessSetting.help', icon: Icons.graphic_eq, action: SettingAction.loudnessSetting)
 ]),
-Node('category4', 'settings.category4', icon: Icons.tune, children: [
+Node('category4', 'settings.category4', icon: Icons.subtitles_outlined, children: [
 Node('group5_0', 'settings.group5_0', children: [
 Node('enableDanmakuMask', 'pages.setting.models.dm_settings.title_6a8913d2', description: 'pages.setting.models.dm_settings.subtitle_cb22cb3d', icon: Icons.person_off_outlined, field: K.enableDanmakuMask)
 ]),
@@ -1058,13 +1058,13 @@ Node('subtitleSecondarySpacing', 'pages.setting.models.play_settings.title_ab6a8
 ]),
 Node('dmSetting', 'settings.open.dmSetting', description: 'settings.open.dmSetting.help', icon: Icons.subtitles_outlined, action: SettingAction.dmSetting)
 ]),
-Node('category5', 'settings.category5', icon: Icons.tune, children: [
+Node('category5', 'settings.category5', icon: Icons.live_tv_outlined, children: [
 Node('group6_1', 'settings.group6_1', children: [
 Node('enableShowLiveDanmaku', 'pages.setting.models.dm_settings.title_3cee5be3', description: 'settings.enableShowLiveDanmaku.help', icon: Icons.live_tv, field: K.enableShowLiveDanmaku)
 ]),
 Node('fullscreenSetting', 'settings.open.fullscreenSetting', description: 'settings.open.fullscreenSetting.help', icon: Icons.live_tv_outlined, action: SettingAction.fullscreenSetting)
 ]),
-Node('category6', 'settings.category6', icon: Icons.tune, children: [
+Node('category6', 'settings.category6', icon: Icons.comment_outlined, children: [
 Node('group7_0', 'settings.group7_0', children: [
 Node('defaultShowComment', 'pages.setting.models.reply_settings.title_e4629ad3', description: 'pages.setting.models.reply_settings.subtitle_9180b261', icon: Icons.mode_comment_outlined, field: K.defaultShowComment),
 Node('swapReplyLikeDislike', 'pages.setting.models.reply_settings.title_0036f828', description: 'pages.setting.models.reply_settings.subtitle_027902fb', icon: Icons.swap_horiz, field: K.swapReplyLikeDislike)
@@ -1084,7 +1084,7 @@ Node('disableLikeMsg', 'pages.setting.models.extra_settings.title_8b3234a1', des
 ]),
 Node('replySetting', 'settings.open.replySetting', description: 'settings.open.replySetting.help', icon: Icons.comment_outlined, action: SettingAction.replySetting)
 ]),
-Node('category7', 'settings.category7', icon: Icons.tune, children: [
+Node('category7', 'settings.category7', icon: Icons.menu_book_outlined, children: [
 Node('group8_0', 'settings.group8_0', children: [
 Node('articleReadingSettings.fontSize', 'settings.articleFontSize', description: 'settings.articleFontSize.help', icon: Icons.tune, field: K.articleFontSize),
 Node('articleReadingSettings.lineHeight', 'settings.articleLineHeight', description: 'settings.articleLineHeight.help', icon: Icons.tune, field: K.articleLineHeight),
@@ -1100,10 +1100,10 @@ Node('enableAi', 'pages.setting.models.extra_settings.title_bb536eda', descripti
 ]),
 Node('aiSetting', 'settings.open.aiSetting', description: 'settings.open.aiSetting.help', icon: Icons.auto_awesome_outlined, action: SettingAction.aiSetting)
 ]),
-Node('category8', 'settings.category8', icon: Icons.tune, children: [
+Node('category8', 'settings.category8', icon: Icons.privacy_tip_outlined, children: [
 Node('privacySetting', 'settings.open.privacySetting', description: 'settings.open.privacySetting.help', icon: Icons.privacy_tip_outlined, action: SettingAction.privacySetting)
 ]),
-Node('category9', 'settings.category9', icon: Icons.tune, children: [
+Node('category9', 'settings.category9', icon: Icons.public, children: [
 Node('group10_2', 'settings.group10_2', children: [
 Node('enableThreadRipper', 'pages.setting.models.video_settings.title_f4af27ba', description: 'pages.setting.models.video_settings.subtitle_c0de6ea3', icon: Icons.radar, field: K.enableThreadRipper),
 Node('threadRipperBlockPcdn', 'pages.setting.models.video_settings.title_9d9f4948', description: 'pages.setting.models.video_settings.subtitle_45ebb654', icon: Icons.block, field: K.threadRipperBlockPcdn)
@@ -1114,7 +1114,7 @@ Node('bangumiUposForAll', 'pages.setting.models.roaming_settings.title_3bb0ab9e'
 Node('roamingSetting', 'settings.open.roamingSetting', description: 'settings.open.roamingSetting.help', icon: Icons.public, action: SettingAction.roamingSetting),
 Node('open.customRules', 'settings.open.customRules', description: 'settings.open.customRules.help', icon: Icons.rule, action: SettingAction.customRules)
 ]),
-Node('category10', 'settings.category10', icon: Icons.tune, children: [
+Node('category10', 'settings.category10', icon: Icons.cloud_outlined, children: [
 Node('group11_1', 'settings.group11_1', children: [
 Node('clearCache', 'settings.clear', description: 'settings.clearHelp', confirm: 'settings.confirmClear', icon: Icons.delete_outline, action: SettingAction.clearCache)
 ]),

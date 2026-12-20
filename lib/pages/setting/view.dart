@@ -1,34 +1,19 @@
+import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/pages/setting/catalog.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
-import 'package:pilinarafuture/common/widgets/custom_icon.dart';
 import 'package:pilinarafuture/common/widgets/flutter/list_tile.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/view_safe_area.dart';
 import 'package:pilinarafuture/http/login.dart';
-import 'package:pilinarafuture/models/common/setting_type.dart';
-import 'package:pilinarafuture/pages/about/view.dart';
 import 'package:pilinarafuture/pages/login/controller.dart';
-import 'package:pilinarafuture/pages/setting/common_setting.dart';
-import 'package:pilinarafuture/pages/setting/dynamics_setting.dart';
-import 'package:pilinarafuture/pages/setting/reply_setting.dart';
 import 'package:pilinarafuture/pages/setting/widgets/multi_select_dialog.dart';
-import 'package:pilinarafuture/pages/webdav/view.dart';
 import 'package:pilinarafuture/utils/accounts.dart';
 import 'package:pilinarafuture/utils/accounts/account.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
-import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
+import 'package:get/get.dart' hide Node;
 import 'package:material_ui/material_ui.dart' hide ListTile;
-
-class _SettingsModel {
-  final SettingType type;
-  final String? subtitle;
-  final Icon icon;
-
-  const _SettingsModel({required this.type, this.subtitle, required this.icon});
-}
 
 class SettingPage extends StatefulWidget {
   const SettingPage({super.key});
@@ -38,68 +23,10 @@ class SettingPage extends StatefulWidget {
 }
 
 class _SettingPageState extends State<SettingPage> {
-  late SettingType _type = .privacySetting;
+  Node _type = categories.first;
   final RxBool _noAccount = Accounts.account.isEmpty.obs;
   late bool _isPortrait;
   late ThemeData theme;
-
-  static final List<_SettingsModel> _items = [
-    _SettingsModel(
-      type: .privacySetting,
-      subtitle: tr('pages.setting.view.subtitle_58f62cc4'),
-      icon: Icon(Icons.privacy_tip_outlined),
-    ),
-    _SettingsModel(
-      type: .recommendSetting,
-      subtitle: tr('pages.setting.view.subtitle_edec1acc'),
-      icon: Icon(Icons.explore_outlined),
-    ),
-    _SettingsModel(
-      type: .dynamicsSetting,
-      subtitle: tr('pages.setting.view.subtitle_d21fcd9c'),
-      icon: Icon(CustomIcons.motion_photos_on_outlined),
-    ),
-    _SettingsModel(
-      type: .videoSetting,
-      subtitle: tr('pages.setting.view.subtitle_2872b780'),
-      icon: Icon(Icons.video_settings_outlined),
-    ),
-    _SettingsModel(
-      type: .playSetting,
-      subtitle: tr('pages.setting.view.subtitle_b1620df9'),
-      icon: Icon(Icons.touch_app_outlined),
-    ),
-    _SettingsModel(
-      type: .dmSetting,
-      subtitle: tr('pages.setting.view.subtitle_ddffd9ec'),
-      icon: Icon(CustomIcons.dm_settings),
-    ),
-    _SettingsModel(
-      type: .replySetting,
-      subtitle: tr('pages.setting.view.subtitle_27b5e07c'),
-      icon: Icon(Icons.comment_outlined),
-    ),
-    _SettingsModel(
-      type: .styleSetting,
-      subtitle: tr('pages.setting.view.subtitle_c8237883'),
-      icon: Icon(Icons.style_outlined),
-    ),
-    _SettingsModel(
-      type: .roamingSetting,
-      subtitle: tr('pages.setting.view.subtitle_0e2ed0e9'),
-      icon: Icon(Icons.public),
-    ),
-    _SettingsModel(
-      type: .extraSetting,
-      subtitle: tr('pages.setting.view.subtitle_bafd3b7e'),
-      icon: Icon(Icons.extension_outlined),
-    ),
-    _SettingsModel(
-      type: .webdavSetting,
-      icon: Icon(MdiIcons.databaseCogOutline),
-    ),
-    _SettingsModel(type: .about, icon: Icon(Icons.info_outline)),
-  ];
 
   @override
   void didChangeDependencies() {
@@ -114,7 +41,7 @@ class _SettingPageState extends State<SettingPage> {
       appBar: AppBar(
         title: _isPortrait
             ? Text(tr('pages.setting.view.text_df3d58c7'))
-            : Text(_type.title),
+            : Text(tr(_type.title)),
       ),
       body: ViewSafeArea(
         child: _isPortrait
@@ -129,27 +56,11 @@ class _SettingPageState extends State<SettingPage> {
                   ),
                   Expanded(
                     flex: 6,
-                    child: switch (_type) {
-                      .dynamicsSetting => const DynamicsSetting(
-                        showAppBar: false,
-                      ),
-                      .replySetting => const ReplySetting(showAppBar: false),
-                      .privacySetting ||
-                      .recommendSetting ||
-                      .videoSetting ||
-                      .playSetting ||
-                      .dmSetting ||
-                      .styleSetting ||
-                      .roamingSetting ||
-                      .extraSetting => CommonSetting(
-                        settingType: _type,
-                        showAppBar: false,
-                      ),
-                      .webdavSetting => const WebDavSettingPage(
-                        showAppBar: false,
-                      ),
-                      .about => const AboutPage(showAppBar: false),
-                    },
+                    child: CatalogPage(
+                      key: ValueKey(_type.id),
+                      group: _type,
+                      embedded: true,
+                    ),
                   ),
                 ],
               ),
@@ -163,64 +74,37 @@ class _SettingPageState extends State<SettingPage> {
     super.dispose();
   }
 
-  void _toPage(SettingType type) {
+  void _toPage(Node type) {
     if (_isPortrait) {
-      nav.open(switch (type) {
-        .privacySetting => RouteId.privacySetting,
-        .recommendSetting => RouteId.recommendSetting,
-        .dynamicsSetting => RouteId.dynamicsSetting,
-        .videoSetting => RouteId.videoSetting,
-        .playSetting => RouteId.playSetting,
-        .dmSetting => RouteId.dmSetting,
-        .replySetting => RouteId.replySetting,
-        .styleSetting => RouteId.styleSetting,
-        .roamingSetting => RouteId.roamingSetting,
-        .extraSetting => RouteId.extraSetting,
-        .webdavSetting => RouteId.webdavSetting,
-        .about => RouteId.about,
-      });
+      Navigator.of(
+        context,
+      ).push(MaterialPageRoute<void>(builder: (_) => CatalogPage(group: type)));
     } else {
-      _type = type;
-      setState(() {});
-    }
-  }
-
-  Color? _getTileColor(ThemeData theme, SettingType type) {
-    if (_isPortrait) {
-      return null;
-    } else {
-      return type == _type ? theme.colorScheme.onInverseSurface : null;
+      setState(() => _type = type);
     }
   }
 
   Widget _buildList(ThemeData theme) {
     final padding = MediaQuery.viewPaddingOf(context);
     TextStyle titleStyle = theme.textTheme.titleMedium!;
-    TextStyle subTitleStyle = theme.textTheme.labelMedium!.copyWith(
-      color: theme.colorScheme.outline,
-    );
     return ListView(
       padding: EdgeInsets.only(bottom: padding.bottom + 100),
       children: [
         _buildSearchItem(theme),
-        ListTile(
-          leading: const Icon(Icons.account_tree_outlined),
-          title: Text(tr('settings.all')),
-          onTap: () => Get.to(() => const CatalogPage()),
-        ),
-        ..._items
-            .take(_items.length - 1)
-            .map(
-              (item) => ListTile(
-                tileColor: _getTileColor(theme, item.type),
-                onTap: () => _toPage(item.type),
-                leading: item.icon,
-                title: Text(item.type.title, style: titleStyle),
-                subtitle: item.subtitle == null
-                    ? null
-                    : Text(item.subtitle!, style: subTitleStyle),
-              ),
+        for (final node in categories)
+          ListTile(
+            tileColor: !_isPortrait && node == _type
+                ? theme.colorScheme.onInverseSurface
+                : null,
+            leading: Icon(node.icon),
+            title: Text(tr(node.title), style: titleStyle),
+            subtitle: Text(
+              node.children.take(3).map((child) => tr(child.title)).join(' · '),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
             ),
+            onTap: () => _toPage(node),
+          ),
         ListTile(
           onTap: () => LoginPageController.switchAccountDialog(context),
           leading: const Icon(Icons.switch_account_outlined),
@@ -242,10 +126,9 @@ class _SettingPageState extends State<SettingPage> {
                 ),
         ),
         ListTile(
-          tileColor: _getTileColor(theme, _items.last.type),
-          onTap: () => _toPage(_items.last.type),
-          leading: _items.last.icon,
-          title: Text(_items.last.type.title, style: titleStyle),
+          leading: const Icon(Icons.info_outline),
+          title: Text(tr('models.settingType.about')),
+          onTap: () => nav.open(RouteId.about),
         ),
       ],
     );

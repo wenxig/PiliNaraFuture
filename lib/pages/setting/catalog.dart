@@ -22,8 +22,9 @@ Iterable<(Node, String)> catalogEntries([List<Node> roots = categories]) sync* {
 }
 
 class CatalogPage extends StatefulWidget {
-  const CatalogPage({super.key, this.group});
+  const CatalogPage({super.key, this.group, this.embedded = false});
   final Node? group;
+  final bool embedded;
   @override
   State<CatalogPage> createState() => _CatalogPageState();
 }
@@ -35,7 +36,9 @@ class _CatalogPageState extends State<CatalogPage> {
   Widget build(BuildContext context) {
     final roots = widget.group?.children ?? categories;
     return Scaffold(
-      appBar: AppBar(title: Text(tr(widget.group?.title ?? 'settings.all'))),
+      appBar: widget.embedded
+          ? null
+          : AppBar(title: Text(tr(widget.group?.title ?? 'settings.all'))),
       body: SafeArea(
         child: Column(
           children: [

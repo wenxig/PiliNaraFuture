@@ -2,7 +2,7 @@
   {
     "id": "category0",
     "title": "settings.category0",
-    "icon": "tune",
+    "icon": "palette_outlined",
     "children": [
       {
         "id": "group1_0",
@@ -299,7 +299,7 @@
   {
     "id": "category1",
     "title": "settings.category1",
-    "icon": "tune",
+    "icon": "explore_outlined",
     "children": [
       {
         "id": "group2_0",
@@ -717,7 +717,7 @@
   {
     "id": "category2",
     "title": "settings.category2",
-    "icon": "tune",
+    "icon": "play_circle_outline",
     "children": [
       {
         "id": "group3_0",
@@ -1379,7 +1379,7 @@
   {
     "id": "category3",
     "title": "settings.category3",
-    "icon": "tune",
+    "icon": "video_settings_outlined",
     "children": [
       {
         "id": "group4_0",
@@ -1644,7 +1644,7 @@
   {
     "id": "category4",
     "title": "settings.category4",
-    "icon": "tune",
+    "icon": "subtitles_outlined",
     "children": [
       {
         "id": "group5_0",
@@ -2142,7 +2142,7 @@
   {
     "id": "category5",
     "title": "settings.category5",
-    "icon": "tune",
+    "icon": "live_tv_outlined",
     "children": [
       {
         "id": "group6_0",
@@ -2253,7 +2253,7 @@
   {
     "id": "category6",
     "title": "settings.category6",
-    "icon": "tune",
+    "icon": "comment_outlined",
     "children": [
       {
         "id": "group7_0",
@@ -2489,7 +2489,7 @@
   {
     "id": "category7",
     "title": "settings.category7",
-    "icon": "tune",
+    "icon": "menu_book_outlined",
     "children": [
       {
         "id": "group8_0",
@@ -2665,7 +2665,7 @@
   {
     "id": "category8",
     "title": "settings.category8",
-    "icon": "tune",
+    "icon": "privacy_tip_outlined",
     "children": [
       {
         "id": "group9_0",
@@ -2744,7 +2744,7 @@
   {
     "id": "category9",
     "title": "settings.category9",
-    "icon": "tune",
+    "icon": "public",
     "children": [
       {
         "id": "group10_0",
@@ -2950,7 +2950,7 @@
   {
     "id": "category10",
     "title": "settings.category10",
-    "icon": "tune",
+    "icon": "cloud_outlined",
     "children": [
       {
         "id": "group11_0",
