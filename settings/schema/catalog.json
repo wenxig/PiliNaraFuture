@@ -838,6 +838,11 @@
           },
           {
             "key": "autoPlayWifiOnly",
+            "title": "pages.setting.models.play_settings.title_0fc8b9fd",
+            "description": "pages.setting.models.play_settings.subtitle_467f038c",
+            "icon": "wifi",
+            "platform": "mobile",
+            "enabledBy": "autoPlayEnable",
             "type": "bool",
             "default": false,
             "address": "autoPlayWifiOnly",
@@ -3263,6 +3268,7 @@
           },
           {
             "key": "threadRipperBlockPcdn",
+            "enabledBy": "enableThreadRipper",
             "type": "bool",
             "default": true,
             "title": "pages.setting.models.video_settings.title_9d9f4948",

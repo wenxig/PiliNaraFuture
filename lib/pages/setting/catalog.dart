@@ -10,11 +10,15 @@ import 'package:pilinarafuture/models/shorts_background_mode.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/utils/cache_manager.dart';
 import 'package:pilinarafuture/utils/storage.dart';
+import 'package:pilinarafuture/utils/platform_utils.dart';
+
+bool _visible(Node node) => !node.mobileOnly || PlatformUtils.isMobile;
 
 Iterable<(Node, String)> catalogEntries([List<Node> roots = categories]) sync* {
   final stack = [for (final n in roots.reversed) (n, '')];
   while (stack.isNotEmpty) {
     final (n, path) = stack.removeLast();
+    if (!_visible(n)) continue;
     if (n.children.isEmpty) {
       yield (n, path);
     } else {
@@ -39,7 +43,9 @@ class _CatalogPageState extends State<CatalogPage> {
   bool modified = false;
   @override
   Widget build(BuildContext context) {
-    final roots = widget.group?.children ?? categories;
+    final roots = (widget.group?.children ?? categories)
+        .where(_visible)
+        .toList();
     return Scaffold(
       appBar: widget.embedded
           ? null
@@ -113,7 +119,8 @@ class _CatalogPageState extends State<CatalogPage> {
                           n.children.length <= 5 &&
                           n.children.every((e) => e.children.isEmpty)) {
                         final rows = [
-                          for (final c in n.children) CatalogTile(node: c),
+                          for (final c in n.children.where(_visible))
+                            CatalogTile(node: c),
                         ];
                         if (rows.length <= 2)
                           return Column(
@@ -322,13 +329,35 @@ class _CatalogTileState extends State<CatalogTile> {
   @override
   Widget build(BuildContext context) {
     final n = widget.node;
+    if (!_visible(n)) return const SizedBox.shrink();
+    final dependency = n.enabledBy;
+    if (dependency == null) return _buildTile(context, n);
+    return StreamBuilder(
+      stream: prefs.watch(dependency),
+      builder: (context, _) {
+        final enabled = prefs.read(dependency);
+        return AbsorbPointer(
+          absorbing: !enabled,
+          child: ExcludeFocus(
+            excluding: !enabled,
+            child: Opacity(
+              opacity: enabled ? 1 : .45,
+              child: _buildTile(context, n),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildTile(BuildContext context, Node n) {
     final key = n.field;
     final subtitle = [
       if (widget.path.isNotEmpty) widget.path,
       if (n.description != null) tr(n.description!),
     ].join('\n');
     return StreamBuilder(
-      stream: GStorage.setting.watch(key: key?.address.split('.').first),
+      stream: key == null ? null : prefs.watch(key),
       builder: (context, _) {
         final control = switch (key) {
           AuthorsKey() || SpeedsKey() || RepeatKey() => throw StateError(n.id),

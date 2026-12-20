@@ -1,0 +1,21 @@
+name: Settings schema
+on:
+  pull_request:
+    paths:
+      - 'settings/**'
+      - 'tool/settings/**'
+      - 'lib/settings/**'
+      - 'lib/utils/storage_key.dart'
+      - 'assets/i18n/zh-CN.json'
+      - '.github/workflows/settings.yaml'
+permissions:
+  contents: read
+jobs:
+  generated:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dart-lang/setup-dart@v1
+        with:
+          sdk: '3.14.2'
+      - run: dart tool/settings/generate.dart --check

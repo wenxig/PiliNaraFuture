@@ -1000,6 +1000,7 @@ Node('dynamicsSetting', 'settings.open.dynamicsSetting', description: 'settings.
 Node('category2', 'settings.category2', icon: Icons.play_circle_outline, children: [
 Node('group3_0', 'settings.group3_0', children: [
 Node('autoPlayEnable', 'pages.setting.models.play_settings.title_a5a25e88', description: 'pages.setting.models.play_settings.subtitle_f5a5e806', icon: Icons.motion_photos_auto_outlined, field: K.autoPlayEnable),
+Node('autoPlayWifiOnly', 'pages.setting.models.play_settings.title_0fc8b9fd', mobileOnly: true, enabledBy: K.autoPlayEnable, description: 'pages.setting.models.play_settings.subtitle_467f038c', icon: Icons.wifi, field: K.autoPlayWifiOnly),
 Node('continuePlayingPart', 'pages.setting.models.play_settings.title_5e7f49d8', description: 'settings.continuePlayingPart.help', icon: Icons.local_parking, field: K.continuePlayingPart),
 Node('tempPlayerConf', 'pages.setting.models.play_settings.title_aaba014c', description: 'pages.setting.models.play_settings.subtitle_efc4e526', icon: Icons.video_settings_outlined, field: K.tempPlayerConf)
 ]),
@@ -1129,7 +1130,7 @@ Node('privacySetting', 'settings.open.privacySetting', description: 'settings.op
 Node('category9', 'settings.category9', icon: Icons.public, children: [
 Node('group10_2', 'settings.group10_2', children: [
 Node('enableThreadRipper', 'pages.setting.models.video_settings.title_f4af27ba', description: 'pages.setting.models.video_settings.subtitle_c0de6ea3', icon: Icons.radar, field: K.enableThreadRipper),
-Node('threadRipperBlockPcdn', 'pages.setting.models.video_settings.title_9d9f4948', description: 'pages.setting.models.video_settings.subtitle_45ebb654', icon: Icons.block, field: K.threadRipperBlockPcdn)
+Node('threadRipperBlockPcdn', 'pages.setting.models.video_settings.title_9d9f4948', enabledBy: K.enableThreadRipper, description: 'pages.setting.models.video_settings.subtitle_45ebb654', icon: Icons.block, field: K.threadRipperBlockPcdn)
 ]),
 Node('group10_3', 'settings.group10_3', children: [
 Node('bangumiUposForAll', 'pages.setting.models.roaming_settings.title_3bb0ab9e', description: 'pages.setting.models.roaming_settings.subtitle_cb7c4ef9', icon: Icons.video_settings_outlined, field: K.bangumiUposForAll)

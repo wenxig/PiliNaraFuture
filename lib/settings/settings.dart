@@ -123,8 +123,8 @@ final class Settings {
       : address.startsWith('localCache.')
       ? GStorage.localCache
       : GStorage.setting;
-  String _path(String address) =>
-      address.replaceFirst(RegExp(r'^(video|localCache)\.'), '');
+  static final _prefix = RegExp(r'^(video|localCache)\.');
+  String _path(String address) => address.replaceFirst(_prefix, '');
   Object? _stored(String address) {
     final path = _path(address).split('.');
     Object? value = _box(address).get(path.first);
@@ -233,10 +233,14 @@ final class Node {
     this.field,
     this.action,
     this.confirm,
+    this.mobileOnly = false,
+    this.enabledBy,
     this.children = const [],
   });
   final String id, title;
   final String? description, confirm;
+  final bool mobileOnly;
+  final BoolKey? enabledBy;
   final IconData? icon;
   final ReadKey<Object>? field;
   final SettingAction? action;
