@@ -55,7 +55,7 @@ class DownloadService extends GetxService {
   final _entryWrites = CoalescingWriter<String, String>((entries) async {
     await Future.wait([
       for (final item in entries.entries)
-        File(item.key).writeAsString(item.value),
+        File(item.key).writeAsString(item.value, flush: true),
     ]);
   });
 

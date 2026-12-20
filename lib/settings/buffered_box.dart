@@ -34,6 +34,7 @@ final class BufferedBox<E> implements Box<E> {
         _events.add(BoxEvent(entry.key, entry.value.value, entry.value.remove));
       }
     },
+    sync: _disk.flush,
     quiet: quiet,
     maxWait: maxWait,
     maxKeys: maxKeys,
@@ -62,8 +63,9 @@ final class BufferedBox<E> implements Box<E> {
     if (committed) {
       for (final key in before.keys) {
         final value = _disk.get(key);
-        if (value != before[key])
+        if (value != before[key]) {
           _events.add(BoxEvent(key, value, !_disk.containsKey(key)));
+        }
       }
     }
   }
@@ -81,8 +83,9 @@ final class BufferedBox<E> implements Box<E> {
   E? get(dynamic key, {E? defaultValue}) {
     final item = _latest[key];
     if (item == null) {
-      if (_before?.containsKey(key) == true)
+      if (_before?.containsKey(key) == true) {
         return _before![key] ?? defaultValue;
+      }
       return _disk.get(key, defaultValue: defaultValue);
     }
     return item.remove ? defaultValue : item.value;
@@ -109,7 +112,6 @@ final class BufferedBox<E> implements Box<E> {
   Future<void> flush() async {
     await _barrier?.future;
     await _latest.flush();
-    await _disk.flush();
   }
 
   @override
@@ -181,6 +183,7 @@ final class BufferedBox<E> implements Box<E> {
   Future<int> add(E value) async {
     await flush();
     final key = await _disk.add(value);
+    await _disk.flush();
     _events.add(BoxEvent(key, value, false));
     return key;
   }
@@ -189,6 +192,7 @@ final class BufferedBox<E> implements Box<E> {
   Future<Iterable<int>> addAll(Iterable<E> values) async {
     await flush();
     final keys = await _disk.addAll(values);
+    await _disk.flush();
     for (final key in keys) {
       _events.add(BoxEvent(key, _disk.get(key), false));
     }
