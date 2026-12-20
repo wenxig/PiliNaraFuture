@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/settings/buffered_box.dart';
 import 'package:hive_ce/hive.dart';
 import 'package:synchronized/synchronized.dart';
 
@@ -19,7 +20,7 @@ final class RestoreBatch {
         entry.value as Map,
       );
     }
-    await _apply(patch);
+    await _apply(patch, boxes);
     await _finish();
   }
 
@@ -34,20 +35,41 @@ final class RestoreBatch {
                 key: boxes[entry.key]!.get(key),
             },
         };
-        await journal.put(_pending, before);
-        await journal.flush();
+        final targets = Map.of(boxes);
+        final held = <BufferedBox<dynamic>>[];
+        var committed = false;
         try {
-          await _apply(patch);
-        } catch (_) {
-          await recover();
-          rethrow;
+          for (final entry in patch.entries) {
+            final box = boxes[entry.key]!;
+            if (box is BufferedBox<dynamic>) {
+              targets[entry.key] = box.beginRestore(entry.value.keys);
+              held.add(box);
+            }
+          }
+          await journal.put(_pending, before);
+          await journal.flush();
+          try {
+            await _apply(patch, targets);
+          } catch (_) {
+            await _apply(before, targets);
+            await _finish();
+            rethrow;
+          }
+          await _finish();
+          committed = true;
+        } finally {
+          for (final box in held) {
+            box.endRestore(committed: committed);
+          }
         }
-        await _finish();
       });
 
-  Future<void> _apply(Map<String, Map<String, Object?>> patch) async {
+  Future<void> _apply(
+    Map<String, Map<String, Object?>> patch,
+    Map<String, Box<dynamic>> targets,
+  ) async {
     for (final entry in patch.entries) {
-      final box = boxes[entry.key]!;
+      final box = targets[entry.key]!;
       final writes = box.putAll({
         for (final e in entry.value.entries)
           if (e.value != null) e.key: e.value,
@@ -55,7 +77,8 @@ final class RestoreBatch {
       final deletes = box.deleteAll(
         entry.value.keys.where((k) => entry.value[k] == null).toList(),
       );
-      await Future.wait([writes, deletes, box.flush()]);
+      await Future.wait([writes, deletes]);
+      await box.flush();
     }
   }
 

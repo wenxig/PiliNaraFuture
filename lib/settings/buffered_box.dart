@@ -17,6 +17,8 @@ final class BufferedBox<E> implements Box<E> {
   final int maxKeys;
   late final _latest = CoalescingWriter<Object, ({E? value, bool remove})>(
     (batch) async {
+      final barrier = _barrier;
+      if (barrier != null) await barrier.future;
       final values = <Object, E>{};
       final removed = <Object>[];
       for (final entry in batch.entries) {
@@ -28,12 +30,44 @@ final class BufferedBox<E> implements Box<E> {
       }
       if (values.isNotEmpty) await _disk.putAll(values);
       if (removed.isNotEmpty) await _disk.deleteAll(removed);
+      for (final entry in batch.entries) {
+        _events.add(BoxEvent(entry.key, entry.value.value, entry.value.remove));
+      }
     },
     quiet: quiet,
     maxWait: maxWait,
     maxKeys: maxKeys,
   );
   bool _closing = false;
+  Completer<void>? _barrier;
+  Map<Object, E?>? _before;
+  final _events = StreamController<BoxEvent>.broadcast();
+
+  // Restore writes bypass the queue. Readers keep the old snapshot until all
+  // boxes are durable. New user edits stay queued behind the journal commit.
+  Box<E> beginRestore(Iterable<String> keys) {
+    if (_barrier != null || !_latest.isEmpty) {
+      throw StateError('设置正在写入，请重新预览');
+    }
+    _before = {for (final key in keys) key: _disk.get(key)};
+    _barrier = Completer<void>();
+    return _disk;
+  }
+
+  void endRestore({required bool committed}) {
+    final before = _before!;
+    _before = null;
+    _barrier!.complete();
+    _barrier = null;
+    if (committed) {
+      for (final key in before.keys) {
+        final value = _disk.get(key);
+        if (value != before[key])
+          _events.add(BoxEvent(key, value, !_disk.containsKey(key)));
+      }
+    }
+  }
+
   Future<void> _queue(Map<dynamic, E> values, Iterable<dynamic> removed) {
     if (_closing || !_disk.isOpen) throw StateError('Closed box: $name');
     return _latest.putAll({
@@ -46,14 +80,20 @@ final class BufferedBox<E> implements Box<E> {
   @override
   E? get(dynamic key, {E? defaultValue}) {
     final item = _latest[key];
-    if (item == null) return _disk.get(key, defaultValue: defaultValue);
+    if (item == null) {
+      if (_before?.containsKey(key) == true)
+        return _before![key] ?? defaultValue;
+      return _disk.get(key, defaultValue: defaultValue);
+    }
     return item.remove ? defaultValue : item.value;
   }
 
   @override
   bool containsKey(dynamic key) {
     final item = _latest[key];
-    return item == null ? _disk.containsKey(key) : !item.remove;
+    if (item != null) return !item.remove;
+    if (_before?.containsKey(key) == true) return _before![key] != null;
+    return _disk.containsKey(key);
   }
 
   @override
@@ -67,6 +107,7 @@ final class BufferedBox<E> implements Box<E> {
   Future<void> deleteAll(Iterable<dynamic> keys) => _queue({}, keys.toList());
   @override
   Future<void> flush() async {
+    await _barrier?.future;
     await _latest.flush();
     await _disk.flush();
   }
@@ -74,8 +115,10 @@ final class BufferedBox<E> implements Box<E> {
   @override
   Future<void> close() async {
     _closing = true;
+    await _barrier?.future;
     await _latest.close();
     await _disk.close();
+    unawaited(_events.close());
   }
 
   @override
@@ -95,14 +138,17 @@ final class BufferedBox<E> implements Box<E> {
     _closing = true;
     await flush();
     await _disk.deleteFromDisk();
+    unawaited(_events.close());
   }
 
   @override
-  Stream<BoxEvent> watch({dynamic key}) => _disk.watch(key: key);
+  Stream<BoxEvent> watch({dynamic key}) =>
+      key == null ? _events.stream : _events.stream.where((e) => e.key == key);
   @override
-  Iterable<dynamic> get keys => _latest.isEmpty
+  Iterable<dynamic> get keys => _latest.isEmpty && _before == null
       ? _disk.keys
-      : ({..._disk.keys, ..._latest.keys}..removeWhere((k) => !containsKey(k)));
+      : ({..._disk.keys, ...?_before?.keys, ..._latest.keys}
+          ..removeWhere((k) => !containsKey(k)));
   @override
   Map<dynamic, E> toMap() => {for (final k in keys) k: get(k) as E};
   @override
@@ -134,13 +180,19 @@ final class BufferedBox<E> implements Box<E> {
   @override
   Future<int> add(E value) async {
     await flush();
-    return _disk.add(value);
+    final key = await _disk.add(value);
+    _events.add(BoxEvent(key, value, false));
+    return key;
   }
 
   @override
   Future<Iterable<int>> addAll(Iterable<E> values) async {
     await flush();
-    return _disk.addAll(values);
+    final keys = await _disk.addAll(values);
+    for (final key in keys) {
+      _events.add(BoxEvent(key, _disk.get(key), false));
+    }
+    return keys;
   }
 
   @override
