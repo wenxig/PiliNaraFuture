@@ -610,6 +610,7 @@ SettingsModel sliderSetting({
   void Function(num)? onSaved,
 }) {
   return NormalModel(
+    id: key,
     title: title,
     leading: const Icon(Icons.tune),
     getSubtitle: () => read().toString(),

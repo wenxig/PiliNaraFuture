@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/widgets/dialog/dialog.dart';
 import 'package:pilinarafuture/common/widgets/flutter/list_tile.dart';
@@ -41,44 +44,76 @@ class SetSwitchItem extends StatefulWidget {
 class _SetSwitchItemState extends State<SetSwitchItem> {
   late bool val;
 
-  void _setVal() {
-    val = GStorage.setting.get(widget.setKey, defaultValue: widget.defaultVal);
+  StreamSubscription<bool>? _subscription;
+  bool _busy = false;
+
+  void _bind() {
+    _subscription?.cancel();
+    final key = registeredFields[widget.setKey];
+    if (key is BoolKey) {
+      val = prefs.read(key);
+      _subscription = prefs.watch(key).listen((value) {
+        if (mounted && val != value) setState(() => val = value);
+      });
+    } else {
+      val = GStorage.setting.get(
+        widget.setKey,
+        defaultValue: widget.defaultVal,
+      );
+    }
   }
 
   @override
   void didUpdateWidget(SetSwitchItem oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.setKey != widget.setKey) {
-      _setVal();
-    }
+    if (oldWidget.setKey != widget.setKey) _bind();
   }
 
   @override
   void initState() {
     super.initState();
-    _setVal();
+    _bind();
+  }
+
+  @override
+  void dispose() {
+    _subscription?.cancel();
+    super.dispose();
   }
 
   Future<void> switchChange([bool? value]) async {
-    val = value ?? !val;
-
-    if (val && widget.setKey == SettingBoxKey.badCertificateCallback) {
-      val = await showConfirmDialog(
-        context: context,
-        title: Text(tr('pages.setting.widgets.switch_item.text_5f926ad1')),
-        content: Text(tr('pages.setting.widgets.switch_item.text_863b8897')),
-      );
-      if (!val) return;
+    if (_busy) return;
+    _busy = true;
+    final next = value ?? !val;
+    final address = widget.setKey;
+    final changed = widget.onChanged;
+    final reboot = widget.needReboot;
+    try {
+      if (next && address == SettingBoxKey.badCertificateCallback) {
+        final confirmed = await showConfirmDialog(
+          context: context,
+          title: Text(tr('pages.setting.widgets.switch_item.text_5f926ad1')),
+          content: Text(tr('pages.setting.widgets.switch_item.text_863b8897')),
+        );
+        if (!confirmed || !mounted) return;
+      }
+      final key = registeredFields[address];
+      if (key is BoolKey) {
+        await prefs.write(key.to(next));
+      } else {
+        await GStorage.setting.put(address, next);
+      }
+      if (mounted && widget.setKey == address) setState(() => val = next);
+      changed?.call(next);
+      if (reboot)
+        SmartDialog.showToast(
+          tr('pages.setting.widgets.switch_item.showtoast_c58314ff'),
+        );
+    } catch (_) {
+      SmartDialog.showToast(tr('settings.error'));
+    } finally {
+      _busy = false;
     }
-
-    await GStorage.setting.put(widget.setKey, val);
-
-    widget.onChanged?.call(val);
-    if (widget.needReboot)
-      SmartDialog.showToast(
-        tr('pages.setting.widgets.switch_item.showtoast_c58314ff'),
-      );
-    if (mounted) setState(() {});
   }
 
   @override
