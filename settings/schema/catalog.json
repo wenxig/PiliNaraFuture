@@ -10,33 +10,39 @@
         "children": [
           {
             "address": "themeMode",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "key": "isPureBlackTheme",
             "type": "bool",
             "default": false,
             "address": "isPureBlackTheme",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "address": "dynamicColor",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "address": "customColor",
             "backup": "standard",
             "type": "int",
             "key": "customColor",
-            "default": 0
+            "default": 0,
+            "legacy": true
           },
           {
             "address": "schemeVariant",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "address": "reduceLuxColor",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "key": "enableGradientBg",
@@ -46,7 +52,8 @@
             "icon": "gradient_outlined",
             "description": "pages.setting.models.style_settings.subtitle_f58c471c",
             "address": "enableGradientBg",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           }
         ]
       },
@@ -59,43 +66,53 @@
             "backup": "standard",
             "type": "double",
             "key": "defaultTextScale",
-            "default": 1.0
+            "default": 1.0,
+            "legacy": true
           },
           {
             "address": "appFontWeightV2",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "address": "appFont",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "address": "cjkFontFamily",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "address": "latinFontFamily",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "address": "customAppFont",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "address": "customAppFontNames",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "address": "customFontName",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "address": "customFontFamily",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "address": "customFontPath",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           }
         ]
       },
@@ -105,45 +122,56 @@
         "children": [
           {
             "address": "defaultHomePage",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "key": "mainTabBarView",
             "type": "bool",
             "default": true,
             "address": "mainTabBarView",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "address": "tabBarSort",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "address": "navBarSort",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "address": "hideSearchBar",
-            "backup": "standard"
+            "backup": "standard",
+            "symbol": "hideTopBar",
+            "legacy": true
           },
           {
             "address": "hideTabBar",
-            "backup": "standard"
+            "backup": "standard",
+            "symbol": "hideBottomBar",
+            "legacy": true
           },
           {
             "address": "barHideType",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "key": "floatingNavBar",
             "type": "bool",
             "default": false,
             "address": "floatingNavBar",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "address": "floatingNavBarStyle",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "address": "alwaysBottomNav",
@@ -157,14 +185,16 @@
             "type": "bool",
             "default": false,
             "address": "enableMYBar",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "key": "showRefreshFAB",
             "type": "bool",
             "default": true,
             "address": "showRefreshFAB",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           }
         ]
       },
@@ -177,32 +207,37 @@
             "type": "bool",
             "default": false,
             "address": "useSideBar",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "key": "autoSideBar",
             "type": "bool",
             "default": false,
             "address": "autoSideBar",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "address": "sideBarThreshold",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "key": "hideSideBarLabel",
             "type": "bool",
             "default": false,
             "address": "hideSideBarLabel",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "key": "optTabletNav",
             "type": "bool",
             "default": true,
             "address": "optTabletNav",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           }
         ]
       },
@@ -215,37 +250,44 @@
             "backup": "standard",
             "type": "double",
             "key": "smallCardWidth",
-            "default": 240.0
+            "default": 240.0,
+            "legacy": true
           },
           {
             "address": "recommendCardWidth",
             "backup": "standard",
             "type": "double",
             "key": "recommendCardWidth",
-            "default": 240.0
+            "default": 240.0,
+            "legacy": true
           },
           {
             "address": "mineTabs",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "address": "mineCardSort",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "address": "memberTab",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "key": "showMemberShop",
             "type": "bool",
             "default": true,
             "address": "showMemberShop",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "address": "followOrderType",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           }
         ]
       },
@@ -255,15 +297,18 @@
         "children": [
           {
             "address": "pageTransition",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "address": "springDescription",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "address": "refreshDisplacement",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "key": "enableCurrentPageRefresh",
@@ -273,21 +318,24 @@
             "icon": "vertical_align_top",
             "description": "pages.setting.models.extra_settings.subtitle_8dba2b4a",
             "address": "enableCurrentPageRefresh",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "address": "defaultToastOp",
             "backup": "standard",
             "type": "double",
             "key": "defaultToastOp",
-            "default": 1.0
+            "default": 1.0,
+            "legacy": true
           },
           {
             "key": "feedBackEnable",
             "type": "bool",
             "default": true,
             "address": "feedBackEnable",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           }
         ]
       },
@@ -310,25 +358,29 @@
         "children": [
           {
             "address": "rcmdSources",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "address": "rcmdLoadLimit",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "key": "enableSaveLastData",
             "type": "bool",
             "default": true,
             "address": "enableSaveLastData",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "key": "savedRcmdTip",
             "type": "bool",
             "default": true,
             "address": "savedRcmdTip",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "key": "showRcmdReason",
@@ -338,14 +390,16 @@
             "icon": "label_outline",
             "description": "pages.setting.models.extra_settings.subtitle_0042352e",
             "address": "showRcmdReason",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "key": "showHotRcmd",
             "type": "bool",
             "default": true,
             "address": "showHotRcmd",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           }
         ]
       },
@@ -358,60 +412,69 @@
             "backup": "standard",
             "type": "int",
             "key": "minDurationForRcmd",
-            "default": 0
+            "default": 0,
+            "legacy": true
           },
           {
             "address": "minPlayForRcmd",
             "backup": "standard",
             "type": "int",
             "key": "minPlayForRcmd",
-            "default": 0
+            "default": 0,
+            "legacy": true
           },
           {
             "address": "minLikeRatioForRecommend",
             "backup": "standard",
             "type": "int",
             "key": "minLikeRatioForRecommend",
-            "default": 0
+            "default": 0,
+            "legacy": true
           },
           {
             "key": "removeBlockedRcmd",
             "type": "bool",
             "default": false,
             "address": "removeBlockedRcmd",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "key": "exemptFilterForFollowed",
             "type": "bool",
             "default": true,
             "address": "exemptFilterForFollowed",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "address": "banWordForRecommend",
             "backup": "standard",
             "type": "String",
             "key": "banWordForRecommend",
-            "default": ""
+            "default": "",
+            "legacy": true
           },
           {
             "address": "banWordForRecommendUpName",
             "backup": "standard",
             "type": "String",
             "key": "banWordForRecommendUpName",
-            "default": ""
+            "default": "",
+            "legacy": true
           },
           {
             "address": "banWordForZone",
             "backup": "standard",
             "type": "String",
             "key": "banWordForZone",
-            "default": ""
+            "default": "",
+            "legacy": true
           },
           {
             "address": "localCache.recommendBlockedMids",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           }
         ]
       },
@@ -424,28 +487,32 @@
             "type": "bool",
             "default": true,
             "address": "applyFilterToRelatedVideos",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "key": "applyFilterToHotVideos",
             "type": "bool",
             "default": false,
             "address": "applyFilterToHotVideos",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "key": "applyFilterToRankVideos",
             "type": "bool",
             "default": false,
             "address": "applyFilterToRankVideos",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "key": "applyFilterToSearch",
             "type": "bool",
             "default": false,
             "address": "applyFilterToSearch",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           }
         ]
       },
@@ -455,26 +522,31 @@
         "children": [
           {
             "address": "defaultDynamicType",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "address": "dynamicsWaterfallFlow",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "address": "dynamicDetailRatio",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "address": "upPanelPosition",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "key": "dynamicsShowAllFollowedUp",
             "type": "bool",
             "default": true,
             "address": "dynamicsShowAllFollowedUp",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "key": "dynamicsShowSelfUp",
@@ -484,28 +556,32 @@
             "icon": "push_pin_outlined",
             "description": "pages.setting.models.style_settings.subtitle_c56fa443",
             "address": "dynamicsShowSelfUp",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "key": "expandDynLivePanel",
             "type": "bool",
             "default": false,
             "address": "expandDynLivePanel",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "key": "showDynInteraction",
             "type": "bool",
             "default": true,
             "address": "showDynInteraction",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "key": "showDecorate",
             "type": "bool",
             "default": true,
             "address": "showDynDecorate",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "key": "showDynActionBar",
@@ -515,14 +591,16 @@
             "icon": "more_horiz",
             "description": "settings.showDynActionBar.help",
             "address": "showDynActionBar",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "key": "showDynDispute",
             "type": "bool",
             "default": true,
             "address": "showDynDispute",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           }
         ]
       },
@@ -535,39 +613,45 @@
             "type": "bool",
             "default": false,
             "address": "antiGoodsDyn",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "key": "removeBlockedDyn",
             "type": "bool",
             "default": false,
             "address": "removeBlockedDyn",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "key": "removeOnlyFansVideoDyn",
             "type": "bool",
             "default": false,
             "address": "removeOnlyFansVideoDyn",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "key": "removeDynVideoDyn",
             "type": "bool",
             "default": false,
             "address": "removeDynVideoDyn",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "address": "banWordForDyn",
             "backup": "standard",
             "type": "String",
             "key": "banWordForDyn",
-            "default": ""
+            "default": "",
+            "legacy": true
           },
           {
             "address": "localCache.dynamicsBlockedMids",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           }
         ]
       },
@@ -583,7 +667,8 @@
             "icon": "data_thresholding_outlined",
             "description": "pages.setting.models.extra_settings.subtitle_f33c5cb4",
             "address": "enableHotKey",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "key": "enableSearchRcmd",
@@ -593,14 +678,16 @@
             "icon": "search_outlined",
             "description": "pages.setting.models.extra_settings.subtitle_238cd7c3",
             "address": "enableSearchRcmd",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "key": "enableSearchWord",
             "type": "bool",
             "default": true,
             "address": "enableSearchWord",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "key": "searchSuggestion",
@@ -610,7 +697,8 @@
             "icon": "search",
             "description": "settings.searchSuggestion.help",
             "address": "searchSuggestion",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "key": "recordSearchHistory",
@@ -620,7 +708,8 @@
             "icon": "history",
             "description": "settings.recordSearchHistory.help",
             "address": "recordSearchHistory",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           }
         ]
       },
@@ -633,35 +722,40 @@
             "backup": "standard",
             "type": "int",
             "key": "defaultPicQa",
-            "default": 10
+            "default": 10,
+            "legacy": true
           },
           {
             "address": "previewQuality",
             "backup": "standard",
             "type": "int",
             "key": "previewQuality",
-            "default": 100
+            "default": 100,
+            "legacy": true
           },
           {
             "key": "enableLivePhoto",
             "type": "bool",
             "default": true,
             "address": "enableLivePhoto",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "key": "enableImgMenu",
             "type": "bool",
             "default": true,
             "address": "enableImgMenu",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "key": "enableEmoteTooltip",
             "type": "bool",
             "default": true,
             "address": "enableEmoteTooltip",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           }
         ]
       },
@@ -674,32 +768,37 @@
             "type": "bool",
             "default": true,
             "address": "enableQuickFav",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "address": "quickFavId",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "key": "coinWithLike",
             "type": "bool",
             "default": false,
             "address": "coinWithLike",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "key": "enablePlayAll",
             "type": "bool",
             "default": true,
             "address": "enablePlayAll",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "key": "showPgcTimeline",
             "type": "bool",
             "default": true,
             "address": "showPgcTimeline",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           }
         ]
       },
@@ -734,14 +833,16 @@
             "icon": "motion_photos_auto_outlined",
             "description": "pages.setting.models.play_settings.subtitle_f5a5e806",
             "address": "autoPlayEnable",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "key": "autoPlayWifiOnly",
             "type": "bool",
             "default": false,
             "address": "autoPlayWifiOnly",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "key": "continuePlayingPart",
@@ -751,29 +852,34 @@
             "icon": "local_parking",
             "description": "settings.continuePlayingPart.help",
             "address": "continuePlayingPart",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "key": "reverseFromFirst",
             "type": "bool",
             "default": true,
             "address": "reverseFromFirst",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "address": "pgcSkipType",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "address": "video.playRepeat",
             "backup": "standard",
             "key": "playRepeat",
             "type": "PlayRepeat",
-            "default": "pause"
+            "default": "pause",
+            "legacy": true
           },
           {
             "address": "audioPlayMode",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "key": "tempPlayerConf",
@@ -783,7 +889,8 @@
             "icon": "video_settings_outlined",
             "description": "pages.setting.models.play_settings.subtitle_efc4e526",
             "address": "tempPlayerConf",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           }
         ]
       },
@@ -799,7 +906,8 @@
             "icon": "smart_display_outlined",
             "description": "pages.setting.models.play_settings.subtitle_27cf188b",
             "address": "autoShortsMode",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "key": "shortsBackgroundMode",
@@ -809,7 +917,8 @@
             "description": "settings.background.help",
             "icon": "wallpaper_outlined",
             "address": "shortsBackgroundMode",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           }
         ]
       },
@@ -822,14 +931,16 @@
             "backup": "standard",
             "key": "playSpeedDefault",
             "type": "double",
-            "default": 1.0
+            "default": 1.0,
+            "legacy": true
           },
           {
             "address": "video.longPressSpeedDefault",
             "backup": "standard",
             "key": "longPressSpeedDefault",
             "type": "double",
-            "default": 3.0
+            "default": 3.0,
+            "legacy": true
           },
           {
             "address": "video.speedsList",
@@ -845,28 +956,32 @@
               1.75,
               2,
               3
-            ]
+            ],
+            "legacy": true
           },
           {
             "address": "video.authorPlaySpeeds",
             "backup": "standard",
             "key": "authorPlaySpeeds",
             "type": "authors",
-            "default": {}
+            "default": {},
+            "legacy": true
           },
           {
             "key": "enableAutoLongPressSpeed",
             "type": "bool",
             "default": false,
             "address": "enableAutoLongPressSpeed",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "key": "enableLongPressSpeedLock",
             "type": "bool",
             "default": true,
             "address": "enableLongPressSpeedLock",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           }
         ]
       },
@@ -882,14 +997,16 @@
             "icon": "swap_horiz_outlined",
             "description": "settings.useRelativeSlide.help",
             "address": "useRelativeSlide",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "address": "sliderOffset",
             "backup": "standard",
             "type": "int",
             "key": "sliderDuration",
-            "default": 90
+            "default": 90,
+            "legacy": true
           },
           {
             "key": "enableQuickDouble",
@@ -899,30 +1016,36 @@
             "icon": "touch_app_outlined",
             "description": "pages.setting.models.play_settings.subtitle_7d395608",
             "address": "enableQuickDouble",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "address": "fastForBackwardDuration",
             "backup": "standard",
             "type": "int",
             "key": "fastForBackwardDuration",
-            "default": 10
+            "default": 10,
+            "legacy": true
           },
           {
             "address": "doubleTapBackwardDuration",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "address": "doubleTapForwardDuration",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "address": "doubleTapBackwardZone",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "address": "doubleTapForwardZone",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "key": "enableTwoFingerTapPause",
@@ -932,14 +1055,16 @@
             "icon": "touch_app",
             "description": "pages.setting.models.play_settings.subtitle_7c4042d4",
             "address": "enableTwoFingerTapPause",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "key": "enableSlideVolumeBrightness",
             "type": "bool",
             "default": true,
             "address": "enableSlideVolumeBrightness",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "key": "enableScrollVolume",
@@ -949,14 +1074,16 @@
             "icon": "mouse_outlined",
             "description": "settings.enableScrollVolume.help",
             "address": "enableScrollVolume",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "key": "enableSlideFS",
             "type": "bool",
             "default": true,
             "address": "enableSlideFS",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "key": "enablePinchRotate",
@@ -966,7 +1093,8 @@
             "icon": "rotate_90_degrees_ccw",
             "description": "pages.setting.models.play_settings.subtitle_e7f0b14d",
             "address": "enablePinchRotate",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "key": "enableShrinkVideoSize",
@@ -976,7 +1104,8 @@
             "icon": "pinch",
             "description": "settings.enableShrinkVideoSize.help",
             "address": "enableShrinkVideoSize",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "key": "fullScreenGestureReverse",
@@ -986,7 +1115,8 @@
             "icon": "swap_vert",
             "description": "pages.setting.models.play_settings.subtitle_368dcf3d",
             "address": "fullScreenGestureReverse",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           }
         ]
       },
@@ -996,21 +1126,24 @@
         "children": [
           {
             "address": "fullScreenMode",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "key": "horizontalScreen",
             "type": "bool",
             "default": false,
             "address": "horizontalScreen",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "address": "angleDegrees",
             "backup": "standard",
             "type": "int",
             "key": "angleDegrees",
-            "default": 30
+            "default": 30,
+            "legacy": true
           },
           {
             "key": "enableAutoEnter",
@@ -1020,7 +1153,8 @@
             "icon": "fullscreen_outlined",
             "description": "pages.setting.models.play_settings.subtitle_2c75e2ba",
             "address": "enableAutoEnter",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "key": "enableAutoExit",
@@ -1030,7 +1164,8 @@
             "icon": "fullscreen_exit_outlined",
             "description": "pages.setting.models.play_settings.subtitle_aaaf93db",
             "address": "enableAutoExit",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "key": "lockFsRotation",
@@ -1040,7 +1175,8 @@
             "icon": "screen_lock_rotation",
             "description": "pages.setting.models.play_settings.subtitle_942a55ac",
             "address": "lockFsRotation",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           }
         ]
       },
@@ -1050,53 +1186,61 @@
         "children": [
           {
             "address": "fullscreenLayout",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "key": "showFSActionItem",
             "type": "bool",
             "default": true,
             "address": "showFSActionItem",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "key": "showFsLockBtn",
             "type": "bool",
             "default": true,
             "address": "showFsLockBtn",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "key": "showFsLockBtnRight",
             "type": "bool",
             "default": false,
             "address": "showFsLockBtnRight",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "key": "showFsScreenshotBtn",
             "type": "bool",
             "default": true,
             "address": "showFsScreenshotBtn",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "address": "showBatteryLevel",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "key": "enableOnlineTotal",
             "type": "bool",
             "default": true,
             "address": "enableOnlineTotal",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "key": "enableDmCount",
             "type": "bool",
             "default": true,
             "address": "enableDmCount",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           }
         ]
       },
@@ -1106,7 +1250,8 @@
         "children": [
           {
             "address": "btmProgressBehavior",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "key": "enableLongShowControl",
@@ -1116,7 +1261,8 @@
             "icon": "timer_outlined",
             "description": "pages.setting.models.play_settings.subtitle_13ac1f6a",
             "address": "enableLongShowControl",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "key": "showControlsOnManualEpisodeChange",
@@ -1126,7 +1272,8 @@
             "icon": "touch_app_outlined",
             "description": "pages.setting.models.play_settings.subtitle_a9d84892",
             "address": "showControlsOnManualEpisodeChange",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "key": "showSeekPreview",
@@ -1136,21 +1283,24 @@
             "icon": "preview_outlined",
             "description": "settings.showSeekPreview.help",
             "address": "showSeekPreview",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "key": "showViewPoints",
             "type": "bool",
             "default": true,
             "address": "showViewPoints",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "key": "showViewPointsOverlay",
             "type": "bool",
             "default": true,
             "address": "showViewPointsOverlay",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "key": "showCacheBtn",
@@ -1160,18 +1310,21 @@
             "icon": "download_outlined",
             "description": "settings.showCacheBtn.help",
             "address": "showCacheBtn",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "key": "showDmChart",
             "type": "bool",
             "default": false,
             "address": "showDmChart",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "address": "dmChartSource",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           }
         ]
       },
@@ -1184,21 +1337,24 @@
             "type": "bool",
             "default": true,
             "address": "showRelatedVideo",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "key": "showVideoReply",
             "type": "bool",
             "default": true,
             "address": "showVideoReply",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "key": "showBangumiReply",
             "type": "bool",
             "default": true,
             "address": "showBangumiReply",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "key": "alwaysExpandIntroPanel",
@@ -1208,7 +1364,8 @@
             "icon": "expand_more",
             "description": "settings.alwaysExpandIntroPanel.help",
             "address": "alwaysExapndIntroPanel",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "key": "expandIntroPanelH",
@@ -1218,7 +1375,8 @@
             "icon": "expand_more",
             "description": "settings.expandIntroPanelH.help",
             "address": "exapndIntroPanelH",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "key": "horizontalSeasonPanel",
@@ -1228,7 +1386,8 @@
             "icon": "format_list_numbered_rtl_sharp",
             "description": "settings.horizontalSeasonPanel.help",
             "address": "horizontalSeasonPanel",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "key": "horizontalMemberPage",
@@ -1238,14 +1397,16 @@
             "icon": "account_circle_outlined",
             "description": "settings.horizontalMemberPage.help",
             "address": "horizontalMemberPage",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "key": "horizontalPreview",
             "type": "bool",
             "default": true,
             "address": "horizontalPreview",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "key": "showArgueMsg",
@@ -1255,7 +1416,8 @@
             "icon": "warning_amber_rounded",
             "description": "settings.showArgueMsg.help",
             "address": "showArgueMsg",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "key": "enableVerticalExpand",
@@ -1265,7 +1427,8 @@
             "icon": "expand_outlined",
             "description": "pages.setting.models.play_settings.subtitle_756cf606",
             "address": "enableVerticalExpand",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "key": "darkVideoPage",
@@ -1275,11 +1438,13 @@
             "icon": "dark_mode_outlined",
             "description": "settings.darkVideoPage.help",
             "address": "darkVideoPage",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "address": "videoPaneRatio",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           }
         ]
       },
@@ -1292,7 +1457,8 @@
             "type": "bool",
             "default": false,
             "address": "autoPiP",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "key": "enableInAppPip",
@@ -1302,42 +1468,48 @@
             "icon": "picture_in_picture_alt_outlined",
             "description": "pages.setting.models.play_settings.subtitle_48a81a12",
             "address": "enableInAppPip",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "key": "enableInAppPipToSystemPip",
             "type": "bool",
             "default": true,
             "address": "enableInAppPipToSystemPip",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "key": "enableBackgroundPlay",
             "type": "bool",
             "default": true,
             "address": "enableBackgroundPlay",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "key": "continuePlayInBackground",
             "type": "bool",
             "default": false,
             "address": "continuePlayInBackground",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "key": "autoAudioOnlyInBackground",
             "type": "bool",
             "default": false,
             "address": "autoAudioOnlyInBackground",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "key": "pauseOnMinimize",
             "type": "bool",
             "default": false,
             "address": "pauseOnMinimize",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           }
         ]
       },
@@ -1350,48 +1522,57 @@
             "type": "bool",
             "default": true,
             "address": "enableSponsorBlock",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "address": "blockSettings",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "address": "blockLimit",
             "backup": "standard",
             "type": "double",
             "key": "blockLimit",
-            "default": 0.0
+            "default": 0.0,
+            "legacy": true
           },
           {
             "address": "blockColor",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "address": "blockUserID",
-            "backup": "standard"
+            "backup": "device",
+            "legacy": true
           },
           {
             "key": "blockToast",
             "type": "bool",
             "default": true,
             "address": "blockToast",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "address": "blockServer",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "key": "blockSkipWhenSeekIntoSegment",
             "type": "bool",
             "default": false,
             "address": "blockSkipWhenSeekIntoSegment",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "address": "blockTrack",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           }
         ]
       },
@@ -1420,19 +1601,23 @@
         "children": [
           {
             "address": "defaultVideoQa",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "address": "defaultVideoQaCellular",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "address": "defaultVideoQaHalfScreen",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "address": "blockedVideoQualities",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "key": "p1080",
@@ -1442,7 +1627,8 @@
             "icon": "hd_outlined",
             "description": "pages.setting.models.video_settings.subtitle_2f3e9b7d",
             "address": "p1080",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           }
         ]
       },
@@ -1452,11 +1638,13 @@
         "children": [
           {
             "address": "preferCodecs",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "address": "preferCodecsCellular",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "key": "enableHA",
@@ -1466,36 +1654,42 @@
             "icon": "flash_on_outlined",
             "description": "pages.setting.models.video_settings.subtitle_26a059d6",
             "address": "enableHA",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "address": "hardwareDecoding",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "address": "videoSync",
             "backup": "standard",
             "type": "String",
             "key": "videoSync",
-            "default": "display-resample"
+            "default": "display-resample",
+            "legacy": true
           },
           {
             "address": "autosync",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "address": "bufferSize",
             "backup": "standard",
             "type": "double",
             "key": "bufferSize",
-            "default": 4.0
+            "default": 4.0,
+            "legacy": true
           },
           {
             "address": "bufferSec",
             "backup": "standard",
             "type": "double",
             "key": "bufferSec",
-            "default": 16.0
+            "default": 16.0,
+            "legacy": true
           },
           {
             "key": "preInitPlayer",
@@ -1505,7 +1699,8 @@
             "icon": "play_circle_outlined",
             "description": "pages.setting.models.play_settings.subtitle_aa15b350",
             "address": "preInitPlayer",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           }
         ]
       },
@@ -1518,38 +1713,46 @@
             "backup": "standard",
             "key": "cacheVideoFit",
             "type": "int",
-            "default": 1
+            "default": 1,
+            "legacy": true
           },
           {
             "address": "superResolutionType",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "address": "videoBrightness",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "address": "videoContrast",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "address": "videoSaturation",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "address": "videoGamma",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "address": "videoHue",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "key": "setSystemBrightness",
             "type": "bool",
             "default": true,
             "address": "setSystemBrightness",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           }
         ]
       },
@@ -1559,26 +1762,31 @@
         "children": [
           {
             "address": "defaultAudioQa",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "address": "defaultAudioQaCellular",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "address": "audioOutput",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "key": "mixWithOthers",
             "type": "bool",
             "default": true,
             "address": "mixWithOthers",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "address": "audioDelayMs",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           }
         ]
       },
@@ -1588,39 +1796,45 @@
         "children": [
           {
             "address": "playerVolume",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "address": "maxVolume",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "key": "enableAppVolume",
             "type": "bool",
             "default": false,
             "address": "enableAppVolume",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "address": "appVolume",
             "backup": "standard",
             "type": "double",
             "key": "appVolume",
-            "default": 1.0
+            "default": 1.0,
+            "legacy": true
           },
           {
             "key": "enableVolumeBoost",
             "type": "bool",
             "default": false,
             "address": "enableVolumeBoost",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "address": "desktopVolume",
             "backup": "standard",
             "type": "double",
             "key": "desktopVolume",
-            "default": 1.0
+            "default": 1.0,
+            "legacy": true
           }
         ]
       },
@@ -1633,33 +1847,39 @@
             "backup": "standard",
             "type": "String",
             "key": "audioNormalization",
-            "default": "bewly"
+            "default": "bewly",
+            "legacy": true
           },
           {
             "address": "lastEnabledAudioNormalization",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "address": "fallbackNormalization",
             "backup": "standard",
             "type": "String",
             "key": "fallbackNormalization",
-            "default": "0"
+            "default": "0",
+            "legacy": true
           },
           {
             "address": "loudnessTarget",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "address": "loudnessStrength",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "key": "showPlayerLoudnessBtn",
             "type": "bool",
             "default": true,
             "address": "showPlayerLoudnessBtn",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           }
         ]
       },
@@ -1691,7 +1911,8 @@
             "type": "bool",
             "default": true,
             "address": "enableShowDanmaku",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "key": "enableDanmakuMask",
@@ -1701,46 +1922,53 @@
             "icon": "person_off_outlined",
             "description": "pages.setting.models.dm_settings.subtitle_cb22cb3d",
             "address": "enableDanmakuMask",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "key": "pipNoDanmaku",
             "type": "bool",
             "default": false,
             "address": "pipNoDanmaku",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "key": "showVipDanmaku",
             "type": "bool",
             "default": true,
             "address": "showVipDanmaku",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "address": "fullDanmaku",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "key": "enableTapDm",
             "type": "bool",
             "default": true,
             "address": "enableTapDm",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "address": "danmakuShowArea",
             "backup": "standard",
             "type": "double",
             "key": "danmakuShowArea",
-            "default": 0.5
+            "default": 0.5,
+            "legacy": true
           },
           {
             "address": "danmakuOpacity",
             "backup": "standard",
             "type": "double",
             "key": "danmakuOpacity",
-            "default": 1.0
+            "default": 1.0,
+            "legacy": true
           }
         ]
       },
@@ -1750,49 +1978,61 @@
         "children": [
           {
             "address": "danmakuFontScale",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "address": "danmakuFontScaleFS",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "address": "danmakuLineHeight",
             "backup": "standard",
             "type": "double",
             "key": "danmakuLineHeight",
-            "default": 1.6
+            "default": 1.6,
+            "legacy": true
           },
           {
             "address": "strokeWidth",
-            "backup": "standard"
+            "backup": "standard",
+            "symbol": "danmakuStrokeWidth",
+            "legacy": true
           },
           {
             "address": "fontWeight",
-            "backup": "standard"
+            "backup": "standard",
+            "symbol": "danmakuFontWeight",
+            "legacy": true
           },
           {
             "address": "danmakuFontSyncMode",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "key": "enableCustomDanmakuFont",
             "type": "bool",
             "default": false,
             "address": "enableCustomDanmakuFont",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "address": "customDanmakuFontPath",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "address": "customDanmakuFontFamily",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "address": "customDanmakuFontName",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           }
         ]
       },
@@ -1805,35 +2045,40 @@
             "backup": "standard",
             "type": "double",
             "key": "danmakuDuration",
-            "default": 7.0
+            "default": 7.0,
+            "legacy": true
           },
           {
             "address": "danmakuStaticDuration",
             "backup": "standard",
             "type": "double",
             "key": "danmakuStaticDuration",
-            "default": 4.0
+            "default": 4.0,
+            "legacy": true
           },
           {
             "key": "danmakuMassiveMode",
             "type": "bool",
             "default": true,
             "address": "danmakuMassiveMode",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "key": "danmakuFixedV",
             "type": "bool",
             "default": false,
             "address": "danmakuFixedV",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "key": "danmakuStatic2Scroll",
             "type": "bool",
             "default": false,
             "address": "danmakuStatic2Scroll",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           }
         ]
       },
@@ -1846,22 +2091,26 @@
             "backup": "standard",
             "type": "int",
             "key": "danmakuWeight",
-            "default": 0
+            "default": 0,
+            "legacy": true
           },
           {
             "key": "danmakuFilterEnabled",
             "type": "bool",
             "default": true,
             "address": "danmakuFilterEnabled",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "address": "danmakuBlockType",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "address": "localCache.danmakuFilterRules",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           }
         ]
       },
@@ -1874,84 +2123,96 @@
             "type": "bool",
             "default": true,
             "address": "mergeDanmaku",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "address": "mergeDanmakuWindowSeconds",
             "backup": "standard",
             "type": "int",
             "key": "mergeDanmakuWindowSeconds",
-            "default": 20
+            "default": 20,
+            "legacy": true
           },
           {
             "address": "mergeDanmakuMaxDistance",
             "backup": "standard",
             "type": "int",
             "key": "mergeDanmakuMaxDistance",
-            "default": 5
+            "default": 5,
+            "legacy": true
           },
           {
             "address": "mergeDanmakuMaxCosine",
             "backup": "standard",
             "type": "int",
             "key": "mergeDanmakuMaxCosine",
-            "default": 45
+            "default": 45,
+            "legacy": true
           },
           {
             "address": "mergeDanmakuRepresentativePercent",
             "backup": "standard",
             "type": "int",
             "key": "mergeDanmakuRepresentativePercent",
-            "default": 20
+            "default": 20,
+            "legacy": true
           },
           {
             "key": "mergeDanmakuUsePinyin",
             "type": "bool",
             "default": true,
             "address": "mergeDanmakuUsePinyin",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "key": "mergeDanmakuCrossMode",
             "type": "bool",
             "default": true,
             "address": "mergeDanmakuCrossMode",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "key": "mergeDanmakuSkipSubtitle",
             "type": "bool",
             "default": true,
             "address": "mergeDanmakuSkipSubtitle",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "key": "mergeDanmakuSkipAdvanced",
             "type": "bool",
             "default": true,
             "address": "mergeDanmakuSkipAdvanced",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "key": "mergeDanmakuSkipBottom",
             "type": "bool",
             "default": false,
             "address": "mergeDanmakuSkipBottom",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "address": "mergeDanmakuMarkPosition",
             "backup": "standard",
             "type": "int",
             "key": "mergeDanmakuMarkPosition",
-            "default": 2
+            "default": 2,
+            "legacy": true
           },
           {
             "address": "mergeDanmakuMarkThreshold",
             "backup": "standard",
             "type": "int",
             "key": "mergeDanmakuMarkThreshold",
-            "default": 1
+            "default": 1,
+            "legacy": true
           }
         ]
       },
@@ -1964,21 +2225,24 @@
             "type": "bool",
             "default": true,
             "address": "danmakuEnlarge",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "address": "danmakuEnlargeThreshold",
             "backup": "standard",
             "type": "int",
             "key": "danmakuEnlargeThreshold",
-            "default": 7
+            "default": 7,
+            "legacy": true
           },
           {
             "address": "danmakuEnlargeLogBase",
             "backup": "standard",
             "type": "int",
             "key": "danmakuEnlargeLogBase",
-            "default": 7
+            "default": 7,
+            "legacy": true
           }
         ]
       },
@@ -1988,14 +2252,16 @@
         "children": [
           {
             "address": "subtitlePreferenceV2",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "key": "enableDragSubtitle",
             "type": "bool",
             "default": false,
             "address": "enableDragSubtitle",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "address": "subtitlePaddingH",
@@ -2007,7 +2273,8 @@
             "icon": "subtitles_outlined",
             "minimum": 0.0,
             "maximum": 100.0,
-            "description": "settings.subtitlePaddingH.range"
+            "description": "settings.subtitlePaddingH.range",
+            "legacy": true
           },
           {
             "address": "subtitlePaddingB",
@@ -2019,7 +2286,8 @@
             "icon": "subtitles_outlined",
             "minimum": 0.0,
             "maximum": 200.0,
-            "description": "settings.subtitlePaddingB.range"
+            "description": "settings.subtitlePaddingB.range",
+            "legacy": true
           }
         ]
       },
@@ -2037,7 +2305,8 @@
             "icon": "subtitles_outlined",
             "minimum": 0.0,
             "maximum": 1.0,
-            "description": "settings.subtitleBgOpacity.range"
+            "description": "settings.subtitleBgOpacity.range",
+            "legacy": true
           },
           {
             "address": "subtitleStrokeWidth",
@@ -2049,7 +2318,8 @@
             "icon": "subtitles_outlined",
             "minimum": 0.0,
             "maximum": 5.0,
-            "description": "settings.subtitleStrokeWidth.range"
+            "description": "settings.subtitleStrokeWidth.range",
+            "legacy": true
           },
           {
             "address": "subtitleFontScale",
@@ -2061,7 +2331,8 @@
             "icon": "subtitles_outlined",
             "minimum": 0.5,
             "maximum": 2.5,
-            "description": "settings.subtitleFontScale.range"
+            "description": "settings.subtitleFontScale.range",
+            "legacy": true
           },
           {
             "address": "subtitleFontScaleFS",
@@ -2073,7 +2344,8 @@
             "icon": "subtitles_outlined",
             "minimum": 0.5,
             "maximum": 2.5,
-            "description": "settings.subtitleFontScaleFS.range"
+            "description": "settings.subtitleFontScaleFS.range",
+            "legacy": true
           },
           {
             "address": "subtitleFontWeight",
@@ -2085,7 +2357,8 @@
             "icon": "subtitles_outlined",
             "minimum": 0.0,
             "maximum": 8.0,
-            "description": "settings.subtitleFontWeight.range"
+            "description": "settings.subtitleFontWeight.range",
+            "legacy": true
           }
         ]
       },
@@ -2103,7 +2376,8 @@
             "icon": "subtitles_outlined",
             "minimum": 0.0,
             "maximum": 1.0,
-            "description": "settings.subtitleSecondaryBgOpacity.range"
+            "description": "settings.subtitleSecondaryBgOpacity.range",
+            "legacy": true
           },
           {
             "address": "subtitleSecondaryStrokeWidth",
@@ -2115,7 +2389,8 @@
             "icon": "subtitles_outlined",
             "minimum": 0.0,
             "maximum": 5.0,
-            "description": "settings.subtitleSecondaryStrokeWidth.range"
+            "description": "settings.subtitleSecondaryStrokeWidth.range",
+            "legacy": true
           },
           {
             "address": "subtitleSecondaryFontScale",
@@ -2127,7 +2402,8 @@
             "icon": "subtitles_outlined",
             "minimum": 0.5,
             "maximum": 2.5,
-            "description": "settings.subtitleSecondaryFontScale.range"
+            "description": "settings.subtitleSecondaryFontScale.range",
+            "legacy": true
           },
           {
             "address": "subtitleSecondaryFontScaleFS",
@@ -2139,7 +2415,8 @@
             "icon": "subtitles_outlined",
             "minimum": 0.5,
             "maximum": 2.5,
-            "description": "settings.subtitleSecondaryFontScaleFS.range"
+            "description": "settings.subtitleSecondaryFontScaleFS.range",
+            "legacy": true
           },
           {
             "address": "subtitleSecondaryFontWeight",
@@ -2151,7 +2428,8 @@
             "icon": "subtitles_outlined",
             "minimum": 0.0,
             "maximum": 8.0,
-            "description": "settings.subtitleSecondaryFontWeight.range"
+            "description": "settings.subtitleSecondaryFontWeight.range",
+            "legacy": true
           },
           {
             "address": "subtitleSecondarySpacing",
@@ -2163,7 +2441,8 @@
             "icon": "subtitles_outlined",
             "minimum": 0.0,
             "maximum": 40.0,
-            "description": "settings.subtitleSecondarySpacing.range"
+            "description": "settings.subtitleSecondarySpacing.range",
+            "legacy": true
           }
         ]
       },
@@ -2186,33 +2465,39 @@
         "children": [
           {
             "address": "liveQuality",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "address": "liveQualityCellular",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "address": "liveStream",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "address": "liveCdnUrl",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "address": "liveBufferSize",
             "backup": "standard",
             "type": "double",
             "key": "liveBufferSize",
-            "default": 0.0
+            "default": 0.0,
+            "legacy": true
           },
           {
             "address": "liveBufferSec",
             "backup": "standard",
             "type": "double",
             "key": "liveBufferSec",
-            "default": 0.0
+            "default": 0.0,
+            "legacy": true
           }
         ]
       },
@@ -2228,22 +2513,26 @@
             "icon": "live_tv",
             "description": "settings.enableShowLiveDanmaku.help",
             "address": "enableShowLiveDanmaku",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "key": "autoWearMedal",
             "type": "bool",
             "default": false,
             "address": "autoWearMedal",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "address": "superChatType",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "address": "superChatTimeType",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           }
         ]
       },
@@ -2256,25 +2545,29 @@
             "type": "bool",
             "default": true,
             "address": "enableFullScreenSC",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "address": "fullScreenSCWidth",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "address": "fullScreenSCOpacity",
             "backup": "standard",
             "type": "double",
             "key": "fullScreenSCOpacity",
-            "default": 1.0
+            "default": 1.0,
+            "legacy": true
           },
           {
             "address": "fullScreenSCScale",
             "backup": "standard",
             "type": "double",
             "key": "fullScreenSCScale",
-            "default": 1.0
+            "default": 1.0,
+            "legacy": true
           }
         ]
       },
@@ -2303,40 +2596,47 @@
             "icon": "mode_comment_outlined",
             "description": "pages.setting.models.reply_settings.subtitle_9180b261",
             "address": "defaultShowComment",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "address": "replySortType",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "address": "reply2SortType",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "address": "replyLengthLimit",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "address": "foldDepth",
             "backup": "standard",
             "type": "int",
             "key": "foldDepth",
-            "default": 0
+            "default": 0,
+            "legacy": true
           },
           {
             "key": "showMedal",
             "type": "bool",
             "default": true,
             "address": "showMedal",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "key": "enableWordRe",
             "type": "bool",
             "default": true,
             "address": "enableWordRe",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "key": "swapReplyLikeDislike",
@@ -2346,11 +2646,13 @@
             "icon": "swap_horiz",
             "description": "pages.setting.models.reply_settings.subtitle_027902fb",
             "address": "swapReplyLikeDislike",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "address": "slideDismissReplyPage",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           }
         ]
       },
@@ -2363,28 +2665,32 @@
             "type": "bool",
             "default": true,
             "address": "antiGoodsReply",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "address": "replyMinLevel",
             "backup": "standard",
             "type": "int",
             "key": "replyMinLevel",
-            "default": 0
+            "default": 0,
+            "legacy": true
           },
           {
             "address": "banWordForReply",
             "backup": "standard",
             "type": "String",
             "key": "banWordForReply",
-            "default": ""
+            "default": "",
+            "legacy": true
           },
           {
             "address": "banWordForReplyUpName",
             "backup": "standard",
             "type": "String",
             "key": "banWordForReplyUpName",
-            "default": ""
+            "default": "",
+            "legacy": true
           },
           {
             "key": "filterIntro",
@@ -2394,7 +2700,8 @@
             "icon": "summarize",
             "description": "settings.filterIntro.help",
             "address": "filterIntro",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "key": "blockAtOnlyReply",
@@ -2404,15 +2711,18 @@
             "icon": "alternate_email",
             "description": "settings.blockAtOnlyReply.help",
             "address": "blockAtOnlyReply",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "address": "blockReplyAtCount",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "address": "localCache.replyBlockedMids",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           }
         ]
       },
@@ -2428,7 +2738,8 @@
             "icon": "person_outline",
             "description": "pages.setting.models.reply_settings.subtitle_3dd2244e",
             "address": "keepUpOwnerReply",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "key": "keepUpTopReply",
@@ -2438,7 +2749,8 @@
             "icon": "vertical_align_top_outlined",
             "description": "pages.setting.models.reply_settings.subtitle_6485f4fc",
             "address": "keepUpTopReply",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "key": "keepUpLikeReply",
@@ -2448,7 +2760,8 @@
             "icon": "thumb_up_outlined",
             "description": "pages.setting.models.reply_settings.subtitle_3b740e86",
             "address": "keepUpLikeReply",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "key": "keepUpReplyReply",
@@ -2458,7 +2771,8 @@
             "icon": "mark_chat_read_outlined",
             "description": "pages.setting.models.reply_settings.subtitle_4466cb26",
             "address": "keepUpReplyReply",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           }
         ]
       },
@@ -2484,33 +2798,39 @@
             "icon": "beach_access_outlined",
             "description": "pages.setting.models.extra_settings.subtitle_5572bfcd",
             "address": "disableLikeMsg",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "address": "msgBadgeMode",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "address": "msgUnReadTypeV2",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "address": "dynamicBadgeMode",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "key": "checkDynamic",
             "type": "bool",
             "default": true,
             "address": "checkDynamic",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "address": "dynamicPeriod",
             "backup": "standard",
             "type": "int",
             "key": "dynamicPeriod",
-            "default": 5
+            "default": 5,
+            "legacy": true
           }
         ]
       },
@@ -2539,7 +2859,8 @@
         "children": [
           {
             "address": "articleReadingSettings",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "address": "articleReadingSettings.fontSize",
@@ -2605,7 +2926,8 @@
           },
           {
             "address": "articleSpeechCacheLimitMb",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "address": "articleSpeechSettings.rate",
@@ -2645,32 +2967,37 @@
             "icon": "engineering_outlined",
             "description": "pages.setting.models.extra_settings.subtitle_f62c9cf5",
             "address": "enableAi",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "key": "enableAiChat",
             "type": "bool",
             "default": false,
             "address": "enableAiChat",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "key": "aiAutoScroll",
             "type": "bool",
             "default": true,
             "address": "aiAutoScroll",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "address": "aiReasoningEffort",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "address": "aiPromptTemplates",
             "backup": "standard",
             "type": "String",
             "key": "aiPromptTemplates",
-            "default": ""
+            "default": "",
+            "legacy": true
           }
         ]
       },
@@ -2680,19 +3007,23 @@
         "children": [
           {
             "address": "aiApiProfiles",
-            "backup": "secret"
+            "backup": "secret",
+            "legacy": true
           },
           {
             "address": "aiApiUrl",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "address": "aiApiKey",
-            "backup": "secret"
+            "backup": "secret",
+            "legacy": true
           },
           {
             "address": "aiModel",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           }
         ]
       },
@@ -2727,22 +3058,26 @@
         "children": [
           {
             "address": "localCache.blackMids",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "address": "localCache.whitelistMids",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "address": "localCache.remarkMids",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "key": "remarkReplaceName",
             "type": "bool",
             "default": false,
             "address": "remarkReplaceName",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           }
         ]
       },
@@ -2755,14 +3090,16 @@
             "backup": "standard",
             "key": "historyPause",
             "type": "bool",
-            "default": false
+            "default": false,
+            "legacy": true
           },
           {
             "key": "saveReply",
             "type": "bool",
             "default": true,
             "address": "saveReply",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           }
         ]
       },
@@ -2775,18 +3112,21 @@
             "type": "bool",
             "default": true,
             "address": "enableCommAntifraud",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "address": "biliSendCommAntifraud",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "key": "enableCreateDynAntifraud",
             "type": "bool",
             "default": true,
             "address": "enableCreateDynAntifraud",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           }
         ]
       },
@@ -2812,28 +3152,32 @@
             "type": "bool",
             "default": true,
             "address": "enableHttp2",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "address": "retryCount",
             "backup": "standard",
             "type": "int",
             "key": "retryCount",
-            "default": 2
+            "default": 2,
+            "legacy": true
           },
           {
             "address": "retryDelay",
             "backup": "standard",
             "type": "int",
             "key": "retryDelay",
-            "default": 500
+            "default": 500,
+            "legacy": true
           },
           {
             "key": "badCertificateCallback",
             "type": "bool",
             "default": false,
             "address": "badCertificateCallback",
-            "backup": "standard"
+            "backup": "device",
+            "legacy": true
           }
         ]
       },
@@ -2846,21 +3190,24 @@
             "type": "bool",
             "default": false,
             "address": "enableSystemProxy",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "address": "systemProxyHost",
             "backup": "standard",
             "type": "String",
             "key": "systemProxyHost",
-            "default": ""
+            "default": "",
+            "legacy": true
           },
           {
             "address": "systemProxyPort",
             "backup": "standard",
             "type": "String",
             "key": "systemProxyPort",
-            "default": ""
+            "default": "",
+            "legacy": true
           }
         ]
       },
@@ -2870,29 +3217,34 @@
         "children": [
           {
             "address": "CDNService",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "address": "customCDNUrl",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "key": "disableAudioCDN",
             "type": "bool",
             "default": false,
             "address": "disableAudioCDN",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "key": "cdnSpeedTest",
             "type": "bool",
             "default": true,
             "address": "cdnSpeedTest",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "address": "localCache.cdnNodeRegion",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "key": "enableThreadRipper",
@@ -2902,7 +3254,8 @@
             "icon": "radar",
             "description": "pages.setting.models.video_settings.subtitle_c0de6ea3",
             "address": "enableThreadRipper",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "key": "threadRipperBlockPcdn",
@@ -2912,7 +3265,8 @@
             "icon": "block",
             "description": "pages.setting.models.video_settings.subtitle_45ebb654",
             "address": "threadRipperBlockPcdn",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           }
         ]
       },
@@ -2925,15 +3279,18 @@
             "type": "bool",
             "default": true,
             "address": "bangumiRoamingEnabled",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "address": "bangumiRegionServers",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "address": "bangumiUpos",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "key": "bangumiUposForAll",
@@ -2943,39 +3300,45 @@
             "icon": "video_settings_outlined",
             "description": "pages.setting.models.roaming_settings.subtitle_cb7c4ef9",
             "address": "bangumiUposForAll",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "address": "bangumiAppUrl",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "key": "bangumiAppAuth",
             "type": "bool",
             "default": false,
             "address": "bangumiAppAuth",
-            "backup": "device"
+            "backup": "device",
+            "legacy": true
           },
           {
             "address": "bangumiAppArea",
             "backup": "standard",
             "type": "String",
             "key": "bangumiAppArea",
-            "default": "tw"
+            "default": "tw",
+            "legacy": true
           },
           {
             "address": "bangumiSearchUrl",
             "backup": "standard",
             "type": "String",
             "key": "bangumiSearchUrl",
-            "default": ""
+            "default": "",
+            "legacy": true
           },
           {
             "address": "bangumiRoamingUrl",
             "backup": "standard",
             "type": "String",
             "key": "bangumiRoamingUrl",
-            "default": ""
+            "default": "",
+            "legacy": true
           }
         ]
       },
@@ -3015,32 +3378,37 @@
         "children": [
           {
             "address": "downloadPath",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "key": "cachePlayInfo",
             "type": "bool",
             "default": true,
             "address": "cachePlayInfo",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "address": "imageSavePath",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "key": "silentDownImg",
             "type": "bool",
             "default": false,
             "address": "silentDownImg",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "key": "enableDocProvider",
             "type": "bool",
             "default": true,
             "address": "enableDocProvider",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           }
         ]
       },
@@ -3050,7 +3418,8 @@
         "children": [
           {
             "address": "maxCacheSize",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "action": "clearCache",
@@ -3070,18 +3439,21 @@
             "backup": "standard",
             "type": "String",
             "key": "webdavUri",
-            "default": ""
+            "default": "",
+            "legacy": true
           },
           {
             "address": "webdavUsername",
             "backup": "standard",
             "type": "String",
             "key": "webdavUsername",
-            "default": ""
+            "default": "",
+            "legacy": true
           },
           {
             "address": "webdavPassword",
-            "backup": "secret"
+            "backup": "secret",
+            "legacy": true
           },
           {
             "address": "webdavDirectory",
@@ -3091,7 +3463,8 @@
             "default": "/",
             "title": "settings.webdavDirectory",
             "description": "settings.webdavDirectory.help",
-            "icon": "folder_outlined"
+            "icon": "folder_outlined",
+            "legacy": true
           }
         ]
       },
@@ -3117,32 +3490,37 @@
             "type": "bool",
             "default": true,
             "address": "minimizeOnExit",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "key": "showWindowTitleBar",
             "type": "bool",
             "default": true,
             "address": "showWindowTitleBar",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "key": "showTrayIcon",
             "type": "bool",
             "default": true,
             "address": "showTrayIcon",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "address": "uiScale",
             "backup": "standard",
             "type": "double",
             "key": "uiScale",
-            "default": 1.0
+            "default": 1.0,
+            "legacy": true
           },
           {
             "address": "displayMode",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "key": "removeSafeArea",
@@ -3152,7 +3530,8 @@
             "icon": "fit_screen_outlined",
             "description": "settings.removeSafeArea.help",
             "address": "removeSafeArea",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           }
         ]
       },
@@ -3172,25 +3551,29 @@
             "type": "bool",
             "default": true,
             "address": "enablePredictiveBack",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "key": "directExitOnBack",
             "type": "bool",
             "default": false,
             "address": "directExitOnBack",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "key": "enableAndroidRouteRestore",
             "type": "bool",
             "default": true,
             "address": "enableAndroidRouteRestore",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "address": "touchSlopH",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "key": "keyboardControl",
@@ -3200,7 +3583,8 @@
             "icon": "keyboard_alt_outlined",
             "description": "settings.keyboardControl.help",
             "address": "keyboardControl",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           }
         ]
       },
@@ -3216,7 +3600,8 @@
             "icon": "open_in_browser",
             "description": "settings.openInBrowser.help",
             "address": "openInBrowser",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           }
         ]
       },
@@ -3229,14 +3614,16 @@
             "type": "bool",
             "default": true,
             "address": "autoUpdate",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "key": "enableLog",
             "type": "bool",
             "default": true,
             "address": "enableLog",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           }
         ]
       },
@@ -3271,18 +3658,21 @@
         "children": [
           {
             "address": "windowSize",
-            "backup": "standard"
+            "backup": "device",
+            "legacy": true
           },
           {
             "address": "windowPosition",
-            "backup": "standard"
+            "backup": "device",
+            "legacy": true
           },
           {
             "key": "isWindowMaximized",
             "type": "bool",
             "default": false,
             "address": "isWindowMaximized",
-            "backup": "standard"
+            "backup": "device",
+            "legacy": true
           }
         ]
       },
@@ -3295,28 +3685,32 @@
             "backup": "standard",
             "type": "String",
             "key": "skipVersion",
-            "default": ""
+            "default": "",
+            "legacy": true
           },
           {
             "address": "updateCheckTag",
-            "backup": "standard",
+            "backup": "cache",
             "type": "String",
             "key": "updateCheckTag",
-            "default": ""
+            "default": "",
+            "legacy": true
           },
           {
             "address": "updateCheckLocalVersionCode",
-            "backup": "standard",
+            "backup": "cache",
             "type": "int",
             "key": "updateCheckLocalVersionCode",
-            "default": 0
+            "default": 0,
+            "legacy": true
           },
           {
             "address": "updateCheckRemoteVersionCode",
-            "backup": "standard",
+            "backup": "cache",
             "type": "int",
             "key": "updateCheckRemoteVersionCode",
-            "default": 0
+            "default": 0,
+            "legacy": true
           },
           {
             "address": "kazumiBuiltinTried",
@@ -3330,39 +3724,48 @@
         "children": [
           {
             "address": "buvid",
-            "backup": "device"
+            "backup": "device",
+            "legacy": true
           },
           {
             "address": "articleSpeechQwenCatalog",
-            "backup": "cache"
+            "backup": "cache",
+            "legacy": true
           },
           {
             "address": "articleSpeechMicrosoftDemoCatalog",
-            "backup": "cache"
+            "backup": "cache",
+            "legacy": true
           },
           {
             "address": "aiModelListCache",
-            "backup": "cache"
+            "backup": "cache",
+            "legacy": true
           },
           {
             "address": "aiModelListCacheTime",
-            "backup": "cache"
+            "backup": "cache",
+            "legacy": true
           },
           {
             "address": "localCache.mixinKey",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "address": "localCache.timeStamp",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "address": "localCache.cdnNodeList",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "address": "localCache.cdnNodeListTime",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           }
         ]
       },
@@ -3372,15 +3775,18 @@
         "children": [
           {
             "address": "appRcmd",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "address": "rcmdMode",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "address": "rcmdSource",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "address": "appFontWeight",
@@ -3396,7 +3802,8 @@
           },
           {
             "address": "forceInAppLinks",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "address": "localCache.buvid",
@@ -3410,15 +3817,19 @@
         "children": [
           {
             "address": "localCache.lastLocalPlayed",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "address": "localCache.downloadFolders",
-            "backup": "standard"
+            "backup": "standard",
+            "legacy": true
           },
           {
             "address": "localCache.downloadCollections",
-            "backup": "standard"
+            "backup": "standard",
+            "symbol": "legacyDownloadCollections",
+            "legacy": true
           }
         ]
       }
