@@ -69,7 +69,7 @@ abstract final class CacheManager {
 
   // 清除 Library/Caches 目录及文件缓存
   @pragma('vm:notify-debugger-on-exception')
-  static Future<void> clearLibraryCache() async {
+  static Future<void> clearLibraryCache({bool reportErrors = false}) async {
     try {
       await manager.emptyCache();
       if (PlatformUtils.isDesktop) return;
@@ -83,6 +83,8 @@ abstract final class CacheManager {
           await file.delete(recursive: true);
         }
       }
-    } catch (_) {}
+    } catch (_) {
+      if (reportErrors) rethrow;
+    }
   }
 }

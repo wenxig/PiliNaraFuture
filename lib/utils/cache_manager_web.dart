@@ -10,7 +10,7 @@ abstract final class CacheManager {
   static Future<void> ensureInitialized() async {}
   static Future<int> loadApplicationCache() async =>
       PaintingBinding.instance.imageCache.currentSizeBytes;
-  static Future<void> clearLibraryCache() async =>
+  static Future<void> clearLibraryCache({bool reportErrors = false}) async =>
       PaintingBinding.instance.imageCache.clear();
 }
 

@@ -42,8 +42,6 @@ class _SettingsSearchPageState
     ...recommendSettings,
     ...dynamicsSettings,
     ...videoSettings,
-    ...dmSettings,
-    ...replySettings,
     ...playSettings,
     ...styleSettings,
   ];

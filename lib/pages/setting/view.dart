@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/pages/setting/catalog.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/widgets/custom_icon.dart';
@@ -202,6 +203,11 @@ class _SettingPageState extends State<SettingPage> {
       padding: EdgeInsets.only(bottom: padding.bottom + 100),
       children: [
         _buildSearchItem(theme),
+        ListTile(
+          leading: const Icon(Icons.account_tree_outlined),
+          title: Text(tr('settings.all')),
+          onTap: () => Get.to(() => const CatalogPage()),
+        ),
         ..._items
             .take(_items.length - 1)
             .map(
