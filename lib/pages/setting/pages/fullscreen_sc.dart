@@ -12,8 +12,6 @@ import 'package:pilinarafuture/pages/live_room/superchat/superchat_card.dart';
 import 'package:pilinarafuture/plugin/pl_player/utils/fullscreen.dart';
 import 'package:pilinarafuture/utils/extension/num_ext.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
-import 'package:pilinarafuture/utils/storage.dart';
-import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -68,11 +66,11 @@ class _FullScreenScState extends State<FullScreenSc> {
     _opacity = 1.0;
     _enable = true;
     _width = kFullScreenSCWidth;
-    GStorage.setting.deleteAll({
-      SettingBoxKey.enableFullScreenSC,
-      SettingBoxKey.fullScreenSCWidth,
-      SettingBoxKey.fullScreenSCOpacity,
-      SettingBoxKey.fullScreenSCScale,
+    prefs.resetAll({
+      K.enableFullScreenSC,
+      K.fullScreenSCWidth,
+      K.fullScreenSCOpacity,
+      K.fullScreenSCScale,
     });
     setState(() {});
   }

@@ -5,8 +5,6 @@ import 'package:pilinarafuture/pages/audio/controller.dart'
     show AudioController;
 import 'package:pilinarafuture/pages/setting/widgets/select_dialog.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
-import 'package:pilinarafuture/utils/storage.dart';
-import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
@@ -234,17 +232,15 @@ class _LoudnessSettingPageState extends State<LoudnessSettingPage> {
   }
 
   void _reset() {
-    final keys = <String>[
-      SettingBoxKey.audioNormalization,
-      SettingBoxKey.lastEnabledAudioNormalization,
-      SettingBoxKey.fallbackNormalization,
-      SettingBoxKey.loudnessTarget,
-      SettingBoxKey.loudnessStrength,
-      SettingBoxKey.showPlayerLoudnessBtn,
+    final keys = <PreferenceKey>[
+      K.audioNormalization,
+      K.lastEnabledAudioNormalization,
+      K.fallbackNormalization,
+      K.loudnessTarget,
+      K.loudnessStrength,
+      K.showPlayerLoudnessBtn,
     ];
-    for (final key in keys) {
-      GStorage.setting.delete(key);
-    }
+    prefs.resetAll(keys);
     setState(_reloadFromPref);
     _syncPlayers();
   }

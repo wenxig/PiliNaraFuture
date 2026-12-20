@@ -1,3 +1,4 @@
+import 'package:collection/collection.dart';
 import 'package:pilinarafuture/models/common/video/author_play_speed.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/play_repeat.dart';
 import 'package:hive_ce/hive.dart' show Box;
@@ -9,7 +10,13 @@ part 'catalog.g.dart';
 
 const prefs = Settings();
 
-sealed class ReadKey<T> {
+sealed class PreferenceKey {
+  const PreferenceKey();
+  String get address;
+  Change get clear => Change._(address, null);
+}
+
+sealed class ReadKey<T> extends PreferenceKey {
   const ReadKey._(this.address, this.initial);
   final String address;
   final T initial;
@@ -18,10 +25,11 @@ sealed class ReadKey<T> {
 
 /// A domain editor supplies defaults and runtime effects. Missing values stay
 /// distinguishable from explicit zeroes, false and empty collections.
-final class StoredKey<T extends Object> {
+final class StoredKey<T extends Object> extends PreferenceKey {
   const StoredKey._(this.address, this._decode);
   final String address;
   final T? Function(Object?) _decode;
+  Change optional(T? value) => value == null ? clear : to(value);
   Change to(T value) => Change._(address, _decode(value)!);
   Future<void> setOrRemove(T? value) =>
       value == null ? prefs.remove(this) : prefs.write(to(value));
@@ -46,7 +54,7 @@ Map<String, Object?>? _object(Object? raw) => _typedMap<Object?>(raw);
 final class Change {
   const Change._(this.address, this.value);
   final String address;
-  final Object value;
+  final Object? value;
 }
 
 final class BoolKey extends ReadKey<bool> {
@@ -169,10 +177,20 @@ final class Settings {
   T read<T>(ReadKey<T> key) => key.decode(_stored(key.address));
   bool modified<T>(ReadKey<T> key) => _stored(key.address) != null;
   Future<void> write(Change change) => writeAll([change]);
+  Future<void> resetAll(Iterable<PreferenceKey> keys) =>
+      writeAll([for (final key in keys) key.clear]);
+  Future<void> writeChanged(List<Change> changes) => writeAll([
+    for (final change in changes)
+      if (!const DeepCollectionEquality().equals(
+        _stored(change.address),
+        change.value,
+      ))
+        change,
+  ]);
   Future<void> writeAll(List<Change> changes) async {
     if (changes.isEmpty) return;
     final box = _box(changes.first.address);
-    final roots = <String, Object>{};
+    final roots = <String, Object?>{};
     final seen = <String>{};
     for (final change in changes) {
       if (!seen.add(change.address)) throw ArgumentError(change.address);
@@ -180,11 +198,24 @@ final class Settings {
       final root = _path(change.address).split('.').first;
       roots[root] = _patch(
         change.address,
-        roots[root] ?? box.get(root),
+        roots.containsKey(root) ? roots[root] : box.get(root),
         change.value,
-      )!;
+      );
     }
-    await box.putAll(roots);
+    final writes = <String, Object>{};
+    final deletes = <String>[];
+    for (final entry in roots.entries) {
+      final value = entry.value;
+      if (value == null) {
+        deletes.add(entry.key);
+      } else {
+        writes[entry.key] = value;
+      }
+    }
+    await Future.wait([
+      if (writes.isNotEmpty) box.putAll(writes),
+      if (deletes.isNotEmpty) box.deleteAll(deletes),
+    ]);
   }
 
   Object? _patch(String address, Object? old, Object? value) {

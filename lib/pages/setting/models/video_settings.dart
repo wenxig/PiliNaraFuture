@@ -14,7 +14,6 @@ import 'package:pilinarafuture/plugin/pl_player/models/audio_output_type.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/hwdec_type.dart';
 import 'package:pilinarafuture/services/service_locator.dart';
 import 'package:pilinarafuture/utils/filtering_text.dart';
-import 'package:pilinarafuture/utils/storage.dart';
 import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/video_utils.dart';
@@ -710,12 +709,12 @@ void _showAutoSyncDialog(BuildContext context, VoidCallback setState) {
 void _showDecimalDialog(
   BuildContext context,
   VoidCallback setState, {
-  required String key,
-  required double defVal,
+  required DoubleKey key,
+
   required String title,
   required String? suffix,
 }) {
-  String value = (GStorage.setting.get(key) ?? defVal).toString();
+  String value = prefs.read(key).toString();
   showDialog(
     context: context,
     builder: (context) => AlertDialog(
@@ -741,7 +740,7 @@ void _showDecimalDialog(
             try {
               final val = double.parse(value);
               Get.back();
-              await GStorage.setting.put(key, val);
+              await prefs.write(key.to(val));
               setState();
             } catch (e) {
               SmartDialog.showToast(e.toString());
@@ -758,8 +757,8 @@ void _showBufferSizeDialog(BuildContext context, VoidCallback setState) =>
     _showDecimalDialog(
       context,
       setState,
-      key: SettingBoxKey.bufferSize,
-      defVal: Pref.bufferSize,
+      key: K.bufferSize,
+
       title: tr('pages.setting.models.video_settings.title_af2d7dd5'),
       suffix: 'MB',
     );
@@ -768,8 +767,8 @@ void _showBufferSecDialog(BuildContext context, VoidCallback setState) =>
     _showDecimalDialog(
       context,
       setState,
-      key: SettingBoxKey.bufferSec,
-      defVal: Pref.bufferSec,
+      key: K.bufferSec,
+
       title: tr('pages.setting.models.video_settings.title_f4ab51ba'),
       suffix: 's',
     );
@@ -778,8 +777,8 @@ void _showLiveBufferSizeDialog(BuildContext context, VoidCallback setState) =>
     _showDecimalDialog(
       context,
       setState,
-      key: SettingBoxKey.liveBufferSize,
-      defVal: Pref.liveBufferSize,
+      key: K.liveBufferSize,
+
       title: tr('pages.setting.models.video_settings.title_ef0daee4'),
       suffix: 'MB',
     );
@@ -788,8 +787,8 @@ void _showLiveBufferSecDialog(BuildContext context, VoidCallback setState) =>
     _showDecimalDialog(
       context,
       setState,
-      key: SettingBoxKey.liveBufferSec,
-      defVal: Pref.liveBufferSec,
+      key: K.liveBufferSec,
+
       title: tr('pages.setting.models.video_settings.title_ca6e466e'),
       suffix: 's',
     );

@@ -46,7 +46,6 @@ import 'package:pilinarafuture/utils/asset_utils.dart';
 import 'package:pilinarafuture/utils/desktop/window_controller.dart';
 import 'package:pilinarafuture/utils/device_utils.dart';
 import 'package:pilinarafuture/utils/duration_utils.dart';
-import 'package:pilinarafuture/utils/extension/box_ext.dart';
 import 'package:pilinarafuture/utils/extension/native_geometry_ext.dart';
 import 'package:pilinarafuture/utils/extension/num_ext.dart';
 import 'package:pilinarafuture/utils/feed_back.dart';
@@ -55,8 +54,6 @@ import 'package:pilinarafuture/utils/ios/pip_helper.dart';
 import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:pilinarafuture/utils/path_utils.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
-import 'package:pilinarafuture/utils/storage.dart';
-import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 import 'package:pilinarafuture/utils/video_utils.dart';
@@ -72,7 +69,6 @@ import 'package:flutter/services.dart'
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:flutter_volume_controller/flutter_volume_controller.dart';
 import 'package:get/get.dart';
-import 'package:hive_ce/hive.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pilinarafuture/plugin/pl_player/platform/player.dart';
 import 'package:pilinarafuture/plugin/pl_player/platform/video.dart';
@@ -211,8 +207,6 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
   bool _switchingBackupSource = false;
 
   Timer? _timer;
-
-  Box setting = GStorage.setting;
 
   // final Durations durations;
 
@@ -529,8 +523,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
   bool showDanmaku = true;
   Set<int> dmState = <int>{};
   final fullDanmakuSettings = 0.obs;
-  late final fullDanmaku =
-      (setting.get(SettingBoxKey.fullDanmaku, defaultValue: false) as bool).obs;
+  late final fullDanmaku = (prefs.stored(K.fullDanmaku) ?? false).obs;
   late final mergeDanmaku = Pref.mergeDanmaku;
   late final String midHash = getCrc32(
     ascii.encode(Accounts.main.mid.toString()),
@@ -785,7 +778,6 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
   }) {
     return _instance?.setVolume(volumeNew, showIndicator: showIndicator);
   }
-
 
   bool visible = true;
 
@@ -1052,14 +1044,14 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
     _videoPictureSaveTimer?.cancel();
     _videoPictureSaveTimer = null;
     if (tempPlayerConf) return;
-    setting.putAllNE({
-      SettingBoxKey.videoBrightness: videoBrightness.value,
-      SettingBoxKey.videoContrast: videoContrast.value,
-      SettingBoxKey.videoSaturation: videoSaturation.value,
-      SettingBoxKey.videoGamma: videoGamma.value,
-      SettingBoxKey.videoHue: videoHue.value,
-      SettingBoxKey.audioDelayMs: audioDelayMs.value,
-    });
+    prefs.writeChanged([
+      K.videoBrightness.to(videoBrightness.value),
+      K.videoContrast.to(videoContrast.value),
+      K.videoSaturation.to(videoSaturation.value),
+      K.videoGamma.to(videoGamma.value),
+      K.videoHue.to(videoHue.value),
+      K.audioDelayMs.to(audioDelayMs.value),
+    ]);
   }
 
   static const Duration _loudnessSaveDelay = Duration(milliseconds: 250);
@@ -1103,22 +1095,18 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
     if (nextEnabled) {
       final mode = Pref.lastEnabledAudioNormalization;
       audioNormalizationMode.value = mode;
-      setting.putAllNE({
-        SettingBoxKey.audioNormalization: mode,
-        SettingBoxKey.lastEnabledAudioNormalization: mode,
-      });
+      prefs.writeChanged([
+        K.audioNormalization.to(mode),
+        K.lastEnabledAudioNormalization.to(mode),
+      ]);
     } else {
       if (enableAudioNormalization) {
-        setting.put(
-          SettingBoxKey.lastEnabledAudioNormalization,
-          audioNormalizationMode.value,
+        prefs.write(
+          K.lastEnabledAudioNormalization.to(audioNormalizationMode.value),
         );
       }
       audioNormalizationMode.value = AudioNormalization.disableCode;
-      setting.put(
-        SettingBoxKey.audioNormalization,
-        AudioNormalization.disableCode,
-      );
+      prefs.write(K.audioNormalization.to(AudioNormalization.disableCode));
     }
     applyAudioNormalization();
     AudioController.syncAllAudioNormalization();
@@ -1129,11 +1117,11 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
         ? AudioNormalization.disableCode
         : mode.trim();
     audioNormalizationMode.value = normalized;
-    setting.putAllNE({
-      SettingBoxKey.audioNormalization: normalized,
+    prefs.writeChanged([
+      K.audioNormalization.to(normalized),
       if (AudioNormalization.isEnabledConfig(normalized))
-        SettingBoxKey.lastEnabledAudioNormalization: normalized,
-    });
+        K.lastEnabledAudioNormalization.to(normalized),
+    ]);
     applyAudioNormalization();
     AudioController.syncAllAudioNormalization();
   }
@@ -1149,11 +1137,10 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
     loudnessTarget.value = clamped;
     if (!enableAudioNormalization) {
       audioNormalizationMode.value = AudioNormalization.bewlyCode;
-      setting.putAllNE({
-        SettingBoxKey.audioNormalization: AudioNormalization.bewlyCode,
-        SettingBoxKey.lastEnabledAudioNormalization:
-            AudioNormalization.bewlyCode,
-      });
+      prefs.writeChanged([
+        K.audioNormalization.to(AudioNormalization.bewlyCode),
+        K.lastEnabledAudioNormalization.to(AudioNormalization.bewlyCode),
+      ]);
     }
     applyAudioNormalization();
     if (persist) {
@@ -1169,11 +1156,10 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
     loudnessStrength.value = clamped;
     if (!enableAudioNormalization) {
       audioNormalizationMode.value = AudioNormalization.bewlyCode;
-      setting.putAllNE({
-        SettingBoxKey.audioNormalization: AudioNormalization.bewlyCode,
-        SettingBoxKey.lastEnabledAudioNormalization:
-            AudioNormalization.bewlyCode,
-      });
+      prefs.writeChanged([
+        K.audioNormalization.to(AudioNormalization.bewlyCode),
+        K.lastEnabledAudioNormalization.to(AudioNormalization.bewlyCode),
+      ]);
     }
     applyAudioNormalization();
     if (persist) {
@@ -1199,7 +1185,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
 
   void setShowPlayerLoudnessBtn(bool show) {
     showPlayerLoudnessBtn.value = show;
-    setting.put(SettingBoxKey.showPlayerLoudnessBtn, show);
+    prefs.write(K.showPlayerLoudnessBtn.to(show));
   }
 
   void syncAudioNormalizationFromPref() {
@@ -1221,15 +1207,14 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
   void persistLoudnessSettings() {
     _loudnessSaveTimer?.cancel();
     _loudnessSaveTimer = null;
-    setting.putAllNE({
-      SettingBoxKey.audioNormalization: audioNormalizationMode.value,
+    prefs.writeChanged([
+      K.audioNormalization.to(audioNormalizationMode.value),
       if (enableAudioNormalization)
-        SettingBoxKey.lastEnabledAudioNormalization:
-            audioNormalizationMode.value,
-      SettingBoxKey.loudnessTarget: loudnessTarget.value,
-      SettingBoxKey.loudnessStrength: loudnessStrength.value,
-      SettingBoxKey.showPlayerLoudnessBtn: showPlayerLoudnessBtn.value,
-    });
+        K.lastEnabledAudioNormalization.to(audioNormalizationMode.value),
+      K.loudnessTarget.to(loudnessTarget.value),
+      K.loudnessStrength.to(loudnessStrength.value),
+      K.showPlayerLoudnessBtn.to(showPlayerLoudnessBtn.value),
+    ]);
   }
 
   bool _processing = false;
@@ -1412,7 +1397,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
     } else {
       superResolutionType.value = type;
       if (isAnim && !tempPlayerConf) {
-        setting.put(SettingBoxKey.superResolutionType, type.index);
+        prefs.write(K.superResolutionType.to(type.index));
       }
     }
     pp ??= _videoPlayerController!;
@@ -2241,7 +2226,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
       volumeIndicator.value = false;
       volumeInterceptEventStream = false;
       if (PlatformUtils.isDesktop) {
-        setting.put(SettingBoxKey.desktopVolume, volume.toPrecision(3));
+        prefs.write(K.desktopVolume.to(volume.toPrecision(3)));
       } else if (Pref.enableAppVolume) {
         // 移动平台应用内音量模式：保存音量到持久化存储
         // duck 期间不保存，避免保存临时的减半音量
@@ -2363,7 +2348,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
   void setBackgroundPlay(bool val) {
     videoPlayerServiceHandler?.enableBackgroundPlay = val;
     if (!tempPlayerConf) {
-      setting.put(SettingBoxKey.enableBackgroundPlay, val);
+      prefs.write(K.enableBackgroundPlay.to(val));
     }
   }
 
@@ -2794,21 +2779,21 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
   }
 
   void putSubtitleSettings() {
-    setting.putAllNE({
-      SettingBoxKey.subtitleFontScale: subtitleFontScale,
-      SettingBoxKey.subtitleFontScaleFS: subtitleFontScaleFS,
-      SettingBoxKey.subtitlePaddingH: subtitlePaddingH,
-      SettingBoxKey.subtitlePaddingB: subtitlePaddingB,
-      SettingBoxKey.subtitleBgOpacity: subtitleBgOpacity,
-      SettingBoxKey.subtitleStrokeWidth: subtitleStrokeWidth,
-      SettingBoxKey.subtitleFontWeight: subtitleFontWeight,
-      SettingBoxKey.subtitleSecondaryFontScale: subtitleSecondaryFontScale,
-      SettingBoxKey.subtitleSecondaryFontScaleFS: subtitleSecondaryFontScaleFS,
-      SettingBoxKey.subtitleSecondaryBgOpacity: subtitleSecondaryBgOpacity,
-      SettingBoxKey.subtitleSecondaryStrokeWidth: subtitleSecondaryStrokeWidth,
-      SettingBoxKey.subtitleSecondaryFontWeight: subtitleSecondaryFontWeight,
-      SettingBoxKey.subtitleSecondarySpacing: subtitleSecondarySpacing,
-    });
+    prefs.writeChanged([
+      K.subtitleFontScale.to(subtitleFontScale),
+      K.subtitleFontScaleFS.to(subtitleFontScaleFS),
+      K.subtitlePaddingH.to(subtitlePaddingH),
+      K.subtitlePaddingB.to(subtitlePaddingB),
+      K.subtitleBgOpacity.to(subtitleBgOpacity),
+      K.subtitleStrokeWidth.to(subtitleStrokeWidth),
+      K.subtitleFontWeight.to(subtitleFontWeight),
+      K.subtitleSecondaryFontScale.to(subtitleSecondaryFontScale),
+      K.subtitleSecondaryFontScaleFS.to(subtitleSecondaryFontScaleFS),
+      K.subtitleSecondaryBgOpacity.to(subtitleSecondaryBgOpacity),
+      K.subtitleSecondaryStrokeWidth.to(subtitleSecondaryStrokeWidth),
+      K.subtitleSecondaryFontWeight.to(subtitleSecondaryFontWeight),
+      K.subtitleSecondarySpacing.to(subtitleSecondarySpacing),
+    ]);
   }
 
   bool _isCloseAll = false;
@@ -3266,9 +3251,8 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
   void setContinuePlayInBackground() {
     continuePlayInBackground.toggle();
     if (!tempPlayerConf) {
-      setting.put(
-        SettingBoxKey.continuePlayInBackground,
-        continuePlayInBackground.value,
+      prefs.write(
+        K.continuePlayInBackground.to(continuePlayInBackground.value),
       );
     }
     // 关掉后台播放时，停止自动只听状态机

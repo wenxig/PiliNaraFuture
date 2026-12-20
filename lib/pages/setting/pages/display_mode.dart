@@ -1,15 +1,13 @@
+import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 
 import 'dart:async';
 
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
-import 'package:pilinarafuture/utils/storage.dart';
-import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter_displaymode/flutter_displaymode.dart';
-import 'package:hive_ce/hive.dart';
 import 'package:material_ui/material_ui.dart';
 
 class SetDisplayMode extends StatefulWidget {
@@ -24,8 +22,6 @@ class _SetDisplayModeState extends State<SetDisplayMode> {
   DisplayMode? active;
   DisplayMode? preferred;
 
-  Box setting = GStorage.setting;
-
   @override
   void initState() {
     super.initState();
@@ -36,7 +32,7 @@ class _SetDisplayModeState extends State<SetDisplayMode> {
   Future<void> fetchAll() async {
     preferred = await FlutterDisplayMode.preferred;
     active = await FlutterDisplayMode.active;
-    setting.put(SettingBoxKey.displayMode, preferred.toString());
+    prefs.write(K.displayMode.to(preferred.toString()));
     if (mounted) {
       setState(() {});
     }
@@ -50,7 +46,7 @@ class _SetDisplayModeState extends State<SetDisplayMode> {
       if (kDebugMode) debugPrint(e.toString());
     }
 
-    final value = setting.get(SettingBoxKey.displayMode);
+    final value = prefs.stored(K.displayMode);
     if (value != null) {
       preferred = modes.firstWhereOrNull((e) => e.toString() == value);
     }

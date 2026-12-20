@@ -1,9 +1,10 @@
+import 'package:pilinarafuture/utils/storage_key.dart';
+import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/widgets/pair.dart';
 import 'package:pilinarafuture/common/widgets/reorder_mixin.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/models/common/enum_with_label.dart';
-import 'package:pilinarafuture/utils/storage.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
@@ -16,7 +17,7 @@ class BarSetPage extends StatefulWidget {
 }
 
 class _BarSetPageState extends State<BarSetPage> with ReorderMixin {
-  late final String key;
+  late final StoredKey<List<Object?>> key;
   late final String title;
   late final List<Pair<EnumWithLabel, bool>> list;
   late EdgeInsets padding;
@@ -25,9 +26,13 @@ class _BarSetPageState extends State<BarSetPage> with ReorderMixin {
   void initState() {
     super.initState();
     final Map<String, dynamic> args = Get.arguments;
-    key = args['key'];
+    key = switch (args['key']) {
+      SettingBoxKey.tabBarSort => K.tabBarSort,
+      SettingBoxKey.navBarSort => K.navBarSort,
+      _ => throw ArgumentError('未知导航栏'),
+    };
     title = args['title'];
-    final List? cache = GStorage.setting.get(key);
+    final List? cache = prefs.stored(key);
     list = (args['defaultBars'] as List<EnumWithLabel>)
         .map((e) => Pair(first: e, second: cache?.contains(e.index) ?? true))
         .toList();
@@ -49,16 +54,17 @@ class _BarSetPageState extends State<BarSetPage> with ReorderMixin {
   }
 
   void saveEdit() {
-    GStorage.setting.put(
-      key,
-      list.where((e) => e.second).map((e) => e.first.index).toList(),
+    prefs.write(
+      key.to(
+        list.where((e) => e.second).map((e) => e.first.index).toList(),
+      ),
     );
     SmartDialog.showToast(tr('pages.setting.pages.bar_set.showtoast_0cc12175'));
   }
 
   void onReset() {
     Get.back();
-    GStorage.setting.delete(key);
+    prefs.remove(key);
     SmartDialog.showToast(tr('pages.setting.pages.bar_set.showtoast_75d1ba66'));
   }
 

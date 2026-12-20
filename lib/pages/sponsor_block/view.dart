@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
 import 'package:pilinarafuture/common/widgets/pair.dart';
@@ -10,15 +11,12 @@ import 'package:pilinarafuture/models_new/sponsor_block/user_info.dart';
 import 'package:pilinarafuture/pages/setting/slide_color_picker.dart';
 import 'package:pilinarafuture/utils/filtering_text.dart';
 import 'package:pilinarafuture/utils/page_utils.dart';
-import 'package:pilinarafuture/utils/storage.dart';
-import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/services.dart' show FilteringTextInputFormatter;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
-import 'package:hive_ce/hive.dart';
 import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -41,8 +39,6 @@ class _SponsorBlockPageState extends State<SponsorBlockPage> {
   bool _blockTrack = Pref.blockTrack;
   final _serverStatus = Rxn<bool>();
   final _userInfo = LoadingState<UserInfo>.loading().obs;
-
-  Box setting = GStorage.setting;
 
   @override
   void initState() {
@@ -110,7 +106,7 @@ class _SponsorBlockPageState extends State<SponsorBlockPage> {
                     try {
                       _blockLimit = double.parse(_textController.text);
                       Get.back();
-                      setting.put(SettingBoxKey.blockLimit, _blockLimit);
+                      prefs.write(K.blockLimit.to(_blockLimit));
                       (context as Element).markNeedsBuild();
                     } catch (e) {
                       SmartDialog.showToast(e.toString());
@@ -196,7 +192,7 @@ class _SponsorBlockPageState extends State<SponsorBlockPage> {
                       _userId = Digest(
                         List.generate(16, (_) => Utils.random.nextInt(256)),
                       ).toString();
-                      setting.put(SettingBoxKey.blockUserID, _userId);
+                      prefs.write(K.blockUserID.to(_userId));
                       (context as Element).markNeedsBuild();
                     },
                     child: Text(tr('pages.sponsor_block.view.text_75ca4f92')),
@@ -213,7 +209,7 @@ class _SponsorBlockPageState extends State<SponsorBlockPage> {
                       if (key.currentState?.validate() == true) {
                         Get.back();
                         _userId = _textController.text;
-                        setting.put(SettingBoxKey.blockUserID, _userId);
+                        prefs.write(K.blockUserID.to(_userId));
                         (context as Element).markNeedsBuild();
                       }
                     },
@@ -232,7 +228,7 @@ class _SponsorBlockPageState extends State<SponsorBlockPage> {
     builder: (context) {
       void update() {
         _blockToast = !_blockToast;
-        setting.put(SettingBoxKey.blockToast, _blockToast);
+        prefs.write(K.blockToast.to(_blockToast));
         (context as Element).markNeedsBuild();
       }
 
@@ -257,7 +253,7 @@ class _SponsorBlockPageState extends State<SponsorBlockPage> {
         builder: (context) {
           void update() {
             _blockTrack = !_blockTrack;
-            setting.put(SettingBoxKey.blockTrack, _blockTrack);
+            prefs.write(K.blockTrack.to(_blockTrack));
             (context as Element).markNeedsBuild();
           }
 
@@ -289,9 +285,8 @@ class _SponsorBlockPageState extends State<SponsorBlockPage> {
     builder: (context) {
       void update() {
         _blockSkipWhenSeekIntoSegment = !_blockSkipWhenSeekIntoSegment;
-        setting.put(
-          SettingBoxKey.blockSkipWhenSeekIntoSegment,
-          _blockSkipWhenSeekIntoSegment,
+        prefs.write(
+          K.blockSkipWhenSeekIntoSegment.to(_blockSkipWhenSeekIntoSegment),
         );
         (context as Element).markNeedsBuild();
       }
@@ -374,7 +369,7 @@ class _SponsorBlockPageState extends State<SponsorBlockPage> {
                 TextButton(
                   onPressed: () {
                     Get.back();
-                    setting.delete(SettingBoxKey.blockServer);
+                    prefs.remove(K.blockServer);
                     _checkServerStatus();
                     _getUserInfo();
                     (context as Element).markNeedsBuild();
@@ -391,10 +386,7 @@ class _SponsorBlockPageState extends State<SponsorBlockPage> {
                 TextButton(
                   onPressed: () {
                     Get.back();
-                    setting.put(
-                      SettingBoxKey.blockServer,
-                      _textController.text,
-                    );
+                    prefs.write(K.blockServer.to(_textController.text));
                     _checkServerStatus();
                     _getUserInfo();
                     (context as Element).markNeedsBuild();
@@ -483,11 +475,14 @@ class _SponsorBlockPageState extends State<SponsorBlockPage> {
           showResetBtn: true,
           onChanged: (Color? color) {
             _blockColor[index] = color ?? item.first.color;
-            setting.put(
-              SettingBoxKey.blockColor,
-              _blockColor
-                  .map((item) => item.toARGB32().toRadixString(16).substring(2))
-                  .toList(),
+            prefs.write(
+              K.blockColor.to(
+                _blockColor
+                    .map(
+                      (item) => item.toARGB32().toRadixString(16).substring(2),
+                    )
+                    .toList(),
+              ),
             );
             (context as Element).markNeedsBuild();
           },
@@ -616,9 +611,10 @@ class _SponsorBlockPageState extends State<SponsorBlockPage> {
                     onSelected: (e) {
                       final updateItem = isDisable || e == SkipType.disable;
                       item.second = e;
-                      setting.put(
-                        SettingBoxKey.blockSettings,
-                        _blockSettings.map((e) => e.second.index).toList(),
+                      prefs.write(
+                        K.blockSettings.to(
+                          _blockSettings.map((e) => e.second.index).toList(),
+                        ),
                       );
                       if (updateItem) {
                         (context as Element).markNeedsBuild();

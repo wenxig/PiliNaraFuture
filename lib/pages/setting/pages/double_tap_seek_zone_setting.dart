@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 
 import 'dart:async';
@@ -6,8 +7,6 @@ import 'dart:math' as math;
 import 'package:pilinarafuture/plugin/pl_player/models/double_tap_seek_layout.dart';
 import 'package:pilinarafuture/plugin/pl_player/utils/fullscreen.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
-import 'package:pilinarafuture/utils/storage.dart';
-import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
@@ -88,9 +87,10 @@ class _DoubleTapSeekZoneSettingPageState
 
   void _save() {
     final layout = _layout;
-    GStorage.setting
-      ..put(SettingBoxKey.doubleTapBackwardZone, layout.backwardPercent)
-      ..put(SettingBoxKey.doubleTapForwardZone, layout.forwardPercent);
+    prefs.writeAll([
+      K.doubleTapBackwardZone.to(layout.backwardPercent),
+      K.doubleTapForwardZone.to(layout.forwardPercent),
+    ]);
     SmartDialog.showToast(
       tr('pages.setting.pages.double_tap_seek_zone_setting.showtoast_1f95b54f'),
     );

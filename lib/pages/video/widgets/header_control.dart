@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 
 import 'dart:async' show StreamSubscription, Timer;
@@ -68,7 +69,6 @@ import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:get/get.dart';
-import 'package:hive_ce/hive.dart';
 import 'package:intl/intl.dart' show DateFormat;
 import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
 import 'package:material_ui/material_ui.dart' hide showBottomSheet;
@@ -474,8 +474,6 @@ class HeaderControlState extends State<HeaderControl>
   bool get isPortrait => widget.isPortrait;
   @override
   late final horizontalScreen = videoDetailCtr.horizontalScreen;
-
-  Box setting = GStorage.setting;
 
   @override
   void initState() {
@@ -1623,11 +1621,11 @@ class HeaderControlState extends State<HeaderControl>
 
                       // update
                       if (!plPlayerController.tempPlayerConf) {
-                        setting.put(
-                          await ConnectivityUtils.isWiFi
-                              ? SettingBoxKey.defaultAudioQa
-                              : SettingBoxKey.defaultAudioQaCellular,
-                          quality,
+                        prefs.write(
+                          (await ConnectivityUtils.isWiFi
+                                  ? K.defaultAudioQa
+                                  : K.defaultAudioQaCellular)
+                              .to(quality),
                         );
                       }
                     },
@@ -2768,10 +2766,7 @@ class HeaderControlState extends State<HeaderControl>
                           final newVal = !enableShowDanmaku;
                           plPlayerController.enableShowDanmaku.value = newVal;
                           if (!plPlayerController.tempPlayerConf) {
-                            setting.put(
-                              SettingBoxKey.enableShowDanmaku,
-                              newVal,
-                            );
+                            prefs.write(K.enableShowDanmaku.to(newVal));
                           }
                         },
                         icon: enableShowDanmaku

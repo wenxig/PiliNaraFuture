@@ -46,7 +46,6 @@ import 'package:pilinarafuture/utils/extension/theme_ext.dart';
 import 'package:pilinarafuture/utils/global_data.dart';
 import 'package:pilinarafuture/utils/path_utils.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
-import 'package:pilinarafuture/utils/storage.dart';
 import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/theme_utils.dart';
@@ -891,10 +890,10 @@ Future<void> _showCardWidthDialog(
     ),
   );
   if (res != null) {
-    await GStorage.setting.putAll({
-      SettingBoxKey.recommendCardWidth: res.$1,
-      SettingBoxKey.smallCardWidth: res.$2,
-    });
+    await prefs.writeAll([
+      K.recommendCardWidth.to(res.$1),
+      K.smallCardWidth.to(res.$2),
+    ]);
     SmartDialog.showToast(
       tr('pages.setting.models.style_settings.showtoast_c58314ff'),
     );

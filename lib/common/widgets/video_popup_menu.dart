@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/widgets/custom_icon.dart';
@@ -16,8 +17,6 @@ import 'package:pilinarafuture/utils/global_data.dart';
 import 'package:pilinarafuture/utils/id_utils.dart';
 import 'package:pilinarafuture/http/loading_state.dart';
 import 'package:pilinarafuture/utils/recommend_filter.dart';
-import 'package:pilinarafuture/utils/storage.dart';
-import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/user_whitelist.dart';
 import 'package:pilinarafuture/utils/utils.dart';
@@ -95,7 +94,7 @@ class VideoPopupMenu extends StatelessWidget {
   }
 
   void _appendKeyword({
-    required String key,
+    required TextKey key,
     required String value,
     required void Function(List<RegExp>) applyRegex,
     required String successMsg,
@@ -108,12 +107,12 @@ class VideoPopupMenu extends StatelessWidget {
       return;
     }
     final escapedKeyword = RegExp.escape(keyword);
-    final stored = GStorage.setting.get(key, defaultValue: '') as String;
+    final stored = prefs.read(key);
     final items = Pref.parseBanWordItems(stored);
     if (!items.contains(escapedKeyword)) {
       items.add(escapedKeyword);
       final joined = items.join('\n');
-      GStorage.setting.put(key, joined);
+      prefs.write(key.to(joined));
       applyRegex(Pref.compileBanWord(joined));
       SmartDialog.showToast(successMsg);
       onRemove?.call();
@@ -228,7 +227,7 @@ class VideoPopupMenu extends StatelessWidget {
                 onPressed: () {
                   Get.back();
                   _appendKeyword(
-                    key: SettingBoxKey.banWordForRecommend,
+                    key: K.banWordForRecommend,
                     value: title,
                     applyRegex: (value) {
                       RecommendFilter.rcmdRegExp = value;
@@ -255,7 +254,7 @@ class VideoPopupMenu extends StatelessWidget {
                 }
                 Get.back();
                 _appendKeyword(
-                  key: SettingBoxKey.banWordForZone,
+                  key: K.banWordForZone,
                   value: zoneName!,
                   applyRegex: (value) {
                     VideoHttp.zoneRegExp = value;
