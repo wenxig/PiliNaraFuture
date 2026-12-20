@@ -13,6 +13,17 @@ import 'package:pilinarafuture/utils/platform_utils.dart';
 
 bool _visible(Node node) => !node.mobileOnly || PlatformUtils.isMobile;
 
+Node? findSettingNode(String id, [List<Node> roots = categories]) {
+  final stack = roots.toList();
+  while (stack.isNotEmpty) {
+    final node = stack.removeLast();
+    if (!_visible(node)) continue;
+    if (node.id == id) return node;
+    stack.addAll(node.children);
+  }
+  return null;
+}
+
 Iterable<(Node, String)> catalogEntries([List<Node> roots = categories]) sync* {
   final stack = [for (final n in roots.reversed) (n, '')];
   while (stack.isNotEmpty) {
@@ -42,6 +53,15 @@ class _CatalogPageState extends State<CatalogPage> {
   bool modified = false;
   @override
   Widget build(BuildContext context) {
+    final group = widget.group;
+    if (group != null && group.children.isEmpty) {
+      return Scaffold(
+        appBar: AppBar(title: Text(tr('settings.all'))),
+        body: SafeArea(
+          child: ListView(children: [CatalogTile(node: group)]),
+        ),
+      );
+    }
     final roots = (widget.group?.children ?? categories)
         .where(_visible)
         .toList();
@@ -151,6 +171,7 @@ class _CatalogPageState extends State<CatalogPage> {
                         title: Text(tr(n.title)),
                         subtitle: Text(
                           n.children
+                              .where(_visible)
                               .take(3)
                               .map((c) => tr(c.title))
                               .join(' · '),

@@ -1,4 +1,7 @@
 import 'dart:async';
+
+import 'package:pilinarafuture/router/location.dart';
+
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -34,7 +37,18 @@ void main() {
     for (var i = 0; i < 1000; i++) {
       n = Node('g$i', 'settings.all', children: [n]);
     }
+    expect(findSettingNode('leaf', [n])?.field, K.autoShortsMode);
     expect(catalogEntries([n]).single.$1.field, K.autoShortsMode);
+  });
+  test('stable settings links resolve without running actions', () {
+    final uri = Uri.parse('/settings?node=clearCache');
+    final route = parseLocation(uri);
+    expect(locationOf(route), uri);
+    expect(
+      findSettingNode(route.params['node']!)?.action,
+      SettingAction.clearCache,
+    );
+    expect(findSettingNode('missing'), isNull);
   });
   test('defaults and committed updates', () async {
     final changes = StreamIterator(prefs.watch(K.autoShortsMode));
