@@ -1,6 +1,6 @@
 {
   "name": "web-extension",
-  "version": "2.4.0-next.5",
+  "version": "2.4.0-next.6",
   "type": "module",
   "dependencies": {
     "vite-plugin-web-extension": "catalog:",

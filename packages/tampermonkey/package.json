@@ -1,6 +1,6 @@
 {
   "name": "tampermonkey",
-  "version": "2.4.0-next.5",
+  "version": "2.4.0-next.6",
   "type": "module",
   "devDependencies": {
     "vite-plugin-monkey": "catalog:"

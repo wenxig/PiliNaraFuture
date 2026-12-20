@@ -1,5 +1,31 @@
 **请谨慎更新，当前版本为预发布版本，可能包含未完成的功能或兼容性问题**
 
+# [2.4.0-next.6](https://github.com/wenxig/pilinarafuture/compare/2.4.0-next.5...2.4.0-next.6) (2026-12-20)
+
+### Bug Fixes
+
+* **settings:** 校验枚举索引、名称和列表并拒绝无效备份 ([636ec5d](https://github.com/wenxig/pilinarafuture/commit/636ec5d69d746dfb2b195bebcdf420bcfb461c81))
+* **settings:** 跨存储区恢复完成后再向订阅者发布变更 ([ab4aa75](https://github.com/wenxig/pilinarafuture/commit/ab4aa758a3c52b3c70c106717d8330a0cff5c620))
+* **storage:** 合并写入后自动落盘并限制持续修改的刷新等待时间 ([ba8b799](https://github.com/wenxig/pilinarafuture/commit/ba8b79964b1ba6e668488b770e7b5fd6d7cf6e59))
+
+### Features
+
+* **ai:** 支持通过 ChatGPT 设备码登录 Codex 进行视频总结 ([8d03fa7](https://github.com/wenxig/pilinarafuture/commit/8d03fa73c2aad3de79bd4a7d74c94be9df789d1c))
+* **settings:** 为完整数据包导入接入设置预览和取消操作 ([843f733](https://github.com/wenxig/pilinarafuture/commit/843f7339e039985c219929316c348acb3ca990dd))
+* **settings:** 声明平台和开关依赖并检查配置生成结果 ([2c33847](https://github.com/wenxig/pilinarafuture/commit/2c338473d2bcca4b3784089ccf6f95834143a0dd))
+* **settings:** 按配置目录过滤备份并在启动时恢复中断的导入 ([6dfb17d](https://github.com/wenxig/pilinarafuture/commit/6dfb17d018f1e2cd39e3aa03ea9dd28de54997b7))
+* **settings:** 支持嵌套分类表单和搜索重置及操作按钮 ([99250da](https://github.com/wenxig/pilinarafuture/commit/99250dad30ae957bf089ab6575d0703c838d565b))
+* **settings:** 支持嵌套属性批量编辑和单独重置 ([c3a55ad](https://github.com/wenxig/pilinarafuture/commit/c3a55ad1cda892fee0de2b8b16ab959e75a416ac))
+* **settings:** 滑块预览限流并合并连续调节的持久化写入 ([de0644a](https://github.com/wenxig/pilinarafuture/commit/de0644acc4a4531b0f47001fc41030fdb5b14cfd))
+* **settings:** 生成数值文本编辑器并绑定专用设置操作 ([81b3fb2](https://github.com/wenxig/pilinarafuture/commit/81b3fb243442808929f7c0c7572ebe6ecbe4f7e7))
+* **settings:** 生成配置目录和类型化偏好键并迁移基础开关 ([e8e4041](https://github.com/wenxig/pilinarafuture/commit/e8e4041cfbce84c14287124462568381a7fdaa7d))
+* **settings:** 让设置首页和宽屏侧栏使用声明式分类 ([fa90256](https://github.com/wenxig/pilinarafuture/commit/fa90256e467fac13badf76b6a54befe211a09843))
+* **settings:** 通过稳定节点链接打开嵌套设置和操作入口 ([7d2d779](https://github.com/wenxig/pilinarafuture/commit/7d2d779bf93b81070441309d151d37c6d2683432))
+* **settings:** 预览本地与远程恢复并支持仅合并设置 ([c3cb5fc](https://github.com/wenxig/pilinarafuture/commit/c3cb5fc58176ada08723721f9c0b014d72b3f10b))
+* **storage:** 按键合并连续写入并在切后台和退出时落盘 ([0718183](https://github.com/wenxig/pilinarafuture/commit/0718183fd1eb8705028546b4715ea78b87602957))
+
+**请谨慎更新，当前版本为预发布版本，可能包含未完成的功能或兼容性问题**
+
 # [2.4.0-next.5](https://github.com/wenxig/pilinarafuture/compare/2.4.0-next.4...2.4.0-next.5) (2026-12-20)
 
 ### Bug Fixes
