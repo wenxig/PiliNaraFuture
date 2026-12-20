@@ -10,6 +10,7 @@
         "children": [
           {
             "address": "themeMode",
+            "enum": "ThemeType",
             "storageType": "int",
             "backup": "standard",
             "legacy": true
@@ -38,6 +39,7 @@
           },
           {
             "address": "schemeVariant",
+            "enum": "FlexSchemeVariant",
             "storageType": "int",
             "backup": "standard",
             "legacy": true
@@ -135,6 +137,7 @@
         "children": [
           {
             "address": "defaultHomePage",
+            "enum": "NavigationBarType",
             "storageType": "int",
             "backup": "standard",
             "legacy": true
@@ -175,6 +178,7 @@
           },
           {
             "address": "barHideType",
+            "enum": "BarHideType",
             "storageType": "int",
             "backup": "standard",
             "legacy": true
@@ -189,6 +193,7 @@
           },
           {
             "address": "floatingNavBarStyle",
+            "enum": "FloatingNavBarStyle",
             "storageType": "int",
             "backup": "standard",
             "legacy": true
@@ -296,6 +301,7 @@
           },
           {
             "address": "memberTab",
+            "enum": "MemberTabType",
             "storageType": "int",
             "backup": "standard",
             "legacy": true
@@ -310,6 +316,7 @@
           },
           {
             "address": "followOrderType",
+            "enum": "FollowOrderType",
             "storageType": "int",
             "backup": "standard",
             "legacy": true
@@ -322,6 +329,7 @@
         "children": [
           {
             "address": "pageTransition",
+            "enum": "Transition",
             "storageType": "int",
             "backup": "standard",
             "legacy": true
@@ -553,6 +561,7 @@
         "children": [
           {
             "address": "defaultDynamicType",
+            "enum": "DynamicsTabType",
             "storageType": "int",
             "backup": "standard",
             "legacy": true
@@ -571,6 +580,7 @@
           },
           {
             "address": "upPanelPosition",
+            "enum": "UpPanelPosition",
             "storageType": "int",
             "backup": "standard",
             "legacy": true
@@ -907,6 +917,7 @@
           },
           {
             "address": "pgcSkipType",
+            "enum": "SkipType",
             "storageType": "int",
             "backup": "standard",
             "legacy": true
@@ -921,6 +932,7 @@
           },
           {
             "address": "audioPlayMode",
+            "enum": "PlayRepeat",
             "storageType": "int",
             "backup": "standard",
             "legacy": true
@@ -1174,6 +1186,7 @@
         "children": [
           {
             "address": "fullScreenMode",
+            "enum": "FullScreenMode",
             "storageType": "int",
             "backup": "standard",
             "legacy": true
@@ -1301,6 +1314,7 @@
         "children": [
           {
             "address": "btmProgressBehavior",
+            "enum": "BtmProgressBehavior",
             "storageType": "int",
             "backup": "standard",
             "legacy": true
@@ -1581,6 +1595,7 @@
           },
           {
             "address": "blockSettings",
+            "enum": "SkipType",
             "storageType": "List<int>",
             "backup": "standard",
             "legacy": true
@@ -1701,12 +1716,14 @@
         "children": [
           {
             "address": "preferCodecs",
+            "enum": "VideoDecodeFormatType",
             "storageType": "List<String>",
             "backup": "standard",
             "legacy": true
           },
           {
             "address": "preferCodecsCellular",
+            "enum": "VideoDecodeFormatType",
             "storageType": "List<String>",
             "backup": "standard",
             "legacy": true
@@ -2108,6 +2125,7 @@
           },
           {
             "address": "danmakuFontSyncMode",
+            "enum": "DanmakuFontSyncMode",
             "storageType": "int",
             "backup": "standard",
             "legacy": true
@@ -2358,6 +2376,7 @@
         "children": [
           {
             "address": "subtitlePreferenceV2",
+            "enum": "SubtitlePrefType",
             "storageType": "int",
             "backup": "standard",
             "legacy": true
@@ -2637,12 +2656,14 @@
           },
           {
             "address": "superChatType",
+            "enum": "SuperChatType",
             "storageType": "int",
             "backup": "standard",
             "legacy": true
           },
           {
             "address": "superChatTimeType",
+            "enum": "SuperChatTimeType",
             "storageType": "int",
             "backup": "standard",
             "legacy": true
@@ -2715,12 +2736,14 @@
           },
           {
             "address": "replySortType",
+            "enum": "ReplySortType",
             "storageType": "int",
             "backup": "standard",
             "legacy": true
           },
           {
             "address": "reply2SortType",
+            "enum": "ReplySortType",
             "storageType": "int",
             "backup": "standard",
             "legacy": true
@@ -2924,18 +2947,21 @@
           },
           {
             "address": "msgBadgeMode",
+            "enum": "DynamicBadgeMode",
             "storageType": "int",
             "backup": "standard",
             "legacy": true
           },
           {
             "address": "msgUnReadTypeV2",
+            "enum": "MsgUnReadType",
             "storageType": "List<int>",
             "backup": "standard",
             "legacy": true
           },
           {
             "address": "dynamicBadgeMode",
+            "enum": "DynamicBadgeMode",
             "storageType": "int",
             "backup": "standard",
             "legacy": true
@@ -3353,6 +3379,7 @@
         "children": [
           {
             "address": "CDNService",
+            "enum": "CDNService",
             "storageType": "String",
             "backup": "standard",
             "legacy": true

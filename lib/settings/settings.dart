@@ -1,3 +1,44 @@
+import 'package:pilinarafuture/models/common/video/video_decode_type.dart'
+    show VideoDecodeFormatType;
+import 'package:pilinarafuture/models/common/dynamic/up_panel_position.dart'
+    show UpPanelPosition;
+import 'package:get/get.dart' show Transition;
+import 'package:pilinarafuture/models/common/theme/theme_type.dart'
+    show ThemeType;
+import 'package:pilinarafuture/models/common/super_chat_type.dart'
+    show SuperChatType;
+import 'package:pilinarafuture/models/common/super_chat_time_type.dart'
+    show SuperChatTimeType;
+import 'package:pilinarafuture/models/common/video/subtitle_pref_type.dart'
+    show SubtitlePrefType;
+import 'package:pilinarafuture/models/common/sponsor_block/skip_type.dart'
+    show SkipType;
+import 'package:pilinarafuture/models/common/reply/reply_sort_type.dart'
+    show ReplySortType;
+import 'package:pilinarafuture/models/common/nav_bar_config.dart'
+    show NavigationBarType;
+import 'package:pilinarafuture/models/common/msg/msg_unread_type.dart'
+    show MsgUnReadType;
+import 'package:pilinarafuture/models/common/member/tab_type.dart'
+    show MemberTabType;
+import 'package:pilinarafuture/plugin/pl_player/models/fullscreen_mode.dart'
+    show FullScreenMode;
+import 'package:pilinarafuture/models/common/follow_order_type.dart'
+    show FollowOrderType;
+import 'package:pilinarafuture/models/common/floating_nav_bar_style.dart'
+    show FloatingNavBarStyle;
+import 'package:flex_seed_scheme/flex_seed_scheme.dart' show FlexSchemeVariant;
+import 'package:pilinarafuture/models/common/dynamic/dynamics_type.dart'
+    show DynamicsTabType;
+import 'package:pilinarafuture/models/common/dynamic/dynamic_badge_mode.dart'
+    show DynamicBadgeMode;
+import 'package:pilinarafuture/models/common/danmaku/danmaku_font_sync_mode.dart'
+    show DanmakuFontSyncMode;
+import 'package:pilinarafuture/models/common/video/cdn_type.dart' as cdn;
+import 'package:pilinarafuture/plugin/pl_player/models/bottom_progress_behavior.dart'
+    show BtmProgressBehavior;
+import 'package:pilinarafuture/models/common/bar_hide_type.dart'
+    show BarHideType;
 import 'package:pilinarafuture/models/user/danmaku_rule.dart';
 import 'package:collection/collection.dart';
 import 'package:pilinarafuture/models/common/video/author_play_speed.dart';
@@ -27,12 +68,26 @@ sealed class ReadKey<T> extends PreferenceKey<T> {
 /// A domain editor supplies defaults and runtime effects. Missing values stay
 /// distinguishable from explicit zeroes, false and empty collections.
 final class StoredKey<T extends Object> extends PreferenceKey<T> {
-  const StoredKey._(this.address, this._decode);
+  const StoredKey._(this.address, this._decode, [this._domain]);
+  final List<Enum>? _domain;
   final String address;
   final T? Function(Object?) _decode;
-  bool accepts(Object? raw) => _decode(raw) != null;
+  T? _checked(Object? raw) {
+    final value = _decode(raw);
+    final domain = _domain;
+    if (domain == null || value == null) return value;
+    bool valid(Object? item) => switch (item) {
+      int i => i >= 0 && i < domain.length,
+      String name => domain.any((e) => e.name == name),
+      _ => false,
+    };
+    return (value is List ? value.every(valid) : valid(value)) ? value : null;
+  }
+
+  bool accepts(Object? raw) => _checked(raw) != null;
   Change optional(T? value) => value == null ? clear : to(value);
-  Change to(T value) => Change._(address, _decode(value)!);
+  Change to(T value) =>
+      Change._(address, _checked(value) ?? (throw ArgumentError(address)));
   Future<void> setOrRemove(T? value) =>
       value == null ? prefs.remove(this) : prefs.write(to(value));
 }
@@ -202,7 +257,7 @@ final class Settings {
   Stream<T?> watchStored<T extends Object>(StoredKey<T> key) =>
       _box(key.address).watch(key: _path(key.address)).map((_) => stored(key));
   T? stored<T extends Object>(StoredKey<T> key) =>
-      key._decode(_stored(key.address));
+      key._checked(_stored(key.address));
   Future<void> remove<T extends Object>(StoredKey<T> key) =>
       _box(key.address).delete(_path(key.address));
   T read<T>(ReadKey<T> key) => key.decode(_stored(key.address));

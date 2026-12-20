@@ -77,6 +77,25 @@ void main() {
       expect(GStorage.setting.get('autoPlayEnable'), true);
     },
   );
+  test('rejects invalid scalar and list enum encodings before writes', () {
+    for (final fields in [
+      {'themeMode': 99},
+      {
+        'preferCodecs': ['missing'],
+      },
+      {
+        'blockSettings': [0, -1],
+      },
+    ]) {
+      expect(
+        () => GStorage.prepareSettingsImport({'setting': fields}),
+        throwsFormatException,
+        reason: fields.keys.single,
+      );
+      expect(GStorage.setting.isEmpty, isTrue);
+    }
+  });
+
   test('invalid video values reject the whole restore', () async {
     await GStorage.setting.put('autoPlayEnable', true);
     await expectLater(

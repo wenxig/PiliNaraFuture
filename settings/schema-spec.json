@@ -130,6 +130,33 @@
             "int",
             "num"
           ]
+        },
+        "enum": {
+          "enum": [
+            "BarHideType",
+            "BtmProgressBehavior",
+            "CDNService",
+            "DanmakuFontSyncMode",
+            "DynamicBadgeMode",
+            "DynamicsTabType",
+            "FlexSchemeVariant",
+            "FloatingNavBarStyle",
+            "FollowOrderType",
+            "FullScreenMode",
+            "MemberTabType",
+            "MsgUnReadType",
+            "NavigationBarType",
+            "PlayRepeat",
+            "ReplySortType",
+            "SkipType",
+            "SubtitlePrefType",
+            "SuperChatTimeType",
+            "SuperChatType",
+            "ThemeType",
+            "Transition",
+            "UpPanelPosition",
+            "VideoDecodeFormatType"
+          ]
         }
       },
       "oneOf": [

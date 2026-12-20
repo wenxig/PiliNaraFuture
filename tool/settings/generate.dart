@@ -127,9 +127,49 @@ void main(List<String> args) {
           'Map<String,Object?>' => '_object',
           _ => '_scalar<$type>',
         };
+        final domain = n['enum'];
+        if (domain != null &&
+            (!const {
+                  'BarHideType',
+                  'BtmProgressBehavior',
+                  'CDNService',
+                  'DanmakuFontSyncMode',
+                  'DynamicBadgeMode',
+                  'DynamicsTabType',
+                  'FlexSchemeVariant',
+                  'FloatingNavBarStyle',
+                  'FollowOrderType',
+                  'FullScreenMode',
+                  'MemberTabType',
+                  'MsgUnReadType',
+                  'NavigationBarType',
+                  'PlayRepeat',
+                  'ReplySortType',
+                  'SkipType',
+                  'SubtitlePrefType',
+                  'SuperChatTimeType',
+                  'SuperChatType',
+                  'ThemeType',
+                  'Transition',
+                  'UpPanelPosition',
+                  'VideoDecodeFormatType',
+                }.contains(domain) ||
+                !const {
+                  'int',
+                  'String',
+                  'List<int>',
+                  'List<String>',
+                }.contains(type))) {
+          throw FormatException('未知枚举或编码类型 $id');
+        }
+        final domainArg = switch (domain) {
+          null => '',
+          'CDNService' => ', cdn.CDNService.values',
+          _ => ', $domain.values',
+        };
         storedFields.writeln('  $address: K.$name,');
         slots.writeln(
-          '  static const $name = StoredKey<$type>._($address, $decode);',
+          '  static const $name = StoredKey<$type>._($address, $decode$domainArg);',
         );
       }
       if (n['key'] != null) {
