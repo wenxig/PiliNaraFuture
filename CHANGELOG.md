@@ -1,5 +1,31 @@
 **请谨慎更新，当前版本为预发布版本，可能包含未完成的功能或兼容性问题**
 
+# [2.4.0-next.5](https://github.com/wenxig/pilinarafuture/compare/2.4.0-next.4...2.4.0-next.5) (2026-12-20)
+
+### Bug Fixes
+
+* **build:** 兼容 Windows 检出的 CRLF 并明确 Fork 校验失败原因 ([3162dcf](https://github.com/wenxig/pilinarafuture/commit/3162dcf0d6d8a9ba448c6b5cc737f72ee68ff02e))
+* **ci:** 为 Web 构建应用 Flutter 和依赖补丁 ([6cc0ca9](https://github.com/wenxig/pilinarafuture/commit/6cc0ca99fb4c50fbaa247ea23f45805f23130eec))
+* **danmaku:** 全屏切换时重排在途弹幕 ([f064efc](https://github.com/wenxig/pilinarafuture/commit/f064efc3e7eeb42688febaa8a2b5de5a4592db81))
+* **player:** 将全屏网速移至进度条右端上方，避开换行按钮 ([bfa48b2](https://github.com/wenxig/pilinarafuture/commit/bfa48b25b2ae69276beae0af5aca6e9872dac147))
+* **player:** 移除右上角网速并随全屏状态更新进度条上方的指示 ([26f6745](https://github.com/wenxig/pilinarafuture/commit/26f6745d4f19708da5211ff820c743d9ea7c3401))
+
+### Features
+
+* **ai:** 同步 Anti-DeepSeek v1.3.0 并按评论长度应用模型阈值 ([afe8f18](https://github.com/wenxig/pilinarafuture/commit/afe8f181afd0fe2df733435a876563696f566cf8))
+* **grpc:** 同步评论父用户、热评信息与热点卡片协议 ([f2ffd37](https://github.com/wenxig/pilinarafuture/commit/f2ffd371e91a4b634847602925e45219badf30d8))
+* **i18n:** 迁移应用界面文案至独立中文 JSON ([5bcd438](https://github.com/wenxig/pilinarafuture/commit/5bcd438e67383ec17fc96cd58a2f17717fc68f3c))
+* **reply:** 增加过滤列表、平反和日志筛选 ([ea6fafd](https://github.com/wenxig/pilinarafuture/commit/ea6fafdb42705bcb33e6e546f893807c279081dc))
+* **settings:** 调整首页、播放和评论的默认配置 ([8840a9c](https://github.com/wenxig/pilinarafuture/commit/8840a9c85674cfdf91efb85a8a3bc1fa3e5976b6))
+* **sync:** 移植上游播放器布局、续播、弹幕、评论、勋章和离线缓存更新 ([36c7ade](https://github.com/wenxig/pilinarafuture/commit/36c7ade96c9533a6b31ee3978f4eb29b02e86adc))
+* **windows:** 默认使用新版 libmpv 并移除旧版构建 ([737165f](https://github.com/wenxig/pilinarafuture/commit/737165f5e3f67d685f6ec7c317d8f6a3722787d1))
+
+### Performance Improvements
+
+* **player:** 优先恢复阻塞分片并优化多 CDN 接管 ([2091ac2](https://github.com/wenxig/pilinarafuture/commit/2091ac2242b9a892ccc016b2ffa4b0ab39adc3f3))
+
+**请谨慎更新，当前版本为预发布版本，可能包含未完成的功能或兼容性问题**
+
 # [2.4.0-next.4](https://github.com/wenxig/pilinarafuture/compare/2.4.0-next.3...2.4.0-next.4) (2026-12-18)
 
 ### Bug Fixes
