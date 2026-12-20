@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 
 import 'dart:io' show Platform;
@@ -11,8 +12,6 @@ import 'package:pilinarafuture/http/browser_ua.dart';
 import 'package:pilinarafuture/http/init.dart';
 import 'package:pilinarafuture/utils/accounts/account.dart';
 import 'package:pilinarafuture/utils/page_utils.dart';
-import 'package:pilinarafuture/utils/storage.dart';
-import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:device_info_plus/device_info_plus.dart';
 import 'package:dio/dio.dart';
@@ -217,9 +216,8 @@ abstract final class Update {
                   TextButton(
                     onPressed: () {
                       SmartDialog.dismiss();
-                      GStorage.setting.put(
-                        SettingBoxKey.skipVersion,
-                        remoteVersionInfo.releaseTag,
+                      prefs.write(
+                        K.skipVersion.to(remoteVersionInfo.releaseTag),
                       );
                     },
                     child: Text(

@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 
 import 'dart:async';
@@ -14,8 +15,6 @@ import 'package:pilinarafuture/utils/extension/num_ext.dart';
 import 'package:pilinarafuture/utils/extension/size_ext.dart';
 import 'package:pilinarafuture/utils/extension/widget_ext.dart';
 import 'package:pilinarafuture/utils/global_data.dart';
-import 'package:pilinarafuture/utils/storage.dart';
-import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
@@ -452,10 +451,7 @@ class _PayCoinsPageState extends State<PayCoinsPage>
                       onTap: () {
                         final newVal = !_coinWithLike.value;
                         _coinWithLike.value = newVal;
-                        GStorage.setting.put(
-                          SettingBoxKey.coinWithLike,
-                          newVal,
-                        );
+                        prefs.write(K.coinWithLike.to(newVal));
                       },
                       behavior: HitTestBehavior.opaque,
                       child: Row(

@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 
 import 'system_fonts_native.dart'
@@ -302,10 +303,8 @@ abstract final class FontUtils {
   /// 避免设置项指向一个已经不存在的字体
   static Future<void> _resetSelection(Set<String> removed) async {
     final updates = <String, dynamic>{};
-    final readingSettings = GStorage.setting.get(
-      SettingBoxKey.articleReadingSettings,
-    );
-    if (readingSettings is Map &&
+    final readingSettings = prefs.stored(K.articleReadingSettings);
+    if (readingSettings != null &&
         removed.contains(readingSettings['fontFamily'])) {
       updates[SettingBoxKey.articleReadingSettings] = {
         ...readingSettings,

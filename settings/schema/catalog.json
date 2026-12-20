@@ -10,6 +10,7 @@
         "children": [
           {
             "address": "themeMode",
+            "storageType": "int",
             "backup": "standard",
             "legacy": true
           },
@@ -23,6 +24,7 @@
           },
           {
             "address": "dynamicColor",
+            "storageType": "bool",
             "backup": "standard",
             "legacy": true
           },
@@ -36,11 +38,13 @@
           },
           {
             "address": "schemeVariant",
+            "storageType": "int",
             "backup": "standard",
             "legacy": true
           },
           {
             "address": "reduceLuxColor",
+            "storageType": "int",
             "backup": "standard",
             "legacy": true
           },
@@ -71,46 +75,55 @@
           },
           {
             "address": "appFontWeightV2",
+            "storageType": "int",
             "backup": "standard",
             "legacy": true
           },
           {
             "address": "appFont",
+            "storageType": "String",
             "backup": "standard",
             "legacy": true
           },
           {
             "address": "cjkFontFamily",
+            "storageType": "String",
             "backup": "standard",
             "legacy": true
           },
           {
             "address": "latinFontFamily",
+            "storageType": "String",
             "backup": "standard",
             "legacy": true
           },
           {
             "address": "customAppFont",
+            "storageType": "Map<String,String>",
             "backup": "standard",
             "legacy": true
           },
           {
             "address": "customAppFontNames",
+            "storageType": "Map<String,String>",
             "backup": "standard",
             "legacy": true
           },
           {
             "address": "customFontName",
+            "storageType": "String",
             "backup": "standard",
             "legacy": true
           },
           {
             "address": "customFontFamily",
+            "storageType": "String",
             "backup": "standard",
             "legacy": true
           },
           {
             "address": "customFontPath",
+            "storageType": "String",
             "backup": "standard",
             "legacy": true
           }
@@ -122,6 +135,7 @@
         "children": [
           {
             "address": "defaultHomePage",
+            "storageType": "int",
             "backup": "standard",
             "legacy": true
           },
@@ -135,28 +149,33 @@
           },
           {
             "address": "tabBarSort",
+            "storageType": "List<Object?>",
             "backup": "standard",
             "legacy": true
           },
           {
             "address": "navBarSort",
+            "storageType": "List<Object?>",
             "backup": "standard",
             "legacy": true
           },
           {
             "address": "hideSearchBar",
+            "storageType": "bool",
             "backup": "standard",
             "symbol": "hideTopBar",
             "legacy": true
           },
           {
             "address": "hideTabBar",
+            "storageType": "bool",
             "backup": "standard",
             "symbol": "hideBottomBar",
             "legacy": true
           },
           {
             "address": "barHideType",
+            "storageType": "int",
             "backup": "standard",
             "legacy": true
           },
@@ -170,6 +189,7 @@
           },
           {
             "address": "floatingNavBarStyle",
+            "storageType": "int",
             "backup": "standard",
             "legacy": true
           },
@@ -220,6 +240,7 @@
           },
           {
             "address": "sideBarThreshold",
+            "storageType": "num",
             "backup": "standard",
             "legacy": true
           },
@@ -263,16 +284,19 @@
           },
           {
             "address": "mineTabs",
+            "storageType": "List<int>",
             "backup": "standard",
             "legacy": true
           },
           {
             "address": "mineCardSort",
+            "storageType": "List<Object?>",
             "backup": "standard",
             "legacy": true
           },
           {
             "address": "memberTab",
+            "storageType": "int",
             "backup": "standard",
             "legacy": true
           },
@@ -286,6 +310,7 @@
           },
           {
             "address": "followOrderType",
+            "storageType": "int",
             "backup": "standard",
             "legacy": true
           }
@@ -297,16 +322,19 @@
         "children": [
           {
             "address": "pageTransition",
+            "storageType": "int",
             "backup": "standard",
             "legacy": true
           },
           {
             "address": "springDescription",
+            "storageType": "List<num>",
             "backup": "standard",
             "legacy": true
           },
           {
             "address": "refreshDisplacement",
+            "storageType": "num",
             "backup": "standard",
             "legacy": true
           },
@@ -358,11 +386,13 @@
         "children": [
           {
             "address": "rcmdSources",
+            "storageType": "List<String>",
             "backup": "standard",
             "legacy": true
           },
           {
             "address": "rcmdLoadLimit",
+            "storageType": "int",
             "backup": "standard",
             "legacy": true
           },
@@ -522,21 +552,25 @@
         "children": [
           {
             "address": "defaultDynamicType",
+            "storageType": "int",
             "backup": "standard",
             "legacy": true
           },
           {
             "address": "dynamicsWaterfallFlow",
+            "storageType": "bool",
             "backup": "standard",
             "legacy": true
           },
           {
             "address": "dynamicDetailRatio",
+            "storageType": "List<num>",
             "backup": "standard",
             "legacy": true
           },
           {
             "address": "upPanelPosition",
+            "storageType": "int",
             "backup": "standard",
             "legacy": true
           },
@@ -773,6 +807,7 @@
           },
           {
             "address": "quickFavId",
+            "storageType": "int",
             "backup": "standard",
             "legacy": true
           },
@@ -870,6 +905,7 @@
           },
           {
             "address": "pgcSkipType",
+            "storageType": "int",
             "backup": "standard",
             "legacy": true
           },
@@ -883,6 +919,7 @@
           },
           {
             "address": "audioPlayMode",
+            "storageType": "int",
             "backup": "standard",
             "legacy": true
           },
@@ -1034,21 +1071,25 @@
           },
           {
             "address": "doubleTapBackwardDuration",
+            "storageType": "int",
             "backup": "standard",
             "legacy": true
           },
           {
             "address": "doubleTapForwardDuration",
+            "storageType": "int",
             "backup": "standard",
             "legacy": true
           },
           {
             "address": "doubleTapBackwardZone",
+            "storageType": "int",
             "backup": "standard",
             "legacy": true
           },
           {
             "address": "doubleTapForwardZone",
+            "storageType": "int",
             "backup": "standard",
             "legacy": true
           },
@@ -1131,6 +1172,7 @@
         "children": [
           {
             "address": "fullScreenMode",
+            "storageType": "int",
             "backup": "standard",
             "legacy": true
           },
@@ -1191,6 +1233,7 @@
         "children": [
           {
             "address": "fullscreenLayout",
+            "storageType": "Map<String,Object?>",
             "backup": "standard",
             "legacy": true
           },
@@ -1228,6 +1271,7 @@
           },
           {
             "address": "showBatteryLevel",
+            "storageType": "bool",
             "backup": "standard",
             "legacy": true
           },
@@ -1255,6 +1299,7 @@
         "children": [
           {
             "address": "btmProgressBehavior",
+            "storageType": "int",
             "backup": "standard",
             "legacy": true
           },
@@ -1328,6 +1373,7 @@
           },
           {
             "address": "dmChartSource",
+            "storageType": "int",
             "backup": "standard",
             "legacy": true
           }
@@ -1448,6 +1494,7 @@
           },
           {
             "address": "videoPaneRatio",
+            "storageType": "num",
             "backup": "standard",
             "legacy": true
           }
@@ -1532,6 +1579,7 @@
           },
           {
             "address": "blockSettings",
+            "storageType": "List<Object?>",
             "backup": "standard",
             "legacy": true
           },
@@ -1545,11 +1593,13 @@
           },
           {
             "address": "blockColor",
+            "storageType": "List<Object?>",
             "backup": "standard",
             "legacy": true
           },
           {
             "address": "blockUserID",
+            "storageType": "String",
             "backup": "device",
             "legacy": true
           },
@@ -1563,6 +1613,7 @@
           },
           {
             "address": "blockServer",
+            "storageType": "String",
             "backup": "standard",
             "legacy": true
           },
@@ -1576,6 +1627,7 @@
           },
           {
             "address": "blockTrack",
+            "storageType": "bool",
             "backup": "standard",
             "legacy": true
           }
@@ -1606,21 +1658,25 @@
         "children": [
           {
             "address": "defaultVideoQa",
+            "storageType": "int",
             "backup": "standard",
             "legacy": true
           },
           {
             "address": "defaultVideoQaCellular",
+            "storageType": "int",
             "backup": "standard",
             "legacy": true
           },
           {
             "address": "defaultVideoQaHalfScreen",
+            "storageType": "int",
             "backup": "standard",
             "legacy": true
           },
           {
             "address": "blockedVideoQualities",
+            "storageType": "List<int>",
             "backup": "standard",
             "legacy": true
           },
@@ -1643,11 +1699,13 @@
         "children": [
           {
             "address": "preferCodecs",
+            "storageType": "List<String>",
             "backup": "standard",
             "legacy": true
           },
           {
             "address": "preferCodecsCellular",
+            "storageType": "List<String>",
             "backup": "standard",
             "legacy": true
           },
@@ -1664,6 +1722,7 @@
           },
           {
             "address": "hardwareDecoding",
+            "storageType": "String",
             "backup": "standard",
             "legacy": true
           },
@@ -1677,6 +1736,7 @@
           },
           {
             "address": "autosync",
+            "storageType": "String",
             "backup": "standard",
             "legacy": true
           },
@@ -1723,31 +1783,37 @@
           },
           {
             "address": "superResolutionType",
+            "storageType": "int",
             "backup": "standard",
             "legacy": true
           },
           {
             "address": "videoBrightness",
+            "storageType": "int",
             "backup": "standard",
             "legacy": true
           },
           {
             "address": "videoContrast",
+            "storageType": "int",
             "backup": "standard",
             "legacy": true
           },
           {
             "address": "videoSaturation",
+            "storageType": "int",
             "backup": "standard",
             "legacy": true
           },
           {
             "address": "videoGamma",
+            "storageType": "int",
             "backup": "standard",
             "legacy": true
           },
           {
             "address": "videoHue",
+            "storageType": "int",
             "backup": "standard",
             "legacy": true
           },
@@ -1767,16 +1833,19 @@
         "children": [
           {
             "address": "defaultAudioQa",
+            "storageType": "int",
             "backup": "standard",
             "legacy": true
           },
           {
             "address": "defaultAudioQaCellular",
+            "storageType": "int",
             "backup": "standard",
             "legacy": true
           },
           {
             "address": "audioOutput",
+            "storageType": "String",
             "backup": "standard",
             "legacy": true
           },
@@ -1790,6 +1859,7 @@
           },
           {
             "address": "audioDelayMs",
+            "storageType": "int",
             "backup": "standard",
             "legacy": true
           }
@@ -1801,11 +1871,13 @@
         "children": [
           {
             "address": "playerVolume",
+            "storageType": "num",
             "backup": "standard",
             "legacy": true
           },
           {
             "address": "maxVolume",
+            "storageType": "num",
             "backup": "standard",
             "legacy": true
           },
@@ -1843,6 +1915,7 @@
           },
           {
             "address": "video.volume",
+            "storageType": "num",
             "backup": "standard"
           }
         ]
@@ -1861,6 +1934,7 @@
           },
           {
             "address": "lastEnabledAudioNormalization",
+            "storageType": "String",
             "backup": "standard",
             "legacy": true
           },
@@ -1874,11 +1948,13 @@
           },
           {
             "address": "loudnessTarget",
+            "storageType": "int",
             "backup": "standard",
             "legacy": true
           },
           {
             "address": "loudnessStrength",
+            "storageType": "int",
             "backup": "standard",
             "legacy": true
           },
@@ -1952,6 +2028,7 @@
           },
           {
             "address": "fullDanmaku",
+            "storageType": "bool",
             "backup": "standard",
             "legacy": true
           },
@@ -1987,11 +2064,13 @@
         "children": [
           {
             "address": "danmakuFontScale",
+            "storageType": "num",
             "backup": "standard",
             "legacy": true
           },
           {
             "address": "danmakuFontScaleFS",
+            "storageType": "num",
             "backup": "standard",
             "legacy": true
           },
@@ -2005,18 +2084,21 @@
           },
           {
             "address": "strokeWidth",
+            "storageType": "num",
             "backup": "standard",
             "symbol": "danmakuStrokeWidth",
             "legacy": true
           },
           {
             "address": "fontWeight",
+            "storageType": "int",
             "backup": "standard",
             "symbol": "danmakuFontWeight",
             "legacy": true
           },
           {
             "address": "danmakuFontSyncMode",
+            "storageType": "int",
             "backup": "standard",
             "legacy": true
           },
@@ -2030,16 +2112,19 @@
           },
           {
             "address": "customDanmakuFontPath",
+            "storageType": "String",
             "backup": "standard",
             "legacy": true
           },
           {
             "address": "customDanmakuFontFamily",
+            "storageType": "String",
             "backup": "standard",
             "legacy": true
           },
           {
             "address": "customDanmakuFontName",
+            "storageType": "String",
             "backup": "standard",
             "legacy": true
           }
@@ -2113,6 +2198,7 @@
           },
           {
             "address": "danmakuBlockType",
+            "storageType": "List<int>",
             "backup": "standard",
             "legacy": true
           },
@@ -2261,6 +2347,7 @@
         "children": [
           {
             "address": "subtitlePreferenceV2",
+            "storageType": "int",
             "backup": "standard",
             "legacy": true
           },
@@ -2474,21 +2561,25 @@
         "children": [
           {
             "address": "liveQuality",
+            "storageType": "int",
             "backup": "standard",
             "legacy": true
           },
           {
             "address": "liveQualityCellular",
+            "storageType": "int",
             "backup": "standard",
             "legacy": true
           },
           {
             "address": "liveStream",
+            "storageType": "List<Object?>",
             "backup": "standard",
             "legacy": true
           },
           {
             "address": "liveCdnUrl",
+            "storageType": "String",
             "backup": "standard",
             "legacy": true
           },
@@ -2535,11 +2626,13 @@
           },
           {
             "address": "superChatType",
+            "storageType": "int",
             "backup": "standard",
             "legacy": true
           },
           {
             "address": "superChatTimeType",
+            "storageType": "int",
             "backup": "standard",
             "legacy": true
           }
@@ -2559,6 +2652,7 @@
           },
           {
             "address": "fullScreenSCWidth",
+            "storageType": "num",
             "backup": "standard",
             "legacy": true
           },
@@ -2610,16 +2704,19 @@
           },
           {
             "address": "replySortType",
+            "storageType": "int",
             "backup": "standard",
             "legacy": true
           },
           {
             "address": "reply2SortType",
+            "storageType": "int",
             "backup": "standard",
             "legacy": true
           },
           {
             "address": "replyLengthLimit",
+            "storageType": "int",
             "backup": "standard",
             "legacy": true
           },
@@ -2660,6 +2757,7 @@
           },
           {
             "address": "slideDismissReplyPage",
+            "storageType": "bool",
             "backup": "standard",
             "legacy": true
           }
@@ -2725,6 +2823,7 @@
           },
           {
             "address": "blockReplyAtCount",
+            "storageType": "int",
             "backup": "standard",
             "legacy": true
           },
@@ -2791,6 +2890,7 @@
         "children": [
           {
             "address": "aiReplyFilter",
+            "storageType": "Map<String,Object?>",
             "backup": "standard"
           }
         ]
@@ -2812,16 +2912,19 @@
           },
           {
             "address": "msgBadgeMode",
+            "storageType": "int",
             "backup": "standard",
             "legacy": true
           },
           {
             "address": "msgUnReadTypeV2",
+            "storageType": "List<int>",
             "backup": "standard",
             "legacy": true
           },
           {
             "address": "dynamicBadgeMode",
+            "storageType": "int",
             "backup": "standard",
             "legacy": true
           },
@@ -2868,6 +2971,7 @@
         "children": [
           {
             "address": "articleReadingSettings",
+            "storageType": "Map<String,Object?>",
             "backup": "standard",
             "legacy": true
           },
@@ -2927,6 +3031,7 @@
         "children": [
           {
             "address": "articleSpeechSettings",
+            "storageType": "Map<String,Object?>",
             "backup": "standard"
           },
           {
@@ -2935,6 +3040,7 @@
           },
           {
             "address": "articleSpeechCacheLimitMb",
+            "storageType": "int",
             "backup": "standard",
             "legacy": true
           },
@@ -2997,6 +3103,7 @@
           },
           {
             "address": "aiReasoningEffort",
+            "storageType": "String",
             "backup": "standard",
             "legacy": true
           },
@@ -3016,21 +3123,25 @@
         "children": [
           {
             "address": "aiApiProfiles",
+            "storageType": "String",
             "backup": "secret",
             "legacy": true
           },
           {
             "address": "aiApiUrl",
+            "storageType": "String",
             "backup": "standard",
             "legacy": true
           },
           {
             "address": "aiApiKey",
+            "storageType": "String",
             "backup": "secret",
             "legacy": true
           },
           {
             "address": "aiModel",
+            "storageType": "String",
             "backup": "standard",
             "legacy": true
           }
@@ -3126,6 +3237,7 @@
           },
           {
             "address": "biliSendCommAntifraud",
+            "storageType": "bool",
             "backup": "standard",
             "legacy": true
           },
@@ -3226,11 +3338,13 @@
         "children": [
           {
             "address": "CDNService",
+            "storageType": "String",
             "backup": "standard",
             "legacy": true
           },
           {
             "address": "customCDNUrl",
+            "storageType": "String",
             "backup": "standard",
             "legacy": true
           },
@@ -3294,11 +3408,13 @@
           },
           {
             "address": "bangumiRegionServers",
+            "storageType": "Map<String,String>",
             "backup": "standard",
             "legacy": true
           },
           {
             "address": "bangumiUpos",
+            "storageType": "String",
             "backup": "standard",
             "legacy": true
           },
@@ -3315,6 +3431,7 @@
           },
           {
             "address": "bangumiAppUrl",
+            "storageType": "String",
             "backup": "standard",
             "legacy": true
           },
@@ -3358,6 +3475,7 @@
         "children": [
           {
             "address": "customRules",
+            "storageType": "String",
             "backup": "standard"
           }
         ]
@@ -3388,6 +3506,7 @@
         "children": [
           {
             "address": "downloadPath",
+            "storageType": "String",
             "backup": "standard",
             "legacy": true
           },
@@ -3401,6 +3520,7 @@
           },
           {
             "address": "imageSavePath",
+            "storageType": "String",
             "backup": "standard",
             "legacy": true
           },
@@ -3428,6 +3548,7 @@
         "children": [
           {
             "address": "maxCacheSize",
+            "storageType": "int",
             "backup": "standard",
             "legacy": true
           },
@@ -3462,6 +3583,7 @@
           },
           {
             "address": "webdavPassword",
+            "storageType": "String",
             "backup": "secret",
             "legacy": true
           },
@@ -3529,6 +3651,7 @@
           },
           {
             "address": "displayMode",
+            "storageType": "String",
             "backup": "standard",
             "legacy": true
           },
@@ -3582,6 +3705,7 @@
           },
           {
             "address": "touchSlopH",
+            "storageType": "num",
             "backup": "standard",
             "legacy": true
           },
@@ -3668,11 +3792,13 @@
         "children": [
           {
             "address": "windowSize",
+            "storageType": "List<num>",
             "backup": "device",
             "legacy": true
           },
           {
             "address": "windowPosition",
+            "storageType": "List<num>",
             "backup": "device",
             "legacy": true
           },
@@ -3724,6 +3850,7 @@
           },
           {
             "address": "kazumiBuiltinTried",
+            "storageType": "bool",
             "backup": "standard"
           }
         ]
@@ -3734,16 +3861,19 @@
         "children": [
           {
             "address": "buvid",
+            "storageType": "String",
             "backup": "device",
             "legacy": true
           },
           {
             "address": "articleSpeechQwenCatalog",
+            "storageType": "Map<String,Object?>",
             "backup": "cache",
             "legacy": true
           },
           {
             "address": "articleSpeechMicrosoftDemoCatalog",
+            "storageType": "List<Object?>",
             "backup": "cache",
             "legacy": true
           },
@@ -3754,6 +3884,7 @@
           },
           {
             "address": "aiModelListCacheTime",
+            "storageType": "int",
             "backup": "cache",
             "legacy": true
           },
@@ -3785,33 +3916,40 @@
         "children": [
           {
             "address": "appRcmd",
+            "storageType": "bool",
             "backup": "standard",
             "legacy": true
           },
           {
             "address": "rcmdMode",
+            "storageType": "int",
             "backup": "standard",
             "legacy": true
           },
           {
             "address": "rcmdSource",
+            "storageType": "int",
             "backup": "standard",
             "legacy": true
           },
           {
             "address": "appFontWeight",
+            "storageType": "int",
             "backup": "standard"
           },
           {
             "address": "replyReplySortType",
+            "storageType": "int",
             "backup": "standard"
           },
           {
             "address": "autoClearCache",
+            "storageType": "bool",
             "backup": "standard"
           },
           {
             "address": "forceInAppLinks",
+            "storageType": "bool",
             "backup": "standard",
             "legacy": true
           },

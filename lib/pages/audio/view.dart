@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 
@@ -40,8 +41,6 @@ import 'package:pilinarafuture/utils/global_data.dart';
 import 'package:pilinarafuture/utils/num_utils.dart';
 import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
-import 'package:pilinarafuture/utils/storage.dart';
-import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
@@ -578,7 +577,7 @@ class _AudioPageState extends State<AudioPage> {
         Get.back();
         if (!isCurr) {
           _controller.playMode.value = playMode;
-          GStorage.setting.put(SettingBoxKey.audioPlayMode, playMode.index);
+          prefs.write(K.audioPlayMode.to(playMode.index));
         }
       },
       child: Column(

@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 
 import 'dart:async';
@@ -44,8 +45,6 @@ import 'package:pilinarafuture/utils/id_utils.dart';
 import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/utils/share_utils.dart';
-import 'package:pilinarafuture/utils/storage.dart';
-import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 import 'package:pilinarafuture/utils/video_utils.dart';
@@ -190,7 +189,7 @@ class AudioController extends GetxController
         reapplyFilters: videoController.applyAudioNormalization,
       );
     }
-    GStorage.setting.put(SettingBoxKey.desktopVolume, volume.toPrecision(3));
+    prefs.write(K.desktopVolume.to(volume.toPrecision(3)));
   }
 
   @override

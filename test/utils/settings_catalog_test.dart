@@ -16,6 +16,19 @@ void main() {
   setUp(() async {
     await GStorage.setting.clear();
   });
+  test('typed domain storage preserves missing and explicit values', () async {
+    expect(prefs.stored(K.quickFavId), isNull);
+    await K.quickFavId.setOrRemove(0);
+    expect(prefs.stored(K.quickFavId), 0);
+    await K.quickFavId.setOrRemove(null);
+    expect(GStorage.setting.containsKey('quickFavId'), isFalse);
+    final list = ['web'];
+    await prefs.write(K.rcmdSources.to(list));
+    list.add('app');
+    expect(prefs.stored(K.rcmdSources), ['web']);
+    await prefs.write(K.articleReadingSettings.to({'fontSize': 18}));
+    expect(prefs.read(K.articleFontSize), 18);
+  });
   test('deep groups preserve leaf identity', () {
     var n = const Node('leaf', 'settings.all', field: K.autoShortsMode);
     for (var i = 0; i < 1000; i++) {

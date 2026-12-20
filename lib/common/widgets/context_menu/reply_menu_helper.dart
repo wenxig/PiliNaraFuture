@@ -72,10 +72,7 @@ void showReplyCopyDialog(
                           ...existingKeywords,
                           escapedText,
                         ].join('\n');
-                        GStorage.setting.put(
-                          SettingBoxKey.banWordForReply,
-                          newStored,
-                        );
+                        prefs.write(K.banWordForReply.to(newStored));
                         SmartDialog.showToast(
                           tr(
                             'common.widgets.context_menu.reply_menu_helper.showtoast_1bd91a7d',

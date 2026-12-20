@@ -65,7 +65,7 @@ void _addDynFilterItem(
                 return;
               }
               final newStored = [...existingKeywords, escapedText].join('\n');
-              GStorage.setting.put(SettingBoxKey.banWordForDyn, newStored);
+              prefs.write(K.banWordForDyn.to(newStored));
               DynamicsDataModel.banWordForDyn = Pref.compileBanWord(newStored);
               DynamicsDataModel.enableFilter = true;
               SmartDialog.showToast(

@@ -16,6 +16,33 @@ sealed class ReadKey<T> {
   T decode(Object? raw) => raw is T ? raw : initial;
 }
 
+/// A domain editor supplies defaults and runtime effects. Missing values stay
+/// distinguishable from explicit zeroes, false and empty collections.
+final class StoredKey<T extends Object> {
+  const StoredKey._(this.address, this._decode);
+  final String address;
+  final T? Function(Object?) _decode;
+  Change to(T value) => Change._(address, _decode(value)!);
+  Future<void> setOrRemove(T? value) =>
+      value == null ? prefs.remove(this) : prefs.write(to(value));
+}
+
+T? _scalar<T>(Object? raw) => raw is T ? raw : null;
+List<T>? _typedList<T>(Object? raw) =>
+    raw is List && raw.every((e) => e is T) ? List<T>.unmodifiable(raw) : null;
+List<num>? _numbers(Object? raw) => _typedList<num>(raw);
+List<int>? _intList(Object? raw) => _typedList<int>(raw);
+List<String>? _stringList(Object? raw) => _typedList<String>(raw);
+List<Object?>? _list(Object? raw) => _typedList<Object?>(raw);
+Map<String, T>? _typedMap<T>(Object? raw) =>
+    raw is Map &&
+        raw.keys.every((k) => k is String) &&
+        raw.values.every((v) => v is T)
+    ? Map<String, T>.unmodifiable(raw)
+    : null;
+Map<String, String>? _strings(Object? raw) => _typedMap<String>(raw);
+Map<String, Object?>? _object(Object? raw) => _typedMap<Object?>(raw);
+
 final class Change {
   const Change._(this.address, this.value);
   final String address;
@@ -135,6 +162,10 @@ final class Settings {
     return value;
   }
 
+  T? stored<T extends Object>(StoredKey<T> key) =>
+      key._decode(_stored(key.address));
+  Future<void> remove<T extends Object>(StoredKey<T> key) =>
+      _box(key.address).delete(_path(key.address));
   T read<T>(ReadKey<T> key) => key.decode(_stored(key.address));
   bool modified<T>(ReadKey<T> key) => _stored(key.address) != null;
   Future<void> write(Change change) => writeAll([change]);

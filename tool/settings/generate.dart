@@ -12,6 +12,7 @@ void main(List<String> args) {
       name: <String, String>{},
   };
   final keys = StringBuffer();
+  final slots = StringBuffer();
   final policies = StringBuffer();
   final fields = StringBuffer();
   final ids = <String>{};
@@ -75,6 +76,39 @@ void main(List<String> args) {
       if (!['standard', 'secret', 'device', 'cache'].contains(policy))
         throw FormatException('备份策略 $id');
       policies.writeln('  $address: BackupPolicy.$policy,');
+      if (n['storageType'] case final String type) {
+        if (!const {
+              'int',
+              'bool',
+              'String',
+              'num',
+              'List<num>',
+              'List<int>',
+              'List<String>',
+              'List<Object?>',
+              'Map<String,String>',
+              'Map<String,Object?>',
+            }.contains(type) ||
+            n['key'] != null) {
+          throw FormatException('非法存储类型 $id');
+        }
+        final name =
+            (n['symbol'] ?? (n['address'] as String).split('.').last) as String;
+        if (!RegExp(r'^[a-zA-Z]\w*$').hasMatch(name) || !names.add(name))
+          throw FormatException('非法键 $name');
+        final decode = switch (type) {
+          'List<int>' => '_intList',
+          'List<String>' => '_stringList',
+          'List<num>' => '_numbers',
+          'List<Object?>' => '_list',
+          'Map<String,String>' => '_strings',
+          'Map<String,Object?>' => '_object',
+          _ => '_scalar<$type>',
+        };
+        slots.writeln(
+          '  static const $name = StoredKey<$type>._($address, $decode);',
+        );
+      }
       if (n['key'] != null) {
         final key = n['key'] as String;
         if (!RegExp(r'^[a-zA-Z]\w*$').hasMatch(key) || !names.add(key))
@@ -170,7 +204,7 @@ void main(List<String> args) {
 part of 'settings.dart';
 
 abstract final class K {
-$keys}
+$keys$slots}
 
 const registeredFields = <String, ReadKey<Object>>{
 $fields};

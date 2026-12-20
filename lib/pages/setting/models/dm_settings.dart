@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/plugin/pl_player/utils/danmaku_options.dart';
@@ -14,7 +15,6 @@ import 'package:pilinarafuture/pages/setting/widgets/select_dialog.dart';
 import 'package:pilinarafuture/utils/extension/num_ext.dart';
 import 'package:pilinarafuture/utils/filtering_text.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
-import 'package:pilinarafuture/utils/storage.dart';
 import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
@@ -248,7 +248,7 @@ void _showDmHeightDialog(BuildContext context, VoidCallback setState) {
                 double.parse(danmakuLineHeight).toPrecision(1),
               );
               Get.back();
-              await GStorage.setting.put(SettingBoxKey.danmakuLineHeight, val);
+              await prefs.write(K.danmakuLineHeight.to(val));
               setState();
             } catch (e) {
               SmartDialog.showToast(e.toString());
@@ -278,7 +278,7 @@ Future<void> _showDmChartSourceDialog(
     ),
   );
   if (res != null) {
-    await GStorage.setting.put(SettingBoxKey.dmChartSource, res.index);
+    await prefs.write(K.dmChartSource.to(res.index));
     setState();
   }
 }
@@ -300,5 +300,5 @@ Future<void> _showBlockTypes(
     ..clear()
     ..addAll(types);
   DanmakuOptions.blockColorful = types.contains(6);
-  await GStorage.setting.put(SettingBoxKey.danmakuBlockType, types.toList());
+  await prefs.write(K.danmakuBlockType.to(types.toList()));
 }

@@ -1,8 +1,7 @@
+import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/utils/font_utils.dart';
-import 'package:pilinarafuture/utils/storage.dart';
-import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
@@ -74,8 +73,8 @@ class _DualFontPageState extends State<DualFontPage> {
   }
 
   void _save() {
-    GStorage.setting.put(SettingBoxKey.cjkFontFamily, _cjk);
-    GStorage.setting.put(SettingBoxKey.latinFontFamily, _latin);
+    K.cjkFontFamily.setOrRemove(_cjk);
+    K.latinFontFamily.setOrRemove(_latin);
     SmartDialog.showToast(
       tr('pages.setting.pages.dual_font_page.showtoast_0d2dbbfa'),
     );

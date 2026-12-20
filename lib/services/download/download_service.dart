@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/settings/settings.dart';
+
 import 'dart:async';
 import 'dart:convert' show jsonDecode, jsonEncode;
 import 'dart:io' show Directory, File;
@@ -12,11 +14,13 @@ import 'package:pilinarafuture/models/common/video/base_quality.dart';
 import 'package:pilinarafuture/models_new/download/bili_download_entry_info.dart';
 import 'package:pilinarafuture/models_new/download/bili_download_media_file_info.dart';
 import 'package:pilinarafuture/models_new/download/playback_meta.dart';
-import 'package:pilinarafuture/models_new/pgc/pgc_info_model/episode.dart' as pgc;
+import 'package:pilinarafuture/models_new/pgc/pgc_info_model/episode.dart'
+    as pgc;
 import 'package:pilinarafuture/models_new/pgc/pgc_info_model/result.dart';
 import 'package:pilinarafuture/models_new/sponsor_block/segment_item.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/data.dart';
-import 'package:pilinarafuture/models_new/video/video_detail/episode.dart' as ugc;
+import 'package:pilinarafuture/models_new/video/video_detail/episode.dart'
+    as ugc;
 import 'package:pilinarafuture/models_new/video/video_detail/page.dart';
 import 'package:pilinarafuture/models_new/video/video_play_info/subtitle.dart';
 import 'package:pilinarafuture/services/download/download_manager.dart';
@@ -27,9 +31,7 @@ import 'package:pilinarafuture/utils/extension/file_ext.dart';
 import 'package:pilinarafuture/utils/extension/string_ext.dart';
 import 'package:pilinarafuture/utils/id_utils.dart';
 import 'package:pilinarafuture/utils/path_utils.dart';
-import 'package:pilinarafuture/utils/storage.dart';
 import 'package:pilinarafuture/utils/write_buffer.dart';
-import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/subtitle_utils.dart';
 import 'package:flutter/foundation.dart'
@@ -52,7 +54,8 @@ class DownloadService extends GetxService {
   final _downloadLock = Lock();
   final _entryWrites = CoalescingWriter<String, String>((entries) async {
     await Future.wait([
-      for (final item in entries.entries) File(item.key).writeAsString(item.value),
+      for (final item in entries.entries)
+        File(item.key).writeAsString(item.value),
     ]);
   });
 
@@ -83,7 +86,7 @@ class DownloadService extends GetxService {
   var cachePlayInfo = Pref.cachePlayInfo;
   void toggleCachePlayInfo() {
     cachePlayInfo = !cachePlayInfo;
-    GStorage.setting.put(SettingBoxKey.cachePlayInfo, cachePlayInfo);
+    prefs.write(K.cachePlayInfo.to(cachePlayInfo));
   }
 
   @override
@@ -392,46 +395,46 @@ class DownloadService extends GetxService {
       return false;
     }
     return _danmakuLock.synchronized<bool>(() async {
-    final danmakuFile = File(
-      path.join(entry.entryDirPath, PathUtils.danmakuName),
-    );
-    if (isUpdate || !danmakuFile.existsSync()) {
-      try {
-        if (!isUpdate) {
-          _updateCurStatus(DownloadStatus.getDanmaku);
-        }
-        final seg = (entry.totalTimeMilli / DmUtils.segLength).ceil();
-        if (seg <= 0) {
-          throw StateError('Invalid danmaku segment count: $seg');
-        }
-
-        final danmaku = (await DmGrpc.dmSegMobile(
-          cid: cid,
-          segmentIndex: 1,
-        )).data;
-        for (var start = 2; start <= seg; start += _maxDanmakuConcurrency) {
-          final end = start + _maxDanmakuConcurrency - 1;
-          final responses = await Future.wait([
-            for (var index = start; index <= seg && index <= end; index++)
-              DmGrpc.dmSegMobile(cid: cid, segmentIndex: index),
-          ]);
-          for (final response in responses) {
-            danmaku.elems.addAll(response.data.elems);
+      final danmakuFile = File(
+        path.join(entry.entryDirPath, PathUtils.danmakuName),
+      );
+      if (isUpdate || !danmakuFile.existsSync()) {
+        try {
+          if (!isUpdate) {
+            _updateCurStatus(DownloadStatus.getDanmaku);
           }
-          responses.clear();
-        }
-        await danmakuFile.writeAsBytes(danmaku.writeToBuffer());
+          final seg = (entry.totalTimeMilli / DmUtils.segLength).ceil();
+          if (seg <= 0) {
+            throw StateError('Invalid danmaku segment count: $seg');
+          }
 
-        return true;
-      } catch (e) {
-        if (!isUpdate) {
-          _updateCurStatus(DownloadStatus.failDanmaku);
+          final danmaku = (await DmGrpc.dmSegMobile(
+            cid: cid,
+            segmentIndex: 1,
+          )).data;
+          for (var start = 2; start <= seg; start += _maxDanmakuConcurrency) {
+            final end = start + _maxDanmakuConcurrency - 1;
+            final responses = await Future.wait([
+              for (var index = start; index <= seg && index <= end; index++)
+                DmGrpc.dmSegMobile(cid: cid, segmentIndex: index),
+            ]);
+            for (final response in responses) {
+              danmaku.elems.addAll(response.data.elems);
+            }
+            responses.clear();
+          }
+          await danmakuFile.writeAsBytes(danmaku.writeToBuffer());
+
+          return true;
+        } catch (e) {
+          if (!isUpdate) {
+            _updateCurStatus(DownloadStatus.failDanmaku);
+          }
+          if (kDebugMode) SmartDialog.showToast(e.toString());
+          return false;
         }
-        if (kDebugMode) SmartDialog.showToast(e.toString());
-        return false;
       }
-    }
-    return true;
+      return true;
     });
   }
 
@@ -644,7 +647,9 @@ class DownloadService extends GetxService {
           }
           if (available.isNotEmpty) {
             final ids = available.map((e) => e.id).toSet();
-            available.addAll(entry.subtitles?.where((e) => !ids.contains(e.id)) ?? []);
+            available.addAll(
+              entry.subtitles?.where((e) => !ids.contains(e.id)) ?? [],
+            );
             entry.subtitles = available..sort();
             needsUpdate = true;
           }
@@ -678,7 +683,9 @@ class DownloadService extends GetxService {
       if (bytes == null) return false;
       final file = File(sub.toPath(entry.entryDirPath));
       await file.parent.create(recursive: true);
-      temporary = File('${file.path}.${DateTime.now().microsecondsSinceEpoch}.tmp');
+      temporary = File(
+        '${file.path}.${DateTime.now().microsecondsSinceEpoch}.tmp',
+      );
       await temporary.writeAsBytes(bytes, flush: true);
       await temporary.rename(file.path);
       return true;
@@ -820,7 +827,6 @@ class DownloadService extends GetxService {
       if (curDownload.value?.cid != entry.cid) {
         return;
       }
-
 
       switch (mediaFileInfo) {
         case Type1 mediaFileInfo:
@@ -1128,4 +1134,3 @@ extension SetNotifierExt on SetNotifier {
     }
   }
 }
-

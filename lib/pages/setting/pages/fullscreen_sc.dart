@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/pages/setting/widgets/settings_slider.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 
@@ -79,7 +80,7 @@ class _FullScreenScState extends State<FullScreenSc> {
   void _onEnableChanged([_]) {
     _enable = !_enable;
     setState(() {});
-    GStorage.setting.put(SettingBoxKey.enableFullScreenSC, _enable);
+    prefs.write(K.enableFullScreenSC.to(_enable));
   }
 
   void _onOpacityChanged(double value) {
@@ -88,7 +89,7 @@ class _FullScreenScState extends State<FullScreenSc> {
   }
 
   void _onOpacityChangeEnd(double value) {
-    GStorage.setting.put(SettingBoxKey.fullScreenSCOpacity, _opacity);
+    prefs.write(K.fullScreenSCOpacity.to(_opacity));
   }
 
   void _onScaleChanged(double value) {
@@ -97,7 +98,7 @@ class _FullScreenScState extends State<FullScreenSc> {
   }
 
   void _onScaleChangeEnd(double value) {
-    GStorage.setting.put(SettingBoxKey.fullScreenSCScale, _scale);
+    prefs.write(K.fullScreenSCScale.to(_scale));
   }
 
   @override
@@ -264,6 +265,6 @@ class _FullScreenScState extends State<FullScreenSc> {
   }
 
   void _onHorizontalDragEnd(DragEndDetails details) {
-    GStorage.setting.put(SettingBoxKey.fullScreenSCWidth, _width);
+    prefs.write(K.fullScreenSCWidth.to(_width));
   }
 }

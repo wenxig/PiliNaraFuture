@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/widgets/custom_icon.dart';
@@ -27,8 +28,6 @@ import 'package:pilinarafuture/services/account_service.dart';
 import 'package:pilinarafuture/utils/accounts.dart';
 import 'package:pilinarafuture/utils/accounts/account.dart';
 import 'package:pilinarafuture/utils/extension/scroll_controller_ext.dart';
-import 'package:pilinarafuture/utils/storage.dart';
-import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/theme_utils.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
@@ -291,7 +290,7 @@ class MineController extends GetxController
   void onChangeTheme() {
     final newVal = nextThemeType;
     themeType.value = newVal;
-    GStorage.setting.put(SettingBoxKey.themeMode, newVal.index);
+    prefs.write(K.themeMode.to(newVal.index));
     Get.changeThemeMode(ThemeUtils.themeMode = newVal.toThemeMode);
   }
 

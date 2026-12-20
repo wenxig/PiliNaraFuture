@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/widgets/custom_icon.dart';
 import 'package:pilinarafuture/models/common/dynamic/dynamics_type.dart';
@@ -6,7 +7,6 @@ import 'package:pilinarafuture/models/dynamics/result.dart'
 import 'package:pilinarafuture/pages/main/controller.dart';
 import 'package:pilinarafuture/pages/setting/models/model.dart';
 import 'package:pilinarafuture/utils/global_data.dart';
-import 'package:pilinarafuture/utils/storage.dart';
 import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/user_whitelist.dart';
@@ -54,8 +54,8 @@ List<SettingsModel> get dynamicsSettings => [
     leading: const Icon(Icons.dynamic_feed_rounded),
     value: () => Pref.defaultDynamicType,
     items: DynamicsTabType.values.take(4),
-    onSelected: (value, setState) => GStorage.setting
-        .put(SettingBoxKey.defaultDynamicType, value.index)
+    onSelected: (value, setState) => prefs
+        .write(K.defaultDynamicType.to(value.index))
         .whenComplete(setState),
   ),
   SwitchModel(
@@ -175,7 +175,7 @@ void _showDynDialog(BuildContext context) {
             try {
               final val = int.parse(dynamicPeriod);
               Get.back();
-              GStorage.setting.put(SettingBoxKey.dynamicPeriod, val);
+              prefs.write(K.dynamicPeriod.to(val));
               Get.find<MainController>().dynamicPeriod = val * 60 * 1000;
             } catch (e) {
               SmartDialog.showToast(e.toString());

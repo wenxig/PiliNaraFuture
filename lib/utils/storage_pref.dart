@@ -1,4 +1,5 @@
 import 'package:pilinarafuture/settings/settings.dart';
+
 import 'dart:convert';
 
 import 'package:pilinarafuture/common/widgets/gesture/horizontal_drag_gesture_recognizer.dart'
@@ -81,15 +82,15 @@ abstract final class Pref {
   );
 
   static double? get videoPaneRatio {
-    final value = _setting.get(SettingBoxKey.videoPaneRatio);
+    final value = prefs.stored(K.videoPaneRatio);
     return value is num && value.isFinite && value > 0 && value < 1
         ? value.toDouble()
         : null;
   }
 
   static Future<void> saveVideoPaneRatio(double? ratio) => ratio == null
-      ? _setting.delete(SettingBoxKey.videoPaneRatio)
-      : _setting.put(SettingBoxKey.videoPaneRatio, ratio);
+      ? prefs.remove(K.videoPaneRatio)
+      : prefs.write(K.videoPaneRatio.to(ratio));
 
   static Set<int> get blackMids {
     final data = _localCache.get(
@@ -315,15 +316,10 @@ abstract final class Pref {
   );
 
   static MemberTabType get memberTab =>
-      MemberTabType.values[_setting.get(
-        SettingBoxKey.memberTab,
-        defaultValue: 0,
-      )];
+      MemberTabType.values[prefs.stored(K.memberTab) ?? 0];
 
-  static int get _themeTypeInt => _setting.get(
-    SettingBoxKey.themeMode,
-    defaultValue: ThemeType.system.index,
-  );
+  static int get _themeTypeInt =>
+      prefs.stored(K.themeMode) ?? ThemeType.system.index;
 
   static ThemeType get themeType => ThemeType.values[_themeTypeInt];
 
@@ -334,7 +330,7 @@ abstract final class Pref {
   };
 
   static List<double> get springDescription => List<double>.from(
-    _setting.get(SettingBoxKey.springDescription) ??
+    prefs.stored(K.springDescription) ??
         // duration: 0.3, bounce: 0.0
         const [1.0, 438.64908449286037, 41.88790204786391],
   );
@@ -383,7 +379,7 @@ abstract final class Pref {
   }
 
   static List<Color> get blockColor {
-    final list = _setting.get(SettingBoxKey.blockColor) as List?;
+    final list = prefs.stored(K.blockColor) as List?;
     if (list == null || list.length != SegmentType.values.length) {
       return SegmentType.values.map((i) => i.color).toList();
     }
@@ -399,19 +395,15 @@ abstract final class Pref {
   static int get picQuality => prefs.read(K.defaultPicQa);
 
   static DynamicBadgeMode get dynamicBadgeType =>
-      DynamicBadgeMode.values[_setting.get(
-        SettingBoxKey.dynamicBadgeMode,
-        defaultValue: DynamicBadgeMode.number.index,
-      )];
+      DynamicBadgeMode.values[prefs.stored(K.dynamicBadgeMode) ??
+          DynamicBadgeMode.number.index];
 
   static DynamicBadgeMode get msgBadgeMode =>
-      DynamicBadgeMode.values[_setting.get(
-        SettingBoxKey.msgBadgeMode,
-        defaultValue: DynamicBadgeMode.number.index,
-      )];
+      DynamicBadgeMode.values[prefs.stored(K.msgBadgeMode) ??
+          DynamicBadgeMode.number.index];
 
   static Set<MsgUnReadType> get msgUnReadTypeV2 =>
-      (_setting.get(SettingBoxKey.msgUnReadTypeV2) as List?)
+      (prefs.stored(K.msgUnReadTypeV2) as List?)
           ?.map((index) => MsgUnReadType.values[index])
           .toSet() ??
       MsgUnReadType.values.toSet();
@@ -419,10 +411,8 @@ abstract final class Pref {
   static NavigationBarType get defaultHomePage =>
       NavigationBarType.values[defaultHomePageIndex];
 
-  static int get defaultHomePageIndex => _setting.get(
-    SettingBoxKey.defaultHomePage,
-    defaultValue: NavigationBarType.home.index,
-  );
+  static int get defaultHomePageIndex =>
+      prefs.stored(K.defaultHomePage) ?? NavigationBarType.home.index;
 
   static int get previewQ => prefs.read(K.previewQuality);
 
@@ -431,116 +421,98 @@ abstract final class Pref {
   static double get recommendCardWidth => prefs.read(K.recommendCardWidth);
 
   static UpPanelPosition get upPanelPosition =>
-      UpPanelPosition.values[_setting.get(
-        SettingBoxKey.upPanelPosition,
-        defaultValue: UpPanelPosition.leftFixed.index,
-      )];
+      UpPanelPosition.values[prefs.stored(K.upPanelPosition) ??
+          UpPanelPosition.leftFixed.index];
 
   static FullScreenMode get fullScreenMode =>
-      FullScreenMode.values[_setting.get(
-        SettingBoxKey.fullScreenMode,
-        defaultValue: FullScreenMode.auto.index,
-      )];
+      FullScreenMode.values[prefs.stored(K.fullScreenMode) ??
+          FullScreenMode.auto.index];
 
   static BtmProgressBehavior get btmProgressBehavior =>
-      BtmProgressBehavior.values[_setting.get(
-        SettingBoxKey.btmProgressBehavior,
-        defaultValue: BtmProgressBehavior.alwaysShow.index,
-      )];
+      BtmProgressBehavior.values[prefs.stored(K.btmProgressBehavior) ??
+          BtmProgressBehavior.alwaysShow.index];
 
   static SubtitlePrefType get subtitlePreferenceV2 =>
-      SubtitlePrefType.values[_setting.get(
-        SettingBoxKey.subtitlePreferenceV2,
-        defaultValue: SubtitlePrefType.off.index,
-      )];
+      SubtitlePrefType.values[prefs.stored(K.subtitlePreferenceV2) ??
+          SubtitlePrefType.off.index];
 
   static bool get useRelativeSlide => prefs.read(K.useRelativeSlide);
 
   static int get sliderDuration => prefs.read(K.sliderDuration);
 
-  static int get defaultVideoQa => _setting.get(
-    SettingBoxKey.defaultVideoQa,
-    defaultValue: VideoQuality.super8k.code,
-  );
+  static int get defaultVideoQa =>
+      prefs.stored(K.defaultVideoQa) ?? VideoQuality.super8k.code;
 
-  static int get defaultVideoQaCellular => _setting.get(
-    SettingBoxKey.defaultVideoQaCellular,
-    defaultValue: VideoQuality.high1080.code,
-  );
+  static int get defaultVideoQaCellular =>
+      prefs.stored(K.defaultVideoQaCellular) ?? VideoQuality.high1080.code;
 
   /// 半屏默认画质。null = 跟随全屏默认画质
   static int? get defaultVideoQaHalfScreen {
-    final val = _setting.get(SettingBoxKey.defaultVideoQaHalfScreen);
+    final val = prefs.stored(K.defaultVideoQaHalfScreen);
     if (val == null || val == -1) return null;
-    return val as int;
+    return val;
   }
 
   /// 播放时屏蔽的画质，全局生效，WiFi 与蜂窝共用
   static Set<int> get blockedVideoQualities {
-    final quality = _setting.get(SettingBoxKey.blockedVideoQualities);
-    if (quality is List) {
+    final quality = prefs.stored(K.blockedVideoQualities);
+    if (quality != null) {
       return quality.whereType<int>().toSet();
     }
     return const {};
   }
 
-  static int get defaultAudioQa => _setting.get(
-    SettingBoxKey.defaultAudioQa,
-    defaultValue: AudioQuality.hiRes.code,
-  );
+  static int get defaultAudioQa =>
+      prefs.stored(K.defaultAudioQa) ?? AudioQuality.hiRes.code;
 
-  static int get defaultAudioQaCellular => _setting.get(
-    SettingBoxKey.defaultAudioQaCellular,
-    defaultValue: AudioQuality.k192.code,
-  );
+  static int get defaultAudioQaCellular =>
+      prefs.stored(K.defaultAudioQaCellular) ?? AudioQuality.k192.code;
 
   static List<VideoDecodeFormatType> get preferCodecs {
-    final codecs = _setting.get(SettingBoxKey.preferCodecs);
-    if (codecs is List) {
+    final codecs = prefs.stored(K.preferCodecs);
+    if (codecs != null) {
       return codecs.map((i) => VideoDecodeFormatType.values.byName(i)).toList();
     }
     return const <VideoDecodeFormatType>[.AVC, .AV1];
   }
 
   static List<VideoDecodeFormatType> get preferCodecsCellular {
-    final codecs = _setting.get(SettingBoxKey.preferCodecsCellular);
-    if (codecs is List) {
+    final codecs = prefs.stored(K.preferCodecsCellular);
+    if (codecs != null) {
       return codecs.map((i) => VideoDecodeFormatType.values.byName(i)).toList();
     }
     return preferCodecs;
   }
 
-  static String get hardwareDecoding => _setting.get(
-    SettingBoxKey.hardwareDecoding,
-    defaultValue: HwDecType.kHwdec,
-  );
+  static String get hardwareDecoding =>
+      prefs.stored(K.hardwareDecoding) ?? HwDecType.kHwdec;
 
   static String get videoSync => prefs.read(K.videoSync);
 
-  static String get autosync => _setting.get(
-    SettingBoxKey.autosync,
-    defaultValue: PlatformUtils.isAndroid ? '30' : '0',
-  );
+  static String get autosync =>
+      (prefs.stored(K.autosync) ?? (PlatformUtils.isAndroid ? '30' : '0'));
 
   static CDNService get defaultCDNService {
-    if (_setting.get(SettingBoxKey.CDNService) case final String cdnName) {
+    if (prefs.stored(K.CDNService) case final String cdnName) {
       return CDNService.values.byName(cdnName);
     }
     return CDNService.backupUrl;
   }
 
   static String? get customCDNUrl {
-    final value = _setting.get(SettingBoxKey.customCDNUrl);
-    return value is String && value.isNotEmpty ? value : null;
+    final value = prefs.stored(K.customCDNUrl);
+    return value != null && value.isNotEmpty ? value : null;
   }
 
   static String get banWordForRecommend => prefs.read(K.banWordForRecommend);
 
-  static String get banWordForRecommendUpName => prefs.read(K.banWordForRecommendUpName);
+  static String get banWordForRecommendUpName =>
+      prefs.read(K.banWordForRecommendUpName);
 
   static String get banWordForReply => prefs.read(K.banWordForReply);
 
-  static String get banWordForReplyUpName => prefs.read(K.banWordForReplyUpName);
+  static String get banWordForReplyUpName =>
+      prefs.read(K.banWordForReplyUpName);
 
   static String get banWordForZone => prefs.read(K.banWordForZone);
 
@@ -557,7 +529,7 @@ abstract final class Pref {
       if (sources.isNotEmpty) return sources;
     }
     // 本地旧模式的 2 是 App+Web，上游旧来源的 2 是 PC。
-    switch (_setting.get(SettingBoxKey.rcmdMode)) {
+    switch (prefs.stored(K.rcmdMode)) {
       case 0:
         return [RcmdSource.app];
       case 1:
@@ -565,11 +537,11 @@ abstract final class Pref {
       case 2:
         return [RcmdSource.app, RcmdSource.web];
     }
-    final legacy = _setting.get(SettingBoxKey.rcmdSource);
-    if (legacy is int && legacy >= 0 && legacy < RcmdSource.values.length) {
+    final legacy = prefs.stored(K.rcmdSource);
+    if (legacy != null && legacy >= 0 && legacy < RcmdSource.values.length) {
       return [RcmdSource.values[legacy]];
     }
-    if (_setting.get(SettingBoxKey.appRcmd) case final bool legacyApp) {
+    if (prefs.stored(K.appRcmd) case final bool legacyApp) {
       return [legacyApp ? RcmdSource.app : RcmdSource.web];
     }
     return [RcmdSource.app, RcmdSource.web, RcmdSource.desktop];
@@ -577,9 +549,8 @@ abstract final class Pref {
 
   static Future<void> setRcmdSources(List<RcmdSource> sources) async {
     if (sources.isEmpty) return;
-    await _setting.put(
-      SettingBoxKey.rcmdSources,
-      sources.map((e) => e.name).toSet().toList(),
+    await prefs.write(
+      K.rcmdSources.to(sources.map((e) => e.name).toSet().toList()),
     );
   }
 
@@ -607,26 +578,28 @@ abstract final class Pref {
   }
 
   static CDNService? get bangumiUpos {
-    final name = _setting.get(SettingBoxKey.bangumiUpos);
-    return CDNService.values.where((service) => service.name == name).firstOrNull;
+    final name = prefs.stored(K.bangumiUpos);
+    return CDNService.values
+        .where((service) => service.name == name)
+        .firstOrNull;
   }
 
   static bool get bangumiUposForAll => prefs.read(K.bangumiUposForAll);
 
   static const defaultBangumiAppUrl = 'https://bili.nepnep.moe';
   static String get bangumiAppUrl =>
-      _setting.get(SettingBoxKey.bangumiAppUrl, defaultValue: defaultBangumiAppUrl);
+      prefs.stored(K.bangumiAppUrl) ?? defaultBangumiAppUrl;
   static bool get bangumiAppAuth => prefs.read(K.bangumiAppAuth);
   static String get bangumiAppArea => prefs.read(K.bangumiAppArea);
   static String get bangumiSearchUrl => prefs.read(K.bangumiSearchUrl);
   static String get bangumiRoamingUrl => prefs.read(K.bangumiRoamingUrl);
   static int get rcmdLoadLimit {
-    final value = _setting.get(SettingBoxKey.rcmdLoadLimit);
+    final value = prefs.stored(K.rcmdLoadLimit);
     return value is int && value > 0 ? value : 0;
   }
 
   static Future<void> setRcmdLoadLimit(int value) =>
-      _setting.put(SettingBoxKey.rcmdLoadLimit, value > 0 ? value : 0);
+      prefs.write(K.rcmdLoadLimit.to(value > 0 ? value : 0));
 
   static String get systemProxyHost => prefs.read(K.systemProxyHost);
 
@@ -635,37 +608,35 @@ abstract final class Pref {
   static DynamicsTabType get defaultDynamicType =>
       DynamicsTabType.values[defaultDynamicTypeIndex];
 
-  static int get defaultDynamicTypeIndex => _setting.get(
-    SettingBoxKey.defaultDynamicType,
-    defaultValue: DynamicsTabType.all.index,
-  );
+  static int get defaultDynamicTypeIndex =>
+      prefs.stored(K.defaultDynamicType) ?? DynamicsTabType.all.index;
 
   static bool get showDynInteraction => prefs.read(K.showDynInteraction);
 
   static double get blockLimit => prefs.read(K.blockLimit);
 
-  static double get refreshDisplacement => _setting.get(
-    SettingBoxKey.refreshDisplacement,
-    defaultValue: PlatformUtils.isMobile ? 20.0 : 40.0,
-  );
+  static double get refreshDisplacement =>
+      (prefs.stored(K.refreshDisplacement)?.toDouble() ??
+      (PlatformUtils.isMobile ? 20.0 : 40.0));
 
   static String get blockUserID {
-    String? blockUserID = _setting.get(SettingBoxKey.blockUserID);
+    String? blockUserID = prefs.stored(K.blockUserID);
     if (blockUserID == null || blockUserID.isEmpty) {
       blockUserID = Digest(
         List.generate(16, (_) => Utils.random.nextInt(256)),
       ).toString();
-      _setting.put(SettingBoxKey.blockUserID, blockUserID);
+      prefs.write(K.blockUserID.to(blockUserID));
     }
     return blockUserID;
   }
 
   static bool get blockToast => prefs.read(K.blockToast);
 
-  static bool get blockSkipWhenSeekIntoSegment => prefs.read(K.blockSkipWhenSeekIntoSegment);
+  static bool get blockSkipWhenSeekIntoSegment =>
+      prefs.read(K.blockSkipWhenSeekIntoSegment);
 
   static String get blockServer {
-    final stored = _setting.get(SettingBoxKey.blockServer) as String?;
+    final stored = prefs.stored(K.blockServer);
     final server = stored?.trim().replaceFirst(RegExp(r'/+$'), '');
     // 旧版本的“重置”会把当时的默认地址写入设置。
     return switch (server) {
@@ -677,23 +648,19 @@ abstract final class Pref {
     };
   }
 
-  static bool get blockTrack =>
-      _setting.get(SettingBoxKey.blockTrack, defaultValue: !kDebugMode);
+  static bool get blockTrack => prefs.stored(K.blockTrack) ?? !kDebugMode;
 
   static bool get checkDynamic => prefs.read(K.checkDynamic);
 
   static int get dynamicPeriod => prefs.read(K.dynamicPeriod);
 
   static FlexSchemeVariant get schemeVariant =>
-      FlexSchemeVariant.values[_setting.get(
-        SettingBoxKey.schemeVariant,
-        defaultValue: FlexSchemeVariant.material3Legacy.index,
-      )];
+      FlexSchemeVariant.values[prefs.stored(K.schemeVariant) ??
+          FlexSchemeVariant.material3Legacy.index];
 
-  static double get danmakuFontScaleFS => _setting.get(
-    SettingBoxKey.danmakuFontScaleFS,
-    defaultValue: PlatformUtils.isMobile ? 1.2 : 1.7,
-  );
+  static double get danmakuFontScaleFS =>
+      (prefs.stored(K.danmakuFontScaleFS)?.toDouble() ??
+      (PlatformUtils.isMobile ? 1.2 : 1.7));
 
   static bool get danmakuMassiveMode => prefs.read(K.danmakuMassiveMode);
 
@@ -715,7 +682,8 @@ abstract final class Pref {
 
   static bool get showBangumiReply => prefs.read(K.showBangumiReply);
 
-  static bool get alwaysExpandIntroPanel => prefs.read(K.alwaysExpandIntroPanel);
+  static bool get alwaysExpandIntroPanel =>
+      prefs.read(K.alwaysExpandIntroPanel);
 
   static bool get expandIntroPanelH => prefs.read(K.expandIntroPanelH);
 
@@ -724,7 +692,7 @@ abstract final class Pref {
   static bool get horizontalMemberPage => prefs.read(K.horizontalMemberPage);
 
   static int? get replyLengthLimit {
-    int length = _setting.get(SettingBoxKey.replyLengthLimit, defaultValue: 6);
+    int length = prefs.stored(K.replyLengthLimit) ?? 6;
     if (length <= 0) {
       return null;
     }
@@ -750,19 +718,26 @@ abstract final class Pref {
   static int get subtitleFontWeight => prefs.read(K.subtitleFontWeight);
 
   // 副字幕默认小一号(80%/全屏120%),其余默认同主字幕
-  static double get subtitleSecondaryFontScale => prefs.read(K.subtitleSecondaryFontScale);
+  static double get subtitleSecondaryFontScale =>
+      prefs.read(K.subtitleSecondaryFontScale);
 
-  static double get subtitleSecondaryFontScaleFS => prefs.read(K.subtitleSecondaryFontScaleFS);
+  static double get subtitleSecondaryFontScaleFS =>
+      prefs.read(K.subtitleSecondaryFontScaleFS);
 
-  static double get subtitleSecondaryBgOpacity => prefs.read(K.subtitleSecondaryBgOpacity);
+  static double get subtitleSecondaryBgOpacity =>
+      prefs.read(K.subtitleSecondaryBgOpacity);
 
-  static double get subtitleSecondaryStrokeWidth => prefs.read(K.subtitleSecondaryStrokeWidth);
+  static double get subtitleSecondaryStrokeWidth =>
+      prefs.read(K.subtitleSecondaryStrokeWidth);
 
-  static int get subtitleSecondaryFontWeight => prefs.read(K.subtitleSecondaryFontWeight);
+  static int get subtitleSecondaryFontWeight =>
+      prefs.read(K.subtitleSecondaryFontWeight);
 
-  static double get subtitleSecondarySpacing => prefs.read(K.subtitleSecondarySpacing);
+  static double get subtitleSecondarySpacing =>
+      prefs.read(K.subtitleSecondarySpacing);
 
-  static bool get badCertificateCallback => prefs.read(K.badCertificateCallback);
+  static bool get badCertificateCallback =>
+      prefs.read(K.badCertificateCallback);
 
   static bool get continuePlayingPart => prefs.read(K.continuePlayingPart);
 
@@ -771,13 +746,13 @@ abstract final class Pref {
   static bool get enableThreadRipper => prefs.read(K.enableThreadRipper);
 
   static set enableThreadRipper(bool value) =>
-      _setting.put(SettingBoxKey.enableThreadRipper, value);
+      prefs.write(K.enableThreadRipper.to(value));
 
   /// 线程撕裂者屏蔽 PCDN：默认开启（PCDN 边缘/直连地址不参与竞速）
   static bool get threadRipperBlockPcdn => prefs.read(K.threadRipperBlockPcdn);
 
   static set threadRipperBlockPcdn(bool value) =>
-      _setting.put(SettingBoxKey.threadRipperBlockPcdn, value);
+      prefs.write(K.threadRipperBlockPcdn.to(value));
 
   static bool get autoUpdate => prefs.read(K.autoUpdate);
 
@@ -787,17 +762,19 @@ abstract final class Pref {
   static String get updateCheckTag => prefs.read(K.updateCheckTag);
 
   static set updateCheckTag(String value) =>
-      _setting.put(SettingBoxKey.updateCheckTag, value);
+      prefs.write(K.updateCheckTag.to(value));
 
-  static int get updateCheckLocalVersionCode => prefs.read(K.updateCheckLocalVersionCode);
+  static int get updateCheckLocalVersionCode =>
+      prefs.read(K.updateCheckLocalVersionCode);
 
   static set updateCheckLocalVersionCode(int value) =>
-      _setting.put(SettingBoxKey.updateCheckLocalVersionCode, value);
+      prefs.write(K.updateCheckLocalVersionCode.to(value));
 
-  static int get updateCheckRemoteVersionCode => prefs.read(K.updateCheckRemoteVersionCode);
+  static int get updateCheckRemoteVersionCode =>
+      prefs.read(K.updateCheckRemoteVersionCode);
 
   static set updateCheckRemoteVersionCode(int value) =>
-      _setting.put(SettingBoxKey.updateCheckRemoteVersionCode, value);
+      prefs.write(K.updateCheckRemoteVersionCode.to(value));
 
   static bool get horizontalPreview => prefs.read(K.horizontalPreview);
 
@@ -810,31 +787,40 @@ abstract final class Pref {
 
   static bool get mergeDanmaku => prefs.read(K.mergeDanmaku);
 
-  static int get mergeDanmakuWindowSeconds => prefs.read(K.mergeDanmakuWindowSeconds);
+  static int get mergeDanmakuWindowSeconds =>
+      prefs.read(K.mergeDanmakuWindowSeconds);
 
-  static int get mergeDanmakuMaxDistance => prefs.read(K.mergeDanmakuMaxDistance);
+  static int get mergeDanmakuMaxDistance =>
+      prefs.read(K.mergeDanmakuMaxDistance);
 
   static int get mergeDanmakuMaxCosine => prefs.read(K.mergeDanmakuMaxCosine);
 
-  static int get mergeDanmakuRepresentativePercent => prefs.read(K.mergeDanmakuRepresentativePercent);
+  static int get mergeDanmakuRepresentativePercent =>
+      prefs.read(K.mergeDanmakuRepresentativePercent);
 
   static bool get mergeDanmakuUsePinyin => prefs.read(K.mergeDanmakuUsePinyin);
 
   static bool get mergeDanmakuCrossMode => prefs.read(K.mergeDanmakuCrossMode);
 
-  static bool get mergeDanmakuSkipSubtitle => prefs.read(K.mergeDanmakuSkipSubtitle);
+  static bool get mergeDanmakuSkipSubtitle =>
+      prefs.read(K.mergeDanmakuSkipSubtitle);
 
-  static bool get mergeDanmakuSkipAdvanced => prefs.read(K.mergeDanmakuSkipAdvanced);
+  static bool get mergeDanmakuSkipAdvanced =>
+      prefs.read(K.mergeDanmakuSkipAdvanced);
 
-  static bool get mergeDanmakuSkipBottom => prefs.read(K.mergeDanmakuSkipBottom);
+  static bool get mergeDanmakuSkipBottom =>
+      prefs.read(K.mergeDanmakuSkipBottom);
 
-  static int get mergeDanmakuMarkPosition => prefs.read(K.mergeDanmakuMarkPosition);
+  static int get mergeDanmakuMarkPosition =>
+      prefs.read(K.mergeDanmakuMarkPosition);
 
-  static int get mergeDanmakuMarkThreshold => prefs.read(K.mergeDanmakuMarkThreshold);
+  static int get mergeDanmakuMarkThreshold =>
+      prefs.read(K.mergeDanmakuMarkThreshold);
 
   static bool get danmakuEnlarge => prefs.read(K.danmakuEnlarge);
 
-  static int get danmakuEnlargeThreshold => prefs.read(K.danmakuEnlargeThreshold);
+  static int get danmakuEnlargeThreshold =>
+      prefs.read(K.danmakuEnlargeThreshold);
 
   static int get danmakuEnlargeLogBase => prefs.read(K.danmakuEnlargeLogBase);
 
@@ -845,14 +831,12 @@ abstract final class Pref {
   static String get audioNormalization => prefs.read(K.audioNormalization);
 
   static String get lastEnabledAudioNormalization {
-    final val = _setting.get(
-      SettingBoxKey.lastEnabledAudioNormalization,
-      defaultValue: 'bewly',
-    );
-    return (val is String && val.isNotEmpty && val != '0') ? val : 'bewly';
+    final val = prefs.stored(K.lastEnabledAudioNormalization) ?? 'bewly';
+    return (val.isNotEmpty && val != '0') ? val : 'bewly';
   }
 
-  static String get fallbackNormalization => prefs.read(K.fallbackNormalization);
+  static String get fallbackNormalization =>
+      prefs.read(K.fallbackNormalization);
 
   static int get loudnessTarget =>
       (_setting.get(SettingBoxKey.loudnessTarget, defaultValue: -18) as num)
@@ -868,7 +852,7 @@ abstract final class Pref {
 
   static SuperResolutionType get superResolutionType {
     SuperResolutionType? superResolutionType;
-    final index = _setting.get(SettingBoxKey.superResolutionType);
+    final index = prefs.stored(K.superResolutionType);
     if (index != null) {
       superResolutionType = SuperResolutionType.values.elementAtOrNull(index);
     }
@@ -895,7 +879,7 @@ abstract final class Pref {
   static bool get showSeekPreview => prefs.read(K.showSeekPreview);
 
   static DmChartSource get dmChartSource {
-    final index = _setting.get(SettingBoxKey.dmChartSource);
+    final index = prefs.stored(K.dmChartSource);
     if (index is int) {
       return DmChartSource.values.elementAtOrNull(index) ??
           DmChartSource.disabled;
@@ -910,9 +894,10 @@ abstract final class Pref {
 
   static bool get biliSendCommAntifraud =>
       PlatformUtils.isAndroid &&
-      _setting.get(SettingBoxKey.biliSendCommAntifraud, defaultValue: false);
+      (prefs.stored(K.biliSendCommAntifraud) ?? false);
 
-  static bool get enableCreateDynAntifraud => prefs.read(K.enableCreateDynAntifraud);
+  static bool get enableCreateDynAntifraud =>
+      prefs.read(K.enableCreateDynAntifraud);
 
   static bool get coinWithLike => prefs.read(K.coinWithLike);
 
@@ -922,7 +907,8 @@ abstract final class Pref {
 
   static bool get removeBlockedDyn => prefs.read(K.removeBlockedDyn);
 
-  static bool get removeOnlyFansVideoDyn => prefs.read(K.removeOnlyFansVideoDyn);
+  static bool get removeOnlyFansVideoDyn =>
+      prefs.read(K.removeOnlyFansVideoDyn);
 
   static bool get removeDynVideoDyn => prefs.read(K.removeDynVideoDyn);
 
@@ -930,8 +916,7 @@ abstract final class Pref {
 
   static int get replyMinLevel => prefs.read(K.replyMinLevel);
 
-  static set replyMinLevel(int v) =>
-      _setting.put(SettingBoxKey.replyMinLevel, v);
+  static set replyMinLevel(int v) => prefs.write(K.replyMinLevel.to(v));
 
   static bool get keepUpOwnerReply => prefs.read(K.keepUpOwnerReply);
 
@@ -943,10 +928,8 @@ abstract final class Pref {
 
   static bool get expandDynLivePanel => prefs.read(K.expandDynLivePanel);
 
-  static bool get slideDismissReplyPage => _setting.get(
-    SettingBoxKey.slideDismissReplyPage,
-    defaultValue: PlatformUtils.isIOS,
-  );
+  static bool get slideDismissReplyPage =>
+      prefs.stored(K.slideDismissReplyPage) ?? PlatformUtils.isIOS;
 
   static bool get showFSActionItem => prefs.read(K.showFSActionItem);
 
@@ -973,7 +956,7 @@ abstract final class Pref {
   }
 
   static Future<void> saveFullscreenLayout(FullscreenLayout layout) =>
-      _setting.put(SettingBoxKey.fullscreenLayout, layout.toJson());
+      prefs.write(K.fullscreenLayout.to(layout.toJson()));
 
   static bool get enableShrinkVideoSize => prefs.read(K.enableShrinkVideoSize);
 
@@ -983,7 +966,8 @@ abstract final class Pref {
 
   static bool get darkVideoPage => prefs.read(K.darkVideoPage);
 
-  static bool get enableSlideVolumeBrightness => prefs.read(K.enableSlideVolumeBrightness);
+  static bool get enableSlideVolumeBrightness =>
+      prefs.read(K.enableSlideVolumeBrightness);
 
   static bool get enableScrollVolume => prefs.read(K.enableScrollVolume);
 
@@ -993,15 +977,11 @@ abstract final class Pref {
 
   static int get retryDelay => prefs.read(K.retryDelay);
 
-  static int get liveQuality => _setting.get(
-    SettingBoxKey.liveQuality,
-    defaultValue: LiveQuality.origin.code,
-  );
+  static int get liveQuality =>
+      prefs.stored(K.liveQuality) ?? LiveQuality.origin.code;
 
-  static int get liveQualityCellular => _setting.get(
-    SettingBoxKey.liveQualityCellular,
-    defaultValue: LiveQuality.superHD.code,
-  );
+  static int get liveQualityCellular =>
+      prefs.stored(K.liveQualityCellular) ?? LiveQuality.superHD.code;
 
   static FontWeight get appFontWeight {
     // TODO: remove next 2 version
@@ -1012,7 +992,7 @@ abstract final class Pref {
       if (valV1 == -1) {
         return .normal;
       } else {
-        _setting.put(SettingBoxKey.appFontWeightV2, valV1);
+        prefs.write(K.appFontWeightV2.to(valV1));
         return .values[valV1];
       }
     }
@@ -1024,72 +1004,56 @@ abstract final class Pref {
     return .values[val];
   }
 
-  static String? get customFontPath =>
-      _setting.get(SettingBoxKey.customFontPath);
+  static String? get customFontPath => prefs.stored(K.customFontPath);
 
   static String? get customFontFamily {
-    final value = _setting.get(
-      SettingBoxKey.customFontFamily,
-      defaultValue: '',
-    );
-    return value is String && value.isNotEmpty ? value : null;
+    final value = prefs.stored(K.customFontFamily) ?? '';
+    return value.isNotEmpty ? value : null;
   }
 
   static String? get customFontName {
-    final value = _setting.get(SettingBoxKey.customFontName, defaultValue: '');
-    return value is String && value.isNotEmpty ? value : null;
+    final value = prefs.stored(K.customFontName) ?? '';
+    return value.isNotEmpty ? value : null;
   }
 
   static DanmakuFontSyncMode get danmakuFontSyncMode =>
-      DanmakuFontSyncMode.values[_setting.get(
-        SettingBoxKey.danmakuFontSyncMode,
-        defaultValue: DanmakuFontSyncMode.global.index,
-      )];
+      DanmakuFontSyncMode.values[prefs.stored(K.danmakuFontSyncMode) ??
+          DanmakuFontSyncMode.global.index];
 
-  static bool get enableCustomDanmakuFont => prefs.read(K.enableCustomDanmakuFont);
+  static bool get enableCustomDanmakuFont =>
+      prefs.read(K.enableCustomDanmakuFont);
 
   static String? get customDanmakuFontPath =>
-      _setting.get(SettingBoxKey.customDanmakuFontPath);
+      prefs.stored(K.customDanmakuFontPath);
 
   static String? get customDanmakuFontFamily {
-    final value = _setting.get(
-      SettingBoxKey.customDanmakuFontFamily,
-      defaultValue: '',
-    );
-    return value is String && value.isNotEmpty ? value : null;
+    final value = prefs.stored(K.customDanmakuFontFamily) ?? '';
+    return value.isNotEmpty ? value : null;
   }
 
   static String? get customDanmakuFontName {
-    final value = _setting.get(
-      SettingBoxKey.customDanmakuFontName,
-      defaultValue: '',
-    );
-    return value is String && value.isNotEmpty ? value : null;
+    final value = prefs.stored(K.customDanmakuFontName) ?? '';
+    return value.isNotEmpty ? value : null;
   }
 
   static bool get enableDragSubtitle => prefs.read(K.enableDragSubtitle);
 
-  static int get fastForBackwardDuration => prefs.read(K.fastForBackwardDuration);
+  static int get fastForBackwardDuration =>
+      prefs.read(K.fastForBackwardDuration);
 
-  static int get doubleTapBackwardDuration => _setting.get(
-    SettingBoxKey.doubleTapBackwardDuration,
-    defaultValue: fastForBackwardDuration,
-  );
+  static int get doubleTapBackwardDuration =>
+      prefs.stored(K.doubleTapBackwardDuration) ?? fastForBackwardDuration;
 
-  static int get doubleTapForwardDuration => _setting.get(
-    SettingBoxKey.doubleTapForwardDuration,
-    defaultValue: fastForBackwardDuration,
-  );
+  static int get doubleTapForwardDuration =>
+      prefs.stored(K.doubleTapForwardDuration) ?? fastForBackwardDuration;
 
-  static int get doubleTapBackwardZoneRaw => _setting.get(
-    SettingBoxKey.doubleTapBackwardZone,
-    defaultValue: DoubleTapSeekLayout.defaultBackwardPercent,
-  );
+  static int get doubleTapBackwardZoneRaw =>
+      prefs.stored(K.doubleTapBackwardZone) ??
+      DoubleTapSeekLayout.defaultBackwardPercent;
 
-  static int get doubleTapForwardZoneRaw => _setting.get(
-    SettingBoxKey.doubleTapForwardZone,
-    defaultValue: DoubleTapSeekLayout.defaultForwardPercent,
-  );
+  static int get doubleTapForwardZoneRaw =>
+      prefs.stored(K.doubleTapForwardZone) ??
+      DoubleTapSeekLayout.defaultForwardPercent;
 
   static int get doubleTapBackwardZone =>
       DoubleTapSeekLayout.clampBackwardPercent(
@@ -1103,7 +1067,8 @@ abstract final class Pref {
         backwardPercent: doubleTapBackwardZone,
       );
 
-  static bool get enableTwoFingerTapPause => prefs.read(K.enableTwoFingerTapPause);
+  static bool get enableTwoFingerTapPause =>
+      prefs.read(K.enableTwoFingerTapPause);
 
   static bool get recordSearchHistory => prefs.read(K.recordSearchHistory);
 
@@ -1111,15 +1076,13 @@ abstract final class Pref {
 
   static String get webdavUsername => prefs.read(K.webdavUsername);
 
-  static String get webdavPassword =>
-      _setting.get(SettingBoxKey.webdavPassword, defaultValue: '');
+  static String get webdavPassword => prefs.stored(K.webdavPassword) ?? '';
 
   static String get webdavDirectory => prefs.read(K.webdavDirectory);
 
   static bool get showPgcTimeline => prefs.read(K.showPgcTimeline);
 
-  static num get maxCacheSize =>
-      _setting.get(SettingBoxKey.maxCacheSize) ?? 1 << 30;
+  static num get maxCacheSize => prefs.stored(K.maxCacheSize) ?? 1 << 30;
 
   static bool get optTabletNav => prefs.read(K.optTabletNav);
 
@@ -1188,7 +1151,8 @@ abstract final class Pref {
 
   static bool get enableLog => prefs.read(K.enableLog);
 
-  static bool get enableAndroidRouteRestore => prefs.read(K.enableAndroidRouteRestore);
+  static bool get enableAndroidRouteRestore =>
+      prefs.read(K.enableAndroidRouteRestore);
 
   static bool get disableAudioCDN => prefs.read(K.disableAudioCDN);
 
@@ -1196,15 +1160,20 @@ abstract final class Pref {
 
   static int get minPlayForRcmd => prefs.read(K.minPlayForRcmd);
 
-  static int get minLikeRatioForRecommend => prefs.read(K.minLikeRatioForRecommend);
+  static int get minLikeRatioForRecommend =>
+      prefs.read(K.minLikeRatioForRecommend);
 
-  static bool get exemptFilterForFollowed => prefs.read(K.exemptFilterForFollowed);
+  static bool get exemptFilterForFollowed =>
+      prefs.read(K.exemptFilterForFollowed);
 
-  static bool get applyFilterToRelatedVideos => prefs.read(K.applyFilterToRelatedVideos);
+  static bool get applyFilterToRelatedVideos =>
+      prefs.read(K.applyFilterToRelatedVideos);
 
-  static bool get applyFilterToHotVideos => prefs.read(K.applyFilterToHotVideos);
+  static bool get applyFilterToHotVideos =>
+      prefs.read(K.applyFilterToHotVideos);
 
-  static bool get applyFilterToRankVideos => prefs.read(K.applyFilterToRankVideos);
+  static bool get applyFilterToRankVideos =>
+      prefs.read(K.applyFilterToRankVideos);
 
   static bool get applyFilterToSearch => prefs.read(K.applyFilterToSearch);
 
@@ -1228,26 +1197,17 @@ abstract final class Pref {
 
   static double get uiScale => prefs.read(K.uiScale);
 
-  static bool get dynamicsWaterfallFlow => _setting.get(
-    SettingBoxKey.dynamicsWaterfallFlow,
-    defaultValue: horizontalScreen,
-  );
+  static bool get dynamicsWaterfallFlow =>
+      prefs.stored(K.dynamicsWaterfallFlow) ?? horizontalScreen;
 
-  static bool get hideTopBar => _setting.get(
-    SettingBoxKey.hideTopBar,
-    defaultValue: PlatformUtils.isMobile,
-  );
+  static bool get hideTopBar =>
+      prefs.stored(K.hideTopBar) ?? PlatformUtils.isMobile;
 
-  static bool get hideBottomBar => _setting.get(
-    SettingBoxKey.hideBottomBar,
-    defaultValue: PlatformUtils.isMobile,
-  );
+  static bool get hideBottomBar =>
+      prefs.stored(K.hideBottomBar) ?? PlatformUtils.isMobile;
 
   static BarHideType get barHideType =>
-      BarHideType.values[_setting.get(
-        SettingBoxKey.barHideType,
-        defaultValue: BarHideType.sync.index,
-      )];
+      BarHideType.values[prefs.stored(K.barHideType) ?? BarHideType.sync.index];
 
   static bool get enableSearchWord => prefs.read(K.enableSearchWord);
 
@@ -1256,11 +1216,11 @@ abstract final class Pref {
   static bool get autoSideBar => prefs.read(K.autoSideBar);
 
   static double get sideBarThreshold =>
-      (_setting.get(SettingBoxKey.sideBarThreshold, defaultValue: 600.0) as num)
-          .toDouble();
+      prefs.stored(K.sideBarThreshold)?.toDouble() ?? 600.0;
   static bool get hideSideBarLabel => prefs.read(K.hideSideBarLabel);
 
-  static bool get dynamicsShowAllFollowedUp => prefs.read(K.dynamicsShowAllFollowedUp);
+  static bool get dynamicsShowAllFollowedUp =>
+      prefs.read(K.dynamicsShowAllFollowedUp);
 
   static bool get dynamicsShowSelfUp => prefs.read(K.dynamicsShowSelfUp);
 
@@ -1278,60 +1238,51 @@ abstract final class Pref {
   static int get customColor => prefs.read(K.customColor);
 
   static bool get dynamicColor =>
-      !PlatformUtils.isIOS &&
-      _setting.get(SettingBoxKey.dynamicColor, defaultValue: true);
+      !PlatformUtils.isIOS && (prefs.stored(K.dynamicColor) ?? true);
 
   static bool get enableSystemProxy => prefs.read(K.enableSystemProxy);
 
   static bool get enableHttp2 => prefs.read(K.enableHttp2);
 
   static ReplySortType get replySortType =>
-      ReplySortType.values[_setting.get(
-        SettingBoxKey.replySortType,
-        defaultValue: ReplySortType.hot.index,
-      )];
+      ReplySortType.values[prefs.stored(K.replySortType) ??
+          ReplySortType.hot.index];
 
   static ReplySortType get reply2SortType =>
-      ReplySortType.values[_setting.get(
-        SettingBoxKey.reply2SortType,
-        defaultValue: ReplySortType.time.index,
-      )];
+      ReplySortType.values[prefs.stored(K.reply2SortType) ??
+          ReplySortType.time.index];
 
   static DynamicBadgeMode get dynamicBadgeMode =>
-      DynamicBadgeMode.values[_setting.get(
-        SettingBoxKey.dynamicBadgeMode,
-        defaultValue: DynamicBadgeMode.number.index,
-      )];
+      DynamicBadgeMode.values[prefs.stored(K.dynamicBadgeMode) ??
+          DynamicBadgeMode.number.index];
 
   static bool get enableMYBar => prefs.read(K.enableMYBar);
 
   static bool get enableGradientBg => prefs.read(K.enableGradientBg);
 
   static Transition get pageTransition =>
-      Transition.values[_setting.get(
-        SettingBoxKey.pageTransition,
-        defaultValue: Transition.native.index,
-      )];
+      Transition.values[prefs.stored(K.pageTransition) ??
+          Transition.native.index];
 
   /// 二级页面侧滑返回（iOS / macOS）。预设开启，改完即时生效。
   /// 直接用字符串字面量做 Hive key，避免与上游 setting key 常量表耦合。
-  static bool get enableSwipeBack =>
-      prefs.read(K.enableSwipeBack);
+  static bool get enableSwipeBack => prefs.read(K.enableSwipeBack);
 
   /// 横屏 / 宽屏仍然使用底部悬浮胶囊栏，而不是自动切成左侧边栏。
   /// 预设开启；改完由 MainController.navLayoutTick 即时生效，不用重启。
-  static bool get alwaysBottomNav =>
-      prefs.read(K.alwaysBottomNav);
+  static bool get alwaysBottomNav => prefs.read(K.alwaysBottomNav);
 
   static bool get enableQuickDouble => prefs.read(K.enableQuickDouble);
 
-  static bool get fullScreenGestureReverse => prefs.read(K.fullScreenGestureReverse);
+  static bool get fullScreenGestureReverse =>
+      prefs.read(K.fullScreenGestureReverse);
 
   static bool get autoPiP => prefs.read(K.autoPiP);
 
   static bool get enableInAppPip => prefs.read(K.enableInAppPip);
 
-  static bool get enableInAppPipToSystemPip => prefs.read(K.enableInAppPipToSystemPip);
+  static bool get enableInAppPipToSystemPip =>
+      prefs.read(K.enableInAppPipToSystemPip);
 
   static bool get enableSponsorBlock => prefs.read(K.enableSponsorBlock);
 
@@ -1346,34 +1297,32 @@ abstract final class Pref {
   static bool get danmakuFilterEnabled => prefs.read(K.danmakuFilterEnabled);
 
   static Future<void> saveDanmakuFilterEnabled(bool value) =>
-      _setting.put(SettingBoxKey.danmakuFilterEnabled, value);
+      prefs.write(K.danmakuFilterEnabled.to(value));
 
   static double get danmakuShowArea => prefs.read(K.danmakuShowArea);
 
   static double get danmakuOpacity => prefs.read(K.danmakuOpacity);
 
-  static double get danmakuFontScale => _setting.get(
-    SettingBoxKey.danmakuFontScale,
-    defaultValue: PlatformUtils.isMobile ? 1.0 : 1.4,
-  );
+  static double get danmakuFontScale =>
+      (prefs.stored(K.danmakuFontScale)?.toDouble() ??
+      (PlatformUtils.isMobile ? 1.0 : 1.4));
 
   static double get danmakuDuration => prefs.read(K.danmakuDuration);
 
-  static double get danmakuStaticDuration => prefs.read(K.danmakuStaticDuration);
+  static double get danmakuStaticDuration =>
+      prefs.read(K.danmakuStaticDuration);
 
-  static double get danmakuStrokeWidth => _setting.get(
-    SettingBoxKey.danmakuStrokeWidth,
-    defaultValue: PlatformUtils.isMobile ? 1.5 : 2.5,
-  );
+  static double get danmakuStrokeWidth =>
+      (prefs.stored(K.danmakuStrokeWidth)?.toDouble() ??
+      (PlatformUtils.isMobile ? 1.5 : 2.5));
 
-  static int get danmakuFontWeight => _setting.get(
-    SettingBoxKey.danmakuFontWeight,
-    defaultValue: PlatformUtils.isMobile ? 5 : 6,
-  );
+  static int get danmakuFontWeight =>
+      (prefs.stored(K.danmakuFontWeight) ?? (PlatformUtils.isMobile ? 5 : 6));
 
   static bool get enableLongShowControl => prefs.read(K.enableLongShowControl);
 
-  static bool get showControlsOnManualEpisodeChange => prefs.read(K.showControlsOnManualEpisodeChange);
+  static bool get showControlsOnManualEpisodeChange =>
+      prefs.read(K.showControlsOnManualEpisodeChange);
 
   static double get bufferSize => prefs.read(K.bufferSize);
 
@@ -1413,10 +1362,8 @@ abstract final class Pref {
     return buffer;
   }
 
-  static String get audioOutput => _setting.get(
-    SettingBoxKey.audioOutput,
-    defaultValue: AudioOutput.defaultValue,
-  );
+  static String get audioOutput =>
+      prefs.stored(K.audioOutput) ?? AudioOutput.defaultValue;
 
   static bool get enableAi => prefs.read(K.enableAi);
 
@@ -1428,14 +1375,20 @@ abstract final class Pref {
 
   static bool get autoEnterFullScreen => prefs.read(K.enableAutoEnter);
 
-  static bool get enableAutoLongPressSpeed => prefs.read(K.enableAutoLongPressSpeed);
+  static bool get enableAutoLongPressSpeed =>
+      prefs.read(K.enableAutoLongPressSpeed);
 
-  static bool get enableLongPressSpeedLock => prefs.read(K.enableLongPressSpeedLock);
+  static bool get enableLongPressSpeedLock =>
+      prefs.read(K.enableLongPressSpeedLock);
 
-  static double get playSpeedDefault =>prefs.read(K.playSpeedDefault);
-  static double get longPressSpeedDefault=>prefs.read(K.longPressSpeedDefault);
-  static Map<int, AuthorPlaySpeed> get authorPlaySpeeds=>prefs.read(K.authorPlaySpeeds);
-  static set authorPlaySpeeds(Map<int,AuthorPlaySpeed> value){prefs.write(K.authorPlaySpeeds.to(value));}
+  static double get playSpeedDefault => prefs.read(K.playSpeedDefault);
+  static double get longPressSpeedDefault =>
+      prefs.read(K.longPressSpeedDefault);
+  static Map<int, AuthorPlaySpeed> get authorPlaySpeeds =>
+      prefs.read(K.authorPlaySpeeds);
+  static set authorPlaySpeeds(Map<int, AuthorPlaySpeed> value) {
+    prefs.write(K.authorPlaySpeeds.to(value));
+  }
 
   static double playSpeedForAuthor(int? mid) {
     return resolvePlaySpeedForAuthor(
@@ -1472,24 +1425,25 @@ abstract final class Pref {
 
   static double get defaultToastOp => prefs.read(K.defaultToastOp);
 
-  static PlayRepeat get playRepeat=>prefs.read(K.playRepeat);
-  static int get cacheVideoFit=>prefs.read(K.cacheVideoFit);
+  static PlayRepeat get playRepeat => prefs.read(K.playRepeat);
+  static int get cacheVideoFit => prefs.read(K.cacheVideoFit);
 
-  static bool get continuePlayInBackground => prefs.read(K.continuePlayInBackground);
+  static bool get continuePlayInBackground =>
+      prefs.read(K.continuePlayInBackground);
 
-  static bool get autoAudioOnlyInBackground => prefs.read(K.autoAudioOnlyInBackground);
+  static bool get autoAudioOnlyInBackground =>
+      prefs.read(K.autoAudioOnlyInBackground);
 
   static bool get directExitOnBack => prefs.read(K.directExitOnBack);
 
-  static bool get historyPause =>
-      prefs.read(K.historyPause);
+  static bool get historyPause => prefs.read(K.historyPause);
 
-  static int? get quickFavId => _setting.get(SettingBoxKey.quickFavId);
+  static int? get quickFavId => prefs.stored(K.quickFavId);
 
   static bool get tempPlayerConf => prefs.read(K.tempPlayerConf);
 
   static Color? get reduceLuxColor {
-    final int? color = _setting.get(SettingBoxKey.reduceLuxColor);
+    final int? color = prefs.stored(K.reduceLuxColor);
     if (color != null && color != 0xFFFFFFFF) {
       return Color(color);
     }
@@ -1507,16 +1461,16 @@ abstract final class Pref {
   static bool get silentDownImg => prefs.read(K.silentDownImg);
 
   static String get buvid {
-    String? value = _setting.get(SettingBoxKey.buvid);
+    String? value = prefs.stored(K.buvid);
     if (value != null) return value;
 
     value = _localCache.get(SettingBoxKey.buvid);
     if (value != null) {
-      _setting.put(SettingBoxKey.buvid, value);
+      prefs.write(K.buvid.to(value));
       _localCache.delete(SettingBoxKey.buvid);
     } else {
       value = LoginUtils.generateBuvid();
-      GStorage.setting.put(SettingBoxKey.buvid, value);
+      prefs.write(K.buvid.to(value));
     }
 
     return value;
@@ -1525,21 +1479,15 @@ abstract final class Pref {
   static bool get showMemberShop => prefs.read(K.showMemberShop);
 
   static SuperChatType get superChatType =>
-      SuperChatType.values[_setting.get(
-        SettingBoxKey.superChatType,
-        defaultValue: SuperChatType.valid.index,
-      )];
+      SuperChatType.values[prefs.stored(K.superChatType) ??
+          SuperChatType.valid.index];
 
   static SuperChatTimeType get superChatTimeType =>
-      SuperChatTimeType.values[_setting.get(
-        SettingBoxKey.superChatTimeType,
-        defaultValue: SuperChatTimeType.whenPersist.index,
-      )];
+      SuperChatTimeType.values[prefs.stored(K.superChatTimeType) ??
+          SuperChatTimeType.whenPersist.index];
 
-  static double get fullScreenSCWidth => _setting.get(
-    SettingBoxKey.fullScreenSCWidth,
-    defaultValue: kFullScreenSCWidth,
-  );
+  static double get fullScreenSCWidth =>
+      prefs.stored(K.fullScreenSCWidth)?.toDouble() ?? kFullScreenSCWidth;
 
   static bool get enableFullScreenSC => prefs.read(K.enableFullScreenSC);
 
@@ -1550,13 +1498,13 @@ abstract final class Pref {
   static bool get minimizeOnExit => prefs.read(K.minimizeOnExit);
 
   static Size get windowSize {
-    final List<double>? size = (_setting.get(SettingBoxKey.windowSize) as List?)
+    final List<double>? size = (prefs.stored(K.windowSize) as List?)
         ?.fromCast<double>();
     return size == null ? const Size(1180.0, 720.0) : Size(size[0], size[1]);
   }
 
   static List<double>? get windowPosition =>
-      (_setting.get(SettingBoxKey.windowPosition) as List?)?.fromCast<double>();
+      (prefs.stored(K.windowPosition) as List?)?.fromCast<double>();
 
   static bool get isWindowMaximized => prefs.read(K.isWindowMaximized);
 
@@ -1569,11 +1517,10 @@ abstract final class Pref {
   static double get desktopVolume => prefs.read(K.desktopVolume);
 
   static SkipType get pgcSkipType =>
-      SkipType.values[_setting.get(SettingBoxKey.pgcSkipType) ??
-          SkipType.skipOnce.index];
+      SkipType.values[prefs.stored(K.pgcSkipType) ?? SkipType.skipOnce.index];
 
   static PlayRepeat get audioPlayMode =>
-      PlayRepeat.values[_setting.get(SettingBoxKey.audioPlayMode) ??
+      PlayRepeat.values[prefs.stored(K.audioPlayMode) ??
           PlayRepeat.listOrder.index];
 
   static bool get enablePlayAll => prefs.read(K.enablePlayAll);
@@ -1589,62 +1536,53 @@ abstract final class Pref {
   static double get appVolume => prefs.read(K.appVolume);
 
   static set appVolume(double value) =>
-      _setting.put(SettingBoxKey.appVolume, value.toPrecision(3));
+      prefs.write(K.appVolume.to(value.toPrecision(3)));
 
   static bool get enableVolumeBoost => prefs.read(K.enableVolumeBoost);
 
-  static String? get downloadPath => _setting.get(SettingBoxKey.downloadPath);
+  static String? get downloadPath => prefs.stored(K.downloadPath);
 
-  static String? get imageSavePath => _setting.get(SettingBoxKey.imageSavePath);
+  static String? get imageSavePath => prefs.stored(K.imageSavePath);
 
-  static String? get liveCdnUrl => _setting.get(SettingBoxKey.liveCdnUrl);
+  static String? get liveCdnUrl => prefs.stored(K.liveCdnUrl);
 
-  static bool get showBatteryLevel => _setting.get(
-    SettingBoxKey.showBatteryLevel,
-    defaultValue: PlatformUtils.isMobile,
-  );
+  static bool get showBatteryLevel =>
+      prefs.stored(K.showBatteryLevel) ?? PlatformUtils.isMobile;
 
   static FollowOrderType get followOrderType =>
-      FollowOrderType.values[_setting.get(
-        SettingBoxKey.followOrderType,
-        defaultValue: FollowOrderType.def.index,
-      )];
+      FollowOrderType.values[prefs.stored(K.followOrderType) ??
+          FollowOrderType.def.index];
 
   static bool get enableImgMenu => prefs.read(K.enableImgMenu);
 
   static bool get showDynDispute => prefs.read(K.showDynDispute);
 
-  static double get touchSlopH => _setting.get(
-    SettingBoxKey.touchSlopH,
-    defaultValue: deviceTouchSlop + 6.0,
-  );
+  static double get touchSlopH =>
+      prefs.stored(K.touchSlopH)?.toDouble() ?? deviceTouchSlop + 6.0;
 
   static bool get saveReply => prefs.read(K.saveReply);
 
   static bool get floatingNavBar => prefs.read(K.floatingNavBar);
 
   static FloatingNavBarStyle get floatingNavBarStyle {
-    final value = _setting.get(
-      SettingBoxKey.floatingNavBarStyle,
-      defaultValue: FloatingNavBarStyle.iconAndLabel.index,
-    );
-    if (value is int &&
-        value >= 0 &&
-        value < FloatingNavBarStyle.values.length) {
+    final value =
+        prefs.stored(K.floatingNavBarStyle) ??
+        FloatingNavBarStyle.iconAndLabel.index;
+    if (value >= 0 && value < FloatingNavBarStyle.values.length) {
       return FloatingNavBarStyle.values[value];
     }
     return FloatingNavBarStyle.iconAndLabel;
   }
 
-  static bool get enableCurrentPageRefresh => prefs.read(K.enableCurrentPageRefresh);
+  static bool get enableCurrentPageRefresh =>
+      prefs.read(K.enableCurrentPageRefresh);
 
   static bool get removeSafeArea => prefs.read(K.removeSafeArea);
 
   // AI 视频分析设置
   static bool get enableAiChat => prefs.read(K.enableAiChat);
 
-  static set enableAiChat(bool value) =>
-      _setting.put(SettingBoxKey.enableAiChat, value);
+  static set enableAiChat(bool value) => prefs.write(K.enableAiChat.to(value));
   static Map<String, dynamic>? get _aiApiProfileState {
     final raw = _setting.get(SettingBoxKey.aiApiProfiles);
     if (raw is! String) return null;
@@ -1681,13 +1619,10 @@ abstract final class Pref {
     return [
       {
         'name': '默认配置',
-        'url': _setting.get(SettingBoxKey.aiApiUrl, defaultValue: ''),
-        'key': _setting.get(SettingBoxKey.aiApiKey, defaultValue: ''),
-        'model': _setting.get(SettingBoxKey.aiModel, defaultValue: ''),
-        'effort': _setting.get(
-          SettingBoxKey.aiReasoningEffort,
-          defaultValue: 'default',
-        ),
+        'url': prefs.stored(K.aiApiUrl) ?? '',
+        'key': prefs.stored(K.aiApiKey) ?? '',
+        'model': prefs.stored(K.aiModel) ?? '',
+        'effort': prefs.stored(K.aiReasoningEffort) ?? 'default',
       },
     ];
   }
@@ -1699,9 +1634,8 @@ abstract final class Pref {
     List<Map<String, String>> profiles,
     int active,
   ) {
-    _setting.put(
-      SettingBoxKey.aiApiProfiles,
-      jsonEncode({'profiles': profiles, 'active': active}),
+    prefs.write(
+      K.aiApiProfiles.to(jsonEncode({'profiles': profiles, 'active': active})),
     );
   }
 
@@ -1715,12 +1649,11 @@ abstract final class Pref {
   static String get aiPromptTemplates => prefs.read(K.aiPromptTemplates);
 
   static set aiPromptTemplates(String value) =>
-      _setting.put(SettingBoxKey.aiPromptTemplates, value);
+      prefs.write(K.aiPromptTemplates.to(value));
 
   static bool get aiAutoScroll => prefs.read(K.aiAutoScroll);
 
-  static set aiAutoScroll(bool value) =>
-      _setting.put(SettingBoxKey.aiAutoScroll, value);
+  static set aiAutoScroll(bool value) => prefs.write(K.aiAutoScroll.to(value));
 
   /// 思考强度（reasoning_effort）：未干预服务商默认行为时为 'default'。
   static String get aiReasoningEffort {
@@ -1731,10 +1664,10 @@ abstract final class Pref {
   static int get angleDegrees => prefs.read(K.angleDegrees);
 
   static double get playerVolume => // mobile
-      _setting.get(SettingBoxKey.playerVolume, defaultValue: 100.0);
+      prefs.stored(K.playerVolume)?.toDouble() ?? 100.0;
 
   static double get maxVolume => // desktop
-      _setting.get(SettingBoxKey.maxVolume, defaultValue: 2.0);
+      prefs.stored(K.maxVolume)?.toDouble() ?? 2.0;
 
   static int _videoPictureParameter(String key) {
     final value = _setting.get(key, defaultValue: 0);
@@ -1763,15 +1696,13 @@ abstract final class Pref {
 
   static List? get liveStream => _setting.get(SettingBoxKey.liveStream);
 
-  static String? get appFont => _setting.get(SettingBoxKey.appFont);
+  static String? get appFont => prefs.stored(K.appFont);
 
   /// 全局中文字体（CJK 字符优先使用）
-  static String? get cjkFontFamily =>
-      _setting.get(SettingBoxKey.cjkFontFamily);
+  static String? get cjkFontFamily => prefs.stored(K.cjkFontFamily);
 
   /// 全局英文/数字字体（拉丁字符优先使用）
-  static String? get latinFontFamily =>
-      _setting.get(SettingBoxKey.latinFontFamily);
+  static String? get latinFontFamily => prefs.stored(K.latinFontFamily);
 
   static bool get enableDocProvider => prefs.read(K.enableDocProvider);
 
@@ -1816,11 +1747,8 @@ abstract final class Pref {
           .whereType<MineTabType>()
           .toSet();
       if (tabs.isNotEmpty) {
-        _setting.put(
-          SettingBoxKey.mineTabs,
-          tabs.map((e) => e.index).toList(),
-        );
-        _setting.delete(SettingBoxKey.mineCardSort);
+        prefs.write(K.mineTabs.to(tabs.map((e) => e.index).toList()));
+        prefs.remove(K.mineCardSort);
         return tabs;
       }
     }
@@ -1829,8 +1757,7 @@ abstract final class Pref {
 
   static bool get blockAtOnlyReply => prefs.read(K.blockAtOnlyReply);
 
-  static int? get blockReplyAtCount =>
-      _setting.get(SettingBoxKey.blockReplyAtCount);
+  static int? get blockReplyAtCount => prefs.stored(K.blockReplyAtCount);
 
   static bool get filterIntro => prefs.read(K.filterIntro);
 

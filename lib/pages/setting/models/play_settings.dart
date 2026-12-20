@@ -23,7 +23,6 @@ import 'package:pilinarafuture/utils/desktop/window_controller.dart';
 import 'package:pilinarafuture/utils/extension/num_ext.dart';
 import 'package:pilinarafuture/utils/ios/pip_helper.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
-import 'package:pilinarafuture/utils/storage.dart';
 import 'package:pilinarafuture/utils/shorts_gate.dart';
 import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
@@ -500,9 +499,8 @@ List<SettingsModel> get playSettings => [
     leading: const Icon(Icons.live_tv),
     value: () => Pref.superChatType,
     items: SuperChatType.values,
-    onSelected: (value, setState) => GStorage.setting
-        .put(SettingBoxKey.superChatType, value.index)
-        .whenComplete(setState),
+    onSelected: (value, setState) =>
+        prefs.write(K.superChatType.to(value.index)).whenComplete(setState),
   ),
   NormalModel(
     title: tr('pages.setting.models.play_settings.title_a94f98ff'),
@@ -671,8 +669,8 @@ List<SettingsModel> get playSettings => [
     leading: const Icon(Icons.border_bottom_outlined),
     value: () => Pref.btmProgressBehavior,
     items: BtmProgressBehavior.values,
-    onSelected: (value, setState) => GStorage.setting
-        .put(SettingBoxKey.btmProgressBehavior, value.index)
+    onSelected: (value, setState) => prefs
+        .write(K.btmProgressBehavior.to(value.index))
         .whenComplete(setState),
   ),
   if (PlatformUtils.isMobile)
@@ -690,8 +688,8 @@ List<SettingsModel> get playSettings => [
     leading: const Icon(Icons.repeat),
     value: () => Pref.playRepeat,
     items: PlayRepeat.values,
-    onSelected: (value, setState) => prefs.write(K.playRepeat.to(value))
-        .whenComplete(setState),
+    onSelected: (value, setState) =>
+        prefs.write(K.playRepeat.to(value)).whenComplete(setState),
   ),
   SwitchModel(
     title: tr('pages.setting.models.play_settings.title_aaba014c'),
@@ -715,7 +713,7 @@ Future<void> _showSubtitleDialog(
     ),
   );
   if (res != null) {
-    await GStorage.setting.put(SettingBoxKey.subtitlePreferenceV2, res.index);
+    await prefs.write(K.subtitlePreferenceV2.to(res.index));
     setState();
   }
 }
@@ -733,7 +731,7 @@ Future<void> _showSuperChatTimeDialog(
     ),
   );
   if (res != null) {
-    await GStorage.setting.put(SettingBoxKey.superChatTimeType, res.index);
+    await prefs.write(K.superChatTimeType.to(res.index));
     setState();
   }
 }
@@ -751,7 +749,7 @@ Future<void> _showFullScreenModeDialog(
     ),
   );
   if (res != null) {
-    await GStorage.setting.put(SettingBoxKey.fullScreenMode, res.index);
+    await prefs.write(K.fullScreenMode.to(res.index));
     setState();
   }
 }
@@ -773,7 +771,7 @@ Future<void> _showAngleDegreesDialog(
     ),
   );
   if (res != null) {
-    await GStorage.setting.put(SettingBoxKey.angleDegrees, res.toInt());
+    await prefs.write(K.angleDegrees.to(res.toInt()));
     setState();
   }
 }
@@ -793,9 +791,8 @@ Future<void> showPlayerVolumeDialog(
     context,
     title: Text(tr('pages.setting.models.play_settings.text_c82f4236')),
     value: Pref.playerVolume,
-    onChanged: (value) => GStorage.setting
-        .put(SettingBoxKey.playerVolume, value)
-        .whenComplete(() {
+    onChanged: (value) =>
+        prefs.write(K.playerVolume.to(value)).whenComplete(() {
           setState();
           onChanged?.call(value);
         }),
@@ -810,11 +807,9 @@ Future<void> _showMaxVolumeDialog(BuildContext context, VoidCallback setState) {
     onChanged: (rawValue) {
       final maxVolume = (rawValue / 100).toPrecision(2);
       if (Pref.desktopVolume > maxVolume) {
-        GStorage.setting.put(SettingBoxKey.desktopVolume, maxVolume);
+        prefs.write(K.desktopVolume.to(maxVolume));
       }
-      GStorage.setting
-          .put(SettingBoxKey.maxVolume, maxVolume)
-          .whenComplete(setState);
+      prefs.write(K.maxVolume.to(maxVolume)).whenComplete(setState);
     },
   );
 }
@@ -858,7 +853,7 @@ Future<void> _showSuperResolutionDialog(
     ),
   );
   if (res != null) {
-    await GStorage.setting.put(SettingBoxKey.superResolutionType, res.index);
+    await prefs.write(K.superResolutionType.to(res.index));
     setState();
   }
 }

@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 
@@ -7,7 +8,6 @@ import 'package:pilinarafuture/pages/setting/models/model.dart';
 import 'package:pilinarafuture/pages/setting/pages/ai_reply_setting.dart';
 import 'package:pilinarafuture/pages/setting/widgets/slider_dialog.dart';
 import 'package:pilinarafuture/pages/video/reply/widgets/reply_item_grpc.dart';
-import 'package:pilinarafuture/utils/storage.dart';
 import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/user_whitelist.dart';
@@ -108,18 +108,16 @@ List<SettingsModel> get replySettings => [
     leading: const Icon(Icons.whatshot_outlined),
     value: () => Pref.replySortType,
     items: ReplySortType.values.take(2),
-    onSelected: (value, setState) => GStorage.setting
-        .put(SettingBoxKey.replySortType, value.index)
-        .whenComplete(setState),
+    onSelected: (value, setState) =>
+        prefs.write(K.replySortType.to(value.index)).whenComplete(setState),
   ),
   PopupModel(
     title: tr('pages.setting.models.reply_settings.title_ff51e6bb'),
     leading: const Icon(Icons.subdirectory_arrow_right_outlined),
     value: () => Pref.reply2SortType,
     items: ReplySortType.values.take(2),
-    onSelected: (value, setState) => GStorage.setting
-        .put(SettingBoxKey.reply2SortType, value.index)
-        .whenComplete(setState),
+    onSelected: (value, setState) =>
+        prefs.write(K.reply2SortType.to(value.index)).whenComplete(setState),
   ),
   SwitchModel(
     title: tr('pages.setting.models.reply_settings.title_f99704fe'),
@@ -239,7 +237,7 @@ void _showReplyLengthDialog(BuildContext context, VoidCallback setState) {
               final val = int.parse(replyLengthLimit);
               Get.back();
               ReplyItemGrpc.replyLengthLimit = val == 0 ? null : val;
-              await GStorage.setting.put(SettingBoxKey.replyLengthLimit, val);
+              await prefs.write(K.replyLengthLimit.to(val));
               setState();
             } catch (e) {
               SmartDialog.showToast(e.toString());
@@ -271,9 +269,7 @@ Future<void> _showReplyAtBlockDialog(
 ) async {
   void onChanged([int? value]) {
     Get.back();
-    GStorage.setting
-        .put(SettingBoxKey.blockReplyAtCount, value)
-        .whenComplete(setState);
+    K.blockReplyAtCount.setOrRemove(value).whenComplete(setState);
   }
 
   var countStr = Pref.blockReplyAtCount?.toString();
@@ -332,7 +328,7 @@ Future<void> _showReplyDepthDialog(
     ),
   );
   if (res != null) {
-    GStorage.setting.put(SettingBoxKey.foldDepth, res.toInt());
+    prefs.write(K.foldDepth.to(res.toInt()));
     setState();
   }
 }

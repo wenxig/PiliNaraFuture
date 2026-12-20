@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 
@@ -29,7 +30,6 @@ import 'package:pilinarafuture/utils/filtering_text.dart';
 import 'package:pilinarafuture/utils/image_utils.dart';
 import 'package:pilinarafuture/utils/path_utils.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
-import 'package:pilinarafuture/utils/storage.dart';
 import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/update.dart';
@@ -82,9 +82,8 @@ List<SettingsModel> get extraSettings => [
     leading: const Icon(MdiIcons.debugStepOver),
     value: () => Pref.pgcSkipType,
     items: SkipType.values,
-    onSelected: (value, setState) => GStorage.setting
-        .put(SettingBoxKey.pgcSkipType, value.index)
-        .whenComplete(setState),
+    onSelected: (value, setState) =>
+        prefs.write(K.pgcSkipType.to(value.index)).whenComplete(setState),
   ),
   NormalModel(
     title: tr('pages.setting.models.extra_settings.title_d3ac2a10'),
@@ -354,7 +353,7 @@ void _showDownPathDialog(BuildContext context, VoidCallback setState) {
             downloadPath = defPath;
             setState();
             Get.find<DownloadService>().initDownloadList();
-            GStorage.setting.delete(SettingBoxKey.downloadPath);
+            prefs.remove(K.downloadPath);
           },
           child: Text(
             tr('pages.setting.models.extra_settings.text_cb5d682b'),
@@ -373,7 +372,7 @@ void _showDownPathDialog(BuildContext context, VoidCallback setState) {
             downloadPath = path;
             setState();
             Get.find<DownloadService>().initDownloadList();
-            GStorage.setting.put(SettingBoxKey.downloadPath, path);
+            prefs.write(K.downloadPath.to(path));
           },
           child: Text(
             tr('pages.setting.models.extra_settings.text_ccdbf516'),
@@ -412,7 +411,7 @@ void _showTouchSlopDialog(BuildContext context, VoidCallback setState) {
               final val = double.parse(initialValue);
               Get.back();
               touchSlopH = val;
-              await GStorage.setting.put(SettingBoxKey.touchSlopH, val);
+              await prefs.write(K.touchSlopH.to(val));
               setState();
             } catch (e) {
               SmartDialog.showToast(e.toString());
@@ -441,7 +440,7 @@ Future<void> _showRefreshDialog(
   );
   if (res != null) {
     displacement = res;
-    await GStorage.setting.put(SettingBoxKey.refreshDisplacement, res);
+    await prefs.write(K.refreshDisplacement.to(res));
     if (WidgetsBinding.instance.rootElement case final context?) {
       context.visitChildElements(_visitor);
     }
@@ -478,7 +477,7 @@ Future<void> _showFavDialog(BuildContext context) async {
             child: RadioGroup(
               onChanged: (value) {
                 Get.back();
-                GStorage.setting.put(SettingBoxKey.quickFavId, value);
+                K.quickFavId.setOrRemove(value);
                 SmartDialog.showToast(
                   tr('pages.setting.models.extra_settings.showtoast_c48405ac'),
                 );
@@ -522,7 +521,7 @@ Future<void> _showReplyCountDialog(
     ),
   );
   if (res != null) {
-    await GStorage.setting.put(SettingBoxKey.retryCount, res.toInt());
+    await prefs.write(K.retryCount.to(res.toInt()));
     setState();
     SmartDialog.showToast(
       tr('pages.setting.models.extra_settings.showtoast_c58314ff'),
@@ -547,7 +546,7 @@ Future<void> _showReplyDelayDialog(
     ),
   );
   if (res != null) {
-    await GStorage.setting.put(SettingBoxKey.retryDelay, res.toInt());
+    await prefs.write(K.retryDelay.to(res.toInt()));
     setState();
     SmartDialog.showToast(
       tr('pages.setting.models.extra_settings.showtoast_c58314ff'),
@@ -607,14 +606,8 @@ void _showProxyDialog(BuildContext context) {
         TextButton(
           onPressed: () {
             Get.back();
-            GStorage.setting.put(
-              SettingBoxKey.systemProxyHost,
-              systemProxyHost,
-            );
-            GStorage.setting.put(
-              SettingBoxKey.systemProxyPort,
-              systemProxyPort,
-            );
+            prefs.write(K.systemProxyHost.to(systemProxyHost));
+            prefs.write(K.systemProxyPort.to(systemProxyPort));
           },
           child: Text(tr('pages.setting.models.extra_settings.text_36f33ada')),
         ),
@@ -654,10 +647,7 @@ void _showCacheDialog(BuildContext context, VoidCallback setState) {
             try {
               final val = num.parse(valueStr);
               Get.back();
-              await GStorage.setting.put(
-                SettingBoxKey.maxCacheSize,
-                val * 1024 * 1024,
-              );
+              await prefs.write(K.maxCacheSize.to((val * 1024 * 1024).round()));
               setState();
             } catch (e) {
               SmartDialog.showToast(e.toString());

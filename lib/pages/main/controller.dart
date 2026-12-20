@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 
 import 'dart:async';
@@ -21,8 +22,6 @@ import 'package:pilinarafuture/services/account_service.dart';
 import 'package:pilinarafuture/utils/extension/get_ext.dart';
 import 'package:pilinarafuture/utils/extension/iterable_ext.dart';
 import 'package:pilinarafuture/utils/feed_back.dart';
-import 'package:pilinarafuture/utils/storage.dart';
-import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/update.dart';
 import 'package:collection/collection.dart';
@@ -68,7 +67,8 @@ class MainController extends GetxController
 
   bool get enableMYBar => Pref.enableMYBar;
   bool get floatingNavBar => Pref.floatingNavBar;
-  final Rx<FloatingNavBarStyle> floatingNavBarStyle = Pref.floatingNavBarStyle.obs;
+  final Rx<FloatingNavBarStyle> floatingNavBarStyle =
+      Pref.floatingNavBarStyle.obs;
   final useSideBar = Pref.useSideBar;
   final hideSideBarLabel = Pref.hideSideBarLabel;
   final mainTabBarView = Pref.mainTabBarView;
@@ -241,8 +241,7 @@ class MainController extends GetxController
   }
 
   void setNavBarConfig() {
-    List<int>? navBarSort =
-        (GStorage.setting.get(SettingBoxKey.navBarSort) as List?)?.fromCast();
+    List<int>? navBarSort = (prefs.stored(K.navBarSort) as List?)?.fromCast();
     late final List<NavigationBarType> navigationBars;
     if (navBarSort == null || navBarSort.isEmpty) {
       navigationBars = NavigationBarType.defaultOrder;
