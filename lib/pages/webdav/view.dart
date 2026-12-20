@@ -112,7 +112,7 @@ class _WebDavSettingPageState extends State<WebDavSettingPage> {
                         borderRadius: Style.mdRadius,
                       ),
                     ),
-                    onPressed: WebDav().restore,
+                    onPressed: () => WebDav().restore(context),
                     child: Text(tr('pages.webdav.view.text_7e280308')),
                   ),
                 ),

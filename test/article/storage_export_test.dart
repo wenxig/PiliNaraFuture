@@ -15,6 +15,12 @@ void main() {
     GStorage.localCache = await Hive.openBox('localCache', bytes: Uint8List(0));
   });
 
+  setUp(() async {
+    await GStorage.setting.clear();
+    await GStorage.video.clear();
+    await GStorage.localCache.clear();
+  });
+
   tearDownAll(() async {
     await GStorage.setting.close();
     await GStorage.video.close();
@@ -93,4 +99,45 @@ void main() {
     );
     expect(GStorage.video.get('volume'), 50);
   });
+
+  test(
+    'preview checks changes, merge, replacement and stale snapshots',
+    () async {
+      await GStorage.setting.put('autoPlayEnable', true);
+      await GStorage.setting.put('articleSpeechSettings', {
+        'systemLocale': 'zh-CN',
+      });
+      final input = {
+        'setting': {
+          'articleSpeechSettings': {
+            'rate': 1.5,
+            'qwenKey': 'secret',
+            'credentials': {'qwenKey': 'secret'},
+          },
+          'aiApiKey': 'secret',
+        },
+      };
+      final preview = GStorage.prepareSettingsImport(input);
+      expect(preview.resets, contains('autoPlayEnable'));
+      expect(preview.skipped, 1);
+      await preview.apply(merge: true);
+      expect(GStorage.setting.get('autoPlayEnable'), true);
+      expect(GStorage.exportAllSettings(), isNot(contains('secret')));
+      expect(GStorage.setting.get('articleSpeechSettings'), {
+        'systemLocale': 'zh-CN',
+        'rate': 1.5,
+      });
+      await expectLater(preview.apply(merge: false), throwsStateError);
+      await GStorage.prepareSettingsImport(input).apply(merge: false);
+      expect(GStorage.setting.containsKey('autoPlayEnable'), false);
+      expect(
+        () => GStorage.prepareSettingsImport({
+          'setting': {
+            'articleSpeechSettings': {'rate': 'bad'},
+          },
+        }),
+        throwsFormatException,
+      );
+    },
+  );
 }

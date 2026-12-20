@@ -9,6 +9,38 @@ abstract final class SettingsTransfer {
     SettingBoxKey.webdavPassword,
   };
 
+  static void _filterSpeech(Map<String, dynamic> values) {
+    const key = 'articleSpeechSettings';
+    if (!values.containsKey(key)) return;
+    final speech = values[key];
+    if (speech is! Map) throw const FormatException('朗读设置格式无效');
+    const fields = {
+      'provider',
+      'systemEngine',
+      'systemVoice',
+      'systemLocale',
+      'microsoftVoice',
+      'microsoftLocale',
+      'qwenVoice',
+      'qwenModel',
+      'qwenEndpoint',
+      'qwenPrefetchParagraphs',
+      'rate',
+    };
+    final safe = <String, Object>{};
+    for (final name in fields) {
+      if (!speech.containsKey(name)) continue;
+      final value = speech[name];
+      if ((name == 'rate' || name == 'qwenPrefetchParagraphs')
+          ? value is! num
+          : value is! String) {
+        throw const FormatException('朗读设置字段无效');
+      }
+      safe[name] = value as Object;
+    }
+    values[key] = safe;
+  }
+
   static Map<String, dynamic> forPiliPlus(Map<String, dynamic> backup) {
     final values = Map<String, dynamic>.from(backup['setting'] as Map);
     final weight = values['appFontWeightV2'];
@@ -64,6 +96,7 @@ abstract final class SettingsTransfer {
     final values = Map<String, dynamic>.of(settings)
       ..remove(SettingBoxKey.bangumiAppAuth)
       ..removeWhere((key, _) => privateKeys.contains(key));
+    _filterSpeech(values);
     if (values[SettingBoxKey.appFontWeightV2] case final int weight) {
       values[_fontWeightV1] = weight;
     }
@@ -103,7 +136,7 @@ abstract final class SettingsTransfer {
         (meta is! Map ||
             meta['format'] != 'pili-settings' ||
             meta['schemaVersion'] is! int ||
-            (meta['schemaVersion'] as int) > 2)) {
+            !const {1, 2}.contains(meta['schemaVersion']))) {
       throw const FormatException('不支持的设置备份版本');
     }
     final settings =
@@ -154,6 +187,7 @@ abstract final class SettingsTransfer {
         settings.containsKey(SettingBoxKey.bangumiAppUrl)) {
       settings[SettingBoxKey.bangumiAppAuth] = false;
     }
+    _filterSpeech(settings);
     settings.removeWhere((key, _) => privateKeys.contains(key));
     return (settings: settings, video: video, localCache: cache);
   }

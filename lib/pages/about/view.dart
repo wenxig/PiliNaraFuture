@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/pages/setting/import_preview.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/pages/quick_nav/view.dart';
@@ -276,7 +277,7 @@ class _AboutPageState extends State<AboutPage> {
               title: tr('pages.about.view.title_df3d58c7'),
               localFileName: () => 'setting_${DeviceUtils.platformName}',
               onExport: GStorage.exportAllSettings,
-              onImport: GStorage.importAllJsonSettings,
+              onImport: (map) => previewSettingsImport(context,map),
             ),
           ),
           ListTile(

@@ -4787,5 +4787,10 @@
   "settings.open.speech": "朗读服务",
   "settings.open.speech.help": "选择语音服务、音色和凭据。",
   "settings.open.aiReplies": "AI 评论过滤",
-  "settings.open.aiReplies.help": "调整预设、规则顺序和阈值。"
+  "settings.open.aiReplies.help": "调整预设、规则顺序和阈值。",
+  "settings.import.title": "预览设置更改",
+  "settings.import.details": "变更 {0} 项，替换时另有 {1} 项恢复默认，跳过 {2} 项。仅合并会保留备份中缺失的设置。",
+  "settings.import.merge": "仅合并",
+  "settings.import.replace": "替换",
+  "settings.import.reset": "替换时恢复默认"
 }

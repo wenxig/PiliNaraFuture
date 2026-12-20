@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:collection/collection.dart';
+
 import 'package:pilinarafuture/settings/buffered_box.dart';
 import 'package:pilinarafuture/utils/write_buffer.dart';
 import 'package:pilinarafuture/settings/settings.dart';
@@ -147,6 +149,10 @@ abstract final class GStorage {
     Map<String, dynamic> map, {
     bool merge = false,
   }) async {
+    await prepareSettingsImport(map).apply(merge: merge);
+  }
+
+  static SettingsImport prepareSettingsImport(Map<String, dynamic> map) {
     final data = SettingsTransfer.normalize(map);
     final values = <String, Object?>{
       for (final e in data.settings.entries)
@@ -154,17 +160,51 @@ abstract final class GStorage {
             e.key == SettingBoxKey.bangumiAppAuth && e.value == false)
           e.key: e.value,
     };
-    for (final e in values.entries) {
-      final valid = switch (registeredFields[e.key]) {
-        AuthorsKey() || SpeedsKey() || RepeatKey() => false,
-        TextKey() => e.value is String,
-        IntKey k => e.value is int && k.valid(e.value as int),
-        DoubleKey k => e.value is num && k.valid(e.value as num),
-        BoolKey() => e.value is bool,
-        BackgroundKey() => e.value is int && (e.value == 0 || e.value == 1),
+    void validate(String address, Object? value) {
+      final valid = switch (registeredFields[address]) {
+        AuthorsKey() =>
+          value is List &&
+              value.every(
+                (item) =>
+                    item is Map &&
+                    int.tryParse(item['mid'].toString()) != null &&
+                    item['speed'] is num &&
+                    (item['speed'] as num).isFinite &&
+                    (item['speed'] as num) > 0,
+              ),
+        SpeedsKey() =>
+          value is List &&
+              value.every((item) => item is num && item.isFinite && item > 0),
+        RepeatKey() =>
+          value is int && value >= 0 && value < RepeatKey.modes.length,
+        TextKey() => value is String,
+        IntKey k => value is int && k.valid(value),
+        DoubleKey k => value is num && k.valid(value),
+        BoolKey() => value is bool,
+        BackgroundKey() => value is int && (value == 0 || value == 1),
         null => true,
       };
-      if (!valid) throw FormatException('设置值无效 ${e.key}');
+      if (!valid) throw FormatException('设置值无效 $address');
+    }
+
+    values.forEach(validate);
+    for (final address in registeredFields.keys) {
+      if (!address.contains('.') ||
+          address.startsWith('video.') ||
+          address.startsWith('localCache.'))
+        continue;
+      final parts = address.split('.');
+      Object? item = values;
+      var present = true;
+      for (final part in parts) {
+        if (item is! Map) throw FormatException('设置结构无效 $address');
+        if (!item.containsKey(part)) {
+          present = false;
+          break;
+        }
+        item = item[part];
+      }
+      if (present) validate(address, item);
     }
     final videos = <String, Object?>{
       for (final e
@@ -179,26 +219,74 @@ abstract final class GStorage {
     };
     if (values.isEmpty && videos.isEmpty && cache.isEmpty)
       throw const FormatException('没有可恢复的设置');
-    await flushPreferences();
-    final batch = await _batch();
-    await batch.commit(
-      () => {
-        'setting': {
-          if (!merge)
-            for (final k in setting.keys.whereType<String>())
-              if (_portable(k)) k: null,
-          ...values,
-        },
-        if (data.video != null)
-          'video': {
+    videos.forEach((key, value) => validate('video.$key', value));
+    cache.forEach((key, value) => validate('localCache.$key', value));
+    final snapshot = jsonDecode(exportAllSettings());
+    final reset = <String>[
+      for (final k in setting.keys.whereType<String>())
+        if (_portable(k) && !values.containsKey(k)) k,
+      if (data.video != null)
+        for (final k in video.keys.whereType<String>())
+          if (policies['video.$k'] == BackupPolicy.standard &&
+              !videos.containsKey(k))
+            'video.$k',
+    ];
+    final changed = <String>[
+      for (final e in values.entries)
+        if (!const DeepCollectionEquality().equals(setting.get(e.key), e.value))
+          e.key,
+      for (final e in videos.entries)
+        if (!const DeepCollectionEquality().equals(video.get(e.key), e.value))
+          'video.${e.key}',
+      for (final e in cache.entries)
+        if (!const DeepCollectionEquality().equals(
+          localCache.get(e.key),
+          e.value,
+        ))
+          'localCache.${e.key}',
+    ];
+    final raw = map['setting'] ?? map['settings'] ?? map;
+    final skipped =
+        (raw is Map
+            ? SettingsTransfer.privateKeys.where(raw.containsKey).length
+            : 0) +
+        data.settings.length -
+        values.length +
+        (data.video?.length ?? 0) -
+        videos.length +
+        (data.localCache?.length ?? 0) -
+        cache.length;
+    return SettingsImport(changed, reset, skipped, (merge) async {
+      await flushPreferences();
+      final batch = await _batch();
+      await batch.commit(() {
+        if (!const DeepCollectionEquality().equals(
+          snapshot,
+          jsonDecode(exportAllSettings()),
+        ))
+          throw StateError('设置已发生变化，请重新预览');
+        return {
+          'setting': {
             if (!merge)
-              for (final k in video.keys.whereType<String>())
-                if (policies['video.$k'] == BackupPolicy.standard) k: null,
-            ...videos,
+              for (final k in reset)
+                if (!k.startsWith('video.')) k: null,
+            for (final entry in values.entries)
+              entry.key:
+                  merge && entry.value is Map && setting.get(entry.key) is Map
+                  ? {...setting.get(entry.key) as Map, ...entry.value as Map}
+                  : entry.value,
           },
-        'localCache': cache,
-      },
-    );
+          if (data.video != null)
+            'video': {
+              if (!merge)
+                for (final k in reset)
+                  if (k.startsWith('video.')) k.substring(6): null,
+              ...videos,
+            },
+          'localCache': cache,
+        };
+      });
+    });
   }
 
   static void regAdapter() {
@@ -262,7 +350,7 @@ abstract final class GStorage {
   }
 
   static Future<List<void>> close() async {
-    await WriteBuffer.flushAll();
+    await CoalescingWriter.flushAll();
     return Future.wait([
       userInfo.close(),
       historyWord.close(),
@@ -306,4 +394,18 @@ abstract final class GStorage {
       return 1;
     }
   }
+}
+
+final class SettingsImport {
+  SettingsImport(
+    List<String> changes,
+    List<String> resets,
+    this.skipped,
+    this._apply,
+  ) : changes = List.unmodifiable(changes),
+      resets = List.unmodifiable(resets);
+  final List<String> changes, resets;
+  final int skipped;
+  final Future<void> Function(bool) _apply;
+  Future<void> apply({required bool merge}) => _apply(merge);
 }
