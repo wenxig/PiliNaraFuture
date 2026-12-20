@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/utils/write_buffer.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/utils/extension/size_ext.dart';
 import 'package:pilinarafuture/router/navigation.dart';
@@ -96,6 +97,9 @@ class _MainAppState extends PopScopeState<MainApp>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused || state == AppLifecycleState.hidden) {
+      CoalescingWriter.flushAll();
+    }
     if (state == AppLifecycleState.resumed) {
       _mainController
         ..checkUnreadDynamic()

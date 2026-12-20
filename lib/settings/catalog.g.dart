@@ -757,6 +757,7 @@ const policies = <String, BackupPolicy>{
   'appVolume': BackupPolicy.standard,
   'enableVolumeBoost': BackupPolicy.standard,
   'desktopVolume': BackupPolicy.standard,
+  'video.volume': BackupPolicy.standard,
   'audioNormalization': BackupPolicy.standard,
   'lastEnabledAudioNormalization': BackupPolicy.standard,
   'fallbackNormalization': BackupPolicy.standard,

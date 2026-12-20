@@ -28,6 +28,7 @@ import 'package:pilinarafuture/utils/extension/string_ext.dart';
 import 'package:pilinarafuture/utils/id_utils.dart';
 import 'package:pilinarafuture/utils/path_utils.dart';
 import 'package:pilinarafuture/utils/storage.dart';
+import 'package:pilinarafuture/utils/write_buffer.dart';
 import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/subtitle_utils.dart';
@@ -49,7 +50,11 @@ class DownloadService extends GetxService {
   static const _ugcSeasonKeyPrefix = 'ugc-season:';
 
   final _downloadLock = Lock();
-  final _entryWriteLock = Lock();
+  final _entryWrites = CoalescingWriter<String, String>((entries) async {
+    await Future.wait([
+      for (final item in entries.entries) File(item.key).writeAsString(item.value),
+    ]);
+  });
 
   /// 弹幕下载锁：批量更新时外层 Future.wait 会并发调用多次 downloadDanmaku，
   /// 此锁确保同一时间只有一个视频在下载弹幕，避免总并发超过 _maxDanmakuConcurrency。
@@ -864,10 +869,10 @@ class DownloadService extends GetxService {
   }
 
   Future<void> _updateBiliDownloadEntryJson(BiliDownloadEntryInfo entry) {
-    return _entryWriteLock.synchronized(() async {
-      final entryJsonFile = File(path.join(entry.entryDirPath, _entryFile));
-      await entryJsonFile.writeAsString(jsonEncode(entry.toJson()));
-    });
+    return _entryWrites.put(
+      path.join(entry.entryDirPath, _entryFile),
+      jsonEncode(entry.toJson()),
+    );
   }
 
   void _onReceive(int progress, int total) {
@@ -964,6 +969,7 @@ class DownloadService extends GetxService {
         downloadNext: downloadNext,
       );
     }
+    await _entryWrites.flush();
     final downloadDir = Directory(entry.pageDirPath);
     if (downloadDir.existsSync()) {
       if (!await downloadDir.lengthGte(2)) {
@@ -984,6 +990,7 @@ class DownloadService extends GetxService {
     required String pageDirPath,
     bool refresh = true,
   }) async {
+    await _entryWrites.flush();
     await Directory(pageDirPath).tryDel(recursive: true);
     downloadList.removeWhere((e) => e.pageDirPath == pageDirPath);
     if (refresh) {

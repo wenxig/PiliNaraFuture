@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:pilinarafuture/settings/buffered_box.dart';
+import 'package:pilinarafuture/utils/write_buffer.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/settings/restore.dart';
 import 'package:pilinarafuture/models/model_owner.dart';
@@ -40,11 +42,17 @@ abstract final class GStorage {
   static bool _portable(String key) =>
       !key.contains('.') && policies[key] == BackupPolicy.standard;
 
-  static Future<RestoreBatch> _batch() async => RestoreBatch({
-    'setting': setting,
-    'video': video,
-    'localCache': localCache,
-  }, await Hive.openBox('settingsRestore'));
+  static Future<RestoreBatch> _batch() async => RestoreBatch(
+    {
+      'setting': setting,
+      'video': video,
+      'localCache': localCache,
+    },
+    await Hive.openBox(
+      'settingsRestore',
+      bytes: !kIsWeb && setting.path == null ? Uint8List(0) : null,
+    ),
+  );
   static late final Box<Uint8List>? reply;
 
   static Future<void> init() async {
@@ -65,9 +73,9 @@ abstract final class GStorage {
         compactionStrategy: (int entries, int deletedEntries) {
           return deletedEntries > 4;
         },
-      ).then((res) => localCache = res),
+      ).then((res) => localCache = BufferedBox(res)),
       // 设置
-      Hive.openBox('setting').then((res) => setting = res),
+      Hive.openBox('setting').then((res) => setting = BufferedBox(res)),
       // 搜索历史
       Hive.openBox(
         'historyWord',
@@ -76,7 +84,7 @@ abstract final class GStorage {
         },
       ).then((res) => historyWord = res),
       // 视频设置
-      Hive.openBox('video').then((res) => video = res),
+      Hive.openBox('video').then((res) => video = BufferedBox(res)),
       Accounts.init(),
       Hive.openBox<int>(
         'watchProgress',
@@ -171,6 +179,7 @@ abstract final class GStorage {
     };
     if (values.isEmpty && videos.isEmpty && cache.isEmpty)
       throw const FormatException('没有可恢复的设置');
+    await flushPreferences();
     final batch = await _batch();
     await batch.commit(
       () => {
@@ -235,6 +244,10 @@ abstract final class GStorage {
     };
   }
 
+  static Future<void> flushPreferences() async {
+    await Future.wait([setting.flush(), video.flush(), localCache.flush()]);
+  }
+
   static Future<List<void>> compact() {
     return Future.wait([
       userInfo.compact(),
@@ -248,7 +261,8 @@ abstract final class GStorage {
     ]);
   }
 
-  static Future<List<void>> close() {
+  static Future<List<void>> close() async {
+    await WriteBuffer.flushAll();
     return Future.wait([
       userInfo.close(),
       historyWord.close(),

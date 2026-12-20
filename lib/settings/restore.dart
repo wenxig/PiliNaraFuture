@@ -48,14 +48,14 @@ final class RestoreBatch {
   Future<void> _apply(Map<String, Map<String, Object?>> patch) async {
     for (final entry in patch.entries) {
       final box = boxes[entry.key]!;
-      await box.putAll({
+      final writes = box.putAll({
         for (final e in entry.value.entries)
           if (e.value != null) e.key: e.value,
       });
-      await box.deleteAll(
+      final deletes = box.deleteAll(
         entry.value.keys.where((k) => entry.value[k] == null).toList(),
       );
-      await box.flush();
+      await Future.wait([writes, deletes, box.flush()]);
     }
   }
 

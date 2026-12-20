@@ -1835,6 +1835,10 @@
             "key": "desktopVolume",
             "default": 1.0,
             "legacy": true
+          },
+          {
+            "address": "video.volume",
+            "backup": "standard"
           }
         ]
       },

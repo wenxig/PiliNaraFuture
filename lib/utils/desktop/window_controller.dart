@@ -1,4 +1,3 @@
-import 'dart:async' show Timer;
 import 'package:pilinarafuture/utils/platform_utils.dart';
 
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
@@ -26,10 +25,6 @@ class WindowController {
   set windowMaximizedPref(bool value) {
     _setting.put(SettingBoxKey.isWindowMaximized, value);
   }
-
-  Timer? _moveTimer;
-  Timer? _resizeTimer;
-  static const _kDuration = Duration(milliseconds: 200);
 
   late bool minimizeOnExit = Pref.minimizeOnExit;
   late bool pauseOnMinimize = Pref.pauseOnMinimize;
@@ -64,12 +59,10 @@ class WindowController {
         }
         break;
       case WindowMovedEvent():
-        _moveTimer?.cancel();
-        _moveTimer = Timer(_kDuration, onWindowMoved);
+        onWindowMoved();
         break;
       case WindowResizedEvent():
-        _resizeTimer?.cancel();
-        _resizeTimer = Timer(_kDuration, onWindowResized);
+        onWindowResized();
         break;
       case WindowCreatedEvent():
         break;
@@ -180,8 +173,6 @@ class WindowController {
   }
 
   void dispose() {
-    _moveTimer?.cancel();
-    _resizeTimer?.cancel();
     _window?.removeListener(_windowId!);
     _window = null;
   }
