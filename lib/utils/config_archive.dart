@@ -86,6 +86,7 @@ abstract final class ConfigArchive {
   static Future<String?> import(
     Uint8List bytes, {
     required Future<bool> Function(String warning) onWarning,
+    Future<void> Function(Map<String, dynamic>)? onSettings,
   }) async {
     if (bytes.length > _maxTotalBytes) {
       throw UnsupportedError('数据包过大');
@@ -131,6 +132,7 @@ abstract final class ConfigArchive {
         try {
           await action(jsonDecode(utf8.decode(file.content)) as T);
         } catch (e) {
+          if (name == settingFileName && onSettings != null) rethrow;
           sb.writeln('$name：$e');
         } finally {
           file.closeSync();
@@ -138,7 +140,7 @@ abstract final class ConfigArchive {
       }
     }
 
-    await apply(settingFileName, _importSettings);
+    await apply(settingFileName, onSettings ?? _importSettings);
     await apply(accountFileName, Accounts.importJsonAccount);
     await apply(blacklistFileName, _importBlacklist);
     await apply(replyFileName, _importReply);

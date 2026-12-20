@@ -331,6 +331,7 @@ Future<void> _importAllDataFromArchive(BuildContext context) async {
   try {
     final res = await ConfigArchive.import(
       bytes,
+      onSettings: (data) => previewSettingsImport(context, data),
       onWarning: (warning) async {
         if (!context.mounted) return false;
         return await showDialog<bool>(
@@ -355,6 +356,8 @@ Future<void> _importAllDataFromArchive(BuildContext context) async {
               ]),
       );
     }
+  } on SettingsImportCancelled {
+    return;
   } catch (e) {
     SmartDialog.showToast(
       tr('common.widgets.dialog.export_import.showtoast_3a251a2a', [e]),
