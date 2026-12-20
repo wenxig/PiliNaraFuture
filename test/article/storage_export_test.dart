@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:pilinarafuture/utils/storage.dart';
+import 'package:pilinarafuture/utils/default_settings.dart';
 import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive.dart';
@@ -64,6 +65,29 @@ void main() {
       );
     },
   );
+
+  test(
+    'bundled defaults and exported settings pass the same validator',
+    () async {
+      await DefaultSettings.apply();
+      expect(GStorage.setting.get('autoPlayEnable'), true);
+      final backup = GStorage.exportAllSettings();
+      await GStorage.setting.clear();
+      await GStorage.importAllSettings(backup);
+      expect(GStorage.setting.get('autoPlayEnable'), true);
+    },
+  );
+  test('invalid video values reject the whole restore', () async {
+    await GStorage.setting.put('autoPlayEnable', true);
+    await expectLater(
+      GStorage.importAllJsonSettings({
+        'setting': {'autoPlayEnable': false},
+        'video': {'volume': 'bad'},
+      }),
+      throwsFormatException,
+    );
+    expect(GStorage.setting.get('autoPlayEnable'), true);
+  });
 
   test('imports old backups without restoring cached catalogs', () async {
     await GStorage.importAllJsonSettings({

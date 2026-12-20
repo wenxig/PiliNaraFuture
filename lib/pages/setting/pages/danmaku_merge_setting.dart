@@ -534,7 +534,7 @@ class _DanmakuMergeSettingPageState extends State<DanmakuMergeSettingPage> {
   }
 
   void _reset() {
-    final keys = <PreferenceKey>[
+    final keys = <PreferenceKey<Object>>[
       K.mergeDanmaku,
       K.mergeDanmakuWindowSeconds,
       K.mergeDanmakuMaxDistance,

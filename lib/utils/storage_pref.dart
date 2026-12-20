@@ -68,17 +68,13 @@ extension RegExpListMatch on List<RegExp> {
 }
 
 abstract final class Pref {
-  static final Box _setting = GStorage.setting;
   static final Box _localCache = GStorage.localCache;
 
   static UserInfoData? get userInfoCache =>
       GStorage.userInfo.get('userInfoCache');
 
   static List<double> get dynamicDetailRatio => List<double>.from(
-    _setting.get(
-      SettingBoxKey.dynamicDetailRatio,
-      defaultValue: const [60.0, 40.0],
-    ),
+    prefs.stored(K.dynamicDetailRatio) ?? const [60.0, 40.0],
   );
 
   static double? get videoPaneRatio {
@@ -92,228 +88,35 @@ abstract final class Pref {
       ? prefs.remove(K.videoPaneRatio)
       : prefs.write(K.videoPaneRatio.to(ratio));
 
-  static Set<int> get blackMids {
-    final data = _localCache.get(
-      LocalCacheKey.blackMids,
-      defaultValue: <int>{},
-    );
-    // 处理 JSON 导入时可能为 List 的情况
-    if (data is List) {
-      final set = data.whereType<int>().toSet();
-      if (set.isNotEmpty) {
-        _localCache.put(LocalCacheKey.blackMids, set);
-      }
-      return set;
-    }
-    return data is Set<int> ? data : <int>{};
-  }
+  static Set<int> get blackMids => prefs.stored(K.blackMids) ?? <int>{};
+  static set blackMids(Set<int> value) => prefs.write(K.blackMids.to(value));
+  static Set<int> get dynamicsBlockedMids =>
+      prefs.stored(K.dynamicsBlockedMids) ?? <int>{};
+  static set dynamicsBlockedMids(Set<int> value) =>
+      prefs.write(K.dynamicsBlockedMids.to(value));
+  static Map<int, String> get whitelistMids =>
+      prefs.stored(K.whitelistMids) ?? <int, String>{};
+  static set whitelistMids(Map<int, String> value) =>
+      prefs.write(K.whitelistMids.to(value));
+  static Map<int, String> get recommendBlockedMids =>
+      prefs.stored(K.recommendBlockedMids) ?? <int, String>{};
+  static set recommendBlockedMids(Map<int, String> value) =>
+      prefs.write(K.recommendBlockedMids.to(value));
+  static Map<int, String> get replyBlockedMids =>
+      prefs.stored(K.replyBlockedMids) ?? <int, String>{};
+  static set replyBlockedMids(Map<int, String> value) =>
+      prefs.write(K.replyBlockedMids.to(value));
+  static Map<int, String> get remarkMids =>
+      prefs.stored(K.remarkMids) ?? <int, String>{};
+  static set remarkMids(Map<int, String> value) =>
+      prefs.write(K.remarkMids.to(value));
 
-  static set blackMids(Set<int> blackMidsSet) =>
-      _localCache.put(LocalCacheKey.blackMids, blackMidsSet);
-
-  static Set<int> get dynamicsBlockedMids {
-    final data = _localCache.get(
-      LocalCacheKey.dynamicsBlockedMids,
-      defaultValue: <int>{},
-    );
-    // 处理 JSON 导入时可能为 List 的情况
-    if (data is List) {
-      final set = data.whereType<int>().toSet();
-      if (set.isNotEmpty) {
-        _localCache.put(LocalCacheKey.dynamicsBlockedMids, set);
-      }
-      return set;
-    }
-    return data is Set<int> ? data : <int>{};
-  }
-
-  static set dynamicsBlockedMids(Set<int> blockedMidsSet) {
-    _localCache.put(LocalCacheKey.dynamicsBlockedMids, blockedMidsSet);
-  }
-
-  static Map<int, String> get whitelistMids {
-    final data = _localCache.get(LocalCacheKey.whitelistMids);
-
-    if (data is Set) {
-      final map = <int, String>{};
-      for (final mid in data) {
-        if (mid is int) {
-          map[mid] = 'UID:$mid';
-        }
-      }
-      _localCache.put(LocalCacheKey.whitelistMids, map);
-      return map;
-    }
-
-    if (data is Map) {
-      final map = <int, String>{};
-      for (final entry in data.entries) {
-        final key = entry.key;
-        final value = entry.value;
-
-        int? uid;
-        if (key is int) {
-          uid = key;
-        } else if (key is String) {
-          uid = int.tryParse(key);
-        }
-
-        if (uid != null && value is String) {
-          map[uid] = value;
-        }
-      }
-
-      if (map.isNotEmpty && data.keys.first is! int) {
-        _localCache.put(LocalCacheKey.whitelistMids, map);
-      }
-
-      return map;
-    }
-
-    return <int, String>{};
-  }
-
-  static set whitelistMids(Map<int, String> whitelistMidsMap) {
-    _localCache.put(LocalCacheKey.whitelistMids, whitelistMidsMap);
-  }
-
-  static Map<int, String> get recommendBlockedMids {
-    final data = _localCache.get(LocalCacheKey.recommendBlockedMids);
-
-    // 向后兼容：如果是旧的 Set<int> 格式，转换为 Map<int, String>
-    if (data is Set) {
-      final map = <int, String>{};
-      for (final mid in data) {
-        if (mid is int) {
-          map[mid] = 'UID:$mid'; // 旧数据使用默认名称
-        }
-      }
-      // 自动迁移数据
-      _localCache.put(LocalCacheKey.recommendBlockedMids, map);
-      return map;
-    }
-
-    // 如果是新格式 Map，需要处理 key 可能是 String 的情况（JSON 导入）
-    if (data is Map) {
-      final map = <int, String>{};
-      for (final entry in data.entries) {
-        final key = entry.key;
-        final value = entry.value;
-
-        // 处理 key：可能是 int 或 String（JSON 导入时）
-        int? uid;
-        if (key is int) {
-          uid = key;
-        } else if (key is String) {
-          uid = int.tryParse(key);
-        }
-
-        // 处理 value：确保是 String
-        if (uid != null && value is String) {
-          map[uid] = value;
-        }
-      }
-
-      // 如果经过转换，保存标准格式
-      if (map.isNotEmpty && data.keys.first is! int) {
-        _localCache.put(LocalCacheKey.recommendBlockedMids, map);
-      }
-
-      return map;
-    }
-
-    // 默认返回空 Map
-    return <int, String>{};
-  }
-
-  static set recommendBlockedMids(Map<int, String> blockedMidsMap) {
-    _localCache.put(LocalCacheKey.recommendBlockedMids, blockedMidsMap);
-  }
-
-  static Map<int, String> get replyBlockedMids {
-    final data = _localCache.get(LocalCacheKey.replyBlockedMids);
-
-    if (data is Set) {
-      final map = <int, String>{};
-      for (final mid in data) {
-        if (mid is int) {
-          map[mid] = 'UID:$mid';
-        }
-      }
-      _localCache.put(LocalCacheKey.replyBlockedMids, map);
-      return map;
-    }
-
-    if (data is Map) {
-      final map = <int, String>{};
-      for (final entry in data.entries) {
-        final key = entry.key;
-        final value = entry.value;
-        int? uid;
-        if (key is int) {
-          uid = key;
-        } else if (key is String) {
-          uid = int.tryParse(key);
-        }
-        if (uid != null && value is String) {
-          map[uid] = value;
-        }
-      }
-      if (map.isNotEmpty && data.keys.first is! int) {
-        _localCache.put(LocalCacheKey.replyBlockedMids, map);
-      }
-      return map;
-    }
-
-    return <int, String>{};
-  }
-
-  static set replyBlockedMids(Map<int, String> blockedMidsMap) {
-    _localCache.put(LocalCacheKey.replyBlockedMids, blockedMidsMap);
-  }
-
-  static Map<int, String> get remarkMids {
-    final data = _localCache.get(LocalCacheKey.remarkMids);
-    if (data is Map) {
-      final map = <int, String>{};
-      for (final entry in data.entries) {
-        final key = entry.key;
-        final value = entry.value;
-        int? uid;
-        if (key is int) {
-          uid = key;
-        } else if (key is String) {
-          uid = int.tryParse(key);
-        }
-        if (uid != null && value is String) {
-          map[uid] = value;
-        }
-      }
-      if (map.isNotEmpty && data.keys.first is! int) {
-        _localCache.put(LocalCacheKey.remarkMids, map);
-      }
-      return map;
-    }
-    return <int, String>{};
-  }
-
-  static set remarkMids(Map<int, String> v) =>
-      _localCache.put(LocalCacheKey.remarkMids, v);
-
-  static RuleFilter get danmakuFilterRule => _localCache.get(
-    LocalCacheKey.danmakuFilterRules,
-    defaultValue: RuleFilter.empty(),
-  );
-
-  static void setBlackMid(int mid) => _localCache.put(
-    LocalCacheKey.blackMids,
-    GlobalData().blackMids..add(mid),
-  );
-
-  static void removeBlackMid(int mid) => _localCache.put(
-    LocalCacheKey.blackMids,
-    GlobalData().blackMids..remove(mid),
-  );
+  static RuleFilter get danmakuFilterRule =>
+      prefs.stored(K.danmakuFilterRules) ?? RuleFilter.empty();
+  static void setBlackMid(int mid) =>
+      blackMids = GlobalData().blackMids..add(mid);
+  static void removeBlackMid(int mid) =>
+      blackMids = GlobalData().blackMids..remove(mid);
 
   static MemberTabType get memberTab =>
       MemberTabType.values[prefs.stored(K.memberTab) ?? 0];
@@ -354,7 +157,7 @@ abstract final class Pref {
   };
 
   static List<Pair<SegmentType, SkipType>> get blockSettings {
-    final list = _setting.get(SettingBoxKey.blockSettings) as List?;
+    final list = prefs.stored(K.blockSettings) as List?;
     if (list == null) {
       return [
         for (final item in SegmentType.values)
@@ -517,8 +320,8 @@ abstract final class Pref {
   static String get banWordForZone => prefs.read(K.banWordForZone);
 
   static List<RcmdSource> get rcmdSources {
-    final stored = _setting.get(SettingBoxKey.rcmdSources);
-    if (stored is List) {
+    final stored = prefs.stored(K.rcmdSources);
+    if (stored != null) {
       final sources = <RcmdSource>[];
       for (final name in stored) {
         final source = RcmdSource.values
@@ -566,8 +369,8 @@ abstract final class Pref {
   static bool get bangumiRoamingEnabled => prefs.read(K.bangumiRoamingEnabled);
 
   static Map<String, String> get bangumiRegionServers {
-    final saved = _setting.get(SettingBoxKey.bangumiRegionServers);
-    if (saved is Map) {
+    final saved = prefs.stored(K.bangumiRegionServers);
+    if (saved != null) {
       return {
         for (final area in bangumiRegions.keys)
           if (saved[area] case final String address when address.isNotEmpty)
@@ -839,14 +642,10 @@ abstract final class Pref {
       prefs.read(K.fallbackNormalization);
 
   static int get loudnessTarget =>
-      (_setting.get(SettingBoxKey.loudnessTarget, defaultValue: -18) as num)
-          .round()
-          .clamp(-24, -14);
+      (prefs.stored(K.loudnessTarget) ?? -18).clamp(-24, -14);
 
   static int get loudnessStrength =>
-      (_setting.get(SettingBoxKey.loudnessStrength, defaultValue: 75) as num)
-          .round()
-          .clamp(0, 100);
+      (prefs.stored(K.loudnessStrength) ?? 75).clamp(0, 100);
 
   static bool get showPlayerLoudnessBtn => prefs.read(K.showPlayerLoudnessBtn);
 
@@ -933,8 +732,7 @@ abstract final class Pref {
 
   static bool get showFSActionItem => prefs.read(K.showFSActionItem);
 
-  static bool get hasFullscreenLayout =>
-      _setting.containsKey(SettingBoxKey.fullscreenLayout);
+  static bool get hasFullscreenLayout => prefs.contains(K.fullscreenLayout);
 
   static FullscreenLayout get fullscreenLayout {
     final legacy = FullscreenLayout.legacy(
@@ -948,7 +746,7 @@ abstract final class Pref {
       showDmCount: enableDmCount,
     );
     return FullscreenLayout.fromJson(
-      _setting.get(SettingBoxKey.fullscreenLayout),
+      prefs.stored(K.fullscreenLayout),
       fallback: hasFullscreenLayout
           ? FullscreenLayout.defaults(isMobile: PlatformUtils.isMobile)
           : legacy,
@@ -985,10 +783,9 @@ abstract final class Pref {
 
   static FontWeight get appFontWeight {
     // TODO: remove next 2 version
-    const appFontWeightV1 = 'appFontWeight';
-    final int? valV1 = _setting.get(appFontWeightV1);
+    final int? valV1 = prefs.stored(K.appFontWeight);
     if (valV1 != null) {
-      _setting.delete(appFontWeightV1);
+      prefs.remove(K.appFontWeight);
       if (valV1 == -1) {
         return .normal;
       } else {
@@ -997,7 +794,7 @@ abstract final class Pref {
       }
     }
 
-    final int? val = _setting.get(SettingBoxKey.appFontWeightV2);
+    final int? val = prefs.stored(K.appFontWeightV2);
     if (val == null) {
       return .normal;
     }
@@ -1289,7 +1086,7 @@ abstract final class Pref {
   static bool get enableHA => prefs.read(K.enableHA);
 
   static Set<int> get danmakuBlockType => Set<int>.from(
-    _setting.get(SettingBoxKey.danmakuBlockType, defaultValue: const <int>{}),
+    prefs.stored(K.danmakuBlockType) ?? const <int>[],
   );
 
   static int get danmakuWeight => prefs.read(K.danmakuWeight);
@@ -1584,7 +1381,7 @@ abstract final class Pref {
 
   static set enableAiChat(bool value) => prefs.write(K.enableAiChat.to(value));
   static Map<String, dynamic>? get _aiApiProfileState {
-    final raw = _setting.get(SettingBoxKey.aiApiProfiles);
+    final raw = prefs.stored(K.aiApiProfiles);
     if (raw is! String) return null;
     try {
       final state = jsonDecode(raw);
@@ -1669,32 +1466,23 @@ abstract final class Pref {
   static double get maxVolume => // desktop
       prefs.stored(K.maxVolume)?.toDouble() ?? 2.0;
 
-  static int _videoPictureParameter(String key) {
-    final value = _setting.get(key, defaultValue: 0);
-    final number = value is num ? value.round() : int.tryParse('$value') ?? 0;
-    return number.clamp(-100, 100).toInt();
-  }
+  static int _videoPictureParameter(StoredKey<int> key) =>
+      (prefs.stored(key) ?? 0).clamp(-100, 100);
 
-  static int get videoBrightness =>
-      _videoPictureParameter(SettingBoxKey.videoBrightness);
+  static int get videoBrightness => _videoPictureParameter(K.videoBrightness);
 
-  static int get videoContrast =>
-      _videoPictureParameter(SettingBoxKey.videoContrast);
+  static int get videoContrast => _videoPictureParameter(K.videoContrast);
 
-  static int get videoSaturation =>
-      _videoPictureParameter(SettingBoxKey.videoSaturation);
+  static int get videoSaturation => _videoPictureParameter(K.videoSaturation);
 
-  static int get videoGamma => _videoPictureParameter(SettingBoxKey.videoGamma);
+  static int get videoGamma => _videoPictureParameter(K.videoGamma);
 
-  static int get videoHue => _videoPictureParameter(SettingBoxKey.videoHue);
+  static int get videoHue => _videoPictureParameter(K.videoHue);
 
-  static int get audioDelayMs {
-    final value = _setting.get(SettingBoxKey.audioDelayMs, defaultValue: 0);
-    final number = value is num ? value.round() : int.tryParse('$value') ?? 0;
-    return number.clamp(-1000, 1000).toInt();
-  }
+  static int get audioDelayMs =>
+      (prefs.stored(K.audioDelayMs) ?? 0).clamp(-1000, 1000);
 
-  static List? get liveStream => _setting.get(SettingBoxKey.liveStream);
+  static List? get liveStream => prefs.stored(K.liveStream);
 
   static String? get appFont => prefs.stored(K.appFont);
 
@@ -1707,24 +1495,18 @@ abstract final class Pref {
   static bool get enableDocProvider => prefs.read(K.enableDocProvider);
 
   static Map<String, String> get customAppFont => Map<String, String>.from(
-    _setting.get(
-      SettingBoxKey.customAppFont,
-      defaultValue: const <String, String>{},
-    ),
+    prefs.stored(K.customAppFont) ?? const <String, String>{},
   );
 
   /// 已导入字体的显示名：字体族名 → 从字体文件解析出的名字
   static Map<String, String> get customAppFontNames => Map<String, String>.from(
-    _setting.get(
-      SettingBoxKey.customAppFontNames,
-      defaultValue: const <String, String>{},
-    ),
+    prefs.stored(K.customAppFontNames) ?? const <String, String>{},
   );
 
   static bool get enableEmoteTooltip => prefs.read(K.enableEmoteTooltip);
 
   static Set<MineTabType> get mineTabs {
-    final cache = _setting.get(SettingBoxKey.mineTabs) as List?;
+    final cache = prefs.stored(K.mineTabs) as List?;
     if (cache != null && cache.isNotEmpty) {
       return cache
           .whereType<int>()
@@ -1734,7 +1516,7 @@ abstract final class Pref {
     }
     // 旧版「我的页卡片编辑」键 mineCardSort 存的是 MineCardType 索引：
     // history=0, fav=1, toView=2 → history / favorite / later
-    final legacy = _setting.get(SettingBoxKey.mineCardSort) as List?;
+    final legacy = prefs.stored(K.mineCardSort) as List?;
     if (legacy != null && legacy.isNotEmpty) {
       const legacyMap = <int, MineTabType>{
         0: MineTabType.history,

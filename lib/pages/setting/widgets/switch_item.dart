@@ -4,7 +4,6 @@ import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/widgets/dialog/dialog.dart';
 import 'package:pilinarafuture/common/widgets/flutter/list_tile.dart';
-import 'package:pilinarafuture/utils/storage.dart';
 import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:material_ui/material_ui.dart' hide ListTile;
@@ -56,10 +55,14 @@ class _SetSwitchItemState extends State<SetSwitchItem> {
         if (mounted && val != value) setState(() => val = value);
       });
     } else {
-      val = GStorage.setting.get(
-        widget.setKey,
-        defaultValue: widget.defaultVal,
-      );
+      final field = storedFields[widget.setKey] as StoredKey<bool>;
+      val = prefs.stored(field) ?? widget.defaultVal;
+      _subscription = prefs
+          .watchStored(field)
+          .map((v) => v ?? widget.defaultVal)
+          .listen((value) {
+            if (mounted && val != value) setState(() => val = value);
+          });
     }
   }
 
@@ -101,7 +104,7 @@ class _SetSwitchItemState extends State<SetSwitchItem> {
       if (key is BoolKey) {
         await prefs.write(key.to(next));
       } else {
-        await GStorage.setting.put(address, next);
+        await prefs.write((storedFields[address] as StoredKey<bool>).to(next));
       }
       if (mounted && widget.setKey == address) setState(() => val = next);
       changed?.call(next);

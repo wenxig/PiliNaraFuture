@@ -187,10 +187,7 @@ class ReplyFilter extends ChangeNotifier {
     }
 
     _subscriptions.add(
-      GStorage.setting
-          .watch()
-          .where((e) => _ruleSettings.contains(e.key))
-          .listen(refreshRules),
+      prefs.changes.where(_ruleSettings.contains).listen(refreshRules),
     );
     _subscriptions.add(
       GStorage.localCache

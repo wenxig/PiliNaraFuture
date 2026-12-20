@@ -68,7 +68,7 @@ List<SettingsModel> get dynamicsSettings => [
   ),
   getListBanWordModel(
     title: tr('pages.setting.models.dynamics_settings.title_98e60075'),
-    key: SettingBoxKey.banWordForDyn,
+    key: K.banWordForDyn,
     onChanged: (value) {
       DynamicsDataModel.banWordForDyn = value;
       DynamicsDataModel.enableFilter = value.isNotEmpty;

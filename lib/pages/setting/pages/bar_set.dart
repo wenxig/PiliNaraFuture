@@ -17,7 +17,7 @@ class BarSetPage extends StatefulWidget {
 }
 
 class _BarSetPageState extends State<BarSetPage> with ReorderMixin {
-  late final StoredKey<List<Object?>> key;
+  late final StoredKey<List<int>> key;
   late final String title;
   late final List<Pair<EnumWithLabel, bool>> list;
   late EdgeInsets padding;

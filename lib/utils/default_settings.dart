@@ -9,7 +9,6 @@ abstract final class DefaultSettings {
       'assets/settings/default_settings.json',
     );
     final data = jsonDecode(text) as Map<String, dynamic>;
-    await GStorage.setting.putAll(data['setting'] as Map);
-    await GStorage.video.putAll(data['video'] as Map);
+    await GStorage.importAllJsonSettings(data, merge: true);
   }
 }

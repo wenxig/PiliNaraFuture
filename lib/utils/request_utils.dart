@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 
@@ -34,8 +35,6 @@ import 'package:pilinarafuture/utils/extension/string_ext.dart';
 import 'package:pilinarafuture/utils/extension/theme_ext.dart';
 import 'package:pilinarafuture/utils/feed_back.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
-import 'package:pilinarafuture/utils/storage.dart';
-import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/theme_utils.dart';
 import 'package:pilinarafuture/utils/utils.dart';
@@ -53,7 +52,7 @@ abstract final class RequestUtils {
     }
     final res = await UserHttp.historyStatus(account: account);
     if (res case Success(:final response)) {
-      GStorage.localCache.put(LocalCacheKey.historyPause, response);
+      prefs.write(K.historyPause.to(response));
     }
   }
 

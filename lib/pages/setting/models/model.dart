@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/pages/setting/widgets/slider_dialog.dart';
 
@@ -7,7 +8,6 @@ import 'package:pilinarafuture/pages/setting/widgets/popup_item.dart';
 import 'package:pilinarafuture/pages/setting/widgets/select_dialog.dart';
 import 'package:pilinarafuture/pages/setting/widgets/switch_item.dart';
 import 'package:pilinarafuture/pages/setting/widgets/list_editor_dialog.dart';
-import 'package:pilinarafuture/utils/storage.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:flutter/services.dart' show FilteringTextInputFormatter;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
@@ -243,14 +243,14 @@ class SwitchModel extends SettingsModel {
 /// pattern，避免 `\N` 反向引用、具名组与非法项在列表项之间相互影响。
 SettingsModel getListBanWordModel({
   required String title,
-  required String key,
+  required TextKey key,
   required ValueChanged<List<RegExp>> onChanged,
   String? banScope,
 }) {
-  String banWord = GStorage.setting.get(key, defaultValue: '');
+  String banWord = prefs.read(key);
 
   return NormalModel(
-    id: key,
+    id: key.address,
     leading: const Icon(Icons.filter_alt_outlined),
     title: title,
     getSubtitle: () {
@@ -293,7 +293,7 @@ SettingsModel getListBanWordModel({
         SmartDialog.showToast(
           tr('pages.setting.models.model.showtoast_1bd91a7d'),
         );
-        GStorage.setting.put(key, banWord);
+        prefs.write(key.to(banWord));
       }
     },
   );
@@ -458,7 +458,7 @@ SettingsModel getVideoFilterSelectModel({
   required String title,
   String? subtitle,
   String? suffix,
-  required String key,
+  required PreferenceKey<int> key,
   required List<int> values,
   int defaultValue = 0,
   bool isFilter = true,
@@ -476,9 +476,17 @@ SettingsModel getVideoFilterSelectModel({
     'getValue 和 saveValue 必须成对提供',
   );
   final persistValue =
-      saveValue ?? (int value) => GStorage.setting.put(key, value);
+      saveValue ??
+      (int value) => prefs.write(switch (key) {
+        IntKey k => k.to(value),
+        StoredKey<int> k => k.to(value),
+      });
   int value =
-      getValue?.call() ?? GStorage.setting.get(key, defaultValue: defaultValue);
+      getValue?.call() ??
+      switch (key) {
+        IntKey k => prefs.read(k),
+        StoredKey<int> k => prefs.stored(k) ?? defaultValue,
+      };
   return NormalModel(
     title:
         '$title${isFilter ? tr('pages.setting.models.model.title_9cb5e2a9') : ''}',
@@ -603,14 +611,14 @@ SettingsModel getVideoFilterSelectModel({
 
 SettingsModel sliderSetting({
   required String title,
-  required String key,
+  required PreferenceKey<num> key,
   required num Function() read,
   required double min,
   required double max,
   void Function(num)? onSaved,
 }) {
   return NormalModel(
-    id: key,
+    id: key.address,
     title: title,
     leading: const Icon(Icons.tune),
     getSubtitle: () => read().toString(),
@@ -630,7 +638,12 @@ SettingsModel sliderSetting({
       );
       if (result == null) return;
       final num value = isInt ? result.round() : result;
-      await GStorage.setting.put(key, value);
+      await prefs.write(switch (key) {
+        IntKey k => k.to(value.round()),
+        DoubleKey k => k.to(value.toDouble()),
+        StoredKey<int> k => k.to(value.round()),
+        StoredKey<num> k => k.to(value),
+      });
       onSaved?.call(value);
       if (context.mounted) setState();
     },

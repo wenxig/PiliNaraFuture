@@ -5,7 +5,6 @@ import 'package:pilinarafuture/http/bangumi_roaming.dart';
 import 'package:pilinarafuture/pages/setting/models/model.dart';
 import 'package:pilinarafuture/pages/setting/widgets/cdn_select_dialog.dart';
 import 'package:pilinarafuture/pages/setting/widgets/switch_item.dart';
-import 'package:pilinarafuture/utils/storage.dart';
 import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:get/get.dart';
@@ -52,7 +51,7 @@ List<SettingsModel> get roamingSettings => [
       'pages.setting.models.roaming_settings.searchtitle_dabf41f8',
     ),
     child: StreamBuilder(
-      stream: GStorage.setting.watch(key: SettingBoxKey.bangumiRegionServers),
+      stream: prefs.watchStored(K.bangumiRegionServers),
       builder: (context, _) {
         final servers = Pref.bangumiRegionServers.values.toSet().join('、');
         return SetSwitchItem(

@@ -14,8 +14,7 @@ import 'package:pilinarafuture/models/user/danmaku_rule.dart';
 import 'package:pilinarafuture/pages/danmaku_block/controller.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
 import 'package:pilinarafuture/plugin/pl_player/utils/danmaku_options.dart';
-import 'package:pilinarafuture/utils/storage.dart';
-import 'package:pilinarafuture/utils/storage_key.dart';
+import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
@@ -53,7 +52,7 @@ class _DanmakuBlockPageState extends State<DanmakuBlockPage> {
       final ruleFilter = RuleFilter.fromRuleTypeEntries(_controller.rules);
       if (plPlayerController?.filters.hasSameRules(ruleFilter) != true) {
         plPlayerController?.filters = ruleFilter;
-        GStorage.localCache.put(LocalCacheKey.danmakuFilterRules, ruleFilter);
+        prefs.write(K.danmakuFilterRules.to(ruleFilter));
       }
     }
     super.dispose();

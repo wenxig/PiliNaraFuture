@@ -31,15 +31,12 @@ abstract final class GStorage {
   static late final Box<dynamic> setting;
   static late final Box<dynamic> video;
   static late final Box<int> watchProgress;
-  static const exportableLocalCacheKeys = [
-    'historyPause',
-    'blackMids',
-    'dynamicsBlockedMids',
-    'whitelistMids',
-    'recommendBlockedMids',
-    'replyBlockedMids',
-    'remarkMids',
-  ];
+  static final exportableLocalCacheKeys = Set<String>.unmodifiable({
+    for (final entry in policies.entries)
+      if (entry.key.startsWith('localCache.') &&
+          entry.value == BackupPolicy.standard)
+        entry.key.substring('localCache.'.length),
+  });
 
   static bool _portable(String key) =>
       !key.contains('.') && policies[key] == BackupPolicy.standard;
@@ -182,7 +179,7 @@ abstract final class GStorage {
         DoubleKey k => value is num && k.valid(value),
         BoolKey() => value is bool,
         BackgroundKey() => value is int && (value == 0 || value == 1),
-        null => true,
+        null => storedFields[address]?.accepts(value) ?? true,
       };
       if (!valid) throw FormatException('设置值无效 $address');
     }

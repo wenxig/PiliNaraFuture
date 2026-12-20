@@ -232,7 +232,7 @@ class _LoudnessSettingPageState extends State<LoudnessSettingPage> {
   }
 
   void _reset() {
-    final keys = <PreferenceKey>[
+    final keys = <PreferenceKey<Object>>[
       K.audioNormalization,
       K.lastEnabledAudioNormalization,
       K.fallbackNormalization,

@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/models/user/danmaku_rule.dart';
 import 'package:collection/collection.dart';
 import 'package:pilinarafuture/models/common/video/author_play_speed.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/play_repeat.dart';
@@ -10,13 +11,13 @@ part 'catalog.g.dart';
 
 const prefs = Settings();
 
-sealed class PreferenceKey {
+sealed class PreferenceKey<T> {
   const PreferenceKey();
   String get address;
   Change get clear => Change._(address, null);
 }
 
-sealed class ReadKey<T> extends PreferenceKey {
+sealed class ReadKey<T> extends PreferenceKey<T> {
   const ReadKey._(this.address, this.initial);
   final String address;
   final T initial;
@@ -25,16 +26,37 @@ sealed class ReadKey<T> extends PreferenceKey {
 
 /// A domain editor supplies defaults and runtime effects. Missing values stay
 /// distinguishable from explicit zeroes, false and empty collections.
-final class StoredKey<T extends Object> extends PreferenceKey {
+final class StoredKey<T extends Object> extends PreferenceKey<T> {
   const StoredKey._(this.address, this._decode);
   final String address;
   final T? Function(Object?) _decode;
+  bool accepts(Object? raw) => _decode(raw) != null;
   Change optional(T? value) => value == null ? clear : to(value);
   Change to(T value) => Change._(address, _decode(value)!);
   Future<void> setOrRemove(T? value) =>
       value == null ? prefs.remove(this) : prefs.write(to(value));
 }
 
+Set<int>? _midSet(Object? raw) =>
+    raw is Iterable ? raw.whereType<int>().toSet() : null;
+Map<int, String>? _midMap(Object? raw) {
+  if (raw is Set)
+    return {for (final mid in raw.whereType<int>()) mid: 'UID:$mid'};
+  if (raw is! Map) return null;
+  final result = <int, String>{};
+  for (final entry in raw.entries) {
+    final mid = int.tryParse(entry.key.toString());
+    if (mid != null && entry.value is String)
+      result[mid] = entry.value as String;
+  }
+  return result;
+}
+
+int? _rounded(Object? raw) => raw is num && raw.isFinite
+    ? raw.round()
+    : raw is String
+    ? int.tryParse(raw)
+    : null;
 T? _scalar<T>(Object? raw) => raw is T ? raw : null;
 List<T>? _typedList<T>(Object? raw) =>
     raw is List && raw.every((e) => e is T) ? List<T>.unmodifiable(raw) : null;
@@ -170,6 +192,15 @@ final class Settings {
     return value;
   }
 
+  Future<void> clearAll() async {
+    await Future.wait([GStorage.setting.clear(), GStorage.video.clear()]);
+  }
+
+  Stream<String> get changes =>
+      GStorage.setting.watch().map((event) => event.key as String);
+  bool contains(PreferenceKey<Object> key) => _stored(key.address) != null;
+  Stream<T?> watchStored<T extends Object>(StoredKey<T> key) =>
+      _box(key.address).watch(key: _path(key.address)).map((_) => stored(key));
   T? stored<T extends Object>(StoredKey<T> key) =>
       key._decode(_stored(key.address));
   Future<void> remove<T extends Object>(StoredKey<T> key) =>
@@ -177,7 +208,7 @@ final class Settings {
   T read<T>(ReadKey<T> key) => key.decode(_stored(key.address));
   bool modified<T>(ReadKey<T> key) => _stored(key.address) != null;
   Future<void> write(Change change) => writeAll([change]);
-  Future<void> resetAll(Iterable<PreferenceKey> keys) =>
+  Future<void> resetAll(Iterable<PreferenceKey<Object>> keys) =>
       writeAll([for (final key in keys) key.clear]);
   Future<void> writeChanged(List<Change> changes) => writeAll([
     for (final change in changes)

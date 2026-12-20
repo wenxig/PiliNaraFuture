@@ -9,7 +9,6 @@ import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/shorts_background_mode.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/utils/cache_manager.dart';
-import 'package:pilinarafuture/utils/storage.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 
 bool _visible(Node node) => !node.mobileOnly || PlatformUtils.isMobile;
@@ -80,7 +79,7 @@ class _CatalogPageState extends State<CatalogPage> {
             ),
             Expanded(
               child: StreamBuilder(
-                stream: GStorage.setting.watch(),
+                stream: prefs.changes,
                 builder: (context, _) {
                   if (query.isNotEmpty || modified) {
                     final results = catalogEntries(roots).where((entry) {

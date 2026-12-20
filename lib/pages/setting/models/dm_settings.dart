@@ -69,7 +69,7 @@ List<SettingsModel> get dmSettings => [
   ),
   sliderSetting(
     title: tr('pages.setting.models.dm_settings.title_4dba62bf'),
-    key: SettingBoxKey.danmakuShowArea,
+    key: K.danmakuShowArea,
     read: () => Pref.danmakuShowArea,
     min: 0.1,
     max: 1,
@@ -77,14 +77,14 @@ List<SettingsModel> get dmSettings => [
   ),
   sliderSetting(
     title: tr('pages.setting.models.dm_settings.title_d3d8e708'),
-    key: SettingBoxKey.danmakuOpacity,
+    key: K.danmakuOpacity,
     read: () => Pref.danmakuOpacity,
     min: 0,
     max: 1,
   ),
   sliderSetting(
     title: tr('pages.setting.models.dm_settings.title_ba0be1da'),
-    key: SettingBoxKey.danmakuFontScale,
+    key: K.danmakuFontScale,
     read: () => Pref.danmakuFontScale,
     min: 0.5,
     max: 2.5,
@@ -92,7 +92,7 @@ List<SettingsModel> get dmSettings => [
   ),
   sliderSetting(
     title: tr('pages.setting.models.dm_settings.title_88a72d5d'),
-    key: SettingBoxKey.danmakuFontScaleFS,
+    key: K.danmakuFontScaleFS,
     read: () => Pref.danmakuFontScaleFS,
     min: 0.5,
     max: 2.5,
@@ -100,7 +100,7 @@ List<SettingsModel> get dmSettings => [
   ),
   sliderSetting(
     title: tr('pages.setting.models.dm_settings.title_bcaae0a9'),
-    key: SettingBoxKey.danmakuFontWeight,
+    key: K.danmakuFontWeight,
     read: () => Pref.danmakuFontWeight,
     min: 0,
     max: 8,
@@ -108,7 +108,7 @@ List<SettingsModel> get dmSettings => [
   ),
   sliderSetting(
     title: tr('pages.setting.models.dm_settings.title_423497f0'),
-    key: SettingBoxKey.danmakuStrokeWidth,
+    key: K.danmakuStrokeWidth,
     read: () => Pref.danmakuStrokeWidth,
     min: 0,
     max: 5,
@@ -116,7 +116,7 @@ List<SettingsModel> get dmSettings => [
   ),
   sliderSetting(
     title: tr('pages.setting.models.dm_settings.title_6cb98144'),
-    key: SettingBoxKey.danmakuDuration,
+    key: K.danmakuDuration,
     read: () => Pref.danmakuDuration,
     min: 1,
     max: 50,
@@ -124,7 +124,7 @@ List<SettingsModel> get dmSettings => [
   ),
   sliderSetting(
     title: tr('pages.setting.models.dm_settings.title_96221278'),
-    key: SettingBoxKey.danmakuStaticDuration,
+    key: K.danmakuStaticDuration,
     read: () => Pref.danmakuStaticDuration,
     min: 1,
     max: 50,
@@ -132,7 +132,7 @@ List<SettingsModel> get dmSettings => [
   ),
   sliderSetting(
     title: tr('pages.setting.models.dm_settings.title_d1e24601'),
-    key: SettingBoxKey.danmakuWeight,
+    key: K.danmakuWeight,
     read: () => Pref.danmakuWeight,
     min: 0,
     max: 11,

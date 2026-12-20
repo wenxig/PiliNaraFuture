@@ -12,6 +12,7 @@ void main(List<String> args) {
       name: <String, String>{},
   };
   final keys = StringBuffer();
+  final storedFields = StringBuffer();
   final slots = StringBuffer();
   final policies = StringBuffer();
   final fields = StringBuffer();
@@ -82,6 +83,9 @@ void main(List<String> args) {
               'bool',
               'String',
               'num',
+              'RuleFilter',
+              'Set<int>',
+              'Map<int,String>',
               'List<num>',
               'List<int>',
               'List<String>',
@@ -97,6 +101,9 @@ void main(List<String> args) {
         if (!RegExp(r'^[a-zA-Z]\w*$').hasMatch(name) || !names.add(name))
           throw FormatException('非法键 $name');
         final decode = switch (type) {
+          'int' when n['codec'] == 'rounded' => '_rounded',
+          'Map<int,String>' => '_midMap',
+          'Set<int>' => '_midSet',
           'List<int>' => '_intList',
           'List<String>' => '_stringList',
           'List<num>' => '_numbers',
@@ -105,6 +112,7 @@ void main(List<String> args) {
           'Map<String,Object?>' => '_object',
           _ => '_scalar<$type>',
         };
+        storedFields.writeln('  $address: K.$name,');
         slots.writeln(
           '  static const $name = StoredKey<$type>._($address, $decode);',
         );
@@ -205,6 +213,9 @@ part of 'settings.dart';
 
 abstract final class K {
 $keys$slots}
+
+const storedFields = <String, StoredKey<Object>>{
+$storedFields};
 
 const registeredFields = <String, ReadKey<Object>>{
 $fields};

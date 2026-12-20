@@ -1,8 +1,7 @@
+import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/http/user.dart';
 import 'package:pilinarafuture/utils/accounts.dart';
-import 'package:pilinarafuture/utils/storage.dart';
-import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
@@ -91,10 +90,7 @@ class HistoryBaseController extends GetxController {
                       : tr('pages.history.base_controller.showtoast_c49c11ce'),
                 );
                 this.pauseStatus.value = pauseStatus;
-                GStorage.localCache.put(
-                  LocalCacheKey.historyPause,
-                  pauseStatus,
-                );
+                prefs.write(K.historyPause.to(pauseStatus));
               } else {
                 res.toast();
               }

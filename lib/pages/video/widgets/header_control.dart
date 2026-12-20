@@ -53,8 +53,6 @@ import 'package:pilinarafuture/utils/ios/pip_helper.dart';
 import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/utils/path_utils.dart';
-import 'package:pilinarafuture/utils/storage.dart';
-import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/storage_utils.dart';
 import 'package:pilinarafuture/utils/subtitle_utils.dart';
@@ -385,7 +383,7 @@ class HeaderControl extends StatefulWidget {
           if (banUid) {
             final filter = ctr.filters;
             if (filter.addUid(extra.mid)) {
-              GStorage.localCache.put(LocalCacheKey.danmakuFilterRules, filter);
+              prefs.write(K.danmakuFilterRules.to(filter));
             }
             DanmakuFilterHttp.danmakuFilterAdd(filter: extra.mid, type: 2);
           }

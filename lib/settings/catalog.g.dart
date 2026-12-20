@@ -284,15 +284,15 @@ abstract final class K {
   static const customFontFamily = StoredKey<String>._('customFontFamily', _scalar<String>);
   static const customFontPath = StoredKey<String>._('customFontPath', _scalar<String>);
   static const defaultHomePage = StoredKey<int>._('defaultHomePage', _scalar<int>);
-  static const tabBarSort = StoredKey<List<Object?>>._('tabBarSort', _list);
-  static const navBarSort = StoredKey<List<Object?>>._('navBarSort', _list);
+  static const tabBarSort = StoredKey<List<int>>._('tabBarSort', _intList);
+  static const navBarSort = StoredKey<List<int>>._('navBarSort', _intList);
   static const hideTopBar = StoredKey<bool>._('hideSearchBar', _scalar<bool>);
   static const hideBottomBar = StoredKey<bool>._('hideTabBar', _scalar<bool>);
   static const barHideType = StoredKey<int>._('barHideType', _scalar<int>);
   static const floatingNavBarStyle = StoredKey<int>._('floatingNavBarStyle', _scalar<int>);
   static const sideBarThreshold = StoredKey<num>._('sideBarThreshold', _scalar<num>);
   static const mineTabs = StoredKey<List<int>>._('mineTabs', _intList);
-  static const mineCardSort = StoredKey<List<Object?>>._('mineCardSort', _list);
+  static const mineCardSort = StoredKey<List<int>>._('mineCardSort', _intList);
   static const memberTab = StoredKey<int>._('memberTab', _scalar<int>);
   static const followOrderType = StoredKey<int>._('followOrderType', _scalar<int>);
   static const pageTransition = StoredKey<int>._('pageTransition', _scalar<int>);
@@ -300,10 +300,12 @@ abstract final class K {
   static const refreshDisplacement = StoredKey<num>._('refreshDisplacement', _scalar<num>);
   static const rcmdSources = StoredKey<List<String>>._('rcmdSources', _stringList);
   static const rcmdLoadLimit = StoredKey<int>._('rcmdLoadLimit', _scalar<int>);
+  static const recommendBlockedMids = StoredKey<Map<int,String>>._('localCache.recommendBlockedMids', _midMap);
   static const defaultDynamicType = StoredKey<int>._('defaultDynamicType', _scalar<int>);
   static const dynamicsWaterfallFlow = StoredKey<bool>._('dynamicsWaterfallFlow', _scalar<bool>);
   static const dynamicDetailRatio = StoredKey<List<num>>._('dynamicDetailRatio', _numbers);
   static const upPanelPosition = StoredKey<int>._('upPanelPosition', _scalar<int>);
+  static const dynamicsBlockedMids = StoredKey<Set<int>>._('localCache.dynamicsBlockedMids', _midSet);
   static const quickFavId = StoredKey<int>._('quickFavId', _scalar<int>);
   static const pgcSkipType = StoredKey<int>._('pgcSkipType', _scalar<int>);
   static const audioPlayMode = StoredKey<int>._('audioPlayMode', _scalar<int>);
@@ -317,8 +319,8 @@ abstract final class K {
   static const btmProgressBehavior = StoredKey<int>._('btmProgressBehavior', _scalar<int>);
   static const dmChartSource = StoredKey<int>._('dmChartSource', _scalar<int>);
   static const videoPaneRatio = StoredKey<num>._('videoPaneRatio', _scalar<num>);
-  static const blockSettings = StoredKey<List<Object?>>._('blockSettings', _list);
-  static const blockColor = StoredKey<List<Object?>>._('blockColor', _list);
+  static const blockSettings = StoredKey<List<int>>._('blockSettings', _intList);
+  static const blockColor = StoredKey<List<String>>._('blockColor', _stringList);
   static const blockUserID = StoredKey<String>._('blockUserID', _scalar<String>);
   static const blockServer = StoredKey<String>._('blockServer', _scalar<String>);
   static const blockTrack = StoredKey<bool>._('blockTrack', _scalar<bool>);
@@ -331,21 +333,21 @@ abstract final class K {
   static const hardwareDecoding = StoredKey<String>._('hardwareDecoding', _scalar<String>);
   static const autosync = StoredKey<String>._('autosync', _scalar<String>);
   static const superResolutionType = StoredKey<int>._('superResolutionType', _scalar<int>);
-  static const videoBrightness = StoredKey<int>._('videoBrightness', _scalar<int>);
-  static const videoContrast = StoredKey<int>._('videoContrast', _scalar<int>);
-  static const videoSaturation = StoredKey<int>._('videoSaturation', _scalar<int>);
-  static const videoGamma = StoredKey<int>._('videoGamma', _scalar<int>);
-  static const videoHue = StoredKey<int>._('videoHue', _scalar<int>);
+  static const videoBrightness = StoredKey<int>._('videoBrightness', _rounded);
+  static const videoContrast = StoredKey<int>._('videoContrast', _rounded);
+  static const videoSaturation = StoredKey<int>._('videoSaturation', _rounded);
+  static const videoGamma = StoredKey<int>._('videoGamma', _rounded);
+  static const videoHue = StoredKey<int>._('videoHue', _rounded);
   static const defaultAudioQa = StoredKey<int>._('defaultAudioQa', _scalar<int>);
   static const defaultAudioQaCellular = StoredKey<int>._('defaultAudioQaCellular', _scalar<int>);
   static const audioOutput = StoredKey<String>._('audioOutput', _scalar<String>);
-  static const audioDelayMs = StoredKey<int>._('audioDelayMs', _scalar<int>);
+  static const audioDelayMs = StoredKey<int>._('audioDelayMs', _rounded);
   static const playerVolume = StoredKey<num>._('playerVolume', _scalar<num>);
   static const maxVolume = StoredKey<num>._('maxVolume', _scalar<num>);
   static const volume = StoredKey<num>._('video.volume', _scalar<num>);
   static const lastEnabledAudioNormalization = StoredKey<String>._('lastEnabledAudioNormalization', _scalar<String>);
-  static const loudnessTarget = StoredKey<int>._('loudnessTarget', _scalar<int>);
-  static const loudnessStrength = StoredKey<int>._('loudnessStrength', _scalar<int>);
+  static const loudnessTarget = StoredKey<int>._('loudnessTarget', _rounded);
+  static const loudnessStrength = StoredKey<int>._('loudnessStrength', _rounded);
   static const fullDanmaku = StoredKey<bool>._('fullDanmaku', _scalar<bool>);
   static const danmakuFontScale = StoredKey<num>._('danmakuFontScale', _scalar<num>);
   static const danmakuFontScaleFS = StoredKey<num>._('danmakuFontScaleFS', _scalar<num>);
@@ -356,10 +358,11 @@ abstract final class K {
   static const customDanmakuFontFamily = StoredKey<String>._('customDanmakuFontFamily', _scalar<String>);
   static const customDanmakuFontName = StoredKey<String>._('customDanmakuFontName', _scalar<String>);
   static const danmakuBlockType = StoredKey<List<int>>._('danmakuBlockType', _intList);
+  static const danmakuFilterRules = StoredKey<RuleFilter>._('localCache.danmakuFilterRules', _scalar<RuleFilter>);
   static const subtitlePreferenceV2 = StoredKey<int>._('subtitlePreferenceV2', _scalar<int>);
   static const liveQuality = StoredKey<int>._('liveQuality', _scalar<int>);
   static const liveQualityCellular = StoredKey<int>._('liveQualityCellular', _scalar<int>);
-  static const liveStream = StoredKey<List<Object?>>._('liveStream', _list);
+  static const liveStream = StoredKey<List<String>>._('liveStream', _stringList);
   static const liveCdnUrl = StoredKey<String>._('liveCdnUrl', _scalar<String>);
   static const superChatType = StoredKey<int>._('superChatType', _scalar<int>);
   static const superChatTimeType = StoredKey<int>._('superChatTimeType', _scalar<int>);
@@ -369,6 +372,7 @@ abstract final class K {
   static const replyLengthLimit = StoredKey<int>._('replyLengthLimit', _scalar<int>);
   static const slideDismissReplyPage = StoredKey<bool>._('slideDismissReplyPage', _scalar<bool>);
   static const blockReplyAtCount = StoredKey<int>._('blockReplyAtCount', _scalar<int>);
+  static const replyBlockedMids = StoredKey<Map<int,String>>._('localCache.replyBlockedMids', _midMap);
   static const aiReplyFilter = StoredKey<Map<String,Object?>>._('aiReplyFilter', _object);
   static const msgBadgeMode = StoredKey<int>._('msgBadgeMode', _scalar<int>);
   static const msgUnReadTypeV2 = StoredKey<List<int>>._('msgUnReadTypeV2', _intList);
@@ -381,9 +385,13 @@ abstract final class K {
   static const aiApiUrl = StoredKey<String>._('aiApiUrl', _scalar<String>);
   static const aiApiKey = StoredKey<String>._('aiApiKey', _scalar<String>);
   static const aiModel = StoredKey<String>._('aiModel', _scalar<String>);
+  static const blackMids = StoredKey<Set<int>>._('localCache.blackMids', _midSet);
+  static const whitelistMids = StoredKey<Map<int,String>>._('localCache.whitelistMids', _midMap);
+  static const remarkMids = StoredKey<Map<int,String>>._('localCache.remarkMids', _midMap);
   static const biliSendCommAntifraud = StoredKey<bool>._('biliSendCommAntifraud', _scalar<bool>);
   static const CDNService = StoredKey<String>._('CDNService', _scalar<String>);
   static const customCDNUrl = StoredKey<String>._('customCDNUrl', _scalar<String>);
+  static const cdnNodeRegion = StoredKey<String>._('localCache.cdnNodeRegion', _scalar<String>);
   static const bangumiRegionServers = StoredKey<Map<String,String>>._('bangumiRegionServers', _strings);
   static const bangumiUpos = StoredKey<String>._('bangumiUpos', _scalar<String>);
   static const bangumiAppUrl = StoredKey<String>._('bangumiAppUrl', _scalar<String>);
@@ -409,6 +417,155 @@ abstract final class K {
   static const autoClearCache = StoredKey<bool>._('autoClearCache', _scalar<bool>);
   static const forceInAppLinks = StoredKey<bool>._('forceInAppLinks', _scalar<bool>);
 }
+
+const storedFields = <String, StoredKey<Object>>{
+  'themeMode': K.themeMode,
+  'dynamicColor': K.dynamicColor,
+  'schemeVariant': K.schemeVariant,
+  'reduceLuxColor': K.reduceLuxColor,
+  'appFontWeightV2': K.appFontWeightV2,
+  'appFont': K.appFont,
+  'cjkFontFamily': K.cjkFontFamily,
+  'latinFontFamily': K.latinFontFamily,
+  'customAppFont': K.customAppFont,
+  'customAppFontNames': K.customAppFontNames,
+  'customFontName': K.customFontName,
+  'customFontFamily': K.customFontFamily,
+  'customFontPath': K.customFontPath,
+  'defaultHomePage': K.defaultHomePage,
+  'tabBarSort': K.tabBarSort,
+  'navBarSort': K.navBarSort,
+  'hideSearchBar': K.hideTopBar,
+  'hideTabBar': K.hideBottomBar,
+  'barHideType': K.barHideType,
+  'floatingNavBarStyle': K.floatingNavBarStyle,
+  'sideBarThreshold': K.sideBarThreshold,
+  'mineTabs': K.mineTabs,
+  'mineCardSort': K.mineCardSort,
+  'memberTab': K.memberTab,
+  'followOrderType': K.followOrderType,
+  'pageTransition': K.pageTransition,
+  'springDescription': K.springDescription,
+  'refreshDisplacement': K.refreshDisplacement,
+  'rcmdSources': K.rcmdSources,
+  'rcmdLoadLimit': K.rcmdLoadLimit,
+  'localCache.recommendBlockedMids': K.recommendBlockedMids,
+  'defaultDynamicType': K.defaultDynamicType,
+  'dynamicsWaterfallFlow': K.dynamicsWaterfallFlow,
+  'dynamicDetailRatio': K.dynamicDetailRatio,
+  'upPanelPosition': K.upPanelPosition,
+  'localCache.dynamicsBlockedMids': K.dynamicsBlockedMids,
+  'quickFavId': K.quickFavId,
+  'pgcSkipType': K.pgcSkipType,
+  'audioPlayMode': K.audioPlayMode,
+  'doubleTapBackwardDuration': K.doubleTapBackwardDuration,
+  'doubleTapForwardDuration': K.doubleTapForwardDuration,
+  'doubleTapBackwardZone': K.doubleTapBackwardZone,
+  'doubleTapForwardZone': K.doubleTapForwardZone,
+  'fullScreenMode': K.fullScreenMode,
+  'fullscreenLayout': K.fullscreenLayout,
+  'showBatteryLevel': K.showBatteryLevel,
+  'btmProgressBehavior': K.btmProgressBehavior,
+  'dmChartSource': K.dmChartSource,
+  'videoPaneRatio': K.videoPaneRatio,
+  'blockSettings': K.blockSettings,
+  'blockColor': K.blockColor,
+  'blockUserID': K.blockUserID,
+  'blockServer': K.blockServer,
+  'blockTrack': K.blockTrack,
+  'defaultVideoQa': K.defaultVideoQa,
+  'defaultVideoQaCellular': K.defaultVideoQaCellular,
+  'defaultVideoQaHalfScreen': K.defaultVideoQaHalfScreen,
+  'blockedVideoQualities': K.blockedVideoQualities,
+  'preferCodecs': K.preferCodecs,
+  'preferCodecsCellular': K.preferCodecsCellular,
+  'hardwareDecoding': K.hardwareDecoding,
+  'autosync': K.autosync,
+  'superResolutionType': K.superResolutionType,
+  'videoBrightness': K.videoBrightness,
+  'videoContrast': K.videoContrast,
+  'videoSaturation': K.videoSaturation,
+  'videoGamma': K.videoGamma,
+  'videoHue': K.videoHue,
+  'defaultAudioQa': K.defaultAudioQa,
+  'defaultAudioQaCellular': K.defaultAudioQaCellular,
+  'audioOutput': K.audioOutput,
+  'audioDelayMs': K.audioDelayMs,
+  'playerVolume': K.playerVolume,
+  'maxVolume': K.maxVolume,
+  'video.volume': K.volume,
+  'lastEnabledAudioNormalization': K.lastEnabledAudioNormalization,
+  'loudnessTarget': K.loudnessTarget,
+  'loudnessStrength': K.loudnessStrength,
+  'fullDanmaku': K.fullDanmaku,
+  'danmakuFontScale': K.danmakuFontScale,
+  'danmakuFontScaleFS': K.danmakuFontScaleFS,
+  'strokeWidth': K.danmakuStrokeWidth,
+  'fontWeight': K.danmakuFontWeight,
+  'danmakuFontSyncMode': K.danmakuFontSyncMode,
+  'customDanmakuFontPath': K.customDanmakuFontPath,
+  'customDanmakuFontFamily': K.customDanmakuFontFamily,
+  'customDanmakuFontName': K.customDanmakuFontName,
+  'danmakuBlockType': K.danmakuBlockType,
+  'localCache.danmakuFilterRules': K.danmakuFilterRules,
+  'subtitlePreferenceV2': K.subtitlePreferenceV2,
+  'liveQuality': K.liveQuality,
+  'liveQualityCellular': K.liveQualityCellular,
+  'liveStream': K.liveStream,
+  'liveCdnUrl': K.liveCdnUrl,
+  'superChatType': K.superChatType,
+  'superChatTimeType': K.superChatTimeType,
+  'fullScreenSCWidth': K.fullScreenSCWidth,
+  'replySortType': K.replySortType,
+  'reply2SortType': K.reply2SortType,
+  'replyLengthLimit': K.replyLengthLimit,
+  'slideDismissReplyPage': K.slideDismissReplyPage,
+  'blockReplyAtCount': K.blockReplyAtCount,
+  'localCache.replyBlockedMids': K.replyBlockedMids,
+  'aiReplyFilter': K.aiReplyFilter,
+  'msgBadgeMode': K.msgBadgeMode,
+  'msgUnReadTypeV2': K.msgUnReadTypeV2,
+  'dynamicBadgeMode': K.dynamicBadgeMode,
+  'articleReadingSettings': K.articleReadingSettings,
+  'articleSpeechSettings': K.articleSpeechSettings,
+  'articleSpeechCacheLimitMb': K.articleSpeechCacheLimitMb,
+  'aiReasoningEffort': K.aiReasoningEffort,
+  'aiApiProfiles': K.aiApiProfiles,
+  'aiApiUrl': K.aiApiUrl,
+  'aiApiKey': K.aiApiKey,
+  'aiModel': K.aiModel,
+  'localCache.blackMids': K.blackMids,
+  'localCache.whitelistMids': K.whitelistMids,
+  'localCache.remarkMids': K.remarkMids,
+  'biliSendCommAntifraud': K.biliSendCommAntifraud,
+  'CDNService': K.CDNService,
+  'customCDNUrl': K.customCDNUrl,
+  'localCache.cdnNodeRegion': K.cdnNodeRegion,
+  'bangumiRegionServers': K.bangumiRegionServers,
+  'bangumiUpos': K.bangumiUpos,
+  'bangumiAppUrl': K.bangumiAppUrl,
+  'customRules': K.customRules,
+  'downloadPath': K.downloadPath,
+  'imageSavePath': K.imageSavePath,
+  'maxCacheSize': K.maxCacheSize,
+  'webdavPassword': K.webdavPassword,
+  'displayMode': K.displayMode,
+  'touchSlopH': K.touchSlopH,
+  'windowSize': K.windowSize,
+  'windowPosition': K.windowPosition,
+  'kazumiBuiltinTried': K.kazumiBuiltinTried,
+  'buvid': K.buvid,
+  'articleSpeechQwenCatalog': K.articleSpeechQwenCatalog,
+  'articleSpeechMicrosoftDemoCatalog': K.articleSpeechMicrosoftDemoCatalog,
+  'aiModelListCacheTime': K.aiModelListCacheTime,
+  'appRcmd': K.appRcmd,
+  'rcmdMode': K.rcmdMode,
+  'rcmdSource': K.rcmdSource,
+  'appFontWeight': K.appFontWeight,
+  'replyReplySortType': K.replyReplySortType,
+  'autoClearCache': K.autoClearCache,
+  'forceInAppLinks': K.forceInAppLinks,
+};
 
 const registeredFields = <String, ReadKey<Object>>{
   'isPureBlackTheme': K.isPureBlackTheme,
@@ -928,7 +1085,7 @@ const policies = <String, BackupPolicy>{
   'danmakuWeight': BackupPolicy.standard,
   'danmakuFilterEnabled': BackupPolicy.standard,
   'danmakuBlockType': BackupPolicy.standard,
-  'localCache.danmakuFilterRules': BackupPolicy.standard,
+  'localCache.danmakuFilterRules': BackupPolicy.device,
   'mergeDanmaku': BackupPolicy.standard,
   'mergeDanmakuWindowSeconds': BackupPolicy.standard,
   'mergeDanmakuMaxDistance': BackupPolicy.standard,
@@ -1040,7 +1197,7 @@ const policies = <String, BackupPolicy>{
   'customCDNUrl': BackupPolicy.standard,
   'disableAudioCDN': BackupPolicy.standard,
   'cdnSpeedTest': BackupPolicy.standard,
-  'localCache.cdnNodeRegion': BackupPolicy.standard,
+  'localCache.cdnNodeRegion': BackupPolicy.device,
   'enableThreadRipper': BackupPolicy.standard,
   'threadRipperBlockPcdn': BackupPolicy.standard,
   'bangumiRoamingEnabled': BackupPolicy.standard,
@@ -1091,10 +1248,10 @@ const policies = <String, BackupPolicy>{
   'articleSpeechMicrosoftDemoCatalog': BackupPolicy.cache,
   'aiModelListCache': BackupPolicy.cache,
   'aiModelListCacheTime': BackupPolicy.cache,
-  'localCache.mixinKey': BackupPolicy.standard,
-  'localCache.timeStamp': BackupPolicy.standard,
-  'localCache.cdnNodeList': BackupPolicy.standard,
-  'localCache.cdnNodeListTime': BackupPolicy.standard,
+  'localCache.mixinKey': BackupPolicy.cache,
+  'localCache.timeStamp': BackupPolicy.cache,
+  'localCache.cdnNodeList': BackupPolicy.cache,
+  'localCache.cdnNodeListTime': BackupPolicy.cache,
   'appRcmd': BackupPolicy.standard,
   'rcmdMode': BackupPolicy.standard,
   'rcmdSource': BackupPolicy.standard,
@@ -1103,9 +1260,9 @@ const policies = <String, BackupPolicy>{
   'autoClearCache': BackupPolicy.standard,
   'forceInAppLinks': BackupPolicy.standard,
   'localCache.buvid': BackupPolicy.device,
-  'localCache.lastLocalPlayed': BackupPolicy.standard,
-  'localCache.downloadFolders': BackupPolicy.standard,
-  'localCache.downloadCollections': BackupPolicy.standard,
+  'localCache.lastLocalPlayed': BackupPolicy.device,
+  'localCache.downloadFolders': BackupPolicy.device,
+  'localCache.downloadCollections': BackupPolicy.device,
 };
 
 const categories = <Node>[
