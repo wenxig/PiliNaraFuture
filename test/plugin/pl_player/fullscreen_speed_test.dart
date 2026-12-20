@@ -1,0 +1,84 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:pilinarafuture/common/widgets/progress_bar/audio_video_progress_bar.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/pages/video/controller.dart';
+import 'package:pilinarafuture/pages/video/widgets/playback_download_speed.dart';
+import 'package:pilinarafuture/plugin/pl_player/controller.dart';
+import 'package:pilinarafuture/plugin/pl_player/widgets/bottom_control.dart';
+
+class _Player extends Fake implements PlPlayerController {
+  @override
+  final isFullScreen = false.obs;
+  @override
+  bool get usesFullscreenLayout => isFullScreen.value;
+  @override
+  bool get enableBlock => false;
+  @override
+  bool get showViewPoints => false;
+  @override
+  Null get videoPlayerController => null;
+  @override
+  final showControls = true.obs;
+  @override
+  final showDesktopProgressFeedback = false.obs;
+  @override
+  final buffered = 0.obs;
+  @override
+  final duration = 100.obs;
+  @override
+  int get progress => 0;
+  @override
+  void onDesktopProgressHoverEnd() {}
+}
+
+class _Video extends Fake implements VideoDetailController {
+  @override
+  bool get isFileSource => false;
+  @override
+  final showDmTrendChart = false.obs;
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  setUpAll(loadChineseStrings);
+
+  testWidgets('同一底栏仅在全屏时显示网速，退出全屏后移除', (tester) async {
+    final player = _Player();
+    final animation = AnimationController(vsync: tester);
+    addTearDown(animation.dispose);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Align(
+          alignment: Alignment.bottomCenter,
+          child: SizedBox(
+            width: 320,
+            child: BottomControl(
+              maxWidth: 320,
+              animCtr: animation,
+              controller: player,
+              videoDetailController: _Video(),
+              buildBottomControl: () => Wrap(
+                children: List.filled(6, const SizedBox(width: 90, height: 44)),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    final speed = find.byType(PlaybackDownloadSpeed);
+    expect(speed, findsNothing);
+    for (var i = 0; i < 2; i++) {
+      player.isFullScreen.value = true;
+      await tester.pumpAndSettle();
+      expect(speed, findsOneWidget);
+      final bar = tester.getRect(find.byType(ProgressBar));
+      expect(tester.getRect(speed).right, bar.right);
+      expect(tester.getRect(speed).bottom, bar.top - 4);
+      player.isFullScreen.value = false;
+      await tester.pumpAndSettle();
+      expect(speed, findsNothing);
+    }
+  });
+}

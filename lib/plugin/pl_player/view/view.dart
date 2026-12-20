@@ -73,7 +73,6 @@ import 'package:pilinarafuture/utils/path_utils.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/utils.dart';
-import 'package:pilinarafuture/pages/video/widgets/playback_download_speed.dart';
 import 'package:canvas_danmaku/canvas_danmaku.dart';
 import 'package:collection/collection.dart';
 import 'package:easy_debounce/easy_throttle.dart';
@@ -2149,24 +2148,6 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
           ),
         ),
 
-        if (!isFullScreen && !isLive && !videoDetailController.isFileSource)
-          Positioned(
-            top: 60,
-            right: 12,
-            child: ViewSafeArea(
-              top: true,
-              child: IgnorePointer(
-                child: FadeTransition(
-                  opacity: _animationController,
-                  child: PlaybackDownloadSpeed(
-                    controller: plPlayerController,
-                    alwaysVisible: true,
-                  ),
-                ),
-              ),
-            ),
-          ),
-
         // 头部、底部控制条
         Positioned.fill(
           top: -1,
@@ -2199,7 +2180,6 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
                         widget.bottomControl ??
                         BottomControl(
                           maxWidth: maxWidth,
-                          isFullScreen: isFullScreen,
                           isPipMode: widget.isPipMode,
                           animCtr: _animationController,
                           controller: plPlayerController,

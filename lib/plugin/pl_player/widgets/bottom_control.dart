@@ -14,7 +14,6 @@ class BottomControl extends StatelessWidget {
   const BottomControl({
     super.key,
     required this.maxWidth,
-    required this.isFullScreen,
     required this.animCtr,
     required this.controller,
     required this.buildBottomControl,
@@ -23,7 +22,6 @@ class BottomControl extends StatelessWidget {
   });
 
   final double maxWidth;
-  final bool isFullScreen;
   final AnimationController animCtr;
   final PlPlayerController controller;
   final ValueGetter<Widget> buildBottomControl;
@@ -77,21 +75,24 @@ class BottomControl extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (isFullScreen &&
-              !controller.isLive &&
-              !videoDetailController.isFileSource)
-            Align(
-              alignment: Alignment.centerRight,
-              child: Padding(
-                padding: const EdgeInsets.only(right: 10, bottom: 4),
-                child: IgnorePointer(
-                  child: PlaybackDownloadSpeed(
-                    controller: controller,
-                    alwaysVisible: true,
+          if (!isPipMode && !videoDetailController.isFileSource)
+            Obx(() {
+              if (!controller.usesFullscreenLayout) {
+                return const SizedBox.shrink();
+              }
+              return Align(
+                alignment: Alignment.centerRight,
+                child: Padding(
+                  padding: const EdgeInsets.only(right: 10, bottom: 4),
+                  child: IgnorePointer(
+                    child: PlaybackDownloadSpeed(
+                      controller: controller,
+                      alwaysVisible: true,
+                    ),
                   ),
                 ),
-              ),
-            ),
+              );
+            }),
           Padding(
             padding: const EdgeInsets.fromLTRB(10, 0, 10, 7),
             child: Obx(
