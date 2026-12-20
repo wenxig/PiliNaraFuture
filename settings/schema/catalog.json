@@ -1,0 +1,2893 @@
+[
+  {
+    "id": "category0",
+    "title": "settings.category0",
+    "icon": "tune",
+    "children": [
+      {
+        "id": "group1_0",
+        "title": "settings.group1_0",
+        "children": [
+          {
+            "address": "themeMode",
+            "backup": "standard"
+          },
+          {
+            "key": "isPureBlackTheme",
+            "type": "bool",
+            "default": false,
+            "address": "isPureBlackTheme",
+            "backup": "standard"
+          },
+          {
+            "address": "dynamicColor",
+            "backup": "standard"
+          },
+          {
+            "address": "customColor",
+            "backup": "standard"
+          },
+          {
+            "address": "schemeVariant",
+            "backup": "standard"
+          },
+          {
+            "address": "reduceLuxColor",
+            "backup": "standard"
+          },
+          {
+            "key": "enableGradientBg",
+            "type": "bool",
+            "default": false,
+            "title": "pages.setting.models.style_settings.title_46e70756",
+            "icon": "gradient_outlined",
+            "description": "pages.setting.models.style_settings.subtitle_f58c471c",
+            "address": "enableGradientBg",
+            "backup": "standard"
+          }
+        ]
+      },
+      {
+        "id": "group1_1",
+        "title": "settings.group1_1",
+        "children": [
+          {
+            "address": "textScale",
+            "backup": "standard"
+          },
+          {
+            "address": "appFontWeightV2",
+            "backup": "standard"
+          },
+          {
+            "address": "appFont",
+            "backup": "standard"
+          },
+          {
+            "address": "cjkFontFamily",
+            "backup": "standard"
+          },
+          {
+            "address": "latinFontFamily",
+            "backup": "standard"
+          },
+          {
+            "address": "customAppFont",
+            "backup": "standard"
+          },
+          {
+            "address": "customAppFontNames",
+            "backup": "standard"
+          },
+          {
+            "address": "customFontName",
+            "backup": "standard"
+          },
+          {
+            "address": "customFontFamily",
+            "backup": "standard"
+          },
+          {
+            "address": "customFontPath",
+            "backup": "standard"
+          }
+        ]
+      },
+      {
+        "id": "group1_2",
+        "title": "settings.group1_2",
+        "children": [
+          {
+            "address": "defaultHomePage",
+            "backup": "standard"
+          },
+          {
+            "key": "mainTabBarView",
+            "type": "bool",
+            "default": true,
+            "address": "mainTabBarView",
+            "backup": "standard"
+          },
+          {
+            "address": "tabBarSort",
+            "backup": "standard"
+          },
+          {
+            "address": "navBarSort",
+            "backup": "standard"
+          },
+          {
+            "address": "hideSearchBar",
+            "backup": "standard"
+          },
+          {
+            "address": "hideTabBar",
+            "backup": "standard"
+          },
+          {
+            "address": "barHideType",
+            "backup": "standard"
+          },
+          {
+            "key": "floatingNavBar",
+            "type": "bool",
+            "default": false,
+            "address": "floatingNavBar",
+            "backup": "standard"
+          },
+          {
+            "address": "floatingNavBarStyle",
+            "backup": "standard"
+          },
+          {
+            "address": "alwaysBottomNav",
+            "backup": "standard"
+          },
+          {
+            "key": "enableMYBar",
+            "type": "bool",
+            "default": false,
+            "address": "enableMYBar",
+            "backup": "standard"
+          },
+          {
+            "key": "showRefreshFAB",
+            "type": "bool",
+            "default": true,
+            "address": "showRefreshFAB",
+            "backup": "standard"
+          }
+        ]
+      },
+      {
+        "id": "group1_3",
+        "title": "settings.group1_3",
+        "children": [
+          {
+            "key": "useSideBar",
+            "type": "bool",
+            "default": false,
+            "address": "useSideBar",
+            "backup": "standard"
+          },
+          {
+            "key": "autoSideBar",
+            "type": "bool",
+            "default": false,
+            "address": "autoSideBar",
+            "backup": "standard"
+          },
+          {
+            "address": "sideBarThreshold",
+            "backup": "standard"
+          },
+          {
+            "key": "hideSideBarLabel",
+            "type": "bool",
+            "default": false,
+            "address": "hideSideBarLabel",
+            "backup": "standard"
+          },
+          {
+            "key": "optTabletNav",
+            "type": "bool",
+            "default": true,
+            "address": "optTabletNav",
+            "backup": "standard"
+          }
+        ]
+      },
+      {
+        "id": "group1_4",
+        "title": "settings.group1_4",
+        "children": [
+          {
+            "address": "smallCardWidth",
+            "backup": "standard"
+          },
+          {
+            "address": "recommendCardWidth",
+            "backup": "standard"
+          },
+          {
+            "address": "mineTabs",
+            "backup": "standard"
+          },
+          {
+            "address": "mineCardSort",
+            "backup": "standard"
+          },
+          {
+            "address": "memberTab",
+            "backup": "standard"
+          },
+          {
+            "key": "showMemberShop",
+            "type": "bool",
+            "default": true,
+            "address": "showMemberShop",
+            "backup": "standard"
+          },
+          {
+            "address": "followOrderType",
+            "backup": "standard"
+          }
+        ]
+      },
+      {
+        "id": "group1_5",
+        "title": "settings.group1_5",
+        "children": [
+          {
+            "address": "pageTransition",
+            "backup": "standard"
+          },
+          {
+            "address": "springDescription",
+            "backup": "standard"
+          },
+          {
+            "address": "refreshDisplacement",
+            "backup": "standard"
+          },
+          {
+            "key": "enableCurrentPageRefresh",
+            "type": "bool",
+            "default": false,
+            "title": "pages.setting.models.extra_settings.title_39f0abd4",
+            "icon": "vertical_align_top",
+            "description": "pages.setting.models.extra_settings.subtitle_8dba2b4a",
+            "address": "enableCurrentPageRefresh",
+            "backup": "standard"
+          },
+          {
+            "address": "defaultToastOp",
+            "backup": "standard"
+          },
+          {
+            "key": "feedBackEnable",
+            "type": "bool",
+            "default": true,
+            "address": "feedBackEnable",
+            "backup": "standard"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "category1",
+    "title": "settings.category1",
+    "icon": "tune",
+    "children": [
+      {
+        "id": "group2_0",
+        "title": "settings.group2_0",
+        "children": [
+          {
+            "address": "rcmdSources",
+            "backup": "standard"
+          },
+          {
+            "address": "rcmdLoadLimit",
+            "backup": "standard"
+          },
+          {
+            "key": "enableSaveLastData",
+            "type": "bool",
+            "default": true,
+            "address": "enableSaveLastData",
+            "backup": "standard"
+          },
+          {
+            "key": "savedRcmdTip",
+            "type": "bool",
+            "default": true,
+            "address": "savedRcmdTip",
+            "backup": "standard"
+          },
+          {
+            "key": "showRcmdReason",
+            "type": "bool",
+            "default": true,
+            "title": "pages.setting.models.extra_settings.title_d93209fd",
+            "icon": "label_outline",
+            "description": "pages.setting.models.extra_settings.subtitle_0042352e",
+            "address": "showRcmdReason",
+            "backup": "standard"
+          },
+          {
+            "key": "showHotRcmd",
+            "type": "bool",
+            "default": true,
+            "address": "showHotRcmd",
+            "backup": "standard"
+          }
+        ]
+      },
+      {
+        "id": "group2_1",
+        "title": "settings.group2_1",
+        "children": [
+          {
+            "address": "minDurationForRcmd",
+            "backup": "standard"
+          },
+          {
+            "address": "minPlayForRcmd",
+            "backup": "standard"
+          },
+          {
+            "address": "minLikeRatioForRecommend",
+            "backup": "standard"
+          },
+          {
+            "key": "removeBlockedRcmd",
+            "type": "bool",
+            "default": false,
+            "address": "removeBlockedRcmd",
+            "backup": "standard"
+          },
+          {
+            "key": "exemptFilterForFollowed",
+            "type": "bool",
+            "default": true,
+            "address": "exemptFilterForFollowed",
+            "backup": "standard"
+          },
+          {
+            "address": "banWordForRecommend",
+            "backup": "standard"
+          },
+          {
+            "address": "banWordForRecommendUpName",
+            "backup": "standard"
+          },
+          {
+            "address": "banWordForZone",
+            "backup": "standard"
+          },
+          {
+            "address": "localCache.recommendBlockedMids",
+            "backup": "standard"
+          }
+        ]
+      },
+      {
+        "id": "group2_2",
+        "title": "settings.group2_2",
+        "children": [
+          {
+            "key": "applyFilterToRelatedVideos",
+            "type": "bool",
+            "default": true,
+            "address": "applyFilterToRelatedVideos",
+            "backup": "standard"
+          },
+          {
+            "key": "applyFilterToHotVideos",
+            "type": "bool",
+            "default": false,
+            "address": "applyFilterToHotVideos",
+            "backup": "standard"
+          },
+          {
+            "key": "applyFilterToRankVideos",
+            "type": "bool",
+            "default": false,
+            "address": "applyFilterToRankVideos",
+            "backup": "standard"
+          },
+          {
+            "key": "applyFilterToSearch",
+            "type": "bool",
+            "default": false,
+            "address": "applyFilterToSearch",
+            "backup": "standard"
+          }
+        ]
+      },
+      {
+        "id": "group2_3",
+        "title": "settings.group2_3",
+        "children": [
+          {
+            "address": "defaultDynamicType",
+            "backup": "standard"
+          },
+          {
+            "address": "dynamicsWaterfallFlow",
+            "backup": "standard"
+          },
+          {
+            "address": "dynamicDetailRatio",
+            "backup": "standard"
+          },
+          {
+            "address": "upPanelPosition",
+            "backup": "standard"
+          },
+          {
+            "key": "dynamicsShowAllFollowedUp",
+            "type": "bool",
+            "default": true,
+            "address": "dynamicsShowAllFollowedUp",
+            "backup": "standard"
+          },
+          {
+            "key": "dynamicsShowSelfUp",
+            "type": "bool",
+            "default": true,
+            "title": "pages.setting.models.style_settings.title_d8cab1b2",
+            "icon": "push_pin_outlined",
+            "description": "pages.setting.models.style_settings.subtitle_c56fa443",
+            "address": "dynamicsShowSelfUp",
+            "backup": "standard"
+          },
+          {
+            "key": "expandDynLivePanel",
+            "type": "bool",
+            "default": false,
+            "address": "expandDynLivePanel",
+            "backup": "standard"
+          },
+          {
+            "key": "showDynInteraction",
+            "type": "bool",
+            "default": true,
+            "address": "showDynInteraction",
+            "backup": "standard"
+          },
+          {
+            "key": "showDecorate",
+            "type": "bool",
+            "default": true,
+            "address": "showDynDecorate",
+            "backup": "standard"
+          },
+          {
+            "key": "showDynActionBar",
+            "type": "bool",
+            "default": true,
+            "title": "pages.setting.models.dynamics_settings.title_8e09adb1",
+            "icon": "more_horiz",
+            "description": "settings.showDynActionBar.help",
+            "address": "showDynActionBar",
+            "backup": "standard"
+          },
+          {
+            "key": "showDynDispute",
+            "type": "bool",
+            "default": true,
+            "address": "showDynDispute",
+            "backup": "standard"
+          }
+        ]
+      },
+      {
+        "id": "group2_4",
+        "title": "settings.group2_4",
+        "children": [
+          {
+            "key": "antiGoodsDyn",
+            "type": "bool",
+            "default": false,
+            "address": "antiGoodsDyn",
+            "backup": "standard"
+          },
+          {
+            "key": "removeBlockedDyn",
+            "type": "bool",
+            "default": false,
+            "address": "removeBlockedDyn",
+            "backup": "standard"
+          },
+          {
+            "key": "removeOnlyFansVideoDyn",
+            "type": "bool",
+            "default": false,
+            "address": "removeOnlyFansVideoDyn",
+            "backup": "standard"
+          },
+          {
+            "key": "removeDynVideoDyn",
+            "type": "bool",
+            "default": false,
+            "address": "removeDynVideoDyn",
+            "backup": "standard"
+          },
+          {
+            "address": "banWordForDyn",
+            "backup": "standard"
+          },
+          {
+            "address": "localCache.dynamicsBlockedMids",
+            "backup": "standard"
+          }
+        ]
+      },
+      {
+        "id": "group2_5",
+        "title": "settings.group2_5",
+        "children": [
+          {
+            "key": "enableHotKey",
+            "type": "bool",
+            "default": true,
+            "title": "pages.setting.models.extra_settings.title_7596dbc8",
+            "icon": "data_thresholding_outlined",
+            "description": "pages.setting.models.extra_settings.subtitle_f33c5cb4",
+            "address": "enableHotKey",
+            "backup": "standard"
+          },
+          {
+            "key": "enableSearchRcmd",
+            "type": "bool",
+            "default": true,
+            "title": "pages.setting.models.extra_settings.title_b6dfe361",
+            "icon": "search_outlined",
+            "description": "pages.setting.models.extra_settings.subtitle_238cd7c3",
+            "address": "enableSearchRcmd",
+            "backup": "standard"
+          },
+          {
+            "key": "enableSearchWord",
+            "type": "bool",
+            "default": true,
+            "address": "enableSearchWord",
+            "backup": "standard"
+          },
+          {
+            "key": "searchSuggestion",
+            "type": "bool",
+            "default": true,
+            "title": "pages.setting.models.extra_settings.title_bef004a1",
+            "icon": "search",
+            "description": "settings.searchSuggestion.help",
+            "address": "searchSuggestion",
+            "backup": "standard"
+          },
+          {
+            "key": "recordSearchHistory",
+            "type": "bool",
+            "default": true,
+            "title": "pages.setting.models.extra_settings.title_d7966160",
+            "icon": "history",
+            "description": "settings.recordSearchHistory.help",
+            "address": "recordSearchHistory",
+            "backup": "standard"
+          }
+        ]
+      },
+      {
+        "id": "group2_6",
+        "title": "settings.group2_6",
+        "children": [
+          {
+            "address": "defaultPicQa",
+            "backup": "standard"
+          },
+          {
+            "address": "previewQuality",
+            "backup": "standard"
+          },
+          {
+            "key": "enableLivePhoto",
+            "type": "bool",
+            "default": true,
+            "address": "enableLivePhoto",
+            "backup": "standard"
+          },
+          {
+            "key": "enableImgMenu",
+            "type": "bool",
+            "default": true,
+            "address": "enableImgMenu",
+            "backup": "standard"
+          },
+          {
+            "key": "enableEmoteTooltip",
+            "type": "bool",
+            "default": true,
+            "address": "enableEmoteTooltip",
+            "backup": "standard"
+          }
+        ]
+      },
+      {
+        "id": "group2_7",
+        "title": "settings.group2_7",
+        "children": [
+          {
+            "key": "enableQuickFav",
+            "type": "bool",
+            "default": true,
+            "address": "enableQuickFav",
+            "backup": "standard"
+          },
+          {
+            "address": "quickFavId",
+            "backup": "standard"
+          },
+          {
+            "key": "coinWithLike",
+            "type": "bool",
+            "default": false,
+            "address": "coinWithLike",
+            "backup": "standard"
+          },
+          {
+            "key": "enablePlayAll",
+            "type": "bool",
+            "default": true,
+            "address": "enablePlayAll",
+            "backup": "standard"
+          },
+          {
+            "key": "showPgcTimeline",
+            "type": "bool",
+            "default": true,
+            "address": "showPgcTimeline",
+            "backup": "standard"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "category2",
+    "title": "settings.category2",
+    "icon": "tune",
+    "children": [
+      {
+        "id": "group3_0",
+        "title": "settings.group3_0",
+        "children": [
+          {
+            "key": "autoPlayEnable",
+            "type": "bool",
+            "default": true,
+            "title": "pages.setting.models.play_settings.title_a5a25e88",
+            "icon": "motion_photos_auto_outlined",
+            "description": "pages.setting.models.play_settings.subtitle_f5a5e806",
+            "address": "autoPlayEnable",
+            "backup": "standard"
+          },
+          {
+            "key": "autoPlayWifiOnly",
+            "type": "bool",
+            "default": false,
+            "address": "autoPlayWifiOnly",
+            "backup": "standard"
+          },
+          {
+            "key": "continuePlayingPart",
+            "type": "bool",
+            "default": true,
+            "title": "pages.setting.models.play_settings.title_5e7f49d8",
+            "icon": "local_parking",
+            "description": "settings.continuePlayingPart.help",
+            "address": "continuePlayingPart",
+            "backup": "standard"
+          },
+          {
+            "key": "reverseFromFirst",
+            "type": "bool",
+            "default": true,
+            "address": "reverseFromFirst",
+            "backup": "standard"
+          },
+          {
+            "address": "pgcSkipType",
+            "backup": "standard"
+          },
+          {
+            "address": "video.playRepeat",
+            "backup": "standard"
+          },
+          {
+            "address": "audioPlayMode",
+            "backup": "standard"
+          },
+          {
+            "key": "tempPlayerConf",
+            "type": "bool",
+            "default": false,
+            "title": "pages.setting.models.play_settings.title_aaba014c",
+            "icon": "video_settings_outlined",
+            "description": "pages.setting.models.play_settings.subtitle_efc4e526",
+            "address": "tempPlayerConf",
+            "backup": "standard"
+          }
+        ]
+      },
+      {
+        "id": "group3_1",
+        "title": "settings.group3_1",
+        "children": [
+          {
+            "key": "autoShortsMode",
+            "type": "bool",
+            "default": false,
+            "title": "pages.setting.models.play_settings.title_3bb78195",
+            "icon": "smart_display_outlined",
+            "description": "pages.setting.models.play_settings.subtitle_27cf188b",
+            "address": "autoShortsMode",
+            "backup": "standard"
+          },
+          {
+            "key": "shortsBackgroundMode",
+            "type": "ShortsBackgroundMode",
+            "default": "blurredCover",
+            "title": "pages.setting.models.play_settings.title_4874b7fd",
+            "description": "settings.background.help",
+            "icon": "wallpaper_outlined",
+            "address": "shortsBackgroundMode",
+            "backup": "standard"
+          }
+        ]
+      },
+      {
+        "id": "group3_2",
+        "title": "settings.group3_2",
+        "children": [
+          {
+            "address": "video.playSpeedDefault",
+            "backup": "standard"
+          },
+          {
+            "address": "video.longPressSpeedDefault",
+            "backup": "standard"
+          },
+          {
+            "address": "video.speedsList",
+            "backup": "standard"
+          },
+          {
+            "address": "video.authorPlaySpeeds",
+            "backup": "standard"
+          },
+          {
+            "key": "enableAutoLongPressSpeed",
+            "type": "bool",
+            "default": false,
+            "address": "enableAutoLongPressSpeed",
+            "backup": "standard"
+          },
+          {
+            "key": "enableLongPressSpeedLock",
+            "type": "bool",
+            "default": true,
+            "address": "enableLongPressSpeedLock",
+            "backup": "standard"
+          }
+        ]
+      },
+      {
+        "id": "group3_3",
+        "title": "settings.group3_3",
+        "children": [
+          {
+            "key": "useRelativeSlide",
+            "type": "bool",
+            "default": false,
+            "title": "pages.setting.models.play_settings.title_1f99ec1a",
+            "icon": "swap_horiz_outlined",
+            "description": "settings.useRelativeSlide.help",
+            "address": "useRelativeSlide",
+            "backup": "standard"
+          },
+          {
+            "address": "sliderOffset",
+            "backup": "standard"
+          },
+          {
+            "key": "enableQuickDouble",
+            "type": "bool",
+            "default": false,
+            "title": "pages.setting.models.play_settings.title_809c4a4a",
+            "icon": "touch_app_outlined",
+            "description": "pages.setting.models.play_settings.subtitle_7d395608",
+            "address": "enableQuickDouble",
+            "backup": "standard"
+          },
+          {
+            "address": "fastForBackwardDuration",
+            "backup": "standard"
+          },
+          {
+            "address": "doubleTapBackwardDuration",
+            "backup": "standard"
+          },
+          {
+            "address": "doubleTapForwardDuration",
+            "backup": "standard"
+          },
+          {
+            "address": "doubleTapBackwardZone",
+            "backup": "standard"
+          },
+          {
+            "address": "doubleTapForwardZone",
+            "backup": "standard"
+          },
+          {
+            "key": "enableTwoFingerTapPause",
+            "type": "bool",
+            "default": false,
+            "title": "pages.setting.models.play_settings.title_8fc1619b",
+            "icon": "touch_app",
+            "description": "pages.setting.models.play_settings.subtitle_7c4042d4",
+            "address": "enableTwoFingerTapPause",
+            "backup": "standard"
+          },
+          {
+            "key": "enableSlideVolumeBrightness",
+            "type": "bool",
+            "default": true,
+            "address": "enableSlideVolumeBrightness",
+            "backup": "standard"
+          },
+          {
+            "key": "enableScrollVolume",
+            "type": "bool",
+            "default": true,
+            "title": "pages.setting.models.play_settings.title_e126f467",
+            "icon": "mouse_outlined",
+            "description": "settings.enableScrollVolume.help",
+            "address": "enableScrollVolume",
+            "backup": "standard"
+          },
+          {
+            "key": "enableSlideFS",
+            "type": "bool",
+            "default": true,
+            "address": "enableSlideFS",
+            "backup": "standard"
+          },
+          {
+            "key": "enablePinchRotate",
+            "type": "bool",
+            "default": true,
+            "title": "pages.setting.models.play_settings.title_073b9b64",
+            "icon": "rotate_90_degrees_ccw",
+            "description": "pages.setting.models.play_settings.subtitle_e7f0b14d",
+            "address": "enablePinchRotate",
+            "backup": "standard"
+          },
+          {
+            "key": "enableShrinkVideoSize",
+            "type": "bool",
+            "default": true,
+            "title": "pages.setting.models.play_settings.title_37505b59",
+            "icon": "pinch",
+            "description": "settings.enableShrinkVideoSize.help",
+            "address": "enableShrinkVideoSize",
+            "backup": "standard"
+          },
+          {
+            "key": "fullScreenGestureReverse",
+            "type": "bool",
+            "default": false,
+            "title": "pages.setting.models.play_settings.title_8ac88e5c",
+            "icon": "swap_vert",
+            "description": "pages.setting.models.play_settings.subtitle_368dcf3d",
+            "address": "fullScreenGestureReverse",
+            "backup": "standard"
+          }
+        ]
+      },
+      {
+        "id": "group3_4",
+        "title": "settings.group3_4",
+        "children": [
+          {
+            "address": "fullScreenMode",
+            "backup": "standard"
+          },
+          {
+            "key": "horizontalScreen",
+            "type": "bool",
+            "default": false,
+            "address": "horizontalScreen",
+            "backup": "standard"
+          },
+          {
+            "address": "angleDegrees",
+            "backup": "standard"
+          },
+          {
+            "key": "enableAutoEnter",
+            "type": "bool",
+            "default": false,
+            "title": "pages.setting.models.play_settings.title_219e728f",
+            "icon": "fullscreen_outlined",
+            "description": "pages.setting.models.play_settings.subtitle_2c75e2ba",
+            "address": "enableAutoEnter",
+            "backup": "standard"
+          },
+          {
+            "key": "enableAutoExit",
+            "type": "bool",
+            "default": true,
+            "title": "pages.setting.models.play_settings.title_4b62407f",
+            "icon": "fullscreen_exit_outlined",
+            "description": "pages.setting.models.play_settings.subtitle_aaaf93db",
+            "address": "enableAutoExit",
+            "backup": "standard"
+          },
+          {
+            "key": "lockFsRotation",
+            "type": "bool",
+            "default": false,
+            "title": "pages.setting.models.play_settings.title_88405641",
+            "icon": "screen_lock_rotation",
+            "description": "pages.setting.models.play_settings.subtitle_942a55ac",
+            "address": "lockFsRotation",
+            "backup": "standard"
+          }
+        ]
+      },
+      {
+        "id": "group3_5",
+        "title": "settings.group3_5",
+        "children": [
+          {
+            "address": "fullscreenLayout",
+            "backup": "standard"
+          },
+          {
+            "key": "showFSActionItem",
+            "type": "bool",
+            "default": true,
+            "address": "showFSActionItem",
+            "backup": "standard"
+          },
+          {
+            "key": "showFsLockBtn",
+            "type": "bool",
+            "default": true,
+            "address": "showFsLockBtn",
+            "backup": "standard"
+          },
+          {
+            "key": "showFsLockBtnRight",
+            "type": "bool",
+            "default": false,
+            "address": "showFsLockBtnRight",
+            "backup": "standard"
+          },
+          {
+            "key": "showFsScreenshotBtn",
+            "type": "bool",
+            "default": true,
+            "address": "showFsScreenshotBtn",
+            "backup": "standard"
+          },
+          {
+            "address": "showBatteryLevel",
+            "backup": "standard"
+          },
+          {
+            "key": "enableOnlineTotal",
+            "type": "bool",
+            "default": true,
+            "address": "enableOnlineTotal",
+            "backup": "standard"
+          },
+          {
+            "key": "enableDmCount",
+            "type": "bool",
+            "default": true,
+            "address": "enableDmCount",
+            "backup": "standard"
+          }
+        ]
+      },
+      {
+        "id": "group3_6",
+        "title": "settings.group3_6",
+        "children": [
+          {
+            "address": "btmProgressBehavior",
+            "backup": "standard"
+          },
+          {
+            "key": "enableLongShowControl",
+            "type": "bool",
+            "default": false,
+            "title": "pages.setting.models.play_settings.title_1703ad21",
+            "icon": "timer_outlined",
+            "description": "pages.setting.models.play_settings.subtitle_13ac1f6a",
+            "address": "enableLongShowControl",
+            "backup": "standard"
+          },
+          {
+            "key": "showControlsOnManualEpisodeChange",
+            "type": "bool",
+            "default": false,
+            "title": "pages.setting.models.play_settings.title_5b3d8e94",
+            "icon": "touch_app_outlined",
+            "description": "pages.setting.models.play_settings.subtitle_a9d84892",
+            "address": "showControlsOnManualEpisodeChange",
+            "backup": "standard"
+          },
+          {
+            "key": "showSeekPreview",
+            "type": "bool",
+            "default": true,
+            "title": "pages.setting.models.play_settings.title_fe782c5d",
+            "icon": "preview_outlined",
+            "description": "settings.showSeekPreview.help",
+            "address": "showSeekPreview",
+            "backup": "standard"
+          },
+          {
+            "key": "showViewPoints",
+            "type": "bool",
+            "default": true,
+            "address": "showViewPoints",
+            "backup": "standard"
+          },
+          {
+            "key": "showViewPointsOverlay",
+            "type": "bool",
+            "default": true,
+            "address": "showViewPointsOverlay",
+            "backup": "standard"
+          },
+          {
+            "key": "showCacheBtn",
+            "type": "bool",
+            "default": true,
+            "title": "pages.setting.models.style_settings.title_b7781e9a",
+            "icon": "download_outlined",
+            "description": "settings.showCacheBtn.help",
+            "address": "showCacheBtn",
+            "backup": "standard"
+          },
+          {
+            "key": "showDmChart",
+            "type": "bool",
+            "default": false,
+            "address": "showDmChart",
+            "backup": "standard"
+          },
+          {
+            "address": "dmChartSource",
+            "backup": "standard"
+          }
+        ]
+      },
+      {
+        "id": "group3_7",
+        "title": "settings.group3_7",
+        "children": [
+          {
+            "key": "showRelatedVideo",
+            "type": "bool",
+            "default": true,
+            "address": "showRelatedVideo",
+            "backup": "standard"
+          },
+          {
+            "key": "showVideoReply",
+            "type": "bool",
+            "default": true,
+            "address": "showVideoReply",
+            "backup": "standard"
+          },
+          {
+            "key": "showBangumiReply",
+            "type": "bool",
+            "default": true,
+            "address": "showBangumiReply",
+            "backup": "standard"
+          },
+          {
+            "key": "alwaysExpandIntroPanel",
+            "type": "bool",
+            "default": false,
+            "title": "pages.setting.models.play_settings.title_4be08ec7",
+            "icon": "expand_more",
+            "description": "settings.alwaysExpandIntroPanel.help",
+            "address": "alwaysExapndIntroPanel",
+            "backup": "standard"
+          },
+          {
+            "key": "expandIntroPanelH",
+            "type": "bool",
+            "default": false,
+            "title": "pages.setting.models.play_settings.title_eb7a2b53",
+            "icon": "expand_more",
+            "description": "settings.expandIntroPanelH.help",
+            "address": "exapndIntroPanelH",
+            "backup": "standard"
+          },
+          {
+            "key": "horizontalSeasonPanel",
+            "type": "bool",
+            "default": true,
+            "title": "pages.setting.models.play_settings.title_4bf20ad5",
+            "icon": "format_list_numbered_rtl_sharp",
+            "description": "settings.horizontalSeasonPanel.help",
+            "address": "horizontalSeasonPanel",
+            "backup": "standard"
+          },
+          {
+            "key": "horizontalMemberPage",
+            "type": "bool",
+            "default": true,
+            "title": "pages.setting.models.play_settings.title_8f407666",
+            "icon": "account_circle_outlined",
+            "description": "settings.horizontalMemberPage.help",
+            "address": "horizontalMemberPage",
+            "backup": "standard"
+          },
+          {
+            "key": "horizontalPreview",
+            "type": "bool",
+            "default": true,
+            "address": "horizontalPreview",
+            "backup": "standard"
+          },
+          {
+            "key": "showArgueMsg",
+            "type": "bool",
+            "default": true,
+            "title": "pages.setting.models.play_settings.title_0455de01",
+            "icon": "warning_amber_rounded",
+            "description": "settings.showArgueMsg.help",
+            "address": "showArgueMsg",
+            "backup": "standard"
+          },
+          {
+            "key": "enableVerticalExpand",
+            "type": "bool",
+            "default": false,
+            "title": "pages.setting.models.play_settings.title_3b550ba9",
+            "icon": "expand_outlined",
+            "description": "pages.setting.models.play_settings.subtitle_756cf606",
+            "address": "enableVerticalExpand",
+            "backup": "standard"
+          },
+          {
+            "key": "darkVideoPage",
+            "type": "bool",
+            "default": false,
+            "title": "pages.setting.models.style_settings.title_795eaf5e",
+            "icon": "dark_mode_outlined",
+            "description": "settings.darkVideoPage.help",
+            "address": "darkVideoPage",
+            "backup": "standard"
+          },
+          {
+            "address": "videoPaneRatio",
+            "backup": "standard"
+          }
+        ]
+      },
+      {
+        "id": "group3_8",
+        "title": "settings.group3_8",
+        "children": [
+          {
+            "key": "autoPiP",
+            "type": "bool",
+            "default": false,
+            "address": "autoPiP",
+            "backup": "standard"
+          },
+          {
+            "key": "enableInAppPip",
+            "type": "bool",
+            "default": false,
+            "title": "pages.setting.models.play_settings.title_001777b0",
+            "icon": "picture_in_picture_alt_outlined",
+            "description": "pages.setting.models.play_settings.subtitle_48a81a12",
+            "address": "enableInAppPip",
+            "backup": "standard"
+          },
+          {
+            "key": "enableInAppPipToSystemPip",
+            "type": "bool",
+            "default": true,
+            "address": "enableInAppPipToSystemPip",
+            "backup": "standard"
+          },
+          {
+            "key": "enableBackgroundPlay",
+            "type": "bool",
+            "default": true,
+            "address": "enableBackgroundPlay",
+            "backup": "standard"
+          },
+          {
+            "key": "continuePlayInBackground",
+            "type": "bool",
+            "default": false,
+            "address": "continuePlayInBackground",
+            "backup": "standard"
+          },
+          {
+            "key": "autoAudioOnlyInBackground",
+            "type": "bool",
+            "default": false,
+            "address": "autoAudioOnlyInBackground",
+            "backup": "standard"
+          },
+          {
+            "key": "pauseOnMinimize",
+            "type": "bool",
+            "default": false,
+            "address": "pauseOnMinimize",
+            "backup": "standard"
+          }
+        ]
+      },
+      {
+        "id": "group3_9",
+        "title": "settings.group3_9",
+        "children": [
+          {
+            "key": "enableSponsorBlock",
+            "type": "bool",
+            "default": true,
+            "address": "enableSponsorBlock",
+            "backup": "standard"
+          },
+          {
+            "address": "blockSettings",
+            "backup": "standard"
+          },
+          {
+            "address": "blockLimit",
+            "backup": "standard"
+          },
+          {
+            "address": "blockColor",
+            "backup": "standard"
+          },
+          {
+            "address": "blockUserID",
+            "backup": "standard"
+          },
+          {
+            "key": "blockToast",
+            "type": "bool",
+            "default": true,
+            "address": "blockToast",
+            "backup": "standard"
+          },
+          {
+            "address": "blockServer",
+            "backup": "standard"
+          },
+          {
+            "key": "blockSkipWhenSeekIntoSegment",
+            "type": "bool",
+            "default": false,
+            "address": "blockSkipWhenSeekIntoSegment",
+            "backup": "standard"
+          },
+          {
+            "address": "blockTrack",
+            "backup": "standard"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "category3",
+    "title": "settings.category3",
+    "icon": "tune",
+    "children": [
+      {
+        "id": "group4_0",
+        "title": "settings.group4_0",
+        "children": [
+          {
+            "address": "defaultVideoQa",
+            "backup": "standard"
+          },
+          {
+            "address": "defaultVideoQaCellular",
+            "backup": "standard"
+          },
+          {
+            "address": "defaultVideoQaHalfScreen",
+            "backup": "standard"
+          },
+          {
+            "address": "blockedVideoQualities",
+            "backup": "standard"
+          },
+          {
+            "key": "p1080",
+            "type": "bool",
+            "default": true,
+            "title": "pages.setting.models.video_settings.title_ec3f4049",
+            "icon": "hd_outlined",
+            "description": "pages.setting.models.video_settings.subtitle_2f3e9b7d",
+            "address": "p1080",
+            "backup": "standard"
+          }
+        ]
+      },
+      {
+        "id": "group4_1",
+        "title": "settings.group4_1",
+        "children": [
+          {
+            "address": "preferCodecs",
+            "backup": "standard"
+          },
+          {
+            "address": "preferCodecsCellular",
+            "backup": "standard"
+          },
+          {
+            "key": "enableHA",
+            "type": "bool",
+            "default": true,
+            "title": "pages.setting.models.video_settings.title_f80c7980",
+            "icon": "flash_on_outlined",
+            "description": "pages.setting.models.video_settings.subtitle_26a059d6",
+            "address": "enableHA",
+            "backup": "standard"
+          },
+          {
+            "address": "hardwareDecoding",
+            "backup": "standard"
+          },
+          {
+            "address": "videoSync",
+            "backup": "standard"
+          },
+          {
+            "address": "autosync",
+            "backup": "standard"
+          },
+          {
+            "address": "bufferSize",
+            "backup": "standard"
+          },
+          {
+            "address": "bufferSec",
+            "backup": "standard"
+          },
+          {
+            "key": "preInitPlayer",
+            "type": "bool",
+            "default": true,
+            "title": "pages.setting.models.play_settings.title_240981c4",
+            "icon": "play_circle_outlined",
+            "description": "pages.setting.models.play_settings.subtitle_aa15b350",
+            "address": "preInitPlayer",
+            "backup": "standard"
+          }
+        ]
+      },
+      {
+        "id": "group4_2",
+        "title": "settings.group4_2",
+        "children": [
+          {
+            "address": "video.cacheVideoFit",
+            "backup": "standard"
+          },
+          {
+            "address": "superResolutionType",
+            "backup": "standard"
+          },
+          {
+            "address": "videoBrightness",
+            "backup": "standard"
+          },
+          {
+            "address": "videoContrast",
+            "backup": "standard"
+          },
+          {
+            "address": "videoSaturation",
+            "backup": "standard"
+          },
+          {
+            "address": "videoGamma",
+            "backup": "standard"
+          },
+          {
+            "address": "videoHue",
+            "backup": "standard"
+          },
+          {
+            "key": "setSystemBrightness",
+            "type": "bool",
+            "default": true,
+            "address": "setSystemBrightness",
+            "backup": "standard"
+          }
+        ]
+      },
+      {
+        "id": "group4_3",
+        "title": "settings.group4_3",
+        "children": [
+          {
+            "address": "defaultAudioQa",
+            "backup": "standard"
+          },
+          {
+            "address": "defaultAudioQaCellular",
+            "backup": "standard"
+          },
+          {
+            "address": "audioOutput",
+            "backup": "standard"
+          },
+          {
+            "key": "mixWithOthers",
+            "type": "bool",
+            "default": true,
+            "address": "mixWithOthers",
+            "backup": "standard"
+          },
+          {
+            "address": "audioDelayMs",
+            "backup": "standard"
+          }
+        ]
+      },
+      {
+        "id": "group4_4",
+        "title": "settings.group4_4",
+        "children": [
+          {
+            "address": "playerVolume",
+            "backup": "standard"
+          },
+          {
+            "address": "maxVolume",
+            "backup": "standard"
+          },
+          {
+            "key": "enableAppVolume",
+            "type": "bool",
+            "default": false,
+            "address": "enableAppVolume",
+            "backup": "standard"
+          },
+          {
+            "address": "appVolume",
+            "backup": "standard"
+          },
+          {
+            "key": "enableVolumeBoost",
+            "type": "bool",
+            "default": false,
+            "address": "enableVolumeBoost",
+            "backup": "standard"
+          },
+          {
+            "address": "desktopVolume",
+            "backup": "standard"
+          }
+        ]
+      },
+      {
+        "id": "group4_5",
+        "title": "settings.group4_5",
+        "children": [
+          {
+            "address": "audioNormalization",
+            "backup": "standard"
+          },
+          {
+            "address": "lastEnabledAudioNormalization",
+            "backup": "standard"
+          },
+          {
+            "address": "fallbackNormalization",
+            "backup": "standard"
+          },
+          {
+            "address": "loudnessTarget",
+            "backup": "standard"
+          },
+          {
+            "address": "loudnessStrength",
+            "backup": "standard"
+          },
+          {
+            "key": "showPlayerLoudnessBtn",
+            "type": "bool",
+            "default": true,
+            "address": "showPlayerLoudnessBtn",
+            "backup": "standard"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "category4",
+    "title": "settings.category4",
+    "icon": "tune",
+    "children": [
+      {
+        "id": "group5_0",
+        "title": "settings.group5_0",
+        "children": [
+          {
+            "key": "enableShowDanmaku",
+            "type": "bool",
+            "default": true,
+            "address": "enableShowDanmaku",
+            "backup": "standard"
+          },
+          {
+            "key": "enableDanmakuMask",
+            "type": "bool",
+            "default": false,
+            "title": "pages.setting.models.dm_settings.title_6a8913d2",
+            "icon": "person_off_outlined",
+            "description": "pages.setting.models.dm_settings.subtitle_cb22cb3d",
+            "address": "enableDanmakuMask",
+            "backup": "standard"
+          },
+          {
+            "key": "pipNoDanmaku",
+            "type": "bool",
+            "default": false,
+            "address": "pipNoDanmaku",
+            "backup": "standard"
+          },
+          {
+            "key": "showVipDanmaku",
+            "type": "bool",
+            "default": true,
+            "address": "showVipDanmaku",
+            "backup": "standard"
+          },
+          {
+            "address": "fullDanmaku",
+            "backup": "standard"
+          },
+          {
+            "key": "enableTapDm",
+            "type": "bool",
+            "default": true,
+            "address": "enableTapDm",
+            "backup": "standard"
+          },
+          {
+            "address": "danmakuShowArea",
+            "backup": "standard"
+          },
+          {
+            "address": "danmakuOpacity",
+            "backup": "standard"
+          }
+        ]
+      },
+      {
+        "id": "group5_1",
+        "title": "settings.group5_1",
+        "children": [
+          {
+            "address": "danmakuFontScale",
+            "backup": "standard"
+          },
+          {
+            "address": "danmakuFontScaleFS",
+            "backup": "standard"
+          },
+          {
+            "address": "danmakuLineHeight",
+            "backup": "standard"
+          },
+          {
+            "address": "strokeWidth",
+            "backup": "standard"
+          },
+          {
+            "address": "fontWeight",
+            "backup": "standard"
+          },
+          {
+            "address": "danmakuFontSyncMode",
+            "backup": "standard"
+          },
+          {
+            "key": "enableCustomDanmakuFont",
+            "type": "bool",
+            "default": false,
+            "address": "enableCustomDanmakuFont",
+            "backup": "standard"
+          },
+          {
+            "address": "customDanmakuFontPath",
+            "backup": "standard"
+          },
+          {
+            "address": "customDanmakuFontFamily",
+            "backup": "standard"
+          },
+          {
+            "address": "customDanmakuFontName",
+            "backup": "standard"
+          }
+        ]
+      },
+      {
+        "id": "group5_2",
+        "title": "settings.group5_2",
+        "children": [
+          {
+            "address": "danmakuDuration",
+            "backup": "standard"
+          },
+          {
+            "address": "danmakuStaticDuration",
+            "backup": "standard"
+          },
+          {
+            "key": "danmakuMassiveMode",
+            "type": "bool",
+            "default": true,
+            "address": "danmakuMassiveMode",
+            "backup": "standard"
+          },
+          {
+            "key": "danmakuFixedV",
+            "type": "bool",
+            "default": false,
+            "address": "danmakuFixedV",
+            "backup": "standard"
+          },
+          {
+            "key": "danmakuStatic2Scroll",
+            "type": "bool",
+            "default": false,
+            "address": "danmakuStatic2Scroll",
+            "backup": "standard"
+          }
+        ]
+      },
+      {
+        "id": "group5_3",
+        "title": "settings.group5_3",
+        "children": [
+          {
+            "address": "danmakuWeight",
+            "backup": "standard"
+          },
+          {
+            "key": "danmakuFilterEnabled",
+            "type": "bool",
+            "default": true,
+            "address": "danmakuFilterEnabled",
+            "backup": "standard"
+          },
+          {
+            "address": "danmakuBlockType",
+            "backup": "standard"
+          },
+          {
+            "address": "localCache.danmakuFilterRules",
+            "backup": "standard"
+          }
+        ]
+      },
+      {
+        "id": "group5_4",
+        "title": "settings.group5_4",
+        "children": [
+          {
+            "key": "mergeDanmaku",
+            "type": "bool",
+            "default": true,
+            "address": "mergeDanmaku",
+            "backup": "standard"
+          },
+          {
+            "address": "mergeDanmakuWindowSeconds",
+            "backup": "standard"
+          },
+          {
+            "address": "mergeDanmakuMaxDistance",
+            "backup": "standard"
+          },
+          {
+            "address": "mergeDanmakuMaxCosine",
+            "backup": "standard"
+          },
+          {
+            "address": "mergeDanmakuRepresentativePercent",
+            "backup": "standard"
+          },
+          {
+            "key": "mergeDanmakuUsePinyin",
+            "type": "bool",
+            "default": true,
+            "address": "mergeDanmakuUsePinyin",
+            "backup": "standard"
+          },
+          {
+            "key": "mergeDanmakuCrossMode",
+            "type": "bool",
+            "default": true,
+            "address": "mergeDanmakuCrossMode",
+            "backup": "standard"
+          },
+          {
+            "key": "mergeDanmakuSkipSubtitle",
+            "type": "bool",
+            "default": true,
+            "address": "mergeDanmakuSkipSubtitle",
+            "backup": "standard"
+          },
+          {
+            "key": "mergeDanmakuSkipAdvanced",
+            "type": "bool",
+            "default": true,
+            "address": "mergeDanmakuSkipAdvanced",
+            "backup": "standard"
+          },
+          {
+            "key": "mergeDanmakuSkipBottom",
+            "type": "bool",
+            "default": false,
+            "address": "mergeDanmakuSkipBottom",
+            "backup": "standard"
+          },
+          {
+            "address": "mergeDanmakuMarkPosition",
+            "backup": "standard"
+          },
+          {
+            "address": "mergeDanmakuMarkThreshold",
+            "backup": "standard"
+          }
+        ]
+      },
+      {
+        "id": "group5_5",
+        "title": "settings.group5_5",
+        "children": [
+          {
+            "key": "danmakuEnlarge",
+            "type": "bool",
+            "default": true,
+            "address": "danmakuEnlarge",
+            "backup": "standard"
+          },
+          {
+            "address": "danmakuEnlargeThreshold",
+            "backup": "standard"
+          },
+          {
+            "address": "danmakuEnlargeLogBase",
+            "backup": "standard"
+          }
+        ]
+      },
+      {
+        "id": "group5_6",
+        "title": "settings.group5_6",
+        "children": [
+          {
+            "address": "subtitlePreferenceV2",
+            "backup": "standard"
+          },
+          {
+            "key": "enableDragSubtitle",
+            "type": "bool",
+            "default": false,
+            "address": "enableDragSubtitle",
+            "backup": "standard"
+          },
+          {
+            "address": "subtitlePaddingH",
+            "backup": "standard"
+          },
+          {
+            "address": "subtitlePaddingB",
+            "backup": "standard"
+          }
+        ]
+      },
+      {
+        "id": "group5_7",
+        "title": "settings.group5_7",
+        "children": [
+          {
+            "address": "subtitleBgOpaticy",
+            "backup": "standard"
+          },
+          {
+            "address": "subtitleStrokeWidth",
+            "backup": "standard"
+          },
+          {
+            "address": "subtitleFontScale",
+            "backup": "standard"
+          },
+          {
+            "address": "subtitleFontScaleFS",
+            "backup": "standard"
+          },
+          {
+            "address": "subtitleFontWeight",
+            "backup": "standard"
+          }
+        ]
+      },
+      {
+        "id": "group5_8",
+        "title": "settings.group5_8",
+        "children": [
+          {
+            "address": "subtitleSecondaryBgOpacity",
+            "backup": "standard"
+          },
+          {
+            "address": "subtitleSecondaryStrokeWidth",
+            "backup": "standard"
+          },
+          {
+            "address": "subtitleSecondaryFontScale",
+            "backup": "standard"
+          },
+          {
+            "address": "subtitleSecondaryFontScaleFS",
+            "backup": "standard"
+          },
+          {
+            "address": "subtitleSecondaryFontWeight",
+            "backup": "standard"
+          },
+          {
+            "address": "subtitleSecondarySpacing",
+            "backup": "standard"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "category5",
+    "title": "settings.category5",
+    "icon": "tune",
+    "children": [
+      {
+        "id": "group6_0",
+        "title": "settings.group6_0",
+        "children": [
+          {
+            "address": "liveQuality",
+            "backup": "standard"
+          },
+          {
+            "address": "liveQualityCellular",
+            "backup": "standard"
+          },
+          {
+            "address": "liveStream",
+            "backup": "standard"
+          },
+          {
+            "address": "liveCdnUrl",
+            "backup": "standard"
+          },
+          {
+            "address": "liveBufferSize",
+            "backup": "standard"
+          },
+          {
+            "address": "liveBufferSec",
+            "backup": "standard"
+          }
+        ]
+      },
+      {
+        "id": "group6_1",
+        "title": "settings.group6_1",
+        "children": [
+          {
+            "key": "enableShowLiveDanmaku",
+            "type": "bool",
+            "default": true,
+            "title": "pages.setting.models.dm_settings.title_3cee5be3",
+            "icon": "live_tv",
+            "description": "settings.enableShowLiveDanmaku.help",
+            "address": "enableShowLiveDanmaku",
+            "backup": "standard"
+          },
+          {
+            "key": "autoWearMedal",
+            "type": "bool",
+            "default": false,
+            "address": "autoWearMedal",
+            "backup": "standard"
+          },
+          {
+            "address": "superChatType",
+            "backup": "standard"
+          },
+          {
+            "address": "superChatTimeType",
+            "backup": "standard"
+          }
+        ]
+      },
+      {
+        "id": "group6_2",
+        "title": "settings.group6_2",
+        "children": [
+          {
+            "key": "enableFullScreenSC",
+            "type": "bool",
+            "default": true,
+            "address": "enableFullScreenSC",
+            "backup": "standard"
+          },
+          {
+            "address": "fullScreenSCWidth",
+            "backup": "standard"
+          },
+          {
+            "address": "fullScreenSCOpacity",
+            "backup": "standard"
+          },
+          {
+            "address": "fullScreenSCScale",
+            "backup": "standard"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "category6",
+    "title": "settings.category6",
+    "icon": "tune",
+    "children": [
+      {
+        "id": "group7_0",
+        "title": "settings.group7_0",
+        "children": [
+          {
+            "key": "defaultShowComment",
+            "type": "bool",
+            "default": false,
+            "title": "pages.setting.models.reply_settings.title_e4629ad3",
+            "icon": "mode_comment_outlined",
+            "description": "pages.setting.models.reply_settings.subtitle_9180b261",
+            "address": "defaultShowComment",
+            "backup": "standard"
+          },
+          {
+            "address": "replySortType",
+            "backup": "standard"
+          },
+          {
+            "address": "reply2SortType",
+            "backup": "standard"
+          },
+          {
+            "address": "replyLengthLimit",
+            "backup": "standard"
+          },
+          {
+            "address": "foldDepth",
+            "backup": "standard"
+          },
+          {
+            "key": "showMedal",
+            "type": "bool",
+            "default": true,
+            "address": "showMedal",
+            "backup": "standard"
+          },
+          {
+            "key": "enableWordRe",
+            "type": "bool",
+            "default": true,
+            "address": "enableWordRe",
+            "backup": "standard"
+          },
+          {
+            "key": "swapReplyLikeDislike",
+            "type": "bool",
+            "default": false,
+            "title": "pages.setting.models.reply_settings.title_0036f828",
+            "icon": "swap_horiz",
+            "description": "pages.setting.models.reply_settings.subtitle_027902fb",
+            "address": "swapReplyLikeDislike",
+            "backup": "standard"
+          },
+          {
+            "address": "slideDismissReplyPage",
+            "backup": "standard"
+          }
+        ]
+      },
+      {
+        "id": "group7_1",
+        "title": "settings.group7_1",
+        "children": [
+          {
+            "key": "antiGoodsReply",
+            "type": "bool",
+            "default": true,
+            "address": "antiGoodsReply",
+            "backup": "standard"
+          },
+          {
+            "address": "replyMinLevel",
+            "backup": "standard"
+          },
+          {
+            "address": "banWordForReply",
+            "backup": "standard"
+          },
+          {
+            "address": "banWordForReplyUpName",
+            "backup": "standard"
+          },
+          {
+            "key": "filterIntro",
+            "type": "bool",
+            "default": true,
+            "title": "pages.setting.models.reply_settings.title_ce12d7ce",
+            "icon": "summarize",
+            "description": "settings.filterIntro.help",
+            "address": "filterIntro",
+            "backup": "standard"
+          },
+          {
+            "key": "blockAtOnlyReply",
+            "type": "bool",
+            "default": true,
+            "title": "pages.setting.models.reply_settings.title_a732afb5",
+            "icon": "alternate_email",
+            "description": "settings.blockAtOnlyReply.help",
+            "address": "blockAtOnlyReply",
+            "backup": "standard"
+          },
+          {
+            "address": "blockReplyAtCount",
+            "backup": "standard"
+          },
+          {
+            "address": "localCache.replyBlockedMids",
+            "backup": "standard"
+          }
+        ]
+      },
+      {
+        "id": "group7_2",
+        "title": "settings.group7_2",
+        "children": [
+          {
+            "key": "keepUpOwnerReply",
+            "type": "bool",
+            "default": true,
+            "title": "pages.setting.models.reply_settings.title_26130b77",
+            "icon": "person_outline",
+            "description": "pages.setting.models.reply_settings.subtitle_3dd2244e",
+            "address": "keepUpOwnerReply",
+            "backup": "standard"
+          },
+          {
+            "key": "keepUpTopReply",
+            "type": "bool",
+            "default": true,
+            "title": "pages.setting.models.reply_settings.title_a71feab2",
+            "icon": "vertical_align_top_outlined",
+            "description": "pages.setting.models.reply_settings.subtitle_6485f4fc",
+            "address": "keepUpTopReply",
+            "backup": "standard"
+          },
+          {
+            "key": "keepUpLikeReply",
+            "type": "bool",
+            "default": true,
+            "title": "pages.setting.models.reply_settings.title_155038e7",
+            "icon": "thumb_up_outlined",
+            "description": "pages.setting.models.reply_settings.subtitle_3b740e86",
+            "address": "keepUpLikeReply",
+            "backup": "standard"
+          },
+          {
+            "key": "keepUpReplyReply",
+            "type": "bool",
+            "default": true,
+            "title": "pages.setting.models.reply_settings.title_c7129e59",
+            "icon": "mark_chat_read_outlined",
+            "description": "pages.setting.models.reply_settings.subtitle_4466cb26",
+            "address": "keepUpReplyReply",
+            "backup": "standard"
+          }
+        ]
+      },
+      {
+        "id": "group7_3",
+        "title": "settings.group7_3",
+        "children": [
+          {
+            "address": "aiReplyFilter",
+            "backup": "standard"
+          }
+        ]
+      },
+      {
+        "id": "group7_4",
+        "title": "settings.group7_4",
+        "children": [
+          {
+            "key": "disableLikeMsg",
+            "type": "bool",
+            "default": false,
+            "title": "pages.setting.models.extra_settings.title_8b3234a1",
+            "icon": "beach_access_outlined",
+            "description": "pages.setting.models.extra_settings.subtitle_5572bfcd",
+            "address": "disableLikeMsg",
+            "backup": "standard"
+          },
+          {
+            "address": "msgBadgeMode",
+            "backup": "standard"
+          },
+          {
+            "address": "msgUnReadTypeV2",
+            "backup": "standard"
+          },
+          {
+            "address": "dynamicBadgeMode",
+            "backup": "standard"
+          },
+          {
+            "key": "checkDynamic",
+            "type": "bool",
+            "default": true,
+            "address": "checkDynamic",
+            "backup": "standard"
+          },
+          {
+            "address": "dynamicPeriod",
+            "backup": "standard"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "category7",
+    "title": "settings.category7",
+    "icon": "tune",
+    "children": [
+      {
+        "id": "group8_0",
+        "title": "settings.group8_0",
+        "children": [
+          {
+            "address": "articleReadingSettings",
+            "backup": "standard"
+          }
+        ]
+      },
+      {
+        "id": "group8_1",
+        "title": "settings.group8_1",
+        "children": [
+          {
+            "address": "articleSpeechSettings",
+            "backup": "standard"
+          },
+          {
+            "address": "secure.articleSpeechSettings.qwenKey",
+            "backup": "secret"
+          },
+          {
+            "address": "articleSpeechCacheLimitMb",
+            "backup": "standard"
+          }
+        ]
+      },
+      {
+        "id": "group8_2",
+        "title": "settings.group8_2",
+        "children": [
+          {
+            "key": "enableAi",
+            "type": "bool",
+            "default": true,
+            "title": "pages.setting.models.extra_settings.title_bb536eda",
+            "icon": "engineering_outlined",
+            "description": "pages.setting.models.extra_settings.subtitle_f62c9cf5",
+            "address": "enableAi",
+            "backup": "standard"
+          },
+          {
+            "key": "enableAiChat",
+            "type": "bool",
+            "default": false,
+            "address": "enableAiChat",
+            "backup": "standard"
+          },
+          {
+            "key": "aiAutoScroll",
+            "type": "bool",
+            "default": true,
+            "address": "aiAutoScroll",
+            "backup": "standard"
+          },
+          {
+            "address": "aiReasoningEffort",
+            "backup": "standard"
+          },
+          {
+            "address": "aiPromptTemplates",
+            "backup": "standard"
+          }
+        ]
+      },
+      {
+        "id": "group8_3",
+        "title": "settings.group8_3",
+        "children": [
+          {
+            "address": "aiApiProfiles",
+            "backup": "secret"
+          },
+          {
+            "address": "aiApiUrl",
+            "backup": "standard"
+          },
+          {
+            "address": "aiApiKey",
+            "backup": "secret"
+          },
+          {
+            "address": "aiModel",
+            "backup": "standard"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "category8",
+    "title": "settings.category8",
+    "icon": "tune",
+    "children": [
+      {
+        "id": "group9_0",
+        "title": "settings.group9_0",
+        "children": [
+          {
+            "address": "localCache.blackMids",
+            "backup": "standard"
+          },
+          {
+            "address": "localCache.whitelistMids",
+            "backup": "standard"
+          },
+          {
+            "address": "localCache.remarkMids",
+            "backup": "standard"
+          },
+          {
+            "key": "remarkReplaceName",
+            "type": "bool",
+            "default": false,
+            "address": "remarkReplaceName",
+            "backup": "standard"
+          }
+        ]
+      },
+      {
+        "id": "group9_1",
+        "title": "settings.group9_1",
+        "children": [
+          {
+            "address": "localCache.historyPause",
+            "backup": "standard"
+          },
+          {
+            "key": "saveReply",
+            "type": "bool",
+            "default": true,
+            "address": "saveReply",
+            "backup": "standard"
+          }
+        ]
+      },
+      {
+        "id": "group9_2",
+        "title": "settings.group9_2",
+        "children": [
+          {
+            "key": "enableCommAntifraud",
+            "type": "bool",
+            "default": true,
+            "address": "enableCommAntifraud",
+            "backup": "standard"
+          },
+          {
+            "address": "biliSendCommAntifraud",
+            "backup": "standard"
+          },
+          {
+            "key": "enableCreateDynAntifraud",
+            "type": "bool",
+            "default": true,
+            "address": "enableCreateDynAntifraud",
+            "backup": "standard"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "category9",
+    "title": "settings.category9",
+    "icon": "tune",
+    "children": [
+      {
+        "id": "group10_0",
+        "title": "settings.group10_0",
+        "children": [
+          {
+            "key": "enableHttp2",
+            "type": "bool",
+            "default": true,
+            "address": "enableHttp2",
+            "backup": "standard"
+          },
+          {
+            "address": "retryCount",
+            "backup": "standard"
+          },
+          {
+            "address": "retryDelay",
+            "backup": "standard"
+          },
+          {
+            "key": "badCertificateCallback",
+            "type": "bool",
+            "default": false,
+            "address": "badCertificateCallback",
+            "backup": "standard"
+          }
+        ]
+      },
+      {
+        "id": "group10_1",
+        "title": "settings.group10_1",
+        "children": [
+          {
+            "key": "enableSystemProxy",
+            "type": "bool",
+            "default": false,
+            "address": "enableSystemProxy",
+            "backup": "standard"
+          },
+          {
+            "address": "systemProxyHost",
+            "backup": "standard"
+          },
+          {
+            "address": "systemProxyPort",
+            "backup": "standard"
+          }
+        ]
+      },
+      {
+        "id": "group10_2",
+        "title": "settings.group10_2",
+        "children": [
+          {
+            "address": "CDNService",
+            "backup": "standard"
+          },
+          {
+            "address": "customCDNUrl",
+            "backup": "standard"
+          },
+          {
+            "key": "disableAudioCDN",
+            "type": "bool",
+            "default": false,
+            "address": "disableAudioCDN",
+            "backup": "standard"
+          },
+          {
+            "key": "cdnSpeedTest",
+            "type": "bool",
+            "default": true,
+            "address": "cdnSpeedTest",
+            "backup": "standard"
+          },
+          {
+            "address": "localCache.cdnNodeRegion",
+            "backup": "standard"
+          },
+          {
+            "key": "enableThreadRipper",
+            "type": "bool",
+            "default": true,
+            "title": "pages.setting.models.video_settings.title_f4af27ba",
+            "icon": "radar",
+            "description": "pages.setting.models.video_settings.subtitle_c0de6ea3",
+            "address": "enableThreadRipper",
+            "backup": "standard"
+          },
+          {
+            "key": "threadRipperBlockPcdn",
+            "type": "bool",
+            "default": true,
+            "title": "pages.setting.models.video_settings.title_9d9f4948",
+            "icon": "block",
+            "description": "pages.setting.models.video_settings.subtitle_45ebb654",
+            "address": "threadRipperBlockPcdn",
+            "backup": "standard"
+          }
+        ]
+      },
+      {
+        "id": "group10_3",
+        "title": "settings.group10_3",
+        "children": [
+          {
+            "key": "bangumiRoamingEnabled",
+            "type": "bool",
+            "default": true,
+            "address": "bangumiRoamingEnabled",
+            "backup": "standard"
+          },
+          {
+            "address": "bangumiRegionServers",
+            "backup": "standard"
+          },
+          {
+            "address": "bangumiUpos",
+            "backup": "standard"
+          },
+          {
+            "key": "bangumiUposForAll",
+            "type": "bool",
+            "default": false,
+            "title": "pages.setting.models.roaming_settings.title_3bb0ab9e",
+            "icon": "video_settings_outlined",
+            "description": "pages.setting.models.roaming_settings.subtitle_cb7c4ef9",
+            "address": "bangumiUposForAll",
+            "backup": "standard"
+          },
+          {
+            "address": "bangumiAppUrl",
+            "backup": "standard"
+          },
+          {
+            "key": "bangumiAppAuth",
+            "type": "bool",
+            "default": false,
+            "address": "bangumiAppAuth",
+            "backup": "device"
+          },
+          {
+            "address": "bangumiAppArea",
+            "backup": "standard"
+          },
+          {
+            "address": "bangumiSearchUrl",
+            "backup": "standard"
+          },
+          {
+            "address": "bangumiRoamingUrl",
+            "backup": "standard"
+          }
+        ]
+      },
+      {
+        "id": "group10_4",
+        "title": "settings.group10_4",
+        "children": [
+          {
+            "address": "customRules",
+            "backup": "standard"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "category10",
+    "title": "settings.category10",
+    "icon": "tune",
+    "children": [
+      {
+        "id": "group11_0",
+        "title": "settings.group11_0",
+        "children": [
+          {
+            "address": "downloadPath",
+            "backup": "standard"
+          },
+          {
+            "key": "cachePlayInfo",
+            "type": "bool",
+            "default": true,
+            "address": "cachePlayInfo",
+            "backup": "standard"
+          },
+          {
+            "address": "imageSavePath",
+            "backup": "standard"
+          },
+          {
+            "key": "silentDownImg",
+            "type": "bool",
+            "default": false,
+            "address": "silentDownImg",
+            "backup": "standard"
+          },
+          {
+            "key": "enableDocProvider",
+            "type": "bool",
+            "default": true,
+            "address": "enableDocProvider",
+            "backup": "standard"
+          }
+        ]
+      },
+      {
+        "id": "group11_1",
+        "title": "settings.group11_1",
+        "children": [
+          {
+            "address": "maxCacheSize",
+            "backup": "standard"
+          },
+          {
+            "action": "clearCache",
+            "title": "settings.clear",
+            "description": "settings.clearHelp",
+            "icon": "delete_outline",
+            "confirm": "settings.confirmClear"
+          }
+        ]
+      },
+      {
+        "id": "group11_2",
+        "title": "settings.group11_2",
+        "children": [
+          {
+            "address": "webdavUri",
+            "backup": "standard"
+          },
+          {
+            "address": "webdavUsername",
+            "backup": "standard"
+          },
+          {
+            "address": "webdavPassword",
+            "backup": "secret"
+          },
+          {
+            "address": "webdavDirectory",
+            "backup": "standard"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "category11",
+    "title": "settings.category11",
+    "icon": "tune",
+    "children": [
+      {
+        "id": "group12_0",
+        "title": "settings.group12_0",
+        "children": [
+          {
+            "key": "minimizeOnExit",
+            "type": "bool",
+            "default": true,
+            "address": "minimizeOnExit",
+            "backup": "standard"
+          },
+          {
+            "key": "showWindowTitleBar",
+            "type": "bool",
+            "default": true,
+            "address": "showWindowTitleBar",
+            "backup": "standard"
+          },
+          {
+            "key": "showTrayIcon",
+            "type": "bool",
+            "default": true,
+            "address": "showTrayIcon",
+            "backup": "standard"
+          },
+          {
+            "address": "uiScale",
+            "backup": "standard"
+          },
+          {
+            "address": "displayMode",
+            "backup": "standard"
+          },
+          {
+            "key": "removeSafeArea",
+            "type": "bool",
+            "default": false,
+            "title": "pages.setting.models.style_settings.title_74ef13da",
+            "icon": "fit_screen_outlined",
+            "description": "settings.removeSafeArea.help",
+            "address": "removeSafeArea",
+            "backup": "standard"
+          }
+        ]
+      },
+      {
+        "id": "group12_1",
+        "title": "settings.group12_1",
+        "children": [
+          {
+            "address": "enableSwipeBack",
+            "backup": "standard"
+          },
+          {
+            "key": "enablePredictiveBack",
+            "type": "bool",
+            "default": true,
+            "address": "enablePredictiveBack",
+            "backup": "standard"
+          },
+          {
+            "key": "directExitOnBack",
+            "type": "bool",
+            "default": false,
+            "address": "directExitOnBack",
+            "backup": "standard"
+          },
+          {
+            "key": "enableAndroidRouteRestore",
+            "type": "bool",
+            "default": true,
+            "address": "enableAndroidRouteRestore",
+            "backup": "standard"
+          },
+          {
+            "address": "touchSlopH",
+            "backup": "standard"
+          },
+          {
+            "key": "keyboardControl",
+            "type": "bool",
+            "default": true,
+            "title": "pages.setting.models.play_settings.title_730ff3cf",
+            "icon": "keyboard_alt_outlined",
+            "description": "settings.keyboardControl.help",
+            "address": "keyboardControl",
+            "backup": "standard"
+          }
+        ]
+      },
+      {
+        "id": "group12_2",
+        "title": "settings.group12_2",
+        "children": [
+          {
+            "key": "openInBrowser",
+            "type": "bool",
+            "default": false,
+            "title": "pages.setting.models.extra_settings.title_864c8572",
+            "icon": "open_in_browser",
+            "description": "settings.openInBrowser.help",
+            "address": "openInBrowser",
+            "backup": "standard"
+          }
+        ]
+      },
+      {
+        "id": "group12_3",
+        "title": "settings.group12_3",
+        "children": [
+          {
+            "key": "autoUpdate",
+            "type": "bool",
+            "default": true,
+            "address": "autoUpdate",
+            "backup": "standard"
+          },
+          {
+            "key": "enableLog",
+            "type": "bool",
+            "default": true,
+            "address": "enableLog",
+            "backup": "standard"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "category12",
+    "title": "settings.category12",
+    "icon": "tune",
+    "children": [
+      {
+        "id": "group13_0",
+        "title": "settings.group13_0",
+        "children": [
+          {
+            "address": "windowSize",
+            "backup": "standard"
+          },
+          {
+            "address": "windowPosition",
+            "backup": "standard"
+          },
+          {
+            "key": "isWindowMaximized",
+            "type": "bool",
+            "default": false,
+            "address": "isWindowMaximized",
+            "backup": "standard"
+          }
+        ]
+      },
+      {
+        "id": "group13_1",
+        "title": "settings.group13_1",
+        "children": [
+          {
+            "address": "skipVersion",
+            "backup": "standard"
+          },
+          {
+            "address": "updateCheckTag",
+            "backup": "standard"
+          },
+          {
+            "address": "updateCheckLocalVersionCode",
+            "backup": "standard"
+          },
+          {
+            "address": "updateCheckRemoteVersionCode",
+            "backup": "standard"
+          },
+          {
+            "address": "kazumiBuiltinTried",
+            "backup": "standard"
+          }
+        ]
+      },
+      {
+        "id": "group13_2",
+        "title": "settings.group13_2",
+        "children": [
+          {
+            "address": "buvid",
+            "backup": "device"
+          },
+          {
+            "address": "articleSpeechQwenCatalog",
+            "backup": "cache"
+          },
+          {
+            "address": "articleSpeechMicrosoftDemoCatalog",
+            "backup": "cache"
+          },
+          {
+            "address": "aiModelListCache",
+            "backup": "cache"
+          },
+          {
+            "address": "aiModelListCacheTime",
+            "backup": "cache"
+          },
+          {
+            "address": "localCache.mixinKey",
+            "backup": "standard"
+          },
+          {
+            "address": "localCache.timeStamp",
+            "backup": "standard"
+          },
+          {
+            "address": "localCache.cdnNodeList",
+            "backup": "standard"
+          },
+          {
+            "address": "localCache.cdnNodeListTime",
+            "backup": "standard"
+          }
+        ]
+      },
+      {
+        "id": "group13_3",
+        "title": "settings.group13_3",
+        "children": [
+          {
+            "address": "appRcmd",
+            "backup": "standard"
+          },
+          {
+            "address": "rcmdMode",
+            "backup": "standard"
+          },
+          {
+            "address": "rcmdSource",
+            "backup": "standard"
+          },
+          {
+            "address": "appFontWeight",
+            "backup": "standard"
+          },
+          {
+            "address": "replyReplySortType",
+            "backup": "standard"
+          },
+          {
+            "address": "autoClearCache",
+            "backup": "standard"
+          },
+          {
+            "address": "forceInAppLinks",
+            "backup": "standard"
+          },
+          {
+            "address": "localCache.buvid",
+            "backup": "device"
+          }
+        ]
+      },
+      {
+        "id": "group13_4",
+        "title": "settings.group13_4",
+        "children": [
+          {
+            "address": "localCache.lastLocalPlayed",
+            "backup": "standard"
+          },
+          {
+            "address": "localCache.downloadFolders",
+            "backup": "standard"
+          },
+          {
+            "address": "localCache.downloadCollections",
+            "backup": "standard"
+          }
+        ]
+      }
+    ]
+  }
+]
