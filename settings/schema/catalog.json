@@ -25,7 +25,10 @@
           },
           {
             "address": "customColor",
-            "backup": "standard"
+            "backup": "standard",
+            "type": "int",
+            "key": "customColor",
+            "default": 0
           },
           {
             "address": "schemeVariant",
@@ -53,7 +56,10 @@
         "children": [
           {
             "address": "textScale",
-            "backup": "standard"
+            "backup": "standard",
+            "type": "double",
+            "key": "defaultTextScale",
+            "default": 1.0
           },
           {
             "address": "appFontWeightV2",
@@ -203,11 +209,17 @@
         "children": [
           {
             "address": "smallCardWidth",
-            "backup": "standard"
+            "backup": "standard",
+            "type": "double",
+            "key": "smallCardWidth",
+            "default": 240.0
           },
           {
             "address": "recommendCardWidth",
-            "backup": "standard"
+            "backup": "standard",
+            "type": "double",
+            "key": "recommendCardWidth",
+            "default": 240.0
           },
           {
             "address": "mineTabs",
@@ -262,7 +274,10 @@
           },
           {
             "address": "defaultToastOp",
-            "backup": "standard"
+            "backup": "standard",
+            "type": "double",
+            "key": "defaultToastOp",
+            "default": 1.0
           },
           {
             "key": "feedBackEnable",
@@ -272,6 +287,12 @@
             "backup": "standard"
           }
         ]
+      },
+      {
+        "action": "styleSetting",
+        "title": "settings.open.styleSetting",
+        "description": "settings.open.styleSetting.help",
+        "icon": "palette_outlined"
       }
     ]
   },
@@ -331,15 +352,24 @@
         "children": [
           {
             "address": "minDurationForRcmd",
-            "backup": "standard"
+            "backup": "standard",
+            "type": "int",
+            "key": "minDurationForRcmd",
+            "default": 0
           },
           {
             "address": "minPlayForRcmd",
-            "backup": "standard"
+            "backup": "standard",
+            "type": "int",
+            "key": "minPlayForRcmd",
+            "default": 0
           },
           {
             "address": "minLikeRatioForRecommend",
-            "backup": "standard"
+            "backup": "standard",
+            "type": "int",
+            "key": "minLikeRatioForRecommend",
+            "default": 0
           },
           {
             "key": "removeBlockedRcmd",
@@ -357,15 +387,24 @@
           },
           {
             "address": "banWordForRecommend",
-            "backup": "standard"
+            "backup": "standard",
+            "type": "String",
+            "key": "banWordForRecommend",
+            "default": ""
           },
           {
             "address": "banWordForRecommendUpName",
-            "backup": "standard"
+            "backup": "standard",
+            "type": "String",
+            "key": "banWordForRecommendUpName",
+            "default": ""
           },
           {
             "address": "banWordForZone",
-            "backup": "standard"
+            "backup": "standard",
+            "type": "String",
+            "key": "banWordForZone",
+            "default": ""
           },
           {
             "address": "localCache.recommendBlockedMids",
@@ -518,7 +557,10 @@
           },
           {
             "address": "banWordForDyn",
-            "backup": "standard"
+            "backup": "standard",
+            "type": "String",
+            "key": "banWordForDyn",
+            "default": ""
           },
           {
             "address": "localCache.dynamicsBlockedMids",
@@ -585,11 +627,17 @@
         "children": [
           {
             "address": "defaultPicQa",
-            "backup": "standard"
+            "backup": "standard",
+            "type": "int",
+            "key": "defaultPicQa",
+            "default": 10
           },
           {
             "address": "previewQuality",
-            "backup": "standard"
+            "backup": "standard",
+            "type": "int",
+            "key": "previewQuality",
+            "default": 100
           },
           {
             "key": "enableLivePhoto",
@@ -651,6 +699,18 @@
             "backup": "standard"
           }
         ]
+      },
+      {
+        "action": "recommendSetting",
+        "title": "settings.open.recommendSetting",
+        "description": "settings.open.recommendSetting.help",
+        "icon": "explore_outlined"
+      },
+      {
+        "action": "dynamicsSetting",
+        "title": "settings.open.dynamicsSetting",
+        "description": "settings.open.dynamicsSetting.help",
+        "icon": "dynamic_feed"
       }
     ]
   },
@@ -799,7 +859,10 @@
           },
           {
             "address": "sliderOffset",
-            "backup": "standard"
+            "backup": "standard",
+            "type": "int",
+            "key": "sliderDuration",
+            "default": 90
           },
           {
             "key": "enableQuickDouble",
@@ -813,7 +876,10 @@
           },
           {
             "address": "fastForBackwardDuration",
-            "backup": "standard"
+            "backup": "standard",
+            "type": "int",
+            "key": "fastForBackwardDuration",
+            "default": 10
           },
           {
             "address": "doubleTapBackwardDuration",
@@ -914,7 +980,10 @@
           },
           {
             "address": "angleDegrees",
-            "backup": "standard"
+            "backup": "standard",
+            "type": "int",
+            "key": "angleDegrees",
+            "default": 30
           },
           {
             "key": "enableAutoEnter",
@@ -1262,7 +1331,10 @@
           },
           {
             "address": "blockLimit",
-            "backup": "standard"
+            "backup": "standard",
+            "type": "double",
+            "key": "blockLimit",
+            "default": 0.0
           },
           {
             "address": "blockColor",
@@ -1295,6 +1367,12 @@
             "backup": "standard"
           }
         ]
+      },
+      {
+        "action": "playSetting",
+        "title": "settings.open.playSetting",
+        "description": "settings.open.playSetting.help",
+        "icon": "play_circle_outline"
       }
     ]
   },
@@ -1363,7 +1441,10 @@
           },
           {
             "address": "videoSync",
-            "backup": "standard"
+            "backup": "standard",
+            "type": "String",
+            "key": "videoSync",
+            "default": "display-resample"
           },
           {
             "address": "autosync",
@@ -1371,11 +1452,17 @@
           },
           {
             "address": "bufferSize",
-            "backup": "standard"
+            "backup": "standard",
+            "type": "double",
+            "key": "bufferSize",
+            "default": 4.0
           },
           {
             "address": "bufferSec",
-            "backup": "standard"
+            "backup": "standard",
+            "type": "double",
+            "key": "bufferSec",
+            "default": 16.0
           },
           {
             "key": "preInitPlayer",
@@ -1480,7 +1567,10 @@
           },
           {
             "address": "appVolume",
-            "backup": "standard"
+            "backup": "standard",
+            "type": "double",
+            "key": "appVolume",
+            "default": 1.0
           },
           {
             "key": "enableVolumeBoost",
@@ -1491,7 +1581,10 @@
           },
           {
             "address": "desktopVolume",
-            "backup": "standard"
+            "backup": "standard",
+            "type": "double",
+            "key": "desktopVolume",
+            "default": 1.0
           }
         ]
       },
@@ -1501,7 +1594,10 @@
         "children": [
           {
             "address": "audioNormalization",
-            "backup": "standard"
+            "backup": "standard",
+            "type": "String",
+            "key": "audioNormalization",
+            "default": "bewly"
           },
           {
             "address": "lastEnabledAudioNormalization",
@@ -1509,7 +1605,10 @@
           },
           {
             "address": "fallbackNormalization",
-            "backup": "standard"
+            "backup": "standard",
+            "type": "String",
+            "key": "fallbackNormalization",
+            "default": "0"
           },
           {
             "address": "loudnessTarget",
@@ -1527,6 +1626,18 @@
             "backup": "standard"
           }
         ]
+      },
+      {
+        "action": "videoSetting",
+        "title": "settings.open.videoSetting",
+        "description": "settings.open.videoSetting.help",
+        "icon": "video_settings_outlined"
+      },
+      {
+        "action": "loudnessSetting",
+        "title": "settings.open.loudnessSetting",
+        "description": "settings.open.loudnessSetting.help",
+        "icon": "graphic_eq"
       }
     ]
   },
@@ -1583,11 +1694,17 @@
           },
           {
             "address": "danmakuShowArea",
-            "backup": "standard"
+            "backup": "standard",
+            "type": "double",
+            "key": "danmakuShowArea",
+            "default": 0.5
           },
           {
             "address": "danmakuOpacity",
-            "backup": "standard"
+            "backup": "standard",
+            "type": "double",
+            "key": "danmakuOpacity",
+            "default": 1.0
           }
         ]
       },
@@ -1605,7 +1722,10 @@
           },
           {
             "address": "danmakuLineHeight",
-            "backup": "standard"
+            "backup": "standard",
+            "type": "double",
+            "key": "danmakuLineHeight",
+            "default": 1.6
           },
           {
             "address": "strokeWidth",
@@ -1646,11 +1766,17 @@
         "children": [
           {
             "address": "danmakuDuration",
-            "backup": "standard"
+            "backup": "standard",
+            "type": "double",
+            "key": "danmakuDuration",
+            "default": 7.0
           },
           {
             "address": "danmakuStaticDuration",
-            "backup": "standard"
+            "backup": "standard",
+            "type": "double",
+            "key": "danmakuStaticDuration",
+            "default": 4.0
           },
           {
             "key": "danmakuMassiveMode",
@@ -1681,7 +1807,10 @@
         "children": [
           {
             "address": "danmakuWeight",
-            "backup": "standard"
+            "backup": "standard",
+            "type": "int",
+            "key": "danmakuWeight",
+            "default": 0
           },
           {
             "key": "danmakuFilterEnabled",
@@ -1713,19 +1842,31 @@
           },
           {
             "address": "mergeDanmakuWindowSeconds",
-            "backup": "standard"
+            "backup": "standard",
+            "type": "int",
+            "key": "mergeDanmakuWindowSeconds",
+            "default": 20
           },
           {
             "address": "mergeDanmakuMaxDistance",
-            "backup": "standard"
+            "backup": "standard",
+            "type": "int",
+            "key": "mergeDanmakuMaxDistance",
+            "default": 5
           },
           {
             "address": "mergeDanmakuMaxCosine",
-            "backup": "standard"
+            "backup": "standard",
+            "type": "int",
+            "key": "mergeDanmakuMaxCosine",
+            "default": 45
           },
           {
             "address": "mergeDanmakuRepresentativePercent",
-            "backup": "standard"
+            "backup": "standard",
+            "type": "int",
+            "key": "mergeDanmakuRepresentativePercent",
+            "default": 20
           },
           {
             "key": "mergeDanmakuUsePinyin",
@@ -1764,11 +1905,17 @@
           },
           {
             "address": "mergeDanmakuMarkPosition",
-            "backup": "standard"
+            "backup": "standard",
+            "type": "int",
+            "key": "mergeDanmakuMarkPosition",
+            "default": 2
           },
           {
             "address": "mergeDanmakuMarkThreshold",
-            "backup": "standard"
+            "backup": "standard",
+            "type": "int",
+            "key": "mergeDanmakuMarkThreshold",
+            "default": 1
           }
         ]
       },
@@ -1785,11 +1932,17 @@
           },
           {
             "address": "danmakuEnlargeThreshold",
-            "backup": "standard"
+            "backup": "standard",
+            "type": "int",
+            "key": "danmakuEnlargeThreshold",
+            "default": 7
           },
           {
             "address": "danmakuEnlargeLogBase",
-            "backup": "standard"
+            "backup": "standard",
+            "type": "int",
+            "key": "danmakuEnlargeLogBase",
+            "default": 7
           }
         ]
       },
@@ -1810,11 +1963,27 @@
           },
           {
             "address": "subtitlePaddingH",
-            "backup": "standard"
+            "backup": "standard",
+            "type": "int",
+            "key": "subtitlePaddingH",
+            "default": 24,
+            "title": "pages.setting.models.play_settings.title_21dc19a0",
+            "icon": "subtitles_outlined",
+            "minimum": 0.0,
+            "maximum": 100.0,
+            "description": "settings.subtitlePaddingH.range"
           },
           {
             "address": "subtitlePaddingB",
-            "backup": "standard"
+            "backup": "standard",
+            "type": "int",
+            "key": "subtitlePaddingB",
+            "default": 24,
+            "title": "pages.setting.models.play_settings.title_c05cc1f2",
+            "icon": "subtitles_outlined",
+            "minimum": 0.0,
+            "maximum": 200.0,
+            "description": "settings.subtitlePaddingB.range"
           }
         ]
       },
@@ -1824,23 +1993,63 @@
         "children": [
           {
             "address": "subtitleBgOpaticy",
-            "backup": "standard"
+            "backup": "standard",
+            "type": "double",
+            "key": "subtitleBgOpacity",
+            "default": 0.67,
+            "title": "pages.setting.models.play_settings.title_e35142ad",
+            "icon": "subtitles_outlined",
+            "minimum": 0.0,
+            "maximum": 1.0,
+            "description": "settings.subtitleBgOpacity.range"
           },
           {
             "address": "subtitleStrokeWidth",
-            "backup": "standard"
+            "backup": "standard",
+            "type": "double",
+            "key": "subtitleStrokeWidth",
+            "default": 2.0,
+            "title": "pages.setting.models.play_settings.title_02dad1ca",
+            "icon": "subtitles_outlined",
+            "minimum": 0.0,
+            "maximum": 5.0,
+            "description": "settings.subtitleStrokeWidth.range"
           },
           {
             "address": "subtitleFontScale",
-            "backup": "standard"
+            "backup": "standard",
+            "type": "double",
+            "key": "subtitleFontScale",
+            "default": 1.0,
+            "title": "pages.setting.models.play_settings.title_70a8853b",
+            "icon": "subtitles_outlined",
+            "minimum": 0.5,
+            "maximum": 2.5,
+            "description": "settings.subtitleFontScale.range"
           },
           {
             "address": "subtitleFontScaleFS",
-            "backup": "standard"
+            "backup": "standard",
+            "type": "double",
+            "key": "subtitleFontScaleFS",
+            "default": 1.5,
+            "title": "pages.setting.models.play_settings.title_81e8114a",
+            "icon": "subtitles_outlined",
+            "minimum": 0.5,
+            "maximum": 2.5,
+            "description": "settings.subtitleFontScaleFS.range"
           },
           {
             "address": "subtitleFontWeight",
-            "backup": "standard"
+            "backup": "standard",
+            "type": "int",
+            "key": "subtitleFontWeight",
+            "default": 5,
+            "title": "pages.setting.models.play_settings.title_27ca0441",
+            "icon": "subtitles_outlined",
+            "minimum": 0.0,
+            "maximum": 8.0,
+            "description": "settings.subtitleFontWeight.range"
           }
         ]
       },
@@ -1850,29 +2059,83 @@
         "children": [
           {
             "address": "subtitleSecondaryBgOpacity",
-            "backup": "standard"
+            "backup": "standard",
+            "type": "double",
+            "key": "subtitleSecondaryBgOpacity",
+            "default": 0.67,
+            "title": "pages.setting.models.play_settings.title_909e9b21",
+            "icon": "subtitles_outlined",
+            "minimum": 0.0,
+            "maximum": 1.0,
+            "description": "settings.subtitleSecondaryBgOpacity.range"
           },
           {
             "address": "subtitleSecondaryStrokeWidth",
-            "backup": "standard"
+            "backup": "standard",
+            "type": "double",
+            "key": "subtitleSecondaryStrokeWidth",
+            "default": 2.0,
+            "title": "pages.setting.models.play_settings.title_e8e90fbb",
+            "icon": "subtitles_outlined",
+            "minimum": 0.0,
+            "maximum": 5.0,
+            "description": "settings.subtitleSecondaryStrokeWidth.range"
           },
           {
             "address": "subtitleSecondaryFontScale",
-            "backup": "standard"
+            "backup": "standard",
+            "type": "double",
+            "key": "subtitleSecondaryFontScale",
+            "default": 0.8,
+            "title": "pages.setting.models.play_settings.title_a46c46c1",
+            "icon": "subtitles_outlined",
+            "minimum": 0.5,
+            "maximum": 2.5,
+            "description": "settings.subtitleSecondaryFontScale.range"
           },
           {
             "address": "subtitleSecondaryFontScaleFS",
-            "backup": "standard"
+            "backup": "standard",
+            "type": "double",
+            "key": "subtitleSecondaryFontScaleFS",
+            "default": 1.1,
+            "title": "pages.setting.models.play_settings.title_865cac1b",
+            "icon": "subtitles_outlined",
+            "minimum": 0.5,
+            "maximum": 2.5,
+            "description": "settings.subtitleSecondaryFontScaleFS.range"
           },
           {
             "address": "subtitleSecondaryFontWeight",
-            "backup": "standard"
+            "backup": "standard",
+            "type": "int",
+            "key": "subtitleSecondaryFontWeight",
+            "default": 5,
+            "title": "pages.setting.models.play_settings.title_b8ee7029",
+            "icon": "subtitles_outlined",
+            "minimum": 0.0,
+            "maximum": 8.0,
+            "description": "settings.subtitleSecondaryFontWeight.range"
           },
           {
             "address": "subtitleSecondarySpacing",
-            "backup": "standard"
+            "backup": "standard",
+            "type": "double",
+            "key": "subtitleSecondarySpacing",
+            "default": 4.0,
+            "title": "pages.setting.models.play_settings.title_ab6a81cd",
+            "icon": "subtitles_outlined",
+            "minimum": 0.0,
+            "maximum": 40.0,
+            "description": "settings.subtitleSecondarySpacing.range"
           }
         ]
+      },
+      {
+        "action": "dmSetting",
+        "title": "settings.open.dmSetting",
+        "description": "settings.open.dmSetting.help",
+        "icon": "subtitles_outlined"
       }
     ]
   },
@@ -1903,11 +2166,17 @@
           },
           {
             "address": "liveBufferSize",
-            "backup": "standard"
+            "backup": "standard",
+            "type": "double",
+            "key": "liveBufferSize",
+            "default": 0.0
           },
           {
             "address": "liveBufferSec",
-            "backup": "standard"
+            "backup": "standard",
+            "type": "double",
+            "key": "liveBufferSec",
+            "default": 0.0
           }
         ]
       },
@@ -1959,13 +2228,25 @@
           },
           {
             "address": "fullScreenSCOpacity",
-            "backup": "standard"
+            "backup": "standard",
+            "type": "double",
+            "key": "fullScreenSCOpacity",
+            "default": 1.0
           },
           {
             "address": "fullScreenSCScale",
-            "backup": "standard"
+            "backup": "standard",
+            "type": "double",
+            "key": "fullScreenSCScale",
+            "default": 1.0
           }
         ]
+      },
+      {
+        "action": "fullscreenSetting",
+        "title": "settings.open.fullscreenSetting",
+        "description": "settings.open.fullscreenSetting.help",
+        "icon": "live_tv_outlined"
       }
     ]
   },
@@ -2002,7 +2283,10 @@
           },
           {
             "address": "foldDepth",
-            "backup": "standard"
+            "backup": "standard",
+            "type": "int",
+            "key": "foldDepth",
+            "default": 0
           },
           {
             "key": "showMedal",
@@ -2047,15 +2331,24 @@
           },
           {
             "address": "replyMinLevel",
-            "backup": "standard"
+            "backup": "standard",
+            "type": "int",
+            "key": "replyMinLevel",
+            "default": 0
           },
           {
             "address": "banWordForReply",
-            "backup": "standard"
+            "backup": "standard",
+            "type": "String",
+            "key": "banWordForReply",
+            "default": ""
           },
           {
             "address": "banWordForReplyUpName",
-            "backup": "standard"
+            "backup": "standard",
+            "type": "String",
+            "key": "banWordForReplyUpName",
+            "default": ""
           },
           {
             "key": "filterIntro",
@@ -2178,9 +2471,18 @@
           },
           {
             "address": "dynamicPeriod",
-            "backup": "standard"
+            "backup": "standard",
+            "type": "int",
+            "key": "dynamicPeriod",
+            "default": 5
           }
         ]
+      },
+      {
+        "action": "replySetting",
+        "title": "settings.open.replySetting",
+        "description": "settings.open.replySetting.help",
+        "icon": "comment_outlined"
       }
     ]
   },
@@ -2251,7 +2553,10 @@
           },
           {
             "address": "aiPromptTemplates",
-            "backup": "standard"
+            "backup": "standard",
+            "type": "String",
+            "key": "aiPromptTemplates",
+            "default": ""
           }
         ]
       },
@@ -2276,6 +2581,12 @@
             "backup": "standard"
           }
         ]
+      },
+      {
+        "action": "aiSetting",
+        "title": "settings.open.aiSetting",
+        "description": "settings.open.aiSetting.help",
+        "icon": "auto_awesome_outlined"
       }
     ]
   },
@@ -2349,6 +2660,12 @@
             "backup": "standard"
           }
         ]
+      },
+      {
+        "action": "privacySetting",
+        "title": "settings.open.privacySetting",
+        "description": "settings.open.privacySetting.help",
+        "icon": "privacy_tip_outlined"
       }
     ]
   },
@@ -2370,11 +2687,17 @@
           },
           {
             "address": "retryCount",
-            "backup": "standard"
+            "backup": "standard",
+            "type": "int",
+            "key": "retryCount",
+            "default": 2
           },
           {
             "address": "retryDelay",
-            "backup": "standard"
+            "backup": "standard",
+            "type": "int",
+            "key": "retryDelay",
+            "default": 500
           },
           {
             "key": "badCertificateCallback",
@@ -2398,11 +2721,17 @@
           },
           {
             "address": "systemProxyHost",
-            "backup": "standard"
+            "backup": "standard",
+            "type": "String",
+            "key": "systemProxyHost",
+            "default": ""
           },
           {
             "address": "systemProxyPort",
-            "backup": "standard"
+            "backup": "standard",
+            "type": "String",
+            "key": "systemProxyPort",
+            "default": ""
           }
         ]
       },
@@ -2500,15 +2829,24 @@
           },
           {
             "address": "bangumiAppArea",
-            "backup": "standard"
+            "backup": "standard",
+            "type": "String",
+            "key": "bangumiAppArea",
+            "default": "tw"
           },
           {
             "address": "bangumiSearchUrl",
-            "backup": "standard"
+            "backup": "standard",
+            "type": "String",
+            "key": "bangumiSearchUrl",
+            "default": ""
           },
           {
             "address": "bangumiRoamingUrl",
-            "backup": "standard"
+            "backup": "standard",
+            "type": "String",
+            "key": "bangumiRoamingUrl",
+            "default": ""
           }
         ]
       },
@@ -2521,6 +2859,19 @@
             "backup": "standard"
           }
         ]
+      },
+      {
+        "action": "roamingSetting",
+        "title": "settings.open.roamingSetting",
+        "description": "settings.open.roamingSetting.help",
+        "icon": "public"
+      },
+      {
+        "id": "open.customRules",
+        "action": "customRules",
+        "title": "settings.open.customRules",
+        "description": "settings.open.customRules.help",
+        "icon": "rule"
       }
     ]
   },
@@ -2587,11 +2938,17 @@
         "children": [
           {
             "address": "webdavUri",
-            "backup": "standard"
+            "backup": "standard",
+            "type": "String",
+            "key": "webdavUri",
+            "default": ""
           },
           {
             "address": "webdavUsername",
-            "backup": "standard"
+            "backup": "standard",
+            "type": "String",
+            "key": "webdavUsername",
+            "default": ""
           },
           {
             "address": "webdavPassword",
@@ -2599,9 +2956,21 @@
           },
           {
             "address": "webdavDirectory",
-            "backup": "standard"
+            "backup": "standard",
+            "type": "String",
+            "key": "webdavDirectory",
+            "default": "/",
+            "title": "settings.webdavDirectory",
+            "description": "settings.webdavDirectory.help",
+            "icon": "folder_outlined"
           }
         ]
+      },
+      {
+        "action": "webdavSetting",
+        "title": "settings.open.webdavSetting",
+        "description": "settings.open.webdavSetting.help",
+        "icon": "cloud_outlined"
       }
     ]
   },
@@ -2637,7 +3006,10 @@
           },
           {
             "address": "uiScale",
-            "backup": "standard"
+            "backup": "standard",
+            "type": "double",
+            "key": "uiScale",
+            "default": 1.0
           },
           {
             "address": "displayMode",
@@ -2735,6 +3107,18 @@
             "backup": "standard"
           }
         ]
+      },
+      {
+        "action": "about",
+        "title": "settings.open.about",
+        "description": "settings.open.about.help",
+        "icon": "info_outline"
+      },
+      {
+        "action": "playbackDiagnostics",
+        "title": "settings.open.playbackDiagnostics",
+        "description": "settings.open.playbackDiagnostics.help",
+        "icon": "troubleshoot"
       }
     ]
   },
@@ -2770,19 +3154,31 @@
         "children": [
           {
             "address": "skipVersion",
-            "backup": "standard"
+            "backup": "standard",
+            "type": "String",
+            "key": "skipVersion",
+            "default": ""
           },
           {
             "address": "updateCheckTag",
-            "backup": "standard"
+            "backup": "standard",
+            "type": "String",
+            "key": "updateCheckTag",
+            "default": ""
           },
           {
             "address": "updateCheckLocalVersionCode",
-            "backup": "standard"
+            "backup": "standard",
+            "type": "int",
+            "key": "updateCheckLocalVersionCode",
+            "default": 0
           },
           {
             "address": "updateCheckRemoteVersionCode",
-            "backup": "standard"
+            "backup": "standard",
+            "type": "int",
+            "key": "updateCheckRemoteVersionCode",
+            "default": 0
           },
           {
             "address": "kazumiBuiltinTried",

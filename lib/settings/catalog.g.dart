@@ -3,7 +3,9 @@ part of 'settings.dart';
 
 abstract final class K {
   static const isPureBlackTheme = BoolKey._('isPureBlackTheme', false);
+  static const customColor = IntKey._('customColor', 0, null, null);
   static const enableGradientBg = BoolKey._('enableGradientBg', false);
+  static const defaultTextScale = DoubleKey._('textScale', 1.0, null, null);
   static const mainTabBarView = BoolKey._('mainTabBarView', true);
   static const floatingNavBar = BoolKey._('floatingNavBar', false);
   static const enableMYBar = BoolKey._('enableMYBar', false);
@@ -12,15 +14,24 @@ abstract final class K {
   static const autoSideBar = BoolKey._('autoSideBar', false);
   static const hideSideBarLabel = BoolKey._('hideSideBarLabel', false);
   static const optTabletNav = BoolKey._('optTabletNav', true);
+  static const smallCardWidth = DoubleKey._('smallCardWidth', 240.0, null, null);
+  static const recommendCardWidth = DoubleKey._('recommendCardWidth', 240.0, null, null);
   static const showMemberShop = BoolKey._('showMemberShop', true);
   static const enableCurrentPageRefresh = BoolKey._('enableCurrentPageRefresh', false);
+  static const defaultToastOp = DoubleKey._('defaultToastOp', 1.0, null, null);
   static const feedBackEnable = BoolKey._('feedBackEnable', true);
   static const enableSaveLastData = BoolKey._('enableSaveLastData', true);
   static const savedRcmdTip = BoolKey._('savedRcmdTip', true);
   static const showRcmdReason = BoolKey._('showRcmdReason', true);
   static const showHotRcmd = BoolKey._('showHotRcmd', true);
+  static const minDurationForRcmd = IntKey._('minDurationForRcmd', 0, null, null);
+  static const minPlayForRcmd = IntKey._('minPlayForRcmd', 0, null, null);
+  static const minLikeRatioForRecommend = IntKey._('minLikeRatioForRecommend', 0, null, null);
   static const removeBlockedRcmd = BoolKey._('removeBlockedRcmd', false);
   static const exemptFilterForFollowed = BoolKey._('exemptFilterForFollowed', true);
+  static const banWordForRecommend = TextKey._('banWordForRecommend', "");
+  static const banWordForRecommendUpName = TextKey._('banWordForRecommendUpName', "");
+  static const banWordForZone = TextKey._('banWordForZone', "");
   static const applyFilterToRelatedVideos = BoolKey._('applyFilterToRelatedVideos', true);
   static const applyFilterToHotVideos = BoolKey._('applyFilterToHotVideos', false);
   static const applyFilterToRankVideos = BoolKey._('applyFilterToRankVideos', false);
@@ -36,11 +47,14 @@ abstract final class K {
   static const removeBlockedDyn = BoolKey._('removeBlockedDyn', false);
   static const removeOnlyFansVideoDyn = BoolKey._('removeOnlyFansVideoDyn', false);
   static const removeDynVideoDyn = BoolKey._('removeDynVideoDyn', false);
+  static const banWordForDyn = TextKey._('banWordForDyn', "");
   static const enableHotKey = BoolKey._('enableHotKey', true);
   static const enableSearchRcmd = BoolKey._('enableSearchRcmd', true);
   static const enableSearchWord = BoolKey._('enableSearchWord', true);
   static const searchSuggestion = BoolKey._('searchSuggestion', true);
   static const recordSearchHistory = BoolKey._('recordSearchHistory', true);
+  static const defaultPicQa = IntKey._('defaultPicQa', 10, null, null);
+  static const previewQuality = IntKey._('previewQuality', 100, null, null);
   static const enableLivePhoto = BoolKey._('enableLivePhoto', true);
   static const enableImgMenu = BoolKey._('enableImgMenu', true);
   static const enableEmoteTooltip = BoolKey._('enableEmoteTooltip', true);
@@ -58,7 +72,9 @@ abstract final class K {
   static const enableAutoLongPressSpeed = BoolKey._('enableAutoLongPressSpeed', false);
   static const enableLongPressSpeedLock = BoolKey._('enableLongPressSpeedLock', true);
   static const useRelativeSlide = BoolKey._('useRelativeSlide', false);
+  static const sliderDuration = IntKey._('sliderOffset', 90, null, null);
   static const enableQuickDouble = BoolKey._('enableQuickDouble', false);
+  static const fastForBackwardDuration = IntKey._('fastForBackwardDuration', 10, null, null);
   static const enableTwoFingerTapPause = BoolKey._('enableTwoFingerTapPause', false);
   static const enableSlideVolumeBrightness = BoolKey._('enableSlideVolumeBrightness', true);
   static const enableScrollVolume = BoolKey._('enableScrollVolume', true);
@@ -67,6 +83,7 @@ abstract final class K {
   static const enableShrinkVideoSize = BoolKey._('enableShrinkVideoSize', true);
   static const fullScreenGestureReverse = BoolKey._('fullScreenGestureReverse', false);
   static const horizontalScreen = BoolKey._('horizontalScreen', false);
+  static const angleDegrees = IntKey._('angleDegrees', 30, null, null);
   static const enableAutoEnter = BoolKey._('enableAutoEnter', false);
   static const enableAutoExit = BoolKey._('enableAutoExit', true);
   static const lockFsRotation = BoolKey._('lockFsRotation', false);
@@ -102,42 +119,85 @@ abstract final class K {
   static const autoAudioOnlyInBackground = BoolKey._('autoAudioOnlyInBackground', false);
   static const pauseOnMinimize = BoolKey._('pauseOnMinimize', false);
   static const enableSponsorBlock = BoolKey._('enableSponsorBlock', true);
+  static const blockLimit = DoubleKey._('blockLimit', 0.0, null, null);
   static const blockToast = BoolKey._('blockToast', true);
   static const blockSkipWhenSeekIntoSegment = BoolKey._('blockSkipWhenSeekIntoSegment', false);
   static const p1080 = BoolKey._('p1080', true);
   static const enableHA = BoolKey._('enableHA', true);
+  static const videoSync = TextKey._('videoSync', "display-resample");
+  static const bufferSize = DoubleKey._('bufferSize', 4.0, null, null);
+  static const bufferSec = DoubleKey._('bufferSec', 16.0, null, null);
   static const preInitPlayer = BoolKey._('preInitPlayer', true);
   static const setSystemBrightness = BoolKey._('setSystemBrightness', true);
   static const mixWithOthers = BoolKey._('mixWithOthers', true);
   static const enableAppVolume = BoolKey._('enableAppVolume', false);
+  static const appVolume = DoubleKey._('appVolume', 1.0, null, null);
   static const enableVolumeBoost = BoolKey._('enableVolumeBoost', false);
+  static const desktopVolume = DoubleKey._('desktopVolume', 1.0, null, null);
+  static const audioNormalization = TextKey._('audioNormalization', "bewly");
+  static const fallbackNormalization = TextKey._('fallbackNormalization', "0");
   static const showPlayerLoudnessBtn = BoolKey._('showPlayerLoudnessBtn', true);
   static const enableShowDanmaku = BoolKey._('enableShowDanmaku', true);
   static const enableDanmakuMask = BoolKey._('enableDanmakuMask', false);
   static const pipNoDanmaku = BoolKey._('pipNoDanmaku', false);
   static const showVipDanmaku = BoolKey._('showVipDanmaku', true);
   static const enableTapDm = BoolKey._('enableTapDm', true);
+  static const danmakuShowArea = DoubleKey._('danmakuShowArea', 0.5, null, null);
+  static const danmakuOpacity = DoubleKey._('danmakuOpacity', 1.0, null, null);
+  static const danmakuLineHeight = DoubleKey._('danmakuLineHeight', 1.6, null, null);
   static const enableCustomDanmakuFont = BoolKey._('enableCustomDanmakuFont', false);
+  static const danmakuDuration = DoubleKey._('danmakuDuration', 7.0, null, null);
+  static const danmakuStaticDuration = DoubleKey._('danmakuStaticDuration', 4.0, null, null);
   static const danmakuMassiveMode = BoolKey._('danmakuMassiveMode', true);
   static const danmakuFixedV = BoolKey._('danmakuFixedV', false);
   static const danmakuStatic2Scroll = BoolKey._('danmakuStatic2Scroll', false);
+  static const danmakuWeight = IntKey._('danmakuWeight', 0, null, null);
   static const danmakuFilterEnabled = BoolKey._('danmakuFilterEnabled', true);
   static const mergeDanmaku = BoolKey._('mergeDanmaku', true);
+  static const mergeDanmakuWindowSeconds = IntKey._('mergeDanmakuWindowSeconds', 20, null, null);
+  static const mergeDanmakuMaxDistance = IntKey._('mergeDanmakuMaxDistance', 5, null, null);
+  static const mergeDanmakuMaxCosine = IntKey._('mergeDanmakuMaxCosine', 45, null, null);
+  static const mergeDanmakuRepresentativePercent = IntKey._('mergeDanmakuRepresentativePercent', 20, null, null);
   static const mergeDanmakuUsePinyin = BoolKey._('mergeDanmakuUsePinyin', true);
   static const mergeDanmakuCrossMode = BoolKey._('mergeDanmakuCrossMode', true);
   static const mergeDanmakuSkipSubtitle = BoolKey._('mergeDanmakuSkipSubtitle', true);
   static const mergeDanmakuSkipAdvanced = BoolKey._('mergeDanmakuSkipAdvanced', true);
   static const mergeDanmakuSkipBottom = BoolKey._('mergeDanmakuSkipBottom', false);
+  static const mergeDanmakuMarkPosition = IntKey._('mergeDanmakuMarkPosition', 2, null, null);
+  static const mergeDanmakuMarkThreshold = IntKey._('mergeDanmakuMarkThreshold', 1, null, null);
   static const danmakuEnlarge = BoolKey._('danmakuEnlarge', true);
+  static const danmakuEnlargeThreshold = IntKey._('danmakuEnlargeThreshold', 7, null, null);
+  static const danmakuEnlargeLogBase = IntKey._('danmakuEnlargeLogBase', 7, null, null);
   static const enableDragSubtitle = BoolKey._('enableDragSubtitle', false);
+  static const subtitlePaddingH = IntKey._('subtitlePaddingH', 24, 0.0, 100.0);
+  static const subtitlePaddingB = IntKey._('subtitlePaddingB', 24, 0.0, 200.0);
+  static const subtitleBgOpacity = DoubleKey._('subtitleBgOpaticy', 0.67, 0.0, 1.0);
+  static const subtitleStrokeWidth = DoubleKey._('subtitleStrokeWidth', 2.0, 0.0, 5.0);
+  static const subtitleFontScale = DoubleKey._('subtitleFontScale', 1.0, 0.5, 2.5);
+  static const subtitleFontScaleFS = DoubleKey._('subtitleFontScaleFS', 1.5, 0.5, 2.5);
+  static const subtitleFontWeight = IntKey._('subtitleFontWeight', 5, 0.0, 8.0);
+  static const subtitleSecondaryBgOpacity = DoubleKey._('subtitleSecondaryBgOpacity', 0.67, 0.0, 1.0);
+  static const subtitleSecondaryStrokeWidth = DoubleKey._('subtitleSecondaryStrokeWidth', 2.0, 0.0, 5.0);
+  static const subtitleSecondaryFontScale = DoubleKey._('subtitleSecondaryFontScale', 0.8, 0.5, 2.5);
+  static const subtitleSecondaryFontScaleFS = DoubleKey._('subtitleSecondaryFontScaleFS', 1.1, 0.5, 2.5);
+  static const subtitleSecondaryFontWeight = IntKey._('subtitleSecondaryFontWeight', 5, 0.0, 8.0);
+  static const subtitleSecondarySpacing = DoubleKey._('subtitleSecondarySpacing', 4.0, 0.0, 40.0);
+  static const liveBufferSize = DoubleKey._('liveBufferSize', 0.0, null, null);
+  static const liveBufferSec = DoubleKey._('liveBufferSec', 0.0, null, null);
   static const enableShowLiveDanmaku = BoolKey._('enableShowLiveDanmaku', true);
   static const autoWearMedal = BoolKey._('autoWearMedal', false);
   static const enableFullScreenSC = BoolKey._('enableFullScreenSC', true);
+  static const fullScreenSCOpacity = DoubleKey._('fullScreenSCOpacity', 1.0, null, null);
+  static const fullScreenSCScale = DoubleKey._('fullScreenSCScale', 1.0, null, null);
   static const defaultShowComment = BoolKey._('defaultShowComment', false);
+  static const foldDepth = IntKey._('foldDepth', 0, null, null);
   static const showMedal = BoolKey._('showMedal', true);
   static const enableWordRe = BoolKey._('enableWordRe', true);
   static const swapReplyLikeDislike = BoolKey._('swapReplyLikeDislike', false);
   static const antiGoodsReply = BoolKey._('antiGoodsReply', true);
+  static const replyMinLevel = IntKey._('replyMinLevel', 0, null, null);
+  static const banWordForReply = TextKey._('banWordForReply', "");
+  static const banWordForReplyUpName = TextKey._('banWordForReplyUpName', "");
   static const filterIntro = BoolKey._('filterIntro', true);
   static const blockAtOnlyReply = BoolKey._('blockAtOnlyReply', true);
   static const keepUpOwnerReply = BoolKey._('keepUpOwnerReply', true);
@@ -146,16 +206,22 @@ abstract final class K {
   static const keepUpReplyReply = BoolKey._('keepUpReplyReply', true);
   static const disableLikeMsg = BoolKey._('disableLikeMsg', false);
   static const checkDynamic = BoolKey._('checkDynamic', true);
+  static const dynamicPeriod = IntKey._('dynamicPeriod', 5, null, null);
   static const enableAi = BoolKey._('enableAi', true);
   static const enableAiChat = BoolKey._('enableAiChat', false);
   static const aiAutoScroll = BoolKey._('aiAutoScroll', true);
+  static const aiPromptTemplates = TextKey._('aiPromptTemplates', "");
   static const remarkReplaceName = BoolKey._('remarkReplaceName', false);
   static const saveReply = BoolKey._('saveReply', true);
   static const enableCommAntifraud = BoolKey._('enableCommAntifraud', true);
   static const enableCreateDynAntifraud = BoolKey._('enableCreateDynAntifraud', true);
   static const enableHttp2 = BoolKey._('enableHttp2', true);
+  static const retryCount = IntKey._('retryCount', 2, null, null);
+  static const retryDelay = IntKey._('retryDelay', 500, null, null);
   static const badCertificateCallback = BoolKey._('badCertificateCallback', false);
   static const enableSystemProxy = BoolKey._('enableSystemProxy', false);
+  static const systemProxyHost = TextKey._('systemProxyHost', "");
+  static const systemProxyPort = TextKey._('systemProxyPort', "");
   static const disableAudioCDN = BoolKey._('disableAudioCDN', false);
   static const cdnSpeedTest = BoolKey._('cdnSpeedTest', true);
   static const enableThreadRipper = BoolKey._('enableThreadRipper', true);
@@ -163,12 +229,19 @@ abstract final class K {
   static const bangumiRoamingEnabled = BoolKey._('bangumiRoamingEnabled', true);
   static const bangumiUposForAll = BoolKey._('bangumiUposForAll', false);
   static const bangumiAppAuth = BoolKey._('bangumiAppAuth', false);
+  static const bangumiAppArea = TextKey._('bangumiAppArea', "tw");
+  static const bangumiSearchUrl = TextKey._('bangumiSearchUrl', "");
+  static const bangumiRoamingUrl = TextKey._('bangumiRoamingUrl', "");
   static const cachePlayInfo = BoolKey._('cachePlayInfo', true);
   static const silentDownImg = BoolKey._('silentDownImg', false);
   static const enableDocProvider = BoolKey._('enableDocProvider', true);
+  static const webdavUri = TextKey._('webdavUri', "");
+  static const webdavUsername = TextKey._('webdavUsername', "");
+  static const webdavDirectory = TextKey._('webdavDirectory', "/");
   static const minimizeOnExit = BoolKey._('minimizeOnExit', true);
   static const showWindowTitleBar = BoolKey._('showWindowTitleBar', true);
   static const showTrayIcon = BoolKey._('showTrayIcon', true);
+  static const uiScale = DoubleKey._('uiScale', 1.0, null, null);
   static const removeSafeArea = BoolKey._('removeSafeArea', false);
   static const enablePredictiveBack = BoolKey._('enablePredictiveBack', true);
   static const directExitOnBack = BoolKey._('directExitOnBack', false);
@@ -178,11 +251,17 @@ abstract final class K {
   static const autoUpdate = BoolKey._('autoUpdate', true);
   static const enableLog = BoolKey._('enableLog', true);
   static const isWindowMaximized = BoolKey._('isWindowMaximized', false);
+  static const skipVersion = TextKey._('skipVersion', "");
+  static const updateCheckTag = TextKey._('updateCheckTag', "");
+  static const updateCheckLocalVersionCode = IntKey._('updateCheckLocalVersionCode', 0, null, null);
+  static const updateCheckRemoteVersionCode = IntKey._('updateCheckRemoteVersionCode', 0, null, null);
 }
 
 const registeredFields = <String, ReadKey<Object>>{
   'isPureBlackTheme': K.isPureBlackTheme,
+  'customColor': K.customColor,
   'enableGradientBg': K.enableGradientBg,
+  'textScale': K.defaultTextScale,
   'mainTabBarView': K.mainTabBarView,
   'floatingNavBar': K.floatingNavBar,
   'enableMYBar': K.enableMYBar,
@@ -191,15 +270,24 @@ const registeredFields = <String, ReadKey<Object>>{
   'autoSideBar': K.autoSideBar,
   'hideSideBarLabel': K.hideSideBarLabel,
   'optTabletNav': K.optTabletNav,
+  'smallCardWidth': K.smallCardWidth,
+  'recommendCardWidth': K.recommendCardWidth,
   'showMemberShop': K.showMemberShop,
   'enableCurrentPageRefresh': K.enableCurrentPageRefresh,
+  'defaultToastOp': K.defaultToastOp,
   'feedBackEnable': K.feedBackEnable,
   'enableSaveLastData': K.enableSaveLastData,
   'savedRcmdTip': K.savedRcmdTip,
   'showRcmdReason': K.showRcmdReason,
   'showHotRcmd': K.showHotRcmd,
+  'minDurationForRcmd': K.minDurationForRcmd,
+  'minPlayForRcmd': K.minPlayForRcmd,
+  'minLikeRatioForRecommend': K.minLikeRatioForRecommend,
   'removeBlockedRcmd': K.removeBlockedRcmd,
   'exemptFilterForFollowed': K.exemptFilterForFollowed,
+  'banWordForRecommend': K.banWordForRecommend,
+  'banWordForRecommendUpName': K.banWordForRecommendUpName,
+  'banWordForZone': K.banWordForZone,
   'applyFilterToRelatedVideos': K.applyFilterToRelatedVideos,
   'applyFilterToHotVideos': K.applyFilterToHotVideos,
   'applyFilterToRankVideos': K.applyFilterToRankVideos,
@@ -215,11 +303,14 @@ const registeredFields = <String, ReadKey<Object>>{
   'removeBlockedDyn': K.removeBlockedDyn,
   'removeOnlyFansVideoDyn': K.removeOnlyFansVideoDyn,
   'removeDynVideoDyn': K.removeDynVideoDyn,
+  'banWordForDyn': K.banWordForDyn,
   'enableHotKey': K.enableHotKey,
   'enableSearchRcmd': K.enableSearchRcmd,
   'enableSearchWord': K.enableSearchWord,
   'searchSuggestion': K.searchSuggestion,
   'recordSearchHistory': K.recordSearchHistory,
+  'defaultPicQa': K.defaultPicQa,
+  'previewQuality': K.previewQuality,
   'enableLivePhoto': K.enableLivePhoto,
   'enableImgMenu': K.enableImgMenu,
   'enableEmoteTooltip': K.enableEmoteTooltip,
@@ -237,7 +328,9 @@ const registeredFields = <String, ReadKey<Object>>{
   'enableAutoLongPressSpeed': K.enableAutoLongPressSpeed,
   'enableLongPressSpeedLock': K.enableLongPressSpeedLock,
   'useRelativeSlide': K.useRelativeSlide,
+  'sliderOffset': K.sliderDuration,
   'enableQuickDouble': K.enableQuickDouble,
+  'fastForBackwardDuration': K.fastForBackwardDuration,
   'enableTwoFingerTapPause': K.enableTwoFingerTapPause,
   'enableSlideVolumeBrightness': K.enableSlideVolumeBrightness,
   'enableScrollVolume': K.enableScrollVolume,
@@ -246,6 +339,7 @@ const registeredFields = <String, ReadKey<Object>>{
   'enableShrinkVideoSize': K.enableShrinkVideoSize,
   'fullScreenGestureReverse': K.fullScreenGestureReverse,
   'horizontalScreen': K.horizontalScreen,
+  'angleDegrees': K.angleDegrees,
   'enableAutoEnter': K.enableAutoEnter,
   'enableAutoExit': K.enableAutoExit,
   'lockFsRotation': K.lockFsRotation,
@@ -281,42 +375,85 @@ const registeredFields = <String, ReadKey<Object>>{
   'autoAudioOnlyInBackground': K.autoAudioOnlyInBackground,
   'pauseOnMinimize': K.pauseOnMinimize,
   'enableSponsorBlock': K.enableSponsorBlock,
+  'blockLimit': K.blockLimit,
   'blockToast': K.blockToast,
   'blockSkipWhenSeekIntoSegment': K.blockSkipWhenSeekIntoSegment,
   'p1080': K.p1080,
   'enableHA': K.enableHA,
+  'videoSync': K.videoSync,
+  'bufferSize': K.bufferSize,
+  'bufferSec': K.bufferSec,
   'preInitPlayer': K.preInitPlayer,
   'setSystemBrightness': K.setSystemBrightness,
   'mixWithOthers': K.mixWithOthers,
   'enableAppVolume': K.enableAppVolume,
+  'appVolume': K.appVolume,
   'enableVolumeBoost': K.enableVolumeBoost,
+  'desktopVolume': K.desktopVolume,
+  'audioNormalization': K.audioNormalization,
+  'fallbackNormalization': K.fallbackNormalization,
   'showPlayerLoudnessBtn': K.showPlayerLoudnessBtn,
   'enableShowDanmaku': K.enableShowDanmaku,
   'enableDanmakuMask': K.enableDanmakuMask,
   'pipNoDanmaku': K.pipNoDanmaku,
   'showVipDanmaku': K.showVipDanmaku,
   'enableTapDm': K.enableTapDm,
+  'danmakuShowArea': K.danmakuShowArea,
+  'danmakuOpacity': K.danmakuOpacity,
+  'danmakuLineHeight': K.danmakuLineHeight,
   'enableCustomDanmakuFont': K.enableCustomDanmakuFont,
+  'danmakuDuration': K.danmakuDuration,
+  'danmakuStaticDuration': K.danmakuStaticDuration,
   'danmakuMassiveMode': K.danmakuMassiveMode,
   'danmakuFixedV': K.danmakuFixedV,
   'danmakuStatic2Scroll': K.danmakuStatic2Scroll,
+  'danmakuWeight': K.danmakuWeight,
   'danmakuFilterEnabled': K.danmakuFilterEnabled,
   'mergeDanmaku': K.mergeDanmaku,
+  'mergeDanmakuWindowSeconds': K.mergeDanmakuWindowSeconds,
+  'mergeDanmakuMaxDistance': K.mergeDanmakuMaxDistance,
+  'mergeDanmakuMaxCosine': K.mergeDanmakuMaxCosine,
+  'mergeDanmakuRepresentativePercent': K.mergeDanmakuRepresentativePercent,
   'mergeDanmakuUsePinyin': K.mergeDanmakuUsePinyin,
   'mergeDanmakuCrossMode': K.mergeDanmakuCrossMode,
   'mergeDanmakuSkipSubtitle': K.mergeDanmakuSkipSubtitle,
   'mergeDanmakuSkipAdvanced': K.mergeDanmakuSkipAdvanced,
   'mergeDanmakuSkipBottom': K.mergeDanmakuSkipBottom,
+  'mergeDanmakuMarkPosition': K.mergeDanmakuMarkPosition,
+  'mergeDanmakuMarkThreshold': K.mergeDanmakuMarkThreshold,
   'danmakuEnlarge': K.danmakuEnlarge,
+  'danmakuEnlargeThreshold': K.danmakuEnlargeThreshold,
+  'danmakuEnlargeLogBase': K.danmakuEnlargeLogBase,
   'enableDragSubtitle': K.enableDragSubtitle,
+  'subtitlePaddingH': K.subtitlePaddingH,
+  'subtitlePaddingB': K.subtitlePaddingB,
+  'subtitleBgOpaticy': K.subtitleBgOpacity,
+  'subtitleStrokeWidth': K.subtitleStrokeWidth,
+  'subtitleFontScale': K.subtitleFontScale,
+  'subtitleFontScaleFS': K.subtitleFontScaleFS,
+  'subtitleFontWeight': K.subtitleFontWeight,
+  'subtitleSecondaryBgOpacity': K.subtitleSecondaryBgOpacity,
+  'subtitleSecondaryStrokeWidth': K.subtitleSecondaryStrokeWidth,
+  'subtitleSecondaryFontScale': K.subtitleSecondaryFontScale,
+  'subtitleSecondaryFontScaleFS': K.subtitleSecondaryFontScaleFS,
+  'subtitleSecondaryFontWeight': K.subtitleSecondaryFontWeight,
+  'subtitleSecondarySpacing': K.subtitleSecondarySpacing,
+  'liveBufferSize': K.liveBufferSize,
+  'liveBufferSec': K.liveBufferSec,
   'enableShowLiveDanmaku': K.enableShowLiveDanmaku,
   'autoWearMedal': K.autoWearMedal,
   'enableFullScreenSC': K.enableFullScreenSC,
+  'fullScreenSCOpacity': K.fullScreenSCOpacity,
+  'fullScreenSCScale': K.fullScreenSCScale,
   'defaultShowComment': K.defaultShowComment,
+  'foldDepth': K.foldDepth,
   'showMedal': K.showMedal,
   'enableWordRe': K.enableWordRe,
   'swapReplyLikeDislike': K.swapReplyLikeDislike,
   'antiGoodsReply': K.antiGoodsReply,
+  'replyMinLevel': K.replyMinLevel,
+  'banWordForReply': K.banWordForReply,
+  'banWordForReplyUpName': K.banWordForReplyUpName,
   'filterIntro': K.filterIntro,
   'blockAtOnlyReply': K.blockAtOnlyReply,
   'keepUpOwnerReply': K.keepUpOwnerReply,
@@ -325,16 +462,22 @@ const registeredFields = <String, ReadKey<Object>>{
   'keepUpReplyReply': K.keepUpReplyReply,
   'disableLikeMsg': K.disableLikeMsg,
   'checkDynamic': K.checkDynamic,
+  'dynamicPeriod': K.dynamicPeriod,
   'enableAi': K.enableAi,
   'enableAiChat': K.enableAiChat,
   'aiAutoScroll': K.aiAutoScroll,
+  'aiPromptTemplates': K.aiPromptTemplates,
   'remarkReplaceName': K.remarkReplaceName,
   'saveReply': K.saveReply,
   'enableCommAntifraud': K.enableCommAntifraud,
   'enableCreateDynAntifraud': K.enableCreateDynAntifraud,
   'enableHttp2': K.enableHttp2,
+  'retryCount': K.retryCount,
+  'retryDelay': K.retryDelay,
   'badCertificateCallback': K.badCertificateCallback,
   'enableSystemProxy': K.enableSystemProxy,
+  'systemProxyHost': K.systemProxyHost,
+  'systemProxyPort': K.systemProxyPort,
   'disableAudioCDN': K.disableAudioCDN,
   'cdnSpeedTest': K.cdnSpeedTest,
   'enableThreadRipper': K.enableThreadRipper,
@@ -342,12 +485,19 @@ const registeredFields = <String, ReadKey<Object>>{
   'bangumiRoamingEnabled': K.bangumiRoamingEnabled,
   'bangumiUposForAll': K.bangumiUposForAll,
   'bangumiAppAuth': K.bangumiAppAuth,
+  'bangumiAppArea': K.bangumiAppArea,
+  'bangumiSearchUrl': K.bangumiSearchUrl,
+  'bangumiRoamingUrl': K.bangumiRoamingUrl,
   'cachePlayInfo': K.cachePlayInfo,
   'silentDownImg': K.silentDownImg,
   'enableDocProvider': K.enableDocProvider,
+  'webdavUri': K.webdavUri,
+  'webdavUsername': K.webdavUsername,
+  'webdavDirectory': K.webdavDirectory,
   'minimizeOnExit': K.minimizeOnExit,
   'showWindowTitleBar': K.showWindowTitleBar,
   'showTrayIcon': K.showTrayIcon,
+  'uiScale': K.uiScale,
   'removeSafeArea': K.removeSafeArea,
   'enablePredictiveBack': K.enablePredictiveBack,
   'directExitOnBack': K.directExitOnBack,
@@ -357,6 +507,10 @@ const registeredFields = <String, ReadKey<Object>>{
   'autoUpdate': K.autoUpdate,
   'enableLog': K.enableLog,
   'isWindowMaximized': K.isWindowMaximized,
+  'skipVersion': K.skipVersion,
+  'updateCheckTag': K.updateCheckTag,
+  'updateCheckLocalVersionCode': K.updateCheckLocalVersionCode,
+  'updateCheckRemoteVersionCode': K.updateCheckRemoteVersionCode,
 };
 
 const policies = <String, BackupPolicy>{
@@ -786,7 +940,8 @@ Node('enableGradientBg', 'pages.setting.models.style_settings.title_46e70756', d
 ]),
 Node('group1_5', 'settings.group1_5', children: [
 Node('enableCurrentPageRefresh', 'pages.setting.models.extra_settings.title_39f0abd4', description: 'pages.setting.models.extra_settings.subtitle_8dba2b4a', icon: Icons.vertical_align_top, field: K.enableCurrentPageRefresh)
-])
+]),
+Node('styleSetting', 'settings.open.styleSetting', description: 'settings.open.styleSetting.help', icon: Icons.palette_outlined, action: SettingAction.styleSetting)
 ]),
 Node('category1', 'settings.category1', icon: Icons.tune, children: [
 Node('group2_0', 'settings.group2_0', children: [
@@ -801,7 +956,9 @@ Node('enableHotKey', 'pages.setting.models.extra_settings.title_7596dbc8', descr
 Node('enableSearchRcmd', 'pages.setting.models.extra_settings.title_b6dfe361', description: 'pages.setting.models.extra_settings.subtitle_238cd7c3', icon: Icons.search_outlined, field: K.enableSearchRcmd),
 Node('searchSuggestion', 'pages.setting.models.extra_settings.title_bef004a1', description: 'settings.searchSuggestion.help', icon: Icons.search, field: K.searchSuggestion),
 Node('recordSearchHistory', 'pages.setting.models.extra_settings.title_d7966160', description: 'settings.recordSearchHistory.help', icon: Icons.history, field: K.recordSearchHistory)
-])
+]),
+Node('recommendSetting', 'settings.open.recommendSetting', description: 'settings.open.recommendSetting.help', icon: Icons.explore_outlined, action: SettingAction.recommendSetting),
+Node('dynamicsSetting', 'settings.open.dynamicsSetting', description: 'settings.open.dynamicsSetting.help', icon: Icons.dynamic_feed, action: SettingAction.dynamicsSetting)
 ]),
 Node('category2', 'settings.category2', icon: Icons.tune, children: [
 Node('group3_0', 'settings.group3_0', children: [
@@ -844,7 +1001,8 @@ Node('darkVideoPage', 'pages.setting.models.style_settings.title_795eaf5e', desc
 ]),
 Node('group3_8', 'settings.group3_8', children: [
 Node('enableInAppPip', 'pages.setting.models.play_settings.title_001777b0', description: 'pages.setting.models.play_settings.subtitle_48a81a12', icon: Icons.picture_in_picture_alt_outlined, field: K.enableInAppPip)
-])
+]),
+Node('playSetting', 'settings.open.playSetting', description: 'settings.open.playSetting.help', icon: Icons.play_circle_outline, action: SettingAction.playSetting)
 ]),
 Node('category3', 'settings.category3', icon: Icons.tune, children: [
 Node('group4_0', 'settings.group4_0', children: [
@@ -853,17 +1011,40 @@ Node('p1080', 'pages.setting.models.video_settings.title_ec3f4049', description:
 Node('group4_1', 'settings.group4_1', children: [
 Node('enableHA', 'pages.setting.models.video_settings.title_f80c7980', description: 'pages.setting.models.video_settings.subtitle_26a059d6', icon: Icons.flash_on_outlined, field: K.enableHA),
 Node('preInitPlayer', 'pages.setting.models.play_settings.title_240981c4', description: 'pages.setting.models.play_settings.subtitle_aa15b350', icon: Icons.play_circle_outlined, field: K.preInitPlayer)
-])
+]),
+Node('videoSetting', 'settings.open.videoSetting', description: 'settings.open.videoSetting.help', icon: Icons.video_settings_outlined, action: SettingAction.videoSetting),
+Node('loudnessSetting', 'settings.open.loudnessSetting', description: 'settings.open.loudnessSetting.help', icon: Icons.graphic_eq, action: SettingAction.loudnessSetting)
 ]),
 Node('category4', 'settings.category4', icon: Icons.tune, children: [
 Node('group5_0', 'settings.group5_0', children: [
 Node('enableDanmakuMask', 'pages.setting.models.dm_settings.title_6a8913d2', description: 'pages.setting.models.dm_settings.subtitle_cb22cb3d', icon: Icons.person_off_outlined, field: K.enableDanmakuMask)
-])
+]),
+Node('group5_6', 'settings.group5_6', children: [
+Node('subtitlePaddingH', 'pages.setting.models.play_settings.title_21dc19a0', description: 'settings.subtitlePaddingH.range', icon: Icons.subtitles_outlined, field: K.subtitlePaddingH),
+Node('subtitlePaddingB', 'pages.setting.models.play_settings.title_c05cc1f2', description: 'settings.subtitlePaddingB.range', icon: Icons.subtitles_outlined, field: K.subtitlePaddingB)
+]),
+Node('group5_7', 'settings.group5_7', children: [
+Node('subtitleBgOpaticy', 'pages.setting.models.play_settings.title_e35142ad', description: 'settings.subtitleBgOpacity.range', icon: Icons.subtitles_outlined, field: K.subtitleBgOpacity),
+Node('subtitleStrokeWidth', 'pages.setting.models.play_settings.title_02dad1ca', description: 'settings.subtitleStrokeWidth.range', icon: Icons.subtitles_outlined, field: K.subtitleStrokeWidth),
+Node('subtitleFontScale', 'pages.setting.models.play_settings.title_70a8853b', description: 'settings.subtitleFontScale.range', icon: Icons.subtitles_outlined, field: K.subtitleFontScale),
+Node('subtitleFontScaleFS', 'pages.setting.models.play_settings.title_81e8114a', description: 'settings.subtitleFontScaleFS.range', icon: Icons.subtitles_outlined, field: K.subtitleFontScaleFS),
+Node('subtitleFontWeight', 'pages.setting.models.play_settings.title_27ca0441', description: 'settings.subtitleFontWeight.range', icon: Icons.subtitles_outlined, field: K.subtitleFontWeight)
+]),
+Node('group5_8', 'settings.group5_8', children: [
+Node('subtitleSecondaryBgOpacity', 'pages.setting.models.play_settings.title_909e9b21', description: 'settings.subtitleSecondaryBgOpacity.range', icon: Icons.subtitles_outlined, field: K.subtitleSecondaryBgOpacity),
+Node('subtitleSecondaryStrokeWidth', 'pages.setting.models.play_settings.title_e8e90fbb', description: 'settings.subtitleSecondaryStrokeWidth.range', icon: Icons.subtitles_outlined, field: K.subtitleSecondaryStrokeWidth),
+Node('subtitleSecondaryFontScale', 'pages.setting.models.play_settings.title_a46c46c1', description: 'settings.subtitleSecondaryFontScale.range', icon: Icons.subtitles_outlined, field: K.subtitleSecondaryFontScale),
+Node('subtitleSecondaryFontScaleFS', 'pages.setting.models.play_settings.title_865cac1b', description: 'settings.subtitleSecondaryFontScaleFS.range', icon: Icons.subtitles_outlined, field: K.subtitleSecondaryFontScaleFS),
+Node('subtitleSecondaryFontWeight', 'pages.setting.models.play_settings.title_b8ee7029', description: 'settings.subtitleSecondaryFontWeight.range', icon: Icons.subtitles_outlined, field: K.subtitleSecondaryFontWeight),
+Node('subtitleSecondarySpacing', 'pages.setting.models.play_settings.title_ab6a81cd', description: 'settings.subtitleSecondarySpacing.range', icon: Icons.subtitles_outlined, field: K.subtitleSecondarySpacing)
+]),
+Node('dmSetting', 'settings.open.dmSetting', description: 'settings.open.dmSetting.help', icon: Icons.subtitles_outlined, action: SettingAction.dmSetting)
 ]),
 Node('category5', 'settings.category5', icon: Icons.tune, children: [
 Node('group6_1', 'settings.group6_1', children: [
 Node('enableShowLiveDanmaku', 'pages.setting.models.dm_settings.title_3cee5be3', description: 'settings.enableShowLiveDanmaku.help', icon: Icons.live_tv, field: K.enableShowLiveDanmaku)
-])
+]),
+Node('fullscreenSetting', 'settings.open.fullscreenSetting', description: 'settings.open.fullscreenSetting.help', icon: Icons.live_tv_outlined, action: SettingAction.fullscreenSetting)
 ]),
 Node('category6', 'settings.category6', icon: Icons.tune, children: [
 Node('group7_0', 'settings.group7_0', children: [
@@ -882,12 +1063,17 @@ Node('keepUpReplyReply', 'pages.setting.models.reply_settings.title_c7129e59', d
 ]),
 Node('group7_4', 'settings.group7_4', children: [
 Node('disableLikeMsg', 'pages.setting.models.extra_settings.title_8b3234a1', description: 'pages.setting.models.extra_settings.subtitle_5572bfcd', icon: Icons.beach_access_outlined, field: K.disableLikeMsg)
-])
+]),
+Node('replySetting', 'settings.open.replySetting', description: 'settings.open.replySetting.help', icon: Icons.comment_outlined, action: SettingAction.replySetting)
 ]),
 Node('category7', 'settings.category7', icon: Icons.tune, children: [
 Node('group8_2', 'settings.group8_2', children: [
 Node('enableAi', 'pages.setting.models.extra_settings.title_bb536eda', description: 'pages.setting.models.extra_settings.subtitle_f62c9cf5', icon: Icons.engineering_outlined, field: K.enableAi)
-])
+]),
+Node('aiSetting', 'settings.open.aiSetting', description: 'settings.open.aiSetting.help', icon: Icons.auto_awesome_outlined, action: SettingAction.aiSetting)
+]),
+Node('category8', 'settings.category8', icon: Icons.tune, children: [
+Node('privacySetting', 'settings.open.privacySetting', description: 'settings.open.privacySetting.help', icon: Icons.privacy_tip_outlined, action: SettingAction.privacySetting)
 ]),
 Node('category9', 'settings.category9', icon: Icons.tune, children: [
 Node('group10_2', 'settings.group10_2', children: [
@@ -896,12 +1082,18 @@ Node('threadRipperBlockPcdn', 'pages.setting.models.video_settings.title_9d9f494
 ]),
 Node('group10_3', 'settings.group10_3', children: [
 Node('bangumiUposForAll', 'pages.setting.models.roaming_settings.title_3bb0ab9e', description: 'pages.setting.models.roaming_settings.subtitle_cb7c4ef9', icon: Icons.video_settings_outlined, field: K.bangumiUposForAll)
-])
+]),
+Node('roamingSetting', 'settings.open.roamingSetting', description: 'settings.open.roamingSetting.help', icon: Icons.public, action: SettingAction.roamingSetting),
+Node('open.customRules', 'settings.open.customRules', description: 'settings.open.customRules.help', icon: Icons.rule, action: SettingAction.customRules)
 ]),
 Node('category10', 'settings.category10', icon: Icons.tune, children: [
 Node('group11_1', 'settings.group11_1', children: [
 Node('clearCache', 'settings.clear', description: 'settings.clearHelp', confirm: 'settings.confirmClear', icon: Icons.delete_outline, action: SettingAction.clearCache)
-])
+]),
+Node('group11_2', 'settings.group11_2', children: [
+Node('webdavDirectory', 'settings.webdavDirectory', description: 'settings.webdavDirectory.help', icon: Icons.folder_outlined, field: K.webdavDirectory)
+]),
+Node('webdavSetting', 'settings.open.webdavSetting', description: 'settings.open.webdavSetting.help', icon: Icons.cloud_outlined, action: SettingAction.webdavSetting)
 ]),
 Node('category11', 'settings.category11', icon: Icons.tune, children: [
 Node('group12_0', 'settings.group12_0', children: [
@@ -912,6 +1104,8 @@ Node('keyboardControl', 'pages.setting.models.play_settings.title_730ff3cf', des
 ]),
 Node('group12_2', 'settings.group12_2', children: [
 Node('openInBrowser', 'pages.setting.models.extra_settings.title_864c8572', description: 'settings.openInBrowser.help', icon: Icons.open_in_browser, field: K.openInBrowser)
-])
+]),
+Node('about', 'settings.open.about', description: 'settings.open.about.help', icon: Icons.info_outline, action: SettingAction.about),
+Node('playbackDiagnostics', 'settings.open.playbackDiagnostics', description: 'settings.open.playbackDiagnostics.help', icon: Icons.troubleshoot, action: SettingAction.playbackDiagnostics)
 ])
 ];

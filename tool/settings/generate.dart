@@ -44,6 +44,12 @@ void main(List<String> args) {
           throw FormatException('非法键 $key');
         final value = n['default'];
         final init = switch (n['type']) {
+          'int' when value is int =>
+            'IntKey._($address, $value, ${n["minimum"]}, ${n["maximum"]})',
+          'double' when value is num =>
+            'DoubleKey._($address, ${value.toDouble()}, ${n["minimum"]}, ${n["maximum"]})',
+          'String' when value is String =>
+            'TextKey._($address, ${jsonEncode(value).replaceAll(r"$", r"\$")})',
           'bool' when value is bool => 'BoolKey._($address, $value)',
           'ShortsBackgroundMode'
               when ['blurredCover', 'black'].contains(value) =>
@@ -66,9 +72,27 @@ void main(List<String> args) {
       if (children.isNotEmpty) 'children: [\n${children.join(",\n")}\n]',
     ];
     if (n['action'] != null &&
-        (n['action'] != 'clearCache' ||
+        (![
+              'clearCache',
+              'styleSetting',
+              'recommendSetting',
+              'dynamicsSetting',
+              'playSetting',
+              'videoSetting',
+              'loudnessSetting',
+              'dmSetting',
+              'fullscreenSetting',
+              'replySetting',
+              'aiSetting',
+              'privacySetting',
+              'roamingSetting',
+              'customRules',
+              'webdavSetting',
+              'about',
+              'playbackDiagnostics',
+            ].contains(n['action']) ||
             n['address'] != null ||
-            n['confirm'] == null))
+            n['action'] == 'clearCache' && n['confirm'] == null))
       throw FormatException('无效操作 $id');
     return 'Node(${literal(id)}, ${literal(n["title"])}, ${props.join(", ")})';
   }

@@ -24,6 +24,38 @@ final class BoolKey extends ReadKey<bool> {
   Change to(bool value) => Change._(address, value);
 }
 
+sealed class NumericKey<T extends num> extends ReadKey<T> {
+  const NumericKey._(super.address, super.initial, this.min, this.max)
+    : super._();
+  final num? min, max;
+  bool valid(num v) =>
+      v.isFinite && (min == null || v >= min!) && (max == null || v <= max!);
+  Change _checked(num v) {
+    if (!valid(v) || v is! T) throw ArgumentError(address);
+    return Change._(address, v);
+  }
+}
+
+final class IntKey extends NumericKey<int> {
+  const IntKey._(super.address, super.initial, super.min, super.max)
+    : super._();
+  Change to(int value) => _checked(value);
+}
+
+final class DoubleKey extends NumericKey<double> {
+  const DoubleKey._(super.address, super.initial, super.min, super.max)
+    : super._();
+  @override
+  double decode(Object? raw) =>
+      raw is num && raw.isFinite ? raw.toDouble() : initial;
+  Change to(double value) => _checked(value);
+}
+
+final class TextKey extends ReadKey<String> {
+  const TextKey._(super.address, super.initial) : super._();
+  Change to(String value) => Change._(address, value);
+}
+
 final class BackgroundKey extends ReadKey<ShortsBackgroundMode> {
   const BackgroundKey._(super.address, super.initial) : super._();
   @override
@@ -60,7 +92,25 @@ final class Settings {
 
 enum BackupPolicy { standard, secret, device, cache }
 
-enum SettingAction { clearCache }
+enum SettingAction {
+  clearCache,
+  styleSetting,
+  recommendSetting,
+  dynamicsSetting,
+  playSetting,
+  videoSetting,
+  loudnessSetting,
+  dmSetting,
+  fullscreenSetting,
+  replySetting,
+  aiSetting,
+  privacySetting,
+  roamingSetting,
+  customRules,
+  webdavSetting,
+  about,
+  playbackDiagnostics,
+}
 
 final class Node {
   const Node(

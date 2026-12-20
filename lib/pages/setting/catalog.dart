@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/shorts_background_mode.dart';
@@ -186,6 +187,29 @@ class _CatalogTileState extends State<CatalogTile> {
   }
 
   Future<void> execute(Node n) async {
+    if (n.action != SettingAction.clearCache) {
+      final route = switch (n.action!) {
+        SettingAction.styleSetting => RouteId.styleSetting,
+        SettingAction.recommendSetting => RouteId.recommendSetting,
+        SettingAction.dynamicsSetting => RouteId.dynamicsSetting,
+        SettingAction.playSetting => RouteId.playSetting,
+        SettingAction.videoSetting => RouteId.videoSetting,
+        SettingAction.loudnessSetting => RouteId.loudnessSetting,
+        SettingAction.dmSetting => RouteId.dmSetting,
+        SettingAction.fullscreenSetting => RouteId.fullscreenSetting,
+        SettingAction.replySetting => RouteId.replySetting,
+        SettingAction.aiSetting => RouteId.aiSetting,
+        SettingAction.privacySetting => RouteId.privacySetting,
+        SettingAction.roamingSetting => RouteId.roamingSetting,
+        SettingAction.customRules => RouteId.customRules,
+        SettingAction.webdavSetting => RouteId.webdavSetting,
+        SettingAction.about => RouteId.about,
+        SettingAction.playbackDiagnostics => RouteId.playbackDiagnostics,
+        SettingAction.clearCache => throw StateError(n.id),
+      };
+      await nav.open(route);
+      return;
+    }
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -204,13 +228,68 @@ class _CatalogTileState extends State<CatalogTile> {
       ),
     );
     if (confirmed != true || !mounted) return;
-    switch (n.action!) {
-      case SettingAction.clearCache:
-        await CacheManager.clearLibraryCache(reportErrors: true);
-    }
+    await CacheManager.clearLibraryCache(reportErrors: true);
     if (mounted)
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(tr('settings.done'))));
+  }
+
+  Future<void> edit(ReadKey<Object> key) async {
+    final form = GlobalKey<FormState>();
+    String draft = prefs.read(key).toString();
+    Change? change() {
+      switch (key) {
+        case TextKey k:
+          return k.to(draft);
+        case IntKey k:
+          final v = int.tryParse(draft);
+          return v != null && k.valid(v) ? k.to(v) : null;
+        case DoubleKey k:
+          final v = double.tryParse(draft);
+          return v != null && k.valid(v) ? k.to(v) : null;
+        default:
+          return null;
+      }
+    }
+
+    final result = await showDialog<Change>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(tr(widget.node.title)),
+        content: Form(
+          key: form,
+          child: TextFormField(
+            initialValue: draft,
+            autofocus: true,
+            decoration: InputDecoration(
+              helperText: tr(widget.node.description!),
+              helperMaxLines: 3,
+            ),
+            keyboardType: key is TextKey
+                ? TextInputType.text
+                : const TextInputType.numberWithOptions(
+                    decimal: true,
+                    signed: true,
+                  ),
+            onChanged: (v) => draft = v,
+            validator: (_) => change() == null ? tr('settings.invalid') : null,
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: Text(tr('settings.cancel')),
+          ),
+          FilledButton(
+            onPressed: () {
+              if (form.currentState!.validate()) Navigator.pop(ctx, change());
+            },
+            child: Text(tr('settings.ok')),
+          ),
+        ],
+      ),
+    );
+    if (result != null) await prefs.write(result);
   }
 
   @override
@@ -228,6 +307,14 @@ class _CatalogTileState extends State<CatalogTile> {
           BoolKey k => Switch(
             value: prefs.read(k),
             onChanged: busy ? null : (v) => run(() => prefs.write(k.to(v))),
+          ),
+          TextKey() || NumericKey() => ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 85),
+            child: Text(
+              prefs.read(key!).toString(),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
           ),
           BackgroundKey k => PopupMenuButton<ShortsBackgroundMode>(
             enabled: !busy,
@@ -250,6 +337,7 @@ class _CatalogTileState extends State<CatalogTile> {
           enabled: !busy,
           onTap: switch (key) {
             BoolKey k => () => run(() => prefs.write(k.to(!prefs.read(k)))),
+            TextKey() || NumericKey() => () => run(() => edit(key!)),
             null => () => run(() => execute(n)),
             _ => null,
           },
