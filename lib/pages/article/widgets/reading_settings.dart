@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/pages/setting/widgets/settings_slider.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 
 import 'dart:io';
@@ -260,8 +261,8 @@ class _ArticleReadingSettingsPanelState
   bool importing = false;
 
   void update({double? size, double? height, double? spacing, double? margin}) {
-    apply(
-      ArticleReadingSettings(
+    setState(
+      () => settings = ArticleReadingSettings(
         fontSize: size ?? settings.fontSize,
         lineHeight: height ?? settings.lineHeight,
         paragraphSpacing: spacing ?? settings.paragraphSpacing,
@@ -420,13 +421,14 @@ class _ArticleReadingSettingsPanelState
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text('$label  $display'),
-        Slider(
+        SettingsSlider(
           value: value,
           min: min,
           max: max,
           divisions: divisions,
           label: display,
-          onChanged: onChanged,
+          onPreview: onChanged,
+          onCommit: (_) => widget.onChanged(settings),
         ),
       ],
     );

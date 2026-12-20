@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/pages/setting/widgets/settings_slider.dart';
 import 'package:pilinarafuture/services/ai_chat/codex.dart';
 import 'package:dio/dio.dart' show CancelToken, DioException;
 import 'package:flutter/foundation.dart' show kIsWeb;
@@ -900,13 +901,13 @@ class _ReasoningEffortSheetState extends State<_ReasoningEffortSheet> {
             AiSettingController.reasoningEffortLabel(_options[_index]),
             style: theme.textTheme.titleMedium,
           ),
-          Slider(
+          SettingsSlider(
             value: _value,
             max: (_options.length - 1).toDouble(),
             divisions: _options.length - 1,
             label: AiSettingController.reasoningEffortLabel(_options[_index]),
-            onChanged: (value) => setState(() => _value = value),
-            onChangeEnd: (value) =>
+            onPreview: (value) => setState(() => _value = value),
+            onCommit: (value) =>
                 widget.controller.saveReasoningEffort(_options[value.round()]),
           ),
           Row(

@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/pages/setting/widgets/settings_slider.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 
 import 'dart:math' as math;
@@ -166,13 +167,13 @@ class _FullScreenScState extends State<FullScreenSc> {
                             ),
                             Expanded(
                               flex: 7,
-                              child: Slider(
+                              child: SettingsSlider(
                                 min: 0.1,
                                 max: 1.0,
                                 padding: .zero,
                                 value: _opacity,
-                                onChanged: _onOpacityChanged,
-                                onChangeEnd: _onOpacityChangeEnd,
+                                onPreview: _onOpacityChanged,
+                                onCommit: _onOpacityChangeEnd,
                               ),
                             ),
                           ],
@@ -190,13 +191,13 @@ class _FullScreenScState extends State<FullScreenSc> {
                             ),
                             Expanded(
                               flex: 7,
-                              child: Slider(
+                              child: SettingsSlider(
                                 min: 0.1,
                                 max: 1.0,
                                 padding: .zero,
                                 value: _scale,
-                                onChanged: _onScaleChanged,
-                                onChangeEnd: _onScaleChangeEnd,
+                                onPreview: _onScaleChanged,
+                                onCommit: _onScaleChangeEnd,
                               ),
                             ),
                           ],

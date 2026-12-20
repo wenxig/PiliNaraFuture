@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/pages/setting/widgets/settings_slider.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/utils/storage.dart';
 import 'package:pilinarafuture/utils/storage_key.dart';
@@ -151,14 +152,14 @@ class _DanmakuMergeSettingPageState extends State<DanmakuMergeSettingPage> {
           ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Slider(
+            child: SettingsSlider(
               value: _windowSeconds,
               min: 5,
               max: 40,
               divisions: 35,
               label: '${_windowSeconds.round()}',
-              onChanged: (value) => _updateDouble(() => _windowSeconds = value),
-              onChangeEnd: (value) => _persist(
+              onPreview: (value) => _updateDouble(() => _windowSeconds = value),
+              onCommit: (value) => _persist(
                 SettingBoxKey.mergeDanmakuWindowSeconds,
                 value.round(),
               ),
@@ -301,14 +302,14 @@ class _DanmakuMergeSettingPageState extends State<DanmakuMergeSettingPage> {
           ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Slider(
+            child: SettingsSlider(
               value: _markThreshold,
               min: 1,
               max: 20,
               divisions: 19,
               label: '${_markThreshold.round()}',
-              onChanged: (value) => _updateDouble(() => _markThreshold = value),
-              onChangeEnd: (value) => _persist(
+              onPreview: (value) => _updateDouble(() => _markThreshold = value),
+              onCommit: (value) => _persist(
                 SettingBoxKey.mergeDanmakuMarkThreshold,
                 value.round(),
               ),
@@ -348,15 +349,15 @@ class _DanmakuMergeSettingPageState extends State<DanmakuMergeSettingPage> {
             ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Slider(
+              child: SettingsSlider(
                 value: _enlargeThreshold,
                 min: 2,
                 max: 20,
                 divisions: 18,
                 label: '${_enlargeThreshold.round()}',
-                onChanged: (value) =>
+                onPreview: (value) =>
                     _updateDouble(() => _enlargeThreshold = value),
-                onChangeEnd: (value) => _persist(
+                onCommit: (value) => _persist(
                   SettingBoxKey.danmakuEnlargeThreshold,
                   value.round(),
                 ),
@@ -381,15 +382,15 @@ class _DanmakuMergeSettingPageState extends State<DanmakuMergeSettingPage> {
             ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Slider(
+              child: SettingsSlider(
                 value: _enlargeLogBase,
                 min: 3,
                 max: 10,
                 divisions: 7,
                 label: '${_enlargeLogBase.round()}',
-                onChanged: (value) =>
+                onPreview: (value) =>
                     _updateDouble(() => _enlargeLogBase = value),
-                onChangeEnd: (value) => _persist(
+                onCommit: (value) => _persist(
                   SettingBoxKey.danmakuEnlargeLogBase,
                   value.round(),
                 ),
@@ -482,15 +483,15 @@ class _DanmakuMergeSettingPageState extends State<DanmakuMergeSettingPage> {
           ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Slider(
+            child: SettingsSlider(
               value: _representativePercent,
               min: 0,
               max: 100,
               divisions: 20,
               label: '${_representativePercent.round()}',
-              onChanged: (value) =>
+              onPreview: (value) =>
                   _updateDouble(() => _representativePercent = value),
-              onChangeEnd: (value) => _persist(
+              onCommit: (value) => _persist(
                 SettingBoxKey.mergeDanmakuRepresentativePercent,
                 value.round(),
               ),

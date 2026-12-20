@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/pages/setting/widgets/settings_slider.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
@@ -333,7 +334,7 @@ class _CatalogTileState extends State<CatalogTile> {
                 ? const CircularProgressIndicator()
                 : const Icon(Icons.play_arrow),
         };
-        return ListTile(
+        final tile = ListTile(
           leading: Icon(n.icon),
           title: Text(tr(n.title)),
           subtitle: Text(subtitle),
@@ -357,6 +358,30 @@ class _CatalogTileState extends State<CatalogTile> {
             ],
           ),
         );
+        if (key is NumericKey &&
+            key.min != null &&
+            key.max != null &&
+            key.max! > key.min!) {
+          return Column(
+            children: [
+              tile,
+              SettingsSlider(
+                key: ValueKey(n.id),
+                value: prefs.read(key).toDouble(),
+                min: key.min!.toDouble(),
+                max: key.max!.toDouble(),
+                divisions: key is IntKey ? (key.max! - key.min!).toInt() : null,
+                onCommit: (v) => run(
+                  () => prefs.write(switch (key) {
+                    IntKey k => k.to(v.round()),
+                    DoubleKey k => k.to(double.parse(v.toStringAsFixed(2))),
+                  }),
+                ),
+              ),
+            ],
+          );
+        }
+        return tile;
       },
     );
   }
