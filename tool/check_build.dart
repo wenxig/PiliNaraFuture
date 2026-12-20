@@ -1,18 +1,17 @@
-import 'dart:convert';
 import 'dart:io';
 
 import 'build.dart' as build;
+import 'forks/resolve.dart' as forks;
 
 void check(bool valid, String message) {
   if (!valid) throw StateError(message);
 }
 
-void main() {
+void main(List<String> args) {
   final spec = File('pubspec.yaml').readAsStringSync().replaceAll('\r\n', '\n');
-  final flutter = jsonDecode(File('.fvmrc').readAsStringSync())['flutter'];
+  final flutter = build.flutterVersion;
   check(
-    flutter == build.versions['flutter'] &&
-        spec.contains('  flutter: $flutter\n'),
+    spec.contains('  flutter: $flutter\n'),
     'Flutter versions differ',
   );
   const release = '2.4.0-next.4';
@@ -39,80 +38,86 @@ void main() {
       '$target media-kit',
     );
   }
-  final root = Directory.systemTemp.createTempSync('pili-build-');
-  try {
-    final packages = <Map<String, String>>[];
-    for (final entry in build.versions.entries) {
-      final pkg = Directory('${root.path}/upstream/${entry.key}');
-      Directory('${pkg.path}/lib').createSync(recursive: true);
-      File('${pkg.path}/pubspec.yaml')
-          .writeAsStringSync('version: ${entry.value}\n');
-      packages.add({'name': entry.key, 'rootUri': pkg.uri.toString()});
-    }
-    Directory('${root.path}/upstream/device_info_plus/ios').createSync();
-    final sibling = Directory(
-      '${root.path}/upstream/cached_network_image_platform_interface',
+  final pins = forks.pins();
+  final used = build.targets.expand(forks.branches).toSet();
+  check(
+    used.length == pins.length && used.containsAll(pins.keys),
+    'Missing or unused pins',
+  );
+  for (final target in build.targets) {
+    final names = forks
+        .branches(target)
+        .map((b) => pins[b]!['package'])
+        .toList();
+    check(
+      names.join(',') ==
+          [
+            'flutter',
+            'material_ui',
+            if (target == 'ios') ...['cupertino_ui', 'device_info_plus'],
+            if (target == 'web') 'cached_network_image_ce',
+          ].join(','),
+      '$target packages',
     );
-    Directory('${sibling.path}/lib').createSync(recursive: true);
-    File('${sibling.path}/pubspec.yaml')
-        .writeAsStringSync('name: cached_network_image_platform_interface_ce');
-    packages.add({
-      'name': 'cached_network_image_platform_interface_ce',
-      'rootUri': sibling.uri.toString(),
-    });
-    for (final target in build.targets) {
-      final cwd = '${root.path}/$target';
-      Directory('$cwd/.dart_tool').createSync(recursive: true);
-      File('$cwd/.dart_tool/package_config.json')
-          .writeAsStringSync(jsonEncode({'packages': packages}));
-      File('$cwd/pubspec.yaml').writeAsStringSync(spec);
-      File('pubspec.lock').copySync('$cwd/pubspec.lock');
-      build.installForks(cwd, target);
+  }
+  for (final entry in pins.entries) {
+    final pin = entry.value;
+    for (final key in ['base', 'sha']) {
+      check(RegExp(r'^[a-f0-9]{40}$').hasMatch(pin[key]), '${entry.key} $key');
+    }
+    if (pin['package'] == 'flutter') {
       check(
-        File('$cwd/vendor/cached_network_image_ce/lib/src/cache/extension.dart')
-                .existsSync() ==
-            (target == 'web'),
-        '$target cache',
+        pin['base'] == build.flutterRevision,
+        'Flutter framework and engine mismatch',
       );
-      String source(String name) =>
-          File('$cwd/vendor/$name').readAsStringSync();
+    }
+    if (!args.contains('--sources')) continue;
+    final dir = forks.checkout(pin, args.contains('--offline'));
+    String source(String file) =>
+        File('${dir.path}/lib/src/$file.dart').readAsStringSync();
+    final branch = entry.key;
+    if (branch.startsWith('framework-')) {
       check(
-        source('flutter/lib/src/widgets/routes.dart').contains('gesturePop') ==
-            (target == 'ios'),
-        '$target pop',
+        source('widgets/routes').contains('gesturePop') ==
+            branch.endsWith('-ios'),
+        branch,
       );
       check(
-        source('flutter/lib/src/widgets/scrollable.dart')
-                .contains('isDyAllowed') ==
-            (target == 'ios' || target == 'android'),
-        '$target scroll',
+        source('widgets/scrollable').contains('isDyAllowed') !=
+            branch.endsWith('-common'),
+        branch,
       );
+    } else if (branch.startsWith('material-')) {
       check(
-        source('material_ui/lib/src/bottom_sheet.dart').contains(
+        source('bottom_sheet').contains(
               '..gestureSettings = MediaQuery.maybeGestureSettingsOf(context)',
             ) ==
-            (target == 'android'),
-        '$target sheet',
+            branch.endsWith('-android'),
+        branch,
       );
       check(
-        source('cupertino_ui/lib/src/route.dart')
-                .contains('popGestureEnabled_') ==
-            (target == 'ios'),
-        '$target route',
+        source('scaffold').contains('popGestureEnabled: true') ==
+            branch.endsWith('-ios'),
+        branch,
       );
+    } else if (branch == 'cupertino-ios') {
+      check(source('route').contains('popGestureEnabled_'), branch);
+    } else if (branch == 'cache-web') {
+      check(source('cache/extension').contains('BigInt'), branch);
       check(
-        File('$cwd/pubspec.yaml')
-            .readAsStringSync()
-            .contains('path: vendor/flutter'),
-        '$target local framework',
+        File(
+          '${dir.parent.path}/cached_network_image_platform_interface/LICENSE',
+        ).existsSync(),
+        'Missing image interface license',
+      );
+    } else if (branch == 'device-ios') {
+      check(
+        File(
+          '${dir.path}/ios/device_info_plus/Sources/device_info_plus/FPPDeviceInfoPlusPlugin.m',
+        ).readAsStringSync().contains('__IPHONE_OS_VERSION_MAX_ALLOWED'),
+        branch,
       );
     }
-    check(
-      Directory('${root.path}/upstream/flutter/lib').listSync().isEmpty,
-      'Upstream modified',
-    );
-  } finally {
-    root.deleteSync(recursive: true);
   }
   stdout.writeln('Build configuration checks passed.');
 }

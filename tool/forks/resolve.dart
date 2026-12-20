@@ -1,0 +1,102 @@
+import 'dart:convert';
+import 'dart:io';
+
+typedef Fork = Map<String, dynamic>;
+
+Map<String, Fork> pins() =>
+    (jsonDecode(File('tool/forks/lock.json').readAsStringSync()) as Map)
+        .cast<String, Fork>();
+
+List<String> branches(String target) {
+  final variant = target == 'android' || target == 'ios' ? target : 'common';
+  return [
+    'framework-$variant',
+    'material-$variant',
+    if (target == 'ios') ...['cupertino-ios', 'device-ios'],
+    if (target == 'web') 'cache-web',
+  ];
+}
+
+// Keep the stock engine and tooling. Fetch only the Dart framework package
+// and selected plugins, without cloning SDK history into the Pub cache.
+Directory checkout(Fork pin, bool offline) {
+  final String sha = pin['sha'];
+  final String path = pin['path'];
+  final String repo = pin['repo'];
+  if (!RegExp(r'^[0-9a-f]{40}$').hasMatch(sha) ||
+      !RegExp(r'^wenxig/pilinara-[a-z-]+$').hasMatch(repo) ||
+      !RegExp(r'^[a-z_]+(/[a-z_]+)*$').hasMatch(path)) {
+    throw FormatException('Invalid fork pin for $repo');
+  }
+  final root = Directory('.dart_tool/pili-forks')..createSync(recursive: true);
+  final dir = Directory('${root.path}/$sha');
+  String git(Directory cwd, List<String> args) {
+    final result = Process.runSync('git', args, workingDirectory: cwd.path);
+    if (result.exitCode != 0) {
+      throw ProcessException('git', args, result.stderr, result.exitCode);
+    }
+    return result.stdout.toString().trim();
+  }
+
+  if (!dir.existsSync()) {
+    if (offline) {
+      throw StateError('Missing $repo@$sha. Run once without --offline.');
+    }
+    final temp = root.createTempSync('fetch-');
+    try {
+      stdout.writeln('Fetching $repo@$sha');
+      git(temp, ['init', '-q']);
+      git(temp, ['config', 'core.autocrlf', 'false']);
+      git(temp, ['remote', 'add', 'origin', 'https://github.com/$repo.git']);
+      git(temp, ['config', 'remote.origin.promisor', 'true']);
+      git(temp, ['config', 'remote.origin.partialclonefilter', 'blob:none']);
+      git(temp, [
+        'fetch',
+        '--no-tags',
+        '--depth=1',
+        '--filter=blob:none',
+        'origin',
+        sha,
+      ]);
+      git(temp, [
+        'sparse-checkout',
+        'set',
+        '--no-cone',
+        '/$path/lib/',
+        '/$path/pubspec.yaml',
+        '/$path/LICENSE',
+        if (pin['package'] == 'device_info_plus') '/$path/ios/',
+        if (pin['package'] == 'cached_network_image_ce')
+          '/cached_network_image_platform_interface/',
+      ]);
+      git(temp, ['checkout', '--detach', '--quiet', sha]);
+      try {
+        temp.renameSync(dir.path);
+      } on FileSystemException {
+        if (!dir.existsSync()) {
+          rethrow; // Another target completed the same fetch.
+        }
+      }
+    } finally {
+      if (temp.existsSync()) temp.deleteSync(recursive: true);
+    }
+  }
+  final pkg = Directory('${dir.path}/$path');
+  if (git(dir, ['rev-parse', 'HEAD']) != sha ||
+      git(dir, ['status', '--porcelain', '--ignored']).isNotEmpty ||
+      !File('${pkg.path}/LICENSE').existsSync() ||
+      !File('${pkg.path}/pubspec.yaml')
+          .readAsStringSync()
+          .startsWith("name: ${pin['package']}\n")) {
+    throw StateError('Invalid or modified checkout: ${dir.path}');
+  }
+  return pkg;
+}
+
+Map<String, Directory> resolve(String target, {required bool offline}) {
+  final lock = pins();
+  return {
+    for (final branch in branches(target))
+      lock[branch]!['package'] as String: checkout(lock[branch]!, offline),
+  };
+}

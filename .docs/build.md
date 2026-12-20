@@ -6,7 +6,7 @@
 
 ## 本地构建
 
-使用 Git 和项目指定的 Flutter 3.50.2，安装对应平台工具链。优先使用仓库的 FVM 链接。没有全局 Dart 时，用 `.fvm/flutter_sdk/bin/dart` 运行入口。无需预先修改 SDK、清理 Pub 缓存或生成 protobuf。
+使用支持稀疏检出的 Git 和 .fvmrc 指定的 Flutter，安装对应平台工具链。优先使用仓库的 FVM 链接。没有全局 Dart 时，用 `.fvm/flutter_sdk/bin/dart` 运行入口。无需预先修改 SDK、清理 Pub 缓存或生成 protobuf。
 
 | 命令 | 产物 |
 | --- | --- |
@@ -20,16 +20,15 @@
 
 原生输出位于 `.dart_tool/pili/<目标>/build/`。每次执行会重建该目标目录，先移走需要保留的产物。构建使用工作区当前源码，包含未提交、未被忽略的文件。设置 RELEASE_VERSION 可模拟发布版本。CI 另行处理签名、安装器与归档。
 
-追加 `--prepare` 只生成独立工程，之后可进入该目录运行 Flutter 命令。追加 `--test test/fullscreen_layout_test.dart` 可执行指定测试，Web 使用 Chrome。`--offline` 传给 Pub，首次解析 Git 引用和下载原生工具仍可能需要网络。
+追加 `--prepare` 只生成独立工程，之后可进入该目录运行 Flutter 命令。追加 `--test test/fullscreen_layout_test.dart` 可执行指定测试，Web 使用 Chrome。首次构建需联网下载 Fork。后续可用 `--offline` 复用源码并让 Pub 离线解析，原生工具仍可能需要网络。
 
-## 维护依赖
+## 依赖来源
 
-构建入口先按 pubspec.lock 解析依赖，从生成的 package_config.json 获取包目录。仅复制需要的源码到目标工程，再用该工程的 dependency_overrides 让 Pub 解析本地包。SDK、已下载的包和根工程配置保持原样。
+`tool/forks/lock.json` 记录四个 GitHub Fork 的完整提交、上游基线和包路径。构建按提交稀疏检出到 `.dart_tool/pili-forks/`，校验工作区和许可证，再通过独立工程的 dependency_overrides 引用。首次构建后可用 `dart tool/check_build.dart --sources --offline` 检查已缓存的全部变体，缺失时去掉 `--offline`。缓存被改动时构建会停止。
 
-vendor 按 common、mobile、目标名的顺序提供完整源码文件。同一路径由最后一层决定。app 子目录仅替换小型应用适配器。common 也保留曾被特定平台改写的原版文件，避免旧 SDK 中残留的手势行为影响桌面或 Web。
+- [Flutter](https://github.com/wenxig/pilinara-flutter) 提供 framework-common、framework-android 和 framework-ios。官方 SDK 提供引擎和工具，框架包来自相同基线的 Fork。Flutter 版本和提交任一不匹配都会停止构建。
+- [Flutter Packages](https://github.com/wenxig/pilinara-packages) 提供三个 Material 分支和 cupertino-ios。其他平台使用锁定的官方 Cupertino 包。
+- [Plus Plugins](https://github.com/wenxig/pilinara-plus-plugins) 的 device-ios 按 SDK 版本保护 iOS 26.1 API。
+- [图片缓存](https://github.com/wenxig/pilinara-image-cache) 的 cache-web 用 BigInt 实现 64 位散列，平台接口及其许可证随同一提交检出。
 
-- Flutter 基线为 3.50.2，Material 为 1.12.0，Cupertino 为 1.1.7。升级时对照新旧上游源码逐文件合并，检查同名平台文件，同步更新入口的版本与提交校验。
-- iOS 通过独立工程添加极验插件，启用底部面板返回手势。device_info_plus 按编译 SDK 版本保护 iOS 26.1 API。SceneDelegate 保留 Swift 编译器版本判断。CI 使用 Xcode 26.3。
-- Windows NewLibmpv 的七个 media-kit 依赖必须使用同一提交，配套的播放器适配器位于 vendor/windows-NewLibmpv/app。
-- Web 的缓存散列使用 BigInt 模拟有符号 64 位运算。更换缓存仓库提交时应与原生结果比对。
-- 执行 `dart tool/check_build.dart` 检查目标配置。完整编译仍需对应主机。
+应用自己的 iOS 手势、极验及 Windows NewLibmpv 适配器位于 `tool/variants/`。NewLibmpv 的七个 media-kit 依赖必须使用同一提交。

@@ -4,5 +4,5 @@
   "dictionaryDefinitions": [{ "name": "words", "path": "./words.txt", "addWords": true }],
   "import": ["@cspell/dict-rust/cspell-ext.json", "@cspell/dict-npm/cspell-ext.json"],
   "dictionaries": ["words", "npm", "dart", "flutter"],
-  "ignorePaths": ["vendor", "node_modules", "/words.txt", "dist", "pnpm-lock.yaml", "AGENTS.md"]
+  "ignorePaths": ["node_modules", "/words.txt", "dist", "pnpm-lock.yaml", "AGENTS.md"]
 }

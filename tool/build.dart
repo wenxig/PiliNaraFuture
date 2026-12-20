@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'forks/resolve.dart' as forks;
+
 const targets = {
   'android',
   'ios',
@@ -10,13 +12,9 @@ const targets = {
   'windows',
   'windows-NewLibmpv',
 };
-const versions = {
-  'flutter': '3.50.2',
-  'material_ui': '1.12.0',
-  'cupertino_ui': '1.1.7',
-  'device_info_plus': '13.3.0',
-  'cached_network_image_ce': '4.11.1',
-};
+String get flutterVersion =>
+    jsonDecode(File('.fvmrc').readAsStringSync())['flutter'];
+String get flutterRevision => forks.pins()['framework-common']!['base'];
 const newMpv = '965529ec4954a8915ea96e1bc4a7684d8cf520bd';
 const usage = '''
 dart tool/build.dart all
@@ -134,70 +132,6 @@ Map<String, Directory> packages(String cwd) {
   };
 }
 
-void installForks(String cwd, String target) {
-  final roots = packages(cwd);
-  if (target == 'web' &&
-      !RegExp(
-        r'^  cached_network_image_ce:\r?\n(?:    [^\n]*\n)*?      resolved-ref: b1597d6d58ad3bc5bcf2d93022bc893add7ce66b\b',
-        multiLine: true,
-      ).hasMatch(File('$cwd/pubspec.lock').readAsStringSync())) {
-    throw StateError('Review the Web cache fork against the new git revision');
-  }
-  final overrides = StringBuffer();
-  final layers = [
-    'common',
-    if (target == 'android' || target == 'ios') 'mobile',
-    target,
-  ];
-  for (final entry in versions.entries) {
-    final name = entry.key;
-    final sources = [
-      for (final layer in layers) Directory('vendor/$layer/$name'),
-    ];
-    if (name == 'device_info_plus' && target != 'ios') continue;
-    if (name == 'cached_network_image_ce' && target != 'web') continue;
-    if (!sources.any((d) => d.existsSync())) {
-      throw StateError('Missing fork for $name');
-    }
-    final root = roots[name]!;
-    final dest = '$cwd/vendor/$name';
-    final spec = File('${root.path}/pubspec.yaml');
-    if (name != 'flutter' &&
-        field(spec.readAsStringSync(), 'version') != entry.value) {
-      throw StateError('$name fork requires ${entry.value}');
-    }
-    copyFile(spec, '$dest/pubspec.yaml');
-    copyTree(Directory('${root.path}/lib'), '$dest/lib');
-    if (name == 'device_info_plus') {
-      copyTree(Directory('${root.path}/ios'), '$dest/ios');
-    }
-    if (name == 'cached_network_image_ce') {
-      // The git package uses a sibling path dependency.
-      final sibling = roots['cached_network_image_platform_interface_ce']!;
-      copyTree(
-        Directory('${sibling.path}/lib'),
-        '$cwd/vendor/cached_network_image_platform_interface/lib',
-      );
-      copyFile(
-        File('${sibling.path}/pubspec.yaml'),
-        '$cwd/vendor/cached_network_image_platform_interface/pubspec.yaml',
-      );
-    }
-    for (final source in sources.where((d) => d.existsSync())) {
-      copyTree(source, dest);
-    }
-    overrides.writeln('  $name:\n    path: vendor/$name');
-  }
-  final file = File('$cwd/pubspec.yaml');
-  final spec = file.readAsStringSync();
-  file.writeAsStringSync(
-    spec.replaceFirst(
-      '\ndependency_overrides:\n',
-      '\ndependency_overrides:\n$overrides',
-    ),
-  );
-}
-
 Future<void> build(String target, List<String> options) async {
   final env = Platform.environment;
   final sdk = Directory('.fvm/flutter_sdk').existsSync()
@@ -209,10 +143,10 @@ Future<void> build(String target, List<String> options) async {
   final sdkInfo = File('${sdk.path}/bin/cache/flutter.version.json');
   if (!sdkInfo.existsSync()) await run(flutter, ['--version']);
   final info = jsonDecode(sdkInfo.readAsStringSync());
-  if (info['frameworkVersion'] != versions['flutter'] ||
-      info['frameworkRevision'] != '7ba05ddf9b7af365a5d690bd7c42718d74a17a75') {
+  if (info['frameworkVersion'] != flutterVersion ||
+      info['frameworkRevision'] != flutterRevision) {
     throw StateError(
-      "Use Flutter ${versions['flutter']} for the vendored framework",
+      "Use Flutter $flutterVersion for the framework fork",
     );
   }
   final cwd = '.dart_tool/pili/$target';
@@ -251,7 +185,7 @@ Future<void> build(String target, List<String> options) async {
   for (final path in inputs.split('\u0000').where((p) => p.isNotEmpty)) {
     if (File(path).existsSync()) copyFile(File(path), '$cwd/$path');
   }
-  final variant = Directory('vendor/$target/app');
+  final variant = Directory('tool/variants/$target');
   if (target == 'ios' || target == 'windows-NewLibmpv') copyTree(variant, cwd);
   final spec = File('pubspec.yaml').readAsStringSync().replaceAll('\r\n', '\n');
   final hash = git(['rev-parse', 'HEAD']).trim();
@@ -260,9 +194,28 @@ Future<void> build(String target, List<String> options) async {
   final name =
       env['RELEASE_VERSION'] ??
       (target == 'android' ? '$base-${hash.substring(0, 9)}' : base);
-  File('$cwd/pubspec.yaml').writeAsStringSync(
-    variantSpec(spec, target, '${nativeVersion(target, name)}+$code'),
+  final dependencies = forks.resolve(
+    target,
+    offline: options.contains('--offline'),
   );
+  final overrides = dependencies.entries
+      .map(
+        (entry) =>
+            '  ${entry.key}:\n    path: ${jsonEncode(entry.value.absolute.path)}\n',
+      )
+      .join();
+  final generated = variantSpec(
+    spec,
+    target,
+    '${nativeVersion(target, name)}+$code',
+  );
+  File('$cwd/pubspec.yaml').writeAsStringSync(
+    generated.replaceFirst(
+      '\ndependency_overrides:\n',
+      '\ndependency_overrides:\n$overrides',
+    ),
+  );
+
   File('$cwd/pili_release.json').writeAsStringSync(
     jsonEncode({
       'pili.name': name,
@@ -286,14 +239,13 @@ Future<void> build(String target, List<String> options) async {
   }
   Future<void> invoke(List<String> args) => run(flutter, args, cwd: cwd);
   await invoke(['pub', 'get', if (options.contains('--offline')) '--offline']);
-  installForks(cwd, target);
-  await invoke(['pub', 'get', '--offline']);
   final resolved = packages(cwd);
-  for (final name in versions.keys) {
-    final local = Directory('$cwd/vendor/$name');
-    if (local.existsSync() &&
-        !FileSystemEntity.identicalSync(local.path, resolved[name]!.path)) {
-      throw StateError('Pub did not resolve the local $name fork');
+  for (final entry in dependencies.entries) {
+    if (!FileSystemEntity.identicalSync(
+      entry.value.path,
+      resolved[entry.key]!.path,
+    )) {
+      throw StateError('Pub did not resolve the pinned ${entry.key} fork');
     }
   }
   await run(dart, [
