@@ -1,6 +1,9 @@
 import 'dart:convert';
 import 'dart:io';
 
+bool matchesPackage(String spec, String name) =>
+    const LineSplitter().convert(spec).firstOrNull == 'name: $name';
+
 typedef Fork = Map<String, dynamic>;
 
 Map<String, Fork> pins() =>
@@ -47,6 +50,7 @@ Directory checkout(Fork pin, bool offline) {
       stdout.writeln('Fetching $repo@$sha');
       git(temp, ['init', '-q']);
       git(temp, ['config', 'core.autocrlf', 'false']);
+      git(temp, ['config', 'core.eol', 'lf']);
       git(temp, ['remote', 'add', 'origin', 'https://github.com/$repo.git']);
       git(temp, ['config', 'remote.origin.promisor', 'true']);
       git(temp, ['config', 'remote.origin.partialclonefilter', 'blob:none']);
@@ -82,13 +86,19 @@ Directory checkout(Fork pin, bool offline) {
     }
   }
   final pkg = Directory('${dir.path}/$path');
-  if (git(dir, ['rev-parse', 'HEAD']) != sha ||
-      git(dir, ['status', '--porcelain', '--ignored']).isNotEmpty ||
-      !File('${pkg.path}/LICENSE').existsSync() ||
-      !File('${pkg.path}/pubspec.yaml')
-          .readAsStringSync()
-          .startsWith("name: ${pin['package']}\n")) {
-    throw StateError('Invalid or modified checkout: ${dir.path}');
+  if (git(dir, ['rev-parse', 'HEAD']) != sha) {
+    throw StateError('Unexpected commit in ${dir.path}, expected $sha');
+  }
+  final status = git(dir, ['status', '--porcelain', '--ignored']);
+  if (status.isNotEmpty) {
+    throw StateError('Modified checkout ${dir.path}: $status');
+  }
+  if (!File('${pkg.path}/LICENSE').existsSync()) {
+    throw StateError('Missing LICENSE in ${pkg.path}');
+  }
+  final spec = File('${pkg.path}/pubspec.yaml').readAsStringSync();
+  if (!matchesPackage(spec, pin['package'])) {
+    throw StateError("Expected package ${pin['package']} in ${pkg.path}");
   }
   return pkg;
 }

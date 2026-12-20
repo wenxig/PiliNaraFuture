@@ -14,6 +14,14 @@ void main(List<String> args) {
     spec.contains('  flutter: $flutter\n'),
     'Flutter versions differ',
   );
+  for (final eol in ['\n', '\r\n']) {
+    final spec = 'name: flutter${eol}description: Flutter';
+    check(
+      forks.matchesPackage(spec, 'flutter'),
+      'Flutter checkout line endings',
+    );
+    check(!forks.matchesPackage(spec, 'flut'), 'Reject partial package names');
+  }
   const release = '2.4.0-next.4';
   for (final target in build.targets) {
     final numeric = {
