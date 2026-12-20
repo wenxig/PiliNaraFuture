@@ -1265,45 +1265,48 @@ const policies = <String, BackupPolicy>{
   'localCache.downloadCollections': BackupPolicy.device,
 };
 
-const categories = <Node>[
-Node('category0', 'settings.category0', icon: Icons.palette_outlined, children: [
-Node('group1_0', 'settings.group1_0', children: [
+const _group0 = Node('group1_0', 'settings.group1_0', children: [
 Node('enableGradientBg', 'pages.setting.models.style_settings.title_46e70756', description: 'pages.setting.models.style_settings.subtitle_f58c471c', icon: Icons.gradient_outlined, field: K.enableGradientBg)
-]),
-Node('group1_5', 'settings.group1_5', children: [
+]);
+const _group1 = Node('group1_5', 'settings.group1_5', children: [
 Node('enableCurrentPageRefresh', 'pages.setting.models.extra_settings.title_39f0abd4', description: 'pages.setting.models.extra_settings.subtitle_8dba2b4a', icon: Icons.vertical_align_top, field: K.enableCurrentPageRefresh)
-]),
+]);
+const _group2 = Node('category0', 'settings.category0', icon: Icons.palette_outlined, children: [
+_group0,
+_group1,
 Node('styleSetting', 'settings.open.styleSetting', description: 'settings.open.styleSetting.help', icon: Icons.palette_outlined, action: SettingAction.styleSetting)
-]),
-Node('category1', 'settings.category1', icon: Icons.explore_outlined, children: [
-Node('group2_0', 'settings.group2_0', children: [
+]);
+const _group3 = Node('group2_0', 'settings.group2_0', children: [
 Node('showRcmdReason', 'pages.setting.models.extra_settings.title_d93209fd', description: 'pages.setting.models.extra_settings.subtitle_0042352e', icon: Icons.label_outline, field: K.showRcmdReason)
-]),
-Node('group2_3', 'settings.group2_3', children: [
+]);
+const _group4 = Node('group2_3', 'settings.group2_3', children: [
 Node('dynamicsShowSelfUp', 'pages.setting.models.style_settings.title_d8cab1b2', description: 'pages.setting.models.style_settings.subtitle_c56fa443', icon: Icons.push_pin_outlined, field: K.dynamicsShowSelfUp),
 Node('showDynActionBar', 'pages.setting.models.dynamics_settings.title_8e09adb1', description: 'settings.showDynActionBar.help', icon: Icons.more_horiz, field: K.showDynActionBar)
-]),
-Node('group2_5', 'settings.group2_5', children: [
+]);
+const _group5 = Node('group2_5', 'settings.group2_5', children: [
 Node('enableHotKey', 'pages.setting.models.extra_settings.title_7596dbc8', description: 'pages.setting.models.extra_settings.subtitle_f33c5cb4', icon: Icons.data_thresholding_outlined, field: K.enableHotKey),
 Node('enableSearchRcmd', 'pages.setting.models.extra_settings.title_b6dfe361', description: 'pages.setting.models.extra_settings.subtitle_238cd7c3', icon: Icons.search_outlined, field: K.enableSearchRcmd),
 Node('searchSuggestion', 'pages.setting.models.extra_settings.title_bef004a1', description: 'settings.searchSuggestion.help', icon: Icons.search, field: K.searchSuggestion),
 Node('recordSearchHistory', 'pages.setting.models.extra_settings.title_d7966160', description: 'settings.recordSearchHistory.help', icon: Icons.history, field: K.recordSearchHistory)
-]),
+]);
+const _group6 = Node('category1', 'settings.category1', icon: Icons.explore_outlined, children: [
+_group3,
+_group4,
+_group5,
 Node('recommendSetting', 'settings.open.recommendSetting', description: 'settings.open.recommendSetting.help', icon: Icons.explore_outlined, action: SettingAction.recommendSetting),
 Node('dynamicsSetting', 'settings.open.dynamicsSetting', description: 'settings.open.dynamicsSetting.help', icon: Icons.dynamic_feed, action: SettingAction.dynamicsSetting)
-]),
-Node('category2', 'settings.category2', icon: Icons.play_circle_outline, children: [
-Node('group3_0', 'settings.group3_0', children: [
+]);
+const _group7 = Node('group3_0', 'settings.group3_0', children: [
 Node('autoPlayEnable', 'pages.setting.models.play_settings.title_a5a25e88', description: 'pages.setting.models.play_settings.subtitle_f5a5e806', icon: Icons.motion_photos_auto_outlined, field: K.autoPlayEnable),
 Node('autoPlayWifiOnly', 'pages.setting.models.play_settings.title_0fc8b9fd', mobileOnly: true, enabledBy: K.autoPlayEnable, description: 'pages.setting.models.play_settings.subtitle_467f038c', icon: Icons.wifi, field: K.autoPlayWifiOnly),
 Node('continuePlayingPart', 'pages.setting.models.play_settings.title_5e7f49d8', description: 'settings.continuePlayingPart.help', icon: Icons.local_parking, field: K.continuePlayingPart),
 Node('tempPlayerConf', 'pages.setting.models.play_settings.title_aaba014c', description: 'pages.setting.models.play_settings.subtitle_efc4e526', icon: Icons.video_settings_outlined, field: K.tempPlayerConf)
-]),
-Node('group3_1', 'settings.group3_1', children: [
+]);
+const _group8 = Node('group3_1', 'settings.group3_1', children: [
 Node('autoShortsMode', 'pages.setting.models.play_settings.title_3bb78195', description: 'pages.setting.models.play_settings.subtitle_27cf188b', icon: Icons.smart_display_outlined, field: K.autoShortsMode),
 Node('shortsBackgroundMode', 'pages.setting.models.play_settings.title_4874b7fd', description: 'settings.background.help', icon: Icons.wallpaper_outlined, field: K.shortsBackgroundMode)
-]),
-Node('group3_3', 'settings.group3_3', children: [
+]);
+const _group9 = Node('group3_3', 'settings.group3_3', children: [
 Node('useRelativeSlide', 'pages.setting.models.play_settings.title_1f99ec1a', description: 'settings.useRelativeSlide.help', icon: Icons.swap_horiz_outlined, field: K.useRelativeSlide),
 Node('enableQuickDouble', 'pages.setting.models.play_settings.title_809c4a4a', description: 'pages.setting.models.play_settings.subtitle_7d395608', icon: Icons.touch_app_outlined, field: K.enableQuickDouble),
 Node('enableTwoFingerTapPause', 'pages.setting.models.play_settings.title_8fc1619b', description: 'pages.setting.models.play_settings.subtitle_7c4042d4', icon: Icons.touch_app, field: K.enableTwoFingerTapPause),
@@ -1311,19 +1314,19 @@ Node('enableScrollVolume', 'pages.setting.models.play_settings.title_e126f467', 
 Node('enablePinchRotate', 'pages.setting.models.play_settings.title_073b9b64', description: 'pages.setting.models.play_settings.subtitle_e7f0b14d', icon: Icons.rotate_90_degrees_ccw, field: K.enablePinchRotate),
 Node('enableShrinkVideoSize', 'pages.setting.models.play_settings.title_37505b59', description: 'settings.enableShrinkVideoSize.help', icon: Icons.pinch, field: K.enableShrinkVideoSize),
 Node('fullScreenGestureReverse', 'pages.setting.models.play_settings.title_8ac88e5c', description: 'pages.setting.models.play_settings.subtitle_368dcf3d', icon: Icons.swap_vert, field: K.fullScreenGestureReverse)
-]),
-Node('group3_4', 'settings.group3_4', children: [
+]);
+const _group10 = Node('group3_4', 'settings.group3_4', children: [
 Node('enableAutoEnter', 'pages.setting.models.play_settings.title_219e728f', description: 'pages.setting.models.play_settings.subtitle_2c75e2ba', icon: Icons.fullscreen_outlined, field: K.enableAutoEnter),
 Node('enableAutoExit', 'pages.setting.models.play_settings.title_4b62407f', description: 'pages.setting.models.play_settings.subtitle_aaaf93db', icon: Icons.fullscreen_exit_outlined, field: K.enableAutoExit),
 Node('lockFsRotation', 'pages.setting.models.play_settings.title_88405641', description: 'pages.setting.models.play_settings.subtitle_942a55ac', icon: Icons.screen_lock_rotation, field: K.lockFsRotation)
-]),
-Node('group3_6', 'settings.group3_6', children: [
+]);
+const _group11 = Node('group3_6', 'settings.group3_6', children: [
 Node('enableLongShowControl', 'pages.setting.models.play_settings.title_1703ad21', description: 'pages.setting.models.play_settings.subtitle_13ac1f6a', icon: Icons.timer_outlined, field: K.enableLongShowControl),
 Node('showControlsOnManualEpisodeChange', 'pages.setting.models.play_settings.title_5b3d8e94', description: 'pages.setting.models.play_settings.subtitle_a9d84892', icon: Icons.touch_app_outlined, field: K.showControlsOnManualEpisodeChange),
 Node('showSeekPreview', 'pages.setting.models.play_settings.title_fe782c5d', description: 'settings.showSeekPreview.help', icon: Icons.preview_outlined, field: K.showSeekPreview),
 Node('showCacheBtn', 'pages.setting.models.style_settings.title_b7781e9a', description: 'settings.showCacheBtn.help', icon: Icons.download_outlined, field: K.showCacheBtn)
-]),
-Node('group3_7', 'settings.group3_7', children: [
+]);
+const _group12 = Node('group3_7', 'settings.group3_7', children: [
 Node('alwaysExapndIntroPanel', 'pages.setting.models.play_settings.title_4be08ec7', description: 'settings.alwaysExpandIntroPanel.help', icon: Icons.expand_more, field: K.alwaysExpandIntroPanel),
 Node('exapndIntroPanelH', 'pages.setting.models.play_settings.title_eb7a2b53', description: 'settings.expandIntroPanelH.help', icon: Icons.expand_more, field: K.expandIntroPanelH),
 Node('horizontalSeasonPanel', 'pages.setting.models.play_settings.title_4bf20ad5', description: 'settings.horizontalSeasonPanel.help', icon: Icons.format_list_numbered_rtl_sharp, field: K.horizontalSeasonPanel),
@@ -1331,129 +1334,172 @@ Node('horizontalMemberPage', 'pages.setting.models.play_settings.title_8f407666'
 Node('showArgueMsg', 'pages.setting.models.play_settings.title_0455de01', description: 'settings.showArgueMsg.help', icon: Icons.warning_amber_rounded, field: K.showArgueMsg),
 Node('enableVerticalExpand', 'pages.setting.models.play_settings.title_3b550ba9', description: 'pages.setting.models.play_settings.subtitle_756cf606', icon: Icons.expand_outlined, field: K.enableVerticalExpand),
 Node('darkVideoPage', 'pages.setting.models.style_settings.title_795eaf5e', description: 'settings.darkVideoPage.help', icon: Icons.dark_mode_outlined, field: K.darkVideoPage)
-]),
-Node('group3_8', 'settings.group3_8', children: [
+]);
+const _group13 = Node('group3_8', 'settings.group3_8', children: [
 Node('enableInAppPip', 'pages.setting.models.play_settings.title_001777b0', description: 'pages.setting.models.play_settings.subtitle_48a81a12', icon: Icons.picture_in_picture_alt_outlined, field: K.enableInAppPip)
-]),
+]);
+const _group14 = Node('category2', 'settings.category2', icon: Icons.play_circle_outline, children: [
+_group7,
+_group8,
+_group9,
+_group10,
+_group11,
+_group12,
+_group13,
 Node('playSetting', 'settings.open.playSetting', description: 'settings.open.playSetting.help', icon: Icons.play_circle_outline, action: SettingAction.playSetting),
 Node('playSpeedSet', 'settings.open.playSpeedSet', description: 'settings.open.playSpeedSet.help', icon: Icons.settings_outlined, action: SettingAction.playSpeedSet)
-]),
-Node('category3', 'settings.category3', icon: Icons.video_settings_outlined, children: [
-Node('group4_0', 'settings.group4_0', children: [
+]);
+const _group15 = Node('group4_0', 'settings.group4_0', children: [
 Node('p1080', 'pages.setting.models.video_settings.title_ec3f4049', description: 'pages.setting.models.video_settings.subtitle_2f3e9b7d', icon: Icons.hd_outlined, field: K.p1080)
-]),
-Node('group4_1', 'settings.group4_1', children: [
+]);
+const _group16 = Node('group4_1', 'settings.group4_1', children: [
 Node('enableHA', 'pages.setting.models.video_settings.title_f80c7980', description: 'pages.setting.models.video_settings.subtitle_26a059d6', icon: Icons.flash_on_outlined, field: K.enableHA),
 Node('preInitPlayer', 'pages.setting.models.play_settings.title_240981c4', description: 'pages.setting.models.play_settings.subtitle_aa15b350', icon: Icons.play_circle_outlined, field: K.preInitPlayer)
-]),
+]);
+const _group17 = Node('category3', 'settings.category3', icon: Icons.video_settings_outlined, children: [
+_group15,
+_group16,
 Node('videoSetting', 'settings.open.videoSetting', description: 'settings.open.videoSetting.help', icon: Icons.video_settings_outlined, action: SettingAction.videoSetting),
 Node('loudnessSetting', 'settings.open.loudnessSetting', description: 'settings.open.loudnessSetting.help', icon: Icons.graphic_eq, action: SettingAction.loudnessSetting)
-]),
-Node('category4', 'settings.category4', icon: Icons.subtitles_outlined, children: [
-Node('group5_0', 'settings.group5_0', children: [
+]);
+const _group18 = Node('group5_0', 'settings.group5_0', children: [
 Node('enableDanmakuMask', 'pages.setting.models.dm_settings.title_6a8913d2', description: 'pages.setting.models.dm_settings.subtitle_cb22cb3d', icon: Icons.person_off_outlined, field: K.enableDanmakuMask)
-]),
-Node('group5_6', 'settings.group5_6', children: [
+]);
+const _group19 = Node('group5_6', 'settings.group5_6', children: [
 Node('subtitlePaddingH', 'pages.setting.models.play_settings.title_21dc19a0', description: 'settings.subtitlePaddingH.range', icon: Icons.subtitles_outlined, field: K.subtitlePaddingH),
 Node('subtitlePaddingB', 'pages.setting.models.play_settings.title_c05cc1f2', description: 'settings.subtitlePaddingB.range', icon: Icons.subtitles_outlined, field: K.subtitlePaddingB)
-]),
-Node('group5_7', 'settings.group5_7', children: [
+]);
+const _group20 = Node('group5_7', 'settings.group5_7', children: [
 Node('subtitleBgOpaticy', 'pages.setting.models.play_settings.title_e35142ad', description: 'settings.subtitleBgOpacity.range', icon: Icons.subtitles_outlined, field: K.subtitleBgOpacity),
 Node('subtitleStrokeWidth', 'pages.setting.models.play_settings.title_02dad1ca', description: 'settings.subtitleStrokeWidth.range', icon: Icons.subtitles_outlined, field: K.subtitleStrokeWidth),
 Node('subtitleFontScale', 'pages.setting.models.play_settings.title_70a8853b', description: 'settings.subtitleFontScale.range', icon: Icons.subtitles_outlined, field: K.subtitleFontScale),
 Node('subtitleFontScaleFS', 'pages.setting.models.play_settings.title_81e8114a', description: 'settings.subtitleFontScaleFS.range', icon: Icons.subtitles_outlined, field: K.subtitleFontScaleFS),
 Node('subtitleFontWeight', 'pages.setting.models.play_settings.title_27ca0441', description: 'settings.subtitleFontWeight.range', icon: Icons.subtitles_outlined, field: K.subtitleFontWeight)
-]),
-Node('group5_8', 'settings.group5_8', children: [
+]);
+const _group21 = Node('group5_8', 'settings.group5_8', children: [
 Node('subtitleSecondaryBgOpacity', 'pages.setting.models.play_settings.title_909e9b21', description: 'settings.subtitleSecondaryBgOpacity.range', icon: Icons.subtitles_outlined, field: K.subtitleSecondaryBgOpacity),
 Node('subtitleSecondaryStrokeWidth', 'pages.setting.models.play_settings.title_e8e90fbb', description: 'settings.subtitleSecondaryStrokeWidth.range', icon: Icons.subtitles_outlined, field: K.subtitleSecondaryStrokeWidth),
 Node('subtitleSecondaryFontScale', 'pages.setting.models.play_settings.title_a46c46c1', description: 'settings.subtitleSecondaryFontScale.range', icon: Icons.subtitles_outlined, field: K.subtitleSecondaryFontScale),
 Node('subtitleSecondaryFontScaleFS', 'pages.setting.models.play_settings.title_865cac1b', description: 'settings.subtitleSecondaryFontScaleFS.range', icon: Icons.subtitles_outlined, field: K.subtitleSecondaryFontScaleFS),
 Node('subtitleSecondaryFontWeight', 'pages.setting.models.play_settings.title_b8ee7029', description: 'settings.subtitleSecondaryFontWeight.range', icon: Icons.subtitles_outlined, field: K.subtitleSecondaryFontWeight),
 Node('subtitleSecondarySpacing', 'pages.setting.models.play_settings.title_ab6a81cd', description: 'settings.subtitleSecondarySpacing.range', icon: Icons.subtitles_outlined, field: K.subtitleSecondarySpacing)
-]),
+]);
+const _group22 = Node('category4', 'settings.category4', icon: Icons.subtitles_outlined, children: [
+_group18,
+_group19,
+_group20,
+_group21,
 Node('dmSetting', 'settings.open.dmSetting', description: 'settings.open.dmSetting.help', icon: Icons.subtitles_outlined, action: SettingAction.dmSetting)
-]),
-Node('category5', 'settings.category5', icon: Icons.live_tv_outlined, children: [
-Node('group6_1', 'settings.group6_1', children: [
+]);
+const _group23 = Node('group6_1', 'settings.group6_1', children: [
 Node('enableShowLiveDanmaku', 'pages.setting.models.dm_settings.title_3cee5be3', description: 'settings.enableShowLiveDanmaku.help', icon: Icons.live_tv, field: K.enableShowLiveDanmaku)
-]),
+]);
+const _group24 = Node('category5', 'settings.category5', icon: Icons.live_tv_outlined, children: [
+_group23,
 Node('fullscreenSetting', 'settings.open.fullscreenSetting', description: 'settings.open.fullscreenSetting.help', icon: Icons.live_tv_outlined, action: SettingAction.fullscreenSetting)
-]),
-Node('category6', 'settings.category6', icon: Icons.comment_outlined, children: [
-Node('group7_0', 'settings.group7_0', children: [
+]);
+const _group25 = Node('group7_0', 'settings.group7_0', children: [
 Node('defaultShowComment', 'pages.setting.models.reply_settings.title_e4629ad3', description: 'pages.setting.models.reply_settings.subtitle_9180b261', icon: Icons.mode_comment_outlined, field: K.defaultShowComment),
 Node('swapReplyLikeDislike', 'pages.setting.models.reply_settings.title_0036f828', description: 'pages.setting.models.reply_settings.subtitle_027902fb', icon: Icons.swap_horiz, field: K.swapReplyLikeDislike)
-]),
-Node('group7_1', 'settings.group7_1', children: [
+]);
+const _group26 = Node('group7_1', 'settings.group7_1', children: [
 Node('filterIntro', 'pages.setting.models.reply_settings.title_ce12d7ce', description: 'settings.filterIntro.help', icon: Icons.summarize, field: K.filterIntro),
 Node('blockAtOnlyReply', 'pages.setting.models.reply_settings.title_a732afb5', description: 'settings.blockAtOnlyReply.help', icon: Icons.alternate_email, field: K.blockAtOnlyReply)
-]),
-Node('group7_2', 'settings.group7_2', children: [
+]);
+const _group27 = Node('group7_2', 'settings.group7_2', children: [
 Node('keepUpOwnerReply', 'pages.setting.models.reply_settings.title_26130b77', description: 'pages.setting.models.reply_settings.subtitle_3dd2244e', icon: Icons.person_outline, field: K.keepUpOwnerReply),
 Node('keepUpTopReply', 'pages.setting.models.reply_settings.title_a71feab2', description: 'pages.setting.models.reply_settings.subtitle_6485f4fc', icon: Icons.vertical_align_top_outlined, field: K.keepUpTopReply),
 Node('keepUpLikeReply', 'pages.setting.models.reply_settings.title_155038e7', description: 'pages.setting.models.reply_settings.subtitle_3b740e86', icon: Icons.thumb_up_outlined, field: K.keepUpLikeReply),
 Node('keepUpReplyReply', 'pages.setting.models.reply_settings.title_c7129e59', description: 'pages.setting.models.reply_settings.subtitle_4466cb26', icon: Icons.mark_chat_read_outlined, field: K.keepUpReplyReply)
-]),
-Node('group7_4', 'settings.group7_4', children: [
+]);
+const _group28 = Node('group7_4', 'settings.group7_4', children: [
 Node('disableLikeMsg', 'pages.setting.models.extra_settings.title_8b3234a1', description: 'pages.setting.models.extra_settings.subtitle_5572bfcd', icon: Icons.beach_access_outlined, field: K.disableLikeMsg)
-]),
+]);
+const _group29 = Node('category6', 'settings.category6', icon: Icons.comment_outlined, children: [
+_group25,
+_group26,
+_group27,
+_group28,
 Node('replySetting', 'settings.open.replySetting', description: 'settings.open.replySetting.help', icon: Icons.comment_outlined, action: SettingAction.replySetting),
 Node('aiReplies', 'settings.open.aiReplies', description: 'settings.open.aiReplies.help', icon: Icons.settings_outlined, action: SettingAction.aiReplies)
-]),
-Node('category7', 'settings.category7', icon: Icons.menu_book_outlined, children: [
-Node('group8_0', 'settings.group8_0', children: [
+]);
+const _group30 = Node('group8_0', 'settings.group8_0', children: [
 Node('articleReadingSettings.fontSize', 'settings.articleFontSize', description: 'settings.articleFontSize.help', icon: Icons.tune, field: K.articleFontSize),
 Node('articleReadingSettings.lineHeight', 'settings.articleLineHeight', description: 'settings.articleLineHeight.help', icon: Icons.tune, field: K.articleLineHeight),
 Node('articleReadingSettings.paragraphSpacing', 'settings.articleParagraphSpacing', description: 'settings.articleParagraphSpacing.help', icon: Icons.tune, field: K.articleParagraphSpacing),
 Node('articleReadingSettings.pageMargin', 'settings.articlePageMargin', description: 'settings.articlePageMargin.help', icon: Icons.tune, field: K.articlePageMargin)
-]),
-Node('group8_1', 'settings.group8_1', children: [
+]);
+const _group31 = Node('group8_1', 'settings.group8_1', children: [
 Node('articleSpeechSettings.rate', 'settings.articleRate', description: 'settings.articleRate.help', icon: Icons.tune, field: K.articleRate),
 Node('articleSpeechSettings.qwenPrefetchParagraphs', 'settings.articleQwenPrefetchParagraphs', description: 'settings.articleQwenPrefetchParagraphs.help', icon: Icons.tune, field: K.articleQwenPrefetchParagraphs)
-]),
-Node('group8_2', 'settings.group8_2', children: [
+]);
+const _group32 = Node('group8_2', 'settings.group8_2', children: [
 Node('enableAi', 'pages.setting.models.extra_settings.title_bb536eda', description: 'pages.setting.models.extra_settings.subtitle_f62c9cf5', icon: Icons.engineering_outlined, field: K.enableAi)
-]),
+]);
+const _group33 = Node('category7', 'settings.category7', icon: Icons.menu_book_outlined, children: [
+_group30,
+_group31,
+_group32,
 Node('aiSetting', 'settings.open.aiSetting', description: 'settings.open.aiSetting.help', icon: Icons.auto_awesome_outlined, action: SettingAction.aiSetting),
 Node('reading', 'settings.open.reading', description: 'settings.open.reading.help', icon: Icons.settings_outlined, action: SettingAction.reading),
 Node('speech', 'settings.open.speech', description: 'settings.open.speech.help', icon: Icons.settings_outlined, action: SettingAction.speech)
-]),
-Node('category8', 'settings.category8', icon: Icons.privacy_tip_outlined, children: [
+]);
+const _group34 = Node('category8', 'settings.category8', icon: Icons.privacy_tip_outlined, children: [
 Node('privacySetting', 'settings.open.privacySetting', description: 'settings.open.privacySetting.help', icon: Icons.privacy_tip_outlined, action: SettingAction.privacySetting)
-]),
-Node('category9', 'settings.category9', icon: Icons.public, children: [
-Node('group10_2', 'settings.group10_2', children: [
+]);
+const _group35 = Node('group10_2', 'settings.group10_2', children: [
 Node('enableThreadRipper', 'pages.setting.models.video_settings.title_f4af27ba', description: 'pages.setting.models.video_settings.subtitle_c0de6ea3', icon: Icons.radar, field: K.enableThreadRipper),
 Node('threadRipperBlockPcdn', 'pages.setting.models.video_settings.title_9d9f4948', enabledBy: K.enableThreadRipper, description: 'pages.setting.models.video_settings.subtitle_45ebb654', icon: Icons.block, field: K.threadRipperBlockPcdn)
-]),
-Node('group10_3', 'settings.group10_3', children: [
+]);
+const _group36 = Node('group10_3', 'settings.group10_3', children: [
 Node('bangumiUposForAll', 'pages.setting.models.roaming_settings.title_3bb0ab9e', description: 'pages.setting.models.roaming_settings.subtitle_cb7c4ef9', icon: Icons.video_settings_outlined, field: K.bangumiUposForAll)
-]),
+]);
+const _group37 = Node('category9', 'settings.category9', icon: Icons.public, children: [
+_group35,
+_group36,
 Node('roamingSetting', 'settings.open.roamingSetting', description: 'settings.open.roamingSetting.help', icon: Icons.public, action: SettingAction.roamingSetting),
 Node('open.customRules', 'settings.open.customRules', description: 'settings.open.customRules.help', icon: Icons.rule, action: SettingAction.customRules)
-]),
-Node('category10', 'settings.category10', icon: Icons.cloud_outlined, children: [
-Node('group11_1', 'settings.group11_1', children: [
+]);
+const _group38 = Node('group11_1', 'settings.group11_1', children: [
 Node('clearCache', 'settings.clear', description: 'settings.clearHelp', confirm: 'settings.confirmClear', icon: Icons.delete_outline, action: SettingAction.clearCache)
-]),
-Node('group11_2', 'settings.group11_2', children: [
+]);
+const _group39 = Node('group11_2', 'settings.group11_2', children: [
 Node('webdavDirectory', 'settings.webdavDirectory', description: 'settings.webdavDirectory.help', icon: Icons.folder_outlined, field: K.webdavDirectory)
-]),
+]);
+const _group40 = Node('category10', 'settings.category10', icon: Icons.cloud_outlined, children: [
+_group38,
+_group39,
 Node('webdavSetting', 'settings.open.webdavSetting', description: 'settings.open.webdavSetting.help', icon: Icons.cloud_outlined, action: SettingAction.webdavSetting)
-]),
-Node('category11', 'settings.category11', icon: Icons.tune, children: [
-Node('group12_0', 'settings.group12_0', children: [
+]);
+const _group41 = Node('group12_0', 'settings.group12_0', children: [
 Node('removeSafeArea', 'pages.setting.models.style_settings.title_74ef13da', description: 'settings.removeSafeArea.help', icon: Icons.fit_screen_outlined, field: K.removeSafeArea)
-]),
-Node('group12_1', 'settings.group12_1', children: [
+]);
+const _group42 = Node('group12_1', 'settings.group12_1', children: [
 Node('keyboardControl', 'pages.setting.models.play_settings.title_730ff3cf', description: 'settings.keyboardControl.help', icon: Icons.keyboard_alt_outlined, field: K.keyboardControl)
-]),
-Node('group12_2', 'settings.group12_2', children: [
+]);
+const _group43 = Node('group12_2', 'settings.group12_2', children: [
 Node('openInBrowser', 'pages.setting.models.extra_settings.title_864c8572', description: 'settings.openInBrowser.help', icon: Icons.open_in_browser, field: K.openInBrowser)
-]),
+]);
+const _group44 = Node('category11', 'settings.category11', icon: Icons.tune, children: [
+_group41,
+_group42,
+_group43,
 Node('about', 'settings.open.about', description: 'settings.open.about.help', icon: Icons.info_outline, action: SettingAction.about),
 Node('playbackDiagnostics', 'settings.open.playbackDiagnostics', description: 'settings.open.playbackDiagnostics.help', icon: Icons.troubleshoot, action: SettingAction.playbackDiagnostics),
 Node('extraSetting', 'settings.open.extraSetting', description: 'settings.open.extraSetting.help', icon: Icons.settings_outlined, action: SettingAction.extraSetting)
-])
+]);
+
+const categories = <Node>[
+_group2,
+_group6,
+_group14,
+_group17,
+_group22,
+_group24,
+_group29,
+_group33,
+_group34,
+_group37,
+_group40,
+_group44
 ];

@@ -27,8 +27,23 @@ void main(List<String> args) {
     return "'$v'";
   }
 
+  final built = Map<Map, String?>.identity();
+  final groups = StringBuffer();
+  var groupCount = 0;
   String? build(Map n) {
     final id = n['id'] ?? n['action'] ?? n['address'];
+    if (n.containsKey('action') && n['title'] == null ||
+        n.containsKey('children') && n['title'] == null ||
+        n['key'] != null && n['address'] == null ||
+        n['codec'] != null &&
+            (n['codec'] != 'rounded' || n['storageType'] != 'int') ||
+        n['address'] != null &&
+            n['backup'] == 'standard' &&
+            n['key'] == null &&
+            n['storageType'] == null ||
+        n['backup'] == 'secret' && n['title'] != null) {
+      throw FormatException('节点声明不完整或不安全 $id');
+    }
     if (!ids.add(id as String)) throw FormatException('重复节点 $id');
     if (n['platform'] != null && n['platform'] != 'mobile') {
       throw FormatException('未知平台 $id');
@@ -50,7 +65,7 @@ void main(List<String> args) {
     }
     final children = (n['children'] as List? ?? [])
         .cast<Map>()
-        .map(build)
+        .map((child) => built[child])
         .whereType<String>()
         .toList();
     for (final attr in ['title', 'description', 'confirm']) {
@@ -196,15 +211,51 @@ void main(List<String> args) {
             n['address'] != null ||
             n['action'] == 'clearCache' && n['confirm'] == null))
       throw FormatException('无效操作 $id');
-    return 'Node(${literal(id)}, ${literal(n["title"])}, ${props.join(", ")})';
+    final expression =
+        'Node(${literal(id)}, ${literal(n["title"])}, ${props.join(", ")})';
+    if (children.isEmpty) return expression;
+    final ref = '_group${groupCount++}';
+    groups.writeln('const $ref = $expression;');
+    return ref;
   }
 
-  final nodes = roots.cast<Map>().map(build).whereType<String>().join(',\n');
+  // Post-order traversal also keeps generated Dart expression depth bounded.
+  final stack = [for (final root in roots.reversed.cast<Map>()) (root, false)];
+  while (stack.isNotEmpty) {
+    final (node, visited) = stack.removeLast();
+    if (visited) {
+      built[node] = build(node);
+    } else {
+      stack.add((node, true));
+      for (final child
+          in (node['children'] as List? ?? []).reversed.cast<Map>()) {
+        stack.add((child, false));
+      }
+    }
+  }
+  final nodes = roots
+      .map((root) => built[root])
+      .whereType<String>()
+      .join(',\n');
   for (final name in dependencies.keys) {
     final visited = <String>{name};
     for (var dep = dependencies[name]; dep != null; dep = dependencies[dep]) {
       if (!switches.contains(dep)) throw FormatException('未知开关 $dep');
       if (!visited.add(dep)) throw FormatException('循环依赖 $name');
+    }
+  }
+  if (args.contains('--check')) {
+    for (final file in Directory(
+      'lib',
+    ).listSync(recursive: true, followLinks: false).whereType<File>()) {
+      if (!file.path.endsWith('.dart') ||
+          file.uri.pathSegments.contains('settings') &&
+              file.uri.pathSegments.last == 'settings.dart')
+        continue;
+      if (RegExp(r'GStorage\s*\.\s*(setting|video)\b')
+          .hasMatch(file.readAsStringSync())) {
+        throw StateError('请通过 prefs 访问配置 ${file.path}');
+      }
     }
   }
   final output =
@@ -223,6 +274,7 @@ $fields};
 const policies = <String, BackupPolicy>{
 $policies};
 
+$groups
 const categories = <Node>[
 $nodes
 ];
