@@ -10,15 +10,14 @@ const targets = {
   'linux',
   'macos',
   'windows',
-  'windows-NewLibmpv',
 };
 String get flutterVersion =>
     jsonDecode(File('.fvmrc').readAsStringSync())['flutter'];
 String get flutterRevision => forks.pins()['framework-common']!['base'];
-const newMpv = '965529ec4954a8915ea96e1bc4a7684d8cf520bd';
+const windowsMediaKitRef = '965529ec4954a8915ea96e1bc4a7684d8cf520bd';
 const usage = '''
 dart tool/build.dart all
-dart tool/build.dart <android|ios|web|linux|macos|windows|windows-NewLibmpv>
+dart tool/build.dart <android|ios|web|linux|macos|windows>
                      [--offline] [--prepare | --test [test/path.dart]]
 ''';
 
@@ -105,22 +104,20 @@ String variantSpec(String spec, String target, String version) {
       '\ndependencies:\n  gt3_flutter_plugin: 0.1.1\n',
     );
   }
-  if (target == 'windows-NewLibmpv') {
+  if (target == 'windows') {
     final refs = RegExp(
       r'(url: https://github.com/Starfallan/media-kit.git\r?\n +path: [^\r\n]+\r?\n +ref: )native\b',
     );
     if (refs.allMatches(spec).length != 7) {
       throw StateError('Check media-kit dependency group');
     }
-    spec = spec.replaceAllMapped(refs, (m) => '${m[1]}$newMpv');
+    spec = spec.replaceAllMapped(refs, (m) => '${m[1]}$windowsMediaKitRef');
   }
   return spec;
 }
 
 String nativeVersion(String target, String name) =>
-    {'ios', 'macos', 'windows', 'windows-NewLibmpv'}.contains(target)
-    ? name.split('-').first
-    : name;
+    {'ios', 'macos', 'windows'}.contains(target) ? name.split('-').first : name;
 
 Map<String, Directory> packages(String cwd) {
   final config = File('$cwd/.dart_tool/package_config.json');
@@ -180,13 +177,13 @@ Future<void> build(String target, List<String> options) async {
     '.metadata',
     'distribute_options.yaml',
     'LICENSE',
-    target.split('-').first,
+    target,
   ]);
   for (final path in inputs.split('\u0000').where((p) => p.isNotEmpty)) {
     if (File(path).existsSync()) copyFile(File(path), '$cwd/$path');
   }
   final variant = Directory('tool/variants/$target');
-  if (target == 'ios' || target == 'windows-NewLibmpv') copyTree(variant, cwd);
+  if (target == 'ios' || target == 'windows') copyTree(variant, cwd);
   final spec = File('pubspec.yaml').readAsStringSync().replaceAll('\r\n', '\n');
   final hash = git(['rev-parse', 'HEAD']).trim();
   final code = int.parse(git(['rev-list', '--count', 'HEAD']).trim());
@@ -266,7 +263,7 @@ Future<void> build(String target, List<String> options) async {
     final plugin = packages(cwd)['media_kit_libs_android_video']!;
     await run('bash', ['tool/prefetch_android.sh', plugin.path], cwd: cwd);
   }
-  if (target.startsWith('windows') && env['GITHUB_ACTIONS'] == 'true') {
+  if (target == 'windows' && env['GITHUB_ACTIONS'] == 'true') {
     return run(dart, [
       'pub',
       'global',
@@ -283,7 +280,7 @@ Future<void> build(String target, List<String> options) async {
   }
   await invoke([
     'build',
-    target == 'android' ? 'apk' : target.split('-').first,
+    target == 'android' ? 'apk' : target,
     '--release',
     '--no-pub',
     '--dart-define-from-file=pili_release.json',

@@ -215,7 +215,6 @@ jobs:
           - { target: macos-arm64, runner: macos-latest, platform: macos, arch: arm64 }
           - { target: macos-x64, runner: macos-15-intel, platform: macos, arch: x86_64 }
           - { target: windows-x64, runner: windows-latest, platform: windows }
-          - { target: windows-NewLibmpv, runner: windows-latest, platform: windows }
     runs-on: ${{ matrix.runner }}
     env:
       RELEASE_VERSION: ${{ needs.plan.outputs.version }}
@@ -259,7 +258,7 @@ jobs:
           echo "ARCHS = ${{ matrix.arch }}" > "$RUNNER_TEMP/architecture.xcconfig"
           echo "XCODE_XCCONFIG_FILE=$RUNNER_TEMP/architecture.xcconfig" >> "$GITHUB_ENV"
       - name: Build desktop
-        run: dart tool/build.dart ${{ matrix.target == 'windows-NewLibmpv' && matrix.target || matrix.platform }}
+        run: dart tool/build.dart ${{ matrix.platform }}
       - if: matrix.platform == 'linux'
         run: bash tool/package-linux.sh
       - if: matrix.platform == 'macos'
@@ -275,14 +274,12 @@ jobs:
             "dist/release/PiliNaraFuture_macos_${version}_$arch.dmg"
       - if: matrix.platform == 'windows'
         shell: pwsh
-        env:
-          SUFFIX: ${{ matrix.target == 'windows-NewLibmpv' && '_NewLibmpv' || '' }}
         run: |
-          $project = ".dart_tool/pili/${{ matrix.target == 'windows-NewLibmpv' && matrix.target || matrix.platform }}"
+          $project = ".dart_tool/pili/${{ matrix.platform }}"
           $setup = @(Get-ChildItem "$project/dist" -Recurse -Filter *.exe)
           if ($setup.Count -ne 1) { throw "Expected one Inno Setup installer" }
           New-Item -ItemType Directory -Force dist/release
-          $prefix = "dist/release/PiliNaraFuture_windows_${env:version}_x64${env:SUFFIX}"
+          $prefix = "dist/release/PiliNaraFuture_windows_${env:version}_x64"
           Move-Item $setup[0].FullName "${prefix}_setup.exe"
           Compress-Archive "$project/build/windows/x64/runner/Release/*" "${prefix}_portable.zip"
       - uses: actions/upload-artifact@v7.0.2
@@ -379,7 +376,7 @@ jobs:
             PiliNaraFuture_android_"$version"_{arm64-v8a,armeabi-v7a,x86_64}.apk \
             "PiliNaraFuture_ios_${version}_unsigned.ipa" \
             PiliNaraFuture_macos_"${version}"_{arm64,x86_64}.dmg \
-            PiliNaraFuture_windows_"${version}"_x64{,_NewLibmpv}_{portable.zip,setup.exe} \
+            PiliNaraFuture_windows_"${version}"_x64_{portable.zip,setup.exe} \
             "PiliNaraFuture_tampermonkey_${version}.user.js" \
             PiliNaraFuture_{web,chrome,firefox}_"$version".zip \
             PiliNaraFuture_linux_"${version}"_{amd64,arm64}.{tar.gz,deb,rpm,AppImage}; do

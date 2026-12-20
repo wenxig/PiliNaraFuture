@@ -28,7 +28,6 @@ void main(List<String> args) {
       'ios',
       'macos',
       'windows',
-      'windows-NewLibmpv',
     }.contains(target);
     final version = '${build.nativeVersion(target, release)}+42';
     final generated = build.variantSpec(spec, target, version);
@@ -41,8 +40,8 @@ void main(List<String> args) {
       '$target captcha',
     );
     check(
-      build.newMpv.allMatches(generated).length ==
-          (target == 'windows-NewLibmpv' ? 7 : 0),
+      build.windowsMediaKitRef.allMatches(generated).length ==
+          (target == 'windows' ? 7 : 0),
       '$target media-kit',
     );
   }
