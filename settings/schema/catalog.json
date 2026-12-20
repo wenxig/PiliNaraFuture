@@ -147,7 +147,10 @@
           },
           {
             "address": "alwaysBottomNav",
-            "backup": "standard"
+            "backup": "standard",
+            "key": "alwaysBottomNav",
+            "type": "bool",
+            "default": false
           },
           {
             "key": "enableMYBar",
@@ -763,7 +766,10 @@
           },
           {
             "address": "video.playRepeat",
-            "backup": "standard"
+            "backup": "standard",
+            "key": "playRepeat",
+            "type": "PlayRepeat",
+            "default": "pause"
           },
           {
             "address": "audioPlayMode",
@@ -813,19 +819,40 @@
         "children": [
           {
             "address": "video.playSpeedDefault",
-            "backup": "standard"
+            "backup": "standard",
+            "key": "playSpeedDefault",
+            "type": "double",
+            "default": 1.0
           },
           {
             "address": "video.longPressSpeedDefault",
-            "backup": "standard"
+            "backup": "standard",
+            "key": "longPressSpeedDefault",
+            "type": "double",
+            "default": 3.0
           },
           {
             "address": "video.speedsList",
-            "backup": "standard"
+            "backup": "standard",
+            "key": "speedsList",
+            "type": "speeds",
+            "default": [
+              0.5,
+              0.75,
+              1,
+              1.25,
+              1.5,
+              1.75,
+              2,
+              3
+            ]
           },
           {
             "address": "video.authorPlaySpeeds",
-            "backup": "standard"
+            "backup": "standard",
+            "key": "authorPlaySpeeds",
+            "type": "authors",
+            "default": {}
           },
           {
             "key": "enableAutoLongPressSpeed",
@@ -1373,6 +1400,12 @@
         "title": "settings.open.playSetting",
         "description": "settings.open.playSetting.help",
         "icon": "play_circle_outline"
+      },
+      {
+        "action": "playSpeedSet",
+        "title": "settings.open.playSpeedSet",
+        "description": "settings.open.playSpeedSet.help",
+        "icon": "settings_outlined"
       }
     ]
   },
@@ -1482,7 +1515,10 @@
         "children": [
           {
             "address": "video.cacheVideoFit",
-            "backup": "standard"
+            "backup": "standard",
+            "key": "cacheVideoFit",
+            "type": "int",
+            "default": 1
           },
           {
             "address": "superResolutionType",
@@ -2483,6 +2519,12 @@
         "title": "settings.open.replySetting",
         "description": "settings.open.replySetting.help",
         "icon": "comment_outlined"
+      },
+      {
+        "action": "aiReplies",
+        "title": "settings.open.aiReplies",
+        "description": "settings.open.aiReplies.help",
+        "icon": "settings_outlined"
       }
     ]
   },
@@ -2659,6 +2701,18 @@
         "title": "settings.open.aiSetting",
         "description": "settings.open.aiSetting.help",
         "icon": "auto_awesome_outlined"
+      },
+      {
+        "action": "reading",
+        "title": "settings.open.reading",
+        "description": "settings.open.reading.help",
+        "icon": "settings_outlined"
+      },
+      {
+        "action": "speech",
+        "title": "settings.open.speech",
+        "description": "settings.open.speech.help",
+        "icon": "settings_outlined"
       }
     ]
   },
@@ -2698,7 +2752,10 @@
         "children": [
           {
             "address": "localCache.historyPause",
-            "backup": "standard"
+            "backup": "standard",
+            "key": "historyPause",
+            "type": "bool",
+            "default": false
           },
           {
             "key": "saveReply",
@@ -3105,7 +3162,10 @@
         "children": [
           {
             "address": "enableSwipeBack",
-            "backup": "standard"
+            "backup": "standard",
+            "key": "enableSwipeBack",
+            "type": "bool",
+            "default": true
           },
           {
             "key": "enablePredictiveBack",
@@ -3191,6 +3251,12 @@
         "title": "settings.open.playbackDiagnostics",
         "description": "settings.open.playbackDiagnostics.help",
         "icon": "troubleshoot"
+      },
+      {
+        "action": "extraSetting",
+        "title": "settings.open.extraSetting",
+        "description": "settings.open.extraSetting.help",
+        "icon": "settings_outlined"
       }
     ]
   },

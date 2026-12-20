@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/settings/settings.dart' show K, prefs;
 import 'package:pilinarafuture/i18n/strings.dart';
 
 import 'dart:async' show Completer, StreamSubscription, Timer, unawaited;
@@ -785,7 +786,6 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
     return _instance?.setVolume(volumeNew, showIndicator: showIndicator);
   }
 
-  Box video = GStorage.video;
 
   bool visible = true;
 
@@ -2346,7 +2346,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
   /// Toggle Change the videofit accordingly
   void toggleVideoFit(VideoFitType value) {
     _prefFit = videoFit.value = value;
-    video.put(VideoBoxKey.cacheVideoFit, value.index);
+    prefs.write(K.cacheVideoFit.to(value.index));
   }
 
   /// 读取fit
@@ -2790,7 +2790,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
 
   void setPlayRepeat(PlayRepeat type) {
     playRepeat = type;
-    if (!tempPlayerConf) video.put(VideoBoxKey.playRepeat, type.index);
+    if (!tempPlayerConf) prefs.write(K.playRepeat.to(type));
   }
 
   void putSubtitleSettings() {

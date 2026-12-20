@@ -1,3 +1,7 @@
+import 'package:pilinarafuture/pages/setting/models/style_settings.dart'
+    show showReadingSettings;
+import 'package:pilinarafuture/pages/article/listen/settings_view.dart';
+import 'package:pilinarafuture/pages/setting/pages/ai_reply_setting.dart';
 import 'package:pilinarafuture/pages/setting/widgets/settings_slider.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:material_ui/material_ui.dart';
@@ -192,7 +196,26 @@ class _CatalogTileState extends State<CatalogTile> {
 
   Future<void> execute(Node n) async {
     if (n.action != SettingAction.clearCache) {
+      if (n.action == SettingAction.reading) {
+        showReadingSettings(context, () {});
+        return;
+      }
+      if (n.action == SettingAction.speech) {
+        await showArticleSpeechSettings(context);
+        return;
+      }
+      if (n.action == SettingAction.aiReplies) {
+        await Navigator.of(
+          context,
+        ).push(MaterialPageRoute<void>(builder: (_) => const AiReplySetting()));
+        return;
+      }
       final route = switch (n.action!) {
+        SettingAction.playSpeedSet => RouteId.playSpeedSet,
+        SettingAction.extraSetting => RouteId.extraSetting,
+        SettingAction.reading ||
+        SettingAction.speech ||
+        SettingAction.aiReplies => throw StateError(n.id),
         SettingAction.styleSetting => RouteId.styleSetting,
         SettingAction.recommendSetting => RouteId.recommendSetting,
         SettingAction.dynamicsSetting => RouteId.dynamicsSetting,
@@ -308,6 +331,7 @@ class _CatalogTileState extends State<CatalogTile> {
       stream: GStorage.setting.watch(key: key?.address.split('.').first),
       builder: (context, _) {
         final control = switch (key) {
+          AuthorsKey() || SpeedsKey() || RepeatKey() => throw StateError(n.id),
           BoolKey k => Switch(
             value: prefs.read(k),
             onChanged: busy ? null : (v) => run(() => prefs.write(k.to(v))),

@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/settings/settings.dart' show K, prefs;
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/widgets/custom_icon.dart';
@@ -689,8 +690,7 @@ List<SettingsModel> get playSettings => [
     leading: const Icon(Icons.repeat),
     value: () => Pref.playRepeat,
     items: PlayRepeat.values,
-    onSelected: (value, setState) => GStorage.video
-        .put(VideoBoxKey.playRepeat, value.index)
+    onSelected: (value, setState) => prefs.write(K.playRepeat.to(value))
         .whenComplete(setState),
   ),
   SwitchModel(

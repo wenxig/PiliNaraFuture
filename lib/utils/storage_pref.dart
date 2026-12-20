@@ -68,7 +68,6 @@ extension RegExpListMatch on List<RegExp> {
 
 abstract final class Pref {
   static final Box _setting = GStorage.setting;
-  static final Box _video = GStorage.video;
   static final Box _localCache = GStorage.localCache;
 
   static UserInfoData? get userInfoCache =>
@@ -341,12 +340,7 @@ abstract final class Pref {
   );
   //   [0.5, 100.0, 2.2 * math.sqrt(50)], // [mass, stiffness, damping]
 
-  static List<double> get speedList => List<double>.from(
-    _video.get(
-      VideoBoxKey.speedsList,
-      defaultValue: const [0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0, 3.0],
-    ),
-  );
+  static List<double> get speedList => List.of(prefs.read(K.speedsList));
 
   static const _defaultBlockSettings = {
     SegmentType.sponsor: SkipType.skipOnce,
@@ -1322,12 +1316,12 @@ abstract final class Pref {
   /// 二级页面侧滑返回（iOS / macOS）。预设开启，改完即时生效。
   /// 直接用字符串字面量做 Hive key，避免与上游 setting key 常量表耦合。
   static bool get enableSwipeBack =>
-      _setting.get('enableSwipeBack', defaultValue: true);
+      prefs.read(K.enableSwipeBack);
 
   /// 横屏 / 宽屏仍然使用底部悬浮胶囊栏，而不是自动切成左侧边栏。
   /// 预设开启；改完由 MainController.navLayoutTick 即时生效，不用重启。
   static bool get alwaysBottomNav =>
-      _setting.get('alwaysBottomNav', defaultValue: false);
+      prefs.read(K.alwaysBottomNav);
 
   static bool get enableQuickDouble => prefs.read(K.enableQuickDouble);
 
@@ -1438,18 +1432,10 @@ abstract final class Pref {
 
   static bool get enableLongPressSpeedLock => prefs.read(K.enableLongPressSpeedLock);
 
-  static double get playSpeedDefault =>
-      _video.get(VideoBoxKey.playSpeedDefault, defaultValue: 1.0);
-
-  static double get longPressSpeedDefault =>
-      _video.get(VideoBoxKey.longPressSpeedDefault, defaultValue: 3.0);
-
-  static Map<int, AuthorPlaySpeed> get authorPlaySpeeds =>
-      decodeAuthorPlaySpeeds(_video.get(VideoBoxKey.authorPlaySpeeds));
-
-  static set authorPlaySpeeds(Map<int, AuthorPlaySpeed> value) {
-    _video.put(VideoBoxKey.authorPlaySpeeds, encodeAuthorPlaySpeeds(value));
-  }
+  static double get playSpeedDefault =>prefs.read(K.playSpeedDefault);
+  static double get longPressSpeedDefault=>prefs.read(K.longPressSpeedDefault);
+  static Map<int, AuthorPlaySpeed> get authorPlaySpeeds=>prefs.read(K.authorPlaySpeeds);
+  static set authorPlaySpeeds(Map<int,AuthorPlaySpeed> value){prefs.write(K.authorPlaySpeeds.to(value));}
 
   static double playSpeedForAuthor(int? mid) {
     return resolvePlaySpeedForAuthor(
@@ -1486,14 +1472,8 @@ abstract final class Pref {
 
   static double get defaultToastOp => prefs.read(K.defaultToastOp);
 
-  static PlayRepeat get playRepeat =>
-      PlayRepeat.values[_video.get(
-        VideoBoxKey.playRepeat,
-        defaultValue: PlayRepeat.pause.index,
-      )];
-
-  static int get cacheVideoFit =>
-      _video.get(VideoBoxKey.cacheVideoFit, defaultValue: 1);
+  static PlayRepeat get playRepeat=>prefs.read(K.playRepeat);
+  static int get cacheVideoFit=>prefs.read(K.cacheVideoFit);
 
   static bool get continuePlayInBackground => prefs.read(K.continuePlayInBackground);
 
@@ -1502,7 +1482,7 @@ abstract final class Pref {
   static bool get directExitOnBack => prefs.read(K.directExitOnBack);
 
   static bool get historyPause =>
-      _localCache.get(LocalCacheKey.historyPause, defaultValue: false);
+      prefs.read(K.historyPause);
 
   static int? get quickFavId => _setting.get(SettingBoxKey.quickFavId);
 

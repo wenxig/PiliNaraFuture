@@ -4777,5 +4777,15 @@
   "settings.articleRate": "朗读速度",
   "settings.articleRate.help": "可调范围 0.5 – 2，默认 1。",
   "settings.articleQwenPrefetchParagraphs": "千问预取段数",
-  "settings.articleQwenPrefetchParagraphs.help": "可调范围 0 – 15，默认 5。"
+  "settings.articleQwenPrefetchParagraphs.help": "可调范围 0 – 15，默认 5。",
+  "settings.open.extraSetting": "更多系统设置",
+  "settings.open.extraSetting.help": "管理系统行为、缓存、代理和更新。",
+  "settings.open.playSpeedSet": "播放倍速",
+  "settings.open.playSpeedSet.help": "调整倍速列表与默认速度。",
+  "settings.open.reading": "阅读排版预览",
+  "settings.open.reading.help": "设置文章背景、字体和间距。",
+  "settings.open.speech": "朗读服务",
+  "settings.open.speech.help": "选择语音服务、音色和凭据。",
+  "settings.open.aiReplies": "AI 评论过滤",
+  "settings.open.aiReplies.help": "调整预设、规则顺序和阈值。"
 }

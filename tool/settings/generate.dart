@@ -44,6 +44,13 @@ void main(List<String> args) {
           throw FormatException('非法键 $key');
         final value = n['default'];
         final init = switch (n['type']) {
+          'authors' when value is Map && value.isEmpty =>
+            'AuthorsKey._($address, {})',
+          'speeds'
+              when value is List && value.every((e) => e is num && e > 0) =>
+            'SpeedsKey._($address, $value)',
+          'PlayRepeat' when value == 'pause' =>
+            'RepeatKey._($address, PlayRepeat.pause)',
           'int' when value is int =>
             'IntKey._($address, $value, ${n["minimum"]}, ${n["maximum"]})',
           'double' when value is num =>
@@ -74,6 +81,11 @@ void main(List<String> args) {
     if (n['action'] != null &&
         (![
               'clearCache',
+              'extraSetting',
+              'playSpeedSet',
+              'reading',
+              'speech',
+              'aiReplies',
               'styleSetting',
               'recommendSetting',
               'dynamicsSetting',

@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/settings/settings.dart' show K, prefs;
 import 'package:pilinarafuture/i18n/strings.dart';
 
 import 'dart:math';
@@ -14,13 +15,11 @@ import 'package:pilinarafuture/models/search/result.dart';
 import 'package:pilinarafuture/pages/setting/widgets/switch_item.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
 import 'package:pilinarafuture/utils/filtering_text.dart';
-import 'package:pilinarafuture/utils/storage.dart';
 import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
-import 'package:hive_ce/hive.dart';
 import 'package:material_ui/material_ui.dart' hide ListTile;
 
 class PlaySpeedPage extends StatefulWidget {
@@ -54,7 +53,6 @@ class _PlaySpeedPageState extends State<PlaySpeedPage> {
     ),
   ];
 
-  Box video = GStorage.video;
 
   void _persistAuthorSpeeds(Map<int, AuthorPlaySpeed> next) {
     Pref.authorPlaySpeeds = next;
@@ -388,7 +386,7 @@ class _PlaySpeedPageState extends State<PlaySpeedPage> {
                   speedList
                     ..add(val)
                     ..sort();
-                  video.put(VideoBoxKey.speedsList, speedList);
+                  prefs.write(K.speedsList.to(speedList));
                   setState(() {});
                 }
               } catch (e) {
@@ -446,11 +444,11 @@ class _PlaySpeedPageState extends State<PlaySpeedPage> {
     if (id == 1) {
       // 设置默认倍速
       playSpeedDefault = speed;
-      video.put(VideoBoxKey.playSpeedDefault, playSpeedDefault);
+      prefs.write(K.playSpeedDefault.to(playSpeedDefault));
     } else if (id == 2) {
       // 设置默认长按倍速
       longPressSpeedDefault = speed;
-      video.put(VideoBoxKey.longPressSpeedDefault, longPressSpeedDefault);
+      prefs.write(K.longPressSpeedDefault.to(longPressSpeedDefault));
     } else if (id == -1) {
       if ([1.0, playSpeedDefault, longPressSpeedDefault].contains(speed)) {
         SmartDialog.showToast(
@@ -459,7 +457,7 @@ class _PlaySpeedPageState extends State<PlaySpeedPage> {
         return;
       }
       speedList.removeAt(index);
-      video.put(VideoBoxKey.speedsList, speedList);
+      prefs.write(K.speedsList.to(speedList));
     }
     setState(() {});
   }
@@ -473,7 +471,7 @@ class _PlaySpeedPageState extends State<PlaySpeedPage> {
         actions: [
           TextButton(
             onPressed: () async {
-              await video.delete(VideoBoxKey.speedsList);
+              await prefs.reset(K.speedsList);
               speedList = Pref.speedList;
               setState(() {});
             },

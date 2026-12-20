@@ -8,6 +8,7 @@ abstract final class K {
   static const defaultTextScale = DoubleKey._('textScale', 1.0, null, null);
   static const mainTabBarView = BoolKey._('mainTabBarView', true);
   static const floatingNavBar = BoolKey._('floatingNavBar', false);
+  static const alwaysBottomNav = BoolKey._('alwaysBottomNav', false);
   static const enableMYBar = BoolKey._('enableMYBar', false);
   static const showRefreshFAB = BoolKey._('showRefreshFAB', true);
   static const useSideBar = BoolKey._('useSideBar', false);
@@ -66,9 +67,14 @@ abstract final class K {
   static const autoPlayWifiOnly = BoolKey._('autoPlayWifiOnly', false);
   static const continuePlayingPart = BoolKey._('continuePlayingPart', true);
   static const reverseFromFirst = BoolKey._('reverseFromFirst', true);
+  static const playRepeat = RepeatKey._('video.playRepeat', PlayRepeat.pause);
   static const tempPlayerConf = BoolKey._('tempPlayerConf', false);
   static const autoShortsMode = BoolKey._('autoShortsMode', false);
   static const shortsBackgroundMode = BackgroundKey._('shortsBackgroundMode', ShortsBackgroundMode.blurredCover);
+  static const playSpeedDefault = DoubleKey._('video.playSpeedDefault', 1.0, null, null);
+  static const longPressSpeedDefault = DoubleKey._('video.longPressSpeedDefault', 3.0, null, null);
+  static const speedsList = SpeedsKey._('video.speedsList', [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, 3]);
+  static const authorPlaySpeeds = AuthorsKey._('video.authorPlaySpeeds', {});
   static const enableAutoLongPressSpeed = BoolKey._('enableAutoLongPressSpeed', false);
   static const enableLongPressSpeedLock = BoolKey._('enableLongPressSpeedLock', true);
   static const useRelativeSlide = BoolKey._('useRelativeSlide', false);
@@ -128,6 +134,7 @@ abstract final class K {
   static const bufferSize = DoubleKey._('bufferSize', 4.0, null, null);
   static const bufferSec = DoubleKey._('bufferSec', 16.0, null, null);
   static const preInitPlayer = BoolKey._('preInitPlayer', true);
+  static const cacheVideoFit = IntKey._('video.cacheVideoFit', 1, null, null);
   static const setSystemBrightness = BoolKey._('setSystemBrightness', true);
   static const mixWithOthers = BoolKey._('mixWithOthers', true);
   static const enableAppVolume = BoolKey._('enableAppVolume', false);
@@ -218,6 +225,7 @@ abstract final class K {
   static const aiAutoScroll = BoolKey._('aiAutoScroll', true);
   static const aiPromptTemplates = TextKey._('aiPromptTemplates', "");
   static const remarkReplaceName = BoolKey._('remarkReplaceName', false);
+  static const historyPause = BoolKey._('localCache.historyPause', false);
   static const saveReply = BoolKey._('saveReply', true);
   static const enableCommAntifraud = BoolKey._('enableCommAntifraud', true);
   static const enableCreateDynAntifraud = BoolKey._('enableCreateDynAntifraud', true);
@@ -249,6 +257,7 @@ abstract final class K {
   static const showTrayIcon = BoolKey._('showTrayIcon', true);
   static const uiScale = DoubleKey._('uiScale', 1.0, null, null);
   static const removeSafeArea = BoolKey._('removeSafeArea', false);
+  static const enableSwipeBack = BoolKey._('enableSwipeBack', true);
   static const enablePredictiveBack = BoolKey._('enablePredictiveBack', true);
   static const directExitOnBack = BoolKey._('directExitOnBack', false);
   static const enableAndroidRouteRestore = BoolKey._('enableAndroidRouteRestore', true);
@@ -270,6 +279,7 @@ const registeredFields = <String, ReadKey<Object>>{
   'textScale': K.defaultTextScale,
   'mainTabBarView': K.mainTabBarView,
   'floatingNavBar': K.floatingNavBar,
+  'alwaysBottomNav': K.alwaysBottomNav,
   'enableMYBar': K.enableMYBar,
   'showRefreshFAB': K.showRefreshFAB,
   'useSideBar': K.useSideBar,
@@ -328,9 +338,14 @@ const registeredFields = <String, ReadKey<Object>>{
   'autoPlayWifiOnly': K.autoPlayWifiOnly,
   'continuePlayingPart': K.continuePlayingPart,
   'reverseFromFirst': K.reverseFromFirst,
+  'video.playRepeat': K.playRepeat,
   'tempPlayerConf': K.tempPlayerConf,
   'autoShortsMode': K.autoShortsMode,
   'shortsBackgroundMode': K.shortsBackgroundMode,
+  'video.playSpeedDefault': K.playSpeedDefault,
+  'video.longPressSpeedDefault': K.longPressSpeedDefault,
+  'video.speedsList': K.speedsList,
+  'video.authorPlaySpeeds': K.authorPlaySpeeds,
   'enableAutoLongPressSpeed': K.enableAutoLongPressSpeed,
   'enableLongPressSpeedLock': K.enableLongPressSpeedLock,
   'useRelativeSlide': K.useRelativeSlide,
@@ -390,6 +405,7 @@ const registeredFields = <String, ReadKey<Object>>{
   'bufferSize': K.bufferSize,
   'bufferSec': K.bufferSec,
   'preInitPlayer': K.preInitPlayer,
+  'video.cacheVideoFit': K.cacheVideoFit,
   'setSystemBrightness': K.setSystemBrightness,
   'mixWithOthers': K.mixWithOthers,
   'enableAppVolume': K.enableAppVolume,
@@ -480,6 +496,7 @@ const registeredFields = <String, ReadKey<Object>>{
   'aiAutoScroll': K.aiAutoScroll,
   'aiPromptTemplates': K.aiPromptTemplates,
   'remarkReplaceName': K.remarkReplaceName,
+  'localCache.historyPause': K.historyPause,
   'saveReply': K.saveReply,
   'enableCommAntifraud': K.enableCommAntifraud,
   'enableCreateDynAntifraud': K.enableCreateDynAntifraud,
@@ -511,6 +528,7 @@ const registeredFields = <String, ReadKey<Object>>{
   'showTrayIcon': K.showTrayIcon,
   'uiScale': K.uiScale,
   'removeSafeArea': K.removeSafeArea,
+  'enableSwipeBack': K.enableSwipeBack,
   'enablePredictiveBack': K.enablePredictiveBack,
   'directExitOnBack': K.directExitOnBack,
   'enableAndroidRouteRestore': K.enableAndroidRouteRestore,
@@ -1020,7 +1038,8 @@ Node('darkVideoPage', 'pages.setting.models.style_settings.title_795eaf5e', desc
 Node('group3_8', 'settings.group3_8', children: [
 Node('enableInAppPip', 'pages.setting.models.play_settings.title_001777b0', description: 'pages.setting.models.play_settings.subtitle_48a81a12', icon: Icons.picture_in_picture_alt_outlined, field: K.enableInAppPip)
 ]),
-Node('playSetting', 'settings.open.playSetting', description: 'settings.open.playSetting.help', icon: Icons.play_circle_outline, action: SettingAction.playSetting)
+Node('playSetting', 'settings.open.playSetting', description: 'settings.open.playSetting.help', icon: Icons.play_circle_outline, action: SettingAction.playSetting),
+Node('playSpeedSet', 'settings.open.playSpeedSet', description: 'settings.open.playSpeedSet.help', icon: Icons.settings_outlined, action: SettingAction.playSpeedSet)
 ]),
 Node('category3', 'settings.category3', icon: Icons.video_settings_outlined, children: [
 Node('group4_0', 'settings.group4_0', children: [
@@ -1082,7 +1101,8 @@ Node('keepUpReplyReply', 'pages.setting.models.reply_settings.title_c7129e59', d
 Node('group7_4', 'settings.group7_4', children: [
 Node('disableLikeMsg', 'pages.setting.models.extra_settings.title_8b3234a1', description: 'pages.setting.models.extra_settings.subtitle_5572bfcd', icon: Icons.beach_access_outlined, field: K.disableLikeMsg)
 ]),
-Node('replySetting', 'settings.open.replySetting', description: 'settings.open.replySetting.help', icon: Icons.comment_outlined, action: SettingAction.replySetting)
+Node('replySetting', 'settings.open.replySetting', description: 'settings.open.replySetting.help', icon: Icons.comment_outlined, action: SettingAction.replySetting),
+Node('aiReplies', 'settings.open.aiReplies', description: 'settings.open.aiReplies.help', icon: Icons.settings_outlined, action: SettingAction.aiReplies)
 ]),
 Node('category7', 'settings.category7', icon: Icons.menu_book_outlined, children: [
 Node('group8_0', 'settings.group8_0', children: [
@@ -1098,7 +1118,9 @@ Node('articleSpeechSettings.qwenPrefetchParagraphs', 'settings.articleQwenPrefet
 Node('group8_2', 'settings.group8_2', children: [
 Node('enableAi', 'pages.setting.models.extra_settings.title_bb536eda', description: 'pages.setting.models.extra_settings.subtitle_f62c9cf5', icon: Icons.engineering_outlined, field: K.enableAi)
 ]),
-Node('aiSetting', 'settings.open.aiSetting', description: 'settings.open.aiSetting.help', icon: Icons.auto_awesome_outlined, action: SettingAction.aiSetting)
+Node('aiSetting', 'settings.open.aiSetting', description: 'settings.open.aiSetting.help', icon: Icons.auto_awesome_outlined, action: SettingAction.aiSetting),
+Node('reading', 'settings.open.reading', description: 'settings.open.reading.help', icon: Icons.settings_outlined, action: SettingAction.reading),
+Node('speech', 'settings.open.speech', description: 'settings.open.speech.help', icon: Icons.settings_outlined, action: SettingAction.speech)
 ]),
 Node('category8', 'settings.category8', icon: Icons.privacy_tip_outlined, children: [
 Node('privacySetting', 'settings.open.privacySetting', description: 'settings.open.privacySetting.help', icon: Icons.privacy_tip_outlined, action: SettingAction.privacySetting)
@@ -1134,6 +1156,7 @@ Node('group12_2', 'settings.group12_2', children: [
 Node('openInBrowser', 'pages.setting.models.extra_settings.title_864c8572', description: 'settings.openInBrowser.help', icon: Icons.open_in_browser, field: K.openInBrowser)
 ]),
 Node('about', 'settings.open.about', description: 'settings.open.about.help', icon: Icons.info_outline, action: SettingAction.about),
-Node('playbackDiagnostics', 'settings.open.playbackDiagnostics', description: 'settings.open.playbackDiagnostics.help', icon: Icons.troubleshoot, action: SettingAction.playbackDiagnostics)
+Node('playbackDiagnostics', 'settings.open.playbackDiagnostics', description: 'settings.open.playbackDiagnostics.help', icon: Icons.troubleshoot, action: SettingAction.playbackDiagnostics),
+Node('extraSetting', 'settings.open.extraSetting', description: 'settings.open.extraSetting.help', icon: Icons.settings_outlined, action: SettingAction.extraSetting)
 ])
 ];

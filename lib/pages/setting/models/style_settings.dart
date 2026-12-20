@@ -60,7 +60,7 @@ List<SettingsModel> get styleSettings => [
   NormalModel(
     title: tr('pages.setting.models.style_settings.title_b3659f2c'),
     leading: Icon(Icons.article_outlined),
-    onTap: _showReadingSettings,
+    onTap: showReadingSettings,
   ),
   NormalModel(
     title: tr('pages.setting.models.style_settings.title_bf87751e'),
@@ -1194,7 +1194,7 @@ Future<void> _showMemberTabDialog(
   }
 }
 
-void _showReadingSettings(BuildContext context, VoidCallback setState) {
+void showReadingSettings(BuildContext context, VoidCallback setState) {
   showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,

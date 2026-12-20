@@ -148,6 +148,7 @@ abstract final class GStorage {
     };
     for (final e in values.entries) {
       final valid = switch (registeredFields[e.key]) {
+        AuthorsKey() || SpeedsKey() || RepeatKey() => false,
         TextKey() => e.value is String,
         IntKey k => e.value is int && k.valid(e.value as int),
         DoubleKey k => e.value is num && k.valid(e.value as num),

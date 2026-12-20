@@ -1,3 +1,6 @@
+import 'package:pilinarafuture/models/common/video/author_play_speed.dart';
+import 'package:pilinarafuture/plugin/pl_player/models/play_repeat.dart';
+import 'package:hive_ce/hive.dart' show Box;
 import 'package:material_ui/material_ui.dart' show Icons, IconData;
 import 'package:pilinarafuture/models/shorts_background_mode.dart';
 import 'package:pilinarafuture/utils/storage.dart';
@@ -70,11 +73,61 @@ final class BackgroundKey extends ReadKey<ShortsBackgroundMode> {
   });
 }
 
+final class AuthorsKey extends ReadKey<Map<int, AuthorPlaySpeed>> {
+  const AuthorsKey._(super.address, super.initial) : super._();
+  @override
+  Map<int, AuthorPlaySpeed> decode(Object? raw) =>
+      Map.unmodifiable(decodeAuthorPlaySpeeds(raw));
+  Change to(Map<int, AuthorPlaySpeed> value) {
+    if (value.entries.any(
+      (e) =>
+          e.key != e.value.mid || !e.value.speed.isFinite || e.value.speed <= 0,
+    ))
+      throw ArgumentError(address);
+    return Change._(address, encodeAuthorPlaySpeeds(value));
+  }
+}
+
+final class SpeedsKey extends ReadKey<List<double>> {
+  const SpeedsKey._(super.address, super.initial) : super._();
+  @override
+  List<double> decode(Object? raw) =>
+      raw is List && raw.every((e) => e is num && e.isFinite && e > 0)
+      ? List<double>.unmodifiable(raw.cast<num>().map((e) => e.toDouble()))
+      : initial;
+  Change to(List<double> value) {
+    if (value.any((v) => !v.isFinite || v <= 0)) throw ArgumentError(address);
+    return Change._(address, List<double>.of(value));
+  }
+}
+
+final class RepeatKey extends ReadKey<PlayRepeat> {
+  const RepeatKey._(super.address, super.initial) : super._();
+  static const modes = [
+    PlayRepeat.pause,
+    PlayRepeat.listOrder,
+    PlayRepeat.singleCycle,
+    PlayRepeat.listCycle,
+    PlayRepeat.autoPlayRelated,
+  ];
+  @override
+  PlayRepeat decode(Object? raw) =>
+      raw is int && raw >= 0 && raw < modes.length ? modes[raw] : initial;
+  Change to(PlayRepeat value) => Change._(address, modes.indexOf(value));
+}
+
 final class Settings {
   const Settings();
+  Box<dynamic> _box(String address) => address.startsWith('video.')
+      ? GStorage.video
+      : address.startsWith('localCache.')
+      ? GStorage.localCache
+      : GStorage.setting;
+  String _path(String address) =>
+      address.replaceFirst(RegExp(r'^(video|localCache)\.'), '');
   Object? _stored(String address) {
-    final path = address.split('.');
-    Object? value = GStorage.setting.get(path.first);
+    final path = _path(address).split('.');
+    Object? value = _box(address).get(path.first);
     for (final segment in path.skip(1)) {
       if (value is! Map) return null;
       value = value[segment];
@@ -86,22 +139,25 @@ final class Settings {
   bool modified<T>(ReadKey<T> key) => _stored(key.address) != null;
   Future<void> write(Change change) => writeAll([change]);
   Future<void> writeAll(List<Change> changes) async {
+    if (changes.isEmpty) return;
+    final box = _box(changes.first.address);
     final roots = <String, Object>{};
     final seen = <String>{};
     for (final change in changes) {
       if (!seen.add(change.address)) throw ArgumentError(change.address);
-      final root = change.address.split('.').first;
+      if (_box(change.address) != box) throw ArgumentError('批量修改需属于同一存储区');
+      final root = _path(change.address).split('.').first;
       roots[root] = _patch(
         change.address,
-        roots[root] ?? GStorage.setting.get(root),
+        roots[root] ?? box.get(root),
         change.value,
       )!;
     }
-    await GStorage.setting.putAll(roots);
+    await box.putAll(roots);
   }
 
   Object? _patch(String address, Object? old, Object? value) {
-    final path = address.split('.');
+    final path = _path(address).split('.');
     if (path.length == 1) return value;
     Map<String, Object?> copy(Object? v) =>
         v is Map ? Map<String, Object?>.from(v) : {};
@@ -121,16 +177,16 @@ final class Settings {
   }
 
   Future<void> reset<T>(ReadKey<T> key) {
-    final root = key.address.split('.').first;
-    final value = _patch(key.address, GStorage.setting.get(root), null);
-    if (value == null || value is Map && value.isEmpty)
-      return GStorage.setting.delete(root);
-    return GStorage.setting.put(root, value);
+    final box = _box(key.address);
+    final root = _path(key.address).split('.').first;
+    final value = _patch(key.address, box.get(root), null);
+    if (value == null || value is Map && value.isEmpty) return box.delete(root);
+    return box.put(root, value);
   }
 
   Stream<T> watch<T>(ReadKey<T> key) => Stream<T>.multi((sink) {
-    final sub = GStorage.setting
-        .watch(key: key.address.split('.').first)
+    final sub = _box(key.address)
+        .watch(key: _path(key.address).split('.').first)
         .listen(
           (_) => sink.add(read(key)),
           onError: sink.addError,
@@ -145,6 +201,11 @@ enum BackupPolicy { standard, secret, device, cache }
 
 enum SettingAction {
   clearCache,
+  extraSetting,
+  playSpeedSet,
+  reading,
+  speech,
+  aiReplies,
   styleSetting,
   recommendSetting,
   dynamicsSetting,
