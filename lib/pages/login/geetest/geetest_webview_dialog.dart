@@ -11,6 +11,8 @@ import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:pilinarafuture/pages/login/geetest/native_geetest.dart';
+
 class GeetestWebviewDialog extends StatefulWidget {
   const GeetestWebviewDialog(this.gt, this.challenge, {super.key});
 
@@ -21,6 +23,8 @@ class GeetestWebviewDialog extends StatefulWidget {
   State<GeetestWebviewDialog> createState() => _GeetestWebviewDialogState();
 
   static Future<Map<String, dynamic>?> geetest(String gt, String challenge) {
+    final verify = nativeGeetest;
+    if (verify != null) return verify(gt, challenge);
     return showDialog<Map<String, dynamic>>(
       context: Get.context!,
       builder: (context) => GeetestWebviewDialog(gt, challenge),

@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/common/widgets/scaffold/sheet_history.dart';
+
 import 'dart:async' show Completer;
 
 import 'package:pilinarafuture/common/widgets/scaffold/bottom_sheet.dart';
@@ -72,7 +74,7 @@ class MiniScaffoldState extends State<MiniScaffold>
       completer.complete();
     }
 
-    final LocalHistoryEntry entry = LocalHistoryEntry(
+    final LocalHistoryEntry entry = sheetHistory(
       onRemove: () {
         if (!removedEntry &&
             _currentBottomSheet?.widget == bottomSheet &&

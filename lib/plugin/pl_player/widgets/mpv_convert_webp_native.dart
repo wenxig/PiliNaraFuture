@@ -1,6 +1,6 @@
 // ignore_for_file: implementation_imports
 
-import 'webp_preset.dart';
+import 'package:pilinarafuture/plugin/pl_player/widgets/webp_preset.dart';
 
 import 'dart:async';
 import 'dart:ffi';
@@ -16,6 +16,8 @@ import 'package:media_kit/ffi/src/utf8.dart';
 import 'package:media_kit/generated/libmpv/bindings.dart' as generated;
 import 'package:media_kit/media_kit.dart';
 import 'package:media_kit/src/player/native/core/initializer.dart';
+
+part 'mpv_backend.dart';
 
 class MpvConvertWebp {
   final _mpv = NativePlayer.mpv;
@@ -40,35 +42,28 @@ class MpvConvertWebp {
     this.preset = WebpPreset.def,
   }) : duration = end - start;
 
+  Map<String, String> _options(bool enableHA) => {
+    'idle': 'once',
+    'o': outFile,
+    'start': start.toStringAsFixed(3),
+    'end': (start + duration).toStringAsFixed(3),
+    'of': 'webp',
+    'ovc': 'libwebp_anim',
+    'ofopts': 'loop=0',
+    if (enableHA)
+      'hwdec':
+          '${Pref.hardwareDecoding},auto-copy', // transcode only support copy
+  };
+
   Future<void> _init() async {
     final enableHA = Pref.enableHA;
-    _ctx = await Initializer.create(
-      _mpv,
-      _onEvent,
-      options: {
-        'idle': 'once',
-        'o': outFile,
-        'start': start.toStringAsFixed(3),
-        'end': (start + duration).toStringAsFixed(3),
-        'of': 'webp',
-        'ovc': 'libwebp_anim',
-        'ofopts': 'loop=0',
-        'ovcopts': 'preset=${preset.flag}',
-        if (enableHA) 'vo': 'gpu',
-        if (enableHA) 'hwdec': '${Pref.hardwareDecoding},auto-copy', // transcode only support copy
-      },
-    );
+    await _create(enableHA);
     _mpv.mpv_request_event(
       _ctx,
       generated.mpv_event_id.MPV_EVENT_VIDEO_RECONFIG,
       0,
     );
-    NativePlayer.setHeader(
-      _mpv,
-      _ctx,
-      userAgent: BrowserUa.pc,
-      referer: HttpString.baseUrl,
-    );
+    _setHeaders();
     if (progress != null) {
       _observeProperty('time-pos');
     }
@@ -79,7 +74,7 @@ class MpvConvertWebp {
 
   void dispose() {
     Initializer.dispose(_ctx);
-    _mpv.mpv_terminate_destroy(_ctx);
+    _destroy();
     if (!_completer.isCompleted) _completer.complete(false);
   }
 

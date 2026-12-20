@@ -1,8 +1,10 @@
 import 'dart:math' show max;
 
 import 'package:pilinarafuture/common/widgets/gesture/horizontal_drag_gesture_recognizer.dart';
+import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
-import 'package:flutter/gestures.dart' show HorizontalDragGestureRecognizer;
+import 'package:flutter/gestures.dart'
+    show HorizontalDragGestureRecognizer, DeviceGestureSettings;
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -151,6 +153,11 @@ class SlideDragGestureRecognizer extends HorizontalDragGestureRecognizer {
   bool isPointerAllowed(PointerEvent event) {
     return isDxAllowed(event.localPosition.dx) && super.isPointerAllowed(event);
   }
+
+  @override
+  DeviceGestureSettings? get gestureSettings => PlatformUtils.isIOS
+      ? const DeviceGestureSettings(touchSlop: 5.0)
+      : super.gestureSettings;
 }
 
 class TabBarDragGestureRecognizer

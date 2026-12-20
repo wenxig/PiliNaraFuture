@@ -30,10 +30,8 @@ extension SelectableRegionStateExt on SelectableRegionState {
     }
   }
 
-  /// apply `lib/scripts/selectable_region.patch`
   String? get selectedText => selectable?.getSelectedContent()?.plainText;
 
-  /// apply `lib/scripts/selectable_region.patch`
   bool get isUncollapsed => selectionDelegate.value.status == .uncollapsed;
 
   void onMenuPressed(

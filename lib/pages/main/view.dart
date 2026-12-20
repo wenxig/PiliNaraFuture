@@ -232,7 +232,6 @@ class _MainAppState extends PopScopeState<MainApp>
                       _padding.left,
                 ),
                 child: NavigationDrawer(
-                  /// apply `lib/scripts/navigation_drawer.patch`
                   flex: 5,
                   backgroundColor: Colors.transparent,
                   onDestinationSelected: _mainController.setIndex,

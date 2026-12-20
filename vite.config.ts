@@ -38,9 +38,12 @@ export default defineConfig({
         command: `${flutter} pub get && ${dart} --packages=.dart_tool/package_config.json tool/grpc/generate.dart`,
         cache: false,
       },
+      'build': {
+        command: `${dart} tool/build.dart all`,
+        cache: false,
+      },
       'build:web': {
-        command: `${dart} tool/build_web.dart --release`,
-        dependsOn: ['grpc'],
+        command: `${dart} tool/build.dart web`,
         cache: false,
       },
       'releaser': {
