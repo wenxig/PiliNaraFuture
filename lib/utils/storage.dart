@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:pilinarafuture/settings/settings.dart';
+import 'package:pilinarafuture/settings/restore.dart';
 import 'package:pilinarafuture/models/model_owner.dart';
 import 'package:pilinarafuture/models/user/danmaku_rule_adapter.dart';
 import 'package:pilinarafuture/models/user/info.dart';
@@ -35,13 +37,14 @@ abstract final class GStorage {
     'remarkMids',
   ];
 
-  /// 不参与导出的设置项：本机临时缓存，换设备/重装后导入无意义
-  static const nonExportableSettingKeys = {
-    SettingBoxKey.articleSpeechQwenCatalog,
-    SettingBoxKey.articleSpeechMicrosoftDemoCatalog,
-    SettingBoxKey.aiModelListCache,
-    SettingBoxKey.aiModelListCacheTime,
-  };
+  static bool _portable(String key) =>
+      !key.contains('.') && policies[key] == BackupPolicy.standard;
+
+  static Future<RestoreBatch> _batch() async => RestoreBatch({
+    'setting': setting,
+    'video': video,
+    'localCache': localCache,
+  }, await Hive.openBox('settingsRestore'));
   static late final Box<Uint8List>? reply;
 
   static Future<void> init() async {
@@ -84,6 +87,7 @@ abstract final class GStorage {
       ).then((res) => watchProgress = res),
     ]);
 
+    await (await _batch()).recover();
     await Accounts.quarantineInvalid();
     if (Pref.saveReply) {
       reply = await Hive.openBox<Uint8List>(
@@ -99,7 +103,9 @@ abstract final class GStorage {
   }
 
   static String exportPiliPlusSettings() => Utils.jsonEncoder.convert(
-    SettingsTransfer.forPiliPlus(jsonDecode(exportAllSettings()) as Map<String, dynamic>),
+    SettingsTransfer.forPiliPlus(
+      jsonDecode(exportAllSettings()) as Map<String, dynamic>,
+    ),
   );
 
   static String exportAllSettings() {
@@ -112,38 +118,74 @@ abstract final class GStorage {
       }
     }
 
-    // 导出设置项时排除本机临时缓存
-    final settingData = Map<String, dynamic>.from(setting.toMap())
-      ..removeWhere((key, _) => nonExportableSettingKeys.contains(key));
-
+    final values = <String, dynamic>{
+      for (final key in setting.keys.whereType<String>())
+        if (_portable(key)) key: setting.get(key),
+    };
+    final videos = <String, dynamic>{
+      for (final key in video.keys.whereType<String>())
+        if (policies['video.$key'] == BackupPolicy.standard)
+          key: video.get(key),
+    };
     return Utils.jsonEncoder.convert(
-      SettingsTransfer.export(settingData, video.toMap(), localCacheData),
+      SettingsTransfer.export(values, videos, localCacheData),
     );
   }
 
   static Future<void> importAllSettings(String data) =>
       importAllJsonSettings(jsonDecode(data));
 
-  static Future<void> importAllJsonSettings(Map<String, dynamic> map) async {
+  static Future<void> importAllJsonSettings(
+    Map<String, dynamic> map, {
+    bool merge = false,
+  }) async {
     final data = SettingsTransfer.normalize(map);
-    data.settings.removeWhere((key, _) => nonExportableSettingKeys.contains(key));
-    final cache = <String, dynamic>{
-      for (final entry in data.localCache?.entries ?? const <MapEntry<String, dynamic>>[])
+    final values = <String, Object?>{
+      for (final e in data.settings.entries)
+        if (_portable(e.key) ||
+            e.key == SettingBoxKey.bangumiAppAuth && e.value == false)
+          e.key: e.value,
+    };
+    for (final e in values.entries) {
+      final valid = switch (registeredFields[e.key]) {
+        BoolKey() => e.value is bool,
+        BackgroundKey() => e.value is int && (e.value == 0 || e.value == 1),
+        null => true,
+      };
+      if (!valid) throw FormatException('设置值无效 ${e.key}');
+    }
+    final videos = <String, Object?>{
+      for (final e
+          in data.video?.entries ?? const <MapEntry<String, dynamic>>[])
+        if (policies['video.${e.key}'] == BackupPolicy.standard) e.key: e.value,
+    };
+    final cache = <String, Object?>{
+      for (final entry
+          in data.localCache?.entries ?? const <MapEntry<String, dynamic>>[])
         if (exportableLocalCacheKeys.contains(entry.key))
           entry.key: _decodeLocalCacheValue(entry.key, entry.value),
     };
-    final settingsToRemove = setting.keys.where(
-      (key) => !data.settings.containsKey(key) &&
-          !SettingsTransfer.privateKeys.contains(key),
-    ).toList();
-    await setting.putAll(data.settings);
-    await setting.deleteAll(settingsToRemove);
-    if (data.video case final videos?) {
-      final toRemove = video.keys.where((key) => !videos.containsKey(key)).toList();
-      await video.putAll(videos);
-      await video.deleteAll(toRemove);
-    }
-    await localCache.putAll(cache);
+    if (values.isEmpty && videos.isEmpty && cache.isEmpty)
+      throw const FormatException('没有可恢复的设置');
+    final batch = await _batch();
+    await batch.commit(
+      () => {
+        'setting': {
+          if (!merge)
+            for (final k in setting.keys.whereType<String>())
+              if (_portable(k)) k: null,
+          ...values,
+        },
+        if (data.video != null)
+          'video': {
+            if (!merge)
+              for (final k in video.keys.whereType<String>())
+                if (policies['video.$k'] == BackupPolicy.standard) k: null,
+            ...videos,
+          },
+        'localCache': cache,
+      },
+    );
   }
 
   static void regAdapter() {

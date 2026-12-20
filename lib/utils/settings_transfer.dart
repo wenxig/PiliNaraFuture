@@ -98,6 +98,14 @@ abstract final class SettingsTransfer {
     Map<String, dynamic>? localCache,
   })
   normalize(Map<String, dynamic> input) {
+    final meta = input['_meta'];
+    if (meta != null &&
+        (meta is! Map ||
+            meta['format'] != 'pili-settings' ||
+            meta['schemaVersion'] is! int ||
+            (meta['schemaVersion'] as int) > 2)) {
+      throw const FormatException('不支持的设置备份版本');
+    }
     final settings =
         _readSection(input, 'setting', 'settings') ??
         (input.keys.any(

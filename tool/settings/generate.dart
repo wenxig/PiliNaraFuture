@@ -9,6 +9,7 @@ void main(List<String> args) {
   ) as List;
   final keys = StringBuffer();
   final policies = StringBuffer();
+  final fields = StringBuffer();
   final ids = <String>{};
   final addresses = <String>{};
   final names = <String>{};
@@ -49,6 +50,7 @@ void main(List<String> args) {
             'BackgroundKey._($address, ShortsBackgroundMode.$value)',
           _ => throw FormatException('类型或默认值错误 $key'),
         };
+        fields.writeln('  $address: K.$key,');
         keys.writeln('  static const $key = $init;');
       }
     }
@@ -78,6 +80,9 @@ part of 'settings.dart';
 
 abstract final class K {
 $keys}
+
+const registeredFields = <String, ReadKey<Object>>{
+$fields};
 
 const policies = <String, BackupPolicy>{
 $policies};
