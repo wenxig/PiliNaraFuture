@@ -4765,5 +4765,17 @@
   "settings.open.playbackDiagnostics.help": "查看播放故障信息。",
   "settings.open.loudnessSetting": "响度均衡",
   "settings.open.loudnessSetting.help": "调整音量标准化参数。",
-  "settings.invalid": "请输入范围内的有效值"
+  "settings.invalid": "请输入范围内的有效值",
+  "settings.articleFontSize": "字号",
+  "settings.articleFontSize.help": "可调范围 12 – 32，默认 17。",
+  "settings.articleLineHeight": "行高",
+  "settings.articleLineHeight.help": "可调范围 1 – 2.5，默认 1.5。",
+  "settings.articleParagraphSpacing": "段间距",
+  "settings.articleParagraphSpacing.help": "可调范围 0 – 32，默认 16。",
+  "settings.articlePageMargin": "页边距",
+  "settings.articlePageMargin.help": "可调范围 0 – 48，默认 24。",
+  "settings.articleRate": "朗读速度",
+  "settings.articleRate.help": "可调范围 0.5 – 2，默认 1。",
+  "settings.articleQwenPrefetchParagraphs": "千问预取段数",
+  "settings.articleQwenPrefetchParagraphs.help": "可调范围 0 – 15，默认 5。"
 }

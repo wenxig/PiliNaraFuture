@@ -2498,6 +2498,54 @@
           {
             "address": "articleReadingSettings",
             "backup": "standard"
+          },
+          {
+            "address": "articleReadingSettings.fontSize",
+            "key": "articleFontSize",
+            "type": "double",
+            "default": 17,
+            "minimum": 12,
+            "maximum": 32,
+            "title": "settings.articleFontSize",
+            "description": "settings.articleFontSize.help",
+            "icon": "tune",
+            "backup": "standard"
+          },
+          {
+            "address": "articleReadingSettings.lineHeight",
+            "key": "articleLineHeight",
+            "type": "double",
+            "default": 1.5,
+            "minimum": 1,
+            "maximum": 2.5,
+            "title": "settings.articleLineHeight",
+            "description": "settings.articleLineHeight.help",
+            "icon": "tune",
+            "backup": "standard"
+          },
+          {
+            "address": "articleReadingSettings.paragraphSpacing",
+            "key": "articleParagraphSpacing",
+            "type": "double",
+            "default": 16,
+            "minimum": 0,
+            "maximum": 32,
+            "title": "settings.articleParagraphSpacing",
+            "description": "settings.articleParagraphSpacing.help",
+            "icon": "tune",
+            "backup": "standard"
+          },
+          {
+            "address": "articleReadingSettings.pageMargin",
+            "key": "articlePageMargin",
+            "type": "double",
+            "default": 24,
+            "minimum": 0,
+            "maximum": 48,
+            "title": "settings.articlePageMargin",
+            "description": "settings.articlePageMargin.help",
+            "icon": "tune",
+            "backup": "standard"
           }
         ]
       },
@@ -2515,6 +2563,30 @@
           },
           {
             "address": "articleSpeechCacheLimitMb",
+            "backup": "standard"
+          },
+          {
+            "address": "articleSpeechSettings.rate",
+            "key": "articleRate",
+            "type": "double",
+            "default": 1,
+            "minimum": 0.5,
+            "maximum": 2,
+            "title": "settings.articleRate",
+            "description": "settings.articleRate.help",
+            "icon": "tune",
+            "backup": "standard"
+          },
+          {
+            "address": "articleSpeechSettings.qwenPrefetchParagraphs",
+            "key": "articleQwenPrefetchParagraphs",
+            "type": "int",
+            "default": 5,
+            "minimum": 0,
+            "maximum": 15,
+            "title": "settings.articleQwenPrefetchParagraphs",
+            "description": "settings.articleQwenPrefetchParagraphs.help",
+            "icon": "tune",
             "backup": "standard"
           }
         ]

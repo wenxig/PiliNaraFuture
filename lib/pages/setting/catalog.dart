@@ -301,7 +301,7 @@ class _CatalogTileState extends State<CatalogTile> {
       if (n.description != null) tr(n.description!),
     ].join('\n');
     return StreamBuilder(
-      stream: GStorage.setting.watch(key: key?.address),
+      stream: GStorage.setting.watch(key: key?.address.split('.').first),
       builder: (context, _) {
         final control = switch (key) {
           BoolKey k => Switch(

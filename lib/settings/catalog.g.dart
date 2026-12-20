@@ -207,6 +207,12 @@ abstract final class K {
   static const disableLikeMsg = BoolKey._('disableLikeMsg', false);
   static const checkDynamic = BoolKey._('checkDynamic', true);
   static const dynamicPeriod = IntKey._('dynamicPeriod', 5, null, null);
+  static const articleFontSize = DoubleKey._('articleReadingSettings.fontSize', 17.0, 12, 32);
+  static const articleLineHeight = DoubleKey._('articleReadingSettings.lineHeight', 1.5, 1, 2.5);
+  static const articleParagraphSpacing = DoubleKey._('articleReadingSettings.paragraphSpacing', 16.0, 0, 32);
+  static const articlePageMargin = DoubleKey._('articleReadingSettings.pageMargin', 24.0, 0, 48);
+  static const articleRate = DoubleKey._('articleSpeechSettings.rate', 1.0, 0.5, 2);
+  static const articleQwenPrefetchParagraphs = IntKey._('articleSpeechSettings.qwenPrefetchParagraphs', 5, 0, 15);
   static const enableAi = BoolKey._('enableAi', true);
   static const enableAiChat = BoolKey._('enableAiChat', false);
   static const aiAutoScroll = BoolKey._('aiAutoScroll', true);
@@ -463,6 +469,12 @@ const registeredFields = <String, ReadKey<Object>>{
   'disableLikeMsg': K.disableLikeMsg,
   'checkDynamic': K.checkDynamic,
   'dynamicPeriod': K.dynamicPeriod,
+  'articleReadingSettings.fontSize': K.articleFontSize,
+  'articleReadingSettings.lineHeight': K.articleLineHeight,
+  'articleReadingSettings.paragraphSpacing': K.articleParagraphSpacing,
+  'articleReadingSettings.pageMargin': K.articlePageMargin,
+  'articleSpeechSettings.rate': K.articleRate,
+  'articleSpeechSettings.qwenPrefetchParagraphs': K.articleQwenPrefetchParagraphs,
   'enableAi': K.enableAi,
   'enableAiChat': K.enableAiChat,
   'aiAutoScroll': K.aiAutoScroll,
@@ -833,9 +845,15 @@ const policies = <String, BackupPolicy>{
   'checkDynamic': BackupPolicy.standard,
   'dynamicPeriod': BackupPolicy.standard,
   'articleReadingSettings': BackupPolicy.standard,
+  'articleReadingSettings.fontSize': BackupPolicy.standard,
+  'articleReadingSettings.lineHeight': BackupPolicy.standard,
+  'articleReadingSettings.paragraphSpacing': BackupPolicy.standard,
+  'articleReadingSettings.pageMargin': BackupPolicy.standard,
   'articleSpeechSettings': BackupPolicy.standard,
   'secure.articleSpeechSettings.qwenKey': BackupPolicy.secret,
   'articleSpeechCacheLimitMb': BackupPolicy.standard,
+  'articleSpeechSettings.rate': BackupPolicy.standard,
+  'articleSpeechSettings.qwenPrefetchParagraphs': BackupPolicy.standard,
   'enableAi': BackupPolicy.standard,
   'enableAiChat': BackupPolicy.standard,
   'aiAutoScroll': BackupPolicy.standard,
@@ -1067,6 +1085,16 @@ Node('disableLikeMsg', 'pages.setting.models.extra_settings.title_8b3234a1', des
 Node('replySetting', 'settings.open.replySetting', description: 'settings.open.replySetting.help', icon: Icons.comment_outlined, action: SettingAction.replySetting)
 ]),
 Node('category7', 'settings.category7', icon: Icons.tune, children: [
+Node('group8_0', 'settings.group8_0', children: [
+Node('articleReadingSettings.fontSize', 'settings.articleFontSize', description: 'settings.articleFontSize.help', icon: Icons.tune, field: K.articleFontSize),
+Node('articleReadingSettings.lineHeight', 'settings.articleLineHeight', description: 'settings.articleLineHeight.help', icon: Icons.tune, field: K.articleLineHeight),
+Node('articleReadingSettings.paragraphSpacing', 'settings.articleParagraphSpacing', description: 'settings.articleParagraphSpacing.help', icon: Icons.tune, field: K.articleParagraphSpacing),
+Node('articleReadingSettings.pageMargin', 'settings.articlePageMargin', description: 'settings.articlePageMargin.help', icon: Icons.tune, field: K.articlePageMargin)
+]),
+Node('group8_1', 'settings.group8_1', children: [
+Node('articleSpeechSettings.rate', 'settings.articleRate', description: 'settings.articleRate.help', icon: Icons.tune, field: K.articleRate),
+Node('articleSpeechSettings.qwenPrefetchParagraphs', 'settings.articleQwenPrefetchParagraphs', description: 'settings.articleQwenPrefetchParagraphs.help', icon: Icons.tune, field: K.articleQwenPrefetchParagraphs)
+]),
 Node('group8_2', 'settings.group8_2', children: [
 Node('enableAi', 'pages.setting.models.extra_settings.title_bb536eda', description: 'pages.setting.models.extra_settings.subtitle_f62c9cf5', icon: Icons.engineering_outlined, field: K.enableAi)
 ]),

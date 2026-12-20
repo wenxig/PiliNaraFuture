@@ -36,6 +36,24 @@ void main() {
     expect(changes.current, false);
     await changes.cancel();
   });
+  test('nested writes and reset preserve sibling settings', () async {
+    await GStorage.setting.put('articleReadingSettings', {
+      'fontFamily': 'custom',
+    });
+    await prefs.writeAll([
+      K.articleFontSize.to(19),
+      K.articleLineHeight.to(1.7),
+    ]);
+    expect(prefs.read(K.articleFontSize), 19);
+    await prefs.reset(K.articleFontSize);
+    expect(prefs.read(K.articleFontSize), 17);
+    expect(prefs.read(K.articleLineHeight), 1.7);
+    expect(
+      GStorage.setting.get('articleReadingSettings')['fontFamily'],
+      'custom',
+    );
+    expect(() => K.articleFontSize.to(42), throwsArgumentError);
+  });
   testWidgets('search, toggle and reset', (tester) async {
     await tester.pumpWidget(const MaterialApp(home: CatalogPage()));
     await tester.enterText(find.byType(TextField), '视频自动进入 Shorts');

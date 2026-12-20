@@ -72,14 +72,65 @@ final class BackgroundKey extends ReadKey<ShortsBackgroundMode> {
 
 final class Settings {
   const Settings();
-  T read<T>(ReadKey<T> key) => key.decode(GStorage.setting.get(key.address));
-  bool modified<T>(ReadKey<T> key) => GStorage.setting.containsKey(key.address);
-  Future<void> write(Change change) =>
-      GStorage.setting.put(change.address, change.value);
-  Future<void> reset<T>(ReadKey<T> key) => GStorage.setting.delete(key.address);
+  Object? _stored(String address) {
+    final path = address.split('.');
+    Object? value = GStorage.setting.get(path.first);
+    for (final segment in path.skip(1)) {
+      if (value is! Map) return null;
+      value = value[segment];
+    }
+    return value;
+  }
+
+  T read<T>(ReadKey<T> key) => key.decode(_stored(key.address));
+  bool modified<T>(ReadKey<T> key) => _stored(key.address) != null;
+  Future<void> write(Change change) => writeAll([change]);
+  Future<void> writeAll(List<Change> changes) async {
+    final roots = <String, Object>{};
+    final seen = <String>{};
+    for (final change in changes) {
+      if (!seen.add(change.address)) throw ArgumentError(change.address);
+      final root = change.address.split('.').first;
+      roots[root] = _patch(
+        change.address,
+        roots[root] ?? GStorage.setting.get(root),
+        change.value,
+      )!;
+    }
+    await GStorage.setting.putAll(roots);
+  }
+
+  Object? _patch(String address, Object? old, Object? value) {
+    final path = address.split('.');
+    if (path.length == 1) return value;
+    Map<String, Object?> copy(Object? v) =>
+        v is Map ? Map<String, Object?>.from(v) : {};
+    final root = copy(old);
+    var current = root;
+    for (var i = 1; i < path.length - 1; i++) {
+      final next = copy(current[path[i]]);
+      current[path[i]] = next;
+      current = next;
+    }
+    if (value == null) {
+      current.remove(path.last);
+    } else {
+      current[path.last] = value;
+    }
+    return root;
+  }
+
+  Future<void> reset<T>(ReadKey<T> key) {
+    final root = key.address.split('.').first;
+    final value = _patch(key.address, GStorage.setting.get(root), null);
+    if (value == null || value is Map && value.isEmpty)
+      return GStorage.setting.delete(root);
+    return GStorage.setting.put(root, value);
+  }
+
   Stream<T> watch<T>(ReadKey<T> key) => Stream<T>.multi((sink) {
     final sub = GStorage.setting
-        .watch(key: key.address)
+        .watch(key: key.address.split('.').first)
         .listen(
           (_) => sink.add(read(key)),
           onError: sink.addError,
