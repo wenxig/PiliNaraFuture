@@ -82,6 +82,14 @@ List<SettingsModel> get dmSettings => [
     min: 0,
     max: 1,
   ),
+  SwitchModel(
+    title: tr('pages.setting.models.dm_settings.small'),
+    subtitle: tr('pages.setting.models.dm_settings.small_hint'),
+    leading: const Icon(Icons.format_size),
+    setKey: SettingBoxKey.enableSmallDanmaku,
+    defaultVal: true,
+    onChanged: (value) => DanmakuOptions.enableSmallDanmaku = value,
+  ),
   sliderSetting(
     title: tr('pages.setting.models.dm_settings.title_ba0be1da'),
     key: K.danmakuFontScale,

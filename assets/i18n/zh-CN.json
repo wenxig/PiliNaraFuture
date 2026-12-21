@@ -2536,6 +2536,8 @@
   "pages.setting.models.dm_settings.title_88a72d5d": "全屏弹幕字号",
   "pages.setting.models.dm_settings.title_96221278": "静态弹幕时长（秒）",
   "pages.setting.models.dm_settings.title_9bbd8f6e": "启用点击弹幕",
+  "pages.setting.models.dm_settings.small": "小号弹幕",
+  "pages.setting.models.dm_settings.small_hint": "小号弹幕按设定字号的 2/3 显示，关闭后统一按大号显示",
   "pages.setting.models.dm_settings.title_a00f69bd": "滚动弹幕固定速度",
   "pages.setting.models.dm_settings.title_ba0be1da": "弹幕字号",
   "pages.setting.models.dm_settings.title_bcaae0a9": "弹幕字重",

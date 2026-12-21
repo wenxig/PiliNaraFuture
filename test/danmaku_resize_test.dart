@@ -48,6 +48,43 @@ double _progress(DanmakuItem<String> item, double width) =>
     (width - item.xPosition) / (width + item.width);
 
 void main() {
+  testWidgets('小号弹幕随全屏字号和开关重新排版，保留合并放大比例', (tester) async {
+    const option = DanmakuOption(fontSize: 30, strokeWidth: 0);
+    final canvas = _CanvasHarness(tester, option: option);
+    await canvas.size(const Size(640, 420));
+    final controller = canvas.controller;
+    controller.addDanmaku(DanmakuContentItem('ABC', isSmall: true));
+    controller.addDanmaku(DanmakuContentItem('ABC'));
+    controller.addDanmaku(
+      DanmakuContentItem(
+        'ABC',
+        isSmall: true,
+        type: DanmakuItemType.top,
+        fontScale: 1.5,
+      ),
+    );
+    await tester.pump();
+    controller.pause();
+    final small = canvas.scrolling.firstWhere((e) => e.content.isSmall);
+    final large = canvas.scrolling.firstWhere((e) => !e.content.isSmall);
+    final merged = canvas.fixed.single;
+    final original = large.width;
+    expect(small.width, closeTo(original * 2 / 3, 0.01));
+    expect(merged.width, closeTo(original, 0.01));
+    controller.updateOption(option.copyWith(smallFontScale: 1));
+    await tester.pump();
+    expect(small.width, large.width);
+    expect(merged.width, closeTo(original * 1.5, 0.01));
+    controller.updateOption(option.copyWith(fontSize: 60));
+    await tester.pump();
+    expect(large.width, closeTo(original * 2, 0.01));
+    expect(small.width, closeTo(large.width * 2 / 3, 0.01));
+    expect(merged.width, closeTo(large.width, 0.01));
+    controller.updateOption(option);
+    await tester.pump();
+    expect(small.width, closeTo(original * 2 / 3, 0.01));
+  });
+
   testWidgets(
     'entering and leaving fullscreen repositions live scrolling items',
     (tester) async {

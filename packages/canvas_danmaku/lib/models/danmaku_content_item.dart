@@ -37,6 +37,12 @@ class DanmakuContentItem<T> {
   /// 字体大小
   final double? fontSize;
 
+  final bool isSmall;
+  final double fontScale;
+
+  double scaledSize(double base, double smallFontScale) =>
+      base * fontScale * (isSmall ? smallFontScale : 1);
+
   final T? extra;
 
   DanmakuContentItem(
@@ -47,6 +53,8 @@ class DanmakuContentItem<T> {
     this.isColorful = false,
     this.count,
     this.countPosition = DanmakuCountPosition.head,
+    this.isSmall = false,
+    this.fontScale = 1,
     this.fontSize,
     this.extra,
   });

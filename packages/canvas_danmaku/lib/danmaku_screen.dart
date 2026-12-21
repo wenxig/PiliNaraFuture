@@ -181,9 +181,13 @@ class _DanmakuScreenState<T> extends State<DanmakuScreen<T>>
   }) {
     bool added = false;
 
+    final fontSize = content.scaledSize(
+      _option.fontSize,
+      _option.smallFontScale,
+    );
     final paragraph = DmUtils.generateParagraph(
       content: content,
-      fontSize: _option.fontSize,
+      fontSize: fontSize,
       fontWeight: _option.fontWeight,
       fontFamily: _option.fontFamily,
     );
@@ -211,7 +215,7 @@ class _DanmakuScreenState<T> extends State<DanmakuScreen<T>>
       image: DmUtils.recordDanmakuImage(
         contentParagraph: paragraph,
         content: content,
-        fontSize: _option.fontSize,
+        fontSize: fontSize,
         fontWeight: _option.fontWeight,
         strokeWidth: _option.strokeWidth,
         fontFamily: _option.fontFamily,
@@ -356,6 +360,7 @@ class _DanmakuScreenState<T> extends State<DanmakuScreen<T>>
     final clearScroll = option.hideScroll && !_option.hideScroll;
 
     final clearParagraph =
+        option.smallFontScale != _option.smallFontScale ||
         option.fontSize != _option.fontSize ||
         option.fontWeight != _option.fontWeight ||
         option.strokeWidth != _option.strokeWidth ||
@@ -541,7 +546,7 @@ class _DanmakuScreenState<T> extends State<DanmakuScreen<T>>
         if (remeasure) {
           item.clearImage();
           item.drawParagraphIfNeeded(
-            _option.fontSize,
+            item.content.scaledSize(_option.fontSize, _option.smallFontScale),
             _option.fontWeight,
             _option.strokeWidth,
             _option.fontFamily,
@@ -664,6 +669,7 @@ class _DanmakuScreenState<T> extends State<DanmakuScreen<T>>
                       danmakuItems: _scrollDanmakuItems,
                       durationInMilliseconds: _scrollVelocityOrDuration,
                       fontSize: _option.fontSize,
+                      smallFontScale: _option.smallFontScale,
                       repaint: _prefixRepaint,
                       fontWeight: _option.fontWeight,
                       strokeWidth: _option.strokeWidth,
@@ -690,6 +696,7 @@ class _DanmakuScreenState<T> extends State<DanmakuScreen<T>>
                       staticDurationInMilliseconds:
                           _option.staticDurationInMilliseconds,
                       fontSize: _option.fontSize,
+                      smallFontScale: _option.smallFontScale,
                       repaint: _prefixRepaint,
                       fontWeight: _option.fontWeight,
                       strokeWidth: _option.strokeWidth,

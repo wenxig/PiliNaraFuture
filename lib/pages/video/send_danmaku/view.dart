@@ -13,6 +13,7 @@ import 'package:pilinarafuture/pages/common/publish/common_text_pub_page.dart';
 import 'package:pilinarafuture/pages/danmaku/danmaku_model.dart';
 import 'package:pilinarafuture/pages/setting/slide_color_picker.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
+import 'package:pilinarafuture/plugin/pl_player/utils/danmaku_options.dart';
 import 'package:pilinarafuture/utils/accounts.dart';
 import 'package:canvas_danmaku/models/danmaku_content_item.dart';
 import 'package:flutter/services.dart' show LengthLimitingTextInputFormatter;
@@ -183,7 +184,7 @@ class _SendDanmakuPanelState extends CommonTextPubPageState<SendDanmakuPanel> {
             ),
             const SizedBox(width: 16),
             _buildFontSizeItem(
-              18,
+              DanmakuOptions.smallFontSize,
               tr('pages.video.send_danmaku.view.buildfontsizeitem_6a7339bb'),
             ),
             const SizedBox(width: 5),
@@ -463,6 +464,7 @@ class _SendDanmakuPanelState extends CommonTextPubPageState<SendDanmakuPanel> {
             4 => DanmakuItemType.bottom,
             _ => DanmakuItemType.scroll,
           },
+          isSmall: _fontSize.value == DanmakuOptions.smallFontSize,
           selfSend: true,
           isColorful: isColorful,
           extra: extra,

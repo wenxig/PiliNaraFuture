@@ -151,6 +151,7 @@ abstract final class K {
   static const enableTapDm = BoolKey._('enableTapDm', true);
   static const danmakuShowArea = DoubleKey._('danmakuShowArea', 0.5, null, null);
   static const danmakuOpacity = DoubleKey._('danmakuOpacity', 1.0, null, null);
+  static const enableSmallDanmaku = BoolKey._('enableSmallDanmaku', true);
   static const danmakuLineHeight = DoubleKey._('danmakuLineHeight', 1.6, null, null);
   static const enableCustomDanmakuFont = BoolKey._('enableCustomDanmakuFont', false);
   static const danmakuDuration = DoubleKey._('danmakuDuration', 7.0, null, null);
@@ -717,6 +718,7 @@ const registeredFields = <String, ReadKey<Object>>{
   'enableTapDm': K.enableTapDm,
   'danmakuShowArea': K.danmakuShowArea,
   'danmakuOpacity': K.danmakuOpacity,
+  'enableSmallDanmaku': K.enableSmallDanmaku,
   'danmakuLineHeight': K.danmakuLineHeight,
   'enableCustomDanmakuFont': K.enableCustomDanmakuFont,
   'danmakuDuration': K.danmakuDuration,
@@ -1067,6 +1069,7 @@ const policies = <String, BackupPolicy>{
   'enableTapDm': BackupPolicy.standard,
   'danmakuShowArea': BackupPolicy.standard,
   'danmakuOpacity': BackupPolicy.standard,
+  'enableSmallDanmaku': BackupPolicy.standard,
   'danmakuFontScale': BackupPolicy.standard,
   'danmakuFontScaleFS': BackupPolicy.standard,
   'danmakuLineHeight': BackupPolicy.standard,

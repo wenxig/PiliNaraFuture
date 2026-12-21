@@ -2090,6 +2090,14 @@
         "title": "settings.group5_1",
         "children": [
           {
+            "key": "enableSmallDanmaku",
+            "type": "bool",
+            "default": true,
+            "address": "enableSmallDanmaku",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
             "address": "danmakuFontScale",
             "storageType": "num",
             "backup": "standard",

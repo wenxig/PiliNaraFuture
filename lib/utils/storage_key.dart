@@ -220,6 +220,7 @@ abstract final class SettingBoxKey {
   static const String enableTapDm = 'enableTapDm';
   static const String danmakuShowArea = 'danmakuShowArea';
   static const String danmakuOpacity = 'danmakuOpacity';
+  static const String enableSmallDanmaku = 'enableSmallDanmaku';
   static const String danmakuFontScale = 'danmakuFontScale';
   static const String danmakuFontScaleFS = 'danmakuFontScaleFS';
   static const String danmakuLineHeight = 'danmakuLineHeight';

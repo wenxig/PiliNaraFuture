@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 final class StaticDanmakuPainter extends CustomPainter {
   final int count;
+  final double smallFontScale;
   final double trackHeight;
   final int layoutRevision;
   final List<DanmakuItem?> danmakuItems;
@@ -16,6 +17,7 @@ final class StaticDanmakuPainter extends CustomPainter {
 
   StaticDanmakuPainter({
     required this.count,
+    required this.smallFontScale,
     required this.trackHeight,
     required this.layoutRevision,
     required this.danmakuItems,
@@ -36,7 +38,12 @@ final class StaticDanmakuPainter extends CustomPainter {
       if (item != null) {
         item
           ..drawTick ??= tick
-          ..drawParagraphIfNeeded(fontSize, fontWeight, strokeWidth, fontFamily)
+          ..drawParagraphIfNeeded(
+            item.content.scaledSize(fontSize, smallFontScale),
+            fontWeight,
+            strokeWidth,
+            fontFamily,
+          )
           ..xPosition = (size.width - item.width) / 2;
 
         BaseDanmakuPainter.paintImg(
