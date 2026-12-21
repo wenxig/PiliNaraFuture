@@ -31,6 +31,13 @@ void main() {
     }
 
     reject('[$field,$field]');
+    reject('[${field.replaceFirst('{', '{"precision":1,')}]');
+    final decimal = field
+        .replaceFirst('bool', 'double')
+        .replaceFirst('true', '0.67');
+    for (final digits in [-1, 1, 1.5, 4]) {
+      reject('[${decimal.replaceFirst('{', '{"precision":$digits,')}]');
+    }
     reject('[${field.replaceFirst('true', '0')}]');
     reject('[${field.replaceFirst('test', 'missing')}]');
     reject('[${field.replaceFirst('{', '{"enabledBy":"a",')}]');

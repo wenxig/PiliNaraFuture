@@ -624,7 +624,11 @@ SettingsModel sliderSetting({
     getSubtitle: () => read().toString(),
     onTap: (context, setState) async {
       final current = read();
-      final isInt = current is int;
+      final isInt = key is IntKey || key is StoredKey<int>;
+      final digits = switch (key) {
+        DoubleKey k => k.precision ?? 2,
+        _ => isInt ? 0 : 1,
+      };
       final result = await showDialog<double>(
         context: context,
         builder: (_) => SliderDialog(
@@ -632,12 +636,16 @@ SettingsModel sliderSetting({
           value: current.toDouble().clamp(min, max),
           min: min,
           max: max,
-          divisions: isInt ? (max - min).round() : null,
-          precise: isInt ? 0 : 2,
+          divisions: key is DoubleKey
+              ? key.divisionsFor(min, max)
+              : ((max - min) * (isInt ? 1 : 10)).round(),
+          precise: digits,
         ),
       );
       if (result == null) return;
-      final num value = isInt ? result.round() : result;
+      final num value = isInt
+          ? result.round()
+          : double.parse(result.toStringAsFixed(digits));
       await prefs.write(switch (key) {
         IntKey k => k.to(value.round()),
         DoubleKey k => k.to(value.toDouble()),

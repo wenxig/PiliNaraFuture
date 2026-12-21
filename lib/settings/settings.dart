@@ -158,12 +158,29 @@ final class IntKey extends NumericKey<int> {
 }
 
 final class DoubleKey extends NumericKey<double> {
-  const DoubleKey._(super.address, super.initial, super.min, super.max)
-    : super._();
+  const DoubleKey._(
+    super.address,
+    super.initial,
+    super.min,
+    super.max, [
+    this.precision,
+  ]) : super._();
+  final int? precision;
+  int get _scale => const [1, 10, 100, 1000][precision ?? 0];
+  int? divisionsFor(num low, num high) =>
+      precision == null ? null : ((high - low) * _scale).round();
+  double normalize(double value) =>
+      precision == null ? value : (value * _scale).round() / _scale;
+  String format(double value) => precision == null
+      ? value.toString()
+      : normalize(value).toStringAsFixed(precision!);
   @override
   double decode(Object? raw) =>
-      raw is num && raw.isFinite ? raw.toDouble() : initial;
-  Change to(double value) => _checked(value);
+      raw is num && raw.isFinite ? normalize(raw.toDouble()) : initial;
+  Change to(double value) {
+    if (!valid(value)) throw ArgumentError(address);
+    return _checked(normalize(value));
+  }
 }
 
 final class TextKey extends ReadKey<String> {
