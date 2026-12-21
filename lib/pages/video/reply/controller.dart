@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/common/widgets/scaffold/mini_scaffold.dart';
+import 'package:pilinarafuture/models/common/video/video_type.dart';
 import 'package:fixnum/fixnum.dart' show Int64;
 import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
     show MainListReply, ReplyInfo;
@@ -12,7 +14,8 @@ import 'package:pilinarafuture/pages/video/reply_reply/view.dart';
 import 'package:pilinarafuture/utils/id_utils.dart';
 import 'package:pilinarafuture/utils/reply_scheme_helper.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
-import 'package:flutter/widgets.dart' show BoxConstraints, WidgetsBinding;
+import 'package:flutter/widgets.dart'
+    show BoxConstraints, GlobalKey, WidgetsBinding;
 import 'package:easy_debounce/easy_throttle.dart';
 import 'package:get/get.dart';
 
@@ -26,14 +29,19 @@ class VideoReplyController extends ReplyController<MainListReply>
         ReplyFoldMixin {
   VideoReplyController({
     required this.heroTag,
+    this.standalone,
   });
-  late final isPugv = videoCtr.videoType == .pugv;
+  // 独立面板没有详情页播放器，楼中楼由面板自己的 MiniScaffold 承载。
+  final ({int aid, GlobalKey<MiniScaffoldState> sheetKey})? standalone;
+  int get aid => standalone?.aid ?? videoCtr.aid;
+  VideoType get videoType => standalone == null ? videoCtr.videoType : .ugc;
+  late final isPugv = videoType == .pugv;
 
   @override
-  int get oid => isPugv ? videoCtr.epId! : videoCtr.aid;
+  int get oid => isPugv ? videoCtr.epId! : aid;
 
   @override
-  int get replyType => videoCtr.videoType.replyType;
+  int get replyType => videoType.replyType;
 
   final String heroTag;
   late final videoCtr = Get.find<VideoDetailController>(tag: heroTag);
@@ -42,7 +50,7 @@ class VideoReplyController extends ReplyController<MainListReply>
   bool isEnteringPip = false;
 
   MentionItem? get mentionItem {
-    if (videoCtr.isUgc) {
+    if (standalone == null && videoCtr.isUgc) {
       try {
         return videoCtr.ugcIntroCtr.videoDetail.value.owner?.mentionItem;
       } catch (_) {
@@ -53,7 +61,7 @@ class VideoReplyController extends ReplyController<MainListReply>
   }
 
   @override
-  dynamic get sourceId => IdUtils.av2bv(videoCtr.aid);
+  dynamic get sourceId => IdUtils.av2bv(aid);
 
   @override
   void onAnimRootReply(ReplyInfo rootReply) {
@@ -72,16 +80,17 @@ class VideoReplyController extends ReplyController<MainListReply>
 
   void _openReply(ReplyInfo replyItem, Int64? id) {
     EasyThrottle.throttle('replyReply', const Duration(milliseconds: 500), () {
-      videoCtr.childKey.currentState?.showBottomSheet(
+      (standalone?.sheetKey ?? videoCtr.childKey).currentState?.showBottomSheet(
         constraints: const BoxConstraints(),
         (context) => VideoReplyReplyPanel(
           id: id,
           oid: replyItem.oid.toInt(),
           rpid: replyItem.id,
           firstFloor: replyItem.replyControl.isNote ? null : replyItem,
-          replyType: videoCtr.videoType.replyType,
+          replyType: videoType.replyType,
           isVideoDetail: true,
-          isNested: videoCtr.scrollKey.currentContext != null,
+          isNested:
+              standalone == null && videoCtr.scrollKey.currentContext != null,
           heroTag: heroTag,
           upMid: upMid,
         ),

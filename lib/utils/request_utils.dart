@@ -129,6 +129,20 @@ abstract final class RequestUtils {
     }
   }
 
+  static Future<bool> setVideoLike(String bvid, bool liked) async {
+    final result = await VideoHttp.likeVideo(bvid: bvid, type: liked);
+    if (result case Success(:final response)) {
+      SmartDialog.showToast(
+        liked
+            ? response
+            : tr('pages.video.introduction.ugc.controller.showtoast_341f41d6'),
+      );
+      return true;
+    }
+    result.toast();
+    return false;
+  }
+
   static Future<void> actionRelationMod({
     required BuildContext context,
     required dynamic mid,

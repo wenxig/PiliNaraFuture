@@ -130,7 +130,7 @@ class _VideoReplyPanelState extends State<VideoReplyPanel>
                 spacing: 8,
                 children: [
                   FilteredRepliesButton(
-                    oid: '${controller.videoCtr.aid}',
+                    oid: '${controller.aid}',
                     replyType: controller.replyType,
                   ),
                   FloatingActionButton(
@@ -139,7 +139,7 @@ class _VideoReplyPanelState extends State<VideoReplyPanel>
                       feedBack();
                       controller.onReply(
                         null,
-                        oid: controller.videoCtr.aid,
+                        oid: controller.aid,
                         replyType: controller.replyType,
                         mentionItem: controller.mentionItem,
                       );
@@ -200,7 +200,7 @@ class _VideoReplyPanelState extends State<VideoReplyPanel>
                   onToggleTop: (item) => controller.onToggleTop(
                     item,
                     index,
-                    controller.videoCtr.aid,
+                    controller.aid,
                     controller.replyType,
                   ),
                 );

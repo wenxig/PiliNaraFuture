@@ -181,7 +181,8 @@ abstract class CommonIntroController extends GetxController
   }
 }
 
-mixin FavMixin on TripleMixin {
+mixin FavMixin {
+  RxBool get hasFav;
   Set? favIds;
   int? quickFavId;
   late final enableQuickFav = Pref.enableQuickFav;

@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/utils/accounts.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
@@ -20,8 +21,8 @@ import 'package:pilinarafuture/pages/shorts/interaction.dart';
 import 'package:pilinarafuture/utils/num_utils.dart';
 import 'package:pilinarafuture/utils/shorts_gate.dart';
 import 'package:pilinarafuture/settings/settings.dart';
-import 'package:pilinarafuture/utils/share_utils.dart';
-import 'package:pilinarafuture/utils/utils.dart';
+import 'package:pilinarafuture/pages/video/introduction/ugc/widgets/action_item.dart';
+import 'package:pilinarafuture/pages/video/introduction/ugc/widgets/share_dialog.dart';
 import 'package:pilinarafuture/utils/video_utils.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
@@ -99,10 +100,9 @@ class _ShortsItemState extends State<ShortsItem> with TickerProviderStateMixin {
   @override
   void initState() {
     super.initState();
-    _backgroundModeSub = prefs.watch(K.shortsBackgroundMode)
-        .listen((_) {
-          if (mounted) setState(() {});
-        });
+    _backgroundModeSub = prefs.watch(K.shortsBackgroundMode).listen((_) {
+      if (mounted) setState(() {});
+    });
     if (widget.isActive) _prepare();
   }
 
@@ -409,81 +409,36 @@ class _ShortsItemState extends State<ShortsItem> with TickerProviderStateMixin {
   }
 
   void _openComments() {
+    final interaction = _it;
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: const Color(0xFF1A1A1A),
+      showDragHandle: true,
+      clipBehavior: Clip.antiAlias,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
       ),
       builder: (_) => ShortsComments(
-        upMid: _it.meta.mid,
-        intro: _it.meta.desc.trim(),
-        aid: widget.video.aid,
-        count: _it.meta.reply,
-        onSent: _it.bumpReply,
+        intro: interaction.meta.desc.trim(),
+        aid: interaction.video.aid,
+        count: interaction.meta.reply,
+        onCountChanged: interaction.setReplyCount,
       ),
     );
   }
 
   void _openShare() {
-    final url = 'https://www.bilibili.com/video/${widget.video.bvid}';
-    showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: const Color(0xFF1A1A1A),
-      builder: (_) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            Padding(
-              padding: EdgeInsets.all(16),
-              child: Text(
-                tr('pages.shorts.item.text_7e564575'),
-                style: TextStyle(color: Colors.white, fontSize: 15),
-              ),
-            ),
-            ListTile(
-              leading: const Icon(Icons.copy_outlined, color: Colors.white70),
-              title: Text(
-                tr('pages.shorts.item.text_8e86f9b1'),
-                style: TextStyle(color: Colors.white),
-              ),
-              onTap: () {
-                Get.back();
-                Utils.copyText(url);
-                _it.bumpShare();
-              },
-            ),
-            ListTile(
-              leading: const Icon(
-                Icons.ios_share_outlined,
-                color: Colors.white70,
-              ),
-              title: Text(
-                tr('pages.shorts.item.text_13a1c63f'),
-                style: TextStyle(color: Colors.white),
-              ),
-              onTap: () {
-                Get.back();
-                ShareUtils.shareText('${widget.video.title} $url');
-                _it.bumpShare();
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.open_in_new, color: Colors.white70),
-              title: Text(
-                tr('pages.shorts.item.text_0d95c517'),
-                style: TextStyle(color: Colors.white),
-              ),
-              onTap: () {
-                Get.back();
-                _openDetail();
-              },
-            ),
-            const SizedBox(height: 8),
-          ],
-        ),
-      ),
+    showVideoShareDialog(
+      context,
+      isLogin: Accounts.main.isLogin,
+      bvid: widget.video.bvid,
+      aid: widget.video.aid,
+      title: widget.video.title,
+      detail: _it.meta.detail,
+      cid: _it.meta.cid ?? widget.video.cid,
+      position: _position.value,
+      onShared: _it.bumpShare,
+      onOpenDetail: _openDetail,
     );
   }
 
@@ -744,6 +699,7 @@ class _ShortsItemState extends State<ShortsItem> with TickerProviderStateMixin {
   Widget _actionColumn() {
     final m = _it.meta;
     return Column(
+      spacing: 14,
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
         // 头像 + 关注
@@ -764,7 +720,7 @@ class _ShortsItemState extends State<ShortsItem> with TickerProviderStateMixin {
                   bottom: 0,
                   left: 15,
                   child: GestureDetector(
-                    onTap: m.followed ? null : () => _it.toggleFollow(),
+                    onTap: m.followed ? null : () => _it.follow(context),
                     child: Container(
                       width: 20,
                       height: 20,
@@ -785,61 +741,56 @@ class _ShortsItemState extends State<ShortsItem> with TickerProviderStateMixin {
             ),
           ),
         ),
-        const SizedBox(height: 14),
-        _action(
-          icon: m.liked ? Icons.favorite : Icons.favorite_border,
-          color: m.liked ? Colors.redAccent : Colors.white,
-          label: NumUtils.numFormat(m.like),
-          onTap: () => _it.toggleLike(),
+        ActionItem(
+          overlay: true,
+          icon: const Icon(Icons.favorite_border),
+          selectIcon: const Icon(Icons.favorite, color: Colors.redAccent),
+          selectStatus: m.liked,
+          semanticsLabel: tr(
+            'pages.video.introduction.ugc.view.semanticslabel_aced5d7f',
+          ),
+          text: NumUtils.numFormat(m.like),
+          onTap: _it.toggleLike,
         ),
-        const SizedBox(height: 14),
-        _action(
-          icon: Icons.mode_comment_outlined,
-          label: NumUtils.numFormat(m.reply),
+        ActionItem(
+          overlay: true,
+          icon: const Icon(Icons.mode_comment_outlined),
+          semanticsLabel: tr('dynamic.tab.reply'),
+          text: NumUtils.numFormat(m.reply),
           onTap: _openComments,
         ),
-        const SizedBox(height: 14),
-        _action(
-          icon: m.faved ? Icons.star : Icons.star_border,
-          color: m.faved ? Colors.amberAccent : Colors.white,
-          label: NumUtils.numFormat(m.favorite),
-          onTap: () => _it.toggleFav(),
+        Obx(
+          () => ActionItem(
+            overlay: true,
+            icon: const Icon(Icons.star_border),
+            selectIcon: const Icon(Icons.star, color: Colors.amberAccent),
+            selectStatus: _it.hasFav.value,
+            semanticsLabel: tr(
+              'pages.video.introduction.ugc.view.semanticslabel_60a53514',
+            ),
+            text: NumUtils.numFormat(m.favorite),
+            onTap: () => _it.showFavBottomSheet(context),
+            onLongPress: () =>
+                _it.showFavBottomSheet(context, isLongPress: true),
+          ),
         ),
-        const SizedBox(height: 14),
-        _action(
-          icon: Icons.share_outlined,
-          label: NumUtils.numFormat(m.share),
+        ActionItem(
+          overlay: true,
+          icon: const Icon(Icons.share_outlined),
+          semanticsLabel: tr(
+            'pages.video.introduction.ugc.view.semanticslabel_7e564575',
+          ),
+          text: NumUtils.numFormat(m.share),
           onTap: _openShare,
         ),
-        const SizedBox(height: 14),
-        _action(
-          icon: Icons.refresh_outlined,
-          label: tr('pages.shorts.item.label_36adbef6'),
-          onTap: () => widget.controller.refresh(),
+        ActionItem(
+          overlay: true,
+          icon: const Icon(Icons.refresh_outlined),
+          semanticsLabel: tr('pages.shorts.item.label_36adbef6'),
+          text: tr('pages.shorts.item.label_36adbef6'),
+          onTap: widget.controller.refresh,
         ),
       ],
-    );
-  }
-
-  Widget _action({
-    required IconData icon,
-    required String label,
-    Color color = Colors.white,
-    required VoidCallback onTap,
-  }) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          Icon(icon, color: color, size: 32),
-          const SizedBox(height: 3),
-          Text(
-            label,
-            style: const TextStyle(color: Colors.white, fontSize: 11),
-          ),
-        ],
-      ),
     );
   }
 

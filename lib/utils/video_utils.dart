@@ -20,6 +20,14 @@ import 'package:flutter/foundation.dart'
     show debugPrint, kDebugMode, visibleForTesting;
 
 abstract final class VideoUtils {
+  static String playedTimePos(Duration? playedTime, bool hasParams) {
+    final pos = playedTime?.inMilliseconds;
+    if (pos != null && pos > 0) {
+      return '${hasParams ? '&' : '?'}t=${pos / 1000}';
+    }
+    return '';
+  }
+
   static CDNService cdnService = Pref.defaultCDNService;
   static String? customCDNUrl = Pref.customCDNUrl;
   static String? liveCdnUrl = Pref.liveCdnUrl;
