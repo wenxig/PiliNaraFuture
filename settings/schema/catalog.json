@@ -1194,7 +1194,7 @@
           {
             "key": "horizontalScreen",
             "type": "bool",
-            "default": false,
+            "default": true,
             "address": "horizontalScreen",
             "backup": "standard",
             "legacy": true
@@ -1221,7 +1221,7 @@
           {
             "key": "enableAutoExit",
             "type": "bool",
-            "default": true,
+            "default": false,
             "title": "pages.setting.models.play_settings.title_4b62407f",
             "icon": "fullscreen_exit_outlined",
             "description": "pages.setting.models.play_settings.subtitle_aaaf93db",
@@ -1382,7 +1382,7 @@
           {
             "key": "showDmChart",
             "type": "bool",
-            "default": false,
+            "default": true,
             "address": "showDmChart",
             "backup": "standard",
             "legacy": true
@@ -2072,7 +2072,7 @@
             "backup": "standard",
             "type": "double",
             "key": "danmakuShowArea",
-            "default": 0.5,
+            "default": 1.0,
             "legacy": true
           },
           {
@@ -2080,7 +2080,7 @@
             "backup": "standard",
             "type": "double",
             "key": "danmakuOpacity",
-            "default": 1.0,
+            "default": 0.8,
             "legacy": true
           }
         ]
@@ -2114,7 +2114,7 @@
             "backup": "standard",
             "type": "double",
             "key": "danmakuLineHeight",
-            "default": 1.6,
+            "default": 1.2,
             "legacy": true
           },
           {
@@ -2175,7 +2175,7 @@
             "backup": "standard",
             "type": "double",
             "key": "danmakuDuration",
-            "default": 7.0,
+            "default": 12.0,
             "legacy": true
           },
           {

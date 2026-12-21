@@ -30,7 +30,15 @@ void main() {
       expect(Pref.autoPlayEnable, isTrue);
       expect(Pref.enableInAppPip, isFalse);
       expect(Pref.mergeDanmaku, isTrue);
-      expect(Pref.horizontalScreen, isFalse);
+      expect(Pref.horizontalScreen, isTrue);
+      expect(Pref.autoExitFullscreen, isFalse);
+      expect(Pref.dmChartSource.index, 1);
+      expect(Pref.danmakuDuration, 12);
+      expect(Pref.danmakuOpacity, 0.8);
+      expect(Pref.danmakuShowArea, 1);
+      expect(Pref.danmakuLineHeight, 1.2);
+      expect(Pref.danmakuStrokeWidth, 1.32);
+      expect(Pref.mineTabs.map((tab) => tab.index), [1, 0, 2]);
       expect(Pref.horizontalSeasonPanel, isTrue);
       expect(Pref.fullScreenMode, FullScreenMode.auto);
       expect(Pref.rcmdSources, [
@@ -68,7 +76,8 @@ void main() {
       await GStorage.setting.putAll({
         SettingBoxKey.autoPlayEnable: false,
         SettingBoxKey.enableInAppPip: true,
-        SettingBoxKey.horizontalScreen: true,
+        SettingBoxKey.horizontalScreen: false,
+        SettingBoxKey.showDmChart: false,
         SettingBoxKey.fullScreenMode: FullScreenMode.vertical.index,
         SettingBoxKey.blockSettings: [4],
         SettingBoxKey.rcmdMode: 1,
@@ -76,7 +85,8 @@ void main() {
       });
       expect(Pref.autoPlayEnable, isFalse);
       expect(Pref.enableInAppPip, isTrue);
-      expect(Pref.horizontalScreen, isTrue);
+      expect(Pref.horizontalScreen, isFalse);
+      expect(Pref.dmChartSource.index, 0);
       expect(Pref.fullScreenMode, FullScreenMode.vertical);
       expect(Pref.blockSettings.take(2).map((rule) => rule.second.index), [
         4,

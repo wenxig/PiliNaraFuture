@@ -1110,8 +1110,7 @@ abstract final class Pref {
       prefs.read(K.danmakuStaticDuration);
 
   static double get danmakuStrokeWidth =>
-      (prefs.stored(K.danmakuStrokeWidth)?.toDouble() ??
-      (PlatformUtils.isMobile ? 1.5 : 2.5));
+      prefs.stored(K.danmakuStrokeWidth)?.toDouble() ?? 1.32;
 
   static int get danmakuFontWeight =>
       (prefs.stored(K.danmakuFontWeight) ?? (PlatformUtils.isMobile ? 5 : 6));
