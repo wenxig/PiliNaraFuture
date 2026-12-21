@@ -50,6 +50,11 @@ export default defineConfig({
         command: 'vp run --filter @pilinarafuture/releaser build',
         cache: { output: ['packages/releaser/dist/**'] },
       },
+      'release:preview:check': {
+        command: 'vp exec rlr branch promote preview --dry-run',
+        dependsOn: ['releaser'],
+        cache: false,
+      },
       'release:preview': {
         command: 'vp exec rlr branch promote preview',
         dependsOn: ['releaser'],

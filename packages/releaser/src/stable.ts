@@ -189,7 +189,7 @@ export class StableRelease {
     return sha
   }
 
-  async promote(dryRun: boolean) {
+  async promote(dryRun: boolean, override = true) {
     if (dryRun) console.log('仅使用本地 origin 跟踪分支模拟合并，不推送或发布')
     else {
       if (this.git('status', '--porcelain')) throw new Error('请先清理工作区')
@@ -200,7 +200,12 @@ export class StableRelease {
       next = head('next'),
       develop = head('develop')
     const merged = this.git('merge-base', main, next) === next
-    const tree = merged ? undefined : this.mergeTree(main, next)
+    const tree = merged
+      ? undefined
+      : override
+        ? this.git('rev-parse', next + '^{tree}')
+        : this.mergeTree(main, next)
+    if (override && tree) console.log('覆盖 origin/main，完整采用 origin/next 文件树', tree)
     if (dryRun) {
       console.log(merged ? 'main 已包含 next' : 'next → main 合并预检通过')
       return

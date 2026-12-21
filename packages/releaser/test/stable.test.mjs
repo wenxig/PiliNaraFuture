@@ -74,7 +74,7 @@ test('dry run preserves dirty worktree and rejects unrelated conflicts', async t
   const { release, git, dir, head } = fixture(t)
   const main = head('origin/main')
   writeFileSync(join(dir, 'dirty'), 'unchanged')
-  await release.promote(true)
+  await release.promote(true, false)
   assert.equal(head('origin/main'), main)
   for (const branch of ['main', 'next']) {
     git('switch', '-q', branch)
@@ -83,21 +83,22 @@ test('dry run preserves dirty worktree and rejects unrelated conflicts', async t
     git('commit', '-qm', 'fix: logic')
     git('push', '-q', 'origin', branch)
   }
-  await assert.rejects(release.promote(true), /logic/)
+  await assert.rejects(release.promote(true, false), /logic/)
+  await release.promote(true)
   assert.equal(git('status', '--porcelain'), '?? dirty')
 })
 
 test('missing preview asset blocks main push', async t => {
   const { release, head } = fixture(t)
   release.omit = 'PiliNaraFuture_web_1.1.0-next.1+1.zip'
-  await assert.rejects(release.promote(false), /缺少发布产物/)
+  await assert.rejects(release.promote(false, false), /缺少发布产物/)
   assert.equal(head('origin/main'), head('main'))
 })
 
 test('failed stable verification blocks sync and retry reuses existing release', async t => {
   const { release, git, head } = fixture(t)
   release.omit = 'altstore.json'
-  await assert.rejects(release.promote(false), /altstore/)
+  await assert.rejects(release.promote(false, false), /altstore/)
   assert.equal(head('origin/next'), head('next'))
   assert.equal(head('origin/develop'), head('develop'))
   const stable = head('origin/main')
@@ -105,11 +106,53 @@ test('failed stable verification blocks sync and retry reuses existing release',
   const github = release.github.bind(release)
   release.github = (...args) =>
     args[0] === 'run' ? [{ status: 'completed', conclusion: 'success' }] : github(...args)
-  await release.promote(false)
+  await release.promote(false, false)
   assert.equal(head('origin/main'), stable)
   assert.equal(head('origin/next'), stable)
   assert.equal(head('origin/develop^2'), stable)
   assert.equal(git('show', 'origin/main:CHANGELOG.md'), 'new\nfix\nbase')
   assert.equal(git('show', 'origin/main:pubspec.yaml'), 'version: 1.1.0-next.1')
   assert.equal(git('branch', '--show-current'), 'develop')
+})
+test('stable uses the exact next tree, preserving both parents', async t => {
+  const { release, git, head, dir } = fixture(t)
+  git('switch', '-q', 'main')
+  writeFileSync(join(dir, 'main-only'), 'obsolete')
+  git('add', '.')
+  git('commit', '-qm', 'fix: main only')
+  git('push', '-q', 'origin', 'main')
+  git('switch', '-q', 'develop')
+  await release.promote(false)
+  assert.equal(head('origin/main^^1'), head('main'))
+  assert.equal(head('origin/main^^2'), head('next'))
+  assert.equal(head('origin/main^' + '^{tree}'), head('next^{tree}'))
+})
+
+test('preview CLI replaces target-only files and leaves the checkout intact', t => {
+  const { git, head, dir } = fixture(t)
+  git('switch', '-q', 'next')
+  writeFileSync(join(dir, 'next-only'), 'obsolete')
+  git('add', '.')
+  git('commit', '-qm', 'fix: next only')
+  git('push', '-q', 'origin', 'next')
+  git('switch', '-q', 'develop')
+  writeFileSync(join(dir, 'pubspec.yaml'), 'version: 2.0.0\n')
+  git('commit', '-qam', 'feat: develop')
+  git('push', '-q', 'origin', 'develop')
+  const promote = (...args) =>
+    execFileSync(
+      process.execPath,
+      [join(import.meta.dirname, '../dist/cli.mjs'), 'branch', 'promote', 'preview', ...args],
+      { cwd: dir },
+    )
+  promote('--dry-run')
+  assert.equal(head('origin/next'), head('next'))
+  promote()
+  assert.equal(head('origin/next^{tree}'), head('develop^{tree}'))
+  assert.equal(head('origin/next^1'), head('next'))
+  assert.equal(head('origin/next^2'), head('develop'))
+  assert.equal(git('branch', '--show-current'), 'develop')
+  const published = head('origin/next')
+  promote()
+  assert.equal(head('origin/next'), published)
 })

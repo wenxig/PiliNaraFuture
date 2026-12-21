@@ -32,6 +32,7 @@ export interface ReleaseBranchOptions {
   action: ReleaseBranchAction
   dryRun: boolean
   help: boolean
+  override: boolean
 }
 
 export const releaseBranchUsage = `Usage: dr branch prepare|promote <action> [--dry-run]
@@ -42,6 +43,7 @@ Actions:
   stable   Merge origin/next into main and push main to trigger a stable release
 
 Options:
+  --no-override  Merge normally instead of replacing the target tree
   --dry-run  Simulate stable merge or print the branch operation
   --help     Show this help`
 
@@ -52,7 +54,7 @@ const promotionBranches = {
 
 export function parseReleaseBranchArgs(args: string[]): ReleaseBranchOptions {
   if (args.includes('--help') || args.includes('-h')) {
-    return { action: 'develop', dryRun: false, help: true }
+    return { action: 'develop', dryRun: false, help: true, override: true }
   }
 
   const positionalArguments = args.filter(argument => !argument.startsWith('-'))
@@ -67,11 +69,17 @@ export function parseReleaseBranchArgs(args: string[]): ReleaseBranchOptions {
   }
 
   const unknownOptions = args.filter(
-    argument => argument.startsWith('-') && argument !== '--dry-run',
+    argument =>
+      argument.startsWith('-') && argument !== '--dry-run' && argument !== '--no-override',
   )
   if (unknownOptions.length > 0) throw new Error(`Unknown option: ${unknownOptions[0]}`)
 
-  return { action, dryRun: args.includes('--dry-run'), help: false }
+  return {
+    action,
+    dryRun: args.includes('--dry-run'),
+    help: false,
+    override: !args.includes('--no-override'),
+  }
 }
 
 export function describeReleaseBranchAction(action: ReleaseBranchAction) {
@@ -169,8 +177,66 @@ export class ReleaseBranchManager {
     await this.git(['push', '--set-upstream', 'origin', 'develop'])
   }
 
-  async promote(action: 'preview' | 'stable') {
-    if (action === 'stable') return new StableRelease(this.cwd).promote(false)
+  async promote(action: 'preview' | 'stable', dryRun = false, override = true) {
+    if (action === 'stable') return new StableRelease(this.cwd).promote(dryRun, override)
+    if (dryRun && !override) {
+      console.log(describeReleaseBranchAction(action))
+      return
+    }
+    if (override) {
+      if (!dryRun) {
+        await this.requireCleanWorktree()
+        await this.git(['fetch', '--prune', 'origin'])
+      }
+      const resolve = async (ref: string) => (await this.git(['rev-parse', ref])).stdout.trim()
+      const source = await resolve('refs/remotes/origin/develop')
+      const target = (await this.branchExists('refs/remotes/origin/next'))
+        ? await resolve('refs/remotes/origin/next')
+        : undefined
+      if (!dryRun) {
+        for (const branch of ['develop', 'next']) {
+          if (!(await this.branchExists('refs/heads/' + branch))) continue
+          const check = await this.git(
+            [
+              'merge-base',
+              '--is-ancestor',
+              'refs/heads/' + branch,
+              'refs/remotes/origin/' + branch,
+            ],
+            { allowFailure: true },
+          )
+          if (check.status !== 0) throw new Error('本地分支有未同步提交：' + branch)
+        }
+      } else console.log('仅预检本地 origin 跟踪分支，不包含未推送的提交')
+      // A repeated promotion must not replace the release bot's version commit.
+      if (
+        target &&
+        (await this.git(['merge-base', '--is-ancestor', source, target], { allowFailure: true }))
+          .status === 0
+      ) {
+        console.log('next 已包含 develop，没有新的预发布提交')
+        return
+      }
+      const tree = await resolve(source + '^{tree}')
+      console.log('覆盖 origin/next，完整采用 origin/develop 文件树', tree)
+      if (dryRun) return
+      const commit = target
+        ? (
+            await this.git([
+              'commit-tree',
+              tree,
+              '-p',
+              target,
+              '-p',
+              source,
+              '-m',
+              "Merge branch 'develop' into next",
+            ])
+          ).stdout.trim()
+        : source
+      await this.git(['push', 'origin', commit + ':refs/heads/next'])
+      return
+    }
     const { source, target } = promotionBranches[action]
     await this.requireCleanWorktree()
     await this.git(['fetch', '--prune', 'origin'])

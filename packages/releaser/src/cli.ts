@@ -13,7 +13,6 @@ import { executeRelease, runSemanticRelease } from './release'
 import { describeReleaseBranchAction, ReleaseBranchManager } from './release-branches'
 import { ReleaseEnvironment } from './release-environment'
 import { assertVersion, VersionSynchronizer } from './set-version'
-import { StableRelease } from './stable'
 
 function projectRoot(program: Command) {
   const cwd = program.opts<{ cwd: string }>().cwd
@@ -74,18 +73,19 @@ function createProgram() {
   branch
     .command('promote <channel>')
     .description('将 develop 晋级到 next，或将 next 晋级到 main')
-    .option('--dry-run', '输出计划')
-    .action(async (channel: string, options: { dryRun?: boolean }) => {
+    .option('--dry-run', '仅预检，不推送或发布')
+    .option('--no-override', '使用常规合并，默认用来源分支完整覆盖目标文件树')
+    .action(async (channel: string, options: { dryRun?: boolean; override: boolean }) => {
       if (channel !== 'preview' && channel !== 'stable') {
         throw new Error('branch promote 只支持 preview 或 stable')
       }
-      if (channel === 'stable' && dryRun(program, options.dryRun)) {
-        await new StableRelease(projectRoot(program)).promote(true)
-      } else if (dryRun(program, options.dryRun)) console.log(describeReleaseBranchAction(channel))
-      else {
-        await new ReleaseBranchManager(undefined, projectRoot(program)).execute(channel)
-        console.log(`Release branch action completed: ${channel}`)
-      }
+      const check = dryRun(program, options.dryRun)
+      await new ReleaseBranchManager(undefined, projectRoot(program)).promote(
+        channel,
+        check,
+        options.override,
+      )
+      if (!check) console.log(`Release branch action completed: ${channel}`)
     })
 
   const release = program.command('release').description('执行 semantic-release')
