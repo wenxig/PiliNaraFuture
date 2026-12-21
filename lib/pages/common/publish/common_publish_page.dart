@@ -1,10 +1,9 @@
 import 'dart:async';
-import 'dart:io';
 import 'dart:math' show max;
 
+import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/models/common/publish_panel_type.dart';
 import 'package:pilinarafuture/utils/extension/chat_bottom_panel_ext.dart';
-import 'package:pilinarafuture/utils/extension/context_ext.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:chat_bottom_container/chat_bottom_container.dart';
 import 'package:get/get.dart';
@@ -43,7 +42,7 @@ abstract class CommonPublishPageState<T extends CommonPublishPage>
   bool hasPub = false;
   void initPubState();
 
-  bool get handleKeyboard => Platform.isAndroid && widget.autofocus;
+  bool get handleKeyboard => PlatformUtils.isAndroid && widget.autofocus;
 
   late ThemeData theme;
 
@@ -145,7 +144,7 @@ abstract class CommonPublishPageState<T extends CommonPublishPage>
   }
 
   Widget buildEmojiPickerPanel() {
-    double height = context.isTablet ? 300 : 170;
+    double height = (MediaQuery.sizeOf(context).shortestSide >= 600) ? 300 : 170;
     final keyboardHeight = controller.keyboardHeight;
     if (keyboardHeight != 0) {
       height = max(height, keyboardHeight);

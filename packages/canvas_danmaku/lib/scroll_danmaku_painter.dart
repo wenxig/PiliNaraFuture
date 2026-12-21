@@ -5,13 +5,17 @@ import 'package:canvas_danmaku/models/danmaku_item.dart';
 import 'package:material_ui/material_ui.dart';
 
 final class ScrollDanmakuPainter extends BaseDanmakuPainter {
+  final double smallFontScale;
   final double trackHeight;
+  final int layoutRevision;
   final List<List<DanmakuItem>> danmakuItems;
   final double durationInMilliseconds;
 
   const ScrollDanmakuPainter({
     required super.length,
+    required this.smallFontScale,
     required this.trackHeight,
+    required this.layoutRevision,
     required this.danmakuItems,
     required this.durationInMilliseconds,
     super.repaint,
@@ -26,6 +30,7 @@ final class ScrollDanmakuPainter extends BaseDanmakuPainter {
 
   @override
   void paint(ui.Canvas canvas, ui.Size size) {
+    if (size.isEmpty) return;
     final ui.PictureRecorder? pictureRecorder;
     final Canvas pictureCanvas;
 
@@ -64,6 +69,12 @@ final class ScrollDanmakuPainter extends BaseDanmakuPainter {
     }
   }
 
+  @override
+  bool shouldRepaint(covariant ScrollDanmakuPainter oldDelegate) =>
+      oldDelegate.layoutRevision != layoutRevision ||
+      oldDelegate.durationInMilliseconds != durationInMilliseconds ||
+      super.shouldRepaint(oldDelegate);
+
   void paintDanmaku(
     ui.Canvas canvas,
     ui.Size size,
@@ -71,7 +82,7 @@ final class ScrollDanmakuPainter extends BaseDanmakuPainter {
     double yPos,
   ) {
     item.drawParagraphIfNeeded(
-      fontSize,
+      item.content.scaledSize(fontSize, smallFontScale),
       fontWeight,
       strokeWidth,
       fontFamily,
@@ -100,12 +111,7 @@ final class ScrollDanmakuPainter extends BaseDanmakuPainter {
       }
     }
 
-    BaseDanmakuPainter.paintImg(
-      canvas,
-      item,
-      item.xPosition,
-      yPos,
-    );
+    BaseDanmakuPainter.paintImg(canvas, item, item.xPosition, yPos);
 
     item.drawTick = tick;
   }

@@ -1,3 +1,6 @@
+import 'package:pilinarafuture/settings/settings.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
+
 import 'dart:async' show FutureOr, Timer;
 
 import 'package:pilinarafuture/http/fav.dart';
@@ -16,8 +19,6 @@ import 'package:pilinarafuture/utils/accounts.dart';
 import 'package:pilinarafuture/utils/global_data.dart';
 import 'package:pilinarafuture/utils/id_utils.dart';
 import 'package:pilinarafuture/utils/page_utils.dart';
-import 'package:pilinarafuture/utils/storage.dart';
-import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart';
@@ -27,12 +28,13 @@ import 'package:material_ui/material_ui.dart';
 
 abstract class CommonIntroController extends GetxController
     with GetSingleTickerProviderStateMixin, TripleMixin, FavMixin {
-  late final String heroTag;
+  CommonIntroController(this.videoDetailCtr);
+  String get heroTag => videoDetailCtr.heroTag;
 
   int get aid => videoDetailCtr.aid;
   String get bvid => videoDetailCtr.bvid;
   RxInt get cid => videoDetailCtr.cid;
-  late final videoDetailCtr = Get.find<VideoDetailController>(tag: heroTag);
+  final VideoDetailController videoDetailCtr;
 
   // 是否稍后再看
   late final RxBool hasLater;
@@ -73,14 +75,28 @@ abstract class CommonIntroController extends GetxController
   final bool isShowOnlineTotal = Pref.enableOnlineTotal;
   // 当前分P弹幕数
   final bool isShowDmCount = Pref.enableDmCount;
+  bool _fullscreenOnlineTotal = false;
+  bool get _needsOnlineTotal => isShowOnlineTotal || _fullscreenOnlineTotal;
+
+  void setFullscreenOnlineTotal(bool show) {
+    if (_fullscreenOnlineTotal == show) return;
+    final wasNeeded = _needsOnlineTotal;
+    _fullscreenOnlineTotal = show;
+    if (!wasNeeded && _needsOnlineTotal) {
+      startTimer();
+    } else if (wasNeeded && !_needsOnlineTotal) {
+      cancelTimer();
+      timer = null;
+    }
+  }
+
   late final RxString total = '1'.obs;
   Timer? timer;
 
   @override
   void onInit() {
     super.onInit();
-    final args = Get.arguments;
-    heroTag = args['heroTag'];
+    final args = videoDetailCtr.args;
     hasLater = RxBool(
       args['viewLater'] ?? args['sourceType'] == SourceType.watchLater,
     );
@@ -90,7 +106,7 @@ abstract class CommonIntroController extends GetxController
   }
 
   void startTimer() {
-    if (isShowOnlineTotal) {
+    if (_needsOnlineTotal) {
       queryOnlineTotal();
       timer ??= Timer.periodic(const Duration(seconds: 10), (Timer timer) {
         queryOnlineTotal();
@@ -105,7 +121,7 @@ abstract class CommonIntroController extends GetxController
 
   // 查看同时在看人数
   Future<void> queryOnlineTotal() async {
-    if (!isShowOnlineTotal) {
+    if (!_needsOnlineTotal) {
       return;
     }
     final result = await VideoHttp.onlineTotal(
@@ -137,7 +153,9 @@ abstract class CommonIntroController extends GetxController
       referer: 'https://www.bilibili.com/video/$bvid',
     );
     if (res.isSuccess) {
-      SmartDialog.showToast('投币成功');
+      SmartDialog.showToast(
+        tr('pages.common.common_intro_controller.showtoast_b95df5a5'),
+      );
       coinNum.value += coin;
       GlobalData().afterCoin(coin);
       stat.coin += coin;
@@ -163,7 +181,8 @@ abstract class CommonIntroController extends GetxController
   }
 }
 
-mixin FavMixin on TripleMixin {
+mixin FavMixin {
+  RxBool get hasFav;
   Set? favIds;
   int? quickFavId;
   late final enableQuickFav = Pref.enableQuickFav;
@@ -200,7 +219,7 @@ mixin FavMixin on TripleMixin {
       if (folderInfo != null) {
         return this.quickFavId = quickFavId;
       } else {
-        GStorage.setting.delete(SettingBoxKey.quickFavId);
+        prefs.remove(K.quickFavId);
       }
     }
     return this.quickFavId = list.first.id;
@@ -209,7 +228,9 @@ mixin FavMixin on TripleMixin {
   // 收藏
   void showFavBottomSheet(BuildContext context, {bool isLongPress = false}) {
     if (!Accounts.main.isLogin) {
-      SmartDialog.showToast('账号未登录');
+      SmartDialog.showToast(
+        tr('pages.common.common_intro_controller.showtoast_14a2c5dc'),
+      );
       return;
     }
     // 快速收藏 &
@@ -232,7 +253,9 @@ mixin FavMixin on TripleMixin {
     final (rid, type) = getFavRidType;
     // 收藏至默认文件夹
     if (isQuick) {
-      SmartDialog.showLoading(msg: '请求中');
+      SmartDialog.showLoading(
+        msg: tr('pages.common.common_intro_controller.msg_7af78bc8'),
+      );
       queryVideoInFolder().then((res) async {
         if (res.isSuccess) {
           final hasFav = this.hasFav.value;
@@ -246,7 +269,15 @@ mixin FavMixin on TripleMixin {
           if (result.isSuccess) {
             updateFavCount(hasFav ? -1 : 1);
             this.hasFav.toggle();
-            SmartDialog.showToast(hasFav ? '已从默认收藏夹中移除' : '已加入默认收藏夹');
+            SmartDialog.showToast(
+              hasFav
+                  ? tr(
+                      'pages.common.common_intro_controller.showtoast_90368c21',
+                    )
+                  : tr(
+                      'pages.common.common_intro_controller.showtoast_76f8baa2',
+                    ),
+            );
           } else {
             result.toast();
           }
@@ -275,7 +306,9 @@ mixin FavMixin on TripleMixin {
     } catch (e) {
       if (kDebugMode) debugPrint(e.toString());
     }
-    SmartDialog.showLoading(msg: '请求中');
+    SmartDialog.showLoading(
+      msg: tr('pages.common.common_intro_controller.msg_7af78bc8'),
+    );
     final result = await FavHttp.favVideo(
       resources: '$rid:$type',
       addIds: addMediaIdsNew.join(','),
@@ -290,7 +323,13 @@ mixin FavMixin on TripleMixin {
         updateFavCount(newVal ? 1 : -1);
         hasFav.value = newVal;
       }
-      SmartDialog.showToast('${newVal ? '' : '取消'}收藏成功');
+      SmartDialog.showToast(
+        tr('pages.common.common_intro_controller.showtoast_d8b6e2a7', [
+          newVal
+              ? ''
+              : tr('pages.common.common_intro_controller.argument_2cd0f3be'),
+        ]),
+      );
     } else {
       result.toast();
     }

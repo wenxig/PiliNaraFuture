@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/dynamics/result.dart';
 import 'package:pilinarafuture/pages/dynamics_repost/view.dart';
 import 'package:pilinarafuture/utils/num_utils.dart';
@@ -7,10 +8,7 @@ import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:material_ui/material_ui.dart';
 
 class ActionPanel extends StatelessWidget {
-  const ActionPanel({
-    super.key,
-    required this.item,
-  });
+  const ActionPanel({super.key, required this.item});
   final DynamicItemModel item;
 
   @override
@@ -55,13 +53,15 @@ class ActionPanel extends StatelessWidget {
                   FontAwesomeIcons.shareFromSquare,
                   size: 16,
                   color: outline,
-                  semanticLabel: "转发",
+                  semanticLabel: tr(
+                    'pages.dynamics.widgets.action_panel.semanticlabel_02107ba3',
+                  ),
                 ),
                 style: btnStyle,
                 label: Text(
                   forward.count != null
                       ? NumUtils.numFormat(forward.count)
-                      : '转发',
+                      : tr('pages.dynamics.widgets.action_panel.text_02107ba3'),
                 ),
               );
             },
@@ -69,20 +69,21 @@ class ActionPanel extends StatelessWidget {
         ),
         Expanded(
           child: TextButton.icon(
-            onPressed: () => PageUtils.pushDynDetail(
-              item,
-              isPush: true,
-              viewComment: true,
-            ),
+            onPressed: () =>
+                PageUtils.pushDynDetail(item, isPush: true, viewComment: true),
             icon: Icon(
               FontAwesomeIcons.comment,
               size: 16,
               color: outline,
-              semanticLabel: "评论",
+              semanticLabel: tr(
+                'pages.dynamics.widgets.action_panel.semanticlabel_6849b825',
+              ),
             ),
             style: btnStyle,
             label: Text(
-              comment.count != null ? NumUtils.numFormat(comment.count) : '评论',
+              comment.count != null
+                  ? NumUtils.numFormat(comment.count)
+                  : tr('pages.dynamics.widgets.action_panel.text_6849b825'),
             ),
           ),
         ),
@@ -124,7 +125,11 @@ class ActionPanel extends StatelessWidget {
                   transitionBuilder: (child, animation) =>
                       ScaleTransition(scale: animation, child: child),
                   child: Text(
-                    like.count != null ? NumUtils.numFormat(like.count) : '点赞',
+                    like.count != null
+                        ? NumUtils.numFormat(like.count)
+                        : tr(
+                            'pages.dynamics.widgets.action_panel.text_aced5d7f',
+                          ),
                     key: ValueKey<int?>(like.count),
                     style: TextStyle(color: like.status! ? primary : outline),
                   ),

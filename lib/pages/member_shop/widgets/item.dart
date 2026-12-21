@@ -1,16 +1,14 @@
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/widgets/badge.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/models/common/badge_type.dart';
 import 'package:pilinarafuture/models_new/space/space_shop/item.dart';
 import 'package:pilinarafuture/utils/extension/theme_ext.dart';
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
 class MemberShopItem extends StatelessWidget {
-  const MemberShopItem({
-    super.key,
-    required this.item,
-  });
+  const MemberShopItem({super.key, required this.item});
 
   final SpaceShopItem item;
 
@@ -24,7 +22,7 @@ class MemberShopItem extends StatelessWidget {
         borderRadius: const .all(.circular(6)),
         onTap: () {
           if (item.cardUrl case final cardUrl?) {
-            Get.toNamed('/webview', parameters: {'url': cardUrl});
+            nav.open(RouteId.webview, parameters: {'url': cardUrl});
           }
         },
         child: Column(
@@ -103,7 +101,9 @@ class MemberShopItem extends StatelessWidget {
                   ),
                   if (item.itemSourceName?.isNotEmpty == true)
                     Text(
-                      '来自${item.itemSourceName}',
+                      tr('pages.member_shop.widgets.item.text_3bee8866', [
+                        item.itemSourceName,
+                      ]),
                       style: TextStyle(
                         fontSize: 11,
                         color: colorScheme.freeColor,

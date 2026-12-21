@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:fixnum/fixnum.dart' show Int64;
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/view_safe_area.dart';
@@ -15,7 +17,8 @@ import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
 class MatchInfoPage extends StatefulWidget {
-  const MatchInfoPage({super.key});
+  const MatchInfoPage({super.key, required this.id});
+  final String id;
 
   @override
   State<MatchInfoPage> createState() => _MatchInfoPageState();
@@ -23,9 +26,9 @@ class MatchInfoPage extends StatefulWidget {
 
 class _MatchInfoPageState extends CommonDynPageState<MatchInfoPage> {
   @override
-  final MatchInfoController controller = Get.putOrFind(
-    MatchInfoController.new,
-    tag: Get.parameters['cid']!,
+  late final MatchInfoController controller = Get.putOrFind(
+    () => MatchInfoController(widget.id),
+    tag: widget.id,
   );
 
   @override
@@ -35,7 +38,7 @@ class _MatchInfoPageState extends CommonDynPageState<MatchInfoPage> {
   Widget build(BuildContext context) {
     return fabAnimWrapper(
       child: SimpleScaffold(
-        appBar: AppBar(title: const Text('比赛详情')),
+        appBar: AppBar(title: Text(tr('pages.match_info.view.text_43ae9953'))),
         body: ViewSafeArea(
           child: refreshIndicator(
             onRefresh: controller.onRefresh,
@@ -49,10 +52,7 @@ class _MatchInfoPageState extends CommonDynPageState<MatchInfoPage> {
             ),
           ),
         ).constraintWidth(),
-        fab: SlideTransition(
-          position: fabAnimation,
-          child: fabButton,
-        ),
+        fab: SlideTransition(position: fabAnimation, child: fabButton),
       ),
     );
   }
@@ -74,11 +74,11 @@ class _MatchInfoPageState extends CommonDynPageState<MatchInfoPage> {
   }
 
   @override
-  void replyReply(BuildContext context, ReplyInfo replyItem, int? id) {
+  void replyReply(BuildContext context, ReplyInfo replyItem, Int64? id) {
     Get.to(
       SimpleScaffold(
         appBar: AppBar(
-          title: const Text('评论详情'),
+          title: Text(tr('pages.match_info.view.text_f7b44156')),
           shape: Border(
             bottom: BorderSide(
               color: theme.colorScheme.outline.withValues(alpha: 0.1),
@@ -90,7 +90,7 @@ class _MatchInfoPageState extends CommonDynPageState<MatchInfoPage> {
             enableSlide: false,
             id: id,
             oid: replyItem.oid.toInt(),
-            rpid: replyItem.id.toInt(),
+            rpid: replyItem.id,
             isVideoDetail: false,
             replyType: controller.replyType,
             firstFloor: replyItem,

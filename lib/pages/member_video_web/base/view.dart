@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/widgets/button/icon_button.dart';
 import 'package:pilinarafuture/common/widgets/dialog/dialog.dart';
 import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
@@ -46,20 +47,18 @@ abstract class BaseVideoWebState<
       appBar: AppBar(
         title: Text(name),
         actions: [
-          Obx(
-            () {
-              final order = controller.order.value;
-              return StaticPopupMenuButton<V>(
-                tooltip: '排序',
-                icon: const Icon(Icons.sort),
-                initialValue: order,
-                onSelected: controller.queryBySort,
-                itemBuilder: (_) => values
-                    .map((e) => PopupMenuItem(value: e, child: Text(e.label)))
-                    .toList(),
-              );
-            },
-          ),
+          Obx(() {
+            final order = controller.order.value;
+            return StaticPopupMenuButton<V>(
+              tooltip: tr('pages.member_video_web.base.view.tooltip_a96c9a85'),
+              icon: const Icon(Icons.sort),
+              initialValue: order,
+              onSelected: controller.queryBySort,
+              itemBuilder: (_) => values
+                  .map((e) => PopupMenuItem(value: e, child: Text(e.label)))
+                  .toList(),
+            );
+          }),
           const SizedBox(width: 6),
         ],
       ),
@@ -138,7 +137,7 @@ abstract class BaseVideoWebState<
     final count = controller.count;
     if (count == null) return null;
     return Text(
-      '共 $count 视频',
+      tr('pages.member_video_web.base.view.text_701f1e95', [count]),
       style: const TextStyle(height: 1),
       strutStyle: const StrutStyle(leading: 0, height: 1),
     );
@@ -156,7 +155,9 @@ abstract class BaseVideoWebState<
     final backwardBtn = iconButton(
       size: size,
       iconSize: iconSize,
-      tooltip: canBackward ? '上一页' : null,
+      tooltip: canBackward
+          ? tr('pages.member_video_web.base.view.tooltip_c9b9ae7a')
+          : null,
       icon: const Icon(Icons.keyboard_arrow_left),
       onPressed: canBackward ? () => controller.jumpToPage(page - 1) : null,
     );
@@ -164,7 +165,9 @@ abstract class BaseVideoWebState<
     final forwardBtn = iconButton(
       size: size,
       iconSize: iconSize,
-      tooltip: canForward ? '下一页' : null,
+      tooltip: canForward
+          ? tr('pages.member_video_web.base.view.tooltip_8a8542f6')
+          : null,
       icon: const Icon(Icons.keyboard_arrow_right),
       onPressed: canForward ? () => controller.jumpToPage(page + 1) : null,
     );
@@ -180,11 +183,7 @@ abstract class BaseVideoWebState<
     return Row(
       spacing: 6,
       mainAxisSize: .min,
-      children: [
-        backwardBtn,
-        pageIndicator,
-        forwardBtn,
-      ],
+      children: [backwardBtn, pageIndicator, forwardBtn],
     );
   }
 
@@ -203,13 +202,13 @@ abstract class BaseVideoWebState<
 
     showConfirmDialog(
       context: context,
-      title: const Text('跳至: '),
+      title: Text(tr('pages.member_video_web.base.view.text_568bd0ba')),
       content: TextFormField(
         autofocus: true,
         initialValue: pageStr,
         onChanged: (value) => pageStr = value,
-        decoration: const InputDecoration(
-          labelText: '页数',
+        decoration: InputDecoration(
+          labelText: tr('pages.member_video_web.base.view.labeltext_560630ba'),
           border: OutlineInputBorder(),
         ),
         inputFormatters: [FilteringTextInputFormatter.digitsOnly],

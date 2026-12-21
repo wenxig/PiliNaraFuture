@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/download/bili_download_entry_info.dart';
 import 'package:pilinarafuture/models_new/download/download_info.dart';
 import 'package:pilinarafuture/pages/common/multi_select/base.dart';
@@ -15,7 +16,11 @@ bool checkUpdateCount(int count) {
     case 0:
       return true;
     case > kMaxUpdateCount:
-      SmartDialog.showToast('数量超过$kMaxUpdateCount');
+      SmartDialog.showToast(
+        tr('pages.download.download_action_mixin.showtoast_823a86d7', [
+          kMaxUpdateCount,
+        ]),
+      );
       return true;
   }
   return false;
@@ -23,11 +28,17 @@ bool checkUpdateCount(int count) {
 
 void toastUpdateResult(bool dismiss, bool isSuccess) {
   if (dismiss) {
-    SmartDialog.showToast('已取消');
+    SmartDialog.showToast(
+      tr('pages.download.download_action_mixin.showtoast_a37778f1'),
+    );
   } else if (isSuccess) {
-    SmartDialog.showToast('更新成功');
+    SmartDialog.showToast(
+      tr('pages.download.download_action_mixin.showtoast_7c0d2664'),
+    );
   } else {
-    SmartDialog.showToast('更新失败');
+    SmartDialog.showToast(
+      tr('pages.download.download_action_mixin.showtoast_ec99e5c4'),
+    );
   }
   SmartDialog.dismiss();
 }
@@ -35,10 +46,10 @@ void toastUpdateResult(bool dismiss, bool isSuccess) {
 mixin CommonDownloadActionMixin<T extends StatefulWidget>
     on BaseDownloadActionMixin<T, BiliDownloadEntryInfo> {
   @override
-  Future<void> onUpdate(
+  Future<bool> onUpdate(
     Future<bool> Function(BiliDownloadEntryInfo e) toElement,
   ) async {
-    if (checkUpdateCount(multiSelectCtr.checkedCount)) return;
+    if (checkUpdateCount(multiSelectCtr.checkedCount)) return false;
 
     bool dismiss = false;
     SmartDialog.showLoading(
@@ -59,6 +70,8 @@ mixin CommonDownloadActionMixin<T extends StatefulWidget>
     }
 
     toastUpdateResult(dismiss, isSuccess);
+
+    return isSuccess;
   }
 }
 
@@ -85,14 +98,22 @@ mixin BaseDownloadActionMixin<
   Future<void> updatePageSeg(DownloadPageInfo pageInfo) =>
       updatePage(pageInfo, downloadService.updateSegments);
 
+  Future<void> updatePageVolume(DownloadPageInfo pageInfo) =>
+      updatePage(pageInfo, downloadService.updateVolume);
+
   Future<void> updatePagePlayInfo(DownloadPageInfo pageInfo) =>
       updatePage(pageInfo, downloadService.updatePlayInfo);
 
-  Future<void> updatePage(
+  Future<void> updatePageSeasonInfo(DownloadPageInfo pageInfo) => updatePage(
+    pageInfo,
+    downloadService.updateSeasonInfo,
+  ).then(downloadService.refreshIfUpdated);
+
+  Future<bool> updatePage(
     DownloadPageInfo pageInfo,
     Future<bool> Function(BiliDownloadEntryInfo e) toElement,
   ) async {
-    if (checkUpdateCount(pageInfo.entries.length)) return;
+    if (checkUpdateCount(pageInfo.entries.length)) return false;
 
     bool dismiss = false;
     SmartDialog.showLoading(onDismiss: () => dismiss = true);
@@ -108,26 +129,38 @@ mixin BaseDownloadActionMixin<
     }
 
     toastUpdateResult(dismiss, isSuccess);
+
+    return isSuccess;
   }
 
   Future<void> updateSeasonDm(DownloadSeasonInfo season) => updateSeason(
-    season, (e) => downloadService.downloadDanmaku(entry: e, isUpdate: true),
+    season,
+    (e) => downloadService.downloadDanmaku(entry: e, isUpdate: true),
   );
 
   Future<void> updateSeasonSeg(DownloadSeasonInfo season) =>
       updateSeason(season, downloadService.updateSegments);
 
+  Future<void> updateSeasonVolume(DownloadSeasonInfo season) =>
+      updateSeason(season, downloadService.updateVolume);
+
   Future<void> updateSeasonPlayInfo(DownloadSeasonInfo season) =>
       updateSeason(season, downloadService.updatePlayInfo);
 
-  Future<void> updateSeason(
+  Future<void> updateSeasonSeasonInfo(DownloadSeasonInfo season) =>
+      updateSeason(
+        season,
+        downloadService.updateSeasonInfo,
+      ).then(downloadService.refreshIfUpdated);
+
+  Future<bool> updateSeason(
     DownloadSeasonInfo season,
     Future<bool> Function(BiliDownloadEntryInfo e) toElement,
   ) async {
     if (checkUpdateCount(
       season.pages.fold(0, (a, b) => a + b.entries.length),
     )) {
-      return;
+      return false;
     }
 
     bool dismiss = false;
@@ -147,9 +180,11 @@ mixin BaseDownloadActionMixin<
     }
 
     toastUpdateResult(dismiss, isSuccess);
+
+    return isSuccess;
   }
 
-  void onUpdate(
+  Future<bool> onUpdate(
     Future<bool> Function(BiliDownloadEntryInfo e) toElement,
   );
 
@@ -158,6 +193,12 @@ mixin BaseDownloadActionMixin<
   }
 
   void _onUpdateSeg() => onUpdate(downloadService.updateSegments);
+
+  void _onUpdateVolume() => onUpdate(downloadService.updateVolume);
+
+  void _onUpdateSeasonInfo() =>
+      onUpdate(downloadService.updateSeasonInfo)
+          .then(downloadService.refreshIfUpdated);
 
   void _onUpdatePlayInfo() => onUpdate(downloadService.updatePlayInfo);
 
@@ -171,15 +212,23 @@ mixin BaseDownloadActionMixin<
       items: [
         PopupMenuItem(
           onTap: _onUpdateDm,
-          child: const Text('更新弹幕'),
+          child: Text(tr('pages.download.download_action_mixin.text_58d9f3e2')),
         ),
         PopupMenuItem(
           onTap: _onUpdateSeg,
-          child: const Text('更新片段'),
+          child: Text(tr('pages.download.download_action_mixin.text_600f77b2')),
+        ),
+        PopupMenuItem(
+          onTap: _onUpdateSeasonInfo,
+          child: Text(tr('pages.download.download_action_mixin.text_b3d6f089')),
+        ),
+        PopupMenuItem(
+          onTap: _onUpdateVolume,
+          child: Text(tr('pages.download.download_action_mixin.text_5fc269cf')),
         ),
         PopupMenuItem(
           onTap: _onUpdatePlayInfo,
-          child: const Text('更新字幕、分段信息'),
+          child: Text(tr('pages.download.download_action_mixin.text_2686c51c')),
         ),
       ],
     );
@@ -190,7 +239,10 @@ mixin BaseDownloadActionMixin<
       builder: (context) => TextButton(
         style: TextButton.styleFrom(visualDensity: .compact),
         onPressed: () => _showUpdateMenu(context),
-        child: Text('更新', style: TextStyle(color: colorScheme.onSurface)),
+        child: Text(
+          tr('pages.download.download_action_mixin.text_3055a035'),
+          style: TextStyle(color: colorScheme.onSurface),
+        ),
       ),
     );
   }

@@ -4,7 +4,9 @@ import 'package:material_ui/material_ui.dart';
 
 final class StaticDanmakuPainter extends CustomPainter {
   final int count;
+  final double smallFontScale;
   final double trackHeight;
+  final int layoutRevision;
   final List<DanmakuItem?> danmakuItems;
   final double staticDurationInMilliseconds;
   final double fontSize;
@@ -15,7 +17,9 @@ final class StaticDanmakuPainter extends CustomPainter {
 
   StaticDanmakuPainter({
     required this.count,
+    required this.smallFontScale,
     required this.trackHeight,
+    required this.layoutRevision,
     required this.danmakuItems,
     required this.staticDurationInMilliseconds,
     super.repaint,
@@ -28,13 +32,14 @@ final class StaticDanmakuPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
+    if (size.isEmpty) return;
     for (int i = 0; i < danmakuItems.length; i++) {
       final item = danmakuItems[i];
       if (item != null) {
         item
           ..drawTick ??= tick
           ..drawParagraphIfNeeded(
-            fontSize,
+            item.content.scaledSize(fontSize, smallFontScale),
             fontWeight,
             strokeWidth,
             fontFamily,
@@ -45,7 +50,7 @@ final class StaticDanmakuPainter extends CustomPainter {
           canvas,
           item,
           item.xPosition,
-          trackHeight * i,
+          trackHeight * (item.staticTrack ?? i),
         );
       }
     }
@@ -54,6 +59,7 @@ final class StaticDanmakuPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant StaticDanmakuPainter oldDelegate) =>
       oldDelegate.count != count ||
+      oldDelegate.layoutRevision != layoutRevision ||
       oldDelegate.fontSize != fontSize ||
       oldDelegate.fontWeight != fontWeight ||
       oldDelegate.strokeWidth != strokeWidth ||

@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/widgets/appbar/appbar.dart';
 import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
 import 'package:pilinarafuture/common/widgets/flutter/pop_scope.dart';
@@ -69,10 +71,7 @@ class _HistoryPageState extends State<HistoryPage>
         controller: _historyController.scrollController,
         slivers: [
           SliverPadding(
-            padding: EdgeInsets.only(
-              top: 7,
-              bottom: padding.bottom + 100,
-            ),
+            padding: EdgeInsets.only(top: 7, bottom: padding.bottom + 100),
             sliver: Obx(
               () => _buildBody(_historyController.loadingState.value),
             ),
@@ -83,86 +82,80 @@ class _HistoryPageState extends State<HistoryPage>
     if (widget.type != null) {
       return child;
     }
-    return Obx(
-      () {
-        final enableMultiSelect =
-            _historyController.baseCtr.enableMultiSelect.value;
-        return popScope(
-          canPop: !enableMultiSelect,
-          onPopInvokedWithResult: (didPop, result) {
-            if (enableMultiSelect) {
-              currCtr().handleSelect();
-            }
-          },
-          child: SimpleScaffold(
-            appBar: MultiSelectAppBarWidget(
-              visible: enableMultiSelect,
-              ctr: currCtr(),
-              child: _buildAppBar,
-            ),
-            body: Padding(
-              padding: .only(left: padding.left, right: padding.right),
-              child: Obx(() {
-                final tabs = _historyController.tabs;
-                if (tabs.isEmpty) {
-                  return child;
-                }
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    ?_buildPauseTip,
-                    TabBar(
-                      controller: _historyController.tabController,
-                      onTap: (index) {
-                        if (!_historyController
-                            .tabController!
-                            .indexIsChanging) {
-                          currCtr().scrollController.animToTop();
-                        } else {
-                          if (enableMultiSelect) {
-                            currCtr(
-                              _historyController.tabController!.previousIndex,
-                            ).handleSelect();
-                          }
+    return Obx(() {
+      final enableMultiSelect =
+          _historyController.baseCtr.enableMultiSelect.value;
+      return popScope(
+        canPop: !enableMultiSelect,
+        onPopInvokedWithResult: (didPop, result) {
+          if (enableMultiSelect) {
+            currCtr().handleSelect();
+          }
+        },
+        child: SimpleScaffold(
+          appBar: MultiSelectAppBarWidget(
+            visible: enableMultiSelect,
+            ctr: currCtr(),
+            child: _buildAppBar,
+          ),
+          body: Padding(
+            padding: .only(left: padding.left, right: padding.right),
+            child: Obx(() {
+              final tabs = _historyController.tabs;
+              if (tabs.isEmpty) {
+                return child;
+              }
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  ?_buildPauseTip,
+                  TabBar(
+                    controller: _historyController.tabController,
+                    onTap: (index) {
+                      if (!_historyController.tabController!.indexIsChanging) {
+                        currCtr().scrollController.animToTop();
+                      } else {
+                        if (enableMultiSelect) {
+                          currCtr(
+                            _historyController.tabController!.previousIndex,
+                          ).handleSelect();
                         }
-                      },
-                      tabs: [
-                        const Tab(text: '全部'),
-                        ...tabs.map((item) => Tab(text: item.name)),
+                      }
+                    },
+                    tabs: [
+                      Tab(text: tr('pages.history.view.text_5c55a679')),
+                      ...tabs.map((item) => Tab(text: item.name)),
+                    ],
+                  ),
+                  Expanded(
+                    child: TabBarView(
+                      physics: enableMultiSelect
+                          ? const NeverScrollableScrollPhysics()
+                          : tabBarScrollPhysics,
+                      controller: _historyController.tabController,
+                      horizontalDragGestureRecognizer:
+                          CustomHorizontalDragGestureRecognizer.new,
+                      children: [
+                        KeepAliveWrapper(child: child),
+                        ...tabs.map((item) => HistoryPage(type: item.type)),
                       ],
                     ),
-                    Expanded(
-                      child: TabBarView(
-                        physics: enableMultiSelect
-                            ? const NeverScrollableScrollPhysics()
-                            : tabBarScrollPhysics,
-                        controller: _historyController.tabController,
-                        horizontalDragGestureRecognizer:
-                            CustomHorizontalDragGestureRecognizer.new,
-                        children: [
-                          KeepAliveWrapper(child: child),
-                          ...tabs.map(
-                            (item) => HistoryPage(type: item.type),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                );
-              }),
-            ),
+                  ),
+                ],
+              );
+            }),
           ),
-        );
-      },
-    );
+        ),
+      );
+    });
   }
 
   AppBar get _buildAppBar => AppBar(
-    title: const Text('观看记录'),
+    title: Text(tr('pages.history.view.text_4f7668cd')),
     actions: [
       IconButton(
-        tooltip: '搜索',
-        onPressed: () => Get.toNamed('/historySearch'),
+        tooltip: tr('pages.history.view.tooltip_44ce7ae9'),
+        onPressed: () => nav.open(RouteId.historySearch),
         icon: const Icon(Icons.search_outlined),
       ),
       StaticPopupMenuButton(
@@ -171,33 +164,30 @@ class _HistoryPageState extends State<HistoryPage>
             onTap: () => _historyController.baseCtr.onPauseHistory(context),
             child: Text(
               !_historyController.baseCtr.pauseStatus.value
-                  ? '暂停观看记录'
-                  : '恢复观看记录',
+                  ? tr('pages.history.view.text_5a40fcba')
+                  : tr('pages.history.view.text_3dab75cc'),
             ),
           ),
           PopupMenuItem(
-            onTap: () => _historyController.baseCtr.onClearHistory(
-              context,
-              () {
-                _historyController.loadingState.value = const Success(null);
-                if (_historyController.tabController != null) {
-                  for (final item in _historyController.tabs) {
-                    try {
-                      Get.find<HistoryController>(
-                        tag: item.type,
-                      ).loadingState.value = const Success(
-                        null,
-                      );
-                    } catch (_) {}
-                  }
+            onTap: () => _historyController.baseCtr.onClearHistory(context, () {
+              _historyController.loadingState.value = const Success(null);
+              if (_historyController.tabController != null) {
+                for (final item in _historyController.tabs) {
+                  try {
+                    Get.find<HistoryController>(tag: item.type)
+                        .loadingState
+                        .value = const Success(
+                      null,
+                    );
+                  } catch (_) {}
                 }
-              },
-            ),
-            child: const Text('清空观看记录'),
+              }
+            }),
+            child: Text(tr('pages.history.view.text_25c47dee')),
           ),
           PopupMenuItem(
             onTap: currCtr().onDelViewedHistory,
-            child: const Text('删除已看记录'),
+            child: Text(tr('pages.history.view.text_28edde7d')),
           ),
         ],
       ),
@@ -262,7 +252,7 @@ class _HistoryPageState extends State<HistoryPage>
                           color: theme.onSecondaryContainer,
                         ),
                       ),
-                      const TextSpan(text: ' 历史记录功能已关闭'),
+                      TextSpan(text: tr('pages.history.view.text_e6bf6ae0')),
                     ],
                   ),
                 ),
@@ -276,7 +266,7 @@ class _HistoryPageState extends State<HistoryPage>
                     horizontal: 10,
                   ),
                   child: Text(
-                    '点击开启',
+                    tr('pages.history.view.text_2ff2b332'),
                     strutStyle: const StrutStyle(height: 1, leading: 0),
                     style: TextStyle(height: 1, color: theme.primary),
                   ),

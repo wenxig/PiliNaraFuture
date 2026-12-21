@@ -1,3 +1,6 @@
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/router/navigation.dart';
+
 import 'dart:math';
 
 import 'package:pilinarafuture/common/style.dart';
@@ -24,6 +27,7 @@ import 'package:pilinarafuture/utils/extension/get_ext.dart';
 import 'package:pilinarafuture/utils/num_utils.dart';
 import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:pilinarafuture/pages/video/widgets/playback_download_speed.dart';
+import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
@@ -58,7 +62,9 @@ class _PgcIntroPageState extends State<PgcIntroPage> {
   void initState() {
     super.initState();
     introController = Get.putOrFind(
-      PgcIntroController.new,
+      () => PgcIntroController(
+        Get.find<VideoDetailController>(tag: widget.heroTag),
+      ),
       tag: widget.heroTag,
     );
     videoDetailCtr = introController.videoDetailCtr;
@@ -167,21 +173,18 @@ class _PgcIntroPageState extends State<PgcIntroPage> {
       clipBehavior: Clip.none,
       children: [
         GestureDetector(
-          onTap: () => PageUtils.imageView(
-            imgList: [SourceModel(url: item.cover!)],
-          ),
+          onTap: () =>
+              PageUtils.imageView(imgList: [SourceModel(url: item.cover!)]),
           child: fromHero(
             tag: item.cover!,
-            child: NetworkImgLayer(
-              width: 115,
-              height: 153,
-              src: item.cover!,
-            ),
+            child: NetworkImgLayer(width: 115, height: 153, src: item.cover!),
           ),
         ),
         if (item.rating != null)
           PBadge(
-            text: '评分 ${item.rating!.score!}',
+            text: tr('pages.video.introduction.pgc.view.text_25b0979a', [
+              item.rating!.score!,
+            ]),
             top: null,
             right: 6,
             bottom: 6,
@@ -196,7 +199,16 @@ class _PgcIntroPageState extends State<PgcIntroPage> {
               return iconButton(
                 size: 28,
                 iconSize: 26,
-                tooltip: '${isFav ? '取消' : ''}收藏',
+                tooltip: tr(
+                  'pages.video.introduction.pgc.view.tooltip_3d6a15eb',
+                  [
+                    isFav
+                        ? tr(
+                            'pages.video.introduction.pgc.view.argument_2cd0f3be',
+                          )
+                        : '',
+                  ],
+                ),
                 onPressed: () => introController.onFavPugv(isFav),
                 icon: isFav
                     ? const Icon(Icons.star_rounded)
@@ -216,51 +228,46 @@ class _PgcIntroPageState extends State<PgcIntroPage> {
 
   Widget _buildInfoPanel(bool isPortrait, PgcInfoModel item) {
     if (introController.isPgc) {
-      Widget subBtn() => Obx(
-        () {
-          final isFollowed = introController.isFollowed.value;
-          final followStatus = introController.followStatus.value;
-          return FilledButton.tonal(
-            style: FilledButton.styleFrom(
-              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              padding: const EdgeInsets.symmetric(
-                horizontal: 20,
-                vertical: 10,
-              ),
-              visualDensity: VisualDensity.compact,
-              foregroundColor: isFollowed ? colorScheme.outline : null,
-              backgroundColor: isFollowed ? colorScheme.onInverseSurface : null,
-            ),
-            onPressed: followStatus == -1
-                ? null
-                : () {
-                    if (isFollowed) {
-                      showPgcFollowDialog(
-                        context: context,
-                        type: introController.pgcType,
-                        followStatus: followStatus,
-                        onUpdateStatus: (followStatus) {
-                          if (followStatus == -1) {
-                            introController.pgcDel();
-                          } else {
-                            introController.pgcUpdate(
-                              followStatus,
-                            );
-                          }
-                        },
-                      );
-                    } else {
-                      introController.pgcAdd();
-                    }
-                  },
-            child: Text(
-              isFollowed
-                  ? '已${introController.pgcType}'
-                  : introController.pgcType,
-            ),
-          );
-        },
-      );
+      Widget subBtn() => Obx(() {
+        final isFollowed = introController.isFollowed.value;
+        final followStatus = introController.followStatus.value;
+        return FilledButton.tonal(
+          style: FilledButton.styleFrom(
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+            visualDensity: VisualDensity.compact,
+            foregroundColor: isFollowed ? colorScheme.outline : null,
+            backgroundColor: isFollowed ? colorScheme.onInverseSurface : null,
+          ),
+          onPressed: followStatus == -1
+              ? null
+              : () {
+                  if (isFollowed) {
+                    showPgcFollowDialog(
+                      context: context,
+                      type: introController.pgcType,
+                      followStatus: followStatus,
+                      onUpdateStatus: (followStatus) {
+                        if (followStatus == -1) {
+                          introController.pgcDel();
+                        } else {
+                          introController.pgcUpdate(followStatus);
+                        }
+                      },
+                    );
+                  } else {
+                    introController.pgcAdd();
+                  }
+                },
+          child: Text(
+            isFollowed
+                ? tr('pages.video.introduction.pgc.view.text_79521caf', [
+                    introController.pgcType,
+                  ])
+                : introController.pgcType,
+          ),
+        );
+      });
       Widget title() => Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         spacing: 20,
@@ -286,9 +293,7 @@ class _PgcIntroPageState extends State<PgcIntroPage> {
             children: [
               if (item.areas?.isNotEmpty == true)
                 TextSpan(text: '${item.areas!.first.name!}  '),
-              TextSpan(
-                text: item.publish!.pubTimeShow!,
-              ),
+              TextSpan(text: item.publish!.pubTimeShow!),
             ],
           ),
           style: TextStyle(fontSize: 12, color: colorScheme.outline),
@@ -308,10 +313,8 @@ class _PgcIntroPageState extends State<PgcIntroPage> {
         ],
       );
       return GestureDetector(
-        onTap: () => widget.showIntroDetail(
-          item,
-          introController.videoTags.value,
-        ),
+        onTap: () =>
+            widget.showIntroDetail(item, introController.videoTags.value),
         behavior: HitTestBehavior.opaque,
         child: SizedBox(
           height: 153,
@@ -325,7 +328,9 @@ class _PgcIntroPageState extends State<PgcIntroPage> {
               const SizedBox(height: 5),
               Expanded(
                 child: Text(
-                  '简介：${item.evaluate}',
+                  tr('pages.video.introduction.pgc.view.text_2dca7822', [
+                    item.evaluate,
+                  ]),
                   style: TextStyle(fontSize: 13, color: colorScheme.outline),
                 ),
               ),
@@ -339,7 +344,7 @@ class _PgcIntroPageState extends State<PgcIntroPage> {
     Widget upInfo(int mid, String avatar, String name, {String? role}) =>
         GestureDetector(
           behavior: HitTestBehavior.opaque,
-          onTap: () => Get.toNamed('/member?mid=$mid'),
+          onTap: () => nav.space(mid),
           child: Row(
             spacing: 8,
             mainAxisSize: MainAxisSize.min,
@@ -383,25 +388,15 @@ class _PgcIntroPageState extends State<PgcIntroPage> {
           ),
           const SizedBox(height: 6),
         ] else if (item.upInfo?.mid != null) ...[
-          upInfo(
-            item.upInfo!.mid!,
-            item.upInfo!.avatar!,
-            item.upInfo!.uname!,
-          ),
+          upInfo(item.upInfo!.mid!, item.upInfo!.avatar!, item.upInfo!.uname!),
           const SizedBox(height: 6),
         ],
-        Text(
-          item.title!,
-          style: const TextStyle(fontSize: 16),
-        ),
+        Text(item.title!, style: const TextStyle(fontSize: 16)),
         if (item.subtitle?.isNotEmpty == true) ...[
           const SizedBox(height: 5),
           Text(
             item.subtitle!,
-            style: TextStyle(
-              fontSize: 13,
-              color: colorScheme.onSurfaceVariant,
-            ),
+            style: TextStyle(fontSize: 13, color: colorScheme.onSurfaceVariant),
           ),
         ],
       ],
@@ -420,7 +415,9 @@ class _PgcIntroPageState extends State<PgcIntroPage> {
               icon: const Icon(FontAwesomeIcons.thumbsUp),
               selectIcon: const Icon(FontAwesomeIcons.solidThumbsUp),
               selectStatus: introController.hasLike.value,
-              semanticsLabel: '点赞',
+              semanticsLabel: tr(
+                'pages.video.introduction.pgc.view.semanticslabel_aced5d7f',
+              ),
               text: NumUtils.numFormat(stat.like),
               onStartTriple: introController.onStartTriple,
               onCancelTriple: introController.onCancelTriple,
@@ -433,7 +430,9 @@ class _PgcIntroPageState extends State<PgcIntroPage> {
               selectIcon: const Icon(FontAwesomeIcons.b),
               onTap: introController.actionCoinVideo,
               selectStatus: introController.hasCoin,
-              semanticsLabel: '投币',
+              semanticsLabel: tr(
+                'pages.video.introduction.pgc.view.semanticslabel_9e7e005e',
+              ),
               text: NumUtils.numFormat(stat.coin),
             ),
           ),
@@ -448,16 +447,21 @@ class _PgcIntroPageState extends State<PgcIntroPage> {
                 isLongPress: true,
               ),
               selectStatus: introController.hasFav.value,
-              semanticsLabel: '收藏',
+              semanticsLabel: tr(
+                'pages.video.introduction.pgc.view.semanticslabel_60a53514',
+              ),
               text: NumUtils.numFormat(stat.favorite),
             ),
           ),
-          ActionItem(
-            icon: const Icon(CustomIcons.download),
-            onTap: () => videoDetailCtr.onDownload(context),
-            text: '缓存',
-            semanticsLabel: '缓存',
-          ),
+          if (Pref.showCacheBtn)
+            ActionItem(
+              icon: const Icon(CustomIcons.download),
+              onTap: () => videoDetailCtr.onDownload(context),
+              text: tr('pages.video.introduction.pgc.view.text_e3ca04a9'),
+              semanticsLabel: tr(
+                'pages.video.introduction.pgc.view.semanticslabel_e3ca04a9',
+              ),
+            ),
           Obx(
             () => ActionItem(
               icon: const Icon(FontAwesomeIcons.clock),
@@ -465,15 +469,19 @@ class _PgcIntroPageState extends State<PgcIntroPage> {
               onTap: () =>
                   introController.handleAction(introController.viewLater),
               selectStatus: introController.hasLater.value,
-              semanticsLabel: '再看',
-              text: '再看',
+              semanticsLabel: tr(
+                'pages.video.introduction.pgc.view.semanticslabel_d2f25a68',
+              ),
+              text: tr('pages.video.introduction.pgc.view.text_d2f25a68'),
             ),
           ),
           ActionItem(
             icon: const Icon(FontAwesomeIcons.shareFromSquare),
             onTap: () => introController.actionShareVideo(context),
             selectStatus: false,
-            semanticsLabel: '转发',
+            semanticsLabel: tr(
+              'pages.video.introduction.pgc.view.semanticslabel_02107ba3',
+            ),
             text: NumUtils.numFormat(stat.share),
           ),
         ],

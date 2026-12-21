@@ -1,9 +1,9 @@
+import 'package:pilinarafuture/common/widgets/scaffold/sheet_history.dart';
+
 import 'dart:async' show Completer;
 
 import 'package:pilinarafuture/common/widgets/scaffold/bottom_sheet.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/bottom_sheet_layout.dart';
-import 'package:get/get_core/src/get_main.dart';
-import 'package:get/get_navigation/src/extension_navigation.dart';
 import 'package:material_ui/material_ui.dart';
 
 class MiniScaffold extends StatefulWidget {
@@ -72,7 +72,7 @@ class MiniScaffoldState extends State<MiniScaffold>
       completer.complete();
     }
 
-    final LocalHistoryEntry entry = LocalHistoryEntry(
+    final LocalHistoryEntry entry = sheetHistory(
       onRemove: () {
         if (!removedEntry &&
             _currentBottomSheet?.widget == bottomSheet &&
@@ -121,7 +121,8 @@ class MiniScaffoldState extends State<MiniScaffold>
       constraints: constraints,
     );
 
-    (Get.routing.route! as ModalRoute).addLocalHistoryEntry(entry);
+    // 楼中楼可能位于模态评论面板内，返回操作应由所在路由处理。
+    ModalRoute.of(context)!.addLocalHistoryEntry(entry);
 
     return PersistentBottomSheetController(
       bottomSheet,

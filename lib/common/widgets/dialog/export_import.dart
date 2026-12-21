@@ -1,3 +1,6 @@
+import 'package:pilinarafuture/pages/setting/import_preview.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
+
 import 'dart:async' show FutureOr;
 import 'dart:convert' show utf8, jsonDecode;
 import 'dart:io';
@@ -24,9 +27,7 @@ import 'package:re_highlight/re_highlight.dart';
 import 'package:re_highlight/styles/base16/github.dart';
 import 'package:re_highlight/styles/github-dark.dart';
 
-void exportToClipBoard({
-  required ValueGetter<String> onExport,
-}) {
+void exportToClipBoard({required ValueGetter<String> onExport}) {
   Utils.copyText(onExport());
 }
 
@@ -59,16 +60,15 @@ Future<void> importFromClipBoard<T>(
       json = jsonDecode(text);
       formatText = Utils.jsonEncoder.convert(json);
     } catch (e) {
-      SmartDialog.showToast('解析json失败：$e');
+      SmartDialog.showToast(
+        tr('common.widgets.dialog.export_import.showtoast_8e515049', [e]),
+      );
       return;
     }
     bool? executeImport;
     if (showConfirmDialog) {
       final highlight = Highlight()..registerLanguage('json', langJson);
-      final result = highlight.highlight(
-        code: formatText,
-        language: 'json',
-      );
+      final result = highlight.highlight(code: formatText, language: 'json');
       late TextSpanRenderer renderer;
       bool? isDarkMode;
       executeImport = await showDialog<bool>(
@@ -85,18 +85,23 @@ Future<void> importFromClipBoard<T>(
             result.render(renderer);
           }
           return AlertDialog(
-            title: Text('是否导入如下$title？'),
-            content: SingleChildScrollView(
-              child: Text.rich(renderer.span!),
+            title: Text(
+              tr('common.widgets.dialog.export_import.text_85b720a1', [title]),
             ),
+            content: SingleChildScrollView(child: Text.rich(renderer.span!)),
             actions: [
               TextButton(
                 onPressed: Get.back,
-                child: Text('取消', style: TextStyle(color: colorScheme.outline)),
+                child: Text(
+                  tr('common.widgets.dialog.export_import.text_2cd0f3be'),
+                  style: TextStyle(color: colorScheme.outline),
+                ),
               ),
               TextButton(
                 onPressed: () => Get.back(result: true),
-                child: const Text('确定'),
+                child: Text(
+                  tr('common.widgets.dialog.export_import.text_fac2a67a'),
+                ),
               ),
             ],
           );
@@ -108,13 +113,21 @@ Future<void> importFromClipBoard<T>(
     if (executeImport ?? false) {
       try {
         await onImport(json);
-        SmartDialog.showToast('导入成功');
+        SmartDialog.showToast(
+          tr('common.widgets.dialog.export_import.showtoast_9911f5dc'),
+        );
+      } on SettingsImportCancelled {
+        return;
       } catch (e) {
-        SmartDialog.showToast('导入失败：$e');
+        SmartDialog.showToast(
+          tr('common.widgets.dialog.export_import.showtoast_3a251a2a', [e]),
+        );
       }
     }
   } else {
-    SmartDialog.showToast('剪贴板无数据');
+    SmartDialog.showToast(
+      tr('common.widgets.dialog.export_import.showtoast_4a6ded4b'),
+    );
     return;
   }
 }
@@ -132,14 +145,22 @@ Future<void> importFromLocalFile<T>({
     try {
       json = jsonDecode(data);
     } catch (e) {
-      SmartDialog.showToast('解析json失败：$e');
+      SmartDialog.showToast(
+        tr('common.widgets.dialog.export_import.showtoast_8e515049', [e]),
+      );
       return;
     }
     try {
       await onImport(json);
-      SmartDialog.showToast('导入成功');
+      SmartDialog.showToast(
+        tr('common.widgets.dialog.export_import.showtoast_9911f5dc'),
+      );
+    } on SettingsImportCancelled {
+      return;
     } catch (e) {
-      SmartDialog.showToast('导入失败：$e');
+      SmartDialog.showToast(
+        tr('common.widgets.dialog.export_import.showtoast_3a251a2a', [e]),
+      );
     }
   }
 }
@@ -156,7 +177,9 @@ void importFromInput<T>(
   showDialog(
     context: context,
     builder: (context) => AlertDialog(
-      title: Text('输入$title'),
+      title: Text(
+        tr('common.widgets.dialog.export_import.text_74ddb602', [title]),
+      ),
       constraints: Style.dialogFixedConstraints,
       content: TextFormField(
         key: key,
@@ -173,7 +196,10 @@ void importFromInput<T>(
             json = jsonDecode(value!) as T;
             return null;
           } catch (e) {
-            return '解析json失败：$e';
+            return tr(
+              'common.widgets.dialog.export_import.validator_8e515049',
+              [e],
+            );
           }
         },
       ),
@@ -181,10 +207,8 @@ void importFromInput<T>(
         TextButton(
           onPressed: Get.back,
           child: Text(
-            '取消',
-            style: TextStyle(
-              color: ColorScheme.of(context).outline,
-            ),
+            tr('common.widgets.dialog.export_import.text_2cd0f3be'),
+            style: TextStyle(color: ColorScheme.of(context).outline),
           ),
         ),
         TextButton(
@@ -193,7 +217,11 @@ void importFromInput<T>(
               try {
                 await onImport(json);
                 Get.back();
-                SmartDialog.showToast('导入成功');
+                SmartDialog.showToast(
+                  tr('common.widgets.dialog.export_import.showtoast_9911f5dc'),
+                );
+                return;
+              } on SettingsImportCancelled {
                 return;
               } catch (e) {
                 forceErrorText = '导入失败：$e';
@@ -202,7 +230,7 @@ void importFromInput<T>(
               forceErrorText = null;
             }
           },
-          child: const Text('确定'),
+          child: Text(tr('common.widgets.dialog.export_import.text_fac2a67a')),
         ),
       ],
     ),
@@ -214,12 +242,11 @@ Future<void> _exportAllDataToArchive() async {
       'pilinarafuture_data_'
       '${DateFormatUtils.only0_9.format(DateTime.now())}.zip';
   if (PlatformUtils.isDesktop) {
-    final path = await FilePicker.saveFile(
-      fileName: name,
-      bytes: Uint8List(0),
-    );
+    final path = await FilePicker.saveFile(fileName: name, bytes: Uint8List(0));
     if (path == null) {
-      SmartDialog.showToast("取消保存");
+      SmartDialog.showToast(
+        tr('common.widgets.dialog.export_import.showtoast_fa316ddb'),
+      );
       return;
     }
     try {
@@ -227,7 +254,9 @@ Future<void> _exportAllDataToArchive() async {
       ConfigArchive.export(out);
       await out.close();
     } catch (e) {
-      SmartDialog.showToast('导出失败：$e');
+      SmartDialog.showToast(
+        tr('common.widgets.dialog.export_import.showtoast_8a0302dd', [e]),
+      );
       File.fromUri(path).tryDel();
       return;
     }
@@ -237,7 +266,9 @@ Future<void> _exportAllDataToArchive() async {
       ConfigArchive.export(out);
     } catch (e) {
       out.closeSync();
-      SmartDialog.showToast('导出失败：$e');
+      SmartDialog.showToast(
+        tr('common.widgets.dialog.export_import.showtoast_8a0302dd', [e]),
+      );
       return;
     }
     final path = await FilePicker.saveFile(
@@ -246,7 +277,9 @@ Future<void> _exportAllDataToArchive() async {
     );
     out.closeSync();
     if (path == null) {
-      SmartDialog.showToast("取消保存");
+      SmartDialog.showToast(
+        tr('common.widgets.dialog.export_import.showtoast_fa316ddb'),
+      );
     }
   }
 }
@@ -262,7 +295,9 @@ Future<void> _importAllDataFromArchive(BuildContext context) async {
   try {
     bytes = await result.readAsBytes();
   } catch (e) {
-    SmartDialog.showToast('导入失败：$e');
+    SmartDialog.showToast(
+      tr('common.widgets.dialog.export_import.showtoast_3a251a2a', [e]),
+    );
     return;
   }
 
@@ -272,21 +307,21 @@ Future<void> _importAllDataFromArchive(BuildContext context) async {
     TextButton(
       onPressed: Get.back,
       child: Text(
-        '取消',
+        tr('common.widgets.dialog.export_import.text_2cd0f3be'),
         style: TextStyle(color: ColorScheme.of(context).outline),
       ),
     ),
     TextButton(
       onPressed: () => Get.back(result: true),
-      child: const Text('继续'),
+      child: Text(tr('common.widgets.dialog.export_import.text_7c969119')),
     ),
   ];
 
   final res = await showDialog<bool>(
     context: context,
     builder: (context) => AlertDialog(
-      title: const Text('导入所有数据？'),
-      content: const Text('将用压缩包内的设置、账号信息、历史评论、搜索记录、黑名单、自定义字体覆盖当前数据，此操作不可撤销。'),
+      title: Text(tr('common.widgets.dialog.export_import.text_f70b41ad')),
+      content: Text(tr('common.widgets.dialog.export_import.text_7fd8d62c')),
       actions: actions,
     ),
   );
@@ -296,12 +331,15 @@ Future<void> _importAllDataFromArchive(BuildContext context) async {
   try {
     final res = await ConfigArchive.import(
       bytes,
+      onSettings: (data) => previewSettingsImport(context, data),
       onWarning: (warning) async {
         if (!context.mounted) return false;
         return await showDialog<bool>(
               context: context,
               builder: (context) => AlertDialog(
-                title: const Text('注意'),
+                title: Text(
+                  tr('common.widgets.dialog.export_import.text_4ffef8f3'),
+                ),
                 content: Text(warning),
                 actions: actions,
               ),
@@ -310,10 +348,20 @@ Future<void> _importAllDataFromArchive(BuildContext context) async {
       },
     );
     if (res != null) {
-      SmartDialog.showToast(res.isEmpty ? '导入成功' : '导入成功，但$res');
+      SmartDialog.showToast(
+        res.isEmpty
+            ? tr('common.widgets.dialog.export_import.showtoast_9911f5dc')
+            : tr('common.widgets.dialog.export_import.showtoast_b5f629cd', [
+                res,
+              ]),
+      );
     }
+  } on SettingsImportCancelled {
+    return;
   } catch (e) {
-    SmartDialog.showToast('导入失败：$e');
+    SmartDialog.showToast(
+      tr('common.widgets.dialog.export_import.showtoast_3a251a2a', [e]),
+    );
   }
 }
 
@@ -325,17 +373,23 @@ Future<void> showDataImportExportDialog(BuildContext context) {
       const style = TextStyle(fontSize: 15);
       return SimpleDialog(
         clipBehavior: .hardEdge,
-        title: const Text('导入/导出所有数据'),
+        title: Text(tr('common.widgets.dialog.export_import.text_6152152b')),
         children: [
           DialogOption(
-            child: const Text('导出到压缩包', style: style),
+            child: Text(
+              tr('common.widgets.dialog.export_import.text_5654fcaf'),
+              style: style,
+            ),
             onPressed: () {
               Get.back();
               _exportAllDataToArchive();
             },
           ),
           DialogOption(
-            child: const Text('从压缩包导入', style: style),
+            child: Text(
+              tr('common.widgets.dialog.export_import.text_579abbb7'),
+              style: style,
+            ),
             onPressed: () {
               Get.back();
               _importAllDataFromArchive(pageContext);
@@ -359,17 +413,25 @@ Future<void> showImportExportDialog<T>(
     const style = TextStyle(fontSize: 15);
     return SimpleDialog(
       clipBehavior: .hardEdge,
-      title: Text('导入/导出$title'),
+      title: Text(
+        tr('common.widgets.dialog.export_import.text_54ec2603', [title]),
+      ),
       children: [
         DialogOption(
-          child: const Text('导出至剪贴板', style: style),
+          child: Text(
+            tr('common.widgets.dialog.export_import.text_f312d065'),
+            style: style,
+          ),
           onPressed: () {
             Get.back();
             exportToClipBoard(onExport: onExport);
           },
         ),
         DialogOption(
-          child: const Text('导出文件至本地', style: style),
+          child: Text(
+            tr('common.widgets.dialog.export_import.text_45dd76a1'),
+            style: style,
+          ),
           onPressed: () {
             Get.back();
             exportToLocalFile(onExport: onExport, localFileName: localFileName);
@@ -380,14 +442,20 @@ Future<void> showImportExportDialog<T>(
           color: ColorScheme.of(context).outline.withValues(alpha: 0.1),
         ),
         DialogOption(
-          child: const Text('输入', style: style),
+          child: Text(
+            tr('common.widgets.dialog.export_import.text_2087c777'),
+            style: style,
+          ),
           onPressed: () {
             Get.back();
             importFromInput<T>(context, title: title, onImport: onImport);
           },
         ),
         DialogOption(
-          child: const Text('从剪贴板导入', style: style),
+          child: Text(
+            tr('common.widgets.dialog.export_import.text_7eb31818'),
+            style: style,
+          ),
           onPressed: () {
             Get.back();
             importFromClipBoard<T>(
@@ -399,7 +467,10 @@ Future<void> showImportExportDialog<T>(
           },
         ),
         DialogOption(
-          child: const Text('从本地文件导入', style: style),
+          child: Text(
+            tr('common.widgets.dialog.export_import.text_1a918ce9'),
+            style: style,
+          ),
           onPressed: () {
             Get.back();
             importFromLocalFile<T>(onImport: onImport);

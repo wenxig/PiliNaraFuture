@@ -1,5 +1,97 @@
 **请谨慎更新，当前版本为预发布版本，可能包含未完成的功能或兼容性问题**
 
+# [2.4.0-next.8](https://github.com/wenxig/pilinarafuture/compare/2.4.0-next.7...2.4.0-next.8) (2026-12-21)
+
+### Features
+
+* **update:** 使用 Markdown 渲染更新弹窗中的版本说明 ([5383c67](https://github.com/wenxig/pilinarafuture/commit/5383c67277524984280a5607683c0173e9f52b95))
+
+**请谨慎更新，当前版本为预发布版本，可能包含未完成的功能或兼容性问题**
+
+# [2.4.0-next.4](https://github.com/wenxig/pilinarafuture/compare/2.4.0-next.3...2.4.0-next.4) (2026-12-18)
+
+### Bug Fixes
+
+* **danmaku:** 将非全屏互动弹幕宽高放大至原来的 4/3 ([e68724f](https://github.com/wenxig/pilinarafuture/commit/e68724fc0859a61f0d708b74fc755a23b6e73f4f))
+* **reply:** 提前显示正文 AI 率并隔离头像推理 ([9f2980b](https://github.com/wenxig/pilinarafuture/commit/9f2980b5678ccff77f2217323f373bf515982337))
+* **ui:** 修复底栏隐藏仍然占据高度的问题 ([7fb4ae6](https://github.com/wenxig/pilinarafuture/commit/7fb4ae681909ab334726cd7691f9bf63ffd6ef17))
+
+**请谨慎更新，当前版本为预发布版本，可能包含未完成的功能或兼容性问题**
+
+# [2.4.0-next.3](https://github.com/wenxig/pilinarafuture/compare/2.4.0-next.2...2.4.0-next.3) (2026-12-12)
+
+### Bug Fixes
+
+* **android:** 在页面恢复记录中保留视频方向 ([285e808](https://github.com/wenxig/pilinarafuture/commit/285e80807780f392ae9dfed6045fb81433716327))
+* **danmaku:** 调整文字排版使更整齐 ([63b01fb](https://github.com/wenxig/pilinarafuture/commit/63b01fb1a5a8d4864e1fee9626693ff5b3954503))
+* **reply:** 评论定位和楼中楼请求全程保留长编号精度 ([c984e97](https://github.com/wenxig/pilinarafuture/commit/c984e9757ca6551bc122b78e1ffab9a4648a28c1))
+* **router:** 保留音乐详情的 MA 编号并生成字符串目标 ([44d5c19](https://github.com/wenxig/pilinarafuture/commit/44d5c19a2ee0f7682efdf69040b81d67dc04b447))
+* **router:** 切换搜索与收藏分区时同步 Android 恢复记录 ([8740a9a](https://github.com/wenxig/pilinarafuture/commit/8740a9a49deaa2340aeada99f30c33b56391d405))
+* **router:** 在日志分支前统一初始化导航观察器和恢复回调 ([603742a](https://github.com/wenxig/pilinarafuture/commit/603742a973156911cfcc5b55a2101fca1e77bccf))
+* **router:** 拒绝超出 51 位范围的视频别名 ([7ccda70](https://github.com/wenxig/pilinarafuture/commit/7ccda70374e9d7c5721b5cf8f9280496e91b840f))
+* **router:** 用访问编号隔离播放器换集与小窗恢复状态 ([64c92ac](https://github.com/wenxig/pilinarafuture/commit/64c92acb160f34bb3f123c5394a776b84d7277a1))
+* **router:** 重建历史页面时隔离旧实例并验证过期回调 ([686319c](https://github.com/wenxig/pilinarafuture/commit/686319cfe3f5a4e4a753ac529df2e6dfbd50584a))
+* **search:** 隔离连续提交和分页请求并恢复异常重试与建议开关 ([32c4145](https://github.com/wenxig/pilinarafuture/commit/32c414568d23ff0eb5c81d2bffaf8eee27be6eb1))
+* **video:** 为简介和相关视频的延迟构造传入所属播放器 ([75ec290](https://github.com/wenxig/pilinarafuture/commit/75ec2905c91f662dd630bcde79452474d34cc708))
+* **web:** 使用浏览器可读的字幕地址并同步音视频音量 ([c777291](https://github.com/wenxig/pilinarafuture/commit/c7772911b8fbb28a4c7838ddf0d122f4d1525572))
+* **web:** 在浏览器复用弹幕聚类算法并验证播放适配 ([03a314a](https://github.com/wenxig/pilinarafuture/commit/03a314adb7bf2dc668d7593b5132bd0ceb915249))
+* **web:** 弹幕库后台等待独占锁并在前页关闭后接管 ([0c9d0f2](https://github.com/wenxig/pilinarafuture/commit/0c9d0f27da00127678a5c0ffc3a1fc5c6968a35c))
+* **web:** 避免 AV 与 BV 互转截断高位导致换 P 地址失效 ([77f8cfb](https://github.com/wenxig/pilinarafuture/commit/77f8cfb0d1a8c64cbc8e890914464bc762f013cc))
+
+### Features
+
+* **release:** 发布油猴脚本、Chrome 和 Firefox 扩展及配套 Web 资源 ([6dd72c4](https://github.com/wenxig/pilinarafuture/commit/6dd72c42cafb9384245fcdefb9d42cf49a7fc5f1))
+* **router:** 保留空间搜索关键词和动态分区 ([22662a5](https://github.com/wenxig/pilinarafuture/commit/22662a5134549e07fb4d1f3c17d768c6ba389292))
+* **router:** 按浏览器历史条目恢复搜索分区滚动位置 ([c51b941](https://github.com/wenxig/pilinarafuture/commit/c51b9410cca9323b9e757112a44ed4a4128d4f11))
+* **router:** 接入排行榜、直播分区、影视索引和全屏设置并保留关注用户身份 ([9261ba4](https://github.com/wenxig/pilinarafuture/commit/9261ba41c56d6d193886c1a3dad822e9cbf6e68c))
+* **router:** 接入文件路由、浏览器导航与页面恢复 ([6f754b7](https://github.com/wenxig/pilinarafuture/commit/6f754b77df3b0e08fe5b229faac7cf1ad799d9a1))
+
+**请谨慎更新，当前版本为预发布版本，可能包含未完成的功能或兼容性问题**
+
+# [2.4.0-next.2](https://github.com/wenxig/pilinarafuture/compare/2.4.0-next.1...2.4.0-next.2) (2026-12-12)
+
+### Bug Fixes
+
+* **build:** 修复发布构建的平台判断和 NewLibmpv 补丁 ([676e58a](https://github.com/wenxig/pilinarafuture/commit/676e58acff13912275dcbb96c224de2f97f68e81))
+* **ci:** 为 Windows 发布任务安装 Flutter 解压工具 ([6398dce](https://github.com/wenxig/pilinarafuture/commit/6398dce3b9dc219a26d3b93f7dd2de3935a65fcb))
+* **ci:** 将发布看门狗默认重试次数调整为十次 ([4fcfd4d](https://github.com/wenxig/pilinarafuture/commit/4fcfd4d8817857557257f9129284e50267fc35a6))
+* **ci:** 添加发布 Runner 容量不足自动重试看门狗 ([365d1d2](https://github.com/wenxig/pilinarafuture/commit/365d1d211ebc3ff25af98e926665b44ee0274d81))
+* **danmaku:** 修复跨月逐日对照范围 ([771c4c8](https://github.com/wenxig/pilinarafuture/commit/771c4c8020b76b4b52564be3285a189f5122965b))
+* **danmaku:** 回收归档空间并清理失败的导出 ([6a589f3](https://github.com/wenxig/pilinarafuture/commit/6a589f36034824400b26f14e23003e8f02ab25db))
+* **danmaku:** 完善登录恢复和跨窗口归档读取 ([a4b4784](https://github.com/wenxig/pilinarafuture/commit/a4b4784d41e6167ac86b080a652b040211fab017))
+* **danmaku:** 统一归档请求重试并验证跨年续传 ([ecbd421](https://github.com/wenxig/pilinarafuture/commit/ecbd421b7c59b23732112a62982e44401af03ab1))
+* **recommend:** 统一使用 App 原因选择接口提交不感兴趣 ([2aa22fa](https://github.com/wenxig/pilinarafuture/commit/2aa22fa07bfc8a0fd8b096c787300bda1e338ee9))
+* **release:** 禁止使用调试签名发布安卓安装包 ([76b1382](https://github.com/wenxig/pilinarafuture/commit/76b13821d9f71882946478a6f08bd4f64880c5eb))
+* **reply:** 改用分层 AI 评论过滤并修复标记反馈 ([6a264c7](https://github.com/wenxig/pilinarafuture/commit/6a264c760f9d451e4c2a1ada6f2ea9f9862326e3))
+* **reply:** 精简AI率并显示被保留评论的真实置信度 ([2a0d491](https://github.com/wenxig/pilinarafuture/commit/2a0d4917dad41fdc16e4cb5a0d62a2898c719f25))
+* **video:** 修复AI总结图标与网速布局冲突 ([a99711b](https://github.com/wenxig/pilinarafuture/commit/a99711b3d04b8903da891e3c810dfee48699c03f))
+* **web:** 恢复来源页面路由并兼容浏览器整数范围 ([6361b0f](https://github.com/wenxig/pilinarafuture/commit/6361b0f49e1a0eec80c8803c0e2313f896b9c0fe))
+* **web:** 补齐字幕流订阅类型的导入 ([6e746ca](https://github.com/wenxig/pilinarafuture/commit/6e746ca728618bada91521c4c19a28fb5f4f5da8))
+
+### Features
+
+* **ai:** 添加评论过滤预设和自定义规则 ([779b297](https://github.com/wenxig/pilinarafuture/commit/779b29723bab1288abbf57494b41256fba35aa3a))
+* **danmaku:** 将已请求的原始分段复用于下载归档 ([994b135](https://github.com/wenxig/pilinarafuture/commit/994b135c02850f4de6d6f299970dd7ec57bc62b9))
+* **danmaku:** 添加历史弹幕归档队列与下载管理 ([e968ee5](https://github.com/wenxig/pilinarafuture/commit/e968ee5ff9d3295e1d2446a0f0f4e481c94f593e))
+* **extension:** 集成浏览器扩展的完整 Web 资源打包 ([8157840](https://github.com/wenxig/pilinarafuture/commit/8157840f95c3775bd3d8de997c9850d3e4394cb6))
+* idn ([dcf951e](https://github.com/wenxig/pilinarafuture/commit/dcf951e1b4228f49f0d19d6887dcea54aa84fa11))
+* **player:** 复用原始分段并按媒体时间绘制全弹幕 ([00340d2](https://github.com/wenxig/pilinarafuture/commit/00340d294692f9efefe0d9254f52e04d19593ec4))
+* **reply:** 显示评论AI率并添加子评论预览点赞 ([257e068](https://github.com/wenxig/pilinarafuture/commit/257e068cf247aad2f1de45cafbd5637dddc05d8a))
+* **reply:** 统一异步评论过滤并支持时间基线和保留规则 ([15d748a](https://github.com/wenxig/pilinarafuture/commit/15d748a80d08d184cf23bcc9fa158c10c437fade))
+* **settings:** 补齐默认设置页的设置入口 ([e420d1b](https://github.com/wenxig/pilinarafuture/commit/e420d1bda975c41c48a79fc6ef80f6d7f5c0a936))
+* **shorts:** 支持全宽高视频与背景填充设置 ([63d6516](https://github.com/wenxig/pilinarafuture/commit/63d6516a70f3b922e2f2ebf8d99b1d5884429019))
+* **storage:** 使用本地 SQLite WebAssembly 与浏览器存储保存弹幕 ([a88aaff](https://github.com/wenxig/pilinarafuture/commit/a88aaffb105c1b3b582a9ffa82c24dbd079b28bd))
+* **ui:** 更换应用图标 ([7c3a0af](https://github.com/wenxig/pilinarafuture/commit/7c3a0afcf4e5af3b31a46e8c024211fa6282f44c))
+* **upload:** 从文件选择器按分片读取投稿视频 ([cbd68db](https://github.com/wenxig/pilinarafuture/commit/cbd68db2559af353a26ed6ad01e804f41d8beff3))
+* **web:** 接入油猴页面跳转与跨域请求适配器 ([d310e97](https://github.com/wenxig/pilinarafuture/commit/d310e97ae5449f84f9a8a9356b50bf9754ffb138))
+* **web:** 通过 Flutter 错误钩子记录浏览器异常 ([bdc6e95](https://github.com/wenxig/pilinarafuture/commit/bdc6e954e87fb6ed78af71ab484d84dce397c3c1))
+
+### Performance Improvements
+
+* **danmaku:** 按覆盖顺序批绘文字图集并复用排版 ([176cb4c](https://github.com/wenxig/pilinarafuture/commit/176cb4ce07a00ada7ce8d796fd4aa2125d126e74))
+
+**请谨慎更新，当前版本为预发布版本，可能包含未完成的功能或兼容性问题**
+
 # [2.4.0-next.1](https://github.com/wenxig/pilinarafuture/compare/2.3.1-next.1...2.4.0-next.1) (2026-12-08)
 
 ### Bug Fixes

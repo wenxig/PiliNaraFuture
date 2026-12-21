@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/pages/custom_rules/chapters.dart';
 import 'package:pilinarafuture/utils/rules/rule_engine.dart';
@@ -30,12 +31,12 @@ class _RuleSearchPageState extends State<RuleSearchPage> {
   Future<void> _search() async {
     final kw = _kw.text.trim();
     if (kw.isEmpty) {
-      SmartDialog.showToast('请输入关键词');
+      SmartDialog.showToast(tr('pages.custom_rules.search.showtoast_8225dee9'));
       return;
     }
     final rules = RuleRepo.all();
     if (rules.isEmpty) {
-      SmartDialog.showToast('还没有导入规则');
+      SmartDialog.showToast(tr('pages.custom_rules.search.showtoast_3239f273'));
       return;
     }
     setState(() {
@@ -72,14 +73,18 @@ class _RuleSearchPageState extends State<RuleSearchPage> {
     }
     if (!mounted) return;
     setState(() => _busy = false);
-    SmartDialog.showToast('共 ${_items.length} 条结果');
+    SmartDialog.showToast(
+      tr('pages.custom_rules.search.showtoast_8fdcd72c', [_items.length]),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return SimpleScaffold(
-      appBar: AppBar(title: const Text('多源搜索')),
+      appBar: AppBar(
+        title: Text(tr('pages.custom_rules.search.text_323e4c1e')),
+      ),
       body: Column(
         children: [
           Padding(
@@ -89,8 +94,10 @@ class _RuleSearchPageState extends State<RuleSearchPage> {
                 Expanded(
                   child: TextField(
                     controller: _kw,
-                    decoration: const InputDecoration(
-                      hintText: '关键词',
+                    decoration: InputDecoration(
+                      hintText: tr(
+                        'pages.custom_rules.search.hinttext_1f7f0db9',
+                      ),
                       border: OutlineInputBorder(),
                       isDense: true,
                     ),
@@ -100,7 +107,7 @@ class _RuleSearchPageState extends State<RuleSearchPage> {
                 const SizedBox(width: 8),
                 FilledButton(
                   onPressed: _busy ? null : _search,
-                  child: const Text('搜索'),
+                  child: Text(tr('pages.custom_rules.search.text_44ce7ae9')),
                 ),
               ],
             ),
@@ -121,7 +128,9 @@ class _RuleSearchPageState extends State<RuleSearchPage> {
             child: _items.isEmpty
                 ? Center(
                     child: Text(
-                      _searched ? '没有结果' : '导入规则后在这里搜索',
+                      _searched
+                          ? tr('pages.custom_rules.search.text_88d91fa4')
+                          : tr('pages.custom_rules.search.text_642ff3c8'),
                       style: TextStyle(
                         color: theme.colorScheme.onSurfaceVariant,
                       ),

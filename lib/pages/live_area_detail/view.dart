@@ -1,14 +1,16 @@
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/widgets/button/icon_button.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
-import 'package:pilinarafuture/common/widgets/scroll_physics.dart' show tabBarView;
+import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
+    show tabBarView;
 import 'package:pilinarafuture/http/loading_state.dart';
 import 'package:pilinarafuture/models/common/image_type.dart';
 import 'package:pilinarafuture/models_new/live/live_area_list/area_item.dart';
 import 'package:pilinarafuture/pages/live_area_detail/child/controller.dart';
 import 'package:pilinarafuture/pages/live_area_detail/child/view.dart';
 import 'package:pilinarafuture/pages/live_area_detail/controller.dart';
-import 'package:pilinarafuture/pages/live_search/view.dart';
 import 'package:get/get.dart';
 import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
 import 'package:material_ui/material_ui.dart';
@@ -49,7 +51,7 @@ class _LiveAreaDetailPageState extends State<LiveAreaDetailPage> {
         title: Text(widget.parentName),
         actions: [
           IconButton(
-            onPressed: () => Get.to(const LiveSearchPage()),
+            onPressed: () => nav.open(RouteId.liveSearch),
             icon: const Icon(Icons.search),
           ),
           const SizedBox(width: 16),
@@ -103,8 +105,18 @@ class _LiveAreaDetailPageState extends State<LiveAreaDetailPage> {
                       ),
                       iconButton(
                         iconSize: 20,
-                        tooltip:
-                            '切换${_controller.showFirstFrame ? '封面' : '首帧'}',
+                        tooltip: tr(
+                          'pages.live_area_detail.view.tooltip_2ffa361b',
+                          [
+                            _controller.showFirstFrame
+                                ? tr(
+                                    'pages.live_area_detail.view.argument_ccbb5ee6',
+                                  )
+                                : tr(
+                                    'pages.live_area_detail.view.argument_0eee5141',
+                                  ),
+                          ],
+                        ),
                         icon: _controller.showFirstFrame
                             ? const Icon(MdiIcons.alphaFBox)
                             : const Icon(MdiIcons.image),
@@ -116,7 +128,9 @@ class _LiveAreaDetailPageState extends State<LiveAreaDetailPage> {
                       ),
                       iconButton(
                         iconSize: 20,
-                        tooltip: '显示菜单',
+                        tooltip: tr(
+                          'pages.live_area_detail.view.tooltip_b2734abb',
+                        ),
                         icon: const Icon(Icons.menu),
                         onPressed: () =>
                             _showTags(context, theme, bottom, response),
@@ -219,10 +233,7 @@ class _LiveAreaDetailPageState extends State<LiveAreaDetailPage> {
                 Expanded(
                   child: GridView.builder(
                     controller: scrollController,
-                    padding: EdgeInsets.only(
-                      top: 12,
-                      bottom: bottom + 100,
-                    ),
+                    padding: EdgeInsets.only(top: 12, bottom: bottom + 100),
                     itemCount: list.length,
                     gridDelegate:
                         const SliverGridDelegateWithMaxCrossAxisExtent(

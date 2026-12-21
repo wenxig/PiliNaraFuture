@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/assets.dart';
 import 'package:pilinarafuture/common/constants.dart';
 import 'package:pilinarafuture/common/style.dart';
@@ -95,11 +96,7 @@ class _SavePanelState extends State<SavePanel> {
     }
   }
 
-  static String _reply2Uri(
-    ReplyInfo reply,
-    bool hasRoot, [
-    String? enterUri,
-  ]) {
+  static String _reply2Uri(ReplyInfo reply, bool hasRoot, [String? enterUri]) {
     var uri =
         'bilibili://comment/detail/${reply.type}/${reply.oid}/${hasRoot ? reply.root : reply.id}/';
     final parameters = [
@@ -210,9 +207,8 @@ class _SavePanelState extends State<SavePanel> {
           cover = data.mvCover;
           title = data.musicTitle;
           if (data.musicPublish != null) {
-            final time = DateTime.tryParse(
-              data.musicPublish!,
-            )?.millisecondsSinceEpoch;
+            final time = DateTime.tryParse(data.musicPublish!)
+                ?.millisecondsSinceEpoch;
             if (time != null) {
               pubdate = time ~/ 1000;
               dateFormat = DateFormatUtils.longFormat;
@@ -313,11 +309,7 @@ class _SavePanelState extends State<SavePanel> {
         SharePlus.instance.share(
           ShareParams(
             files: [
-              XFile.fromData(
-                pngBytes,
-                name: picName,
-                mimeType: 'image/png',
-              ),
+              XFile.fromData(pngBytes, name: picName, mimeType: 'image/png'),
             ],
             sharePositionOrigin: await ShareUtils.sharePositionOrigin,
           ),
@@ -352,7 +344,8 @@ class _SavePanelState extends State<SavePanel> {
     final colorScheme = theme.colorScheme;
     final padding = MediaQuery.viewPaddingOf(context);
     final maxWidth = MediaQuery.sizeOf(context).shortestSide;
-    late final coverSize = MediaQuery.textScalerOf(context).scale(65);
+    const coverSize = 65.0;
+    late final coverHeight = MediaQuery.textScalerOf(context).scale(coverSize);
 
     final Widget child;
 
@@ -360,11 +353,7 @@ class _SavePanelState extends State<SavePanel> {
       case ReplyInfo reply:
         child = _handleReply(reply, false);
       case DynamicItemModel dyn:
-        child = DynamicPanel(
-          item: dyn,
-          isDetail: true,
-          isSave: true,
-        );
+        child = DynamicPanel(item: dyn, isDetail: true, isSave: true);
       case Iterable<ReplyInfo> chain:
         final first = chain.first;
         final List<Widget> children;
@@ -392,10 +381,7 @@ class _SavePanelState extends State<SavePanel> {
       children: [
         SingleChildScrollView(
           hitTestBehavior: .deferToChild,
-          padding: .only(
-            top: 12 + padding.top,
-            bottom: 80 + padding.bottom,
-          ),
+          padding: .only(top: 12 + padding.top, bottom: 80 + padding.bottom),
           child: Container(
             width: maxWidth,
             padding: const .symmetric(horizontal: 12),
@@ -421,7 +407,7 @@ class _SavePanelState extends State<SavePanel> {
                         if (cover?.isNotEmpty == true &&
                             title?.isNotEmpty == true)
                           Container(
-                            height: 81,
+                            height: coverHeight + 16,
                             margin: const .symmetric(horizontal: 12),
                             padding: const .all(8),
                             decoration: BoxDecoration(
@@ -433,7 +419,7 @@ class _SavePanelState extends State<SavePanel> {
                               children: [
                                 NetworkImgLayer(
                                   src: cover!,
-                                  height: coverSize,
+                                  height: coverHeight,
                                   width: coverType == .def16_9
                                       ? coverSize * Style.aspectRatio16x9
                                       : coverSize,
@@ -452,14 +438,18 @@ class _SavePanelState extends State<SavePanel> {
                                         ),
                                       ),
                                       if (pubdate != null)
-                                        Text(
-                                          softWrap: false,
-                                          DateFormatUtils.format(
-                                            pubdate,
-                                            format: dateFormat,
-                                          ),
-                                          style: TextStyle(
-                                            color: colorScheme.outline,
+                                        FittedBox(
+                                          fit: .scaleDown,
+                                          alignment: .centerLeft,
+                                          child: Text(
+                                            softWrap: false,
+                                            DateFormatUtils.format(
+                                              pubdate,
+                                              format: dateFormat,
+                                            ),
+                                            style: TextStyle(
+                                              color: colorScheme.outline,
+                                            ),
                                           ),
                                         ),
                                     ],
@@ -489,11 +479,15 @@ class _SavePanelState extends State<SavePanel> {
                                                     maxLines: 1,
                                                     overflow: .ellipsis,
                                                     style: TextStyle(
-                                                      color: colorScheme.primary,
+                                                      color:
+                                                          colorScheme.primary,
                                                     ),
                                                   ),
                                                 Text(
-                                                  '识别二维码，$viewType$itemType',
+                                                  tr(
+                                                    'pages.save_panel.view.text_f7c8ed9e',
+                                                    [viewType, itemType],
+                                                  ),
                                                   textAlign: .end,
                                                   style: TextStyle(
                                                     color: colorScheme
@@ -564,10 +558,7 @@ class _SavePanelState extends State<SavePanel> {
               gradient: LinearGradient(
                 begin: .topCenter,
                 end: .bottomCenter,
-                colors: [
-                  Colors.transparent,
-                  Colors.black54,
-                ],
+                colors: [Colors.transparent, Colors.black54],
               ),
             ),
             child: Padding(
@@ -582,7 +573,7 @@ class _SavePanelState extends State<SavePanel> {
                 children: [
                   iconButton(
                     size: 42,
-                    tooltip: '关闭',
+                    tooltip: tr('pages.save_panel.view.tooltip_3fd47edc'),
                     icon: const Icon(Icons.clear),
                     onPressed: Get.back,
                     bgColor: colorScheme.onInverseSurface,
@@ -590,7 +581,9 @@ class _SavePanelState extends State<SavePanel> {
                   ),
                   iconButton(
                     size: 42,
-                    tooltip: showBottom ? '隐藏' : '显示',
+                    tooltip: showBottom
+                        ? tr('pages.save_panel.view.tooltip_145219e7')
+                        : tr('pages.save_panel.view.tooltip_4e1449e7'),
                     context: context,
                     icon: showBottom
                         ? const Icon(Icons.visibility_off)
@@ -602,14 +595,14 @@ class _SavePanelState extends State<SavePanel> {
                   if (PlatformUtils.isMobile)
                     iconButton(
                       size: 42,
-                      tooltip: '分享',
+                      tooltip: tr('pages.save_panel.view.tooltip_7e564575'),
                       context: context,
                       icon: const Icon(Icons.share),
                       onPressed: () => _onSaveOrSharePic(true),
                     ),
                   iconButton(
                     size: 42,
-                    tooltip: '保存',
+                    tooltip: tr('pages.save_panel.view.tooltip_a3030bf8'),
                     context: context,
                     icon: const Icon(Icons.save_alt),
                     onPressed: _onSaveOrSharePic,

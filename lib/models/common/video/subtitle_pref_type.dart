@@ -1,10 +1,12 @@
-enum SubtitlePrefType {
-  off('默认不显示字幕'),
-  on('优先选择非自动生成(ai)字幕'),
-  withoutAi('跳过自动生成(ai)字幕，选择第一个可用字幕'),
-  auto('静音时等同第二项，非静音时等同第三项'),
-  ;
+import 'package:pilinarafuture/i18n/strings.dart';
 
-  final String desc;
-  const SubtitlePrefType(this.desc);
+enum SubtitlePrefType {
+  off('models.subtitlePrefType.off'),
+  on('models.subtitlePrefType.on'),
+  withoutAi('models.subtitlePrefType.withoutAi'),
+  auto('models.subtitlePrefType.auto');
+
+  String get desc => tr(_descKey);
+  final String _descKey;
+  const SubtitlePrefType(this._descKey);
 }

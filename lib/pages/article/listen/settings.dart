@@ -1,15 +1,18 @@
+import 'package:pilinarafuture/settings/settings.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
+
 import 'dart:convert';
 
-import 'package:pilinarafuture/utils/storage.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 enum SpeechProvider {
-  system('系统 TTS'),
-  qwen('千问'),
-  microsoftDemo('微软演示');
+  system('article.tts.system'),
+  qwen('article.tts.qwen'),
+  microsoftDemo('article.tts.microsoftDemo');
 
-  const SpeechProvider(this.label);
-  final String label;
+  const SpeechProvider(this._localeKey);
+  final String _localeKey;
+  String get label => tr(_localeKey);
 }
 
 class ArticleSpeechSettings {
@@ -36,8 +39,8 @@ class ArticleSpeechSettings {
 
   static Future<ArticleSpeechSettings> load() async {
     final result = ArticleSpeechSettings();
-    final data = GStorage.setting.get(_key);
-    if (data is Map) {
+    final data = prefs.stored(K.articleSpeechSettings);
+    if (data != null) {
       result
         ..provider = SpeechProvider.values.firstWhere(
           (e) => e.name == data['provider'],
@@ -86,9 +89,8 @@ class ArticleSpeechSettings {
           .read(key: _key)
           .timeout(const Duration(seconds: 5));
       if (secret != null) {
-        result.credentials = Map<String, String>.from(
-          jsonDecode(secret) as Map,
-        )..removeWhere((key, _) => key != 'qwenKey');
+        result.credentials = Map<String, String>.from(jsonDecode(secret) as Map)
+          ..removeWhere((key, _) => key != 'qwenKey');
       }
     } catch (_) {
       result.credentialsError = '千问凭据读取失败，请重试安全存储后再配置千问';
@@ -111,21 +113,23 @@ class ArticleSpeechSettings {
           )
           .timeout(const Duration(seconds: 8));
     }
-    await GStorage.setting.put(_key, {
-      'provider': provider.name,
-      'systemEngine': systemEngine,
-      'systemVoice': systemVoice,
-      'systemLocale': systemLocale,
-      'microsoftVoice': microsoftVoice,
-      'microsoftLocale': microsoftLocale,
-      'qwenVoice': qwenVoice,
-      'qwenModel': qwenModel,
-      'qwenEndpoint': qwenEndpoint,
-      'qwenPrefetchParagraphs': qwenPrefetchParagraphs.clamp(
-        0,
-        maxQwenPrefetchParagraphs,
-      ),
-      'rate': rate,
-    });
+    await prefs.write(
+      K.articleSpeechSettings.to({
+        'provider': provider.name,
+        'systemEngine': systemEngine,
+        'systemVoice': systemVoice,
+        'systemLocale': systemLocale,
+        'microsoftVoice': microsoftVoice,
+        'microsoftLocale': microsoftLocale,
+        'qwenVoice': qwenVoice,
+        'qwenModel': qwenModel,
+        'qwenEndpoint': qwenEndpoint,
+        'qwenPrefetchParagraphs': qwenPrefetchParagraphs.clamp(
+          0,
+          maxQwenPrefetchParagraphs,
+        ),
+        'rate': rate,
+      }),
+    );
   }
 }

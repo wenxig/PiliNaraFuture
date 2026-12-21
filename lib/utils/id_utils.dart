@@ -9,7 +9,7 @@ import 'package:uuid/v4.dart';
 abstract final class IdUtils {
   static const XOR_CODE = 23442827791579;
   static const MASK_CODE = 2251799813685247;
-  static const MAX_AID = 1 << 51;
+  static const MAX_AID = 2251799813685248;
   static const BASE = 58;
 
   static const data =
@@ -25,11 +25,20 @@ abstract final class IdUtils {
   static final avRegexExact = RegExp(r'^av(\d+)$', caseSensitive: false);
   static final digitOnlyRegExp = RegExp(r'^\d+$');
 
+  // JS bitwise operators truncate operands to 32 bits. Both halves of a
+  // 51-bit aid fit exactly, including when compiled to JavaScript.
+  static int _xorAid(int value) {
+    const unit = 1 << 26;
+    final high = (value ~/ unit) ^ (XOR_CODE ~/ unit);
+    final low = (value % unit) ^ (XOR_CODE % unit);
+    return high * unit + low;
+  }
+
   /// av转bv
   static String av2bv(int aid) {
     final bytes = ['B', 'V', '1', '0', '0', '0', '0', '0', '0', '0', '0', '0'];
     int bvIndex = bytes.length - 1;
-    int tmp = (MAX_AID | aid) ^ XOR_CODE;
+    int tmp = MAX_AID + _xorAid(aid % MAX_AID);
     while (tmp > 0) {
       bytes[bvIndex--] = data[tmp % BASE];
       tmp ~/= BASE;
@@ -49,7 +58,7 @@ abstract final class IdUtils {
       ..swap(1, 4);
 
     final tmp = bvidArr.fold(0, (pre, char) => pre * BASE + invData[char]!);
-    return (tmp & MASK_CODE) ^ XOR_CODE;
+    return _xorAid(tmp % MAX_AID);
   }
 
   // 匹配

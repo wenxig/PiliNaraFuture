@@ -1,12 +1,14 @@
+import 'package:pilinarafuture/i18n/strings.dart';
+
 import 'package:pilinarafuture/models/common/enum_with_label.dart';
 
 enum SuperChatType implements EnumWithLabel {
-  valid('有效时间内显示'),
-  persist('常驻显示'),
-  disable('不显示'),
-  ;
+  valid('models.superChatType.valid'),
+  persist('models.superChatType.persist'),
+  disable('models.superChatType.disable');
 
   @override
-  final String label;
-  const SuperChatType(this.label);
+  String get label => tr(_labelKey);
+  final String _labelKey;
+  const SuperChatType(this._labelKey);
 }

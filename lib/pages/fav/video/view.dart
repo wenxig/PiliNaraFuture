@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/http/loading_state.dart';
@@ -63,8 +64,8 @@ class _FavVideoPageState extends State<FavVideoPage>
                     heroTag: heroTag,
                     item: item,
                     onTap: () async {
-                      final res = await Get.toNamed(
-                        '/favDetail',
+                      final res = await nav.open(
+                        RouteId.favDetail,
                         arguments: item,
                         parameters: {
                           'heroTag': heroTag,

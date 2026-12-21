@@ -78,6 +78,23 @@ class ThreePoint {
   List<Reason>? feedbacks;
   // int? watchLater;
 
+  // 没有 three_point_v2 的稿件使用 App 推荐卡片的通用原因编号。
+  ThreePoint.forArchive({String? ownerName, String? zoneName})
+    : dislikeReasons = [
+        if (ownerName != null && ownerName.isNotEmpty)
+          Reason(4, 'UP主:$ownerName'),
+        Reason(3, zoneName?.isNotEmpty == true ? '频道:$zoneName' : '当前视频所属频道'),
+        const Reason(12, '此类内容过多'),
+        const Reason(13, '推荐过'),
+        const Reason(1, '这个内容'),
+      ],
+      feedbacks = const [
+        Reason(1, '恐怖血腥'),
+        Reason(2, '色情低俗'),
+        Reason(3, '封面恶心'),
+        Reason(4, '标题党/封面党'),
+      ];
+
   ThreePoint.fromJson(List json) {
     for (final elem in json) {
       switch (elem['type']) {
@@ -87,11 +104,19 @@ class ThreePoint {
         case 'feedback':
           feedbacks = (elem['reasons'] as List?)
               ?.map((i) => Reason.fromJson(i))
+              .where(
+                (reason) =>
+                    reason.id != null && reason.name?.isNotEmpty == true,
+              )
               .toList();
           break;
         case 'dislike':
           dislikeReasons = (elem['reasons'] as List?)
               ?.map((i) => Reason.fromJson(i))
+              .where(
+                (reason) =>
+                    reason.id != null && reason.name?.isNotEmpty == true,
+              )
               .toList();
           break;
       }
@@ -100,13 +125,12 @@ class ThreePoint {
 }
 
 class Reason {
-  int? id;
-  String? name;
-  String? toast;
+  final int? id;
+  final String? name;
+  final String? toast;
 
-  Reason.fromJson(Map<String, dynamic> json) {
-    id = json['id'];
-    name = json['name'];
-    toast = json['toast'];
-  }
+  const Reason(this.id, this.name, [this.toast]);
+
+  Reason.fromJson(Map<String, dynamic> json)
+    : this(json['id'], json['name'], json['toast']);
 }

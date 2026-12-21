@@ -1,16 +1,13 @@
 // dart format width=120
+import 'package:pilinarafuture/i18n/strings.dart';
+
 import 'dart:ui';
 
 import 'package:flutter/semantics.dart';
 import 'package:material_ui/material_ui.dart';
 
 class UserLevel extends LeafRenderObjectWidget {
-  const UserLevel(
-    this.level, {
-    super.key,
-    this.height = 11,
-    this.flash = false,
-  });
+  const UserLevel(this.level, {super.key, this.height = 11, this.flash = false});
 
   final double height;
   final int level;
@@ -22,10 +19,7 @@ class UserLevel extends LeafRenderObjectWidget {
   }
 
   @override
-  void updateRenderObject(
-    BuildContext context,
-    RenderLevel renderObject,
-  ) {
+  void updateRenderObject(BuildContext context, RenderLevel renderObject) {
     renderObject
       ..height = height
       ..level = level
@@ -61,10 +55,7 @@ class RenderLevel extends RenderBox {
   @override
   Size computeDryLayout(covariant BoxConstraints constraints) {
     return constraints.constrainSizeAndAttemptToPreserveAspectRatio(
-      Size(
-        (_flash ? LevelCanvas._extendR : LevelCanvas._totalR) * _height / LevelCanvas._totalB,
-        _height,
-      ),
+      Size((_flash ? LevelCanvas._extendR : LevelCanvas._totalR) * _height / LevelCanvas._totalB, _height),
     );
   }
 
@@ -91,7 +82,10 @@ class RenderLevel extends RenderBox {
     super.describeSemanticsConfiguration(config);
     config
       ..textDirection = .ltr
-      ..label = '${_flash ? "硬核" : ""}$_level级';
+      ..label = tr('common.widgets.svg.level_icon.label_e6ff884c', [
+        _flash ? tr('common.widgets.svg.level_icon.argument_56acdc65') : "",
+        _level,
+      ]);
   }
 
   static Color lookupBackgroundColor(int level) {
@@ -285,10 +279,7 @@ extension type LevelCanvas(Canvas _) implements Canvas {
       RRect.fromLTRBAndCorners(0, blockTop, right, _totalB, topLeft: radius, bottomLeft: radius, bottomRight: radius),
       paint,
     );
-    drawRRect(
-      RRect.fromLTRBAndCorners(576, 0, right, blockTop + 1, topLeft: radius, topRight: radius),
-      paint,
-    );
+    drawRRect(RRect.fromLTRBAndCorners(576, 0, right, blockTop + 1, topLeft: radius, topRight: radius), paint);
 
     if (bolt) drawBolt();
   }

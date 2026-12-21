@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/badge.dart';
 import 'package:pilinarafuture/common/widgets/button/icon_button.dart';
@@ -25,19 +27,15 @@ class FavVideoCardH extends StatelessWidget {
   final int? index;
   final BaseFavController? ctr;
 
-  const FavVideoCardH({
-    super.key,
-    required this.item,
-    this.index,
-    this.ctr,
-  }) : assert(ctr == null || index != null);
+  const FavVideoCardH({super.key, required this.item, this.index, this.ctr})
+    : assert(ctr == null || index != null);
 
   bool get isSort => ctr == null;
 
   void _onTap() {
     // 0/4/16/...: 正常；9: up自己删除；1: 其他原因删除
     if (const [1, 9].contains(item.attr)) {
-      Get.toNamed('/member?mid=${item.upper?.mid}');
+      nav.space(item.upper?.mid);
       return;
     }
 
@@ -50,10 +48,7 @@ class FavVideoCardH extends StatelessWidget {
         );
         break;
       case 24:
-        PageUtils.viewPgc(
-          seasonId: item.ogv!.seasonId,
-          epId: item.id,
-        );
+        PageUtils.viewPgc(seasonId: item.ogv!.seasonId, epId: item.id);
         break;
       default:
         ctr!.onViewFav(item, index);
@@ -120,8 +115,10 @@ class FavVideoCardH extends StatelessWidget {
                           type: PBadgeType.gray,
                         ),
                         if (item.type == 12)
-                          const PBadge(
-                            text: '音频',
+                          PBadge(
+                            text: tr(
+                              'pages.fav_detail.widget.fav_video_card.text_296c632e',
+                            ),
                             top: 6.0,
                             right: 6.0,
                             type: PBadgeType.gray,
@@ -136,10 +133,7 @@ class FavVideoCardH extends StatelessWidget {
                           ),
                         if (!isSort)
                           Positioned.fill(
-                            child: selectMask(
-                              colorScheme,
-                              item.checked,
-                            ),
+                            child: selectMask(colorScheme, item.checked),
                           ),
                       ],
                     );
@@ -167,9 +161,7 @@ class FavVideoCardH extends StatelessWidget {
               Text(
                 item.title!,
                 textAlign: TextAlign.start,
-                style: const TextStyle(
-                  letterSpacing: 0.3,
-                ),
+                style: const TextStyle(letterSpacing: 0.3),
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
               ),
@@ -178,10 +170,7 @@ class FavVideoCardH extends StatelessWidget {
                   item.intro!,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 13,
-                    color: colorScheme.outline,
-                  ),
+                  style: TextStyle(fontSize: 13, color: colorScheme.outline),
                 ),
               const Spacer(),
               Text(
@@ -198,10 +187,7 @@ class FavVideoCardH extends StatelessWidget {
                 Row(
                   spacing: 8,
                   children: [
-                    StatWidget(
-                      type: StatType.play,
-                      value: item.cntInfo?.play,
-                    ),
+                    StatWidget(type: StatType.play, value: item.cntInfo?.play),
                     StatWidget(
                       type: StatType.danmaku,
                       value: item.cntInfo?.danmaku,
@@ -216,18 +202,30 @@ class FavVideoCardH extends StatelessWidget {
               bottom: -8,
               child: iconButton(
                 icon: const Icon(Icons.clear),
-                tooltip: '取消收藏',
+                tooltip: tr(
+                  'pages.fav_detail.widget.fav_video_card.tooltip_dca60869',
+                ),
                 iconColor: colorScheme.outline,
                 onPressed: () => showDialog(
                   context: context,
                   builder: (context) => AlertDialog(
-                    title: const Text('提示'),
-                    content: const Text('要取消收藏吗?'),
+                    title: Text(
+                      tr(
+                        'pages.fav_detail.widget.fav_video_card.text_f56c6c82',
+                      ),
+                    ),
+                    content: Text(
+                      tr(
+                        'pages.fav_detail.widget.fav_video_card.text_7d0a140c',
+                      ),
+                    ),
                     actions: [
                       TextButton(
                         onPressed: Get.back,
                         child: Text(
-                          '取消',
+                          tr(
+                            'pages.fav_detail.widget.fav_video_card.text_2cd0f3be',
+                          ),
                           style: TextStyle(color: colorScheme.outline),
                         ),
                       ),
@@ -236,7 +234,11 @@ class FavVideoCardH extends StatelessWidget {
                           Get.back();
                           ctr!.onCancelFav(index!, item.id!, item.type!);
                         },
-                        child: const Text('确定取消'),
+                        child: Text(
+                          tr(
+                            'pages.fav_detail.widget.fav_video_card.text_8383292d',
+                          ),
+                        ),
                       ),
                     ],
                   ),

@@ -1,10 +1,10 @@
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/grpc/bilibili/app/dynamic/v2.pb.dart'
     show SectionOpusCollection, OpusCollectionWithCover;
 import 'package:pilinarafuture/pages/member_opus/widgets/opus_grid.dart';
-import 'package:get/get_core/src/get_main.dart';
-import 'package:get/get_navigation/src/extension_navigation.dart';
 import 'package:material_ui/material_ui.dart'
     hide SliverGridDelegateWithMaxCrossAxisExtent;
 
@@ -45,9 +45,7 @@ class CollectionSection extends StatelessWidget {
               child: DecoratedBox(
                 decoration: BoxDecoration(
                   border: Border(
-                    bottom: BorderSide(
-                      color: outline.withValues(alpha: 0.1),
-                    ),
+                    bottom: BorderSide(color: outline.withValues(alpha: 0.1)),
                   ),
                 ),
                 child: GestureDetector(
@@ -61,7 +59,18 @@ class CollectionSection extends StatelessWidget {
                     padding: const .symmetric(vertical: 12),
                     child: Center(
                       child: Text(
-                        '${collection.expand ? '收起' : '展开'}全部文集',
+                        tr(
+                          'pages.member_opus.widgets.collection_item.text_39f05fb1',
+                          [
+                            collection.expand
+                                ? tr(
+                                    'pages.member_opus.widgets.collection_item.argument_afd4b783',
+                                  )
+                                : tr(
+                                    'pages.member_opus.widgets.collection_item.argument_00bd3960',
+                                  ),
+                          ],
+                        ),
                         style: TextStyle(fontSize: 13, color: outline),
                       ),
                     ),
@@ -93,10 +102,7 @@ class CollectionSection extends StatelessWidget {
 }
 
 class OpusCollectionItem extends StatelessWidget {
-  const OpusCollectionItem(
-    this.item, {
-    super.key,
-  });
+  const OpusCollectionItem(this.item, {super.key});
 
   final OpusCollectionWithCover item;
 
@@ -106,11 +112,9 @@ class OpusCollectionItem extends StatelessWidget {
       shape: const RoundedRectangleBorder(borderRadius: Style.borderRadius6),
       child: InkWell(
         borderRadius: Style.borderRadius6,
-        onTap: () => Get.toNamed(
-          '/articleList',
-          parameters: {
-            'id': item.collectionInfo.collectionId.toString(),
-          },
+        onTap: () => nav.open(
+          RouteId.articleList,
+          parameters: {'id': item.collectionInfo.collectionId.toString()},
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,

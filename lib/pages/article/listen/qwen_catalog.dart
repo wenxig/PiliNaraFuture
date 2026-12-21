@@ -1,20 +1,20 @@
+import 'package:pilinarafuture/settings/settings.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
+
 import 'dart:convert';
 
 import 'package:pilinarafuture/pages/article/listen/voice.dart';
 
-import 'package:pilinarafuture/utils/storage.dart';
-import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:dio/dio.dart';
 import 'package:html/parser.dart' as html;
 
 class QwenVoiceCatalog {
   static const source =
       'https://help.aliyun.com/zh/model-studio/qwen-audio-tts-voice-list';
-  static const _cacheKey = SettingBoxKey.articleSpeechQwenCatalog;
 
   static List<SpeechVoice> cached() {
     try {
-      final data = GStorage.setting.get(_cacheKey) as Map?;
+      final data = prefs.stored(K.articleSpeechQwenCatalog);
       return (data?['voices'] as List? ?? [])
           .map((e) => SpeechVoice.fromJson(e as Map))
           .toList();
@@ -33,10 +33,15 @@ class QwenVoiceCatalog {
     try {
       final response = await http.get<String>(source);
       final voices = parse(response.data ?? '');
-      if (voices.isEmpty) throw StateError('官方音色目录格式已变化，请使用手动填写');
-      await GStorage.setting.put(_cacheKey, {
-        'voices': voices.map((e) => e.toJson()).toList(),
-      });
+      if (voices.isEmpty)
+        throw StateError(
+          tr('pages.article.listen.qwen_catalog.error_2f6d1c35'),
+        );
+      await prefs.write(
+        K.articleSpeechQwenCatalog.to({
+          'voices': voices.map((e) => e.toJson()).toList(),
+        }),
+      );
       return voices;
     } finally {
       http.close();
@@ -89,7 +94,10 @@ class QwenVoiceCatalog {
         final info = text(infoCell.innerHtml);
         final id =
             infoCell.querySelector('code')?.text.trim() ??
-            attribute(info, r'voice\s*参数');
+            attribute(
+              info,
+              tr('pages.article.listen.qwen_catalog.attribute_605566af'),
+            );
         if (id.isEmpty || !RegExp(r'^[a-zA-Z0-9_.-]+$').hasMatch(id)) continue;
         String column(String pattern) {
           final index = headers.indexWhere((e) => RegExp(pattern).hasMatch(e));
@@ -98,17 +106,41 @@ class QwenVoiceCatalog {
               : '';
         }
 
-        final name = attribute(info, '音色名称|名称');
-        final gender = column('性别');
-        final style = column('特点|风格|特征|特质');
-        final age = column('年龄');
+        final name = attribute(
+          info,
+          tr('pages.article.listen.qwen_catalog.attribute_c62b0ff0'),
+        );
+        final gender = column(
+          tr('pages.article.listen.qwen_catalog.column_a752a7d8'),
+        );
+        final style = column(
+          tr('pages.article.listen.qwen_catalog.column_022269cb'),
+        );
+        final age = column(
+          tr('pages.article.listen.qwen_catalog.column_9ee831fc'),
+        );
         final voice = SpeechVoice(
           model: model,
           id: id,
           name: name.isEmpty ? id : name,
-          gender: gender.isEmpty ? attribute(info, '性别') : gender,
-          style: style.isEmpty ? attribute(info, '特点|风格|特征|特质') : style,
-          age: age.isEmpty ? attribute(info, '年龄') : age,
+          gender: gender.isEmpty
+              ? attribute(
+                  info,
+                  tr('pages.article.listen.qwen_catalog.attribute_a752a7d8'),
+                )
+              : gender,
+          style: style.isEmpty
+              ? attribute(
+                  info,
+                  tr('pages.article.listen.qwen_catalog.attribute_022269cb'),
+                )
+              : style,
+          age: age.isEmpty
+              ? attribute(
+                  info,
+                  tr('pages.article.listen.qwen_catalog.attribute_9ee831fc'),
+                )
+              : age,
         );
         result['$model/$id'] = voice;
       }

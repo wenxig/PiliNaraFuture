@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/widgets/dialog/dialog.dart';
 import 'package:pilinarafuture/http/black.dart';
 import 'package:pilinarafuture/http/loading_state.dart';
@@ -23,7 +24,9 @@ class BlackListController
     if (Accounts.main.isLogin) {
       queryData();
     } else {
-      loadingState.value = const Error('账号未登录');
+      loadingState.value = Error(
+        tr('pages.blacklist.controller.error_14a2c5dc'),
+      );
     }
   }
 
@@ -43,7 +46,7 @@ class BlackListController
   Future<bool> onRemove(BuildContext context, int index, name, mid) async {
     final confirm = await showConfirmDialog(
       context: context,
-      title: Text('确定将 $name 移出黑名单？'),
+      title: Text(tr('pages.blacklist.controller.text_1b637609', [name])),
     );
     if (confirm) {
       final result = await VideoHttp.relationMod(mid: mid, act: 6, reSrc: 11);
@@ -52,7 +55,9 @@ class BlackListController
           ..value.data!.removeAt(index)
           ..refresh();
         _total -= 1;
-        SmartDialog.showToast('移除成功');
+        SmartDialog.showToast(
+          tr('pages.blacklist.controller.showtoast_1ca489cc'),
+        );
         return true;
       }
     }

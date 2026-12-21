@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/widgets/flutter/list_tile.dart';
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
@@ -5,7 +7,8 @@ import 'package:pilinarafuture/common/widgets/keep_alive_wrapper.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
-import 'package:pilinarafuture/common/widgets/scroll_physics.dart' show tabBarView;
+import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
+    show tabBarView;
 import 'package:pilinarafuture/http/loading_state.dart';
 import 'package:pilinarafuture/models/common/image_type.dart';
 import 'package:pilinarafuture/models_new/upower_rank/rank_info.dart';
@@ -15,10 +18,7 @@ import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart' hide ListTile;
 
 class UpowerRankPage extends StatefulWidget {
-  const UpowerRankPage({
-    super.key,
-    this.privilegeType,
-  });
+  const UpowerRankPage({super.key, this.privilegeType});
 
   final int? privilegeType;
 
@@ -30,13 +30,9 @@ class UpowerRankPage extends StatefulWidget {
     required String name,
     required Object? count,
   }) {
-    return Get.toNamed(
-      '/upowerRank',
-      arguments: {
-        'mid': mid,
-        'name': name,
-        'count': count,
-      },
+    return nav.open(
+      RouteId.upowerRank,
+      arguments: {'mid': mid, 'name': name, 'count': count},
     );
   }
 }
@@ -58,10 +54,7 @@ class _UpowerRankPageState extends State<UpowerRankPage>
       _count = params['count'];
     }
     _controller = Get.put(
-      UpowerRankController(
-        privilegeType: widget.privilegeType,
-        upMid: _upMid,
-      ),
+      UpowerRankController(privilegeType: widget.privilegeType, upMid: _upMid),
       tag: '$_upMid${widget.privilegeType}',
     );
   }
@@ -89,84 +82,85 @@ class _UpowerRankPageState extends State<UpowerRankPage>
     if (widget.privilegeType == null) {
       return SimpleScaffold(
         appBar: AppBar(
-          title: Text('$_name的充电排行榜${_count == null ? '' : '($_count)'}'),
+          title: Text(
+            tr('pages.member_upower_rank.view.text_163f3ef2', [
+              _name,
+              _count == null ? '' : '($_count)',
+            ]),
+          ),
           actions: [
             TextButton(
-              onPressed: () => Get.toNamed(
-                '/webview',
+              onPressed: () => nav.open(
+                RouteId.webview,
                 parameters: {
                   'url':
                       'https://member.bilibili.com/mall/upower-pay?mid=$_upMid&oid=$_upMid',
                 },
               ),
               style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
-              child: const Text('充电'),
+              child: Text(tr('pages.member_upower_rank.view.text_a5e408ea')),
             ),
             const SizedBox(width: 12),
           ],
         ),
         body: Padding(
           padding: EdgeInsets.only(left: padding.left, right: padding.right),
-          child: Obx(
-            () {
-              final tabs = _controller.tabs.value;
-              return tabs != null
-                  ? DefaultTabController(
-                      length: tabs.length,
-                      child: Builder(
-                        builder: (context) {
-                          return Column(
-                            children: [
-                              TabBar(
-                                isScrollable: true,
-                                tabAlignment: TabAlignment.start,
-                                tabs: tabs
-                                    .map(
-                                      (e) => Tab(
-                                        text:
-                                            '${e.name!}(${e.memberTotal ?? 0})',
-                                      ),
-                                    )
-                                    .toList(),
-                                onTap: (index) {
-                                  if (!DefaultTabController.of(
-                                    context,
-                                  ).indexIsChanging) {
-                                    try {
-                                      if (index == 0) {
-                                        _controller.animateToTop();
-                                      } else {
-                                        Get.find<UpowerRankController>(
-                                          tag:
-                                              '$_upMid${tabs[index].privilegeType}',
-                                        ).animateToTop();
-                                      }
-                                    } catch (_) {}
-                                  }
-                                },
-                              ),
-                              Expanded(
-                                child: tabBarView(
-                                  children: [
-                                    KeepAliveWrapper(child: child),
-                                    ...tabs
-                                        .skip(1)
-                                        .map(
-                                          (e) => UpowerRankPage(
-                                            privilegeType: e.privilegeType,
-                                          ),
+          child: Obx(() {
+            final tabs = _controller.tabs.value;
+            return tabs != null
+                ? DefaultTabController(
+                    length: tabs.length,
+                    child: Builder(
+                      builder: (context) {
+                        return Column(
+                          children: [
+                            TabBar(
+                              isScrollable: true,
+                              tabAlignment: TabAlignment.start,
+                              tabs: tabs
+                                  .map(
+                                    (e) => Tab(
+                                      text: '${e.name!}(${e.memberTotal ?? 0})',
+                                    ),
+                                  )
+                                  .toList(),
+                              onTap: (index) {
+                                if (!DefaultTabController.of(context)
+                                    .indexIsChanging) {
+                                  try {
+                                    if (index == 0) {
+                                      _controller.animateToTop();
+                                    } else {
+                                      Get.find<UpowerRankController>(
+                                        tag:
+                                            '$_upMid${tabs[index].privilegeType}',
+                                      ).animateToTop();
+                                    }
+                                  } catch (_) {}
+                                }
+                              },
+                            ),
+                            Expanded(
+                              child: tabBarView(
+                                children: [
+                                  KeepAliveWrapper(child: child),
+                                  ...tabs
+                                      .skip(1)
+                                      .map(
+                                        (e) => UpowerRankPage(
+                                          privilegeType: e.privilegeType,
                                         ),
-                                  ],
-                                ),
+                                      ),
+                                ],
                               ),
-                            ],
-                          );
-                        },
-                      ),
-                    )
-                  : child;
-            },
-          ),
+                            ),
+                          ],
+                        );
+                      },
+                    ),
+                  )
+                : child;
+          }),
         ).constraintWidth(),
       );
     } else {
@@ -193,7 +187,7 @@ class _UpowerRankPageState extends State<UpowerRankPage>
                   return Material(
                     type: MaterialType.transparency,
                     child: ListTile(
-                      onTap: () => Get.toNamed('/member?mid=${item.mid}'),
+                      onTap: () => nav.space(item.mid),
                       leading: SizedBox(
                         width: width,
                         child: Center(
@@ -238,8 +232,10 @@ class _UpowerRankPageState extends State<UpowerRankPage>
                                 fontWeight: FontWeight.bold,
                               ),
                             ),
-                            const TextSpan(
-                              text: ' 天',
+                            TextSpan(
+                              text: tr(
+                                'pages.member_upower_rank.view.text_4ce3054e',
+                              ),
                               style: TextStyle(fontSize: 13),
                             ),
                           ],

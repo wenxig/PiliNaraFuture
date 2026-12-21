@@ -1,3 +1,6 @@
+import 'package:pilinarafuture/settings/settings.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/widgets/custom_icon.dart';
 import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
 import 'package:pilinarafuture/http/user.dart';
@@ -11,9 +14,9 @@ import 'package:pilinarafuture/pages/video/ai_conclusion/view.dart';
 import 'package:pilinarafuture/pages/video/introduction/ugc/controller.dart';
 import 'package:pilinarafuture/utils/accounts.dart';
 import 'package:pilinarafuture/utils/global_data.dart';
+import 'package:pilinarafuture/utils/id_utils.dart';
+import 'package:pilinarafuture/http/loading_state.dart';
 import 'package:pilinarafuture/utils/recommend_filter.dart';
-import 'package:pilinarafuture/utils/storage.dart';
-import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/user_whitelist.dart';
 import 'package:pilinarafuture/utils/utils.dart';
@@ -58,7 +61,9 @@ class VideoPopupMenu extends StatelessWidget {
   void _addBlockedUser() {
     final mid = videoItem.owner.mid;
     if (mid == null) {
-      SmartDialog.showToast('无法获取用户ID');
+      SmartDialog.showToast(
+        tr('common.widgets.video_popup_menu.showtoast_46f68baf'),
+      );
       return;
     }
     final blockedMids = Pref.recommendBlockedMids;
@@ -67,45 +72,55 @@ class VideoPopupMenu extends StatelessWidget {
     Pref.recommendBlockedMids = blockedMids;
     GlobalData().recommendBlockedMids = blockedMids;
     RecommendFilter.recommendBlockedMids = blockedMids;
-    SmartDialog.showToast('已屏蔽$name($mid)，可在推荐流设置中管理');
+    SmartDialog.showToast(
+      tr('common.widgets.video_popup_menu.showtoast_76517493', [name, mid]),
+    );
     onRemove?.call();
   }
 
   void _addWhitelistedUser() {
     final mid = videoItem.owner.mid;
     if (mid == null) {
-      SmartDialog.showToast('无法获取用户ID');
+      SmartDialog.showToast(
+        tr('common.widgets.video_popup_menu.showtoast_46f68baf'),
+      );
       return;
     }
     final name = videoItem.owner.name ?? 'UID:$mid';
     UserWhitelist.add(mid: mid, name: name);
-    SmartDialog.showToast('已将$name($mid)加入白名单');
+    SmartDialog.showToast(
+      tr('common.widgets.video_popup_menu.showtoast_4aaf542a', [name, mid]),
+    );
   }
 
   void _appendKeyword({
-    required String key,
+    required TextKey key,
     required String value,
     required void Function(List<RegExp>) applyRegex,
     required String successMsg,
   }) {
     final keyword = value.trim();
     if (keyword.isEmpty) {
-      SmartDialog.showToast('关键词为空');
+      SmartDialog.showToast(
+        tr('common.widgets.video_popup_menu.showtoast_5ad4a408'),
+      );
       return;
     }
     final escapedKeyword = RegExp.escape(keyword);
-    final stored = GStorage.setting.get(key, defaultValue: '') as String;
+    final stored = prefs.read(key);
     final items = Pref.parseBanWordItems(stored);
     if (!items.contains(escapedKeyword)) {
       items.add(escapedKeyword);
       final joined = items.join('\n');
-      GStorage.setting.put(key, joined);
+      prefs.write(key.to(joined));
       applyRegex(Pref.compileBanWord(joined));
       SmartDialog.showToast(successMsg);
       onRemove?.call();
       return;
     }
-    SmartDialog.showToast('已存在该屏蔽关键词');
+    SmartDialog.showToast(
+      tr('common.widgets.video_popup_menu.showtoast_84db912f'),
+    );
     onRemove?.call();
   }
 
@@ -190,13 +205,15 @@ class VideoPopupMenu extends StatelessWidget {
     final zoneName = _getZoneName()?.trim();
     _showReasonDialog(
       context: context,
-      title: '本地屏蔽',
+      title: tr('common.widgets.video_popup_menu.title_384a3e67'),
       sections: [
         _DialogSection(
-          title: '屏蔽原因',
+          title: tr('common.widgets.video_popup_menu.title_d86c2110'),
           actions: [
             _DialogChipAction(
-              label: 'UP主:$ownerName',
+              label: tr('common.widgets.video_popup_menu.label_441efeee', [
+                ownerName,
+              ]),
               onPressed: () {
                 Get.back();
                 _addBlockedUser();
@@ -204,36 +221,48 @@ class VideoPopupMenu extends StatelessWidget {
             ),
             if (title.isNotEmpty)
               _DialogChipAction(
-                label: '标题:$title',
+                label: tr('common.widgets.video_popup_menu.label_0c99c91b', [
+                  title,
+                ]),
                 onPressed: () {
                   Get.back();
                   _appendKeyword(
-                    key: SettingBoxKey.banWordForRecommend,
+                    key: K.banWordForRecommend,
                     value: title,
                     applyRegex: (value) {
                       RecommendFilter.rcmdRegExp = value;
                       RecommendFilter.enableFilter = value.isNotEmpty;
                     },
-                    successMsg: '已加入标题关键词屏蔽',
+                    successMsg: tr(
+                      'common.widgets.video_popup_menu.successmsg_1798fa8b',
+                    ),
                   );
                 },
               ),
             _DialogChipAction(
-              label: zoneName?.isNotEmpty == true ? '频道:$zoneName' : '频道:无法获取',
+              label: zoneName?.isNotEmpty == true
+                  ? tr('common.widgets.video_popup_menu.label_36097c88', [
+                      zoneName,
+                    ])
+                  : tr('common.widgets.video_popup_menu.label_9d3a614f'),
               onPressed: () {
                 if (zoneName?.isNotEmpty != true) {
-                  SmartDialog.showToast('当前视频无法获取频道信息');
+                  SmartDialog.showToast(
+                    tr('common.widgets.video_popup_menu.showtoast_9443aba2'),
+                  );
                   return;
                 }
                 Get.back();
                 _appendKeyword(
-                  key: SettingBoxKey.banWordForZone,
+                  key: K.banWordForZone,
                   value: zoneName!,
                   applyRegex: (value) {
                     VideoHttp.zoneRegExp = value;
                     VideoHttp.enableFilter = value.isNotEmpty;
                   },
-                  successMsg: '已加入频道关键词屏蔽',
+                  successMsg: tr(
+                    'common.widgets.video_popup_menu.successmsg_e73fa606',
+                  ),
                 );
               },
             ),
@@ -243,7 +272,125 @@ class VideoPopupMenu extends StatelessWidget {
       actions: [
         TextButton(
           onPressed: Get.back,
-          child: const Text('取消'),
+          child: Text(tr('common.widgets.video_popup_menu.text_2cd0f3be')),
+        ),
+      ],
+    );
+  }
+
+  void _showFeedDislikeDialog(BuildContext context) {
+    final account = Accounts.get(.recommend);
+    if (account.accessKey?.isNotEmpty != true) {
+      SmartDialog.showToast(
+        account.isLogin
+            ? tr('common.widgets.video_popup_menu.showtoast_4b746560')
+            : tr('common.widgets.video_popup_menu.showtoast_14a2c5dc'),
+      );
+      return;
+    }
+
+    final item = videoItem;
+    final appItem = item is RcmdVideoItemAppModel ? item : null;
+    final goto = appItem == null ? 'av' : appItem.goto;
+    int? id = appItem?.param;
+    if (goto == 'av' && (id == null || id <= 0)) {
+      if (item is BaseVideoItemModel) id = item.aid;
+      final bv = item.bvid;
+      if ((id == null || id <= 0) &&
+          bv != null &&
+          IdUtils.bvRegexExact.hasMatch(bv) &&
+          bv.codeUnits.skip(3).every(IdUtils.invData.containsKey)) {
+        id = IdUtils.bv2av(bv);
+      }
+    }
+    if (id == null || id <= 0 || goto == null || goto.isEmpty) {
+      SmartDialog.showToast(
+        tr('common.widgets.video_popup_menu.showtoast_47573679'),
+      );
+      return;
+    }
+    final targetId = id;
+    var reasons = appItem?.threePoint;
+    if (reasons?.dislikeReasons?.isNotEmpty != true &&
+        reasons?.feedbacks?.isNotEmpty != true) {
+      if (goto != 'av') {
+        SmartDialog.showToast(
+          tr('common.widgets.video_popup_menu.showtoast_824bcb28'),
+        );
+        return;
+      }
+      reasons = ThreePoint.forArchive(
+        ownerName: item.owner.name,
+        zoneName: _getZoneName(),
+      );
+    }
+
+    Future<void> submit({Reason? reason, bool feedback = false}) async {
+      Get.back();
+      SmartDialog.showLoading(
+        msg: tr('common.widgets.video_popup_menu.msg_6b70462d'),
+      );
+      late final LoadingState<void> result;
+      try {
+        result = reason == null
+            ? await VideoHttp.feedDislikeCancel(id: targetId, goto: goto)
+            : await VideoHttp.feedDislike(
+                id: targetId,
+                goto: goto,
+                reasonId: feedback ? null : reason.id,
+                feedbackId: feedback ? reason.id : null,
+              );
+      } catch (error) {
+        SmartDialog.showToast(
+          tr('common.widgets.video_popup_menu.showtoast_812e6a33', [error]),
+        );
+        return;
+      } finally {
+        SmartDialog.dismiss(status: SmartStatus.loading);
+      }
+      if (result.isSuccess) {
+        SmartDialog.showToast(
+          reason == null
+              ? tr('common.widgets.video_popup_menu.showtoast_7a61462d')
+              : reason.toast ??
+                    tr('common.widgets.video_popup_menu.showtoast_9b7dccab'),
+        );
+        if (reason != null) onRemove?.call();
+      } else {
+        result.toast();
+      }
+    }
+
+    _showReasonDialog(
+      context: context,
+      title: tr('common.widgets.video_popup_menu.title_193c113c'),
+      sections: [
+        if (reasons?.dislikeReasons case final list? when list.isNotEmpty)
+          _DialogSection(
+            actions: [
+              for (final reason in list)
+                _DialogChipAction(
+                  label: reason.name!,
+                  onPressed: () => submit(reason: reason),
+                ),
+            ],
+          ),
+        if (reasons?.feedbacks case final list? when list.isNotEmpty)
+          _DialogSection(
+            title: tr('common.widgets.video_popup_menu.title_8b2106ca'),
+            actions: [
+              for (final reason in list)
+                _DialogChipAction(
+                  label: reason.name!,
+                  onPressed: () => submit(reason: reason, feedback: true),
+                ),
+            ],
+          ),
+      ],
+      actions: [
+        TextButton(
+          onPressed: submit,
+          child: Text(tr('common.widgets.video_popup_menu.text_926a50b9')),
         ),
       ],
     );
@@ -259,13 +406,13 @@ class VideoPopupMenu extends StatelessWidget {
         ),
         if (Accounts.main.isLogin)
           _VideoCustomAction(
-            '稍后再看',
+            tr('common.widgets.video_popup_menu.videocustomaction_5d2cb017'),
             const Icon(MdiIcons.clockTimeEightOutline, size: 16),
             () => UserHttp.toViewLater(bvid: videoItem.bvid),
           ),
         if (videoItem.cid != null && Pref.enableAi)
           _VideoCustomAction(
-            'AI总结',
+            tr('common.widgets.video_popup_menu.videocustomaction_9d84b691'),
             const Icon(CustomIcons.ai_circle, size: 16),
             () async {
               final res = await UgcIntroController.getAiConclusion(
@@ -294,180 +441,46 @@ class VideoPopupMenu extends StatelessWidget {
       ],
       if (videoItem is! SpaceArchiveItem) ...[
         _VideoCustomAction(
-          '访问：${videoItem.owner.name}',
+          tr('common.widgets.video_popup_menu.videocustomaction_452f6f14', [
+            videoItem.owner.name,
+          ]),
           const Icon(MdiIcons.accountCircleOutline, size: 16),
-          () => Get.toNamed('/member?mid=${videoItem.owner.mid}'),
+          () => nav.space(videoItem.owner.mid),
         ),
         _VideoCustomAction(
-          '本地屏蔽',
+          tr('common.widgets.video_popup_menu.videocustomaction_384a3e67'),
           const Icon(MdiIcons.accountOff, size: 16),
           () => _showLocalBlockDialog(context),
         ),
         _VideoCustomAction(
-          '不感兴趣',
+          tr('common.widgets.video_popup_menu.videocustomaction_2abc3ad8'),
           const Icon(MdiIcons.thumbDownOutline, size: 16),
-          () {
-            final rcmd = Accounts.get(.recommend);
-            if (rcmd.accessKey == null || rcmd.accessKey == "") {
-              SmartDialog.showToast(
-                rcmd.isLogin ? '请退出账号后重新登录' : '账号未登录',
-              );
-              return;
-            }
-            if (videoItem case final RcmdVideoItemAppModel item) {
-              ThreePoint? tp = item.threePoint;
-              if (tp == null) {
-                SmartDialog.showToast("未能获取threePoint");
-                return;
-              }
-              if (tp.dislikeReasons == null && tp.feedbacks == null) {
-                SmartDialog.showToast(
-                  "未能获取dislikeReasons或feedbacks",
-                );
-                return;
-              }
-              VoidCallback onReasonTap({Reason? r, Reason? f}) => () async {
-                Get.back();
-                SmartDialog.showLoading(msg: '正在提交');
-                final res = await VideoHttp.feedDislike(
-                  reasonId: r?.id,
-                  feedbackId: f?.id,
-                  id: item.param!,
-                  goto: item.goto!,
-                );
-                SmartDialog.dismiss();
-                if (res.isSuccess) {
-                  SmartDialog.showToast(r?.toast ?? f!.toast!);
-                  onRemove?.call();
-                } else {
-                  res.toast();
-                }
-              };
-
-              _showReasonDialog(
-                context: context,
-                title: '我不想看',
-                sections: [
-                  if (tp.dislikeReasons != null)
-                    _DialogSection(
-                      actions: tp.dislikeReasons!
-                          .map(
-                            (reason) => _DialogChipAction(
-                              label: reason.name ?? '未知',
-                              onPressed: onReasonTap(r: reason),
-                            ),
-                          )
-                          .toList(),
-                    ),
-                  if (tp.feedbacks != null)
-                    _DialogSection(
-                      title: '反馈',
-                      actions: tp.feedbacks!
-                          .map(
-                            (feedback) => _DialogChipAction(
-                              label: feedback.name ?? '未知',
-                              onPressed: onReasonTap(f: feedback),
-                            ),
-                          )
-                          .toList(),
-                    ),
-                ],
-                actions: [
-                  TextButton(
-                    onPressed: () async {
-                      SmartDialog.showLoading(
-                        msg: '正在提交',
-                      );
-                      final res = await VideoHttp.feedDislikeCancel(
-                        id: item.param!,
-                        goto: item.goto!,
-                      );
-                      SmartDialog.dismiss();
-                      SmartDialog.showToast(
-                        res.isSuccess ? "成功" : res.toString(),
-                      );
-                      Get.back();
-                    },
-                    child: const Text("撤销"),
-                  ),
-                ],
-              );
-            } else {
-              showDialog(
-                context: context,
-                builder: (context) => SimpleDialog(
-                  contentPadding: const EdgeInsets.all(24),
-                  children: [
-                    const Center(child: Text("web端暂不支持精细选择")),
-                    const SizedBox(height: 5),
-                    Wrap(
-                      spacing: 5.0,
-                      runSpacing: 2.0,
-                      alignment: WrapAlignment.center,
-                      children: [
-                        FilledButton.tonal(
-                          onPressed: () async {
-                            Get.back();
-                            SmartDialog.showLoading(msg: '正在提交');
-                            final res = await VideoHttp.dislikeVideo(
-                              bvid: videoItem.bvid!,
-                              type: true,
-                            );
-                            SmartDialog.dismiss();
-                            if (res.isSuccess) {
-                              SmartDialog.showToast('点踩成功');
-                              onRemove?.call();
-                            } else {
-                              res.toast();
-                            }
-                          },
-                          style: FilledButton.styleFrom(
-                            visualDensity: VisualDensity.compact,
-                          ),
-                          child: const Text("点踩"),
-                        ),
-                        FilledButton.tonal(
-                          onPressed: () async {
-                            Get.back();
-                            SmartDialog.showLoading(msg: '正在提交');
-                            final res = await VideoHttp.dislikeVideo(
-                              bvid: videoItem.bvid!,
-                              type: false,
-                            );
-                            SmartDialog.dismiss();
-                            SmartDialog.showToast(
-                              res.isSuccess ? '取消踩' : res.toString(),
-                            );
-                          },
-                          style: FilledButton.styleFrom(
-                            visualDensity: VisualDensity.compact,
-                          ),
-                          child: const Text("撤销"),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              );
-            }
-          },
+          () => _showFeedDislikeDialog(context),
         ),
         _VideoCustomAction(
-          '加白：${videoItem.owner.name}',
+          tr('common.widgets.video_popup_menu.videocustomaction_0aaac02b', [
+            videoItem.owner.name,
+          ]),
           const Icon(Icons.person_add_alt_1_outlined, size: 16),
           _addWhitelistedUser,
         ),
         _VideoCustomAction(
-          '拉黑：${videoItem.owner.name}',
+          tr('common.widgets.video_popup_menu.videocustomaction_99cd9150', [
+            videoItem.owner.name,
+          ]),
           const Icon(MdiIcons.cancel, size: 16),
           () => showDialog(
             context: context,
             builder: (context) {
               return AlertDialog(
-                title: const Text('提示'),
+                title: Text(
+                  tr('common.widgets.video_popup_menu.text_f56c6c82'),
+                ),
                 content: Text(
-                  '确定拉黑:${videoItem.owner.name}(${videoItem.owner.mid})?'
-                  '\n\n注：被拉黑的Up可以在隐私设置-黑名单管理中解除',
+                  tr('common.widgets.video_popup_menu.text_cf53b92b', [
+                    videoItem.owner.name,
+                    videoItem.owner.mid,
+                  ]),
                 ),
                 actions: [
                   TextButton(
@@ -476,15 +489,15 @@ class VideoPopupMenu extends StatelessWidget {
                       Pref.setBlackMid(videoItem.owner.mid!);
                       onRemove?.call();
                     },
-                    child: const Text('本地屏蔽'),
+                    child: Text(
+                      tr('common.widgets.video_popup_menu.text_384a3e67'),
+                    ),
                   ),
                   TextButton(
                     onPressed: Get.back,
                     child: Text(
-                      '取消',
-                      style: TextStyle(
-                        color: ColorScheme.of(context).outline,
-                      ),
+                      tr('common.widgets.video_popup_menu.text_2cd0f3be'),
+                      style: TextStyle(color: ColorScheme.of(context).outline),
                     ),
                   ),
                   TextButton(
@@ -501,7 +514,9 @@ class VideoPopupMenu extends StatelessWidget {
                         res.toast();
                       }
                     },
-                    child: const Text('确认'),
+                    child: Text(
+                      tr('common.widgets.video_popup_menu.text_36f33ada'),
+                    ),
                   ),
                 ],
               );
@@ -510,7 +525,11 @@ class VideoPopupMenu extends StatelessWidget {
         ),
       ],
       _VideoCustomAction(
-        "${MineController.anonymity.value ? '退出' : '进入'}无痕模式",
+        tr('common.widgets.video_popup_menu.videocustomaction_c20bae9f', [
+          MineController.anonymity.value
+              ? tr('common.widgets.video_popup_menu.argument_498e1d59')
+              : tr('common.widgets.video_popup_menu.argument_f88182fc'),
+        ]),
         MineController.anonymity.value
             ? const Icon(MdiIcons.incognitoOff, size: 16)
             : const Icon(MdiIcons.incognito, size: 16),

@@ -34,12 +34,12 @@ class VideoReplyReplyController extends ReplyController
     required this.replyType,
   });
   final int? dialog;
-  int? id;
+  Int64? id;
   // 视频aid 请求时使用的oid
   @override
   int oid;
   // rpid 请求楼中楼回复
-  int rpid;
+  Int64 rpid;
   @override
   int replyType;
 
@@ -86,7 +86,7 @@ class VideoReplyReplyController extends ReplyController
         firstFloor.value ??= data.root;
       }
       if (id != null) {
-        setIndexById(Int64(id!), data.root.replies);
+        setIndexById(id!, data.root.replies);
         id = null;
       }
 
@@ -163,7 +163,7 @@ class VideoReplyReplyController extends ReplyController
           type: replyType,
           oid: oid,
           root: rpid,
-          rpid: id ?? 0,
+          rpid: id ?? Int64.ZERO,
           mode: mode,
           offset: nextOffset,
           removed: removedReply,
@@ -317,12 +317,15 @@ class VideoReplyReplyController extends ReplyController
     super.onClose();
   }
 
+  bool showReplyTree = false;
   final replyTree = Rxn<ReplyTree>();
 
   void buildTree() {
     final data = loadingState.rawValue.data!;
+    if (data.isEmpty) return;
     final seen = HashSet<Int64>();
     data.retainWhere((i) => seen.add(i.id));
+    showReplyTree = true;
     replyTree.value = ReplyTree.build(
       data: data,
       seen: seen,

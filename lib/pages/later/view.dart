@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/widgets/appbar/appbar.dart';
 import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
 import 'package:pilinarafuture/common/widgets/flutter/pop_scope.dart';
@@ -64,94 +66,92 @@ class _LaterPageState extends State<LaterPage>
   @override
   Widget build(BuildContext context) {
     final padding = MediaQuery.viewPaddingOf(context);
-    return Obx(
-      () {
-        final enableMultiSelect = _baseCtr.enableMultiSelect.value;
-        return popScope(
-          canPop: !enableMultiSelect,
-          onPopInvokedWithResult: (didPop, result) {
-            if (enableMultiSelect) {
-              currCtr().handleSelect();
-            }
-          },
-          child: SimpleScaffold(
-            appBar: _buildAppbar(enableMultiSelect),
-            fab: Padding(
-              padding: .only(
-                right: kFloatingActionButtonMargin + padding.right,
-                bottom: kFloatingActionButtonMargin + padding.bottom,
-              ),
-              child: Obx(
-                () => currCtr().loadingState.value.isSuccess
-                    ? AnimatedSlide(
-                        offset: _baseCtr.isPlayAll.value
-                            ? Offset.zero
-                            : const Offset(0.75, 0),
-                        duration: const Duration(milliseconds: 120),
-                        child: GestureDetector(
-                          onHorizontalDragDown: (details) =>
-                              _baseCtr.dx = details.localPosition.dx,
-                          onHorizontalDragStart: (details) =>
-                              _baseCtr.setIsPlayAll(
-                                details.localPosition.dx < _baseCtr.dx,
-                              ),
-                          child: FloatingActionButton.extended(
-                            onPressed: () {
-                              if (_baseCtr.isPlayAll.value) {
-                                currCtr().toViewPlayAll();
-                              } else {
-                                _baseCtr.setIsPlayAll(true);
-                              }
-                            },
-                            label: const Text('播放全部'),
-                            icon: const Icon(Icons.playlist_play),
-                          ),
-                        ),
-                      )
-                    : const SizedBox.shrink(),
-              ),
+    return Obx(() {
+      final enableMultiSelect = _baseCtr.enableMultiSelect.value;
+      return popScope(
+        canPop: !enableMultiSelect,
+        onPopInvokedWithResult: (didPop, result) {
+          if (enableMultiSelect) {
+            currCtr().handleSelect();
+          }
+        },
+        child: SimpleScaffold(
+          appBar: _buildAppbar(enableMultiSelect),
+          fab: Padding(
+            padding: .only(
+              right: kFloatingActionButtonMargin + padding.right,
+              bottom: kFloatingActionButtonMargin + padding.bottom,
             ),
-            body: ViewSafeArea(
-              child: Column(
-                children: [
-                  TabBar(
-                    // isScrollable: true,
-                    // tabAlignment: TabAlignment.start,
-                    controller: _tabController,
-                    tabs: LaterViewType.values.map((item) {
-                      final count = _baseCtr.counts[item.index];
-                      return Tab(
-                        text: '${item.title}${count != -1 ? '($count)' : ''}',
-                      );
-                    }).toList(),
-                    onTap: (_) {
-                      if (!_tabController.indexIsChanging) {
-                        currCtr().scrollController.animToTop();
-                      } else if (enableMultiSelect) {
-                        currCtr(_tabController.previousIndex).handleSelect();
-                      }
-                    },
-                  ),
-                  Expanded(
-                    child: TabBarView(
-                      physics: enableMultiSelect
-                          ? const NeverScrollableScrollPhysics()
-                          : tabBarScrollPhysics,
-                      controller: _tabController,
-                      horizontalDragGestureRecognizer:
-                          CustomHorizontalDragGestureRecognizer.new,
-                      children: LaterViewType.values
-                          .map((item) => item.page)
-                          .toList(),
-                    ),
-                  ),
-                ],
-              ),
+            child: Obx(
+              () => currCtr().loadingState.value.isSuccess
+                  ? AnimatedSlide(
+                      offset: _baseCtr.isPlayAll.value
+                          ? Offset.zero
+                          : const Offset(0.75, 0),
+                      duration: const Duration(milliseconds: 120),
+                      child: GestureDetector(
+                        onHorizontalDragDown: (details) =>
+                            _baseCtr.dx = details.localPosition.dx,
+                        onHorizontalDragStart: (details) =>
+                            _baseCtr.setIsPlayAll(
+                              details.localPosition.dx < _baseCtr.dx,
+                            ),
+                        child: FloatingActionButton.extended(
+                          onPressed: () {
+                            if (_baseCtr.isPlayAll.value) {
+                              currCtr().toViewPlayAll();
+                            } else {
+                              _baseCtr.setIsPlayAll(true);
+                            }
+                          },
+                          label: Text(tr('pages.later.view.text_6e6523fc')),
+                          icon: const Icon(Icons.playlist_play),
+                        ),
+                      ),
+                    )
+                  : const SizedBox.shrink(),
             ),
           ),
-        );
-      },
-    );
+          body: ViewSafeArea(
+            child: Column(
+              children: [
+                TabBar(
+                  // isScrollable: true,
+                  // tabAlignment: TabAlignment.start,
+                  controller: _tabController,
+                  tabs: LaterViewType.values.map((item) {
+                    final count = _baseCtr.counts[item.index];
+                    return Tab(
+                      text: '${item.title}${count != -1 ? '($count)' : ''}',
+                    );
+                  }).toList(),
+                  onTap: (_) {
+                    if (!_tabController.indexIsChanging) {
+                      currCtr().scrollController.animToTop();
+                    } else if (enableMultiSelect) {
+                      currCtr(_tabController.previousIndex).handleSelect();
+                    }
+                  },
+                ),
+                Expanded(
+                  child: TabBarView(
+                    physics: enableMultiSelect
+                        ? const NeverScrollableScrollPhysics()
+                        : tabBarScrollPhysics,
+                    controller: _tabController,
+                    horizontalDragGestureRecognizer:
+                        CustomHorizontalDragGestureRecognizer.new,
+                    children: LaterViewType.values
+                        .map((item) => item.page)
+                        .toList(),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    });
   }
 
   PreferredSizeWidget _buildAppbar(bool enableMultiSelect) {
@@ -175,7 +175,7 @@ class _LaterPageState extends State<LaterPage>
               mid: ctr.mid,
             );
           },
-          child: Text('复制', style: textStyle),
+          child: Text(tr('pages.later.view.text_63d90d97'), style: textStyle),
         ),
         TextButton(
           style: btnStyle,
@@ -189,18 +189,18 @@ class _LaterPageState extends State<LaterPage>
               mid: ctr.mid,
             );
           },
-          child: Text('移动', style: textStyle),
+          child: Text(tr('pages.later.view.text_fc6bb436'), style: textStyle),
         ),
       ],
       child: AppBar(
-        title: const Text('稍后再看'),
+        title: Text(tr('pages.later.view.text_5d2cb017')),
         actions: [
           IconButton(
-            tooltip: '搜索',
+            tooltip: tr('pages.later.view.tooltip_44ce7ae9'),
             onPressed: () {
               final mid = Accounts.main.mid;
-              Get.toNamed(
-                '/laterSearch',
+              nav.open(
+                RouteId.laterSearch,
                 arguments: {
                   'type': 0,
                   'mediaId': mid,
@@ -218,7 +218,7 @@ class _LaterPageState extends State<LaterPage>
               final value = currCtr().asc.value;
               return StaticPopupMenuButton(
                 initialValue: value,
-                tooltip: '排序',
+                tooltip: tr('pages.later.view.tooltip_a96c9a85'),
                 onSelected: (value) => currCtr()
                   ..asc.value = value
                   ..onReload(),
@@ -234,7 +234,11 @@ class _LaterPageState extends State<LaterPage>
                     ),
                     TextSpan(
                       children: [
-                        TextSpan(text: value ? '最早添加' : '最近添加'),
+                        TextSpan(
+                          text: value
+                              ? tr('pages.later.view.text_1e0023be')
+                              : tr('pages.later.view.text_520f886a'),
+                        ),
                         WidgetSpan(
                           alignment: .middle,
                           child: Icon(
@@ -249,20 +253,20 @@ class _LaterPageState extends State<LaterPage>
                   ),
                 ),
                 itemBuilder: (_) => [
-                  const PopupMenuItem(
+                  PopupMenuItem(
                     value: false,
-                    child: Text('最近添加'),
+                    child: Text(tr('pages.later.view.text_520f886a')),
                   ),
-                  const PopupMenuItem(
+                  PopupMenuItem(
                     value: true,
-                    child: Text('最早添加'),
+                    child: Text(tr('pages.later.view.text_1e0023be')),
                   ),
                 ],
               );
             },
           ),
           StaticPopupMenuButton(
-            tooltip: '清空',
+            tooltip: tr('pages.later.view.tooltip_1ef3de06'),
             borderRadius: const .all(.circular(20)),
             child: Padding(
               padding: const .symmetric(horizontal: 12, vertical: 6),
@@ -275,7 +279,7 @@ class _LaterPageState extends State<LaterPage>
                 ),
                 TextSpan(
                   children: [
-                    const TextSpan(text: '清空'),
+                    TextSpan(text: tr('pages.later.view.text_1ef3de06')),
                     WidgetSpan(
                       alignment: .middle,
                       child: Icon(
@@ -292,15 +296,15 @@ class _LaterPageState extends State<LaterPage>
             itemBuilder: (_) => [
               PopupMenuItem(
                 onTap: () => currCtr().toViewClear(context, 1),
-                child: const Text('清空失效'),
+                child: Text(tr('pages.later.view.text_56f6c43e')),
               ),
               PopupMenuItem(
                 onTap: () => currCtr().toViewClear(context, 2),
-                child: const Text('清空看完'),
+                child: Text(tr('pages.later.view.text_5e87e8a4')),
               ),
               PopupMenuItem(
                 onTap: () => currCtr().toViewClear(context),
-                child: const Text('清空全部'),
+                child: Text(tr('pages.later.view.text_1b590914')),
               ),
             ],
           ),

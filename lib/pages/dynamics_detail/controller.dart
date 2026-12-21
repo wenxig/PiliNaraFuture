@@ -1,7 +1,10 @@
+import 'package:pilinarafuture/i18n/strings.dart';
+
 import 'dart:async';
 
 import 'package:flutter/foundation.dart' show ValueChanged;
-import 'package:pilinarafuture/common/widgets/scroll_physics.dart' show ReloadMixin;
+import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
+    show ReloadMixin;
 import 'package:pilinarafuture/http/dynamics.dart';
 import 'package:pilinarafuture/http/loading_state.dart';
 import 'package:pilinarafuture/http/reply.dart';
@@ -133,7 +136,9 @@ class DynamicDetailController extends CommonDynController
     if (res.isSuccess) {
       dynItem.modules.moduleAuthor?.badgeText = isPrivate ? null : '仅自己可见';
       detailVersion.value++;
-      SmartDialog.showToast('设置成功');
+      SmartDialog.showToast(
+        tr('pages.dynamics_detail.controller.showtoast_c48405ac'),
+      );
     } else {
       res.toast();
     }

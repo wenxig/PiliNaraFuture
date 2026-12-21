@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/widgets/dialog/simple_dialog_option.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/models/common/pgc_review_type.dart';
@@ -10,11 +12,7 @@ import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
 class PgcReviewPage extends StatefulWidget {
-  const PgcReviewPage({
-    super.key,
-    required this.name,
-    required this.mediaId,
-  });
+  const PgcReviewPage({super.key, required this.name, required this.mediaId});
 
   final String name;
   final dynamic mediaId;
@@ -71,9 +69,7 @@ class _PgcReviewPageState extends State<PgcReviewPage>
             labelColor: theme.colorScheme.onSecondaryContainer,
             unselectedLabelColor: theme.colorScheme.outline,
             labelStyle:
-                TabBarTheme.of(
-                  context,
-                ).labelStyle?.copyWith(fontSize: 13) ??
+                TabBarTheme.of(context).labelStyle?.copyWith(fontSize: 13) ??
                 const TextStyle(fontSize: 13),
             dividerColor: Colors.transparent,
             tabs: PgcReviewType.values.map((e) => Tab(text: e.label)).toList(),
@@ -120,7 +116,10 @@ class _PgcReviewPageState extends State<PgcReviewPage>
               contentPadding: const EdgeInsets.symmetric(vertical: 12),
               children: [
                 DialogOption(
-                  child: const Text('写短评', style: TextStyle(fontSize: 14)),
+                  child: Text(
+                    tr('pages.pgc_review.view.text_61575424'),
+                    style: TextStyle(fontSize: 14),
+                  ),
                   onPressed: () {
                     Get.back();
                     showModalBottomSheet(
@@ -137,16 +136,20 @@ class _PgcReviewPageState extends State<PgcReviewPage>
                   },
                 ),
                 DialogOption(
-                  child: const Text('写长评', style: TextStyle(fontSize: 14)),
-                  onPressed: () => Get
-                    ..back()
-                    ..toNamed(
-                      '/webview',
+                  child: Text(
+                    tr('pages.pgc_review.view.text_6a01f79c'),
+                    style: TextStyle(fontSize: 14),
+                  ),
+                  onPressed: () {
+                    Get.back();
+                    nav.open(
+                      RouteId.webview,
                       parameters: {
                         'url':
                             'https://member.bilibili.com/article-text/mobile?theme=${theme.isDark ? 1 : 0}&media_id=${widget.mediaId}',
                       },
-                    ),
+                    );
+                  },
                 ),
               ],
             ),

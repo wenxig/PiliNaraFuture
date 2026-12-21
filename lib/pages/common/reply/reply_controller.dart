@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/widgets/colored_box_transition.dart';
 import 'package:pilinarafuture/common/widgets/flutter/text_field/controller.dart';
 import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
@@ -30,9 +31,7 @@ mixin MainReplyLocateMixin on ReplyLocateMixin<MainListReply> {
 
   @override
   void onInit() {
-    if (args[rootRpIdKey] case final int rpid) {
-      rootRpId = Int64(rpid);
-    }
+    rootRpId = commentId(args[rootRpIdKey]?.toString());
     super.onInit();
   }
 
@@ -146,18 +145,7 @@ abstract class ReplyController<R> extends CommonListController<R, ReplyInfo> {
     }
   }
 
-  late final _filterIntro = Pref.filterIntro;
   String? intro;
-  @pragma('vm:prefer-inline')
-  void _removeIntro(MainListReply data) {
-    final intro = this.intro;
-    if (intro != null &&
-        intro.isNotEmpty &&
-        _filterIntro &&
-        data.replies.isNotEmpty) {
-      data.replies.removeWhere((i) => i.content.message.trim() == intro);
-    }
-  }
 
   @override
   bool customHandleResponse(bool isRefresh, Success<R> response) {
@@ -177,8 +165,6 @@ abstract class ReplyController<R> extends CommonListController<R, ReplyInfo> {
       cursor: data.cursor,
       offset: data.paginationReply.nextOffset,
     );
-
-    _removeIntro(data);
 
     return false;
   }
@@ -288,35 +274,33 @@ abstract class ReplyController<R> extends CommonListController<R, ReplyInfo> {
             settings: RouteSettings(arguments: Get.arguments),
           ),
         )
-        .then(
-          (replyInfo) {
-            if (replyInfo is ReplyInfo) {
-              savedReplies.remove(key);
-              if (loadingState.value case Success(:final response)) {
-                if (response == null) {
-                  loadingState.value = Success([replyInfo]);
-                } else {
-                  if (oid != null) {
-                    response.insert(hasUpTop ? 1 : 0, replyInfo);
-                  } else {
-                    replyItem!
-                      ..count += 1
-                      ..replies.add(replyInfo);
-                  }
-                  loadingState.refresh();
-                }
-              } else {
+        .then((replyInfo) {
+          if (replyInfo is ReplyInfo) {
+            savedReplies.remove(key);
+            if (loadingState.value case Success(:final response)) {
+              if (response == null) {
                 loadingState.value = Success([replyInfo]);
+              } else {
+                if (oid != null) {
+                  response.insert(hasUpTop ? 1 : 0, replyInfo);
+                } else {
+                  replyItem!
+                    ..count += 1
+                    ..replies.add(replyInfo);
+                }
+                loadingState.refresh();
               }
-              count.value += 1;
-
-              // check reply
-              if (enableCommAntifraud) {
-                onCheckReply(replyInfo, isManual: false);
-              }
+            } else {
+              loadingState.value = Success([replyInfo]);
             }
-          },
-        );
+            count.value += 1;
+
+            // check reply
+            if (enableCommAntifraud) {
+              onCheckReply(replyInfo, isManual: false);
+            }
+          }
+        });
   }
 
   void onRemove(int index, ReplyInfo item, int? subIndex) {
@@ -340,12 +324,7 @@ abstract class ReplyController<R> extends CommonListController<R, ReplyInfo> {
     );
   }
 
-  Future<void> onToggleTop(
-    ReplyInfo item,
-    int index,
-    oid,
-    int type,
-  ) async {
+  Future<void> onToggleTop(ReplyInfo item, int index, oid, int type) async {
     bool isUpTop = item.replyControl.isUpTop;
     final res = await ReplyHttp.replyTop(
       oid: oid,
@@ -362,7 +341,13 @@ abstract class ReplyController<R> extends CommonListController<R, ReplyInfo> {
           ..insert(0, list.removeAt(index));
       }
       loadingState.refresh();
-      SmartDialog.showToast('${isUpTop ? '取消' : ''}置顶成功');
+      SmartDialog.showToast(
+        tr('pages.common.reply.reply_controller.showtoast_3331c605', [
+          isUpTop
+              ? tr('pages.common.reply.reply_controller.argument_2cd0f3be')
+              : '',
+        ]),
+      );
     } else {
       res.toast();
     }

@@ -1,11 +1,11 @@
+import 'package:pilinarafuture/settings/settings.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/http/loading_state.dart';
 import 'package:pilinarafuture/http/member.dart';
 import 'package:pilinarafuture/models/common/follow_order_type.dart';
 import 'package:pilinarafuture/models/member/tags.dart';
 import 'package:pilinarafuture/pages/follow/child/child_controller.dart';
 import 'package:pilinarafuture/utils/accounts.dart';
-import 'package:pilinarafuture/utils/storage.dart';
-import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
@@ -13,7 +13,9 @@ import 'package:material_ui/material_ui.dart';
 
 class FollowController extends GetxController with GetTickerProviderStateMixin {
   final String tag;
-  FollowController(this.tag);
+  FollowController(this.tag, this.userId, this.userName);
+  final int? userId;
+  final String? userName;
 
   late final int mid;
   late final RxnString name;
@@ -33,21 +35,20 @@ class FollowController extends GetxController with GetTickerProviderStateMixin {
         Get.find<FollowChildController>(tag: '$tag${e.tagid}').onReload();
       } catch (_) {}
     }
-    GStorage.setting.put(SettingBoxKey.followOrderType, type.index);
+    prefs.write(K.followOrderType.to(type.index));
   }
 
   @override
   void onInit() {
     super.onInit();
-    final Map? args = Get.arguments;
     final ownerMid = Accounts.main.mid;
-    final int? mid = args?['mid'];
+    final int? mid = userId;
     this.mid = mid ?? ownerMid;
     isOwner = ownerMid == this.mid;
     if (isOwner) {
       queryFollowUpTags();
     } else {
-      final String? name = args?['name'];
+      final String? name = userName;
       this.name = RxnString(name);
       if (name == null) {
         _queryUserName();
@@ -103,7 +104,7 @@ class FollowController extends GetxController with GetTickerProviderStateMixin {
     if (res.isSuccess) {
       item.name = tagName;
       tabs.refresh();
-      SmartDialog.showToast('修改成功');
+      SmartDialog.showToast(tr('pages.follow.controller.showtoast_3602152b'));
     } else {
       res.toast();
     }
@@ -115,7 +116,7 @@ class FollowController extends GetxController with GetTickerProviderStateMixin {
       tabs.removeAt(index);
       onInitTab();
       followState.refresh();
-      SmartDialog.showToast('删除成功');
+      SmartDialog.showToast(tr('pages.follow.controller.showtoast_5223f91b'));
     } else {
       res.toast();
     }

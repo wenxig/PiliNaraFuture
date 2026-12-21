@@ -1,0 +1,78 @@
+name: Verify fork updates
+on:
+  schedule:
+    - cron: '47 4 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verify-fork-updates
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    outputs:
+      base: ${{ steps.plan.outputs.base }}
+      digest: ${{ steps.plan.outputs.digest }}
+      pending: ${{ steps.plan.outputs.pending }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: next
+          persist-credentials: false
+      - id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo "base=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          python3 tool/forks/propose.py
+          if ! git diff --quiet -- tool/forks/lock.json; then
+            digest=$(sha256sum tool/forks/lock.json | cut -d' ' -f1)
+            if [[ -z "$(git ls-remote origin "refs/heads/deps/forks-${digest:0:12}")" ]]; then
+              echo 'pending=true' >> "$GITHUB_OUTPUT"
+            fi
+          fi
+      - if: steps.plan.outputs.pending == 'true'
+        uses: subosito/flutter-action@v2.23.0
+        with:
+          flutter-version-file: pubspec.yaml
+      - if: steps.plan.outputs.pending == 'true'
+        run: |
+          dart tool/check_build.dart --sources
+          dart tool/build.dart android --prepare
+          dart tool/build.dart ios --prepare
+          dart tool/build.dart web
+          test -s build/web/main.dart.js
+
+  propose:
+    needs: verify
+    if: needs.verify.outputs.pending == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: ${{ needs.verify.outputs.base }}
+      - name: Propose verified pins
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_DIGEST: ${{ needs.verify.outputs.digest }}
+        run: |
+          python3 tool/forks/propose.py
+          branch="deps/forks-${EXPECTED_DIGEST:0:12}"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add tool/forks/lock.json .fvmrc pubspec.yaml pubspec.lock
+          git commit -m 'chore(deps): 同步已验证的上游依赖'
+          git push origin "HEAD:refs/heads/$branch"
+          echo "[查看升级分支](https://github.com/$GITHUB_REPOSITORY/compare/next...$branch)" >> "$GITHUB_STEP_SUMMARY"
+          if ! gh pr create --base next --head "$branch" --title 'chore(deps): 同步已验证的上游依赖' \
+              --body '已检查各平台定制源码、Android 和 iOS 工程准备及 Web Release 编译。原生安装包尚未验证。'; then
+            echo '::warning::自动创建 PR 失败，请从任务摘要中的升级分支发起审查。'
+          fi

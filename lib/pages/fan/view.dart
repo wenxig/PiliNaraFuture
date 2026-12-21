@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/widgets/dialog/dialog.dart';
 import 'package:pilinarafuture/models_new/follow/list.dart';
 import 'package:pilinarafuture/pages/fan/controller.dart';
@@ -13,12 +15,17 @@ import 'package:material_ui/material_ui.dart';
 class FansPage extends StatefulWidget {
   const FansPage({
     super.key,
+    this.userId,
+    this.userName,
     this.showName = true,
     this.onSelect,
   });
 
   final bool showName;
   final ValueChanged<UserModel>? onSelect;
+
+  final int? userId;
+  final String? userName;
 
   @override
   State<FansPage> createState() => _FansPageState();
@@ -27,13 +34,7 @@ class FansPage extends StatefulWidget {
     if (mid == null) {
       return;
     }
-    Get.toNamed(
-      '/fan',
-      arguments: {
-        'mid': safeToInt(mid),
-        'name': name,
-      },
-    );
+    nav.open(RouteId.fan, arguments: {'mid': safeToInt(mid), 'name': name});
   }
 }
 
@@ -46,8 +47,8 @@ class _FansPageState extends FollowTypePageState<FansPage> {
   void initState() {
     super.initState();
     controller = Get.put(
-      FansController(widget.showName),
-      tag: Get.arguments?['mid']?.toString() ?? Utils.generateRandomString(8),
+      FansController(widget.showName, widget.userId, widget.userName),
+      tag: Utils.generateRandomString(8),
     );
   }
 
@@ -55,10 +56,11 @@ class _FansPageState extends FollowTypePageState<FansPage> {
   PreferredSizeWidget? get appBar => widget.showName
       ? AppBar(
           title: controller.isOwner
-              ? const Text('我的粉丝')
+              ? Text(tr('pages.fan.view.text_71ad3252'))
               : Obx(() {
                   final name = controller.name.value;
-                  if (name != null) return Text('$name的粉丝');
+                  if (name != null)
+                    return Text(tr('pages.fan.view.text_e2d674fe', [name]));
                   return const SizedBox.shrink();
                 }),
         )
@@ -68,7 +70,7 @@ class _FansPageState extends FollowTypePageState<FansPage> {
   Widget buildItem(int index, FollowItemModel item) {
     void onRemove() => showConfirmDialog(
       context: context,
-      title: Text('确定移除 ${item.uname} ？'),
+      title: Text(tr('pages.fan.view.text_d94c5a50', [item.uname])),
       onConfirm: () => controller.onRemoveFan(index, item.mid),
     );
 
@@ -86,7 +88,7 @@ class _FansPageState extends FollowTypePageState<FansPage> {
           );
           return;
         }
-        Get.toNamed('/member?mid=${item.mid}');
+        nav.space(item.mid);
       },
       onLongPress: flag ? onRemove : null,
       onSecondaryTap: flag && !PlatformUtils.isMobile ? onRemove : null,

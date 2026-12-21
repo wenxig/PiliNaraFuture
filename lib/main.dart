@@ -1,3 +1,10 @@
+import 'package:pilinarafuture/settings/settings.dart';
+
+import 'dart:async';
+
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/services/danmaku/download_queue.dart';
+
 import 'dart:io';
 
 import 'package:pilinarafuture/build_config.dart';
@@ -10,7 +17,7 @@ import 'package:pilinarafuture/common/widgets/scroll_behavior.dart';
 import 'package:pilinarafuture/http/init.dart';
 import 'package:pilinarafuture/models/common/theme/theme_color_type.dart';
 import 'package:pilinarafuture/plugin/pl_player/utils/fullscreen.dart';
-import 'package:pilinarafuture/router/app_pages.dart';
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/services/account_service.dart';
 import 'package:pilinarafuture/services/download/download_folder_service.dart';
 import 'package:pilinarafuture/services/download/download_library_service.dart';
@@ -33,11 +40,10 @@ import 'package:pilinarafuture/utils/path_utils.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/utils/request_utils.dart';
 import 'package:pilinarafuture/utils/storage.dart';
-import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/theme_utils.dart';
 import 'package:pilinarafuture/utils/utils.dart';
-import 'package:catcher_2/catcher_2.dart';
+import 'package:pilinarafuture/services/error_reporting.dart';
 import 'package:collection/collection.dart';
 import 'package:dynamic_color/dynamic_color.dart' show DynamicColorPlugin;
 import 'package:flutter/foundation.dart';
@@ -47,8 +53,7 @@ import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:media_kit/media_kit.dart';
-import 'package:nativeapi/nativeapi.dart' as nativeapi show Size, Rectangle;
+import 'package:pilinarafuture/plugin/pl_player/platform/player.dart';
 import 'package:path/path.dart' as path;
 import 'package:path_provider/path_provider.dart';
 import 'package:screen_brightness_platform_interface/screen_brightness_platform_interface.dart';
@@ -70,7 +75,7 @@ Future<void> _initDownPath() async {
         downloadPath = customDownPath;
       } catch (e) {
         downloadPath = defDownloadPath;
-        await GStorage.setting.delete(SettingBoxKey.downloadPath);
+        await prefs.remove(K.downloadPath);
         if (kDebugMode) {
           debugPrint('download path error: $e');
         }
@@ -78,7 +83,7 @@ Future<void> _initDownPath() async {
     } else {
       downloadPath = defDownloadPath;
     }
-  } else if (Platform.isAndroid) {
+  } else if (PlatformUtils.isAndroid) {
     final externalStorageDirPath = (await getExternalStorageDirectory())?.path;
     downloadPath = externalStorageDirPath != null
         ? path.join(externalStorageDirPath, PathUtils.downloadDir)
@@ -89,16 +94,31 @@ Future<void> _initDownPath() async {
 }
 
 Future<void> _initTmpPath() async {
-  tmpDirPath = (await getTemporaryDirectory()).path;
+  tmpDirPath = kIsWeb ? '' : (await getTemporaryDirectory()).path;
 }
 
 Future<void> _initAppPath() async {
-  appSupportDirPath = (await getApplicationSupportDirectory()).path;
+  appSupportDirPath = kIsWeb
+      ? ''
+      : (await getApplicationSupportDirectory()).path;
+}
+
+void configureNavigation(AppNavigation nav) {
+  nav.onAddressChanged = RouteRestoreService.instance.addressChanged;
+  nav.observers = [
+    GetObserver(null, Get.routing),
+    RouteParametersObserver(),
+    routeObserver,
+    routeStackObserver,
+    RouteRestoreService.instance,
+    FlutterSmartDialog.observer,
+  ];
 }
 
 void main() async {
   ScaledWidgetsFlutterBinding.ensureInitialized();
-  MediaKit.ensureInitialized();
+  await loadChineseStrings();
+  initializeMediaPlayback();
   await _initAppPath();
   try {
     await GStorage.init();
@@ -123,16 +143,16 @@ void main() async {
     ..lazyPut(DownloadService.new)
     ..put(DownloadFolderService())
     ..put(DownloadLibraryService());
-  HttpOverrides.global = _CustomHttpOverrides();
+  if (!kIsWeb) HttpOverrides.global = _CustomHttpOverrides();
 
   if (PlatformUtils.isMobile) {
-    if (Platform.isAndroid) MaxScreenSize.init();
+    if (PlatformUtils.isAndroid) MaxScreenSize.init();
     await Future.wait([
       if (Pref.horizontalScreen) ?fullMode() else ?portraitUpMode(),
       setupServiceLocator(),
-      if (Platform.isIOS) IOSPipHelper.init(),
+      if (PlatformUtils.isIOS) IOSPipHelper.init(),
     ]);
-  } else if (Platform.isWindows) {
+  } else if (PlatformUtils.isWindows) {
     if (await WebViewEnvironment.getAvailableVersion() != null) {
       webViewEnvironment = await WebViewEnvironment.create(
         settings: WebViewEnvironmentSettings(
@@ -141,18 +161,24 @@ void main() async {
       );
     }
     await setupServiceLocator();
-  } else if (Platform.isMacOS || Platform.isLinux) {
+  } else if (PlatformUtils.isMacOS || PlatformUtils.isLinux) {
     await setupServiceLocator();
   }
 
   Request();
   Request.setCookie();
   RequestUtils.syncHistoryStatus();
+  if (kIsWeb) {
+    // A different tab can own the exclusive archive lock for its lifetime.
+    unawaited(DanmakuDownloadQueue.ready.catchError(Utils.reportError));
+  } else {
+    await DanmakuDownloadQueue.ready;
+  }
 
   SmartDialog.config.toast = SmartConfigToast(displayType: .onlyRefresh);
 
   // ESC 全平台注册：平板/手机外接键盘也可用（PageRoute 默认不消费 escape）
-  FocusManager.instance.addEarlyKeyEventHandler(_onKeyEvent);
+  FocusManager.instance.addEarlyKeyEventHandler(onAppKeyEvent);
 
   if (PlatformUtils.isMobile) {
     SystemChrome.setEnabledSystemUIMode(.edgeToEdge);
@@ -164,11 +190,9 @@ void main() async {
         systemNavigationBarContrastEnforced: false,
       ),
     );
-    if (Platform.isAndroid) {
+    if (PlatformUtils.isAndroid) {
       FlutterDisplayMode.supported.then((mode) {
-        final String? storageDisplay = GStorage.setting.get(
-          SettingBoxKey.displayMode,
-        );
+        final String? storageDisplay = prefs.stored(K.displayMode);
         DisplayMode? displayMode;
         if (storageDisplay != null) {
           displayMode = mode.firstWhereOrNull(
@@ -182,12 +206,13 @@ void main() async {
     }
   }
 
-  if (Pref.dynamicColor) {
+  if (Pref.dynamicColor && !kIsWeb) {
     await MyApp.initPlatformState();
   }
 
   await RouteRestoreService.instance.load();
 
+  configureNavigation(nav);
   if (Pref.enableLog) {
     // 异常捕获 logo记录
     final customParameters = {
@@ -196,10 +221,11 @@ void main() async {
         format: DateFormatUtils.longFormatDs,
       ),
       'Commit Hash': BuildConfig.commitHash,
-      'MPV Api Version':
-          '${NativePlayer.apiVersion >> 16}.${NativePlayer.apiVersion & 0xFFFF}',
+      if (!kIsWeb)
+        'MPV Api Version':
+            '${NativePlayer.apiVersion >> 16}.${NativePlayer.apiVersion & 0xFFFF}',
     };
-    final fileHandler = await JsonFileHandler.init();
+    final fileHandler = kIsWeb ? null : await JsonFileHandler.init();
 
     Catcher2(
       [?fileHandler, const ConsoleHandler()],
@@ -216,9 +242,8 @@ void main() async {
     if (window != null) {
       final showTitleBar = Pref.showWindowTitleBar;
       // macOS 隐藏标题栏时改用 contentUnderTitleBar，保持窗口可拖动
-      final useContentUnderTitleBar = Platform.isMacOS && !showTitleBar;
-      final (nativeapi.Size minSize, nativeapi.Rectangle bounds) =
-          calcWindowBounds();
+      final useContentUnderTitleBar = PlatformUtils.isMacOS && !showTitleBar;
+      final (:minSize, :bounds, :shouldMaximize) = calcWindowBounds();
       window
         ..titleBarStyle = useContentUnderTitleBar || showTitleBar
             ? .normal
@@ -229,7 +254,14 @@ void main() async {
         ..isVisibleInTaskbar = true
         ..title = Constants.appName;
       if (useContentUnderTitleBar) window.setContentUnderTitleBar(true);
-      if (Pref.isWindowMaximized) window.maximize();
+      // phosh 等 Wayland 手机/平板的面板是 layer-shell，窗口以全屏状态恢复时
+      // 会压在状态栏下面（GDK 不感知 exclusive zone）。
+      if (Platform.isLinux && window.isFullScreen) window.isFullScreen = false;
+      // Windows / macOS 有正常的 workArea，且已有 WindowController 的源头
+      // 守卫，这里只给 Linux 上的 phosh 兜底。
+      if (Pref.isWindowMaximized || (Platform.isLinux && shouldMaximize)) {
+        window.maximize();
+      }
       void show([_]) => window
         ..focus()
         ..show();
@@ -243,32 +275,21 @@ void main() async {
   }
 }
 
-KeyEventResult _onKeyEvent(KeyEvent event) {
+KeyEventResult onAppKeyEvent(KeyEvent event) {
   if (event is KeyDownEvent && event.logicalKey == .escape) {
-    _onBack();
+    onAppBack();
     return .handled;
   }
   return .ignored;
 }
 
-void _onBack() {
+void onAppBack() {
   if (SmartDialog.checkExist()) {
     SmartDialog.dismiss();
     return;
   }
 
-  final route = Get.routing.route;
-  if (route is GetPageRoute) {
-    if (route.popDisposition == .doNotPop) {
-      route.onPopInvokedWithResult(false, null);
-      return;
-    }
-  }
-
-  final navigator = Get.key.currentState!;
-  if (navigator.canPop()) {
-    navigator.pop();
-  }
+  Get.key.currentState?.maybePop();
 }
 
 class MyApp extends StatelessWidget {
@@ -310,17 +331,17 @@ class MyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (light, dark) = getAllTheme();
-    return GetMaterialApp(
+    return GetMaterialApp.router(
       title: Constants.appName,
       theme: light,
       darkTheme: dark,
       themeMode: ThemeUtils.themeMode = Pref.themeMode,
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      locale: const Locale("zh", "CN"),
-      fallbackLocale: const Locale("zh", "CN"),
-      supportedLocales: const [Locale("zh", "CN"), Locale("en", "US")],
-      initialRoute: '/',
-      getPages: Routes.getPages,
+      locale: const Locale('zh', 'CN'),
+      fallbackLocale: const Locale('zh', 'CN'),
+      supportedLocales: const [Locale('zh', 'CN')],
+      routerDelegate: nav,
+      routeInformationParser: const AddressParser(),
       defaultTransition: Pref.pageTransition,
       builder: FlutterSmartDialog.init(
         toastBuilder: CustomToast.new,
@@ -330,12 +351,6 @@ class MyApp extends StatelessWidget {
         ),
         builder: _builder,
       ),
-      navigatorObservers: [
-        routeObserver,
-        routeStackObserver,
-        RouteRestoreService.instance,
-        FlutterSmartDialog.observer,
-      ],
       scrollBehavior: PlatformUtils.isDesktop
           ? const CustomScrollBehavior()
           : null,
@@ -351,7 +366,7 @@ class MyApp extends StatelessWidget {
     // 修复 HyperOS 小窗/自由窗口模式下 MediaQuery 异常上报接近整个窗口
     // 高度的安全区 padding，导致内容被顶出屏幕只剩底栏的问题。
     // 参考: https://github.com/flutter/flutter/issues/161086
-    if (Platform.isAndroid) {
+    if (PlatformUtils.isAndroid) {
       final sizeHeight = mediaQuery.size.height;
       final viewPadding = mediaQuery.viewPadding;
       final topAbnormal = viewPadding.top > sizeHeight * 0.4;
@@ -394,7 +409,7 @@ class MyApp extends StatelessWidget {
       );
     }
     return BackDetector(
-      onBack: _onBack,
+      onBack: onAppBack,
       child: child,
     );
   }
@@ -443,7 +458,7 @@ class MyApp extends StatelessWidget {
     if (kDebugMode) {
       debugPrint('dynamic_color: Dynamic color not detected on this device.');
     }
-    GStorage.setting.put(SettingBoxKey.dynamicColor, false);
+    prefs.write(K.dynamicColor.to(false));
     return false;
   }
 }

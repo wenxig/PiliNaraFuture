@@ -1,9 +1,9 @@
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/widgets/gesture/tap_gesture_recognizer.dart';
 import 'package:pilinarafuture/models/dynamics/result.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
-import 'package:get/get_core/src/get_main.dart';
-import 'package:get/get_navigation/src/extension_navigation.dart';
 import 'package:material_ui/material_ui.dart';
 
 Widget dynInteraction({
@@ -38,7 +38,7 @@ Widget dynInteraction({
   } catch (e) {
     if (kDebugMode) {
       return Text(
-        'interaction error: $e',
+        tr('pages.dynamics.widgets.interaction.text_4b401dae', [e]),
         style: TextStyle(color: theme.colorScheme.error),
       );
     }
@@ -46,10 +46,7 @@ Widget dynInteraction({
   }
 }
 
-Widget _item(
-  ThemeData theme,
-  ModuleInteractionItem item,
-) {
+Widget _item(ThemeData theme, ModuleInteractionItem item) {
   return Text.rich(
     style: const TextStyle(fontSize: 13, height: 1.3),
     strutStyle: const StrutStyle(fontSize: 13, height: 1.3, leading: 0),
@@ -69,21 +66,19 @@ Widget _item(
             ),
           ),
         ),
-        ...item.desc!.richTextNodes!.map(
-          (e) {
-            final isAt = e.type == 'RICH_TEXT_NODE_TYPE_AT';
-            return TextSpan(
-              text: e.origText,
-              style: isAt
-                  ? null
-                  : TextStyle(color: theme.colorScheme.onSurfaceVariant),
-              recognizer: isAt
-                  ? (NoDeadlineTapGestureRecognizer()
-                      ..onTap = () => Get.toNamed('/member?mid=${e.rid}'))
-                  : null,
-            );
-          },
-        ),
+        ...item.desc!.richTextNodes!.map((e) {
+          final isAt = e.type == 'RICH_TEXT_NODE_TYPE_AT';
+          return TextSpan(
+            text: e.origText,
+            style: isAt
+                ? null
+                : TextStyle(color: theme.colorScheme.onSurfaceVariant),
+            recognizer: isAt
+                ? (NoDeadlineTapGestureRecognizer()
+                    ..onTap = () => nav.space(e.rid))
+                : null,
+          );
+        }),
       ],
     ),
   );

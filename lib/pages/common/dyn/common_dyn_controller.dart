@@ -1,3 +1,4 @@
+import 'package:fixnum/fixnum.dart' show Int64;
 import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart';
 import 'package:pilinarafuture/grpc/reply.dart';
 import 'package:pilinarafuture/http/loading_state.dart';
@@ -10,11 +11,11 @@ import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:get/get.dart';
 
 mixin DynReplyLocateMixin on MainReplyLocateMixin {
-  int? targetSecondRpId; // jump
+  Int64? targetSecondRpId; // jump
 
   @override
   void onAnimRootReply(ReplyInfo rootReply) {
-    if (args[secondRpIdKey] case final int secondRpId) {
+    if (commentId(args[secondRpIdKey]?.toString()) case final secondRpId?) {
       args.remove(rootRpIdKey);
       targetRootRpId = rootRpId;
       targetSecondRpId = secondRpId;

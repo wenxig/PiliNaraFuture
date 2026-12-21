@@ -15,8 +15,10 @@
  * along with PiliPlus.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+import 'package:pilinarafuture/i18n/strings.dart';
+
 import 'dart:async';
-import 'dart:io' show File, Platform;
+import 'dart:io' show File;
 
 import 'package:pilinarafuture/common/widgets/colored_box_transition.dart';
 import 'package:pilinarafuture/common/widgets/dialog/simple_dialog_option.dart';
@@ -41,13 +43,13 @@ import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/utils.dart';
-import 'package:cached_network_image_ce/cached_network_image.dart';
+import 'package:pilinarafuture/common/widgets/image/platform_image.dart';
 import 'package:flutter/gestures.dart' show LongPressGestureRecognizer;
 import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart' hide Image;
-import 'package:media_kit/media_kit.dart';
-import 'package:media_kit_video/media_kit_video.dart';
+import 'package:pilinarafuture/plugin/pl_player/platform/player.dart';
+import 'package:pilinarafuture/plugin/pl_player/platform/video.dart';
 
 ///
 /// created by dom on 2026/02/14
@@ -175,17 +177,14 @@ class _GalleryViewerState extends State<GalleryViewer>
     );
 
     _opacityAnimation = _animateController.drive(
-      ColorTween(
-        begin: Colors.black,
-        end: Colors.transparent,
-      ),
+      ColorTween(begin: Colors.black, end: Colors.transparent),
     );
   }
 
   late final bool _hideSystemBar;
 
   void _initHideSystemBar() {
-    if (Platform.isAndroid) {
+    if (PlatformUtils.isAndroid) {
       if (showSystemBar_) {
         final size = DeviceUtils.size;
         _hideSystemBar = !MaxScreenSize.isWindowMode(
@@ -195,7 +194,7 @@ class _GalleryViewerState extends State<GalleryViewer>
       } else {
         _hideSystemBar = false;
       }
-    } else if (Platform.isIOS) {
+    } else if (PlatformUtils.isIOS) {
       _hideSystemBar = showSystemBar_;
     } else {
       _hideSystemBar = false;
@@ -369,10 +368,7 @@ class _GalleryViewerState extends State<GalleryViewer>
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [
-              Colors.transparent,
-              Colors.black.withValues(alpha: 0.3),
-            ],
+            colors: [Colors.transparent, Colors.black.withValues(alpha: 0.3)],
           ),
         ),
         alignment: Alignment.center,
@@ -555,21 +551,30 @@ class _GalleryViewerState extends State<GalleryViewer>
                 Get.back();
                 ImageUtils.onShareImg(item.url);
               },
-              child: const Text('分享', style: TextStyle(fontSize: 14)),
+              child: Text(
+                tr('common.widgets.image_viewer.gallery_viewer.text_7e564575'),
+                style: TextStyle(fontSize: 14),
+              ),
             ),
           DialogOption(
             onPressed: () {
               Get.back();
               Utils.copyText(item.url);
             },
-            child: const Text('复制链接', style: TextStyle(fontSize: 14)),
+            child: Text(
+              tr('common.widgets.image_viewer.gallery_viewer.text_8e86f9b1'),
+              style: TextStyle(fontSize: 14),
+            ),
           ),
           DialogOption(
             onPressed: () {
               Get.back();
               ImageUtils.downloadImg([item.url]);
             },
-            child: const Text('保存图片', style: TextStyle(fontSize: 14)),
+            child: Text(
+              tr('common.widgets.image_viewer.gallery_viewer.text_850de13a'),
+              style: TextStyle(fontSize: 14),
+            ),
           ),
           if (PlatformUtils.isDesktop) ...[
             DialogOption(
@@ -577,14 +582,20 @@ class _GalleryViewerState extends State<GalleryViewer>
                 Get.back();
                 ImageUtils.copyImg(item.url);
               },
-              child: const Text('复制图片', style: TextStyle(fontSize: 14)),
+              child: Text(
+                tr('common.widgets.image_viewer.gallery_viewer.text_4c2b82e6'),
+                style: TextStyle(fontSize: 14),
+              ),
             ),
             DialogOption(
               onPressed: () {
                 Get.back();
                 PageUtils.launchURL(item.url);
               },
-              child: const Text('网页打开', style: TextStyle(fontSize: 14)),
+              child: Text(
+                tr('common.widgets.image_viewer.gallery_viewer.text_46302248'),
+                style: TextStyle(fontSize: 14),
+              ),
             ),
           ],
           if (widget.sources.length > 1)
@@ -595,7 +606,10 @@ class _GalleryViewerState extends State<GalleryViewer>
                   widget.sources.map((item) => item.url).toList(),
                 );
               },
-              child: const Text('保存全部图片', style: TextStyle(fontSize: 14)),
+              child: Text(
+                tr('common.widgets.image_viewer.gallery_viewer.text_3439118a'),
+                style: TextStyle(fontSize: 14),
+              ),
             ),
           if (item.sourceType == SourceType.livePhoto)
             DialogOption(
@@ -609,7 +623,13 @@ class _GalleryViewerState extends State<GalleryViewer>
                 );
               },
               child: Text(
-                '保存${Platform.isIOS ? ' Live Photo' : '视频'}',
+                tr('common.widgets.image_viewer.gallery_viewer.text_d747ef4c', [
+                  PlatformUtils.isIOS
+                      ? ' Live Photo'
+                      : tr(
+                          'common.widgets.image_viewer.gallery_viewer.argument_c20f7618',
+                        ),
+                ]),
                 style: const TextStyle(fontSize: 14),
               ),
             ),
@@ -629,22 +649,34 @@ class _GalleryViewerState extends State<GalleryViewer>
         CustomPopupMenuItem<void>(
           height: 42,
           onTap: () => ImageUtils.downloadImg([item.url]),
-          child: const Text('保存图片', style: TextStyle(fontSize: 14)),
+          child: Text(
+            tr('common.widgets.image_viewer.gallery_viewer.text_850de13a'),
+            style: TextStyle(fontSize: 14),
+          ),
         ),
         CustomPopupMenuItem<void>(
           height: 42,
           onTap: () => ImageUtils.copyImg(item.url),
-          child: const Text('复制图片', style: TextStyle(fontSize: 14)),
+          child: Text(
+            tr('common.widgets.image_viewer.gallery_viewer.text_4c2b82e6'),
+            style: TextStyle(fontSize: 14),
+          ),
         ),
         CustomPopupMenuItem<void>(
           height: 42,
           onTap: () => Utils.copyText(item.url),
-          child: const Text('复制链接', style: TextStyle(fontSize: 14)),
+          child: Text(
+            tr('common.widgets.image_viewer.gallery_viewer.text_8e86f9b1'),
+            style: TextStyle(fontSize: 14),
+          ),
         ),
         CustomPopupMenuItem<void>(
           height: 42,
           onTap: () => PageUtils.launchURL(item.url),
-          child: const Text('网页打开', style: TextStyle(fontSize: 14)),
+          child: Text(
+            tr('common.widgets.image_viewer.gallery_viewer.text_46302248'),
+            style: TextStyle(fontSize: 14),
+          ),
         ),
         if (widget.sources.length > 1)
           CustomPopupMenuItem<void>(
@@ -652,7 +684,10 @@ class _GalleryViewerState extends State<GalleryViewer>
             onTap: () => ImageUtils.downloadImg(
               widget.sources.map((item) => item.url).toList(),
             ),
-            child: const Text('保存全部图片', style: TextStyle(fontSize: 14)),
+            child: Text(
+              tr('common.widgets.image_viewer.gallery_viewer.text_3439118a'),
+              style: TextStyle(fontSize: 14),
+            ),
           ),
         if (item.sourceType == SourceType.livePhoto)
           CustomPopupMenuItem<void>(
@@ -663,7 +698,10 @@ class _GalleryViewerState extends State<GalleryViewer>
               width: item.width!,
               height: item.height!,
             ),
-            child: const Text('保存视频', style: TextStyle(fontSize: 14)),
+            child: Text(
+              tr('common.widgets.image_viewer.gallery_viewer.text_288d8a34'),
+              style: TextStyle(fontSize: 14),
+            ),
           ),
       ],
     );

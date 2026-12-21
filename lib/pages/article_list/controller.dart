@@ -9,7 +9,8 @@ import 'package:get/get.dart';
 
 class ArticleListController
     extends CommonListController<ArticleListData, ArticleListItemModel> {
-  final id = Get.parameters['id']!;
+  final String id;
+  ArticleListController(this.id);
 
   @override
   void onInit() {

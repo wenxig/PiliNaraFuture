@@ -1,36 +1,19 @@
-import 'package:pilinarafuture/common/widgets/custom_icon.dart';
+import 'package:pilinarafuture/settings/settings.dart';
+import 'package:pilinarafuture/pages/setting/catalog.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/widgets/flutter/list_tile.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/view_safe_area.dart';
 import 'package:pilinarafuture/http/login.dart';
-import 'package:pilinarafuture/models/common/setting_type.dart';
-import 'package:pilinarafuture/pages/about/view.dart';
 import 'package:pilinarafuture/pages/login/controller.dart';
-import 'package:pilinarafuture/pages/setting/common_setting.dart';
-import 'package:pilinarafuture/pages/setting/dynamics_setting.dart';
-import 'package:pilinarafuture/pages/setting/reply_setting.dart';
 import 'package:pilinarafuture/pages/setting/widgets/multi_select_dialog.dart';
-import 'package:pilinarafuture/pages/webdav/view.dart';
 import 'package:pilinarafuture/utils/accounts.dart';
 import 'package:pilinarafuture/utils/accounts/account.dart';
-import 'package:pilinarafuture/utils/extension/size_ext.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
-import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
+import 'package:get/get.dart' hide Node;
 import 'package:material_ui/material_ui.dart' hide ListTile;
-
-class _SettingsModel {
-  final SettingType type;
-  final String? subtitle;
-  final Icon icon;
-
-  const _SettingsModel({
-    required this.type,
-    this.subtitle,
-    required this.icon,
-  });
-}
 
 class SettingPage extends StatefulWidget {
   const SettingPage({super.key});
@@ -40,85 +23,25 @@ class SettingPage extends StatefulWidget {
 }
 
 class _SettingPageState extends State<SettingPage> {
-  late SettingType _type = .privacySetting;
+  Node _type = categories.first;
   final RxBool _noAccount = Accounts.account.isEmpty.obs;
   late bool _isPortrait;
   late ThemeData theme;
 
-  static const List<_SettingsModel> _items = [
-    _SettingsModel(
-      type: .privacySetting,
-      subtitle: '账号、黑名单',
-      icon: Icon(Icons.privacy_tip_outlined),
-    ),
-    _SettingsModel(
-      type: .recommendSetting,
-      subtitle: '推荐来源（web/app）、刷新保留内容、过滤器',
-      icon: Icon(Icons.explore_outlined),
-    ),
-    _SettingsModel(
-      type: .dynamicsSetting,
-      subtitle: '动态展示、关键词过滤、屏蔽用户、带货动态屏蔽',
-      icon: Icon(CustomIcons.motion_photos_on_outlined),
-    ),
-    _SettingsModel(
-      type: .videoSetting,
-      subtitle: '画质、音质、解码、缓冲、音频输出等',
-      icon: Icon(Icons.video_settings_outlined),
-    ),
-    _SettingsModel(
-      type: .playSetting,
-      subtitle: '双击/长按、全屏、后台播放、弹幕、字幕、底部进度条等',
-      icon: Icon(Icons.touch_app_outlined),
-    ),
-    _SettingsModel(
-      type: .dmSetting,
-      subtitle: '点击弹幕、弹幕行高、彩色弹幕、合并弹幕',
-      icon: Icon(CustomIcons.dm_settings),
-    ),
-    _SettingsModel(
-      type: .replySetting,
-      subtitle: '评论展示、过滤、屏蔽、记录等',
-      icon: Icon(Icons.comment_outlined),
-    ),
-    _SettingsModel(
-      type: .styleSetting,
-      subtitle: '横屏适配（平板）、侧栏、列宽、首页、动态红点、主题、字号、图片、帧率等',
-      icon: Icon(Icons.style_outlined),
-    ),
-    _SettingsModel(
-      type: .roamingSetting,
-      subtitle: '番剧解析、地区、外番搜索、CDN',
-      icon: Icon(Icons.public),
-    ),
-    _SettingsModel(
-      type: .extraSetting,
-      subtitle: '震动、搜索、收藏、ai、代理、更新检查等',
-      icon: Icon(Icons.extension_outlined),
-    ),
-    _SettingsModel(
-      type: .webdavSetting,
-      icon: Icon(MdiIcons.databaseCogOutline),
-    ),
-    _SettingsModel(
-      type: .about,
-      icon: Icon(Icons.info_outline),
-    ),
-  ];
-
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-
     theme = Theme.of(context);
-    _isPortrait = MediaQuery.sizeOf(context).isPortrait;
+    _isPortrait = (MediaQuery.orientationOf(context) == Orientation.portrait);
   }
 
   @override
   Widget build(BuildContext context) {
     return SimpleScaffold(
       appBar: AppBar(
-        title: _isPortrait ? const Text('设置') : Text(_type.title),
+        title: _isPortrait
+            ? Text(tr('pages.setting.view.text_df3d58c7'))
+            : Text(tr(_type.title)),
       ),
       body: ViewSafeArea(
         child: _isPortrait
@@ -126,35 +49,18 @@ class _SettingPageState extends State<SettingPage> {
             : Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Expanded(
-                    flex: 4,
-                    child: _buildList(theme),
-                  ),
+                  Expanded(flex: 4, child: _buildList(theme)),
                   VerticalDivider(
                     width: 1,
                     color: theme.colorScheme.outline.withValues(alpha: 0.1),
                   ),
                   Expanded(
                     flex: 6,
-                    child: switch (_type) {
-                      .dynamicsSetting => const DynamicsSetting(showAppBar: false),
-                      .replySetting => const ReplySetting(showAppBar: false),
-                      .privacySetting ||
-                      .recommendSetting ||
-                      .videoSetting ||
-                      .playSetting ||
-                      .dmSetting ||
-                      .styleSetting ||
-                      .roamingSetting ||
-                      .extraSetting => CommonSetting(
-                        settingType: _type,
-                        showAppBar: false,
-                      ),
-                      .webdavSetting => const WebDavSettingPage(
-                        showAppBar: false,
-                      ),
-                      .about => const AboutPage(showAppBar: false),
-                    },
+                    child: CatalogPage(
+                      key: ValueKey(_type.id),
+                      group: _type,
+                      embedded: true,
+                    ),
                   ),
                 ],
               ),
@@ -168,65 +74,44 @@ class _SettingPageState extends State<SettingPage> {
     super.dispose();
   }
 
-  void _toPage(SettingType type) {
+  void _toPage(Node type) {
     if (_isPortrait) {
-      Get.to(
-        () => switch (type) {
-          .dynamicsSetting => const DynamicsSetting(),
-          .replySetting => const ReplySetting(),
-          .privacySetting ||
-          .recommendSetting ||
-          .videoSetting ||
-          .playSetting ||
-          .dmSetting ||
-          .styleSetting ||
-          .roamingSetting ||
-          .extraSetting => CommonSetting(settingType: type),
-          .webdavSetting => const WebDavSettingPage(),
-          .about => const AboutPage(),
-        },
-      );
+      Navigator.of(
+        context,
+      ).push(MaterialPageRoute<void>(builder: (_) => CatalogPage(group: type)));
     } else {
-      _type = type;
-      setState(() {});
-    }
-  }
-
-  Color? _getTileColor(ThemeData theme, SettingType type) {
-    if (_isPortrait) {
-      return null;
-    } else {
-      return type == _type ? theme.colorScheme.onInverseSurface : null;
+      setState(() => _type = type);
     }
   }
 
   Widget _buildList(ThemeData theme) {
     final padding = MediaQuery.viewPaddingOf(context);
     TextStyle titleStyle = theme.textTheme.titleMedium!;
-    TextStyle subTitleStyle = theme.textTheme.labelMedium!.copyWith(
-      color: theme.colorScheme.outline,
-    );
     return ListView(
       padding: EdgeInsets.only(bottom: padding.bottom + 100),
       children: [
         _buildSearchItem(theme),
-        ..._items
-            .take(_items.length - 1)
-            .map(
-              (item) => ListTile(
-                tileColor: _getTileColor(theme, item.type),
-                onTap: () => _toPage(item.type),
-                leading: item.icon,
-                title: Text(item.type.title, style: titleStyle),
-                subtitle: item.subtitle == null
-                    ? null
-                    : Text(item.subtitle!, style: subTitleStyle),
-              ),
+        for (final node in categories)
+          ListTile(
+            tileColor: !_isPortrait && node == _type
+                ? theme.colorScheme.onInverseSurface
+                : null,
+            leading: Icon(node.icon),
+            title: Text(tr(node.title), style: titleStyle),
+            subtitle: Text(
+              node.children.take(3).map((child) => tr(child.title)).join(' · '),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
             ),
+            onTap: () => _toPage(node),
+          ),
         ListTile(
           onTap: () => LoginPageController.switchAccountDialog(context),
           leading: const Icon(Icons.switch_account_outlined),
-          title: Text('切换账号', style: titleStyle),
+          title: Text(
+            tr('pages.setting.view.text_e0351ba2'),
+            style: titleStyle,
+          ),
         ),
         Obx(
           () => _noAccount.value
@@ -234,14 +119,16 @@ class _SettingPageState extends State<SettingPage> {
               : ListTile(
                   leading: const Icon(Icons.logout_outlined),
                   onTap: () => _logoutDialog(context),
-                  title: Text('退出登录', style: titleStyle),
+                  title: Text(
+                    tr('pages.setting.view.text_3ab8cc15'),
+                    style: titleStyle,
+                  ),
                 ),
         ),
         ListTile(
-          tileColor: _getTileColor(theme, _items.last.type),
-          onTap: () => _toPage(_items.last.type),
-          leading: _items.last.icon,
-          title: Text(_items.last.type.title, style: titleStyle),
+          leading: const Icon(Icons.info_outline),
+          title: Text(tr('models.settingType.about')),
+          onTap: () => nav.open(RouteId.about),
         ),
       ],
     );
@@ -266,11 +153,9 @@ class _SettingPageState extends State<SettingPage> {
     final result = await showDialog<Set<LoginAccount>>(
       context: context,
       builder: (context) => MultiSelectDialog<LoginAccount>(
-        title: '选择要登出的账号uid',
+        title: tr('pages.setting.view.title_0aa89bff'),
         initValues: const Iterable.empty(),
-        values: {
-          for (final i in Accounts.account.values) i: i.mid.toString(),
-        },
+        values: {for (final i in Accounts.account.values) i: i.mid.toString()},
       ),
     );
     if (!context.mounted || result == null || result.isEmpty) return;
@@ -279,15 +164,17 @@ class _SettingPageState extends State<SettingPage> {
       context: context,
       builder: (context) {
         return AlertDialog(
-          title: const Text('提示'),
+          title: Text(tr('pages.setting.view.text_f56c6c82')),
           content: Text(
-            "确认要退出以下账号登录吗\n\n${result.map((i) => i.mid).join('\n')}",
+            tr('pages.setting.view.text_d5f53350', [
+              result.map((i) => i.mid).join('\n'),
+            ]),
           ),
           actions: [
             TextButton(
               onPressed: Get.back,
               child: Text(
-                '点错了',
+                tr('pages.setting.view.text_fb6bf5ee'),
                 style: TextStyle(color: theme.colorScheme.outline),
               ),
             ),
@@ -297,7 +184,7 @@ class _SettingPageState extends State<SettingPage> {
                 _removeAccounts(result);
               },
               child: Text(
-                '仅登出',
+                tr('pages.setting.view.text_d90a57bd'),
                 style: TextStyle(color: theme.colorScheme.error),
               ),
             ),
@@ -308,19 +195,23 @@ class _SettingPageState extends State<SettingPage> {
                 SmartDialog.dismiss();
                 final logoutAccounts = res.nonNulls.toSet();
                 if (logoutAccounts.isEmpty) {
-                  SmartDialog.showToast('所选账号均退出登录失败');
+                  SmartDialog.showToast(
+                    tr('pages.setting.view.showtoast_ef2a8679'),
+                  );
                 } else {
                   Get.back();
                   _removeAccounts(logoutAccounts);
                   if (logoutAccounts.length != result.length) {
                     result.removeWhere(logoutAccounts.contains);
                     SmartDialog.showToast(
-                      '账号 ${result.map((i) => i.mid).join(",")} 退出登录失败',
+                      tr('pages.setting.view.showtoast_4f7d6192', [
+                        result.map((i) => i.mid).join(","),
+                      ]),
                     );
                   }
                 }
               },
-              child: const Text('确认'),
+              child: Text(tr('pages.setting.view.text_36f33ada')),
             ),
           ],
         );
@@ -329,30 +220,22 @@ class _SettingPageState extends State<SettingPage> {
   }
 
   Widget _buildSearchItem(ThemeData theme) => Padding(
-    padding: const EdgeInsets.only(
-      left: 16,
-      right: 16,
-      bottom: 8,
-    ),
+    padding: const EdgeInsets.only(left: 16, right: 16, bottom: 8),
     child: Material(
       color: theme.colorScheme.onInverseSurface,
       borderRadius: const BorderRadius.all(Radius.circular(50)),
       child: InkWell(
-        onTap: () => Get.toNamed('/settingsSearch'),
+        onTap: () => nav.open(RouteId.settingsSearch),
         borderRadius: const BorderRadius.all(Radius.circular(50)),
-        child: const Padding(
+        child: Padding(
           padding: EdgeInsets.symmetric(vertical: 8),
           child: Center(
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(
-                  size: 18,
-                  applyTextScaling: true,
-                  Icons.search,
-                ),
+                Icon(size: 18, applyTextScaling: true, Icons.search),
                 Text(
-                  ' 搜索',
+                  tr('pages.setting.view.text_bc562a34'),
                   style: TextStyle(height: 1),
                   strutStyle: StrutStyle(height: 1, leading: 0),
                 ),

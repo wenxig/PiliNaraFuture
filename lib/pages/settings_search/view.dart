@@ -1,21 +1,17 @@
+import 'package:pilinarafuture/models/common/setting_type.dart';
+import 'package:pilinarafuture/pages/setting/catalog.dart';
+import 'package:pilinarafuture/models/shorts_background_mode.dart';
+import 'package:pilinarafuture/settings/settings.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/view_insets_safe_area.dart';
 import 'package:pilinarafuture/common/widgets/view_sliver_safe_area.dart';
-import 'package:pilinarafuture/pages/search/controller.dart' show DebounceStreamState;
-import 'package:pilinarafuture/pages/setting/models/dm_settings.dart';
-import 'package:pilinarafuture/pages/setting/models/dynamics_settings.dart';
-import 'package:pilinarafuture/pages/setting/models/extra_settings.dart';
+import 'package:pilinarafuture/pages/search/controller.dart'
+    show DebounceStreamState;
 import 'package:pilinarafuture/pages/setting/models/model.dart';
-import 'package:pilinarafuture/pages/setting/models/play_settings.dart';
-import 'package:pilinarafuture/pages/setting/models/privacy_settings.dart';
-import 'package:pilinarafuture/pages/setting/models/recommend_settings.dart';
-import 'package:pilinarafuture/pages/setting/models/reply_settings.dart';
-import 'package:pilinarafuture/pages/setting/models/style_settings.dart';
-import 'package:pilinarafuture/pages/setting/models/video_settings.dart';
 import 'package:pilinarafuture/utils/grid.dart';
 import 'package:pilinarafuture/utils/waterfall.dart';
-import 'package:pilinarafuture/pages/setting/models/roaming_settings.dart';
 import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
@@ -31,20 +27,38 @@ class _SettingsSearchPageState
     extends DebounceStreamState<SettingsSearchPage, String> {
   final _textEditingController = TextEditingController();
   final RxList<SettingsModel> _list = <SettingsModel>[].obs;
-  late final _settings = [
-    ...roamingSettings,
-    ...extraSettings,
-    ...dmSettings,
-    ...replySettings,
-    ...privacySettings,
-    ...recommendSettings,
-    ...dynamicsSettings,
-    ...videoSettings,
-    ...dmSettings,
-    ...replySettings,
-    ...playSettings,
-    ...styleSettings,
-  ];
+  late final _settings = _buildIndex();
+
+  List<SettingsModel> _buildIndex() {
+    final generated = catalogEntries().toList();
+    final ids = {for (final (n, _) in generated) n.id};
+    final models = <SettingsModel>[];
+    for (final type in SettingType.values) {
+      if (type == SettingType.about || type == SettingType.webdavSetting)
+        continue;
+      for (final item in type.settings) {
+        if (item is SwitchModel && ids.contains(item.setKey)) continue;
+        if (item is PopupModel<ShortsBackgroundMode>) continue;
+        if (item is NormalModel && ids.contains(item.id)) continue;
+        models.add(item);
+      }
+    }
+    for (final (node, path) in generated) {
+      models.add(
+        WidgetModel(
+          child: CatalogTile(key: ValueKey(node.id), node: node, path: path),
+          searchTitle: tr(node.title),
+          searchSubtitle: [
+            path,
+            if (node.description != null) tr(node.description!),
+            if (node.field is BackgroundKey)
+              ...ShortsBackgroundMode.values.map((e) => e.label),
+          ].join(' '),
+        ),
+      );
+    }
+    return models;
+  }
 
   @override
   void onValueChanged(String value) {
@@ -91,9 +105,9 @@ class _SettingsSearchPageState
           controller: _textEditingController,
           textAlignVertical: TextAlignVertical.center,
           onChanged: ctr!.add,
-          decoration: const InputDecoration(
+          decoration: InputDecoration(
             isDense: true,
-            hintText: '搜索',
+            hintText: tr('pages.settings_search.view.hinttext_44ce7ae9'),
             visualDensity: .standard,
             border: InputBorder.none,
           ),

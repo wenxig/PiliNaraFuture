@@ -1,3 +1,6 @@
+import 'package:pilinarafuture/settings/settings.dart';
+import 'package:pilinarafuture/router/navigation.dart';
+
 import 'dart:async';
 import 'dart:math';
 
@@ -8,8 +11,6 @@ import 'package:pilinarafuture/pages/common/common_controller.dart';
 import 'package:pilinarafuture/pages/main/controller.dart';
 import 'package:pilinarafuture/services/account_service.dart';
 import 'package:pilinarafuture/services/route_restore_service.dart';
-import 'package:pilinarafuture/utils/storage.dart';
-import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/wbi_sign.dart';
 import 'package:get/get.dart';
@@ -69,7 +70,7 @@ class HomeController extends GetxController
   }
 
   void setTabConfig() {
-    final tabs = GStorage.setting.get(SettingBoxKey.tabBarSort) as List?;
+    final tabs = prefs.stored(K.tabBarSort) as List?;
     if (tabs != null) {
       this.tabs = tabs.map((i) => HomeTabType.values[i]).toList();
     } else {
@@ -78,17 +79,23 @@ class HomeController extends GetxController
 
     final restoration = RouteRestoreService.instance;
     final restoredIndex = this.tabs.indexWhere(
-      (tab) => tab.name == restoration.homeTab,
+      (tab) => tab.name == (nav.homeTab ?? restoration.homeTab),
     );
-    tabController = TabController(
-      initialIndex: restoredIndex >= 0
-          ? restoredIndex
-          : max(0, this.tabs.indexOf(HomeTabType.rcmd)),
-      length: this.tabs.length,
-      vsync: this,
-    )..addListener(() {
-      restoration.updateTabs(home: this.tabs[tabController.index].name);
-    });
+    tabController =
+        TabController(
+          initialIndex: restoredIndex >= 0
+              ? restoredIndex
+              : max(0, this.tabs.indexOf(HomeTabType.rcmd)),
+          length: this.tabs.length,
+          vsync: this,
+        )..addListener(() {
+          final tab = this.tabs[tabController.index].name;
+          restoration.updateTabs(home: tab);
+          final main = Get.find<MainController>();
+          if (main.navigationBars[main.selectedIndex.value].name == 'home') {
+            nav.selectTab('home', tab: tab, replace: true);
+          }
+        });
   }
 
   @override

@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/widgets/button/icon_button.dart';
 import 'package:pilinarafuture/http/member.dart';
 import 'package:pilinarafuture/utils/extension/theme_ext.dart';
@@ -7,9 +9,20 @@ import 'package:get/get.dart';
 import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
 import 'package:material_ui/material_ui.dart';
 
-const _reason = ['头像违规', '昵称违规', '签名违规'];
+final _reason = [
+  tr('common.widgets.dialog.report_member.reason_6eb1debd'),
+  tr('common.widgets.dialog.report_member.reason_235ad286'),
+  tr('common.widgets.dialog.report_member.reason_c81234e5'),
+];
 
-const _reasonV2 = ['色情低俗', '不实信息', '违禁', '人身攻击', '赌博诈骗', '违规引流外链'];
+final _reasonV2 = [
+  tr('common.widgets.dialog.report_member.reasonv2_0dfe43de'),
+  tr('common.widgets.dialog.report_member.reasonv2_5a737b46'),
+  tr('common.widgets.dialog.report_member.reasonv2_71da7da4'),
+  tr('common.widgets.dialog.report_member.reasonv2_8cb6b21c'),
+  tr('common.widgets.dialog.report_member.reasonv2_b7a94e13'),
+  tr('common.widgets.dialog.report_member.reasonv2_896710a7'),
+];
 
 Future<void> showMemberReportDialog(
   BuildContext context, {
@@ -36,18 +49,26 @@ Future<void> showMemberReportDialog(
                 crossAxisAlignment: .start,
                 children: [
                   Text(
-                    '举报: $name',
+                    tr('common.widgets.dialog.report_member.text_be40e83b', [
+                      name,
+                    ]),
                     style: const TextStyle(fontSize: 18),
                   ),
-                  Text('uid: $mid'),
+                  Text(
+                    tr('common.widgets.dialog.report_member.text_fff0106a', [
+                      mid,
+                    ]),
+                  ),
                 ],
               ),
             ),
             iconButton(
               iconSize: 21,
-              tooltip: '网页举报',
-              onPressed: () => Get.toNamed(
-                '/webview',
+              tooltip: tr(
+                'common.widgets.dialog.report_member.tooltip_9451f9fa',
+              ),
+              onPressed: () => nav.open(
+                RouteId.webview,
                 parameters: {
                   'url':
                       'https://account.bilibili.com/h5/account-h5/gr/report?navhide=1&targetmid=$mid&${ThemeUtils.themeUrl(theme.isDark)}',
@@ -62,9 +83,11 @@ Future<void> showMemberReportDialog(
             mainAxisSize: .min,
             crossAxisAlignment: .start,
             children: [
-              const Padding(
+              Padding(
                 padding: .only(left: 18),
-                child: Text('举报内容（必选，可多选）'),
+                child: Text(
+                  tr('common.widgets.dialog.report_member.text_9714cb4a'),
+                ),
               ),
               ...List.generate(
                 3,
@@ -108,53 +131,52 @@ Future<void> showMemberReportDialog(
                   },
                 ),
               ),
-              const Padding(
+              Padding(
                 padding: .only(left: 18),
-                child: Text('举报理由（单选，非必选）'),
+                child: Text(
+                  tr('common.widgets.dialog.report_member.text_264258d2'),
+                ),
               ),
               Builder(
                 builder: (context) => Column(
                   crossAxisAlignment: .start,
-                  children: List.generate(
-                    _reasonV2.length,
-                    (index) {
-                      final checked = index == reasonV2;
-                      return ListTile(
-                        dense: true,
-                        minTileHeight: 40,
-                        onTap: () {
-                          if (checked) {
-                            reasonV2 = null;
-                          } else {
-                            reasonV2 = index;
-                          }
-                          (context as Element).markNeedsBuild();
-                        },
-                        title: Row(
-                          spacing: 8,
-                          children: [
-                            checked
-                                ? Icon(
-                                    size: 22,
-                                    Icons.radio_button_checked,
-                                    color: theme.colorScheme.primary,
-                                  )
-                                : Icon(
-                                    size: 22,
-                                    Icons.radio_button_off,
-                                    color: theme.colorScheme.onSurfaceVariant,
-                                  ),
-                            Expanded(
-                              child: Text(
-                                _reasonV2[index],
-                                style: const TextStyle(fontSize: 14),
-                              ),
+                  children: List.generate(_reasonV2.length, (index) {
+                    final checked = index == reasonV2;
+                    return ListTile(
+                      dense: true,
+                      minTileHeight: 40,
+                      onTap: () {
+                        if (checked) {
+                          reasonV2 = null;
+                        } else {
+                          reasonV2 = index;
+                        }
+                        (context as Element).markNeedsBuild();
+                      },
+                      title: Row(
+                        spacing: 8,
+                        children: [
+                          checked
+                              ? Icon(
+                                  size: 22,
+                                  Icons.radio_button_checked,
+                                  color: theme.colorScheme.primary,
+                                )
+                              : Icon(
+                                  size: 22,
+                                  Icons.radio_button_off,
+                                  color: theme.colorScheme.onSurfaceVariant,
+                                ),
+                          Expanded(
+                            child: Text(
+                              _reasonV2[index],
+                              style: const TextStyle(fontSize: 14),
                             ),
-                          ],
-                        ),
-                      );
-                    },
-                  ),
+                          ),
+                        ],
+                      ),
+                    );
+                  }),
                 ),
               ),
             ],
@@ -164,14 +186,16 @@ Future<void> showMemberReportDialog(
           TextButton(
             onPressed: Get.back,
             child: Text(
-              '取消',
+              tr('common.widgets.dialog.report_member.text_2cd0f3be'),
               style: TextStyle(color: theme.colorScheme.outline),
             ),
           ),
           TextButton(
             onPressed: () {
               if (reason.isEmpty) {
-                SmartDialog.showToast('至少选择一项作为举报内容');
+                SmartDialog.showToast(
+                  tr('common.widgets.dialog.report_member.showtoast_3d81948e'),
+                );
               } else {
                 Get.back();
                 MemberHttp.reportMember(
@@ -181,7 +205,9 @@ Future<void> showMemberReportDialog(
                 );
               }
             },
-            child: const Text('确定'),
+            child: Text(
+              tr('common.widgets.dialog.report_member.text_fac2a67a'),
+            ),
           ),
         ],
       );

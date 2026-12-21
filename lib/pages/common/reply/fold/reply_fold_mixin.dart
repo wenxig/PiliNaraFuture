@@ -23,6 +23,7 @@ mixin BaseReplyFoldMixin<R> on ReplyController<R> {
       final res = await ReplyGrpc.foldList(
         oid: oid,
         type: replyType,
+        upMid: upMid?.toInt(),
         pagination: foldCard!.foldPagination,
       );
       if (isClosed) return;

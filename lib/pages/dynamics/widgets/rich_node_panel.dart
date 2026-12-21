@@ -1,4 +1,6 @@
-import 'dart:io' show Platform;
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/utils/platform_utils.dart';
 
 import 'package:pilinarafuture/common/widgets/emote_tooltip.dart';
 import 'package:pilinarafuture/common/widgets/gesture/tap_gesture_recognizer.dart';
@@ -10,12 +12,12 @@ import 'package:pilinarafuture/http/search.dart';
 import 'package:pilinarafuture/models/common/image_preview_type.dart'
     show SourceModel;
 import 'package:pilinarafuture/models/dynamics/result.dart';
+
 import 'package:pilinarafuture/pages/dynamics/widgets/vote.dart';
 import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:pilinarafuture/utils/parse_string.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
 // 富文本
@@ -32,16 +34,14 @@ TextSpan? richNode(
     final List<InlineSpan> spanChildren = [];
 
     final moduleDynamic = item.modules.moduleDynamic;
+    final opus = moduleDynamic?.major?.opus;
     List<RichTextNodeItem>? richTextNodes;
     if (moduleDynamic?.desc case final desc?) {
       richTextNodes = desc.richTextNodes;
       if (richTextNodes == null || richTextNodes.isEmpty) {
         return TextSpan(text: desc.text);
       }
-    } else if (moduleDynamic?.major?.opus case DynamicOpusModel(
-      :final title,
-      :final summary,
-    )) {
+    } else if (opus case DynamicOpusModel(:final title, :final summary)) {
       // 动态页面 richTextNodes 层级可能与主页动态层级不同
       richTextNodes = summary?.richTextNodes;
       if (title != null && title.isNotEmpty) {
@@ -88,12 +88,7 @@ TextSpan? richNode(
                 child: child,
               );
             }
-            spanChildren.add(
-              WidgetSpan(
-                rawText: i.origText,
-                child: child,
-              ),
-            );
+            spanChildren.add(WidgetSpan(rawText: i.origText, child: child));
             break;
           // @用户
           case 'RICH_TEXT_NODE_TYPE_AT':
@@ -102,7 +97,7 @@ TextSpan? richNode(
                 text: '${spanChildren.isNotEmpty ? ' ' : ''}${i.text}',
                 style: style,
                 recognizer: NoDeadlineTapGestureRecognizer()
-                  ..onTap = () => Get.toNamed('/member?mid=${i.rid}'),
+                  ..onTap = () => nav.space(i.rid),
               ),
             );
             break;
@@ -113,14 +108,8 @@ TextSpan? richNode(
                 text: i.origText,
                 style: style,
                 recognizer: NoDeadlineTapGestureRecognizer()
-                  ..onTap = () => Get.toNamed(
-                    '/searchResult',
-                    parameters: {
-                      'keyword': i.origText!.substring(
-                        1,
-                        i.origText!.length - 1,
-                      ),
-                    },
+                  ..onTap = () => nav.results(
+                    i.origText!.substring(1, i.origText!.length - 1),
                   ),
               ),
             );
@@ -165,7 +154,10 @@ TextSpan? richNode(
               )
               ..add(
                 TextSpan(
-                  text: '投票：${i.text}',
+                  text: tr(
+                    'pages.dynamics.widgets.rich_node_panel.text_8bec721b',
+                    [i.text],
+                  ),
                   style: style,
                   recognizer: NoDeadlineTapGestureRecognizer()
                     ..onTap = () => showVoteDialog(
@@ -194,8 +186,8 @@ TextSpan? richNode(
                   text: '${i.origText} ',
                   style: style,
                   recognizer: NoDeadlineTapGestureRecognizer()
-                    ..onTap = () => Get.toNamed(
-                      '/webview',
+                    ..onTap = () => nav.open(
+                      RouteId.webview,
                       parameters: {
                         'url':
                             'https://www.bilibili.com/h5/lottery/result?business_id=${item.idStr}',
@@ -312,7 +304,7 @@ TextSpan? richNode(
 
                       DynamicsHttp.dynPic(i.rid).then((res) {
                         if (res case Success(:final response)) {
-                          if (Platform.isAndroid) {
+                          if (PlatformUtils.isAndroid) {
                             i.pics = response;
                           } else {
                             i.dynPic = response;
@@ -365,6 +357,19 @@ TextSpan? richNode(
             );
             break;
         }
+      }
+      if (opus?.redirect ?? false) {
+        spanChildren.add(
+          TextSpan(
+            text: '\n${DynamicOpusModel.redirectText}',
+            style: style,
+            recognizer: (NoDeadlineTapGestureRecognizer()
+              ..onTap = () => nav.open(
+                RouteId.articlePage,
+                parameters: {'id': item.idStr, 'type': 'opus'},
+              )),
+          ),
+        );
       }
       return TextSpan(
         children: spanChildren,

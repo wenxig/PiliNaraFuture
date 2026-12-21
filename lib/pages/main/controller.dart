@@ -1,3 +1,6 @@
+import 'package:pilinarafuture/settings/settings.dart';
+import 'package:pilinarafuture/router/navigation.dart';
+
 import 'dart:async';
 import 'dart:math' as math;
 
@@ -19,8 +22,6 @@ import 'package:pilinarafuture/services/account_service.dart';
 import 'package:pilinarafuture/utils/extension/get_ext.dart';
 import 'package:pilinarafuture/utils/extension/iterable_ext.dart';
 import 'package:pilinarafuture/utils/feed_back.dart';
-import 'package:pilinarafuture/utils/storage.dart';
-import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/update.dart';
 import 'package:collection/collection.dart';
@@ -66,7 +67,8 @@ class MainController extends GetxController
 
   bool get enableMYBar => Pref.enableMYBar;
   bool get floatingNavBar => Pref.floatingNavBar;
-  final Rx<FloatingNavBarStyle> floatingNavBarStyle = Pref.floatingNavBarStyle.obs;
+  final Rx<FloatingNavBarStyle> floatingNavBarStyle =
+      Pref.floatingNavBarStyle.obs;
   final useSideBar = Pref.useSideBar;
   final hideSideBarLabel = Pref.hideSideBarLabel;
   final mainTabBarView = Pref.mainTabBarView;
@@ -85,7 +87,8 @@ class MainController extends GetxController
     }
 
     setNavBarConfig();
-    final restoredTab = RouteRestoreService.instance.mainTab;
+    nav.restoreTabs = _restoreTabs;
+    final restoredTab = nav.mainTab ?? RouteRestoreService.instance.mainTab;
     final restoredIndex = navigationBars.indexWhere(
       (tab) => tab.name == restoredTab,
     );
@@ -238,11 +241,10 @@ class MainController extends GetxController
   }
 
   void setNavBarConfig() {
-    List<int>? navBarSort =
-        (GStorage.setting.get(SettingBoxKey.navBarSort) as List?)?.fromCast();
+    List<int>? navBarSort = (prefs.stored(K.navBarSort) as List?)?.fromCast();
     late final List<NavigationBarType> navigationBars;
     if (navBarSort == null || navBarSort.isEmpty) {
-      navigationBars = NavigationBarType.values;
+      navigationBars = NavigationBarType.defaultOrder;
     } else {
       navigationBars = navBarSort
           .map(NavigationBarType.values.elementAt)
@@ -301,13 +303,36 @@ class MainController extends GetxController
     }
   }
 
-  void setIndex(int value) {
+  void _restoreTabs(String? main, String? tab) {
+    final target = main ?? Pref.defaultHomePage.name;
+    final index = navigationBars.indexWhere((e) => e.name == target);
+    if (index >= 0 && index != selectedIndex.value) {
+      setIndex(index, report: false);
+    }
+    if (target == 'home' && hasHome) {
+      final idx = homeController.tabs.indexWhere(
+        (e) => e.name == (tab ?? 'rcmd'),
+      );
+      if (idx >= 0 && homeController.tabController.index != idx) {
+        homeController.tabController.index = idx;
+      }
+    }
+  }
+
+  void setIndex(int value, {bool report = true}) {
     feedBack();
 
     final currentNav = navigationBars[value];
     if (value != selectedIndex.value) {
       selectedIndex.value = value;
       RouteRestoreService.instance.updateTabs(main: currentNav.name);
+      if (report)
+        nav.selectTab(
+          currentNav.name,
+          tab: currentNav == NavigationBarType.home
+              ? homeController.tabs[homeController.tabController.index].name
+              : null,
+        );
       if (mainTabBarView) {
         controller.animateTo(value);
       } else {
@@ -402,6 +427,7 @@ class MainController extends GetxController
 
   @override
   void onClose() {
+    nav.restoreTabs = null;
     barOffset?.close();
     controller.dispose();
     super.onClose();

@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/http/fav.dart';
 import 'package:pilinarafuture/http/loading_state.dart';
 import 'package:pilinarafuture/models_new/fav/fav_note/list.dart';
@@ -44,7 +45,7 @@ class FavNoteController
     );
     if (res.isSuccess) {
       afterDelete(removeList);
-      SmartDialog.showToast('删除成功');
+      SmartDialog.showToast(tr('pages.fav.note.controller.showtoast_5223f91b'));
     } else {
       res.toast();
     }

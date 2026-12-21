@@ -1,10 +1,11 @@
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/image/image_save.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/models/search/result.dart';
 import 'package:pilinarafuture/utils/date_utils.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
 class SearchArticleItem extends StatelessWidget {
@@ -26,12 +27,9 @@ class SearchArticleItem extends StatelessWidget {
     return Material(
       type: MaterialType.transparency,
       child: InkWell(
-        onTap: () => Get.toNamed(
-          '/articlePage',
-          parameters: {
-            'id': '${item.id}',
-            'type': 'read',
-          },
+        onTap: () => nav.open(
+          RouteId.articlePage,
+          parameters: {'id': '${item.id}', 'type': 'read'},
         ),
         onLongPress: onLongPress,
         onSecondaryTap: PlatformUtils.isMobile ? null : onLongPress,
@@ -88,9 +86,21 @@ class SearchArticleItem extends StatelessWidget {
                     ),
                     Row(
                       children: [
-                        Text('${item.view}浏览', style: textStyle),
+                        Text(
+                          tr(
+                            'pages.search_panel.article.widgets.item.text_25d56aa6',
+                            [item.view],
+                          ),
+                          style: textStyle,
+                        ),
                         Text(' • ', style: textStyle),
-                        Text('${item.reply}评论', style: textStyle),
+                        Text(
+                          tr(
+                            'pages.search_panel.article.widgets.item.text_5bb46280',
+                            [item.reply],
+                          ),
+                          style: textStyle,
+                        ),
                       ],
                     ),
                   ],

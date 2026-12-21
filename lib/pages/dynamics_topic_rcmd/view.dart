@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart';
@@ -23,7 +25,9 @@ class _DynTopicRcmdPageState extends State<DynTopicRcmdPage> {
   @override
   Widget build(BuildContext context) {
     return SimpleScaffold(
-      appBar: AppBar(title: const Text('话题')),
+      appBar: AppBar(
+        title: Text(tr('pages.dynamics_topic_rcmd.view.text_a2c81c5a')),
+      ),
       body: refreshIndicator(
         onRefresh: _controller.onRefresh,
         child: CustomScrollView(
@@ -48,12 +52,9 @@ class _DynTopicRcmdPageState extends State<DynTopicRcmdPage> {
                 itemBuilder: (context, index) {
                   return DynTopicItem(
                     item: response[index],
-                    onTap: (item) => Get.toNamed(
-                      '/dynTopic',
-                      parameters: {
-                        'id': item.id.toString(),
-                        'name': item.name,
-                      },
+                    onTap: (item) => nav.open(
+                      RouteId.dynTopic,
+                      parameters: {'id': item.id.toString(), 'name': item.name},
                     ),
                   );
                 },

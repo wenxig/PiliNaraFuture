@@ -1,7 +1,9 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/skeleton/video_reply.dart';
 import 'package:pilinarafuture/common/sliver_single_child_delegate.dart';
 import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/dialog/dialog.dart';
+import 'package:pilinarafuture/common/widgets/filtered_replies.dart';
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/mini_scaffold.dart';
@@ -42,9 +44,9 @@ class VideoReplyReplyPanel extends CommonSlidePage {
     this.heroTag,
     this.upMid,
   });
-  final int? id;
+  final Int64? id;
   final int oid;
-  final int rpid;
+  final Int64 rpid;
   final int? dialog;
   final ReplyInfo? firstFloor;
   final bool isVideoDetail;
@@ -55,8 +57,8 @@ class VideoReplyReplyPanel extends CommonSlidePage {
 
   static Future<void>? toReply({
     required int oid,
-    required int rootId,
-    int? rpId,
+    required Int64 rootId,
+    Int64? rpId,
     required int type,
     Uri? uri,
   }) {
@@ -70,10 +72,10 @@ class VideoReplyReplyPanel extends CommonSlidePage {
       },
       () => SimpleScaffold(
         appBar: AppBar(
-          title: const Text('评论详情'),
+          title: Text(tr('pages.video.reply_reply.view.text_f7b44156')),
           actions: [
             IconButton(
-              tooltip: '前往',
+              tooltip: tr('pages.video.reply_reply.view.tooltip_fa96079c'),
               onPressed: uri == null
                   ? null
                   : () => PiliScheme.routePush(uri, businessId: type),
@@ -144,7 +146,21 @@ class _VideoReplyReplyPanelState extends State<VideoReplyReplyPanel>
 
   @override
   Widget buildPage() {
-    Widget child() => enableSlide ? slideList() : buildList();
+    Widget child() => Stack(
+      fit: StackFit.expand,
+      children: [
+        enableSlide ? slideList() : buildList(),
+        PositionedDirectional(
+          end: 16,
+          bottom: 12 + MediaQuery.paddingOf(context).bottom,
+          child: FilteredRepliesButton(
+            oid: '${widget.oid}',
+            replyType: widget.replyType,
+            rootId: '${widget.rpid}',
+          ),
+        ),
+      ],
+    );
     return SimpleColoredBox(
       color: theme.canvasColor,
       child: MiniScaffold(
@@ -165,9 +181,17 @@ class _VideoReplyReplyPanelState extends State<VideoReplyReplyPanel>
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: <Widget>[
-                        Text(isDialogue ? '对话列表' : '评论详情'),
+                        Text(
+                          isDialogue
+                              ? tr('pages.video.reply_reply.view.text_3cbd2c1e')
+                              : tr(
+                                  'pages.video.reply_reply.view.text_f7b44156',
+                                ),
+                        ),
                         IconButton(
-                          tooltip: '关闭',
+                          tooltip: tr(
+                            'pages.video.reply_reply.view.tooltip_3fd47edc',
+                          ),
                           icon: const Icon(Icons.close, size: 20),
                           onPressed: Get.back,
                         ),
@@ -211,9 +235,7 @@ class _VideoReplyReplyPanelState extends State<VideoReplyReplyPanel>
               }),
             _sortWidget(theme.colorScheme),
           ],
-          Obx(
-            () => _buildBody(controller.loadingState.value),
-          ),
+          Obx(() => _buildBody(controller.loadingState.value)),
         ],
       ),
     );
@@ -230,7 +252,8 @@ class _VideoReplyReplyPanelState extends State<VideoReplyReplyPanel>
             onReply: (replyItem) => controller.onReply(replyItem, index: -1),
             upMid: widget.upMid ?? controller.upMid,
             getTag: () => widget.heroTag,
-      onCheckReply: (item) => controller.onCheckReply(item, isManual: true),
+            onCheckReply: (item) =>
+                controller.onCheckReply(item, isManual: true),
           ),
         ),
         SliverToBoxAdapter(
@@ -252,43 +275,62 @@ class _VideoReplyReplyPanelState extends State<VideoReplyReplyPanel>
         child: Row(
           spacing: 6,
           children: [
-            Obx(
-              () {
-                final count = controller.count.value;
-                return count != -1
-                    ? Text(
-                        '相关回复共${NumUtils.numFormat(count)}条',
-                        style: const TextStyle(fontSize: 13),
-                      )
-                    : const SizedBox.shrink();
-              },
-            ),
-            Obx(
-              () => controller.replyTree.value == null
-                  ? IconButton(
-                      visualDensity: .compact,
-                      onPressed: () {
-                        if (controller.isEnd && controller.foldCard == null) {
-                          controller.buildTree();
-                        } else if (controller.inFetchReply) {
-                          SmartDialog.showToast('正在拉取评论，请稍后');
-                        } else {
-                          showConfirmDialog(
-                            context: context,
-                            title: const Text('是否加载全部评论以显示线程化评论？'),
-                            content: const Text('这将消耗一定流量\n且可能导致IP或账号风控'),
-                            onConfirm: controller.nextReplyRound,
-                          );
-                        }
-                      },
-                      icon: const Icon(
-                        Icons.view_comfortable_outlined,
-                        size: 22,
-                      ),
-                      color: colorScheme.outline,
-                      tooltip: '线程化展示',
+            Obx(() {
+              final count = controller.count.value;
+              return count != -1
+                  ? Text(
+                      tr('pages.video.reply_reply.view.text_eb421855', [
+                        NumUtils.numFormat(count),
+                      ]),
+                      style: const TextStyle(fontSize: 13),
                     )
-                  : const SizedBox.shrink(),
+                  : const SizedBox.shrink();
+            }),
+            IconButton(
+              visualDensity: .compact,
+              onPressed: () {
+                if (controller.replyTree.rawValue != null) {
+                  controller
+                    ..showReplyTree = !controller.showReplyTree
+                    ..replyTree.refresh();
+                  return;
+                }
+
+                if (controller.isEnd && controller.foldCard == null) {
+                  controller.buildTree();
+                } else if (controller.inFetchReply) {
+                  SmartDialog.showToast(
+                    tr('pages.video.reply_reply.view.showtoast_75dcccba'),
+                  );
+                } else {
+                  if (controller.foldCard != null) {
+                    controller.nextReplyRound();
+                    return;
+                  }
+                  final count = controller.count.rawValue;
+                  if (count != -1) {
+                    final total = (count / 20).ceil();
+                    final remain = total - (controller.page - 1);
+                    if (remain < 5) {
+                      controller.nextReplyRound();
+                      return;
+                    }
+                  }
+                  showConfirmDialog(
+                    context: context,
+                    title: Text(
+                      tr('pages.video.reply_reply.view.text_512bad90'),
+                    ),
+                    content: Text(
+                      tr('pages.video.reply_reply.view.text_5b34e868'),
+                    ),
+                    onConfirm: controller.nextReplyRound,
+                  );
+                }
+              },
+              icon: const Icon(Icons.view_comfortable_outlined, size: 22),
+              color: colorScheme.outline,
+              tooltip: tr('pages.video.reply_reply.view.tooltip_9ee93365'),
             ),
             Expanded(
               child: Obx(
@@ -330,7 +372,8 @@ class _VideoReplyReplyPanelState extends State<VideoReplyReplyPanel>
           ),
         );
       case Success(:final response!):
-        if (controller.replyTree.value case final tree?) {
+        if (controller.replyTree.value case final tree?
+            when controller.showReplyTree) {
           return SuperSliverList.builder(
             listController: controller.listController,
             itemCount: tree.length + 1,
@@ -345,7 +388,8 @@ class _VideoReplyReplyPanelState extends State<VideoReplyReplyPanel>
                 replyLevel: 2,
                 upMid: controller.upMid,
                 getTag: () => widget.heroTag,
-      onCheckReply: (item) => controller.onCheckReply(item, isManual: true),
+                onCheckReply: (item) =>
+                    controller.onCheckReply(item, isManual: true),
                 needDivider: false,
                 depth: node.depth,
                 reason: node.reason,
@@ -384,10 +428,7 @@ class _VideoReplyReplyPanelState extends State<VideoReplyReplyPanel>
           );
         }
       case Error(:final errMsg):
-        return HttpError(
-          errMsg: errMsg,
-          onReload: controller.onReload,
-        );
+        return HttpError(errMsg: errMsg, onReload: controller.onReload);
     }
   }
 
@@ -409,7 +450,9 @@ class _VideoReplyReplyPanelState extends State<VideoReplyReplyPanel>
 
   void _onJumpToParent(ReplyInfo replyItem) {
     if (!controller.setIndexById(replyItem.parent)) {
-      SmartDialog.showToast('评论可能已被删除');
+      SmartDialog.showToast(
+        tr('pages.video.reply_reply.view.showtoast_220b7c71'),
+      );
     }
   }
 
@@ -418,7 +461,7 @@ class _VideoReplyReplyPanelState extends State<VideoReplyReplyPanel>
       constraints: const BoxConstraints(),
       (context) => VideoReplyReplyPanel(
         oid: replyItem.oid.toInt(),
-        rpid: replyItem.root.toInt(),
+        rpid: replyItem.root,
         dialog: replyItem.dialog.toInt(),
         replyType: widget.replyType,
         isVideoDetail: true,

@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/build_config.dart';
 import 'package:pilinarafuture/services/playback_diagnostics.dart';
 import 'package:pilinarafuture/utils/utils.dart';
@@ -12,10 +13,14 @@ class PlaybackDiagnosticsPage extends StatelessWidget {
       valueListenable: PlaybackDiagnostics.entries,
       builder: (context, entries, _) => Scaffold(
         appBar: AppBar(
-          title: const Text('播放诊断日志'),
+          title: Text(
+            tr('pages.setting.pages.playback_diagnostics.text_806e72b0'),
+          ),
           actions: [
             IconButton(
-              tooltip: '复制日志',
+              tooltip: tr(
+                'pages.setting.pages.playback_diagnostics.tooltip_01eeb554',
+              ),
               icon: const Icon(Icons.copy_outlined),
               onPressed: entries.isEmpty
                   ? null
@@ -27,14 +32,20 @@ class PlaybackDiagnosticsPage extends StatelessWidget {
                     ),
             ),
             IconButton(
-              tooltip: '清空日志',
+              tooltip: tr(
+                'pages.setting.pages.playback_diagnostics.tooltip_cca50ac5',
+              ),
               icon: const Icon(Icons.delete_outline),
               onPressed: entries.isEmpty ? null : PlaybackDiagnostics.clear,
             ),
           ],
         ),
         body: entries.isEmpty
-            ? const Center(child: Text('播放一次网络视频后，诊断记录会显示在这里。'))
+            ? Center(
+                child: Text(
+                  tr('pages.setting.pages.playback_diagnostics.text_9e374918'),
+                ),
+              )
             : ListView.separated(
                 padding: const EdgeInsets.all(16),
                 itemCount: entries.length,

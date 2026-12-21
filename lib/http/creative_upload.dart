@@ -1,8 +1,13 @@
+import 'package:pilinarafuture/i18n/strings.dart';
+
 import 'dart:convert';
-import 'dart:io';
+
+import 'package:file_picker/file_picker.dart' show PlatformFile;
+import 'package:pilinarafuture/http/upload_chunks.dart';
 
 import 'package:pilinarafuture/utils/accounts.dart';
 import 'package:dio/dio.dart';
+import 'package:pilinarafuture/http/bili_client.dart';
 
 class UploadResult {
   const UploadResult({required this.ok, this.message, this.bvid, this.aid});
@@ -31,7 +36,7 @@ abstract final class CreativeUpload {
 
   static const int defaultChunkSize = 8 * 1024 * 1024;
 
-  static Dio _dio() => Dio(
+  static Dio _dio() => createBiliClient(
     BaseOptions(
       connectTimeout: const Duration(seconds: 20),
       receiveTimeout: const Duration(minutes: 10),
@@ -107,8 +112,7 @@ abstract final class CreativeUpload {
   static String _sep(String base) => base.contains('?') ? '&' : '?';
 
   static Future<UploadResult> upload({
-    required String filePath,
-    required String fileName,
+    required PlatformFile file,
     required String title,
     required int tid,
     required String desc,
@@ -118,26 +122,42 @@ abstract final class CreativeUpload {
     required void Function(double) onProgress,
   }) async {
     final account = Accounts.main;
-    if (!account.isLogin) return const UploadResult(ok: false, message: '请先登录');
+    if (!account.isLogin)
+      return UploadResult(
+        ok: false,
+        message: tr('http.creative_upload.message_48144f96'),
+      );
     final cookies = await account.cookieJar.loadForRequest(
       Uri.https('member.bilibili.com', '/preupload'),
     );
     final cookie = cookies.map((c) => '${c.name}=${c.value}').join('; ');
     if (cookie.isEmpty) {
-      return const UploadResult(ok: false, message: '未登录或缺少 Cookie，请先登录');
+      return UploadResult(
+        ok: false,
+        message: tr('http.creative_upload.message_74f1c099'),
+      );
     }
     final csrf = account.csrf;
     if (csrf.isEmpty) {
-      return const UploadResult(ok: false, message: '缺少 bili_jct(csrf)，请重新登录');
+      return UploadResult(
+        ok: false,
+        message: tr('http.creative_upload.message_bac09e4d'),
+      );
     }
 
-    final file = File(filePath);
-    if (!await file.exists()) {
-      return const UploadResult(ok: false, message: '文件不存在');
-    }
+    final fileName = file.name;
     final size = await file.length();
+    if (size == null) {
+      return UploadResult(
+        ok: false,
+        message: tr('http.creative_upload.message_3703e478'),
+      );
+    }
     if (size == 0) {
-      return const UploadResult(ok: false, message: '文件为空');
+      return UploadResult(
+        ok: false,
+        message: tr('http.creative_upload.message_bf8962d5'),
+      );
     }
 
     final dio = _dio();
@@ -178,25 +198,28 @@ abstract final class CreativeUpload {
       if (ok is num && ok.toInt() != 1) {
         return UploadResult(
           ok: false,
-          message: 'preupload 失败：${pd['message'] ?? 'OK=$ok'}',
+          message: tr('http.creative_upload.message_45ec70f2', [
+            pd['message'] ?? 'OK=$ok',
+          ]),
         );
       }
 
       final auth = (pd['auth'] ?? '').toString();
       if (auth.isEmpty) {
-        return const UploadResult(
+        return UploadResult(
           ok: false,
-          message: 'preupload 未返回 auth（上传凭证），请重新登录后再试',
+          message: tr('http.creative_upload.message_f30779ce'),
         );
       }
       final bases = _uploadBases(pd);
       if (bases.isEmpty) {
         return UploadResult(
           ok: false,
-          message:
-              'preupload 没给上传线路：'
-              'endpoint=${pd['endpoint'] ?? '无'} / '
-              'upos_uri=${pd['upos_uri'] ?? '无'} / url=${pd['url'] ?? '无'}',
+          message: tr('http.creative_upload.message_1a991f22', [
+            pd['endpoint'] ?? '无',
+            pd['upos_uri'] ?? '无',
+            pd['url'] ?? '无',
+          ]),
         );
       }
       final chunkSize = (pd['chunk_size'] as num?)?.toInt() ?? defaultChunkSize;
@@ -236,61 +259,65 @@ abstract final class CreativeUpload {
       if (uploadId == null || base == null) {
         return UploadResult(
           ok: false,
-          message:
-              '初始化分片上传失败（已试 ${bases.length} 条线路）：'
-              '${initErrors.take(2).join('；')}',
+          message: tr('http.creative_upload.message_263c0ead', [
+            bases.length,
+            initErrors.take(2).join('；'),
+          ]),
         );
       }
       final sep = _sep(base);
 
       // ③ 分片 PUT（chunk 从 0 开始，partNumber 从 1 开始）
       if (chunkSize <= 0 || chunkSize > 64 * 1024 * 1024)
-        return const UploadResult(ok: false, message: '分片大小无效');
+        return UploadResult(
+          ok: false,
+          message: tr('http.creative_upload.message_d3ee18ec'),
+        );
       final chunks = (size / chunkSize).ceil();
       final parts = <Map<String, dynamic>>[];
-      final raf = await file.open();
-      try {
-        for (var i = 0; i < chunks; i++) {
-          final start = i * chunkSize;
-          final end = (start + chunkSize > size) ? size : start + chunkSize;
-          await raf.setPosition(start);
-          final bytes = await raf.read(end - start);
-          final q =
-              'partNumber=${i + 1}'
-              '&uploadId=${Uri.encodeComponent(uploadId)}'
-              '&chunk=$i&chunks=$chunks&size=${end - start}'
-              '&start=$start&end=$end&total=$size';
-          final resp = await dio.put<dynamic>(
-            '$base$sep$q',
-            data: bytes,
-            options: Options(
-              headers: <String, dynamic>{
-                ...common,
-                'X-Upos-Auth': auth,
-                'Content-Type': 'application/octet-stream',
-              },
-              responseType: ResponseType.plain,
-            ),
+      var i = 0;
+      await for (final bytes in uploadChunks(
+        file.readAsByteStream(),
+        size: size,
+        chunkSize: chunkSize,
+      )) {
+        final start = i * chunkSize;
+        final end = start + bytes.length;
+        final q =
+            'partNumber=${i + 1}'
+            '&uploadId=${Uri.encodeComponent(uploadId)}'
+            '&chunk=$i&chunks=$chunks&size=${end - start}'
+            '&start=$start&end=$end&total=$size';
+        final resp = await dio.put<dynamic>(
+          '$base$sep$q',
+          data: bytes,
+          options: Options(
+            headers: <String, dynamic>{
+              ...common,
+              'X-Upos-Auth': auth,
+              'Content-Type': 'application/octet-stream',
+            },
+            responseType: ResponseType.plain,
+          ),
+        );
+        if ((resp.statusCode ?? 0) >= 400) {
+          return UploadResult(
+            ok: false,
+            message: tr('http.creative_upload.message_c051dbfc', [
+              i + 1,
+              chunks,
+              resp.statusCode,
+            ]),
           );
-          if ((resp.statusCode ?? 0) >= 400) {
-            return UploadResult(
-              ok: false,
-              message: '第 ${i + 1}/$chunks 分片上传失败：HTTP ${resp.statusCode}',
-            );
-          }
-          String etag = 'etag';
-          try {
-            final hv = resp.headers.value('etag');
-            if (hv != null && hv.isNotEmpty) etag = hv.replaceAll('"', '');
-          } catch (_) {}
-          parts.add(<String, dynamic>{
-            'partNumber': i + 1,
-            'eTag': etag,
-          });
-          onProgress(0.05 + 0.85 * (i + 1) / chunks);
         }
-      } finally {
-        await raf.close();
+        String etag = 'etag';
+        try {
+          final hv = resp.headers.value('etag');
+          if (hv != null && hv.isNotEmpty) etag = hv.replaceAll('"', '');
+        } catch (_) {}
+        parts.add(<String, dynamic>{'partNumber': i + 1, 'eTag': etag});
+        onProgress(0.05 + 0.85 * (i + 1) / chunks);
+        i++;
       }
 
       // ④ 合并分片
@@ -316,9 +343,10 @@ abstract final class CreativeUpload {
       if ((finish.statusCode ?? 0) >= 400 || fd['OK'].toString() != '1') {
         return UploadResult(
           ok: false,
-          message:
-              '合并分片失败：HTTP ${finish.statusCode} '
-              '${fd['message'] ?? fd['OK'] ?? ''}',
+          message: tr('http.creative_upload.message_b83d8961', [
+            finish.statusCode,
+            fd['message'] ?? fd['OK'] ?? '',
+          ]),
         );
       }
 
@@ -361,7 +389,10 @@ abstract final class CreativeUpload {
       if (code != 0) {
         return UploadResult(
           ok: false,
-          message: '视频已上传，但提交稿件失败($code)：${sd['message'] ?? submit.data}',
+          message: tr('http.creative_upload.message_5151e8d3', [
+            code,
+            sd['message'] ?? submit.data,
+          ]),
         );
       }
       final data = _map(sd['data']);
@@ -370,10 +401,13 @@ abstract final class CreativeUpload {
         ok: true,
         bvid: (data['bvid'] ?? '').toString(),
         aid: data['aid'],
-        message: '投稿已提交',
+        message: tr('http.creative_upload.message_9905a7bf'),
       );
     } catch (e) {
-      return UploadResult(ok: false, message: '上传出错：$e');
+      return UploadResult(
+        ok: false,
+        message: tr('http.creative_upload.message_da33491a', [e]),
+      );
     } finally {
       dio.close();
     }

@@ -1,3 +1,6 @@
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/router/route_link.dart';
+import 'package:pilinarafuture/routes/video/[bvid]/params.dart';
 import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/badge.dart';
 import 'package:pilinarafuture/common/widgets/image/image_save.dart';
@@ -23,14 +26,15 @@ import 'package:material_ui/material_ui.dart';
 
 // 视频卡片 - 垂直布局
 class VideoCardV extends StatelessWidget {
+  static const _radius = Radius.circular(6);
+  static const _borderRadius = BorderRadius.all(_radius);
+  static const coverRadius = BorderRadius.vertical(top: _radius);
+  static const shape = RoundedRectangleBorder(borderRadius: _borderRadius);
+
   final BaseRcmdVideoItemModel videoItem;
   final VoidCallback? onRemove;
 
-  const VideoCardV({
-    super.key,
-    required this.videoItem,
-    this.onRemove,
-  });
+  const VideoCardV({super.key, required this.videoItem, this.onRemove});
 
   Future<void> onPushDetail() async {
     switch (videoItem.goto) {
@@ -88,77 +92,86 @@ class VideoCardV extends StatelessWidget {
       cover: videoItem.cover,
       bvid: videoItem.bvid,
     );
-    return Stack(
-      clipBehavior: Clip.none,
-      children: [
-        Card(
-          child: InkWell(
-            onTap: onPushDetail,
-            onLongPress: onLongPress,
-            onSecondaryTap: PlatformUtils.isMobile ? null : onLongPress,
-            borderRadius: const .all(.circular(12)),
-            child: Column(
-              crossAxisAlignment: .start,
-              children: [
-                AspectRatio(
-                  aspectRatio: Style.aspectRatio,
-                  child: LayoutBuilder(
-                    builder: (context, boxConstraints) {
-                      double maxWidth = boxConstraints.maxWidth;
-                      double maxHeight = boxConstraints.maxHeight;
-                      return Stack(
-                        clipBehavior: Clip.none,
-                        children: [
-                          NetworkImgLayer(
-                            src: videoItem.cover,
-                            width: maxWidth,
-                            height: maxHeight,
-                            borderRadius: const .vertical(top: .circular(12)),
-                          ),
-                          if (videoItem.duration > 0)
-                            PBadge(
-                              bottom: 6,
-                              right: 7,
-                              size: .small,
-                              type: .gray,
-                              text: DurationUtils.formatDuration(
-                                videoItem.duration,
+    return routeLink(
+      () => videoItem.goto == 'av' && videoItem.bvid != null
+          ? videoAddress(bvid: videoItem.bvid!, cid: videoItem.cid)
+          : null,
+      onPushDetail,
+      (follow) => Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Card(
+            shape: shape,
+            child: InkWell(
+              onTap: follow,
+              onLongPress: onLongPress,
+              onSecondaryTap: PlatformUtils.isMobile ? null : onLongPress,
+              borderRadius: _borderRadius,
+              child: Column(
+                crossAxisAlignment: .start,
+                children: [
+                  AspectRatio(
+                    aspectRatio: Style.aspectRatio,
+                    child: LayoutBuilder(
+                      builder: (context, boxConstraints) {
+                        double maxWidth = boxConstraints.maxWidth;
+                        double maxHeight = boxConstraints.maxHeight;
+                        return Stack(
+                          clipBehavior: Clip.none,
+                          children: [
+                            NetworkImgLayer(
+                              src: videoItem.cover,
+                              width: maxWidth,
+                              height: maxHeight,
+                              borderRadius: coverRadius,
+                            ),
+                            if (videoItem.duration > 0)
+                              PBadge(
+                                bottom: 6,
+                                right: 7,
+                                size: .small,
+                                type: .gray,
+                                text: DurationUtils.formatDuration(
+                                  videoItem.duration,
+                                ),
                               ),
-                            ),
-                          if (videoItem case RcmdVideoItemAppModel(
-                            :final canPlay,
-                          ) when canPlay != 1)
-                            const PBadge(
-                              text: '充电专属',
-                              top: 6,
-                              right: 6,
-                              size: .small,
-                              type: .error,
-                              fontSize: 10,
-                            ),
-                        ],
-                      );
-                    },
+                            if (videoItem
+                                case RcmdVideoItemAppModel(:final canPlay)
+                                when canPlay != 1)
+                              PBadge(
+                                text: tr(
+                                  'common.widgets.video_card.video_card_v.text_4997cd92',
+                                ),
+                                top: 6,
+                                right: 6,
+                                size: .small,
+                                type: .error,
+                                fontSize: 10,
+                              ),
+                          ],
+                        );
+                      },
+                    ),
                   ),
-                ),
-                content(context),
-              ],
+                  content(context),
+                ],
+              ),
             ),
           ),
-        ),
-        if (videoItem.goto == 'av')
-          Positioned(
-            right: -5,
-            bottom: -2,
-            width: 29,
-            height: 29,
-            child: VideoPopupMenu(
-              iconSize: 17,
-              videoItem: videoItem,
-              onRemove: onRemove,
+          if (videoItem.goto == 'av')
+            Positioned(
+              right: 0,
+              bottom: -2,
+              width: 29,
+              height: 29,
+              child: VideoPopupMenu(
+                iconSize: 17,
+                videoItem: videoItem,
+                onRemove: onRemove,
+              ),
             ),
-          ),
-      ],
+        ],
+      ),
     );
   }
 
@@ -198,16 +211,20 @@ class VideoCardV extends StatelessWidget {
                     type: .secondary,
                   ),
                 if (videoItem.goto == 'picture')
-                  const PBadge(
-                    text: '动态',
+                  PBadge(
+                    text: tr(
+                      'common.widgets.video_card.video_card_v.text_780353e5',
+                    ),
                     isStack: false,
                     size: .small,
                     type: .line_primary,
                     fontSize: 9,
                   ),
                 if (Pref.showRcmdReason && videoItem.isFollowed)
-                  const PBadge(
-                    text: '已关注',
+                  PBadge(
+                    text: tr(
+                      'common.widgets.video_card.video_card_v.text_9fe1d0c9',
+                    ),
                     isStack: false,
                     size: .small,
                     type: .secondary,
@@ -221,10 +238,15 @@ class VideoCardV extends StatelessWidget {
                     ),
                     maxLines: 1,
                     overflow: .ellipsis,
-                    semanticsLabel: 'UP：${remarkedName(
-                      videoItem.owner.mid,
-                      videoItem.owner.name.toString(),
-                    )}',
+                    semanticsLabel: tr(
+                      'common.widgets.video_card.video_card_v.text_92087ef3',
+                      [
+                        remarkedName(
+                          videoItem.owner.mid,
+                          videoItem.owner.name.toString(),
+                        ),
+                      ],
+                    ),
                     style: TextStyle(
                       height: 1.5,
                       fontSize: theme.textTheme.labelMedium!.fontSize,
@@ -232,7 +254,7 @@ class VideoCardV extends StatelessWidget {
                     ),
                   ),
                 ),
-                if (videoItem.goto == 'av') const SizedBox(width: 10),
+                if (videoItem.goto == 'av') const SizedBox(width: 15),
               ],
             ),
           ],
@@ -247,16 +269,10 @@ class VideoCardV extends StatelessWidget {
   Widget videoStat(ThemeData theme) {
     return Row(
       children: [
-        StatWidget(
-          type: .play,
-          value: videoItem.stat.view,
-        ),
+        StatWidget(type: .play, value: videoItem.stat.view),
         if (videoItem.goto != 'picture') ...[
           const SizedBox(width: 4),
-          StatWidget(
-            type: .danmaku,
-            value: videoItem.stat.danmu,
-          ),
+          StatWidget(type: .danmaku, value: videoItem.stat.danmu),
         ],
         if (videoItem is RcmdVideoItemModel) ...[
           const Spacer(),

@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
     show FoldCard;
@@ -54,7 +55,9 @@ mixin ReplyFooterMixin<T extends StatefulWidget, R> on State<T> {
       alignment: .center,
       margin: .only(bottom: padding.bottom),
       child: Text(
-        controller.isEnd ? '没有更多了' : '加载中...',
+        controller.isEnd
+            ? tr('pages.common.reply.reply_footer_mixin.text_cbbea4cf')
+            : tr('pages.common.reply.reply_footer_mixin.text_9dc0825f'),
         textAlign: TextAlign.center,
         style: TextStyle(fontSize: 12, color: colorScheme.outline),
       ),
@@ -63,7 +66,7 @@ mixin ReplyFooterMixin<T extends StatefulWidget, R> on State<T> {
 
   Widget emptyWidget() {
     return HttpError(
-      errMsg: '还没有评论',
+      errMsg: tr('pages.common.reply.reply_footer_mixin.errmsg_42784f50'),
       onReload: controller.onReload,
     );
   }

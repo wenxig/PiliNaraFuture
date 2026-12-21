@@ -11,8 +11,9 @@ class MemberSearchController extends GetxController
   late final TabController tabController;
   late final TextEditingController editingController;
 
-  final mid = Get.parameters['mid']!;
-  final uname = Get.parameters['uname'];
+  MemberSearchController(this.mid, this.uname);
+  final String mid;
+  final String? uname;
 
   final RxBool hasData = false.obs;
   final RxList<int> counts = <int>[-1, -1].obs;
@@ -47,15 +48,18 @@ class MemberSearchController extends GetxController
     }
   }
 
+  String keyword = '';
+
   void submit() {
     if (editingController.text.isNotEmpty) {
+      keyword = editingController.text;
       hasData.value = true;
       arcCtr
         ..scrollController.jumpToTop()
-        ..onReload();
+        ..replaceQuery();
       dynCtr
         ..scrollController.jumpToTop()
-        ..onReload();
+        ..replaceQuery();
     }
   }
 

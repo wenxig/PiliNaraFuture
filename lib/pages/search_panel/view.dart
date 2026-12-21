@@ -1,3 +1,6 @@
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/router/history_scroll.dart';
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/http/loading_state.dart';
@@ -51,7 +54,9 @@ abstract class CommonSearchPanelState<
   @override
   Widget build(BuildContext context) {
     super.build(context);
-    return refreshIndicator(
+    final owner = ModalRoute.of(context)?.settings;
+    final tab = widget.searchType.name;
+    final list = refreshIndicator(
       onRefresh: controller.onRefresh,
       child: CustomScrollView(
         controller: controller.scrollController,
@@ -65,6 +70,21 @@ abstract class CommonSearchPanelState<
             sliver: Obx(() => _buildBody(controller.loadingState.value)),
           ),
         ],
+      ),
+    );
+    return Obx(
+      () => HistoryScroll(
+        controller: controller.scrollController,
+        ready: controller.loadingState.value is Success,
+        read: () => nav.scrollOffset(owner, tab),
+        save: (offset) => nav.saveOffset(owner, tab, offset),
+        loadMore: () async {
+          if (controller.isEnd || controller.isLoading) return false;
+          final before = controller.page;
+          await controller.onLoadMore();
+          return controller.page > before;
+        },
+        child: list,
       ),
     );
   }
@@ -87,16 +107,16 @@ abstract class CommonSearchPanelState<
     if (response == null || response.isEmpty) {
       return HttpError(onReload: controller.onReload);
     }
-    return buildResults(controller.filterKeywords(
-      response, getTitle, getTags: getTags,
-    ));
+    return buildResults(
+      controller.filterKeywords(response, getTitle, getTags: getTags),
+    );
   }
 
   @protected
   Widget buildResults(List<T> list, {List<Widget> leading = const []}) {
     if (list.isEmpty && leading.isEmpty) return _buildFilteredOut();
-    final showLoadMore = controller.hasKeywordFilter &&
-        !controller.isEnd && list.length <= 5;
+    final showLoadMore =
+        controller.hasKeywordFilter && !controller.isEnd && list.length <= 5;
     if (leading.isEmpty && !showLoadMore) return buildList(list);
     return SliverMainAxisGroup(
       slivers: [
@@ -127,14 +147,10 @@ abstract class CommonSearchPanelState<
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(
-                Icons.filter_list_off,
-                size: 48,
-                color: colorScheme.outline,
-              ),
+              Icon(Icons.filter_list_off, size: 48, color: colorScheme.outline),
               const SizedBox(height: 12),
               Text(
-                '当前页结果已被关键词过滤',
+                tr('pages.search_panel.view.text_8bbfd8a1'),
                 style: TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.w500,
@@ -144,19 +160,15 @@ abstract class CommonSearchPanelState<
               const SizedBox(height: 6),
               Text(
                 controller.isEnd
-                    ? '没有更多结果，请调整或清除关键词'
-                    : '可以继续加载更多结果，直到找到符合条件的内容',
+                    ? tr('pages.search_panel.view.text_926d1844')
+                    : tr('pages.search_panel.view.text_c44b46f3'),
                 textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 13,
-                  color: colorScheme.outline,
-                ),
+                style: TextStyle(fontSize: 13, color: colorScheme.outline),
               ),
               if (!controller.isEnd) ...[
                 const SizedBox(height: 16),
                 FilledButton.tonalIcon(
-                  onPressed:
-                      _isLoadingMore ? null : _onLoadMoreWithCooldown,
+                  onPressed: _isLoadingMore ? null : _onLoadMoreWithCooldown,
                   icon: _isLoadingMore
                       ? const SizedBox(
                           width: 18,
@@ -164,16 +176,17 @@ abstract class CommonSearchPanelState<
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
                       : const Icon(Icons.keyboard_double_arrow_down, size: 18),
-                  label: Text(_isLoadingMore ? '加载中...' : '继续加载'),
+                  label: Text(
+                    _isLoadingMore
+                        ? tr('pages.search_panel.view.text_9dc0825f')
+                        : tr('pages.search_panel.view.text_31274b7a'),
+                  ),
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  '加载完成后方可进行下次加载，避免触发频率限制',
+                  tr('pages.search_panel.view.text_a7b63721'),
                   textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 11,
-                    color: colorScheme.outline,
-                  ),
+                  style: TextStyle(fontSize: 11, color: colorScheme.outline),
                 ),
               ],
             ],
@@ -191,8 +204,7 @@ abstract class CommonSearchPanelState<
         padding: const EdgeInsets.symmetric(vertical: 16),
         child: Center(
           child: FilledButton.tonalIcon(
-            onPressed:
-                _isLoadingMore ? null : _onLoadMoreWithCooldown,
+            onPressed: _isLoadingMore ? null : _onLoadMoreWithCooldown,
             icon: _isLoadingMore
                 ? const SizedBox(
                     width: 18,
@@ -200,7 +212,11 @@ abstract class CommonSearchPanelState<
                     child: CircularProgressIndicator(strokeWidth: 2),
                   )
                 : const Icon(Icons.keyboard_double_arrow_down, size: 18),
-            label: Text(_isLoadingMore ? '加载中...' : '继续加载'),
+            label: Text(
+              _isLoadingMore
+                  ? tr('pages.search_panel.view.text_9dc0825f')
+                  : tr('pages.search_panel.view.text_31274b7a'),
+            ),
           ),
         ),
       ),

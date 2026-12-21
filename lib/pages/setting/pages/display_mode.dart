@@ -1,13 +1,13 @@
+import 'package:pilinarafuture/settings/settings.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
+
 import 'dart:async';
 
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
-import 'package:pilinarafuture/utils/storage.dart';
-import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter_displaymode/flutter_displaymode.dart';
-import 'package:hive_ce/hive.dart';
 import 'package:material_ui/material_ui.dart';
 
 class SetDisplayMode extends StatefulWidget {
@@ -22,8 +22,6 @@ class _SetDisplayModeState extends State<SetDisplayMode> {
   DisplayMode? active;
   DisplayMode? preferred;
 
-  Box setting = GStorage.setting;
-
   @override
   void initState() {
     super.initState();
@@ -34,7 +32,7 @@ class _SetDisplayModeState extends State<SetDisplayMode> {
   Future<void> fetchAll() async {
     preferred = await FlutterDisplayMode.preferred;
     active = await FlutterDisplayMode.active;
-    setting.put(SettingBoxKey.displayMode, preferred.toString());
+    prefs.write(K.displayMode.to(preferred.toString()));
     if (mounted) {
       setState(() {});
     }
@@ -48,7 +46,7 @@ class _SetDisplayModeState extends State<SetDisplayMode> {
       if (kDebugMode) debugPrint(e.toString());
     }
 
-    final value = setting.get(SettingBoxKey.displayMode);
+    final value = prefs.stored(K.displayMode);
     if (value != null) {
       preferred = modes.firstWhereOrNull((e) => e.toString() == value);
     }
@@ -63,7 +61,9 @@ class _SetDisplayModeState extends State<SetDisplayMode> {
   @override
   Widget build(BuildContext context) {
     return SimpleScaffold(
-      appBar: AppBar(title: const Text('屏幕帧率设置')),
+      appBar: AppBar(
+        title: Text(tr('pages.setting.pages.display_mode.text_b85c42da')),
+      ),
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -72,7 +72,7 @@ class _SetDisplayModeState extends State<SetDisplayMode> {
                 MediaQuery.viewPaddingOf(context).copyWith(top: 0, bottom: 0) +
                 const EdgeInsets.only(left: 25, top: 10, bottom: 5),
             child: Text(
-              '没有生效？重启app试试',
+              tr('pages.setting.pages.display_mode.text_c04bc377'),
               style: TextStyle(color: Theme.of(context).colorScheme.outline),
             ),
           ),
@@ -94,8 +94,14 @@ class _SetDisplayModeState extends State<SetDisplayMode> {
                   return RadioListTile<DisplayMode>(
                     value: mode,
                     title: mode == DisplayMode.auto
-                        ? const Text('自动')
-                        : Text('$mode${mode == active ? '  [系统]' : ''}'),
+                        ? Text(
+                            tr(
+                              'pages.setting.pages.display_mode.text_7eb336e4',
+                            ),
+                          )
+                        : Text(
+                            '$mode${mode == active ? tr('pages.setting.pages.display_mode.text_44dbfb91') : ''}',
+                          ),
                   );
                 },
               ),

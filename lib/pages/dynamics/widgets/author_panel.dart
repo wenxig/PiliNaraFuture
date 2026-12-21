@@ -1,3 +1,6 @@
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/router/navigation.dart';
+
 import 'dart:math';
 
 import 'package:pilinarafuture/common/assets.dart';
@@ -19,7 +22,6 @@ import 'package:pilinarafuture/utils/accounts.dart';
 import 'package:pilinarafuture/utils/bili_utils.dart';
 import 'package:pilinarafuture/utils/color_utils.dart';
 import 'package:pilinarafuture/utils/date_utils.dart';
-import 'package:pilinarafuture/utils/extension/context_ext.dart';
 import 'package:pilinarafuture/utils/extension/num_ext.dart';
 import 'package:pilinarafuture/utils/extension/theme_ext.dart';
 import 'package:pilinarafuture/utils/feed_back.dart';
@@ -30,7 +32,7 @@ import 'package:pilinarafuture/utils/request_utils.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/user_whitelist.dart';
 import 'package:pilinarafuture/utils/share_utils.dart';
-import 'package:cached_network_image_ce/cached_network_image.dart';
+import 'package:pilinarafuture/common/widgets/image/platform_image.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
@@ -147,15 +149,8 @@ class AuthorPanel extends StatelessWidget {
     Widget header;
     if (moduleAuthor.type == 'AUTHOR_TYPE_NORMAL') {
       header = GestureDetector(
-        onTap: () => {
-          feedBack(),
-          Get.toNamed('/member?mid=${moduleAuthor.mid}'),
-        },
-        child: TranslucentRow(
-          spacing: 10,
-          extraWidth: 50,
-          children: children,
-        ),
+        onTap: () => {feedBack(), nav.space(moduleAuthor.mid)},
+        child: TranslucentRow(spacing: 10, extraWidth: 50, children: children),
       );
     } else {
       header = Row(spacing: 10, children: children);
@@ -166,7 +161,9 @@ class AuthorPanel extends StatelessWidget {
             width: 32,
             height: 32,
             child: IconButton(
-              tooltip: '更多',
+              tooltip: tr(
+                'pages.dynamics.widgets.author_panel.tooltip_38844b13',
+              ),
               style: const ButtonStyle(
                 padding: WidgetStatePropertyAll(EdgeInsets.zero),
               ),
@@ -237,10 +234,7 @@ class AuthorPanel extends StatelessWidget {
                 ),
               ),
             ),
-          Padding(
-            padding: const .only(right: 80),
-            child: header,
-          ),
+          Padding(padding: const .only(right: 80), child: header),
         ],
       );
       if (moreBtn != null) {
@@ -285,7 +279,7 @@ class AuthorPanel extends StatelessWidget {
       useSafeArea: true,
       isScrollControlled: true,
       constraints: BoxConstraints(
-        maxWidth: min(640, context.mediaQueryShortestSide),
+        maxWidth: min(640, MediaQuery.sizeOf(context).shortestSide),
       ),
       builder: (context1) {
         final theme = Theme.of(context);
@@ -323,7 +317,7 @@ class AuthorPanel extends StatelessWidget {
                   minLeadingWidth: 0,
                   leading: const Icon(Icons.watch_later_outlined, size: 19),
                   title: Text(
-                    '稍后再看',
+                    tr('pages.dynamics.widgets.author_panel.text_5d2cb017'),
                     style: theme.textTheme.titleSmall,
                   ),
                 ),
@@ -334,11 +328,14 @@ class AuthorPanel extends StatelessWidget {
                 },
                 minLeadingWidth: 0,
                 leading: const Icon(Icons.save_alt, size: 19),
-                title: Text('保存动态', style: theme.textTheme.titleSmall!),
+                title: Text(
+                  tr('pages.dynamics.widgets.author_panel.text_64508ac5'),
+                  style: theme.textTheme.titleSmall!,
+                ),
               ),
               ListTile(
                 title: Text(
-                  '分享动态',
+                  tr('pages.dynamics.widgets.author_panel.text_efeb6f6b'),
                   style: theme.textTheme.titleSmall,
                 ),
                 leading: const Icon(Icons.share_outlined, size: 19),
@@ -353,7 +350,10 @@ class AuthorPanel extends StatelessWidget {
               if (BiliUtils.isDynOrArticle(commentType) &&
                   item.modules.moduleDynamic?.major?.blocked == null)
                 ListTile(
-                  title: Text('分享至消息', style: theme.textTheme.titleSmall),
+                  title: Text(
+                    tr('pages.dynamics.widgets.author_panel.text_49a4223a'),
+                    style: theme.textTheme.titleSmall,
+                  ),
                   leading: const Icon(Icons.forward_to_inbox, size: 19),
                   onTap: () {
                     Get.back();
@@ -393,7 +393,9 @@ class AuthorPanel extends StatelessWidget {
                 ),
               ListTile(
                 title: Text(
-                  '临时屏蔽：${moduleAuthor.name}',
+                  tr('pages.dynamics.widgets.author_panel.text_227a2135', [
+                    moduleAuthor.name,
+                  ]),
                   style: theme.textTheme.titleSmall,
                 ),
                 leading: const Icon(Icons.visibility_off_outlined, size: 19),
@@ -405,7 +407,10 @@ class AuthorPanel extends StatelessWidget {
                       moduleAuthor.mid!,
                     );
                     SmartDialog.showToast(
-                      '已临时屏蔽${moduleAuthor.name}(${moduleAuthor.mid!})，重启恢复',
+                      tr(
+                        'pages.dynamics.widgets.author_panel.showtoast_a3ea7ef7',
+                        [moduleAuthor.name, moduleAuthor.mid!],
+                      ),
                     );
                   } catch (_) {}
                 },
@@ -413,7 +418,9 @@ class AuthorPanel extends StatelessWidget {
               ),
               ListTile(
                 title: Text(
-                  '永久屏蔽：${moduleAuthor.name}',
+                  tr('pages.dynamics.widgets.author_panel.text_11f99d7f', [
+                    moduleAuthor.name,
+                  ]),
                   style: theme.textTheme.titleSmall,
                 ),
                 leading: const Icon(Icons.block_outlined, size: 19),
@@ -428,7 +435,10 @@ class AuthorPanel extends StatelessWidget {
                     GlobalData().dynamicsBlockedMids = blockedMids;
                     DynamicsDataModel.dynamicsBlockedMids = blockedMids;
                     SmartDialog.showToast(
-                      '已永久屏蔽${moduleAuthor.name}(${mid})，可在动态流设置中管理',
+                      tr(
+                        'pages.dynamics.widgets.author_panel.showtoast_f194a1dd',
+                        [moduleAuthor.name, mid],
+                      ),
                     );
                   } catch (_) {}
                 },
@@ -436,7 +446,7 @@ class AuthorPanel extends StatelessWidget {
               ),
               ListTile(
                 title: Text(
-                  '关键词屏蔽设置',
+                  tr('pages.dynamics.widgets.author_panel.text_e6c9fda6'),
                   style: theme.textTheme.titleSmall,
                 ),
                 leading: const Icon(Icons.filter_alt_outlined, size: 19),
@@ -450,7 +460,9 @@ class AuthorPanel extends StatelessWidget {
               ),
               ListTile(
                 title: Text(
-                  '加入白名单：${moduleAuthor.name}',
+                  tr('pages.dynamics.widgets.author_panel.text_1c2641d2', [
+                    moduleAuthor.name,
+                  ]),
                   style: theme.textTheme.titleSmall,
                 ),
                 leading: const Icon(Icons.person_add_alt_1_outlined, size: 19),
@@ -463,7 +475,10 @@ class AuthorPanel extends StatelessWidget {
                       Get.find<DynamicsController>().tempBannedList.remove(mid);
                     } catch (_) {}
                     SmartDialog.showToast(
-                      '已将${moduleAuthor.name}(${mid})加入白名单',
+                      tr(
+                        'pages.dynamics.widgets.author_panel.showtoast_4aaf542a',
+                        [moduleAuthor.name, mid],
+                      ),
                     );
                   } catch (_) {}
                 },
@@ -481,7 +496,10 @@ class AuthorPanel extends StatelessWidget {
                   },
                   minLeadingWidth: 0,
                   leading: const Icon(CustomIcons.shield_published, size: 19),
-                  title: Text('检查动态', style: theme.textTheme.titleSmall!),
+                  title: Text(
+                    tr('pages.dynamics.widgets.author_panel.text_24be15fe'),
+                    style: theme.textTheme.titleSmall!,
+                  ),
                 ),
                 if (onSetTop != null)
                   ListTile(
@@ -492,7 +510,13 @@ class AuthorPanel extends StatelessWidget {
                     minLeadingWidth: 0,
                     leading: const Icon(Icons.vertical_align_top, size: 19),
                     title: Text(
-                      '${moduleAuthor.isTop == true ? '取消' : ''}置顶',
+                      tr('pages.dynamics.widgets.author_panel.text_f33fa88e', [
+                        moduleAuthor.isTop == true
+                            ? tr(
+                                'pages.dynamics.widgets.author_panel.argument_2cd0f3be',
+                              )
+                            : '',
+                      ]),
                       style: theme.textTheme.titleSmall!,
                     ),
                   ),
@@ -523,7 +547,18 @@ class AuthorPanel extends StatelessWidget {
                                     dense: true,
                                     enabled: selection.canModify,
                                     title: Text(
-                                      '${enableSelection ? '停止' : '开启'}评论精选',
+                                      tr(
+                                        'pages.dynamics.widgets.author_panel.text_df5d5653',
+                                        [
+                                          enableSelection
+                                              ? tr(
+                                                  'pages.dynamics.widgets.author_panel.argument_ca4d973c',
+                                                )
+                                              : tr(
+                                                  'pages.dynamics.widgets.author_panel.argument_8da97ddd',
+                                                ),
+                                        ],
+                                      ),
                                       style: const TextStyle(fontSize: 14),
                                     ),
                                     onTap: () {
@@ -537,7 +572,18 @@ class AuthorPanel extends StatelessWidget {
                                     dense: true,
                                     enabled: reply.canModify,
                                     title: Text(
-                                      '${enableReply ? '关闭' : '恢复'}评论',
+                                      tr(
+                                        'pages.dynamics.widgets.author_panel.text_5bb46280',
+                                        [
+                                          enableReply
+                                              ? tr(
+                                                  'pages.dynamics.widgets.author_panel.argument_3fd47edc',
+                                                )
+                                              : tr(
+                                                  'pages.dynamics.widgets.author_panel.argument_e0534b8a',
+                                                ),
+                                        ],
+                                      ),
                                       style: const TextStyle(fontSize: 14),
                                     ),
                                     onTap: () {
@@ -560,7 +606,7 @@ class AuthorPanel extends StatelessWidget {
                       size: 19,
                     ),
                     title: Text(
-                      '互动设置',
+                      tr('pages.dynamics.widgets.author_panel.text_ca39bf79'),
                       style: theme.textTheme.titleSmall!,
                     ),
                   ),
@@ -591,8 +637,10 @@ class AuthorPanel extends StatelessWidget {
                             ListTile(
                               dense: true,
                               enabled: isPrivate,
-                              title: const Text(
-                                '所有用户可见',
+                              title: Text(
+                                tr(
+                                  'pages.dynamics.widgets.author_panel.text_4ea27495',
+                                ),
                                 style: TextStyle(fontSize: 14),
                               ),
                               onTap: onTap,
@@ -600,8 +648,10 @@ class AuthorPanel extends StatelessWidget {
                             ListTile(
                               dense: true,
                               enabled: !isPrivate,
-                              title: const Text(
-                                '仅自己可见',
+                              title: Text(
+                                tr(
+                                  'pages.dynamics.widgets.author_panel.text_33c7823a',
+                                ),
                                 style: TextStyle(fontSize: 14),
                               ),
                               onTap: onTap,
@@ -612,7 +662,10 @@ class AuthorPanel extends StatelessWidget {
                     },
                     minLeadingWidth: 0,
                     leading: const Icon(Icons.visibility, size: 19),
-                    title: Text('可见范围', style: theme.textTheme.titleSmall!),
+                    title: Text(
+                      tr('pages.dynamics.widgets.author_panel.text_4aae96e0'),
+                      style: theme.textTheme.titleSmall!,
+                    ),
                   ),
                 if (onEdit != null)
                   ListTile(
@@ -622,7 +675,10 @@ class AuthorPanel extends StatelessWidget {
                     },
                     minLeadingWidth: 0,
                     leading: const Icon(Icons.edit_note, size: 19),
-                    title: Text('编辑动态', style: theme.textTheme.titleSmall!),
+                    title: Text(
+                      tr('pages.dynamics.widgets.author_panel.text_d7f953ad'),
+                      style: theme.textTheme.titleSmall!,
+                    ),
                   ),
                 if (onRemove != null)
                   ListTile(
@@ -631,12 +687,18 @@ class AuthorPanel extends StatelessWidget {
                       showDialog(
                         context: context,
                         builder: (context) => AlertDialog(
-                          title: const Text('确定删除该动态?'),
+                          title: Text(
+                            tr(
+                              'pages.dynamics.widgets.author_panel.text_d0025cc9',
+                            ),
+                          ),
                           actions: [
                             TextButton(
                               onPressed: Get.back,
                               child: Text(
-                                '取消',
+                                tr(
+                                  'pages.dynamics.widgets.author_panel.text_2cd0f3be',
+                                ),
                                 style: TextStyle(
                                   color: theme.colorScheme.outline,
                                 ),
@@ -647,7 +709,11 @@ class AuthorPanel extends StatelessWidget {
                                 Get.back();
                                 onRemove!(item.idStr);
                               },
-                              child: const Text('确定'),
+                              child: Text(
+                                tr(
+                                  'pages.dynamics.widgets.author_panel.text_fac2a67a',
+                                ),
+                              ),
                             ),
                           ],
                         ),
@@ -660,7 +726,7 @@ class AuthorPanel extends StatelessWidget {
                       size: 19,
                     ),
                     title: Text(
-                      '删除',
+                      tr('pages.dynamics.widgets.author_panel.text_2f9daa82'),
                       style: theme.textTheme.titleSmall!.copyWith(
                         color: theme.colorScheme.error,
                       ),
@@ -670,7 +736,7 @@ class AuthorPanel extends StatelessWidget {
               if (!Accounts.main.isLogin)
                 ListTile(
                   title: Text(
-                    '屏蔽',
+                    tr('pages.dynamics.widgets.author_panel.text_5e2a9472'),
                     style: TextStyle(
                       fontSize: 14,
                       color: theme.colorScheme.error,
@@ -684,14 +750,18 @@ class AuthorPanel extends StatelessWidget {
                   onTap: () {
                     Get.back();
                     Pref.setBlackMid(moduleAuthor.mid!);
-                    SmartDialog.showToast('屏蔽成功');
+                    SmartDialog.showToast(
+                      tr(
+                        'pages.dynamics.widgets.author_panel.showtoast_e04041df',
+                      ),
+                    );
                   },
                   minLeadingWidth: 0,
                 )
               else
                 ListTile(
                   title: Text(
-                    '举报',
+                    tr('pages.dynamics.widgets.author_panel.text_d2433b5a'),
                     style: theme.textTheme.titleSmall!.copyWith(
                       color: theme.colorScheme.error,
                     ),
@@ -732,7 +802,7 @@ class AuthorPanel extends StatelessWidget {
                 minLeadingWidth: 0,
                 dense: true,
                 title: Text(
-                  '取消',
+                  tr('pages.dynamics.widgets.author_panel.text_2cd0f3be'),
                   style: TextStyle(color: theme.colorScheme.outline),
                   textAlign: TextAlign.center,
                 ),

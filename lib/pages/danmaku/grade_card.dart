@@ -59,7 +59,7 @@ class _GradeCardState extends State<_GradeCard>
         result.toast();
       }
     } catch (_) {
-      SmartDialog.showToast('评分失败，请重试');
+      SmartDialog.showToast(tr('pages.danmaku.grade_card.showtoast_cc98097b'));
     } finally {
       cue.pending = false;
       if (cue.score == 0) cue.end = oldEnd;
@@ -102,7 +102,7 @@ class _GradeCardState extends State<_GradeCard>
                   ),
                 ),
                 Text(
-                  '$count人参与',
+                  tr('pages.danmaku.grade_card.text_9d9ec405', [count]),
                   style: const TextStyle(color: Colors.white70),
                 ),
                 GestureDetector(
@@ -131,8 +131,8 @@ class _GradeCardState extends State<_GradeCard>
                             opacity: t,
                             child: Row(
                               children: [
-                                const Text(
-                                  '平均 ',
+                                Text(
+                                  tr('pages.danmaku.grade_card.text_acf531be'),
                                   style: TextStyle(color: Colors.white70),
                                 ),
                                 ClipRect(
@@ -174,7 +174,7 @@ class _GradeCardState extends State<_GradeCard>
       top: 5 * t,
       child: Semantics(
         button: true,
-        label: '${index + 1}星',
+        label: tr('pages.danmaku.grade_card.label_17e211ec', [index + 1]),
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: selected == 0 ? () => rate((index + 1) * 2) : null,

@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/image/image_save.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
@@ -47,10 +48,7 @@ class LiveItem extends StatelessWidget {
                         left: 0,
                         right: 0,
                         bottom: 0,
-                        child: liveStat(
-                          liveItem.online,
-                          liveItem.cateName,
-                        ),
+                        child: liveStat(liveItem.online, liveItem.cateName),
                       ),
                     ],
                   );
@@ -108,10 +106,7 @@ class LiveItem extends StatelessWidget {
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: <Color>[
-            Colors.transparent,
-            Colors.black54,
-          ],
+          colors: <Color>[Colors.transparent, Colors.black54],
           tileMode: TileMode.mirror,
         ),
       ),
@@ -123,7 +118,9 @@ class LiveItem extends StatelessWidget {
             style: const TextStyle(fontSize: 11, color: Colors.white),
           ),
           Text(
-            '${NumUtils.numFormat(online)}围观',
+            tr('pages.search_panel.live.widgets.item.text_04e4e2d7', [
+              NumUtils.numFormat(online),
+            ]),
             style: const TextStyle(fontSize: 11, color: Colors.white),
           ),
         ],

@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/http/dynamics.dart';
 import 'package:pilinarafuture/http/fav.dart';
 import 'package:pilinarafuture/http/loading_state.dart';
@@ -53,6 +54,8 @@ class ArticleController extends CommonDynController
   ArticleViewData? articleData;
   final stats = Rxn<ModuleStatModel>();
 
+  ArticleController(this.params);
+  final Map<String, String> params;
   // 投币数量（0/1/2）
   final RxInt coinNum = 0.obs;
   bool get hasCoin => coinNum.value != 0;
@@ -69,7 +72,6 @@ class ArticleController extends CommonDynController
   @override
   void onInit() {
     super.onInit();
-    final params = Get.parameters;
     id = params['id']!;
     type = params['type']!;
     _entryTitle = params['title'];
@@ -247,7 +249,11 @@ class ArticleController extends CommonDynController
         ..status = !isFav
         ..count = (favorite.count ?? 0) + (isFav ? -1 : 1);
       stats.refresh();
-      SmartDialog.showToast('${isFav ? '取消' : ''}收藏成功');
+      SmartDialog.showToast(
+        tr('pages.article.controller.showtoast_d8b6e2a7', [
+          isFav ? tr('pages.article.controller.argument_2cd0f3be') : '',
+        ]),
+      );
     } else {
       res.toast();
     }
@@ -266,7 +272,11 @@ class ArticleController extends CommonDynController
         ..status = !isLike
         ..count = (like.count ?? 0) + (isLike ? -1 : 1);
       stats.refresh();
-      SmartDialog.showToast(!isLike ? '点赞成功' : '取消赞');
+      SmartDialog.showToast(
+        !isLike
+            ? tr('pages.article.controller.showtoast_1b3f994b')
+            : tr('pages.article.controller.showtoast_341f41d6'),
+      );
     } else {
       res.toast();
     }
@@ -275,11 +285,11 @@ class ArticleController extends CommonDynController
   // 投币（专栏 avtype: 2）
   void actionCoin() {
     if (!Accounts.main.isLogin) {
-      SmartDialog.showToast('账号未登录');
+      SmartDialog.showToast(tr('pages.article.controller.showtoast_14a2c5dc'));
       return;
     }
     if (coinNum.value >= 2) {
-      SmartDialog.showToast('达到投币上限啦~');
+      SmartDialog.showToast(tr('pages.article.controller.showtoast_52f4b9c1'));
       return;
     }
     PayCoinsPage.toPayCoinsPage(
@@ -301,7 +311,7 @@ class ArticleController extends CommonDynController
       referer: url,
     );
     if (res.isSuccess) {
-      SmartDialog.showToast('投币成功');
+      SmartDialog.showToast(tr('pages.article.controller.showtoast_b95df5a5'));
       coinNum.value += coin;
       GlobalData().afterCoin(coin);
       final like = stats.value?.like;

@@ -1,7 +1,7 @@
+import 'package:pilinarafuture/settings/settings.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/http/user.dart';
 import 'package:pilinarafuture/utils/accounts.dart';
-import 'package:pilinarafuture/utils/storage.dart';
-import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
@@ -19,30 +19,34 @@ class HistoryBaseController extends GetxController {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('提示'),
-        content: const Text('啊叻？你要清空历史记录功能吗？'),
+        title: Text(tr('pages.history.base_controller.text_f56c6c82')),
+        content: Text(tr('pages.history.base_controller.text_b794d2c1')),
         actions: [
           TextButton(
             onPressed: Get.back,
             child: Text(
-              '取消',
+              tr('pages.history.base_controller.text_2cd0f3be'),
               style: TextStyle(color: Theme.of(context).colorScheme.outline),
             ),
           ),
           TextButton(
             onPressed: () async {
               Get.back();
-              SmartDialog.showLoading(msg: '请求中');
+              SmartDialog.showLoading(
+                msg: tr('pages.history.base_controller.msg_7af78bc8'),
+              );
               final res = await UserHttp.clearHistory(account: account);
               SmartDialog.dismiss();
               if (res.isSuccess) {
-                SmartDialog.showToast('清空观看历史');
+                SmartDialog.showToast(
+                  tr('pages.history.base_controller.showtoast_2167d316'),
+                );
                 onSuccess();
               } else {
                 res.toast();
               }
             },
-            child: const Text('确认清空'),
+            child: Text(tr('pages.history.base_controller.text_3c7a4fb3')),
           ),
         ],
       ),
@@ -55,37 +59,48 @@ class HistoryBaseController extends GetxController {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('提示'),
-        content: Text(pauseStatus ? '啊叻？你要暂停历史记录功能吗？' : '啊叻？要恢复历史记录功能吗？'),
+        title: Text(tr('pages.history.base_controller.text_f56c6c82')),
+        content: Text(
+          pauseStatus
+              ? tr('pages.history.base_controller.text_2904c4b1')
+              : tr('pages.history.base_controller.text_b1383248'),
+        ),
         actions: [
           TextButton(
             onPressed: Get.back,
             child: Text(
-              '取消',
+              tr('pages.history.base_controller.text_2cd0f3be'),
               style: TextStyle(color: Theme.of(context).colorScheme.outline),
             ),
           ),
           TextButton(
             onPressed: () async {
-              SmartDialog.showLoading(msg: '请求中');
+              SmartDialog.showLoading(
+                msg: tr('pages.history.base_controller.msg_7af78bc8'),
+              );
               final res = await UserHttp.pauseHistory(
                 pauseStatus,
                 account: account,
               );
               SmartDialog.dismiss();
               if (res.isSuccess) {
-                SmartDialog.showToast(pauseStatus ? '暂停观看历史' : '恢复观看历史');
-                this.pauseStatus.value = pauseStatus;
-                GStorage.localCache.put(
-                  LocalCacheKey.historyPause,
-                  pauseStatus,
+                SmartDialog.showToast(
+                  pauseStatus
+                      ? tr('pages.history.base_controller.showtoast_a97d275c')
+                      : tr('pages.history.base_controller.showtoast_c49c11ce'),
                 );
+                this.pauseStatus.value = pauseStatus;
+                prefs.write(K.historyPause.to(pauseStatus));
               } else {
                 res.toast();
               }
               Get.back();
             },
-            child: Text(pauseStatus ? '确认暂停' : '确认恢复'),
+            child: Text(
+              pauseStatus
+                  ? tr('pages.history.base_controller.text_18bdaa1f')
+                  : tr('pages.history.base_controller.text_51e44d56'),
+            ),
           ),
         ],
       ),

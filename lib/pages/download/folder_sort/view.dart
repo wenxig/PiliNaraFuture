@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/download/download_folder.dart';
 import 'package:pilinarafuture/pages/download/widgets/folder_card.dart';
 import 'package:pilinarafuture/services/download/download_folder_service.dart';
@@ -21,8 +22,7 @@ class DownloadFolderSortPage extends StatefulWidget {
   final String title;
 
   @override
-  State<DownloadFolderSortPage> createState() =>
-      _DownloadFolderSortPageState();
+  State<DownloadFolderSortPage> createState() => _DownloadFolderSortPageState();
 }
 
 class _DownloadFolderSortPageState extends State<DownloadFolderSortPage> {
@@ -46,11 +46,12 @@ class _DownloadFolderSortPageState extends State<DownloadFolderSortPage> {
       resolved.season?.seasonInfo?.title ??
       '';
 
-  String _subtitleOf(ResolvedFolderItem resolved) => switch (resolved.item.kind) {
-    DownloadFolderItemKind.season => '合集',
-    DownloadFolderItemKind.page => '视频页',
-    DownloadFolderItemKind.entry => '单个视频',
-  };
+  String _subtitleOf(ResolvedFolderItem resolved) =>
+      switch (resolved.item.kind) {
+        DownloadFolderItemKind.season => '合集',
+        DownloadFolderItemKind.page => '视频页',
+        DownloadFolderItemKind.entry => '单个视频',
+      };
 
   @override
   Widget build(BuildContext context) {
@@ -60,16 +61,17 @@ class _DownloadFolderSortPageState extends State<DownloadFolderSortPage> {
         actions: [
           TextButton(
             onPressed: () async {
-              await _folderService.reorderItems(
-                widget.folderId,
-                [for (final resolved in _items) resolved.item],
-              );
+              await _folderService.reorderItems(widget.folderId, [
+                for (final resolved in _items) resolved.item,
+              ]);
               if (mounted) {
-                SmartDialog.showToast('排序完成');
+                SmartDialog.showToast(
+                  tr('pages.download.folder_sort.view.showtoast_3082ee02'),
+                );
                 Get.back();
               }
             },
-            child: const Text('完成'),
+            child: Text(tr('pages.download.folder_sort.view.text_c0b3fbff')),
           ),
           const SizedBox(width: 16),
         ],

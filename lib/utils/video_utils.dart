@@ -20,6 +20,14 @@ import 'package:flutter/foundation.dart'
     show debugPrint, kDebugMode, visibleForTesting;
 
 abstract final class VideoUtils {
+  static String playedTimePos(Duration? playedTime, bool hasParams) {
+    final pos = playedTime?.inMilliseconds;
+    if (pos != null && pos > 0) {
+      return '${hasParams ? '&' : '?'}t=${pos / 1000}';
+    }
+    return '';
+  }
+
   static CDNService cdnService = Pref.defaultCDNService;
   static String? customCDNUrl = Pref.customCDNUrl;
   static String? liveCdnUrl = Pref.liveCdnUrl;
@@ -120,11 +128,12 @@ abstract final class VideoUtils {
       isAudio: isAudio,
       bypassCdnPreference: useThreadRipper && Pref.enableThreadRipper,
     );
-    if (!useThreadRipper) {
+    if (!useThreadRipper || !Pref.enableThreadRipper) {
       return result;
     }
     return ThreadRipperManager.I.rewritePlayable(
           candidateUrls: threadRipperCandidates(urls, result),
+          listedUrls: urls.toSet(),
           isAudio: isAudio,
           fallback: result,
           totalSize: totalSize,
@@ -144,7 +153,7 @@ abstract final class VideoUtils {
     Iterable<String> urls,
     String fallback,
   ) {
-    final list = <String>[fallback, ...urls];
+    final list = <String>{...urls, fallback}.toList();
     for (final url in list.toList()) {
       final uri = Uri.tryParse(url);
       if (uri == null ||
@@ -283,7 +292,7 @@ abstract final class VideoUtils {
 
     if (mcdnUpgcxcode != null) {
       if (bypassCdnPreference) {
-        // 线程撕裂者竞速接管：返回剥离包装后的原始地址（P2P 直连变体）
+        // 线程撕裂者竞速接管：返回剥离包装后的兜底地址，原始签名 URL 另作候选
         return mcdnUpgcxcode;
       }
       final uri = Uri.parse(mcdnUpgcxcode);

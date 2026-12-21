@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:pilinarafuture/utils/storage.dart';
+import 'package:pilinarafuture/utils/default_settings.dart';
 import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive.dart';
@@ -13,6 +14,12 @@ void main() {
     GStorage.setting = await Hive.openBox('setting', bytes: Uint8List(0));
     GStorage.video = await Hive.openBox('video', bytes: Uint8List(0));
     GStorage.localCache = await Hive.openBox('localCache', bytes: Uint8List(0));
+  });
+
+  setUp(() async {
+    await GStorage.setting.clear();
+    await GStorage.video.clear();
+    await GStorage.localCache.clear();
   });
 
   tearDownAll(() async {
@@ -59,6 +66,48 @@ void main() {
     },
   );
 
+  test(
+    'bundled defaults and exported settings pass the same validator',
+    () async {
+      await DefaultSettings.apply();
+      expect(GStorage.setting.get('autoPlayEnable'), true);
+      final backup = GStorage.exportAllSettings();
+      await GStorage.setting.clear();
+      await GStorage.importAllSettings(backup);
+      expect(GStorage.setting.get('autoPlayEnable'), true);
+    },
+  );
+  test('rejects invalid scalar and list enum encodings before writes', () {
+    for (final fields in [
+      {'themeMode': 99},
+      {
+        'preferCodecs': ['missing'],
+      },
+      {
+        'blockSettings': [0, -1],
+      },
+    ]) {
+      expect(
+        () => GStorage.prepareSettingsImport({'setting': fields}),
+        throwsFormatException,
+        reason: fields.keys.single,
+      );
+      expect(GStorage.setting.isEmpty, isTrue);
+    }
+  });
+
+  test('invalid video values reject the whole restore', () async {
+    await GStorage.setting.put('autoPlayEnable', true);
+    await expectLater(
+      GStorage.importAllJsonSettings({
+        'setting': {'autoPlayEnable': false},
+        'video': {'volume': 'bad'},
+      }),
+      throwsFormatException,
+    );
+    expect(GStorage.setting.get('autoPlayEnable'), true);
+  });
+
   test('imports old backups without restoring cached catalogs', () async {
     await GStorage.importAllJsonSettings({
       'setting': {
@@ -93,4 +142,45 @@ void main() {
     );
     expect(GStorage.video.get('volume'), 50);
   });
+
+  test(
+    'preview checks changes, merge, replacement and stale snapshots',
+    () async {
+      await GStorage.setting.put('autoPlayEnable', true);
+      await GStorage.setting.put('articleSpeechSettings', {
+        'systemLocale': 'zh-CN',
+      });
+      final input = {
+        'setting': {
+          'articleSpeechSettings': {
+            'rate': 1.5,
+            'qwenKey': 'secret',
+            'credentials': {'qwenKey': 'secret'},
+          },
+          'aiApiKey': 'secret',
+        },
+      };
+      final preview = GStorage.prepareSettingsImport(input);
+      expect(preview.resets, contains('autoPlayEnable'));
+      expect(preview.skipped, 1);
+      await preview.apply(merge: true);
+      expect(GStorage.setting.get('autoPlayEnable'), true);
+      expect(GStorage.exportAllSettings(), isNot(contains('secret')));
+      expect(GStorage.setting.get('articleSpeechSettings'), {
+        'systemLocale': 'zh-CN',
+        'rate': 1.5,
+      });
+      await expectLater(preview.apply(merge: false), throwsStateError);
+      await GStorage.prepareSettingsImport(input).apply(merge: false);
+      expect(GStorage.setting.containsKey('autoPlayEnable'), false);
+      expect(
+        () => GStorage.prepareSettingsImport({
+          'setting': {
+            'articleSpeechSettings': {'rate': 'bad'},
+          },
+        }),
+        throwsFormatException,
+      );
+    },
+  );
 }

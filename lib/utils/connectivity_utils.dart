@@ -1,4 +1,3 @@
-import 'dart:io' show Platform;
 
 import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
@@ -7,7 +6,7 @@ import 'package:nm/nm.dart';
 abstract final class ConnectivityUtils {
   static Future<bool> get isWiFi async {
     try {
-      if (Platform.isLinux) {
+      if (PlatformUtils.isLinux) {
         final client = NetworkManagerClient();
         try {
           await client.connect();

@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/i18n/strings.dart';
+
 import 'dart:async';
 import 'dart:math';
 
@@ -16,7 +18,6 @@ import 'package:pilinarafuture/pages/video/controller.dart';
 import 'package:pilinarafuture/pages/video/post_panel/popup_menu_text.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
 import 'package:pilinarafuture/utils/duration_utils.dart';
-import 'package:pilinarafuture/utils/extension/context_ext.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/services.dart' show FilteringTextInputFormatter;
@@ -70,12 +71,12 @@ class PostPanel extends CommonSlidePage {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              '${isFirst ? '开始' : '结束'}: $value',
+              '${isFirst ? tr('pages.video.post_panel.view.text_d2bb025a') : tr('pages.video.post_panel.view.text_c7b24e79')}: $value',
             ),
             iconButton(
               context: context,
               size: 26,
-              tooltip: '设为当前',
+              tooltip: tr('pages.video.post_panel.view.tooltip_21c86745'),
               icon: const Icon(Icons.my_location),
               onPressed: () {
                 updateSegment(
@@ -89,7 +90,9 @@ class PostPanel extends CommonSlidePage {
             iconButton(
               context: context,
               size: 26,
-              tooltip: isFirst ? '视频开头' : '视频结尾',
+              tooltip: isFirst
+                  ? tr('pages.video.post_panel.view.tooltip_db961372')
+                  : tr('pages.video.post_panel.view.tooltip_7a34f5ae'),
               icon: isFirst
                   ? const Icon(Icons.first_page)
                   : const Icon(Icons.last_page),
@@ -105,7 +108,7 @@ class PostPanel extends CommonSlidePage {
             iconButton(
               context: context,
               size: 26,
-              tooltip: '编辑',
+              tooltip: tr('pages.video.post_panel.view.tooltip_05183656'),
               icon: const Icon(Icons.edit),
               onPressed: () async {
                 String initV = value;
@@ -127,13 +130,14 @@ class PostPanel extends CommonSlidePage {
                     FilteringTextInputFormatter.allow(RegExp(r'[\d:.]+')),
                   ],
                 );
-                if (PlatformUtils.isDesktop || context.isTablet) {
+                if (PlatformUtils.isDesktop ||
+                    (MediaQuery.sizeOf(context).shortestSide >= 600)) {
                   res = await showDialog<String>(
                     context: context,
                     builder: (context) => AlertDialog(
                       content: textField,
                       title: Text(
-                        '${isFirst ? '开始' : '结束'}: ',
+                        '${isFirst ? tr('pages.video.post_panel.view.text_d2bb025a') : tr('pages.video.post_panel.view.text_c7b24e79')}: ',
                         style: const TextStyle(fontSize: 16),
                       ),
                       contentPadding: const .fromLTRB(24, 6, 24, 16),
@@ -141,13 +145,15 @@ class PostPanel extends CommonSlidePage {
                         TextButton(
                           onPressed: Get.back,
                           child: Text(
-                            '取消',
+                            tr('pages.video.post_panel.view.text_2cd0f3be'),
                             style: TextStyle(color: theme.colorScheme.outline),
                           ),
                         ),
                         TextButton(
                           onPressed: () => Get.back(result: initV),
-                          child: const Text('确定'),
+                          child: Text(
+                            tr('pages.video.post_panel.view.text_fac2a67a'),
+                          ),
                         ),
                       ],
                     ),
@@ -169,12 +175,16 @@ class PostPanel extends CommonSlidePage {
                               spacing: 10,
                               mainAxisSize: .min,
                               children: [
-                                Text('${isFirst ? '开始' : '结束'}: '),
+                                Text(
+                                  '${isFirst ? tr('pages.video.post_panel.view.text_d2bb025a') : tr('pages.video.post_panel.view.text_c7b24e79')}: ',
+                                ),
                                 Expanded(child: textField),
                                 iconButton(
                                   size: 34,
                                   iconSize: 19,
-                                  tooltip: '取消',
+                                  tooltip: tr(
+                                    'pages.video.post_panel.view.tooltip_2cd0f3be',
+                                  ),
                                   onPressed: Get.back,
                                   iconColor: colorScheme.outline,
                                   bgColor: colorScheme.onInverseSurface,
@@ -183,7 +193,9 @@ class PostPanel extends CommonSlidePage {
                                 iconButton(
                                   size: 34,
                                   iconSize: 19,
-                                  tooltip: '确定',
+                                  tooltip: tr(
+                                    'pages.video.post_panel.view.tooltip_fac2a67a',
+                                  ),
                                   onPressed: () => Get.back(result: initV),
                                   iconColor: colorScheme.onSecondaryContainer,
                                   bgColor: colorScheme.secondaryContainer,
@@ -259,20 +271,22 @@ class _PostPanelState extends State<PostPanel>
         child: Row(
           children: [
             const SizedBox(width: 16),
-            const Expanded(child: Text('提交片段', style: TextStyle(fontSize: 16))),
+            Expanded(
+              child: Text(
+                tr('pages.video.post_panel.view.text_c015543e'),
+                style: TextStyle(fontSize: 16),
+              ),
+            ),
             iconButton(
               size: 32,
               context: context,
-              tooltip: '添加片段',
+              tooltip: tr('pages.video.post_panel.view.tooltip_780e77bb'),
               onPressed: () {
                 setState(() {
                   list.insert(
                     0,
                     PostSegmentModel(
-                      segment: Pair(
-                        first: 0,
-                        second: currentPos(),
-                      ),
+                      segment: Pair(first: 0, second: currentPos()),
                       category: SegmentType.sponsor,
                       actionType: ActionType.skip,
                     ),
@@ -285,7 +299,7 @@ class _PostPanelState extends State<PostPanel>
             iconButton(
               size: 32,
               context: context,
-              tooltip: '关闭',
+              tooltip: tr('pages.video.post_panel.view.tooltip_3fd47edc'),
               onPressed: Get.back,
               icon: const Icon(Icons.close),
             ),
@@ -302,22 +316,26 @@ class _PostPanelState extends State<PostPanel>
                 bottom: kFloatingActionButtonMargin + bottom,
               ),
               child: FloatingActionButton(
-                tooltip: '提交',
+                tooltip: tr('pages.video.post_panel.view.tooltip_08a85f4a'),
                 onPressed: () => showDialog(
                   context: context,
                   builder: (context) => AlertDialog(
-                    title: const Text('确定无误再提交'),
+                    title: Text(
+                      tr('pages.video.post_panel.view.text_455a98d0'),
+                    ),
                     actions: [
                       TextButton(
                         onPressed: Get.back,
                         child: Text(
-                          '取消',
+                          tr('pages.video.post_panel.view.text_2cd0f3be'),
                           style: TextStyle(color: theme.colorScheme.outline),
                         ),
                       ),
                       TextButton(
                         onPressed: _onPost,
-                        child: const Text('确定提交'),
+                        child: Text(
+                          tr('pages.video.post_panel.view.text_dd2872aa'),
+                        ),
                       ),
                     ],
                   ),
@@ -365,14 +383,18 @@ class _PostPanelState extends State<PostPanel>
 
     if (res case Success(:final response)) {
       Get.back();
-      SmartDialog.showToast('提交成功');
+      SmartDialog.showToast(
+        tr('pages.video.post_panel.view.showtoast_205dfc7c'),
+      );
       list.clear();
       videoDetailController.handleSBData(response);
       if (videoDetailController.blockListener == null) {
         videoDetailController.initSkip();
       }
     } else {
-      SmartDialog.showToast('提交失败: $res');
+      SmartDialog.showToast(
+        tr('pages.video.post_panel.view.showtoast_4e8a4ecb', [res]),
+      );
     }
   }
 
@@ -382,10 +404,7 @@ class _PostPanelState extends State<PostPanel>
       children: [
         Container(
           width: double.infinity,
-          margin: const EdgeInsets.symmetric(
-            horizontal: 16,
-            vertical: 5,
-          ),
+          margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
             color: theme.colorScheme.onInverseSurface,
@@ -409,7 +428,9 @@ class _PostPanelState extends State<PostPanel>
                   spacing: 16,
                   children: [
                     PopupMenuText(
-                      title: '分类',
+                      title: tr(
+                        'pages.video.post_panel.view.popupmenutext_51555995',
+                      ),
                       value: () => item.category,
                       onSelected: (e) {
                         bool flag = false;
@@ -454,7 +475,9 @@ class _PostPanelState extends State<PostPanel>
                       getSelectTitle: (category) => category.title,
                     ),
                     PopupMenuText(
-                      title: '行为类别',
+                      title: tr(
+                        'pages.video.post_panel.view.popupmenutext_defae7c9',
+                      ),
                       value: () => item.actionType,
                       onSelected: (e) {
                         bool flag = false;
@@ -498,7 +521,7 @@ class _PostPanelState extends State<PostPanel>
           child: iconButton(
             context: context,
             size: 26,
-            tooltip: '移除',
+            tooltip: tr('pages.video.post_panel.view.tooltip_6135d415'),
             icon: const Icon(Icons.clear),
             onPressed: () {
               setState(() {
@@ -513,7 +536,7 @@ class _PostPanelState extends State<PostPanel>
           child: iconButton(
             context: context,
             size: 26,
-            tooltip: '预览',
+            tooltip: tr('pages.video.post_panel.view.tooltip_13d61fea'),
             icon: const Icon(Icons.preview_outlined),
             onPressed: () async {
               final player = plPlayerController.videoPlayerController;

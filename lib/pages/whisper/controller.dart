@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/router/route_id.dart';
 import 'package:pilinarafuture/grpc/bilibili/app/im/v1.pb.dart'
     show Offset, Session, SessionMainReply, SessionPageType, ThreeDotItem;
 import 'package:pilinarafuture/grpc/im.dart';
@@ -14,7 +16,7 @@ typedef MsgFeedTopItem = ({
   bool enabled,
   IconData icon,
   String name,
-  String route,
+  RouteId route,
 });
 
 class WhisperController extends CommonWhisperController<SessionMainReply> {
@@ -34,28 +36,28 @@ class WhisperController extends CommonWhisperController<SessionMainReply> {
   void onInit() {
     super.onInit();
     msgFeedTopItems = [
-      const (
-        name: "回复我的",
+      (
+        name: tr('pages.whisper.controller.name_44e50567'),
         icon: Icons.message_outlined,
-        route: "/replyMe",
-        enabled: true,
-      ),
-      const (
-        name: "@我",
-        icon: Icons.alternate_email_outlined,
-        route: "/atMe",
+        route: RouteId.replyMe,
         enabled: true,
       ),
       (
-        name: "收到的赞",
+        name: tr('pages.whisper.controller.name_dcab5975'),
+        icon: Icons.alternate_email_outlined,
+        route: RouteId.atMe,
+        enabled: true,
+      ),
+      (
+        name: tr('pages.whisper.controller.name_612b3dbf'),
         icon: Icons.favorite_border_outlined,
-        route: "/likeMe",
+        route: RouteId.likeMe,
         enabled: !disableLikeMsg,
       ),
-      const (
-        name: "系统通知",
+      (
+        name: tr('pages.whisper.controller.name_94b7513e'),
         icon: Icons.notifications_none_outlined,
-        route: "/sysMsg",
+        route: RouteId.sysMsg,
         enabled: true,
       ),
     ];

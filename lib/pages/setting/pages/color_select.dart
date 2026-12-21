@@ -1,4 +1,6 @@
-import 'dart:io' show Platform;
+import 'package:pilinarafuture/settings/settings.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/utils/platform_utils.dart';
 
 import 'package:pilinarafuture/common/skeleton/video_card_h.dart';
 import 'package:pilinarafuture/common/skeleton/video_card_v.dart';
@@ -17,8 +19,6 @@ import 'package:pilinarafuture/pages/setting/widgets/popup_item.dart';
 import 'package:pilinarafuture/pages/setting/widgets/select_dialog.dart';
 import 'package:pilinarafuture/utils/extension/get_ext.dart';
 import 'package:pilinarafuture/utils/extension/theme_ext.dart';
-import 'package:pilinarafuture/utils/storage.dart';
-import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/theme_utils.dart';
 import 'package:collection/collection.dart';
@@ -54,13 +54,15 @@ class _ColorSelectPageState extends State<ColorSelectPage> {
   Future<void> _onChanged([bool? val]) async {
     val ??= !ctr.dynamicColor.value;
     if (val && !await MyApp.initPlatformState()) {
-      SmartDialog.showToast('设备可能不支持动态取色');
+      SmartDialog.showToast(
+        tr('pages.setting.pages.color_select.showtoast_2dabd824'),
+      );
       if (kReleaseMode) {
         return;
       }
     }
     ctr.dynamicColor.value = val;
-    await GStorage.setting.put(SettingBoxKey.dynamicColor, val);
+    await prefs.write(K.dynamicColor.to(val));
     Get.updateMyAppTheme();
   }
 
@@ -78,22 +80,21 @@ class _ColorSelectPageState extends State<ColorSelectPage> {
     final subTitleStyle = theme.textTheme.labelMedium!.copyWith(
       color: theme.colorScheme.outline,
     );
-    final padding = MediaQuery.viewPaddingOf(
-      context,
-    ).copyWith(top: 0, bottom: 0);
+    final padding = MediaQuery.viewPaddingOf(context)
+        .copyWith(top: 0, bottom: 0);
     return SimpleScaffold(
-      appBar: AppBar(title: const Text('选择应用主题')),
+      appBar: AppBar(
+        title: Text(tr('pages.setting.pages.color_select.text_3af095a5')),
+      ),
       body: ListView(
-        padding: .only(
-          bottom: MediaQuery.viewPaddingOf(context).bottom + 100,
-        ),
+        padding: .only(bottom: MediaQuery.viewPaddingOf(context).bottom + 100),
         children: [
           ListTile(
             onTap: () async {
               final result = await showDialog<ThemeType>(
                 context: context,
                 builder: (context) => SelectDialog<ThemeType>(
-                  title: '主题模式',
+                  title: tr('pages.setting.pages.color_select.title_44fb814b'),
                   value: ctr.themeType.value,
                   values: ThemeType.values.map((e) => (e, e.label)).toList(),
                 ),
@@ -103,15 +104,20 @@ class _ColorSelectPageState extends State<ColorSelectPage> {
                   Get.find<MineController>().themeType.value = result;
                 } catch (_) {}
                 ctr.themeType.value = result;
-                GStorage.setting.put(SettingBoxKey.themeMode, result.index);
+                prefs.write(K.themeMode.to(result.index));
                 Get.changeThemeMode(ThemeUtils.themeMode = result.toThemeMode);
               }
             },
             leading: const Icon(Icons.flashlight_on_outlined),
-            title: Text('主题模式', style: titleStyle),
+            title: Text(
+              tr('pages.setting.pages.color_select.text_44fb814b'),
+              style: titleStyle,
+            ),
             subtitle: Obx(
               () => Text(
-                '当前模式：${ctr.themeType.value.label}',
+                tr('pages.setting.pages.color_select.text_304f1135', [
+                  ctr.themeType.value.label,
+                ]),
                 style: subTitleStyle,
               ),
             ),
@@ -120,7 +126,7 @@ class _ColorSelectPageState extends State<ColorSelectPage> {
             () => PopupListTile<FlexSchemeVariant>(
               enabled: !ctr.dynamicColor.value,
               leading: const Icon(Icons.palette_outlined),
-              title: const Text('调色板风格'),
+              title: Text(tr('pages.setting.pages.color_select.text_33806efd')),
               value: () =>
                   (_dynamicSchemeVariant, _dynamicSchemeVariant.variantName),
               itemBuilder: (_) => FlexSchemeVariant.values
@@ -130,16 +136,18 @@ class _ColorSelectPageState extends State<ColorSelectPage> {
                   .toList(),
               onSelected: (value, setState) {
                 _dynamicSchemeVariant = value;
-                GStorage.setting
-                    .put(SettingBoxKey.schemeVariant, value.index)
+                prefs
+                    .write(K.schemeVariant.to(value.index))
                     .whenComplete(Get.updateMyAppTheme);
               },
             ),
           ),
-          if (!Platform.isIOS)
+          if (!PlatformUtils.isIOS)
             Obx(
               () => ListTile(
-                title: const Text('动态取色'),
+                title: Text(
+                  tr('pages.setting.pages.color_select.text_f4fc70f4'),
+                ),
                 leading: ExcludeFocus(
                   child: Checkbox(
                     value: ctr.dynamicColor.value,
@@ -155,10 +163,7 @@ class _ColorSelectPageState extends State<ColorSelectPage> {
             padding: padding + const .all(12),
             child: Obx(_buildColorPanel),
           ),
-          Padding(
-            padding: padding,
-            child: const _Preview(),
-          ),
+          Padding(padding: padding, child: const _Preview()),
         ],
       ),
     );
@@ -188,15 +193,17 @@ class _ColorSelectPageState extends State<ColorSelectPage> {
                     builder: (context) => AlertDialog(
                       clipBehavior: .hardEdge,
                       contentPadding: const .symmetric(vertical: 16),
-                      title: const Text('Color Picker'),
+                      title: Text(
+                        tr('pages.setting.pages.color_select.text_ba42602c'),
+                      ),
                       content: SlideColorPicker(
                         color: color,
                         onChanged: (Color? color) {
                           if (color != null) {
                             final res = color.toARGB32();
                             ctr.currentColor.value = res;
-                            GStorage.setting
-                                .put(SettingBoxKey.customColor, res)
+                            prefs
+                                .write(K.customColor.to(res))
                                 .whenComplete(Get.updateMyAppTheme);
                           }
                         },
@@ -215,7 +222,7 @@ class _ColorSelectPageState extends State<ColorSelectPage> {
                       selected: isCurr,
                     ),
                     Text(
-                      '自定义',
+                      tr('pages.setting.pages.color_select.text_4eafa9e9'),
                       style: TextStyle(
                         fontSize: 12,
                         color: isCurr
@@ -228,40 +235,38 @@ class _ColorSelectPageState extends State<ColorSelectPage> {
               );
             },
           ),
-          ...colorThemeTypes.mapIndexed(
-            (i, e) {
-              final color = e.color;
-              final isCurr = currentColor == i;
-              return GestureDetector(
-                behavior: .opaque,
-                onTap: () {
-                  ctr.currentColor.value = i;
-                  GStorage.setting
-                      .put(SettingBoxKey.customColor, i)
-                      .whenComplete(Get.updateMyAppTheme);
-                },
-                child: Column(
-                  spacing: 3,
-                  children: [
-                    ColorPalette(
-                      colorScheme: color.asColorSchemeSeed(
-                        _dynamicSchemeVariant,
-                        theme.brightness,
-                      ),
-                      selected: isCurr,
+          ...colorThemeTypes.mapIndexed((i, e) {
+            final color = e.color;
+            final isCurr = currentColor == i;
+            return GestureDetector(
+              behavior: .opaque,
+              onTap: () {
+                ctr.currentColor.value = i;
+                prefs
+                    .write(K.customColor.to(i))
+                    .whenComplete(Get.updateMyAppTheme);
+              },
+              child: Column(
+                spacing: 3,
+                children: [
+                  ColorPalette(
+                    colorScheme: color.asColorSchemeSeed(
+                      _dynamicSchemeVariant,
+                      theme.brightness,
                     ),
-                    Text(
-                      e.label,
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: isCurr ? null : theme.colorScheme.outline,
-                      ),
+                    selected: isCurr,
+                  ),
+                  Text(
+                    e.label,
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: isCurr ? null : theme.colorScheme.outline,
                     ),
-                  ],
-                ),
-              );
-            },
-          ),
+                  ),
+                ],
+              ),
+            );
+          }),
         ],
       ),
     );
@@ -354,10 +359,7 @@ class _Preview extends StatelessWidget {
         ),
         const Padding(
           padding: .symmetric(horizontal: Style.safeSpace, vertical: 5),
-          child: Row(
-            spacing: 8,
-            children: [cardV, cardV],
-          ),
+          child: Row(spacing: 8, children: [cardV, cardV]),
         ),
         cardH,
         cardH,
@@ -365,10 +367,8 @@ class _Preview extends StatelessWidget {
         NavigationBar(
           destinations: NavigationBarType.values
               .map(
-                (item) => NavigationDestination(
-                  icon: item.icon,
-                  label: item.label,
-                ),
+                (item) =>
+                    NavigationDestination(icon: item.icon, label: item.label),
               )
               .toList(),
         ),

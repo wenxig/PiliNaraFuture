@@ -1,20 +1,24 @@
 import 'dart:io';
 
+import 'package:anti_deepseek/version.dart';
 import 'package:crypto/crypto.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:pilinarafuture/utils/path_utils.dart';
 
 class ReplyAvatarModel {
-  static const version = 'v1.0.0';
+  static const version = antiDeepSeekVersion;
+  // Reuse existing downloads while the encoder digest is unchanged.
+  static const _encoderCacheVersion = 'v1.0.0';
   static const size = 89117001;
   static const digest =
       '583fd1110a514667812fee7d684952aaf82a99b959760c8d7dca7e0ab9839299';
   final progress = ValueNotifier<double?>(null);
-  File get file =>
-      File('$appSupportDirPath/anti-deepseek/$version/image-clip-encoder.onnx');
+  File get file => File(
+    '$appSupportDirPath/anti-deepseek/$_encoderCacheVersion/image-clip-encoder.onnx',
+  );
   late final installed = ValueNotifier(
-    file.existsSync() && file.lengthSync() == size,
+    !kIsWeb && file.existsSync() && file.lengthSync() == size,
   );
 
   Future<void> download() async {

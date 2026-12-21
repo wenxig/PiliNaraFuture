@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/skeleton/msg_feed_top.dart';
 import 'package:pilinarafuture/common/sliver_single_child_delegate.dart';
 import 'package:pilinarafuture/common/widgets/dialog/dialog.dart';
@@ -34,7 +36,7 @@ class _ReplyMePageState extends State<ReplyMePage> {
     final theme = Theme.of(context);
     return SimpleScaffold(
       appBar: AppBar(
-        title: const Text('回复我的'),
+        title: Text(tr('pages.msg_feed_top.reply_me.view.text_44e50567')),
         actions: [
           IconButton(
             onPressed: () => Get.to(
@@ -102,7 +104,9 @@ class _ReplyMePageState extends State<ReplyMePage> {
 
               void onLongPress() => showConfirmDialog(
                 context: context,
-                title: const Text('确定删除该通知?'),
+                title: Text(
+                  tr('pages.msg_feed_top.reply_me.view.text_a05abc4a'),
+                ),
                 onConfirm: () => _replyMeController.onRemove(item.id, index),
               );
 
@@ -124,7 +128,7 @@ class _ReplyMePageState extends State<ReplyMePage> {
                 onLongPress: onLongPress,
                 onSecondaryTap: PlatformUtils.isMobile ? null : onLongPress,
                 leading: GestureDetector(
-                  onTap: () => Get.toNamed('/member?mid=${item.user?.mid}'),
+                  onTap: () => nav.space(item.user?.mid),
                   child: NetworkImgLayer(
                     width: 45,
                     height: 45,
@@ -143,13 +147,18 @@ class _ReplyMePageState extends State<ReplyMePage> {
                       ),
                       if (item.isMulti == 1)
                         TextSpan(
-                          text: " 等人",
+                          text: tr(
+                            'pages.msg_feed_top.reply_me.view.text_6a9e77cb',
+                          ),
                           style: theme.textTheme.titleSmall!.copyWith(
                             fontSize: 12,
                           ),
                         ),
                       TextSpan(
-                        text: " 对我的${item.item?.business}发布了${item.counts}条评论",
+                        text: tr(
+                          'pages.msg_feed_top.reply_me.view.text_00039260',
+                          [item.item?.business, item.counts],
+                        ),
                         style: theme.textTheme.titleSmall!.copyWith(
                           color: theme.colorScheme.onSurfaceVariant,
                         ),
@@ -204,10 +213,7 @@ class _ReplyMePageState extends State<ReplyMePage> {
         }
         return HttpError(onReload: _replyMeController.onReload);
       case Error(:final errMsg):
-        return HttpError(
-          errMsg: errMsg,
-          onReload: _replyMeController.onReload,
-        );
+        return HttpError(errMsg: errMsg, onReload: _replyMeController.onReload);
     }
   }
 }

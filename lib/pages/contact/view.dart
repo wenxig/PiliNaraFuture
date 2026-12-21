@@ -1,5 +1,7 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
-import 'package:pilinarafuture/common/widgets/scroll_physics.dart' show tabBarView;
+import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
+    show tabBarView;
 import 'package:pilinarafuture/pages/fan/view.dart';
 import 'package:pilinarafuture/pages/follow/child/child_view.dart';
 import 'package:pilinarafuture/pages/follow_search/view.dart';
@@ -42,7 +44,7 @@ class _ContactPageState extends State<ContactPage>
   Widget build(BuildContext context) {
     return SimpleScaffold(
       appBar: AppBar(
-        title: const Text('通讯录'),
+        title: Text(tr('pages.contact.view.text_06657c27')),
         actions: [
           IconButton(
             onPressed: () async {
@@ -67,9 +69,9 @@ class _ContactPageState extends State<ContactPage>
         children: [
           TabBar(
             controller: _controller,
-            tabs: const [
-              Tab(text: '我的关注'),
-              Tab(text: '我的粉丝'),
+            tabs: [
+              Tab(text: tr('pages.contact.view.text_9dccba0e')),
+              Tab(text: tr('pages.contact.view.text_71ad3252')),
             ],
           ),
           Expanded(

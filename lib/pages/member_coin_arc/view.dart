@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/skeleton/video_card_v.dart';
 import 'package:pilinarafuture/common/sliver_single_child_delegate.dart';
 import 'package:pilinarafuture/common/style.dart';
@@ -49,7 +50,12 @@ class _MemberArcPageState extends State<MemberArcPage> {
     return SimpleScaffold(
       appBar: AppBar(
         title: Text(
-          '${widget.mid == mid ? '我' : '${widget.name}'}的${widget.type.title}',
+          tr('pages.member_coin_arc.view.text_308e50ed', [
+            widget.mid == mid
+                ? tr('pages.member_coin_arc.view.argument_b70bb4ac')
+                : '${widget.name}',
+            widget.type.title,
+          ]),
         ),
       ),
       body: refreshIndicator(

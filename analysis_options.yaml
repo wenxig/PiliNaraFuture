@@ -21,6 +21,7 @@ analyzer:
     - windows/**
     - web/**
     - build/**
+    - tool/variants/**
     # - lib/common/widgets/flutter/**
 
 formatter:

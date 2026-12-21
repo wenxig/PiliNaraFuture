@@ -3,3 +3,4 @@
 - 计划文件全部放入`.planning`文件夹下，禁止直接放置于根目录
 - 文档文件全部放入`.docs`文件夹下，禁止直接放置于根目录
 - 实现的**用户可见功能**需要写入readme，不要新增分类。纯粹技术层面的不要写。
+- bilibili api文档<https://github.com/rinnein/bilibili-API-collect>, <https://bacnext.apifox.cn/>

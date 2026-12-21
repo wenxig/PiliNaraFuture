@@ -1,0 +1,444 @@
+import 'package:pilinarafuture/routes/space/[mid]/params.dart'
+    show memberTarget;
+import 'package:pilinarafuture/router/route_contract.dart';
+import 'package:pilinarafuture/routes/search/results/params.dart';
+
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:get/get.dart';
+import 'package:flutter/widgets.dart';
+import 'package:pilinarafuture/routes/layout.dart';
+import 'package:pilinarafuture/routes/not_found.dart';
+import 'package:pilinarafuture/router/app_pages.dart';
+import 'package:pilinarafuture/utils/id_utils.dart';
+import 'package:pilinarafuture/router/browser_stub.dart'
+    if (dart.library.js_interop) 'package:pilinarafuture/router/browser_web.dart'
+    as browser;
+import 'package:pilinarafuture/router/location.dart';
+import 'package:pilinarafuture/router/resolve.dart';
+import 'package:pilinarafuture/router/route_id.dart';
+import 'package:pilinarafuture/router/route_input.dart';
+export 'package:pilinarafuture/router/route_id.dart';
+
+export 'package:pilinarafuture/router/targets.dart';
+
+final nav = AppNavigation();
+
+class RouteParametersObserver extends NavigatorObserver {
+  @override
+  void didChangeTop(Route<dynamic> topRoute, Route<dynamic>? previousTopRoute) {
+    if (topRoute is GetPageRoute) {
+      Get.parameters = topRoute.parameter ?? <String, String>{};
+    }
+  }
+}
+
+class AddressParser extends RouteInformationParser<RouteInformation> {
+  const AddressParser();
+  @override
+  Future<RouteInformation> parseRouteInformation(
+    RouteInformation routeInformation,
+  ) => SynchronousFuture(routeInformation);
+  @override
+  RouteInformation restoreRouteInformation(RouteInformation configuration) =>
+      configuration;
+}
+
+class _Visit {
+  _Visit(this.address);
+  Uri? address;
+  bool installed = false;
+  bool pushed = false;
+  final offsets = <String, double>{};
+  final result = Completer<dynamic>();
+}
+
+class _Entry extends Page<dynamic> {
+  _Entry(
+    this.input,
+    this.number, {
+    int? instanceId,
+    this.failure,
+    this.retry,
+    this.home,
+    this.builder,
+  }) : instanceId = instanceId ?? number,
+       visit = _Visit(locationOf(input)),
+       super(
+         key: UniqueKey(),
+         name: input.id.legacy,
+         arguments: input.arguments,
+       );
+  final Widget Function(RouteInput)? builder;
+  final RouteInput input;
+  bool get isPlayback =>
+      input.id == RouteId.videoV || input.id == RouteId.liveRoom;
+
+  // History can replay the same entry after its old player was disposed.
+  final int number;
+  final int instanceId;
+  final String? failure;
+  final VoidCallback? retry;
+  final VoidCallback? home;
+  final _Visit visit;
+  Uri? get address => visit.address;
+  set address(Uri? value) => visit.address = value;
+  Completer<dynamic> get result => visit.result;
+  @override
+  Route<dynamic> createRoute(BuildContext context) {
+    visit.installed = true;
+    final route = GetPageRoute<dynamic>(
+      settings: this,
+      parameter: input.params,
+      routeName: name,
+      page: () {
+        if (failure != null) {
+          return RouteFailurePage(message: failure!, retry: retry, home: home!);
+        }
+        return (builder ?? pageFactories[input.id]!)(
+          input.forVisit(instanceId),
+        );
+      },
+    );
+    route.popped.then((value) {
+      if (!result.isCompleted) result.complete(value);
+    });
+    return route;
+  }
+}
+
+class AppNavigation extends RouterDelegate<RouteInformation>
+    with ChangeNotifier, PopNavigatorRouterDelegateMixin<RouteInformation> {
+  AppNavigation({this.builder, this.resolve = resolveLocation});
+  final Future<RouteInput> Function(RouteInput) resolve;
+  final Widget Function(RouteInput)? builder;
+  late final _pages = [
+    _Entry(const RouteInput(RouteId.root), 0, builder: builder),
+  ];
+
+  int _serial = 0;
+  int _revision = 0;
+  late final List<NavigatorObserver> observers;
+  @override
+  GlobalKey<NavigatorState> get navigatorKey => Get.key;
+  @override
+  RouteInformation get currentConfiguration {
+    final current = _pages.lastWhere((p) => p.address != null);
+    return RouteInformation(
+      uri: current.address!,
+      state: current.visit.offsets.isEmpty && !kIsWeb
+          ? current.number
+          : {
+              'id': current.number,
+              'pushed': current.visit.pushed,
+              if (current.visit.offsets.isNotEmpty)
+                'offsets': {...current.visit.offsets},
+            },
+    );
+  }
+
+  double scrollOffset(RouteSettings? owner, String tab) =>
+      owner is _Entry ? owner.visit.offsets[tab] ?? 0 : 0;
+
+  void saveOffset(RouteSettings? owner, String tab, double pixels) {
+    if (owner is! _Entry ||
+        owner != _pages.last ||
+        owner.address == null ||
+        !pixels.isFinite ||
+        pixels < 0 ||
+        owner.visit.offsets[tab] == pixels)
+      return;
+    owner.visit.offsets[tab] = pixels;
+    // Scroll events must not invalidate an in-flight browser navigation.
+    final context = navigatorKey.currentContext;
+    if (kIsWeb && context != null) Router.neglect(context, notifyListeners);
+  }
+
+  void _report({bool replace = false}) {
+    _revision++;
+    final context = navigatorKey.currentContext;
+    if (kIsWeb && context != null) {
+      if (replace) {
+        Router.neglect(context, notifyListeners);
+      } else {
+        Router.navigate(context, notifyListeners);
+      }
+    } else {
+      notifyListeners();
+    }
+  }
+
+  void Function(String?, String?)? restoreTabs;
+  String? get mainTab => _pages.first.address?.queryParameters['main'];
+  String? get homeTab => _pages.first.address?.queryParameters['tab'];
+
+  void selectTab(String main, {String? tab, bool replace = false}) {
+    if (!kIsWeb || _pages.length != 1) return;
+    final uri = Uri(
+      path: '/',
+      queryParameters: {'main': main, if (main == 'home') 'tab': ?tab},
+    );
+    if (_pages.first.address == uri) return;
+    _pages.first.address = uri;
+    _report(replace: replace);
+  }
+
+  void _truncate(int length) {
+    for (final page in _pages.skip(length)) {
+      if (!page.visit.installed && !page.result.isCompleted)
+        page.result.complete(null);
+    }
+    _pages.removeRange(length, _pages.length);
+  }
+
+  void home() {
+    _truncate(1);
+    _report(replace: true);
+  }
+
+  Future<void>? space(
+    Object? mid, {
+    int? fromViewAid,
+    bool off = false,
+    bool preventDuplicates = true,
+  }) {
+    final id = mid is int ? mid : int.tryParse(mid.toString());
+    if (id == null || id <= 0) return null;
+    return push(
+      memberTarget(id, fromViewAid: fromViewAid),
+      off: off,
+      preventDuplicates: preventDuplicates,
+    );
+  }
+
+  Future<bool?>? results(
+    String keyword, {
+    int tab = 0,
+    String? sourceTag,
+    bool off = false,
+  }) {
+    return push(
+      searchResults(keyword, tab: tab, sourceTag: sourceTag),
+      off: off,
+      preventDuplicates: false,
+    );
+  }
+
+  Future<R?>? push<R>(
+    RouteTarget<R> target, {
+    bool off = false,
+    bool preventDuplicates = true,
+  }) => open<R>(
+    target.input.id,
+    parameters: target.input.params,
+    arguments: target.input.arguments,
+    off: off,
+    preventDuplicates: preventDuplicates,
+  );
+
+  Future<T?>? open<T>(
+    RouteId id, {
+    Object? arguments,
+    Map<String, String>? parameters,
+    bool off = false,
+    bool preventDuplicates = true,
+  }) {
+    final input = RouteInput(
+      id,
+      params: parameters ?? const {},
+      arguments: arguments,
+    );
+    if (id == RouteId.root) {
+      home();
+      return null;
+    }
+    final entry = _Entry(input, ++_serial, builder: builder);
+    if ((id == RouteId.member || id == RouteId.searchResult) &&
+        entry.address == null)
+      return null;
+    if (preventDuplicates &&
+        _pages.last.input.id == id &&
+        entry.address == _pages.last.address &&
+        (arguments == null || arguments == _pages.last.arguments))
+      return null;
+    final previous = _pages.last;
+    if (off && _pages.length > 1) {
+      _truncate(_pages.length - 1);
+    }
+    if (entry.address != null && (!off || previous.visit.pushed))
+      entry.visit.pushed = true;
+    _pages.add(entry);
+    if (entry.address == null) {
+      _revision++;
+      notifyListeners();
+    } else {
+      _report(replace: off);
+    }
+    return entry.result.future.then((value) => value as T?);
+  }
+
+  static bool isPlayback(RouteSettings settings) =>
+      settings is _Entry && settings.isPlayback;
+
+  // A PiP handoff removes intermediate routes without popping the active one.
+  void detach(RouteSettings settings) {
+    if (settings is _Entry && settings != _pages.last) {
+      _pages.remove(settings);
+    }
+  }
+
+  Uri? addressFor(RouteSettings? settings) =>
+      settings is _Entry ? settings.address : null;
+
+  int? visitIdFor(RouteSettings? settings) =>
+      settings is _Entry ? settings.instanceId : null;
+
+  void videoChanged(
+    int? visitId,
+    Map args, {
+    required int aid,
+    required int cid,
+    int? epId,
+  }) {
+    final owner = _pages.last;
+    if (owner.input.id != RouteId.videoV ||
+        owner.instanceId != visitId ||
+        owner.address == null)
+      return;
+    final next = locationOf(
+      RouteInput(
+        RouteId.videoV,
+        arguments: {
+          'aid': aid,
+          'bvid': IdUtils.av2bv(aid),
+          'cid': cid,
+          'epId': epId,
+          'videoType': args['videoType'],
+          'seasonId': args['seasonId'],
+        },
+      ),
+    );
+    if (next == null ||
+        (args['aid'] == aid &&
+            args['cid'] == cid &&
+            owner.address?.path == next.path &&
+            (owner.address!.queryParameters['cid'] == null ||
+                owner.address!.queryParameters['cid'] == '$cid')))
+      return;
+    updateAddress(owner, next);
+  }
+
+  void Function(RouteSettings owner, Uri uri)? onAddressChanged;
+
+  void updateAddress(RouteSettings? owner, Uri uri) {
+    final page = _pages.last;
+    if (owner != page || page.address == uri) return;
+    page.address = uri;
+    onAddressChanged?.call(page, uri);
+    _report(replace: true);
+  }
+
+  @override
+  Future<void> setNewRoutePath(RouteInformation configuration) async {
+    final revision = ++_revision;
+    final uri = configuration.uri;
+    if (uri.hasScheme || uri.hasAuthority) {
+      _truncate(1);
+      return;
+    }
+    final state = configuration.state;
+    final number = state is Map ? state['id'] : state;
+    final index = _pages.indexWhere(
+      (p) => p.number == number && p.address == uri,
+    );
+    if (index >= 0) {
+      _truncate(index + 1);
+      return;
+    }
+    if (uri.path == '/' || uri.path.isEmpty || uri.path == '/home') {
+      final main = uri.path == '/home' ? 'home' : uri.queryParameters['main'];
+      final tab = uri.queryParameters['tab'];
+      _pages.first.address = Uri(
+        path: '/',
+        queryParameters: main == null
+            ? null
+            : {'main': main, if (main == 'home') 'tab': ?tab},
+      );
+      restoreTabs?.call(main, tab);
+      _truncate(1);
+      return;
+    }
+    final id =
+        number is int &&
+            number > 0 &&
+            number < 9007199254740991 &&
+            !_pages.any((p) => p.number == number)
+        ? number
+        : ++_serial;
+    if (id > _serial) _serial = id;
+    try {
+      final input = await resolve(parseLocation(uri));
+      if (revision != _revision) return;
+      final entry = _Entry(input, id, instanceId: ++_serial, builder: builder);
+      if (state is Map && number == id) {
+        entry.visit.pushed = state['pushed'] == true;
+        if (state['offsets'] case final Map offsets) {
+          for (final item in offsets.entries.take(16)) {
+            final key = item.key;
+            final value = item.value;
+            if (key is String &&
+                key.length <= 32 &&
+                value is num &&
+                value.isFinite &&
+                value >= 0) {
+              entry.visit.offsets[key] = value.toDouble();
+            }
+          }
+        }
+      }
+      _pages.add(entry);
+    } catch (error) {
+      if (revision != _revision) return;
+      _pages.add(
+        _Entry(
+          const RouteInput(RouteId.root),
+          id,
+          home: home,
+          failure: error is FormatException ? error.message : '加载失败，请稍后重试',
+          retry: () {
+            if (_pages.last.number != id || _pages.last.failure == null) return;
+            _pages.removeLast();
+            setNewRoutePath(configuration).then((_) {
+              notifyListeners();
+            });
+          },
+        )..address = uri,
+      );
+    }
+  }
+
+  void _removed(Page<Object?> page) {
+    final wasTop = _pages.last == page;
+    if (!_pages.remove(page)) return;
+    _revision++;
+    if (wasTop &&
+        page is _Entry &&
+        page.visit.pushed &&
+        kIsWeb &&
+        page.address != null &&
+        _pages.isNotEmpty) {
+      browser.back();
+    } else {
+      _report(replace: true);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => rootLayout(
+    key: navigatorKey,
+    pages: _pages,
+    onRemove: _removed,
+    observers: observers,
+  );
+}

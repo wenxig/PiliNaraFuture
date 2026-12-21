@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/grpc/bilibili/app/dynamic/v2.pb.dart'
     show OpusSpaceFlowResp, OpusFlowItem, SectionOpusCollection;
 import 'package:pilinarafuture/grpc/space.dart';
@@ -11,17 +12,14 @@ import 'package:get/get.dart';
 
 class MemberOpusController
     extends CommonListController<OpusSpaceFlowResp, OpusFlowItem> {
-  MemberOpusController({
-    required this.heroTag,
-    required this.mid,
-  });
+  MemberOpusController({required this.heroTag, required this.mid});
 
   final String? heroTag;
   final int mid;
 
   String? next;
-  Rx<SpaceTabFilter> type = const SpaceTabFilter(
-    text: "全部图文",
+  Rx<SpaceTabFilter> type = SpaceTabFilter(
+    text: tr('pages.member_opus.controller.text_dc0e57cb'),
     meta: "all",
     tabName: "图文",
   ).obs;

@@ -1,8 +1,18 @@
 import 'package:pilinarafuture/http/loading_state.dart';
 import 'package:pilinarafuture/pages/common/common_controller.dart';
+import 'package:flutter/foundation.dart' show debugPrintStack;
 import 'package:get/get.dart';
 
 abstract class CommonListController<R, T> extends CommonController<R, T> {
+  int _revision = 0;
+
+  // A submitted query supersedes even an in-flight pagination request.
+  Future<void> replaceQuery() {
+    _revision++;
+    isLoading = false;
+    return onReload();
+  }
+
   int page = 1;
   bool isEnd = false;
   bool get endIfNullOrEmpty => true;
@@ -24,37 +34,45 @@ abstract class CommonListController<R, T> extends CommonController<R, T> {
   Future<void> queryData([bool isRefresh = true]) async {
     if (isLoading || (!isRefresh && isEnd)) return;
     isLoading = true;
-    final LoadingState<R> res = await customGetData();
-    if (res case Success(:final response)) {
-      if (!customHandleResponse(isRefresh, res)) {
-        final dataList = getDataList(response);
-        if (dataList == null || dataList.isEmpty) {
-          if (endIfNullOrEmpty) isEnd = true;
+    final revision = _revision;
+    try {
+      final LoadingState<R> res = await customGetData();
+      if (revision != _revision || isClosed) return;
+      if (res case Success(:final response)) {
+        if (!customHandleResponse(isRefresh, res)) {
+          final dataList = getDataList(response);
+          if (dataList == null || dataList.isEmpty) {
+            if (endIfNullOrEmpty) isEnd = true;
+            if (isRefresh) {
+              loadingState.value = Success(dataList);
+            } else if (hasFooter) {
+              loadingState.refresh();
+            }
+            return;
+          }
+          handleListResponse(dataList);
           if (isRefresh) {
+            checkIsEnd(dataList.length);
             loadingState.value = Success(dataList);
-          } else if (hasFooter) {
+          } else if (loadingState.value case Success(:final response)) {
+            response!.addAll(dataList);
+            checkIsEnd(response.length);
             loadingState.refresh();
           }
-          isLoading = false;
-          return;
         }
-        handleListResponse(dataList);
-        if (isRefresh) {
-          checkIsEnd(dataList.length);
-          loadingState.value = Success(dataList);
-        } else if (loadingState.value case Success(:final response)) {
-          response!.addAll(dataList);
-          checkIsEnd(response.length);
-          loadingState.refresh();
+        page++;
+      } else {
+        if (isRefresh && !handleError(res is Error ? res.errMsg : null)) {
+          loadingState.value = res as Error;
         }
       }
-      page++;
-    } else {
-      if (isRefresh && !handleError(res is Error ? res.errMsg : null)) {
-        loadingState.value = res as Error;
-      }
+    } catch (error, stack) {
+      if (revision != _revision || isClosed) return;
+      if (isRefresh) loadingState.value = Error(error.toString());
+      debugPrintStack(label: error.toString(), stackTrace: stack);
+    } finally {
+      if (revision == _revision) isLoading = false;
     }
-    isLoading = false;
   }
 
   @override

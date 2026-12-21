@@ -1,3 +1,7 @@
+import 'package:pilinarafuture/settings/settings.dart';
+import 'package:pilinarafuture/pages/setting/widgets/settings_slider.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
+
 import 'dart:io';
 
 import 'package:flutter/foundation.dart'
@@ -6,8 +10,6 @@ import 'package:flutter/services.dart' show rootBundle;
 
 import 'package:pilinarafuture/pages/setting/slide_color_picker.dart';
 import 'package:pilinarafuture/utils/font_utils.dart';
-import 'package:pilinarafuture/utils/storage.dart';
-import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:flutter/services.dart' show SystemUiOverlayStyle;
 import 'package:material_ui/material_ui.dart';
 
@@ -22,9 +24,9 @@ class ArticleReadingSettings {
     this.darkBackground,
   });
 
-  static const bundledFonts = <String, String>{
-    'LXGWNeoZhiSongPlus': '霞鹜新致宋 Plus',
-    'LXGWNeoXiHeiPlus': '霞鹜新晰黑 Plus',
+  static Map<String, String> get bundledFonts => {
+    'LXGWNeoZhiSongPlus': tr('article.font.LXGWNeoZhiSongPlus'),
+    'LXGWNeoXiHeiPlus': tr('article.font.LXGWNeoXiHeiPlus'),
   };
 
   final double fontSize;
@@ -35,18 +37,18 @@ class ArticleReadingSettings {
   final Color? lightBackground;
   final Color? darkBackground;
 
-  static const lightBackgrounds = <String, Color>{
-    '暖纸': Color(0xFFF5EAD5),
-    '米黄': Color(0xFFF2E2C2),
-    '护眼绿': Color(0xFFCCE8CF),
-    '浅灰': Color(0xFFE9E9E7),
-    '纯白': Color(0xFFFFFFFF),
+  static Map<String, Color> get lightBackgrounds => {
+    tr('article.background.fff5ead5'): const Color(0xFFF5EAD5),
+    tr('article.background.fff2e2c2'): const Color(0xFFF2E2C2),
+    tr('article.background.ffcce8cf'): const Color(0xFFCCE8CF),
+    tr('article.background.ffe9e9e7'): const Color(0xFFE9E9E7),
+    tr('article.background.ffffffff'): const Color(0xFFFFFFFF),
   };
-  static const darkBackgrounds = <String, Color>{
-    '夜间灰': Color(0xFF202124),
-    '暖夜': Color(0xFF29241F),
-    '墨绿': Color(0xFF18251F),
-    'OLED 纯黑': Color(0xFF000000),
+  static Map<String, Color> get darkBackgrounds => {
+    tr('article.background.ff202124'): const Color(0xFF202124),
+    tr('article.background.ff29241f'): const Color(0xFF29241F),
+    tr('article.background.ff18251f'): const Color(0xFF18251F),
+    tr('article.background.ff000000'): const Color(0xFF000000),
   };
 
   Color? backgroundFor(Brightness brightness) =>
@@ -186,8 +188,8 @@ class ArticleReadingSettings {
 
   static ArticleReadingSettings load() {
     _registerFontLicenses();
-    final value = GStorage.setting.get(SettingBoxKey.articleReadingSettings);
-    final data = value is Map ? value : const {};
+    final value = prefs.stored(K.articleReadingSettings);
+    final data = value ?? const {};
     double number(String key, double fallback, double min, double max) {
       final value = data[key];
       return value is num && value.isFinite
@@ -223,16 +225,17 @@ class ArticleReadingSettings {
   TextStyle get textStyle =>
       TextStyle(fontSize: fontSize, height: lineHeight, fontFamily: fontFamily);
 
-  Future<void> save() =>
-      GStorage.setting.put(SettingBoxKey.articleReadingSettings, {
-        'fontSize': fontSize,
-        'lineHeight': lineHeight,
-        'paragraphSpacing': paragraphSpacing,
-        'pageMargin': pageMargin,
-        'fontFamily': fontFamily,
-        'lightBackground': lightBackground?.toARGB32(),
-        'darkBackground': darkBackground?.toARGB32(),
-      });
+  Future<void> save() => prefs.write(
+    K.articleReadingSettings.to({
+      'fontSize': fontSize,
+      'lineHeight': lineHeight,
+      'paragraphSpacing': paragraphSpacing,
+      'pageMargin': pageMargin,
+      'fontFamily': fontFamily,
+      'lightBackground': lightBackground?.toARGB32(),
+      'darkBackground': darkBackground?.toARGB32(),
+    }),
+  );
 }
 
 class ArticleReadingSettingsPanel extends StatefulWidget {
@@ -258,8 +261,8 @@ class _ArticleReadingSettingsPanelState
   bool importing = false;
 
   void update({double? size, double? height, double? spacing, double? margin}) {
-    apply(
-      ArticleReadingSettings(
+    setState(
+      () => settings = ArticleReadingSettings(
         fontSize: size ?? settings.fontSize,
         lineHeight: height ?? settings.lineHeight,
         paragraphSpacing: spacing ?? settings.paragraphSpacing,
@@ -329,14 +332,20 @@ class _ArticleReadingSettingsPanelState
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(isLight ? '亮色模式背景' : '暗色模式背景'),
+        Text(
+          isLight
+              ? tr('pages.article.widgets.reading_settings.text_6a3a6703')
+              : tr('pages.article.widgets.reading_settings.text_745e95c4'),
+        ),
         const SizedBox(height: 8),
         Wrap(
           spacing: 8,
           runSpacing: 4,
           children: [
             ChoiceChip(
-              label: const Text('跟随应用'),
+              label: Text(
+                tr('pages.article.widgets.reading_settings.text_2cc81348'),
+              ),
               selected: selected == null,
               onSelected: (_) => selectBackground(mode, null),
             ),
@@ -361,14 +370,24 @@ class _ArticleReadingSettingsPanelState
               label: Text(
                 selected != null && !presets.containsValue(selected)
                     ? '#${selected.toARGB32().toRadixString(16).substring(2).toUpperCase()}'
-                    : '自定义',
+                    : tr(
+                        'pages.article.widgets.reading_settings.text_4eafa9e9',
+                      ),
               ),
               onPressed: () => showDialog<void>(
                 context: context,
                 builder: (_) => Theme(
                   data: settings.readerTheme(Theme.of(context)),
                   child: AlertDialog(
-                    title: Text(isLight ? '亮色模式背景色' : '暗色模式背景色'),
+                    title: Text(
+                      isLight
+                          ? tr(
+                              'pages.article.widgets.reading_settings.text_953ec738',
+                            )
+                          : tr(
+                              'pages.article.widgets.reading_settings.text_46c6e84c',
+                            ),
+                    ),
                     contentPadding: const EdgeInsets.symmetric(vertical: 16),
                     content: SlideColorPicker(
                       color: selected ?? presets.values.first,
@@ -396,19 +415,20 @@ class _ArticleReadingSettingsPanelState
     double max,
     int divisions,
     ValueChanged<double> onChanged,
-    String display,
+    String Function(double) display,
   ) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('$label  $display'),
-        Slider(
+        Text('$label  ${display(value)}'),
+        SettingsSlider(
           value: value,
           min: min,
           max: max,
           divisions: divisions,
-          label: display,
-          onChanged: onChanged,
+          formatValue: display,
+          onPreview: onChanged,
+          onCommit: (_) => widget.onChanged(settings),
         ),
       ],
     );
@@ -430,15 +450,27 @@ class _ArticleReadingSettingsPanelState
               children: [
                 Row(
                   children: [
-                    const Expanded(child: Text('阅读设置')),
+                    Expanded(
+                      child: Text(
+                        tr(
+                          'pages.article.widgets.reading_settings.text_863c2a16',
+                        ),
+                      ),
+                    ),
                     TextButton(
                       onPressed: importing
                           ? null
                           : () => apply(const ArticleReadingSettings()),
-                      child: const Text('恢复默认'),
+                      child: Text(
+                        tr(
+                          'pages.article.widgets.reading_settings.text_ba2e93e7',
+                        ),
+                      ),
                     ),
                     IconButton(
-                      tooltip: '关闭',
+                      tooltip: tr(
+                        'pages.article.widgets.reading_settings.tooltip_3fd47edc',
+                      ),
                       onPressed: () => Navigator.pop(context),
                       icon: const Icon(Icons.close),
                     ),
@@ -448,47 +480,58 @@ class _ArticleReadingSettingsPanelState
                   TextButton.icon(
                     onPressed: widget.onSpeechSettings,
                     icon: const Icon(Icons.settings_voice),
-                    label: const Text('听书语音设置'),
+                    label: Text(
+                      tr(
+                        'pages.article.widgets.reading_settings.text_bf87751e',
+                      ),
+                    ),
                   ),
                 slider(
-                  '字号',
+                  tr('pages.article.widgets.reading_settings.slider_f71561b5'),
                   settings.fontSize,
                   12,
                   32,
                   20,
                   (v) => update(size: v),
-                  settings.fontSize.toStringAsFixed(0),
+                  (v) => v.toStringAsFixed(0),
                 ),
                 slider(
-                  '行间距',
+                  tr('pages.article.widgets.reading_settings.slider_3a81c84f'),
                   settings.lineHeight,
                   1,
                   2.5,
                   30,
                   (v) => update(height: v),
-                  '${settings.lineHeight.toStringAsFixed(2)} 倍',
+                  (v) => tr(
+                    'pages.article.widgets.reading_settings.slider_b50a497a',
+                    [
+                      v.toStringAsFixed(2),
+                    ],
+                  ),
                 ),
                 slider(
-                  '段间距',
+                  tr('pages.article.widgets.reading_settings.slider_962d09f3'),
                   settings.paragraphSpacing,
                   0,
                   32,
                   32,
                   (v) => update(spacing: v),
-                  '${settings.paragraphSpacing.toStringAsFixed(0)} dp',
+                  (v) => '${v.toStringAsFixed(0)} dp',
                 ),
                 slider(
-                  '左右页边距',
+                  tr('pages.article.widgets.reading_settings.slider_cdf5d122'),
                   settings.pageMargin,
                   0,
                   48,
                   48,
                   (v) => update(margin: v),
-                  '${settings.pageMargin.toStringAsFixed(0)} dp',
+                  (v) => '${v.toStringAsFixed(0)} dp',
                 ),
                 backgroundSection(Brightness.light),
                 backgroundSection(Brightness.dark),
-                const Text('阅读字体'),
+                Text(
+                  tr('pages.article.widgets.reading_settings.text_9d6ff581'),
+                ),
                 const SizedBox(height: 8),
                 DropdownButton<String>(
                   isExpanded: true,
@@ -500,7 +543,14 @@ class _ArticleReadingSettingsPanelState
                       ? settings.fontFamily
                       : '',
                   items: [
-                    const DropdownMenuItem(value: '', child: Text('跟随应用字体')),
+                    DropdownMenuItem(
+                      value: '',
+                      child: Text(
+                        tr(
+                          'pages.article.widgets.reading_settings.text_3132b10d',
+                        ),
+                      ),
+                    ),
                     for (final font
                         in ArticleReadingSettings.bundledFonts.entries)
                       DropdownMenuItem(
@@ -521,12 +571,22 @@ class _ArticleReadingSettingsPanelState
                 OutlinedButton.icon(
                   onPressed: importing ? null : importFont,
                   icon: const Icon(Icons.font_download_outlined),
-                  label: Text(importing ? '正在导入…' : '选择本地字体（TTF / OTF / TTC）'),
+                  label: Text(
+                    importing
+                        ? tr(
+                            'pages.article.widgets.reading_settings.text_f6dc1b16',
+                          )
+                        : tr(
+                            'pages.article.widgets.reading_settings.text_27d76bef',
+                          ),
+                  ),
                 ),
                 TextButton.icon(
                   onPressed: () => showLicensePage(context: context),
                   icon: const Icon(Icons.info_outline),
-                  label: const Text('内置字体许可与原始 IPA 字体替换说明'),
+                  label: Text(
+                    tr('pages.article.widgets.reading_settings.text_9942020e'),
+                  ),
                 ),
                 Container(
                   color: settings
@@ -541,7 +601,9 @@ class _ArticleReadingSettingsPanelState
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       Text(
-                        '阅读预览 Aa 123，调整适合自己的字号和行间距。\n这是同一段落中的第二行。',
+                        tr(
+                          'pages.article.widgets.reading_settings.text_c96c4ded',
+                        ),
                         style: settings.textStyle.copyWith(
                           color: settings
                               .readerTheme(Theme.of(context))
@@ -551,7 +613,9 @@ class _ArticleReadingSettingsPanelState
                       ),
                       SizedBox(height: settings.paragraphSpacing),
                       Text(
-                        '这是下一段。设置会自动保存。',
+                        tr(
+                          'pages.article.widgets.reading_settings.text_9a1ccb97',
+                        ),
                         style: settings.textStyle.copyWith(
                           color: settings
                               .readerTheme(Theme.of(context))

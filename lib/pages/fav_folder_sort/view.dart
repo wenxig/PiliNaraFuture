@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/widgets/reorder_mixin.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/http/fav.dart';
@@ -30,7 +31,7 @@ class _FavFolderSortPageState extends State<FavFolderSortPage>
   Widget build(BuildContext context) {
     return SimpleScaffold(
       appBar: AppBar(
-        title: const Text('收藏夹排序'),
+        title: Text(tr('pages.fav_folder_sort.view.text_b1faafe3')),
         actions: [
           TextButton(
             onPressed: () async {
@@ -38,7 +39,9 @@ class _FavFolderSortPageState extends State<FavFolderSortPage>
                 sort: sortList.map((item) => item.id).join(','),
               );
               if (res.isSuccess) {
-                SmartDialog.showToast('排序完成');
+                SmartDialog.showToast(
+                  tr('pages.fav_folder_sort.view.showtoast_3082ee02'),
+                );
                 _favController.loadingState.value = Success(sortList);
                 if (mounted) {
                   Get.back();
@@ -47,7 +50,7 @@ class _FavFolderSortPageState extends State<FavFolderSortPage>
                 res.toast();
               }
             },
-            child: const Text('完成'),
+            child: Text(tr('pages.fav_folder_sort.view.text_c0b3fbff')),
           ),
           const SizedBox(width: 16),
         ],
@@ -58,7 +61,9 @@ class _FavFolderSortPageState extends State<FavFolderSortPage>
 
   void onReorderItem(int oldIndex, int newIndex) {
     if (oldIndex == 0 || newIndex == 0) {
-      SmartDialog.showToast('默认收藏夹不支持排序');
+      SmartDialog.showToast(
+        tr('pages.fav_folder_sort.view.showtoast_7d761df0'),
+      );
       return;
     }
 
@@ -86,7 +91,9 @@ class _FavFolderSortPageState extends State<FavFolderSortPage>
             heroTag: key,
             item: item,
             onLongPress: index == 0
-                ? () => SmartDialog.showToast('默认收藏夹不支持排序')
+                ? () => SmartDialog.showToast(
+                    tr('pages.fav_folder_sort.view.showtoast_7d761df0'),
+                  )
                 : null,
           ),
         );

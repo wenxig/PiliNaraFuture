@@ -37,15 +37,16 @@ android {
 
     packagingOptions.jniLibs.useLegacyPackaging = true
 
+    val signingRoot = System.getenv("PILI_ANDROID_ROOT")?.let { file(it) } ?: rootProject.projectDir
     val keyProperties = Properties().also {
-        val properties = rootProject.file("key.properties")
+        val properties = signingRoot.resolve("key.properties")
         if (properties.exists())
             it.load(properties.inputStream())
     }
 
     val config = keyProperties.getProperty("storeFile")?.let {
         signingConfigs.create("release") {
-            storeFile = file(it)
+            storeFile = signingRoot.resolve("app").resolve(it)
             storePassword = keyProperties.getProperty("storePassword")
             keyAlias = keyProperties.getProperty("keyAlias")
             keyPassword = keyProperties.getProperty("keyPassword")

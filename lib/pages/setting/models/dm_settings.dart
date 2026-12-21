@@ -1,4 +1,11 @@
+import 'package:pilinarafuture/settings/settings.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/plugin/pl_player/utils/danmaku_options.dart';
+
 import 'dart:math' show max;
+
+import 'package:pilinarafuture/pages/setting/widgets/multi_select_dialog.dart';
 
 import 'package:pilinarafuture/common/widgets/custom_icon.dart';
 import 'package:pilinarafuture/models/common/dm_chart_source.dart';
@@ -8,7 +15,6 @@ import 'package:pilinarafuture/pages/setting/widgets/select_dialog.dart';
 import 'package:pilinarafuture/utils/extension/num_ext.dart';
 import 'package:pilinarafuture/utils/filtering_text.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
-import 'package:pilinarafuture/utils/storage.dart';
 import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
@@ -17,31 +23,155 @@ import 'package:material_design_icons_flutter/material_design_icons_flutter.dart
 import 'package:material_ui/material_ui.dart' hide RefreshIndicator;
 
 List<SettingsModel> get dmSettings => [
-  const SwitchModel(
-    title: '弹幕开关',
-    subtitle: '是否展示弹幕',
+  NormalModel(
+    title: tr('pages.setting.models.dm_settings.title_7a23b5ec'),
+    leading: const Icon(Icons.block),
+    onTap: (context, setState) => nav.open(RouteId.danmakuBlock),
+  ),
+  NormalModel(
+    title: tr('pages.setting.models.dm_settings.title_0f19adad'),
+    leading: Icon(Icons.filter_list),
+    onTap: _showBlockTypes,
+  ),
+  SwitchModel(
+    title: tr('pages.setting.models.dm_settings.title_df761931'),
+    leading: const Icon(CustomIcons.dm_settings),
+    setKey: SettingBoxKey.danmakuMassiveMode,
+    defaultVal: true,
+    onChanged: (value) => DanmakuOptions.danmakuMassiveMode = value,
+  ),
+  SwitchModel(
+    title: tr('pages.setting.models.dm_settings.title_774b9d0b'),
+    leading: const Icon(CustomIcons.dm_settings),
+    setKey: SettingBoxKey.danmakuStatic2Scroll,
+    defaultVal: false,
+    onChanged: (value) => DanmakuOptions.danmakuStatic2Scroll = value,
+  ),
+  SwitchModel(
+    title: tr('pages.setting.models.dm_settings.title_a00f69bd'),
+    leading: const Icon(CustomIcons.dm_settings),
+    setKey: SettingBoxKey.danmakuFixedV,
+    defaultVal: false,
+    onChanged: (value) => DanmakuOptions.danmakuFixedV = value,
+  ),
+
+  SwitchModel(
+    title: tr('pages.setting.models.dm_settings.title_3cee5be3'),
+    leading: Icon(Icons.live_tv),
+    setKey: SettingBoxKey.enableShowLiveDanmaku,
+    defaultVal: true,
+  ),
+  SwitchModel(
+    title: tr('pages.setting.models.dm_settings.title_24dd5d06'),
+    leading: Icon(CustomIcons.dm_settings),
+    setKey: SettingBoxKey.fullDanmaku,
+    defaultVal: false,
+  ),
+  sliderSetting(
+    title: tr('pages.setting.models.dm_settings.title_4dba62bf'),
+    key: K.danmakuShowArea,
+    read: () => Pref.danmakuShowArea,
+    min: 0.1,
+    max: 1,
+    onSaved: (value) => DanmakuOptions.danmakuShowArea = value.toDouble(),
+  ),
+  sliderSetting(
+    title: tr('pages.setting.models.dm_settings.title_d3d8e708'),
+    key: K.danmakuOpacity,
+    read: () => Pref.danmakuOpacity,
+    min: 0,
+    max: 1,
+  ),
+  SwitchModel(
+    title: tr('pages.setting.models.dm_settings.small'),
+    subtitle: tr('pages.setting.models.dm_settings.small_hint'),
+    leading: const Icon(Icons.format_size),
+    setKey: SettingBoxKey.enableSmallDanmaku,
+    defaultVal: true,
+    onChanged: (value) => DanmakuOptions.enableSmallDanmaku = value,
+  ),
+  sliderSetting(
+    title: tr('pages.setting.models.dm_settings.title_ba0be1da'),
+    key: K.danmakuFontScale,
+    read: () => Pref.danmakuFontScale,
+    min: 0.5,
+    max: 2.5,
+    onSaved: (value) => DanmakuOptions.danmakuFontScale = value.toDouble(),
+  ),
+  sliderSetting(
+    title: tr('pages.setting.models.dm_settings.title_88a72d5d'),
+    key: K.danmakuFontScaleFS,
+    read: () => Pref.danmakuFontScaleFS,
+    min: 0.5,
+    max: 2.5,
+    onSaved: (value) => DanmakuOptions.danmakuFontScaleFS = value.toDouble(),
+  ),
+  sliderSetting(
+    title: tr('pages.setting.models.dm_settings.title_bcaae0a9'),
+    key: K.danmakuFontWeight,
+    read: () => Pref.danmakuFontWeight,
+    min: 0,
+    max: 8,
+    onSaved: (value) => DanmakuOptions.danmakuFontWeight = value.toInt(),
+  ),
+  sliderSetting(
+    title: tr('pages.setting.models.dm_settings.title_423497f0'),
+    key: K.danmakuStrokeWidth,
+    read: () => Pref.danmakuStrokeWidth,
+    min: 0,
+    max: 5,
+    onSaved: (value) => DanmakuOptions.danmakuStrokeWidth = value.toDouble(),
+  ),
+  sliderSetting(
+    title: tr('pages.setting.models.dm_settings.title_6cb98144'),
+    key: K.danmakuDuration,
+    read: () => Pref.danmakuDuration,
+    min: 1,
+    max: 50,
+    onSaved: (value) => DanmakuOptions.danmakuDuration = value.toDouble(),
+  ),
+  sliderSetting(
+    title: tr('pages.setting.models.dm_settings.title_96221278'),
+    key: K.danmakuStaticDuration,
+    read: () => Pref.danmakuStaticDuration,
+    min: 1,
+    max: 50,
+    onSaved: (value) => DanmakuOptions.danmakuStaticDuration = value.toDouble(),
+  ),
+  sliderSetting(
+    title: tr('pages.setting.models.dm_settings.title_d1e24601'),
+    key: K.danmakuWeight,
+    read: () => Pref.danmakuWeight,
+    min: 0,
+    max: 11,
+    onSaved: (value) => DanmakuOptions.danmakuWeight = value.toInt(),
+  ),
+
+  SwitchModel(
+    title: tr('pages.setting.models.dm_settings.title_ecb5e756'),
+    subtitle: tr('pages.setting.models.dm_settings.subtitle_16f5dfa1'),
     leading: Icon(CustomIcons.dm_settings),
     setKey: SettingBoxKey.enableShowDanmaku,
     defaultVal: true,
   ),
-  const SwitchModel(
-    title: '智能防挡',
-    subtitle: '让弹幕避开画面中的人物（部分视频支持）',
+  SwitchModel(
+    title: tr('pages.setting.models.dm_settings.title_6a8913d2'),
+    subtitle: tr('pages.setting.models.dm_settings.subtitle_cb22cb3d'),
     leading: Icon(Icons.person_off_outlined),
     setKey: SettingBoxKey.enableDanmakuMask,
     defaultVal: false,
   ),
   if (PlatformUtils.isMobile)
-    const SwitchModel(
-      title: '启用点击弹幕',
-      subtitle: '点击弹幕悬停，支持点赞、复制、举报操作',
+    SwitchModel(
+      title: tr('pages.setting.models.dm_settings.title_9bbd8f6e'),
+      subtitle: tr('pages.setting.models.dm_settings.subtitle_391cbae5'),
       leading: Icon(Icons.touch_app_outlined),
       setKey: SettingBoxKey.enableTapDm,
       defaultVal: true,
     ),
   NormalModel(
-    title: '弹幕行高',
-    subtitle: '默认1.6',
+    title: tr('pages.setting.models.dm_settings.title_ffcef9ad'),
+    subtitle: tr('pages.setting.models.dm_settings.subtitle_91e20991'),
     leading: const Icon(CustomIcons.dm_settings),
     getTrailing: (theme) => Text(
       Pref.danmakuLineHeight.toString(),
@@ -49,23 +179,32 @@ List<SettingsModel> get dmSettings => [
     ),
     onTap: _showDmHeightDialog,
   ),
-  const SwitchModel(
-    title: '显示会员彩色弹幕',
+  SwitchModel(
+    title: tr('pages.setting.models.dm_settings.title_1fe4c1a1'),
     leading: Icon(MdiIcons.gradientHorizontal),
     setKey: SettingBoxKey.showVipDanmaku,
     defaultVal: true,
   ),
   NormalModel(
-    title: '合并弹幕',
+    title: tr('pages.setting.models.dm_settings.title_19549363'),
     getSubtitle: () {
       final enabled = Pref.mergeDanmaku;
-      if (!enabled) return '已关闭';
+      if (!enabled)
+        return tr('pages.setting.models.dm_settings.getsubtitle_6744b4c6');
       final window = Pref.mergeDanmakuWindowSeconds;
-      final crossMode = Pref.mergeDanmakuCrossMode ? '跨类型' : '同类型';
+      final crossMode = Pref.mergeDanmakuCrossMode
+          ? tr('pages.setting.models.dm_settings.crossmode_a19af5dc')
+          : tr('pages.setting.models.dm_settings.crossmode_cb254e39');
       final enlarge = Pref.danmakuEnlarge
-          ? '放大门槛: ${Pref.danmakuEnlargeThreshold}'
-          : '字号放大: 关';
-      return '时间窗: ${window}s, $crossMode, $enlarge';
+          ? tr('pages.setting.models.dm_settings.enlarge_4ec74882', [
+              Pref.danmakuEnlargeThreshold,
+            ])
+          : tr('pages.setting.models.dm_settings.enlarge_e517727b');
+      return tr('pages.setting.models.dm_settings.getsubtitle_7afa7ec9', [
+        window,
+        crossMode,
+        enlarge,
+      ]);
     },
     leading: const Icon(Icons.merge),
     onTap: (context, setState) async {
@@ -78,10 +217,12 @@ List<SettingsModel> get dmSettings => [
     },
   ),
   NormalModel(
-    title: '高能进度条',
+    title: tr('pages.setting.models.dm_settings.title_16d3d3be'),
     leading: const Icon(Icons.show_chart),
-    getSubtitle: () =>
-        '当前:「${Pref.dmChartSource.label}」\n显示视频弹幕热度趋势；官方无数据时可使用弹幕密度生成',
+    getSubtitle: () => tr(
+      'pages.setting.models.dm_settings.getsubtitle_82d489ea',
+      [Pref.dmChartSource.label],
+    ),
     onTap: _showDmChartSourceDialog,
   ),
 ];
@@ -91,7 +232,7 @@ void _showDmHeightDialog(BuildContext context, VoidCallback setState) {
   showDialog(
     context: context,
     builder: (context) => AlertDialog(
-      title: const Text('弹幕行高'),
+      title: Text(tr('pages.setting.models.dm_settings.text_ffcef9ad')),
       content: TextFormField(
         autofocus: true,
         initialValue: danmakuLineHeight,
@@ -103,7 +244,7 @@ void _showDmHeightDialog(BuildContext context, VoidCallback setState) {
         TextButton(
           onPressed: Get.back,
           child: Text(
-            '取消',
+            tr('pages.setting.models.dm_settings.text_2cd0f3be'),
             style: TextStyle(color: ColorScheme.of(context).outline),
           ),
         ),
@@ -115,13 +256,13 @@ void _showDmHeightDialog(BuildContext context, VoidCallback setState) {
                 double.parse(danmakuLineHeight).toPrecision(1),
               );
               Get.back();
-              await GStorage.setting.put(SettingBoxKey.danmakuLineHeight, val);
+              await prefs.write(K.danmakuLineHeight.to(val));
               setState();
             } catch (e) {
               SmartDialog.showToast(e.toString());
             }
           },
-          child: const Text('确定'),
+          child: Text(tr('pages.setting.models.dm_settings.text_fac2a67a')),
         ),
       ],
     ),
@@ -135,7 +276,7 @@ Future<void> _showDmChartSourceDialog(
   final res = await showDialog<DmChartSource>(
     context: context,
     builder: (context) => SelectDialog<DmChartSource>(
-      title: '高能进度条',
+      title: tr('pages.setting.models.dm_settings.title_16d3d3be'),
       value: Pref.dmChartSource,
       values: DmChartSource.values.map((e) => (e, e.label)).toList(),
       subtitleBuilder: (context, index, value) => Text(
@@ -145,7 +286,27 @@ Future<void> _showDmChartSourceDialog(
     ),
   );
   if (res != null) {
-    await GStorage.setting.put(SettingBoxKey.dmChartSource, res.index);
+    await prefs.write(K.dmChartSource.to(res.index));
     setState();
   }
+}
+
+Future<void> _showBlockTypes(
+  BuildContext context,
+  VoidCallback setState,
+) async {
+  final types = await showDialog<Set<int>>(
+    context: context,
+    builder: (_) => MultiSelectDialog<int>(
+      initValues: DanmakuOptions.blockTypes,
+      title: tr('pages.setting.models.dm_settings.title_0f19adad'),
+      values: const {2: '滚动', 5: '顶部', 4: '底部', 6: '彩色', 7: '高级'},
+    ),
+  );
+  if (types == null) return;
+  DanmakuOptions.blockTypes
+    ..clear()
+    ..addAll(types);
+  DanmakuOptions.blockColorful = types.contains(6);
+  await prefs.write(K.danmakuBlockType.to(types.toList()));
 }

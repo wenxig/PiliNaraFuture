@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/skeleton/video_card_h.dart';
 import 'package:pilinarafuture/common/sliver_single_child_delegate.dart';
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
@@ -12,11 +13,7 @@ import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
 class MemberFavorite extends StatefulWidget {
-  const MemberFavorite({
-    super.key,
-    required this.heroTag,
-    required this.mid,
-  });
+  const MemberFavorite({super.key, required this.heroTag, required this.mid});
 
   final String? heroTag;
   final int mid;
@@ -214,7 +211,7 @@ class _MemberFavoriteState extends State<MemberFavorite>
           height: 40,
           alignment: .center,
           child: Text(
-            '查看更多内容',
+            tr('pages.member_favorite.view.text_dee4fb15'),
             textAlign: TextAlign.center,
             style: TextStyle(color: theme.colorScheme.primary),
           ),

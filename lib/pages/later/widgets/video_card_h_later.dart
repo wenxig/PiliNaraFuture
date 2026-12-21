@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/button/icon_button.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
@@ -92,10 +93,7 @@ class VideoCardHLater extends StatelessWidget {
 
   Widget content(BuildContext context, ThemeData theme) {
     final isPgc = videoItem.isPgc == true && videoItem.bangumi != null;
-    Widget stat = StatWidget(
-      type: StatType.play,
-      value: videoItem.stat?.view,
-    );
+    Widget stat = StatWidget(type: StatType.play, value: videoItem.stat?.view);
     return Expanded(
       child: Stack(
         clipBehavior: Clip.none,
@@ -168,7 +166,9 @@ class VideoCardHLater extends StatelessWidget {
             right: 0,
             bottom: -10,
             child: iconButton(
-              tooltip: '移除',
+              tooltip: tr(
+                'pages.later.widgets.video_card_h_later.tooltip_6135d415',
+              ),
               onPressed: () => ctr.toViewDel(videoItem),
               size: 44,
               iconSize: 20,
@@ -203,11 +203,7 @@ Future<void> onPushLater(
   }
   try {
     final cid =
-        item.cid ??
-        await SearchHttp.ab2c(
-          aid: item.aid,
-          bvid: item.bvid,
-        );
+        item.cid ?? await SearchHttp.ab2c(aid: item.aid, bvid: item.bvid);
     if (cid != null) {
       if (onViewLater != null) {
         onViewLater(cid);

@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/widgets/button/icon_button.dart';
 import 'package:pilinarafuture/common/widgets/emote_tooltip.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
@@ -54,83 +56,81 @@ class _EmotePanelState extends State<EmotePanel>
                   Expanded(
                     child: tabBarView(
                       controller: _emotePanelController.tabController,
-                      children: response.map(
-                        (e) {
-                          final emote = e.emote;
-                          if (emote == null || emote.isEmpty) {
-                            return const SizedBox.shrink();
-                          }
-                          final flag = emote.first.meta?.size == 1;
-                          final size = flag ? 40.0 : 60.0;
-                          final isTextEmote = e.type == 4;
-                          return GridView.builder(
-                            physics: platformClampingPhysics,
-                            padding: const EdgeInsets.only(
-                              left: 12,
-                              right: 12,
-                              bottom: 12,
-                            ),
-                            gridDelegate:
-                                SliverGridDelegateWithMaxCrossAxisExtent(
-                                  maxCrossAxisExtent: isTextEmote ? 100 : size,
-                                  crossAxisSpacing: 8,
-                                  mainAxisSpacing: 8,
-                                  mainAxisExtent: size,
-                                ),
-                            itemCount: emote.length,
-                            itemBuilder: (context, index) {
-                              final item = emote[index];
-                              Widget child = Padding(
-                                padding: const EdgeInsets.all(6),
-                                child: isTextEmote
-                                    ? Center(
-                                        child: Text(
-                                          item.text ?? '',
-                                          overflow: TextOverflow.clip,
-                                          maxLines: 1,
-                                        ),
-                                      )
-                                    : NetworkImgLayer(
-                                        src: item.url,
-                                        width: size,
-                                        height: size,
-                                        type: ImageType.emote,
-                                        fit: BoxFit.contain,
+                      children: response.map((e) {
+                        final emote = e.emote;
+                        if (emote == null || emote.isEmpty) {
+                          return const SizedBox.shrink();
+                        }
+                        final flag = emote.first.meta?.size == 1;
+                        final size = flag ? 40.0 : 60.0;
+                        final isTextEmote = e.type == 4;
+                        return GridView.builder(
+                          physics: platformClampingPhysics,
+                          padding: const EdgeInsets.only(
+                            left: 12,
+                            right: 12,
+                            bottom: 12,
+                          ),
+                          gridDelegate:
+                              SliverGridDelegateWithMaxCrossAxisExtent(
+                                maxCrossAxisExtent: isTextEmote ? 100 : size,
+                                crossAxisSpacing: 8,
+                                mainAxisSpacing: 8,
+                                mainAxisExtent: size,
+                              ),
+                          itemCount: emote.length,
+                          itemBuilder: (context, index) {
+                            final item = emote[index];
+                            Widget child = Padding(
+                              padding: const EdgeInsets.all(6),
+                              child: isTextEmote
+                                  ? Center(
+                                      child: Text(
+                                        item.text ?? '',
+                                        overflow: TextOverflow.clip,
+                                        maxLines: 1,
                                       ),
+                                    )
+                                  : NetworkImgLayer(
+                                      src: item.url,
+                                      width: size,
+                                      height: size,
+                                      type: ImageType.emote,
+                                      fit: BoxFit.contain,
+                                    ),
+                            );
+                            if (!isTextEmote) {
+                              child = emoteTooltipBuilder(
+                                enable: true,
+                                size: 70,
+                                colorScheme: theme.colorScheme,
+                                url: item.url,
+                                emote: item.text,
+                                triggerMode: kTriggerMode,
+                                child: child,
                               );
-                              if (!isTextEmote) {
-                                child = emoteTooltipBuilder(
-                                  enable: true,
-                                  size: 70,
-                                  colorScheme: theme.colorScheme,
-                                  url: item.url,
-                                  emote: item.text,
-                                  triggerMode: kTriggerMode,
-                                  child: child,
-                                );
-                              }
-                              return Material(
-                                type: MaterialType.transparency,
-                                child: InkWell(
-                                  borderRadius: const BorderRadius.all(
-                                    Radius.circular(6),
-                                  ),
-                                  onTap: () => widget.onChoose(
-                                    item,
-                                    isTextEmote
-                                        ? null
-                                        : flag
-                                        ? 24
-                                        : 42,
-                                    null,
-                                  ),
-                                  child: child,
+                            }
+                            return Material(
+                              type: MaterialType.transparency,
+                              child: InkWell(
+                                borderRadius: const BorderRadius.all(
+                                  Radius.circular(6),
                                 ),
-                              );
-                            },
-                          );
-                        },
-                      ).toList(),
+                                onTap: () => widget.onChoose(
+                                  item,
+                                  isTextEmote
+                                      ? null
+                                      : flag
+                                      ? 24
+                                      : 42,
+                                  null,
+                                ),
+                                child: child,
+                              ),
+                            );
+                          },
+                        );
+                      }).toList(),
                     ),
                   ),
                   Divider(
@@ -145,8 +145,8 @@ class _EmotePanelState extends State<EmotePanel>
                           iconSize: 20,
                           iconColor: theme.colorScheme.onSurfaceVariant
                               .withValues(alpha: 0.8),
-                          onPressed: () => Get.toNamed(
-                            '/webview',
+                          onPressed: () => nav.open(
+                            RouteId.webview,
                             parameters: {
                               'url':
                                   'https://www.bilibili.com/h5/mall/emoji-package/home?navhide=1&${ThemeUtils.themeUrl(theme.isDark)}',
@@ -191,7 +191,7 @@ class _EmotePanelState extends State<EmotePanel>
     child: TextButton.icon(
       onPressed: _emotePanelController.onReload,
       icon: const Icon(Icons.refresh),
-      label: Text(errMsg ?? '没有数据'),
+      label: Text(errMsg ?? tr('pages.emote.view.text_d807d365')),
     ),
   );
 }

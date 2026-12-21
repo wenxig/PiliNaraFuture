@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/i18n/strings.dart';
+
 import 'dart:async';
 import 'dart:convert';
 
@@ -110,7 +112,9 @@ class WhisperDetailController extends CommonListController<RspSessionMsg, Msg> {
     feedBack();
     SmartDialog.dismiss();
     if (!account.isLogin) {
-      SmartDialog.showToast('请先登录');
+      SmartDialog.showToast(
+        tr('pages.whisper_detail.controller.showtoast_48144f96'),
+      );
       return;
     }
     final res = await ImGrpc.sendMsg(
@@ -128,11 +132,15 @@ class WhisperDetailController extends CommonListController<RspSessionMsg, Msg> {
         loadingState
           ..value.data![index!].msgStatus = 1
           ..refresh();
-        SmartDialog.showToast('撤回成功');
+        SmartDialog.showToast(
+          tr('pages.whisper_detail.controller.showtoast_80784c04'),
+        );
       } else {
         onRefresh();
         onClearText();
-        SmartDialog.showToast('发送成功');
+        SmartDialog.showToast(
+          tr('pages.whisper_detail.controller.showtoast_34c680fe'),
+        );
       }
     } else {
       res.toast();

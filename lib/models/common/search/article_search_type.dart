@@ -1,29 +1,31 @@
+import 'package:pilinarafuture/i18n/strings.dart';
+
 enum ArticleOrderType {
-  totalrank('综合排序'),
-  pubdate('最新发布'),
-  click('最多点击'),
-  attention('最多喜欢'),
-  scores('最多评论'),
-  ;
+  totalrank('models.articleOrderType.totalrank'),
+  pubdate('models.articleOrderType.pubdate'),
+  click('models.articleOrderType.click'),
+  attention('models.articleOrderType.attention'),
+  scores('models.articleOrderType.scores');
 
   String get order => name;
-  final String label;
-  const ArticleOrderType(this.label);
+  String get label => tr(_labelKey);
+  final String _labelKey;
+  const ArticleOrderType(this._labelKey);
 }
 
 enum ArticleZoneType {
-  all('全部分区', 0),
-  douga('动画', 2),
-  game('游戏', 1),
-  cinephile('影视', 28),
-  life('生活', 3),
-  interest('兴趣', 29),
-  novel('轻小说', 16),
-  tech('科技', 17),
-  note('笔记', 41),
-  ;
+  all('models.articleZoneType.all', 0),
+  douga('models.articleZoneType.douga', 2),
+  game('models.articleZoneType.game', 1),
+  cinephile('models.articleZoneType.cinephile', 28),
+  life('models.articleZoneType.life', 3),
+  interest('models.articleZoneType.interest', 29),
+  novel('models.articleZoneType.novel', 16),
+  tech('models.articleZoneType.tech', 17),
+  note('models.articleZoneType.note', 41);
 
-  final String label;
+  String get label => tr(_labelKey);
+  final String _labelKey;
   final int categoryId;
-  const ArticleZoneType(this.label, this.categoryId);
+  const ArticleZoneType(this._labelKey, this.categoryId);
 }

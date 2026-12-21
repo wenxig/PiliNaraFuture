@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/i18n/strings.dart';
+
 import 'dart:async';
 import 'dart:math';
 
@@ -6,18 +8,14 @@ import 'package:pilinarafuture/http/loading_state.dart';
 import 'package:pilinarafuture/models_new/dynamic/dyn_topic_top/topic_item.dart';
 import 'package:pilinarafuture/pages/dynamics_select_topic/controller.dart';
 import 'package:pilinarafuture/pages/dynamics_select_topic/widgets/item.dart';
-import 'package:pilinarafuture/pages/search/controller.dart' show DebounceStreamState;
-import 'package:pilinarafuture/utils/extension/context_ext.dart';
+import 'package:pilinarafuture/pages/search/controller.dart'
+    show DebounceStreamState;
 import 'package:pilinarafuture/utils/extension/scroll_controller_ext.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
 class SelectTopicPanel extends StatefulWidget {
-  const SelectTopicPanel({
-    super.key,
-    this.scrollController,
-    this.onCachePos,
-  });
+  const SelectTopicPanel({super.key, this.scrollController, this.onCachePos});
 
   final ScrollController? scrollController;
   final ValueChanged<double>? onCachePos;
@@ -32,7 +30,7 @@ class SelectTopicPanel extends StatefulWidget {
       useSafeArea: true,
       isScrollControlled: true,
       constraints: BoxConstraints(
-        maxWidth: min(600, context.mediaQueryShortestSide),
+        maxWidth: min(600, MediaQuery.sizeOf(context).shortestSide),
       ),
       builder: (context) => DraggableScrollableSheet(
         expand: false,
@@ -111,7 +109,9 @@ class _SelectTopicPanelState
               isDense: true,
               filled: true,
               fillColor: theme.colorScheme.onInverseSurface,
-              hintText: '搜索话题',
+              hintText: tr(
+                'pages.dynamics_select_topic.view.hinttext_eccc2373',
+              ),
               hintStyle: const TextStyle(fontSize: 14),
               prefixIcon: const Padding(
                 padding: EdgeInsets.only(left: 12, right: 4),

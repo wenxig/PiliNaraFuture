@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -17,7 +18,7 @@ Future<bool> showConfirmDialog({
             TextButton(
               onPressed: Get.back,
               child: Text(
-                '取消',
+                tr('common.widgets.dialog.dialog.text_2cd0f3be'),
                 style: TextStyle(color: ColorScheme.of(context).outline),
               ),
             ),
@@ -26,7 +27,7 @@ Future<bool> showConfirmDialog({
                 Get.back(result: true);
                 onConfirm?.call();
               },
-              child: const Text('确认'),
+              child: Text(tr('common.widgets.dialog.dialog.text_36f33ada')),
             ),
           ],
         ),
@@ -45,7 +46,7 @@ Widget _statusItem({
     title: Padding(
       padding: const EdgeInsets.only(left: 10),
       child: Text(
-        '标记为 $text',
+        tr('common.widgets.dialog.dialog.text_9192396f', [text]),
         style: const TextStyle(fontSize: 14),
       ),
     ),
@@ -85,7 +86,7 @@ void showPgcFollowDialog({
           title: Padding(
             padding: const EdgeInsets.only(left: 10),
             child: Text(
-              '取消$type',
+              tr('common.widgets.dialog.dialog.text_cffc0320', [type]),
               style: const TextStyle(fontSize: 14),
             ),
           ),

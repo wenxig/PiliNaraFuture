@@ -1,9 +1,11 @@
-enum DmBlockType {
-  keyword('关键词'),
-  regex('正则'),
-  uid('用户'),
-  ;
+import 'package:pilinarafuture/i18n/strings.dart';
 
-  final String label;
-  const DmBlockType(this.label);
+enum DmBlockType {
+  keyword('models.dmBlockType.keyword'),
+  regex('models.dmBlockType.regex'),
+  uid('models.dmBlockType.uid');
+
+  String get label => tr(_labelKey);
+  final String _labelKey;
+  const DmBlockType(this._labelKey);
 }

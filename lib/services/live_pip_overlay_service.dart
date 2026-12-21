@@ -1,5 +1,8 @@
+import 'package:pilinarafuture/i18n/strings.dart';
+
 import 'dart:async';
-import 'dart:io' show Platform;
+
+import 'package:pilinarafuture/utils/platform_utils.dart';
 
 import 'package:pilinarafuture/common/widgets/pip_window.dart';
 import 'package:pilinarafuture/common/widgets/pip_mini_video_content.dart';
@@ -60,7 +63,7 @@ class LivePipOverlayService {
     bool enabled,
   ) {
     // 1. 基础条件判断
-    if (!Platform.isAndroid ||
+    if (!PlatformUtils.isAndroid ||
         plPlayerController == null ||
         !plPlayerController.autoPiP ||
         !Pref.enableInAppPipToSystemPip) {
@@ -89,10 +92,7 @@ class LivePipOverlayService {
     if (saved is! LiveRoomController) {
       return;
     }
-    saved
-      ..closeLiveMsg()
-      ..cancelLiveTimer()
-      ..cancelLikeTimer();
+    saved.disposeAfterPip();
     videoPlayerServiceHandler?.onVideoDetailDispose(saved.heroTag);
   }
 
@@ -169,7 +169,9 @@ class LivePipOverlayService {
         if (kDebugMode) {
           debugPrint('Error inserting live pip overlay: $e');
         }
-        SmartDialog.showToast('小窗启动失败: $e');
+        SmartDialog.showToast(
+          tr('services.live_pip_overlay_service.showtoast_cf31038d', [e]),
+        );
         _setSystemAutoPipEnabled(plPlayerController, false);
 
         // 完整清理所有状态

@@ -1,9 +1,12 @@
+import 'package:pilinarafuture/i18n/strings.dart';
+
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
 
+import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/pages/article/listen/settings.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_tts/flutter_tts.dart';
@@ -76,7 +79,7 @@ class ArticleSynthesizer {
     try {
       switch (settings.provider) {
         case SpeechProvider.system:
-          if (Platform.isMacOS) {
+          if (PlatformUtils.isMacOS) {
             // flutter_tts on macOS always prefixes its Documents directory.
             // The system say command writes directly to our session file.
             final process = await Process.start('/usr/bin/say', [
@@ -89,7 +92,10 @@ class ArticleSynthesizer {
             ]);
             _macSpeech = process;
             try {
-              if (generation != _generation) throw StateError('已取消合成');
+              if (generation != _generation)
+                throw StateError(
+                  tr('pages.article.listen.synthesizer.error_cd2846ba'),
+                );
               process.stdin.writeln(text);
               await process.stdin.close();
               final status = await _systemCall(
@@ -97,15 +103,20 @@ class ArticleSynthesizer {
                 cancelled.future,
                 seconds: 60,
               );
-              if (status != 0) throw StateError('系统 TTS 合成失败，请检查所选音色');
+              if (status != 0)
+                throw StateError(
+                  tr('pages.article.listen.synthesizer.error_9d8d2cfa'),
+                );
             } finally {
               process.kill();
               if (identical(_macSpeech, process)) _macSpeech = null;
             }
             break;
           }
-          if (!Platform.isIOS && !Platform.isAndroid) {
-            throw StateError('此平台暂不支持系统语音文件合成，请在语音设置中选择云端服务');
+          if (!PlatformUtils.isIOS && !PlatformUtils.isAndroid) {
+            throw StateError(
+              tr('pages.article.listen.synthesizer.error_74dddd8d'),
+            );
           }
           onStatus?.call('正在初始化系统语音引擎');
           await _configureSystem(
@@ -123,13 +134,21 @@ class ArticleSynthesizer {
           system.setErrorHandler((message) {
             if (!completion.isCompleted) {
               completion.completeError(
-                StateError('系统 TTS 合成失败（$message），请在语音设置中试听并检查语音数据'),
+                StateError(
+                  tr('pages.article.listen.synthesizer.error_c9e79b00', [
+                    message,
+                  ]),
+                ),
               );
             }
           });
           system.setCancelHandler(() {
             if (!completion.isCompleted) {
-              completion.completeError(StateError('系统 TTS 已取消合成'));
+              completion.completeError(
+                StateError(
+                  tr('pages.article.listen.synthesizer.error_268b4af3'),
+                ),
+              );
             }
           });
           // Attach the error listener before dispatching the native request.
@@ -149,7 +168,10 @@ class ArticleSynthesizer {
               system.synthesizeToFile(text, path, true),
               cancelled.future,
             );
-            if (result != 1) throw StateError('系统 TTS 拒绝了合成请求');
+            if (result != 1)
+              throw StateError(
+                tr('pages.article.listen.synthesizer.error_e52160eb'),
+              );
             await finished;
           } finally {
             if (!completion.isCompleted) completion.complete();
@@ -182,7 +204,9 @@ class ArticleSynthesizer {
                 'dashscope-intl.aliyuncs.com',
                 'dashscope-us.aliyuncs.com',
               }.contains(endpoint.host)) {
-            throw StateError('请选择官方 DashScope HTTPS 接口地址');
+            throw StateError(
+              tr('pages.article.listen.synthesizer.error_a001b7f4'),
+            );
           }
           final response = await _http.post<Map<String, dynamic>>(
             endpoint.toString(),
@@ -208,7 +232,9 @@ class ArticleSynthesizer {
           } else {
             final url = Uri.tryParse(audio?['url'] as String? ?? '');
             if (url == null || url.scheme != 'https') {
-              throw StateError('千问未返回有效的音频');
+              throw StateError(
+                tr('pages.article.listen.synthesizer.error_2f356358'),
+              );
             }
             final bytes = await _http.get<List<int>>(
               url.toString(),
@@ -218,20 +244,27 @@ class ArticleSynthesizer {
             await file.writeAsBytes(bytes.data!);
           }
       }
-      if (generation != _generation) throw StateError('已取消合成');
+      if (generation != _generation)
+        throw StateError(tr('pages.article.listen.synthesizer.error_cd2846ba'));
       if (!file.existsSync() || await file.length() == 0) {
-        throw StateError('语音服务返回了空音频');
+        throw StateError(tr('pages.article.listen.synthesizer.error_1ca2b64d'));
       }
       return file;
     } on TimeoutException {
       await cancel();
-      throw StateError('语音引擎响应超时，请打开语音设置试听或更换引擎');
+      throw StateError(tr('pages.article.listen.synthesizer.error_f3fa241d'));
     } on DioException catch (error) {
       final status = error.response?.statusCode;
       throw StateError(
         CancelToken.isCancel(error)
-            ? '已取消合成'
-            : '语音请求失败${status == null ? "，请检查网络" : "（HTTP $status），请检查凭据、地域和服务额度"}',
+            ? tr('pages.article.listen.synthesizer.error_cd2846ba')
+            : tr('pages.article.listen.synthesizer.error_573643cb', [
+                status == null
+                    ? tr('pages.article.listen.synthesizer.argument_a0f6a914')
+                    : tr('pages.article.listen.synthesizer.argument_47588188', [
+                        status,
+                      ]),
+              ]),
       );
     } finally {
       await _socket?.close().timeout(
@@ -248,7 +281,11 @@ class ArticleSynthesizer {
     int seconds = 10,
   }) => Future.any<T>([
     operation.timeout(Duration(seconds: seconds)),
-    cancelled.then<T>((_) => throw StateError('已取消合成')),
+    cancelled.then<T>(
+      (_) => throw StateError(
+        tr('pages.article.listen.synthesizer.error_cd2846ba'),
+      ),
+    ),
   ]);
 
   Future<void> _configureSystem(
@@ -257,7 +294,7 @@ class ArticleSynthesizer {
     String? resolvedEngine,
     String? resolvedVoice,
   }) async {
-    if (Platform.isAndroid) {
+    if (PlatformUtils.isAndroid) {
       final engine =
           resolvedEngine ??
           (settings.systemEngine.isEmpty
@@ -272,16 +309,13 @@ class ArticleSynthesizer {
       cancelled,
     );
     if (available != true && available != 1) {
-      throw StateError('系统 TTS 缺少所选语言，请打开系统 TTS 设置安装语音数据');
+      throw StateError(tr('pages.article.listen.synthesizer.error_2e28bd97'));
     }
     await _systemCall(system.setLanguage(settings.systemLocale), cancelled);
     final voice = resolvedVoice ?? settings.systemVoice;
     if (voice.isNotEmpty) {
       await _systemCall(
-        system.setVoice({
-          'name': voice,
-          'locale': settings.systemLocale,
-        }),
+        system.setVoice({'name': voice, 'locale': settings.systemLocale}),
         cancelled,
       );
     }
@@ -298,12 +332,18 @@ class ArticleSynthesizer {
       system.speak('你好，这是系统文字转语音试听。欢迎使用专栏听书。', focus: true),
       signal.future,
     );
-    if (result != 1) throw StateError('系统 TTS 试听失败，请检查默认引擎及音量');
+    if (result != 1)
+      throw StateError(tr('pages.article.listen.synthesizer.error_cf9f0f1b'));
   }
 
   String _credential(ArticleSpeechSettings settings, String key) {
     final value = settings.credentials[key]?.trim() ?? '';
-    if (value.isEmpty) throw StateError('请先填写${settings.provider.label}的完整凭据');
+    if (value.isEmpty)
+      throw StateError(
+        tr('pages.article.listen.synthesizer.error_69012649', [
+          settings.provider.label,
+        ]),
+      );
     return value;
   }
 
@@ -335,7 +375,7 @@ class ArticleSynthesizer {
     );
     if (generation != _generation) {
       await socket.close();
-      throw StateError('已取消合成');
+      throw StateError(tr('pages.article.listen.synthesizer.error_cd2846ba'));
     }
     _socket = socket;
     return socket;
@@ -411,12 +451,19 @@ class ArticleSynthesizer {
       caseSensitive: false,
     );
     await for (final frame in socket.timeout(const Duration(seconds: 45))) {
-      if (generation != _generation) throw StateError('已取消合成');
+      if (generation != _generation)
+        throw StateError(tr('pages.article.listen.synthesizer.error_cd2846ba'));
       if (frame is List<int>) {
-        if (frame.length < 2) throw StateError('微软演示返回了无效的音频帧');
+        if (frame.length < 2)
+          throw StateError(
+            tr('pages.article.listen.synthesizer.error_22dce5d2'),
+          );
         final headerLength = (frame[0] << 8) | frame[1];
         final offset = 2 + headerLength;
-        if (offset > frame.length) throw StateError('微软演示返回了不完整的音频帧');
+        if (offset > frame.length)
+          throw StateError(
+            tr('pages.article.listen.synthesizer.error_191bab85'),
+          );
         final header = utf8.decode(frame.sublist(2, offset));
         if (pathHeader.firstMatch(header)?.group(1)?.trim().toLowerCase() ==
             'audio') {
@@ -428,7 +475,7 @@ class ArticleSynthesizer {
         return audio.takeBytes();
       }
     }
-    throw StateError('微软演示连接提前结束，请重试');
+    throw StateError(tr('pages.article.listen.synthesizer.error_3d50921f'));
   }
 
   Future<Uint8List> _qwen(
@@ -452,7 +499,7 @@ class ArticleSynthesizer {
         uri.hasFragment ||
         (uri.hasPort && uri.port != 443) ||
         uri.path != '/api-ws/v1/inference') {
-      throw StateError('请填写官方千问 WebSocket 合成接口地址');
+      throw StateError(tr('pages.article.listen.synthesizer.error_a2282dbb'));
     }
     final key = _credential(settings, 'qwenKey');
     final socket = await _openSocket(uri, {
@@ -493,7 +540,8 @@ class ArticleSynthesizer {
     final audio = BytesBuilder(copy: false);
     var started = false;
     await for (final frame in socket.timeout(const Duration(seconds: 45))) {
-      if (generation != _generation) throw StateError('已取消合成');
+      if (generation != _generation)
+        throw StateError(tr('pages.article.listen.synthesizer.error_cd2846ba'));
       if (frame is List<int>) {
         audio.add(frame);
         continue;
@@ -530,18 +578,21 @@ class ArticleSynthesizer {
           return audio.takeBytes();
         case 'task-failed':
           throw StateError(
-            '千问合成失败（${header?['error_code'] ?? '未知错误'}），请检查模型、音色、凭据和额度',
+            tr('pages.article.listen.synthesizer.error_d1954287', [
+              header?['error_code'] ??
+                  tr('pages.article.listen.synthesizer.argument_13a46616'),
+            ]),
           );
       }
     }
-    throw StateError('千问连接提前结束，请重试');
+    throw StateError(tr('pages.article.listen.synthesizer.error_b056141f'));
   }
 
   // Padding is part of the PCM stream, so the output device has time to
   // start and drain without trimming speech on either side of a segment.
   Uint8List _paddedPcmWav(Uint8List pcm) {
     if (pcm.isEmpty || pcm.length.isOdd) {
-      throw StateError('千问返回的音频为空或不完整，请重试');
+      throw StateError(tr('pages.article.listen.synthesizer.error_d879de68'));
     }
     const sampleRate = 22050;
     const paddingBytes = 13230; // 300 ms of mono 16-bit PCM per side.

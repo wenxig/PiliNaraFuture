@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/i18n/strings.dart';
+
 import 'dart:collection';
 
 import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart';
@@ -6,12 +8,12 @@ import 'package:fixnum/fixnum.dart';
 
 /// 无法显示父评论的原因分类
 enum ReasonType {
-  deleted('已删除'),
-  blocked('已屏蔽'),
-  ;
+  deleted('reply.tree.deleted'),
+  blocked('reply.tree.blocked');
 
-  final String desc;
-  const ReasonType(this.desc);
+  final String _localeKey;
+  String get desc => tr(_localeKey);
+  const ReasonType(this._localeKey);
 }
 
 /// DFS 序里的一行（含合成占位）。

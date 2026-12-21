@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/i18n/strings.dart';
+
 class BgmRecommend {
   BgmRecommend({
     required this.bvid,
@@ -39,26 +41,23 @@ class BgmRecommend {
 }
 
 class LabelList {
-  LabelList({
-    required this.name,
-  });
+  LabelList({required this.name});
 
   final String? name;
 
   factory LabelList.fromJson(Map<String, dynamic> json) {
-    return LabelList(
-      name: json["name"],
-    );
+    return LabelList(name: json["name"]);
   }
 }
 
 enum MusicRecommendOrderType {
-  defaultOrder('默认排序'),
-  play('播放量'),
-  danmu('弹幕数量'),
-  duration('时长');
+  defaultOrder('music.order.defaultOrder'),
+  play('music.order.play'),
+  danmu('music.order.danmu'),
+  duration('music.order.duration');
 
-  final String label;
+  final String _localeKey;
+  String get label => tr(_localeKey);
 
-  const MusicRecommendOrderType(this.label);
+  const MusicRecommendOrderType(this._localeKey);
 }

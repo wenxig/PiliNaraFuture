@@ -16,11 +16,14 @@ class _Player extends Fake implements PlPlayerController {
   @override
   PlayerStatus get playerStatus => status.value;
   @override
-  Future<void> seekTo(Duration target) async =>
+  Future<void> seekTo(Duration target, {bool userInitiated = true}) async =>
       position.value = target.inSeconds;
   @override
-  Future<void> play({bool repeat = false, bool hideControls = true}) async =>
-      status.value = PlayerStatus.playing;
+  Future<void> play({
+    bool userInitiated = false,
+    bool repeat = false,
+    bool hideControls = true,
+  }) async => status.value = PlayerStatus.playing;
   @override
   Future<void> pause({bool notify = true, bool isInterrupt = false}) async =>
       status.value = PlayerStatus.paused;

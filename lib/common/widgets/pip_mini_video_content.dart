@@ -2,7 +2,7 @@ import 'package:pilinarafuture/plugin/pl_player/controller.dart';
 import 'package:pilinarafuture/services/pip_transition_coordinator.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:get/get.dart';
-import 'package:media_kit_video/media_kit_video.dart';
+import 'package:pilinarafuture/plugin/pl_player/platform/video.dart';
 
 /// 轻量小窗内容:视频纹理 + 弹幕(仅活跃态) + 缓冲指示。
 ///

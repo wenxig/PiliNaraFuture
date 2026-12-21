@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/badge.dart';
 import 'package:pilinarafuture/common/widgets/image/image_save.dart';
@@ -10,10 +11,7 @@ import 'package:material_ui/material_ui.dart';
 
 // 视频卡片 - 垂直布局
 class PgcCardVTimeline extends StatelessWidget {
-  const PgcCardVTimeline({
-    super.key,
-    required this.item,
-  });
+  const PgcCardVTimeline({super.key, required this.item});
 
   final Episode item;
 
@@ -47,8 +45,10 @@ class PgcCardVTimeline extends StatelessWidget {
                         height: maxHeight,
                       ),
                       if (item.follow == 1)
-                        const PBadge(
-                          text: '已追番',
+                        PBadge(
+                          text: tr(
+                            'pages.pgc.widgets.pgc_card_v_timeline.text_1b9aeea3',
+                          ),
                           right: 6,
                           top: 6,
                         ),
@@ -81,9 +81,7 @@ class PgcCardVTimeline extends StatelessWidget {
             Text(
               item.title ?? '',
               textAlign: TextAlign.start,
-              style: const TextStyle(
-                letterSpacing: 0.3,
-              ),
+              style: const TextStyle(letterSpacing: 0.3),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),

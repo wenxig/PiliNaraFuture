@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/widgets/custom_icon.dart';
 import 'package:pilinarafuture/common/widgets/view_insets_safe_area.dart';
 import 'package:pilinarafuture/http/pgc.dart';
@@ -91,50 +92,45 @@ class _PgcReviewPostPanelState extends State<PgcReviewPostPanel> {
               onTapDown: (details) => _onScore(details.localPosition.dx),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
-                children: List.generate(
-                  5,
-                  (index) {
-                    return Obx(
-                      () => index <= _score.value - 1
-                          ? const Icon(
-                              CustomIcons.star_favorite_solid,
-                              size: 50,
-                              color: Color(0xFFFFAD35),
-                            )
-                          : const Icon(
-                              CustomIcons.star_favorite_line,
-                              size: 50,
-                              color: Colors.grey,
-                            ),
-                    );
-                  },
-                ),
+                children: List.generate(5, (index) {
+                  return Obx(
+                    () => index <= _score.value - 1
+                        ? const Icon(
+                            CustomIcons.star_favorite_solid,
+                            size: 50,
+                            color: Color(0xFFFFAD35),
+                          )
+                        : const Icon(
+                            CustomIcons.star_favorite_line,
+                            size: 50,
+                            color: Colors.grey,
+                          ),
+                  );
+                }),
               ),
             ),
           ),
         ),
         Center(
-          child: Obx(
-            () {
-              final score = _score.value;
-              return Text(
-                switch (score) {
-                  1 => '很差',
-                  2 => '较差',
-                  3 => '还行',
-                  4 => '很好',
-                  5 => '佳作',
-                  _ => '轻触评分',
-                },
-                style: TextStyle(
-                  fontSize: 16,
-                  color: score == 0
-                      ? theme.colorScheme.outline
-                      : const Color(0xFFFFAD35),
-                ),
-              );
-            },
-          ),
+          child: Obx(() {
+            final score = _score.value;
+            return Text(
+              switch (score) {
+                1 => tr('pages.pgc_review.post.view.text_00856ed4'),
+                2 => tr('pages.pgc_review.post.view.text_895dcef3'),
+                3 => tr('pages.pgc_review.post.view.text_a3d27cb3'),
+                4 => tr('pages.pgc_review.post.view.text_38e5b024'),
+                5 => tr('pages.pgc_review.post.view.text_2ea731cc'),
+                _ => tr('pages.pgc_review.post.view.text_8ab77ce4'),
+              },
+              style: TextStyle(
+                fontSize: 16,
+                color: score == 0
+                    ? theme.colorScheme.outline
+                    : const Color(0xFFFFAD35),
+              ),
+            );
+          }),
         ),
         Flexible(
           child: Padding(
@@ -144,9 +140,7 @@ class _PgcReviewPostPanelState extends State<PgcReviewPostPanel> {
               minLines: 5,
               maxLines: 5,
               controller: _controller,
-              decoration: const InputDecoration(
-                border: OutlineInputBorder(),
-              ),
+              decoration: const InputDecoration(border: OutlineInputBorder()),
               textInputAction: TextInputAction.done,
             ),
           ),
@@ -157,27 +151,28 @@ class _PgcReviewPostPanelState extends State<PgcReviewPostPanel> {
             child: GestureDetector(
               behavior: .opaque,
               onTap: _shareFeed.toggle,
-              child: Obx(
-                () {
-                  final shareFeed = _shareFeed.value;
-                  Color color = shareFeed
-                      ? theme.colorScheme.primary
-                      : theme.colorScheme.outline;
-                  return Row(
-                    mainAxisSize: .min,
-                    children: [
-                      Icon(
-                        size: 22,
-                        shareFeed
-                            ? Icons.check_box_outlined
-                            : Icons.check_box_outline_blank_outlined,
-                        color: color,
-                      ),
-                      Text(' 分享到动态', style: TextStyle(color: color)),
-                    ],
-                  );
-                },
-              ),
+              child: Obx(() {
+                final shareFeed = _shareFeed.value;
+                Color color = shareFeed
+                    ? theme.colorScheme.primary
+                    : theme.colorScheme.outline;
+                return Row(
+                  mainAxisSize: .min,
+                  children: [
+                    Icon(
+                      size: 22,
+                      shareFeed
+                          ? Icons.check_box_outlined
+                          : Icons.check_box_outline_blank_outlined,
+                      color: color,
+                    ),
+                    Text(
+                      tr('pages.pgc_review.post.view.text_7d9a3ea0'),
+                      style: TextStyle(color: color),
+                    ),
+                  ],
+                );
+              }),
             ),
           ),
         ViewInsetsSafeArea(
@@ -208,7 +203,9 @@ class _PgcReviewPostPanelState extends State<PgcReviewPostPanel> {
                   ),
                 ),
                 onPressed: _enablePost.value ? _onPost : null,
-                child: _isMod ? const Text('编辑') : const Text('发布'),
+                child: _isMod
+                    ? Text(tr('pages.pgc_review.post.view.text_05183656'))
+                    : Text(tr('pages.pgc_review.post.view.text_b61f333b')),
               ),
             ),
           ),
@@ -227,14 +224,18 @@ class _PgcReviewPostPanelState extends State<PgcReviewPostPanel> {
       );
       if (res.isSuccess) {
         Get.back();
-        SmartDialog.showToast('编辑成功');
+        SmartDialog.showToast(
+          tr('pages.pgc_review.post.view.showtoast_42195ba2'),
+        );
       } else {
         res.toast();
       }
       return;
     }
     if (!Accounts.main.isLogin) {
-      SmartDialog.showToast('账号未登录');
+      SmartDialog.showToast(
+        tr('pages.pgc_review.post.view.showtoast_14a2c5dc'),
+      );
       return;
     }
     final res = await PgcHttp.pgcReviewPost(
@@ -245,7 +246,9 @@ class _PgcReviewPostPanelState extends State<PgcReviewPostPanel> {
     );
     if (res.isSuccess) {
       Get.back();
-      SmartDialog.showToast('点评成功');
+      SmartDialog.showToast(
+        tr('pages.pgc_review.post.view.showtoast_5538c20e'),
+      );
     } else {
       res.toast();
     }

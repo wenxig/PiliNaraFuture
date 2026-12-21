@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/models_new/dynamic/dyn_mention/item.dart';
 import 'package:pilinarafuture/utils/num_utils.dart';
@@ -29,14 +30,13 @@ class DynMentionItem extends StatelessWidget {
           height: 42,
           type: .avatar,
         ),
-        title: Text(
-          item.name!,
-          style: const TextStyle(fontSize: 14),
-        ),
+        title: Text(item.name!, style: const TextStyle(fontSize: 14)),
         subtitle: item.fans == null
             ? null
             : Text(
-                '${NumUtils.numFormat(item.fans)}粉丝',
+                tr('pages.dynamics_mention.widgets.item.text_4f8266c6', [
+                  NumUtils.numFormat(item.fans),
+                ]),
                 style: TextStyle(color: ColorScheme.of(context).outline),
               ),
         trailing: onCheck == null

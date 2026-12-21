@@ -1,7 +1,8 @@
+import 'package:pilinarafuture/i18n/strings.dart';
+
 import 'dart:math';
 
 import 'package:pilinarafuture/pages/member_video/video_filter.dart';
-import 'package:pilinarafuture/utils/extension/context_ext.dart';
 import 'package:pilinarafuture/utils/num_utils.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -22,28 +23,31 @@ abstract final class MemberVideoFilterDialog {
       useSafeArea: true,
       isScrollControlled: true,
       constraints: BoxConstraints(
-        maxWidth: min(640, context.mediaQueryShortestSide),
+        maxWidth: min(640, MediaQuery.sizeOf(context).shortestSide),
       ),
       builder: (context) => StatefulBuilder(
         builder: (context, setState) {
-          String startLabel(double v) =>
-              v <= 0 ? '不限' : NumUtils.numFormat(v.round());
-          String endLabel(double v) =>
-              v >= max ? '不限' : NumUtils.numFormat(v.round());
+          String startLabel(double v) => v <= 0
+              ? tr(
+                  'pages.member_video.widgets.member_video_filter_dialog.startlabel_f203d577',
+                )
+              : NumUtils.numFormat(v.round());
+          String endLabel(double v) => v >= max
+              ? tr(
+                  'pages.member_video.widgets.member_video_filter_dialog.endlabel_f203d577',
+                )
+              : NumUtils.numFormat(v.round());
 
           // 数字输入：解析万为单位（兼容 10.5万 / 2亿），越界/不限按端点语义处理。
           Future<void> editValue({required bool isMin}) async {
-            final current =
-                isMin ? draft.start : draft.end;
+            final current = isMin ? draft.start : draft.end;
             final initial = isMin
                 ? (current <= 0 ? '' : NumUtils.numFormat(current.round()))
                 : (current >= max ? '' : NumUtils.numFormat(current.round()));
             final result = await showDialog<int>(
               context: context,
-              builder: (dialogContext) => _NumberInputDialog(
-                isMin: isMin,
-                initial: initial,
-              ),
+              builder: (dialogContext) =>
+                  _NumberInputDialog(isMin: isMin, initial: initial),
             );
             if (result == null) return;
             setState(() {
@@ -61,7 +65,8 @@ abstract final class MemberVideoFilterDialog {
             });
           }
 
-          final hasActiveDraft = draft.start > 0 ||
+          final hasActiveDraft =
+              draft.start > 0 ||
               draft.end < max ||
               hideCompleted ||
               hideInProgress;
@@ -73,10 +78,17 @@ abstract final class MemberVideoFilterDialog {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Text('播放量筛选（万）', style: TextStyle(fontSize: 16)),
+                  Text(
+                    tr(
+                      'pages.member_video.widgets.member_video_filter_dialog.text_502baf7d',
+                    ),
+                    style: TextStyle(fontSize: 16),
+                  ),
                   const SizedBox(height: 4),
                   Text(
-                    '左拖设最小（低于隐藏），右拖设最大（高于隐藏）；端点 = 不限制',
+                    tr(
+                      'pages.member_video.widgets.member_video_filter_dialog.text_7eb803c8',
+                    ),
                     style: TextStyle(
                       fontSize: 12,
                       color: colorScheme.onSurfaceVariant,
@@ -109,23 +121,33 @@ abstract final class MemberVideoFilterDialog {
                     onChanged: (v) => setState(() => draft = v),
                   ),
                   const SizedBox(height: 8),
-                  const Text('已观看', style: TextStyle(fontSize: 16)),
-                  SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: const Text('隐藏已看完', style: TextStyle(fontSize: 14)),
-                    value: hideCompleted,
-                    onChanged: (v) =>
-                        setState(() => hideCompleted = v),
+                  Text(
+                    tr(
+                      'pages.member_video.widgets.member_video_filter_dialog.text_2861440e',
+                    ),
+                    style: TextStyle(fontSize: 16),
                   ),
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
-                    title: const Text(
-                      '隐藏看过未看完',
+                    title: Text(
+                      tr(
+                        'pages.member_video.widgets.member_video_filter_dialog.text_ba9fb204',
+                      ),
+                      style: TextStyle(fontSize: 14),
+                    ),
+                    value: hideCompleted,
+                    onChanged: (v) => setState(() => hideCompleted = v),
+                  ),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(
+                      tr(
+                        'pages.member_video.widgets.member_video_filter_dialog.text_5de04d1b',
+                      ),
                       style: TextStyle(fontSize: 14),
                     ),
                     value: hideInProgress,
-                    onChanged: (v) =>
-                        setState(() => hideInProgress = v),
+                    onChanged: (v) => setState(() => hideInProgress = v),
                   ),
                   const SizedBox(height: 4),
                   Row(
@@ -138,7 +160,11 @@ abstract final class MemberVideoFilterDialog {
                             hideCompleted = false;
                             hideInProgress = false;
                           }),
-                          child: const Text('清除所有过滤条件'),
+                          child: Text(
+                            tr(
+                              'pages.member_video.widgets.member_video_filter_dialog.text_d9991643',
+                            ),
+                          ),
                         )
                       else
                         const SizedBox.shrink(),
@@ -151,7 +177,11 @@ abstract final class MemberVideoFilterDialog {
                           Navigator.of(context).pop();
                         },
                         icon: const Icon(Icons.check, size: 18),
-                        label: const Text('确认'),
+                        label: Text(
+                          tr(
+                            'pages.member_video.widgets.member_video_filter_dialog.text_36f33ada',
+                          ),
+                        ),
                       ),
                     ],
                   ),
@@ -209,7 +239,9 @@ class _NumberInputDialogState extends State<_NumberInputDialog> {
   // 解析万为单位（兼容 10.5万 / 2亿），越界/不限按端点语义处理。
   int _parse(String raw) {
     final text = raw.trim();
-    if (text.isEmpty || text == '不限') {
+    if (text.isEmpty ||
+        text == '不限' ||
+        text == tr('member.video.range.unlimited')) {
       return widget.isMin ? 0 : MemberVideoFilter.playSliderMax;
     }
     final value = NumUtils.parseNum(text);
@@ -222,25 +254,41 @@ class _NumberInputDialogState extends State<_NumberInputDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: Text(widget.isMin ? '最小播放量' : '最大播放量'),
+      title: Text(
+        widget.isMin
+            ? tr(
+                'pages.member_video.widgets.member_video_filter_dialog.text_db67436d',
+              )
+            : tr(
+                'pages.member_video.widgets.member_video_filter_dialog.text_285f13c4',
+              ),
+      ),
       content: TextField(
         controller: _controller,
         autofocus: true,
-        keyboardType: const TextInputType.numberWithOptions(
-          decimal: true,
-        ),
-        decoration: const InputDecoration(
-          hintText: '万为单位，如 10.5万 / 2亿；0 或「不限」表示不限制',
+        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+        decoration: InputDecoration(
+          hintText: tr(
+            'pages.member_video.widgets.member_video_filter_dialog.hinttext_deec6439',
+          ),
         ),
       ),
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('取消'),
+          child: Text(
+            tr(
+              'pages.member_video.widgets.member_video_filter_dialog.text_2cd0f3be',
+            ),
+          ),
         ),
         TextButton(
           onPressed: () => Navigator.of(context).pop(_parse(_controller.text)),
-          child: const Text('确定'),
+          child: Text(
+            tr(
+              'pages.member_video.widgets.member_video_filter_dialog.text_fac2a67a',
+            ),
+          ),
         ),
       ],
     );

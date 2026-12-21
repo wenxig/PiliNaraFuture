@@ -1,60 +1,67 @@
+import 'package:pilinarafuture/settings/settings.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/http/bangumi_roaming.dart';
 import 'package:pilinarafuture/pages/setting/models/model.dart';
 import 'package:pilinarafuture/pages/setting/widgets/cdn_select_dialog.dart';
 import 'package:pilinarafuture/pages/setting/widgets/switch_item.dart';
-import 'package:pilinarafuture/utils/storage.dart';
 import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
-import 'package:pilinarafuture/pages/setting/pages/playback_diagnostics.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 List<SettingsModel> get roamingSettings => [
   SwitchModel(
-    title: '解锁番剧限制',
-    subtitle: '在番剧受地区限制时使用已配置的解析服务器',
+    title: tr('pages.setting.models.roaming_settings.title_c8dd008d'),
+    subtitle: tr('pages.setting.models.roaming_settings.subtitle_effdec77'),
     leading: const Icon(Icons.lock_open_outlined),
     setKey: SettingBoxKey.bangumiRoamingEnabled,
     defaultVal: Pref.bangumiRoamingEnabled,
   ),
   NormalModel(
-    title: '设置解析服务器',
-    subtitle: '分别设置中国大陆、香港、台湾和泰国/东南亚服务器',
+    title: tr('pages.setting.models.roaming_settings.title_7f771df2'),
+    subtitle: tr('pages.setting.models.roaming_settings.subtitle_1635ffb4'),
     leading: const Icon(Icons.dns_outlined),
     onTap: _showRegionServers,
   ),
   NormalModel(
-    title: 'UPOS 服务器设置',
-    getSubtitle: () => Pref.bangumiUpos?.desc ?? '跟随音视频设置',
+    title: tr('pages.setting.models.roaming_settings.title_4d3bab32'),
+    getSubtitle: () =>
+        Pref.bangumiUpos?.desc ??
+        tr('pages.setting.models.roaming_settings.getsubtitle_0f0aaedd'),
     leading: const Icon(Icons.cloud_outlined),
     onTap: (context, setState) =>
         _showUpos(context, setState, speedTest: false),
   ),
   NormalModel(
-    title: 'UPOS 服务器测速',
-    subtitle: '测试并选择 UPOS 节点',
+    title: tr('pages.setting.models.roaming_settings.title_1c30689d'),
+    subtitle: tr('pages.setting.models.roaming_settings.subtitle_e2f7d4c6'),
     leading: const Icon(Icons.speed),
     onTap: (context, setState) => _showUpos(context, setState, speedTest: true),
   ),
-  const SwitchModel(
-    title: '应用 UPOS 服务器到所有视频',
-    subtitle: '同时应用于普通视频、番剧和电影',
+  SwitchModel(
+    title: tr('pages.setting.models.roaming_settings.title_3bb0ab9e'),
+    subtitle: tr('pages.setting.models.roaming_settings.subtitle_cb7c4ef9'),
     leading: Icon(Icons.video_settings_outlined),
     setKey: SettingBoxKey.bangumiUposForAll,
   ),
   WidgetModel(
-    searchTitle: '哔哩漫游安卓解析授权',
+    searchTitle: tr(
+      'pages.setting.models.roaming_settings.searchtitle_dabf41f8',
+    ),
     child: StreamBuilder(
-      stream: GStorage.setting.watch(key: SettingBoxKey.bangumiRegionServers),
+      stream: prefs.watchStored(K.bangumiRegionServers),
       builder: (context, _) {
         final servers = Pref.bangumiRegionServers.values.toSet().join('、');
         return SetSwitchItem(
           key: ValueKey(servers),
-          title: '哔哩漫游安卓解析授权',
+          title: tr('pages.setting.models.roaming_settings.title_dabf41f8'),
           subtitle: servers.isEmpty
-              ? '请先设置解析服务器'
-              : '开启后将播放账号访问令牌发送至配置的服务器：$servers',
+              ? tr('pages.setting.models.roaming_settings.subtitle_fc51182d')
+              : tr('pages.setting.models.roaming_settings.subtitle_1f3199ca', [
+                  servers,
+                ]),
           leading: const Icon(Icons.verified_user_outlined),
           setKey: SettingBoxKey.bangumiAppAuth,
         );
@@ -62,20 +69,24 @@ List<SettingsModel> get roamingSettings => [
     ),
   ),
   NormalModel(
-    title: '播放诊断日志',
-    subtitle: '查看、复制或清空最近的播放记录',
+    title: tr('pages.setting.models.roaming_settings.title_806e72b0'),
+    subtitle: tr('pages.setting.models.roaming_settings.subtitle_dd409f89'),
     leading: const Icon(Icons.receipt_long_outlined),
-    onTap: (context, setState) => Get.to(() => const PlaybackDiagnosticsPage()),
+    onTap: (context, setState) => nav.open(RouteId.playbackDiagnostics),
   ),
   NormalModel(
-    title: '番剧漫游（网页解析）',
-    getSubtitle: () => Pref.bangumiRoamingUrl.isEmpty ? '未配置' : '已配置解析服务',
+    title: tr('pages.setting.models.roaming_settings.title_4dabbb68'),
+    getSubtitle: () => Pref.bangumiRoamingUrl.isEmpty
+        ? tr('pages.setting.models.roaming_settings.getsubtitle_80a57e03')
+        : tr('pages.setting.models.roaming_settings.getsubtitle_54459f12'),
     leading: const Icon(Icons.public),
     onTap: _showBangumiRoamingDialog,
   ),
   NormalModel(
-    title: '外番搜索服务',
-    getSubtitle: () => Pref.bangumiSearchUrl.isEmpty ? '跟随地区服务器' : '已配置搜索服务',
+    title: tr('pages.setting.models.roaming_settings.title_a2196125'),
+    getSubtitle: () => Pref.bangumiSearchUrl.isEmpty
+        ? tr('pages.setting.models.roaming_settings.getsubtitle_2a8880d1')
+        : tr('pages.setting.models.roaming_settings.getsubtitle_484ed9e7'),
     leading: const Icon(Icons.search),
     onTap: (context, setState) =>
         _showBangumiRoamingDialog(context, setState, search: true),
@@ -92,9 +103,9 @@ Future<void> _showUpos(
     builder: (context) => CdnSelectDialog(uposOnly: true, speedTest: speedTest),
   );
   if (result case CdnBuiltinResult(:final service)) {
-    await GStorage.setting.put(SettingBoxKey.bangumiUpos, service.name);
+    await prefs.write(K.bangumiUpos.to(service.name));
   } else if (result is CdnClearCustomResult) {
-    await GStorage.setting.delete(SettingBoxKey.bangumiUpos);
+    await prefs.remove(K.bangumiUpos);
   }
   if (result != null && context.mounted) setState();
 }
@@ -116,7 +127,7 @@ Future<void> _showRegionServers(
   final result = await showDialog<Map<String, String>>(
     context: context,
     builder: (context) => AlertDialog(
-      title: const Text('设置解析服务器'),
+      title: Text(tr('pages.setting.models.roaming_settings.text_7f771df2')),
       content: SingleChildScrollView(
         child: Form(
           key: formKey,
@@ -135,7 +146,9 @@ Future<void> _showRegionServers(
                     if (address.isNotEmpty &&
                         BangumiRoaming.appEndpoint(address, area: area) ==
                             null) {
-                      return '请输入有效的 HTTPS 解析地址';
+                      return tr(
+                        'pages.setting.models.roaming_settings.validator_84e72c85',
+                      );
                     }
                     return null;
                   },
@@ -145,7 +158,12 @@ Future<void> _showRegionServers(
         ),
       ),
       actions: [
-        TextButton(onPressed: Get.back, child: const Text('取消')),
+        TextButton(
+          onPressed: Get.back,
+          child: Text(
+            tr('pages.setting.models.roaming_settings.text_2cd0f3be'),
+          ),
+        ),
         TextButton(
           onPressed: () => launchUrl(
             Uri.parse(
@@ -153,7 +171,9 @@ Future<void> _showRegionServers(
             ),
             mode: LaunchMode.externalApplication,
           ),
-          child: const Text('获取公共解析服务器'),
+          child: Text(
+            tr('pages.setting.models.roaming_settings.text_110c1af3'),
+          ),
         ),
         TextButton(
           onPressed: () {
@@ -162,7 +182,9 @@ Future<void> _showRegionServers(
               Get.back(result: values);
             }
           },
-          child: const Text('确定'),
+          child: Text(
+            tr('pages.setting.models.roaming_settings.text_fac2a67a'),
+          ),
         ),
       ],
     ),
@@ -173,8 +195,8 @@ Future<void> _showRegionServers(
       )) {
     return;
   }
-  await GStorage.setting.put(SettingBoxKey.bangumiAppAuth, false);
-  await GStorage.setting.put(SettingBoxKey.bangumiRegionServers, result);
+  await prefs.write(K.bangumiAppAuth.to(false));
+  await prefs.write(K.bangumiRegionServers.to(result));
   if (context.mounted) setState();
 }
 
@@ -188,42 +210,62 @@ Future<void> _showBangumiRoamingDialog(
   final result = await showDialog<String>(
     context: context,
     builder: (context) => AlertDialog(
-      title: Text(search ? '外番搜索服务地址' : '番剧漫游解析地址'),
+      title: Text(
+        search
+            ? tr('pages.setting.models.roaming_settings.text_85bd6d23')
+            : tr('pages.setting.models.roaming_settings.text_7d1cf911'),
+      ),
       content: Form(
         key: formKey,
         child: TextFormField(
           initialValue: address,
           keyboardType: TextInputType.url,
           decoration: InputDecoration(
-            hintText: 'https://example.com',
-            helperText: search ? '仅在台、港搜索标签使用，留空关闭' : '仅在番剧详情或播放需要漫游时使用，留空关闭',
+            hintText: tr(
+              'pages.setting.models.roaming_settings.hinttext_100680ad',
+            ),
+            helperText: search
+                ? tr(
+                    'pages.setting.models.roaming_settings.helpertext_a053c4a1',
+                  )
+                : tr(
+                    'pages.setting.models.roaming_settings.helpertext_a0cfaeb5',
+                  ),
             helperMaxLines: 2,
           ),
           onChanged: (value) => address = value.trim(),
           validator: (value) {
             if (address.isNotEmpty &&
                 BangumiRoaming.endpoint(address) == null) {
-              return '请输入有效的 HTTPS 解析地址';
+              return tr(
+                'pages.setting.models.roaming_settings.validator_84e72c85',
+              );
             }
             return null;
           },
         ),
       ),
       actions: [
-        TextButton(onPressed: Get.back, child: const Text('取消')),
+        TextButton(
+          onPressed: Get.back,
+          child: Text(
+            tr('pages.setting.models.roaming_settings.text_2cd0f3be'),
+          ),
+        ),
         TextButton(
           onPressed: () {
             if (formKey.currentState!.validate()) Get.back(result: address);
           },
-          child: const Text('保存'),
+          child: Text(
+            tr('pages.setting.models.roaming_settings.text_a3030bf8'),
+          ),
         ),
       ],
     ),
   );
   if (result != null) {
-    await GStorage.setting.put(
-      search ? SettingBoxKey.bangumiSearchUrl : SettingBoxKey.bangumiRoamingUrl,
-      result,
+    await prefs.write(
+      (search ? K.bangumiSearchUrl : K.bangumiRoamingUrl).to(result),
     );
     if (context.mounted) setState();
   }

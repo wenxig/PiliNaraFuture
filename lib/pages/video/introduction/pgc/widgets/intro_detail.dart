@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/widgets/keep_alive_wrapper.dart';
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show tabBarScrollPhysics;
@@ -63,9 +65,17 @@ class _IntroDetailState extends State<PgcIntroPanel>
                   isScrollable: true,
                   tabAlignment: TabAlignment.start,
                   dividerColor: Colors.transparent,
-                  tabs: const [
-                    Tab(text: '详情'),
-                    Tab(text: '点评'),
+                  tabs: [
+                    Tab(
+                      text: tr(
+                        'pages.video.introduction.pgc.widgets.intro_detail.text_979a3329',
+                      ),
+                    ),
+                    Tab(
+                      text: tr(
+                        'pages.video.introduction.pgc.widgets.intro_detail.text_d2469bc4',
+                      ),
+                    ),
                   ],
                   onTap: (index) {
                     if (!_tabController.indexIsChanging) {
@@ -77,16 +87,16 @@ class _IntroDetailState extends State<PgcIntroPanel>
                 ),
               ),
               IconButton(
-                tooltip: '关闭',
+                tooltip: tr(
+                  'pages.video.introduction.pgc.widgets.intro_detail.tooltip_3fd47edc',
+                ),
                 icon: const Icon(Icons.close, size: 20),
                 onPressed: Get.back,
               ),
               const SizedBox(width: 2),
             ],
           ),
-          Expanded(
-            child: enableSlide ? slideList() : buildList(),
-          ),
+          Expanded(child: enableSlide ? slideList() : buildList()),
         ],
       ),
     );
@@ -100,10 +110,7 @@ class _IntroDetailState extends State<PgcIntroPanel>
       horizontalDragGestureRecognizer: horizontalDragGestureRecognizer,
       children: [
         KeepAliveWrapper(child: _buildInfo()),
-        PgcReviewPage(
-          name: widget.item.title!,
-          mediaId: widget.item.mediaId,
-        ),
+        PgcReviewPage(name: widget.item.title!, mediaId: widget.item.mediaId),
       ],
     );
   }
@@ -126,18 +133,12 @@ class _IntroDetailState extends State<PgcIntroPanel>
         bottom: MediaQuery.viewPaddingOf(context).bottom + 100,
       ),
       children: [
-        SelectionText(
-          widget.item.title!,
-          style: const TextStyle(fontSize: 16),
-        ),
+        SelectionText(widget.item.title!, style: const TextStyle(fontSize: 16)),
         const SizedBox(height: 4),
         Row(
           spacing: 6,
           children: [
-            StatWidget(
-              type: StatType.play,
-              value: widget.item.stat!.view,
-            ),
+            StatWidget(type: StatType.play, value: widget.item.stat!.view),
             StatWidget(
               type: StatType.danmaku,
               value: widget.item.stat!.danmaku,
@@ -149,43 +150,32 @@ class _IntroDetailState extends State<PgcIntroPanel>
           spacing: 6,
           children: [
             if (widget.item.areas?.isNotEmpty ?? false)
-              Text(
-                widget.item.areas!.first.name!,
-                style: smallTitle,
-              ),
-            Text(
-              widget.item.publish!.pubTimeShow!,
-              style: smallTitle,
-            ),
-            Text(
-              widget.item.newEp!.desc!,
-              style: smallTitle,
-            ),
+              Text(widget.item.areas!.first.name!, style: smallTitle),
+            Text(widget.item.publish!.pubTimeShow!, style: smallTitle),
+            Text(widget.item.newEp!.desc!, style: smallTitle),
           ],
         ),
         if (widget.item.evaluate?.isNotEmpty == true) ...[
           const SizedBox(height: 20),
           Text(
-            '简介：',
+            tr(
+              'pages.video.introduction.pgc.widgets.intro_detail.text_734c53cf',
+            ),
             style: theme.textTheme.titleMedium,
           ),
           const SizedBox(height: 4),
-          SelectionText(
-            widget.item.evaluate!,
-            style: textStyle,
-          ),
+          SelectionText(widget.item.evaluate!, style: textStyle),
         ],
         if (widget.item.actors?.isNotEmpty == true) ...[
           const SizedBox(height: 20),
           Text(
-            '演职人员：',
+            tr(
+              'pages.video.introduction.pgc.widgets.intro_detail.text_b6dd369e',
+            ),
             style: theme.textTheme.titleMedium,
           ),
           const SizedBox(height: 4),
-          Text(
-            widget.item.actors!,
-            style: textStyle,
-          ),
+          Text(widget.item.actors!, style: textStyle),
         ],
         if (widget.videoTags?.isNotEmpty == true) ...[
           const SizedBox(height: 10),
@@ -197,10 +187,7 @@ class _IntroDetailState extends State<PgcIntroPanel>
                   (item) => SearchText(
                     fontSize: 13,
                     text: item.tagName!,
-                    onTap: (tagName) => Get.toNamed(
-                      '/searchResult',
-                      parameters: {'keyword': tagName},
-                    ),
+                    onTap: (tagName) => nav.results(tagName),
                     onLongPress: Utils.copyText,
                   ),
                 )

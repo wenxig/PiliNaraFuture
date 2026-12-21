@@ -1,17 +1,23 @@
 name: 构建和发布
 
+# Runner 分配失败后的重试由 release-watchdog.yaml 在本次运行结束后处理。
 on:
   push:
     branches:
       - 'main'
       - 'next'
   workflow_dispatch:
+    inputs:
+      build_only:
+        description: Build all artifacts without publishing
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 concurrency:
-  group: release/${{ github.workflow }}-${{ github.ref }}
+  group: ${{ inputs.build_only && 'build' || 'release' }}/${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -48,7 +54,13 @@ jobs:
         id: release-plan
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: node packages/releaser/dist/cli.mjs release plan
+        run: |
+          if [[ "${{ inputs.build_only }}" == true ]]; then
+            echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
+            echo 'has-release=true' >> "$GITHUB_OUTPUT"
+          else
+            node packages/releaser/dist/cli.mjs release plan
+          fi
 
       - name: No release required
         if: steps.release-plan.outputs.has-release != 'true'
@@ -85,10 +97,11 @@ jobs:
           flutter-version-file: pubspec.yaml
           cache: true
 
-      - name: Apply Patch
-        shell: pwsh
-        run: lib/scripts/patch.ps1 android
-        continue-on-error: true
+      - name: Check platform configuration
+        run: dart tool/check_build.dart
+
+      - name: 检查文件路由
+        run: dart tool/check_routes.dart
 
       - name: Write key
         shell: bash
@@ -98,86 +111,30 @@ jobs:
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          if [ -n "${SIGN_KEYSTORE_BASE64}" ]; then
-            echo "${SIGN_KEYSTORE_BASE64}" | base64 --decode > android/app/key.jks
-            {
-              printf 'storeFile=key.jks\n'
-              printf 'storePassword=%s\n' "$KEYSTORE_PASSWORD"
-              printf 'keyAlias=%s\n' "$KEY_ALIAS"
-              printf 'keyPassword=%s\n' "$KEY_PASSWORD"
-            } > android/key.properties
-          fi
-
-      - name: Set and Extract version
-        shell: pwsh
-        run: lib/scripts/build.ps1 android
-
-      - name: Prefetch media-kit libmpv jars
-        shell: bash
-        run: |
           set -euo pipefail
 
-          flutter pub get
-
-          # media_kit_libs_android_video 在其 build.gradle 里用单次、无重试的
-          # 请求从 GitHub Releases 下载 libmpv jar，偶发的 HTTP 504 会让整个
-          # Gradle 构建失败。该 task 在目标文件已存在且 SHA-256 匹配时会跳过
-          # 下载，因此这里带重试预下载到同一位置。URL / 校验和 / 目标路径
-          # 直接从 pinned 的 build.gradle 解析，与锁定的 media-kit ref 保持
-          # 一致；若上游格式变化导致解析不到条目，此步骤会失败以便及时发现。
-          resolved_ref=$(awk '/^  media_kit_libs_android_video:/{p=1} p && /resolved-ref:/{split($0,a,"\""); print a[2]; exit}' pubspec.lock)
-          pub_cache="${PUB_CACHE:-$HOME/.pub-cache}"
-          pkg="$pub_cache/git/media-kit-${resolved_ref}/libs/android/media_kit_libs_android_video/android"
-          gradle_file="$pkg/build.gradle"
-
-          if [ ! -f "$gradle_file" ]; then
-            echo "media-kit checkout not found at $pkg" >&2
-            exit 1
-          fi
-
-          # Match the literal Gradle $buildDir expression.
-          # shellcheck disable=SC2016
-          grep -oE '\["url": "[^"]+", "sha256": "[^"]+", "destination": file\("\$buildDir/[^"]+"\)\]' "$gradle_file" |
-          while IFS= read -r entry; do
-            url=$(printf '%s' "$entry" | sed -n 's/.*"url": "\([^"]*\)".*/\1/p')
-            sha=$(printf '%s' "$entry" | sed -n 's/.*"sha256": "\([^"]*\)".*/\1/p')
-            dest_rel=$(printf '%s' "$entry" | sed -n 's/.*\$buildDir\/\([^"]*\)".*/\1/p')
-            # android/build.gradle.kts puts every subproject under the app build directory.
-            dest="build/media_kit_libs_android_video/$dest_rel"
-
-            if [ -f "$dest" ] && [ "$(sha256sum "$dest" | awk '{print $1}')" = "$sha" ]; then
-              echo "Already present and valid: $dest"
-              continue
-            fi
-
-            mkdir -p "$(dirname "$dest")"
-            echo "Downloading $url"
-            curl --fail --location --silent --show-error \
-              --retry 5 --retry-delay 5 --retry-all-errors \
-              --output "$dest.part" "$url"
-
-            actual_sha=$(sha256sum "$dest.part" | awk '{print $1}')
-            if [ "$actual_sha" != "$sha" ]; then
-              echo "SHA-256 mismatch for $dest.part (expected $sha, got $actual_sha)" >&2
+          for name in SIGN_KEYSTORE_BASE64 KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
+            if [[ -z "${!name}" ]]; then
+              echo "Android release signing secret is missing: $name" >&2
               exit 1
             fi
-            mv "$dest.part" "$dest"
-            echo "Cached: $dest"
           done
 
-      - name: Build Android APKs
-        shell: bash
-        run: |
-          set -euo pipefail
+          printf '%s' "$SIGN_KEYSTORE_BASE64" | base64 --decode > android/app/key.jks
+          {
+            printf 'storeFile=key.jks\n'
+            printf 'storePassword=%s\n' "$KEYSTORE_PASSWORD"
+            printf 'keyAlias=%s\n' "$KEY_ALIAS"
+            printf 'keyPassword=%s\n' "$KEY_PASSWORD"
+          } > android/key.properties
 
-          flutter build apk --release --split-per-abi \
-            --target-platform android-arm,android-arm64,android-x64 \
-            --dart-define-from-file=pili_release.json --no-pub
+      - name: Build Android APKs
+        run: dart tool/build.dart android
 
       - name: Rename APKs
         shell: bash
         run: |
-          for file in build/app/outputs/flutter-apk/app-*-release.apk; do
+          for file in .dart_tool/pili/android/build/app/outputs/flutter-apk/app-*-release.apk; do
             abi=$(echo "$file" | sed -E 's|.*app-(.*)-release\.apk|\1|')
             mv "$file" "PiliNaraFuture_android_${{ env.version }}_${abi}.apk"
           done
@@ -210,7 +167,7 @@ jobs:
     needs: plan
     if: needs.plan.outputs.has-release == 'true'
     name: Release iOS
-    runs-on: macos-15
+    runs-on: macos-latest
     env:
       RELEASE_VERSION: ${{ needs.plan.outputs.version }}
     steps:
@@ -228,19 +185,11 @@ jobs:
           channel: stable
           flutter-version-file: pubspec.yaml
 
-      - name: Set and Extract version
-        shell: pwsh
-        run: lib/scripts/build.ps1 ios
-
-      - name: Apply Patch
-        shell: pwsh
-        run: lib/scripts/patch.ps1 iOS
-        continue-on-error: true
-
       - name: Build iOS
+        run: dart tool/build.dart ios
+      - name: Package unsigned IPA
         run: |
-          flutter build ios --release --no-codesign --dart-define-from-file=pili_release.json --pub
-          ln -sf ./build/ios/iphoneos Payload
+          ln -sf .dart_tool/pili/ios/build/ios/iphoneos Payload
           # make AltSign happy...
           find Payload/PiliNaraFuture.app/Frameworks -type d -name "*.framework" -exec codesign --force --sign - --preserve-metadata=identifier,entitlements {} \;
           zip -r9 "PiliNaraFuture_ios_${version}_unsigned.ipa" Payload/PiliNaraFuture.app
@@ -263,9 +212,9 @@ jobs:
         include:
           - { target: linux-x64, runner: ubuntu-24.04, platform: linux }
           - { target: linux-arm64, runner: ubuntu-24.04-arm, platform: linux }
-          - { target: macos, runner: macos-15, platform: macos }
+          - { target: macos-arm64, runner: macos-latest, platform: macos, arch: arm64 }
+          - { target: macos-x64, runner: macos-15-intel, platform: macos, arch: x86_64 }
           - { target: windows-x64, runner: windows-latest, platform: windows }
-          - { target: windows-NewLibmpv, runner: windows-latest, platform: windows }
     runs-on: ${{ matrix.runner }}
     env:
       RELEASE_VERSION: ${{ needs.plan.outputs.version }}
@@ -281,12 +230,14 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y clang cmake ninja-build libgtk-3-dev libayatana-appindicator3-dev \
             libwebkit2gtk-4.1-dev libasound2-dev libsecret-1-dev libmpv-dev rpm squashfs-tools zsync
+      - name: Install unzip for Flutter SDK extraction
+        if: runner.os == 'Windows'
+        run: choco install unzip --yes --no-progress
       - if: matrix.target != 'linux-arm64'
         uses: subosito/flutter-action@v2.23.0
         with:
           flutter-version-file: pubspec.yaml
-          # macOS and Windows must apply patches to a pristine Flutter SDK.
-          cache: ${{ matrix.platform == 'linux' }}
+          cache: true
       # The pinned Flutter release has no prebuilt Linux arm64 SDK archive.
       - if: matrix.target == 'linux-arm64'
         run: |
@@ -294,47 +245,43 @@ jobs:
           git clone --depth 1 --branch "$sdk" https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
           echo "FLUTTER_ROOT=$RUNNER_TEMP/flutter" >> "$GITHUB_ENV"
           echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
-      - name: Select matching NewLibmpv player and native libraries
-        if: matrix.target == 'windows-NewLibmpv'
-        run: git apply lib/scripts/newlibmpv.patch
-      - name: Prepare build metadata
-        shell: pwsh
-        run: lib/scripts/build.ps1 ${{ matrix.platform }}
-      - name: Apply Flutter and package patches
-        shell: pwsh
-        run: lib/scripts/patch.ps1 ${{ matrix.platform }}
-        continue-on-error: ${{ matrix.platform == 'linux' }}
-      - if: matrix.platform == 'linux'
-        run: |
-          flutter build linux --release --dart-define-from-file=pili_release.json
-          bash lib/scripts/package-linux.sh
-      - if: matrix.platform == 'macos'
-        run: |
-          flutter build macos --release --dart-define-from-file=pili_release.json
-          mkdir -p dist/release "$RUNNER_TEMP/dmg"
-          cp -R build/macos/Build/Products/Release/PiliNaraFuture.app "$RUNNER_TEMP/dmg/"
-          ln -s /Applications "$RUNNER_TEMP/dmg/Applications"
-          hdiutil create -volname PiliNaraFuture -format UDZO \
-            -srcfolder "$RUNNER_TEMP/dmg" \
-            "dist/release/PiliNaraFuture_macos_$version.dmg"
       - if: matrix.platform == 'windows'
         shell: pwsh
-        env:
-          SUFFIX: ${{ matrix.target == 'windows-NewLibmpv' && '_NewLibmpv' || '' }}
         run: |
           dart pub global activate fastforge
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           choco install innosetup -y
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           Copy-Item windows/packaging/exe/ChineseSimplified.isl "${env:ProgramFiles(x86)}/Inno Setup 6/Languages/"
-          dart pub global run fastforge:main package --platform windows --targets exe --flutter-build-args="dart-define-from-file=pili_release.json" --skip-clean
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          $setup = @(Get-ChildItem dist -Recurse -Filter *.exe)
+      - if: matrix.platform == 'macos'
+        run: |
+          echo "ARCHS = ${{ matrix.arch }}" > "$RUNNER_TEMP/architecture.xcconfig"
+          echo "XCODE_XCCONFIG_FILE=$RUNNER_TEMP/architecture.xcconfig" >> "$GITHUB_ENV"
+      - name: Build desktop
+        run: dart tool/build.dart ${{ matrix.platform }}
+      - if: matrix.platform == 'linux'
+        run: bash tool/package-linux.sh
+      - if: matrix.platform == 'macos'
+        run: |
+          arch="${{ matrix.arch }}"
+          app=.dart_tool/pili/macos/build/macos/Build/Products/Release/PiliNaraFuture.app
+          lipo "$app/Contents/MacOS/PiliNaraFuture" -verify_arch "$arch"
+          mkdir -p dist/release "$RUNNER_TEMP/dmg"
+          cp -R "$app" "$RUNNER_TEMP/dmg/"
+          ln -s /Applications "$RUNNER_TEMP/dmg/Applications"
+          hdiutil create -volname PiliNaraFuture -format UDZO \
+            -srcfolder "$RUNNER_TEMP/dmg" \
+            "dist/release/PiliNaraFuture_macos_${version}_$arch.dmg"
+      - if: matrix.platform == 'windows'
+        shell: pwsh
+        run: |
+          $project = ".dart_tool/pili/${{ matrix.platform }}"
+          $setup = @(Get-ChildItem "$project/dist" -Recurse -Filter *.exe)
           if ($setup.Count -ne 1) { throw "Expected one Inno Setup installer" }
           New-Item -ItemType Directory -Force dist/release
-          $prefix = "dist/release/PiliNaraFuture_windows_${env:version}_x64${env:SUFFIX}"
+          $prefix = "dist/release/PiliNaraFuture_windows_${env:version}_x64"
           Move-Item $setup[0].FullName "${prefix}_setup.exe"
-          Compress-Archive build/windows/x64/runner/Release/* "${prefix}_portable.zip"
+          Compress-Archive "$project/build/windows/x64/runner/Release/*" "${prefix}_portable.zip"
       - uses: actions/upload-artifact@v7.0.2
         with:
           name: release-${{ matrix.target }}
@@ -342,13 +289,56 @@ jobs:
           if-no-files-found: error
           compression-level: 0
 
+  web:
+    needs: plan
+    if: needs.plan.outputs.has-release == 'true'
+    runs-on: ubuntu-latest
+    env:
+      HUSKY: 0
+      RELEASE_VERSION: ${{ needs.plan.outputs.version }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Setup Vite+
+        uses: voidzero-dev/setup-vp@v1.22.0
+        with:
+          node-version-file: .node-version
+          cache: true
+          node-manager: true
+          run-install: true
+          version-file: package.json
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2.23.0
+        with:
+          channel: stable
+          flutter-version-file: pubspec.yaml
+          cache: true
+
+      - name: Build Flutter Web
+        run: dart tool/build.dart web
+
+      - name: Package Web, Tampermonkey and browser extensions
+        env:
+          PILI_WEB_URL: ${{ vars.PILI_WEB_URL || 'http://127.0.0.1:8765/index.html' }}
+        run: bash tool/package-web.sh
+
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: release-web
+          path: dist/release/*
+          if-no-files-found: error
+
   release:
-    needs: [plan, android, ios, desktop]
+    needs: [plan, android, ios, desktop, web]
     permissions:
       contents: write
       issues: write
       pull-requests: write
-    if: needs.plan.outputs.has-release == 'true'
+    if: needs.plan.outputs.has-release == 'true' && !inputs.build_only
     runs-on: ubuntu-latest
     env:
       HUSKY: 0
@@ -385,8 +375,10 @@ jobs:
           for file in \
             PiliNaraFuture_android_"$version"_{arm64-v8a,armeabi-v7a,x86_64}.apk \
             "PiliNaraFuture_ios_${version}_unsigned.ipa" \
-            "PiliNaraFuture_macos_${version}.dmg" \
-            PiliNaraFuture_windows_"${version}"_x64{,_NewLibmpv}_{portable.zip,setup.exe} \
+            PiliNaraFuture_macos_"${version}"_{arm64,x86_64}.dmg \
+            PiliNaraFuture_windows_"${version}"_x64_{portable.zip,setup.exe} \
+            "PiliNaraFuture_tampermonkey_${version}.user.js" \
+            PiliNaraFuture_{web,chrome,firefox}_"$version".zip \
             PiliNaraFuture_linux_"${version}"_{amd64,arm64}.{tar.gz,deb,rpm,AppImage}; do
             test -s "$file" || { echo "Missing or empty: $file" >&2; exit 1; }
           done

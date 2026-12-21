@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/widgets/button/icon_button.dart';
 import 'package:pilinarafuture/common/widgets/dialog/dialog.dart';
 import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
@@ -26,7 +28,9 @@ import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
 class FavDetailPage extends StatefulWidget {
-  const FavDetailPage({super.key});
+  const FavDetailPage({super.key, required this.id, this.heroTag});
+  final int id;
+  final String? heroTag;
 
   @override
   State<FavDetailPage> createState() => _FavDetailPageState();
@@ -43,9 +47,12 @@ class _FavDetailPageState extends State<FavDetailPage>
   @override
   void initState() {
     super.initState();
-    mediaId = Get.parameters['mediaId']!;
+    mediaId = widget.id.toString();
     controller = Get.put(
-      FavDetailController(),
+      FavDetailController(
+        widget.id,
+        widget.heroTag ?? Utils.makeHeroTag(mediaId),
+      ),
       tag: Utils.makeHeroTag(mediaId),
     );
   }
@@ -56,80 +63,80 @@ class _FavDetailPageState extends State<FavDetailPage>
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     padding = MediaQuery.viewPaddingOf(context);
-    return Obx(
-      () {
-        final enableMultiSelect = controller.enableMultiSelect.value;
-        return popScope(
-          canPop: !enableMultiSelect,
-          onPopInvokedWithResult: (didPop, result) {
-            if (enableMultiSelect) {
-              controller.handleSelect();
-            }
-          },
-          child: SimpleScaffold(
-            fab: Padding(
-              padding: .only(
-                right: kFloatingActionButtonMargin + padding.right,
-                bottom: kFloatingActionButtonMargin + padding.bottom,
-              ),
-              child: Obx(
-                () => controller.folderInfo.value.mediaCount > 0
-                    ? AnimatedSlide(
-                        offset: controller.isPlayAll.value
-                            ? Offset.zero
-                            : const Offset(0.75, 0),
-                        duration: const Duration(milliseconds: 120),
-                        child: GestureDetector(
-                          onHorizontalDragDown: (details) =>
-                              controller.dx = details.localPosition.dx,
-                          onHorizontalDragStart: (details) =>
-                              controller.setIsPlayAll(
-                                details.localPosition.dx < controller.dx,
-                              ),
-                          child: FloatingActionButton.extended(
-                            onPressed: () {
-                              if (controller.isPlayAll.value) {
-                                controller.toViewPlayAll();
-                              } else {
-                                controller.setIsPlayAll(true);
-                              }
-                            },
-                            label: const Text('播放全部'),
-                            icon: const Icon(Icons.playlist_play),
-                          ),
-                        ),
-                      )
-                    : const SizedBox.shrink(),
-              ),
+    return Obx(() {
+      final enableMultiSelect = controller.enableMultiSelect.value;
+      return popScope(
+        canPop: !enableMultiSelect,
+        onPopInvokedWithResult: (didPop, result) {
+          if (enableMultiSelect) {
+            controller.handleSelect();
+          }
+        },
+        child: SimpleScaffold(
+          fab: Padding(
+            padding: .only(
+              right: kFloatingActionButtonMargin + padding.right,
+              bottom: kFloatingActionButtonMargin + padding.bottom,
             ),
-            body: refreshIndicator(
-              onRefresh: controller.onRefresh,
-              child: CustomScrollView(
-                physics: const AlwaysScrollableScrollPhysics(),
-                controller: controller.scrollController,
-                slivers: [
-                  _buildHeader(enableMultiSelect, theme),
-                  SliverPadding(
-                    padding: EdgeInsets.only(
-                      left: padding.left,
-                      right: padding.right,
-                      bottom: padding.bottom + 100,
-                    ),
-                    sliver: Obx(
-                      () => _buildBody(
-                        enableMultiSelect,
-                        theme,
-                        controller.loadingState.value,
+            child: Obx(
+              () => controller.folderInfo.value.mediaCount > 0
+                  ? AnimatedSlide(
+                      offset: controller.isPlayAll.value
+                          ? Offset.zero
+                          : const Offset(0.75, 0),
+                      duration: const Duration(milliseconds: 120),
+                      child: GestureDetector(
+                        onHorizontalDragDown: (details) =>
+                            controller.dx = details.localPosition.dx,
+                        onHorizontalDragStart: (details) =>
+                            controller.setIsPlayAll(
+                              details.localPosition.dx < controller.dx,
+                            ),
+                        child: FloatingActionButton.extended(
+                          onPressed: () {
+                            if (controller.isPlayAll.value) {
+                              controller.toViewPlayAll();
+                            } else {
+                              controller.setIsPlayAll(true);
+                            }
+                          },
+                          label: Text(
+                            tr('pages.fav_detail.view.text_6e6523fc'),
+                          ),
+                          icon: const Icon(Icons.playlist_play),
+                        ),
                       ),
-                    ),
-                  ),
-                ],
-              ),
+                    )
+                  : const SizedBox.shrink(),
             ),
           ),
-        );
-      },
-    );
+          body: refreshIndicator(
+            onRefresh: controller.onRefresh,
+            child: CustomScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              controller: controller.scrollController,
+              slivers: [
+                _buildHeader(enableMultiSelect, theme),
+                SliverPadding(
+                  padding: EdgeInsets.only(
+                    left: padding.left,
+                    right: padding.right,
+                    bottom: padding.bottom + 100,
+                  ),
+                  sliver: Obx(
+                    () => _buildBody(
+                      enableMultiSelect,
+                      theme,
+                      controller.loadingState.value,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    });
   }
 
   Widget _buildHeader(bool enableMultiSelect, ThemeData theme) {
@@ -140,18 +147,18 @@ class _FavDetailPageState extends State<FavDetailPage>
               mainAxisSize: .min,
               children: [
                 IconButton(
-                  tooltip: '取消',
+                  tooltip: tr('pages.fav_detail.view.tooltip_2cd0f3be'),
                   onPressed: controller.handleSelect,
                   icon: const Icon(Icons.close_outlined),
                 ),
-                Obx(
-                  () {
-                    return Text(
-                      '已选: ${controller.checkedCount}',
-                      style: const TextStyle(fontSize: 15),
-                    );
-                  },
-                ),
+                Obx(() {
+                  return Text(
+                    tr('pages.fav_detail.view.text_9ca731a4', [
+                      controller.checkedCount,
+                    ]),
+                    style: const TextStyle(fontSize: 15),
+                  );
+                }),
               ],
             )
           : null,
@@ -167,7 +174,9 @@ class _FavDetailPageState extends State<FavDetailPage>
                   style: theme.textTheme.titleMedium,
                 ),
                 Text(
-                  '共${controller.folderInfo.value.mediaCount}条视频',
+                  tr('pages.fav_detail.view.text_7747a9be', [
+                    controller.folderInfo.value.mediaCount,
+                  ]),
                   style: theme.textTheme.labelMedium,
                 ),
               ],
@@ -180,11 +189,11 @@ class _FavDetailPageState extends State<FavDetailPage>
   List<Widget> _actions(ThemeData theme) {
     return [
       IconButton(
-        tooltip: '搜索',
+        tooltip: tr('pages.fav_detail.view.tooltip_44ce7ae9'),
         onPressed: () {
           final folderInfo = controller.folderInfo.value;
-          Get.toNamed(
-            '/favSearch',
+          nav.open(
+            RouteId.favSearch,
             arguments: {
               'type': 0,
               'mediaId': int.parse(mediaId),
@@ -202,7 +211,7 @@ class _FavDetailPageState extends State<FavDetailPage>
             ? const SizedBox.shrink()
             : IconButton(
                 iconSize: 22,
-                tooltip: '分享',
+                tooltip: tr('pages.fav_detail.view.tooltip_7e564575'),
                 onPressed: () => ShareUtils.shareText(
                   'https://www.bilibili.com/medialist/detail/ml${controller.mediaId}',
                 ),
@@ -210,26 +219,19 @@ class _FavDetailPageState extends State<FavDetailPage>
               );
       }),
       pageOrderBtn,
-      Obx(
-        () {
-          return StaticPopupMenuButton<FavOrderType>(
-            icon: const Icon(Icons.sort),
-            initialValue: controller.order.value,
-            tooltip: '排序方式',
-            onSelected: (value) => controller
-              ..order.value = value
-              ..onReload(),
-            itemBuilder: (context) => FavOrderType.values
-                .map(
-                  (e) => PopupMenuItem(
-                    value: e,
-                    child: Text(e.label),
-                  ),
-                )
-                .toList(),
-          );
-        },
-      ),
+      Obx(() {
+        return StaticPopupMenuButton<FavOrderType>(
+          icon: const Icon(Icons.sort),
+          initialValue: controller.order.value,
+          tooltip: tr('pages.fav_detail.view.tooltip_1ce6b1d7'),
+          onSelected: (value) => controller
+            ..order.value = value
+            ..onReload(),
+          itemBuilder: (context) => FavOrderType.values
+              .map((e) => PopupMenuItem(value: e, child: Text(e.label)))
+              .toList(),
+        );
+      }),
       if (controller.account.isLogin)
         StaticPopupMenuButton(
           icon: const Icon(Icons.more_vert),
@@ -240,24 +242,28 @@ class _FavDetailPageState extends State<FavDetailPage>
               if (isOwner) ...[
                 PopupMenuItem(
                   onTap: controller.onSort,
-                  child: const Text('排序'),
+                  child: Text(tr('pages.fav_detail.view.text_a96c9a85')),
                 ),
                 PopupMenuItem(
-                  onTap: () =>
-                      Get.toNamed(
-                        '/createFav',
-                        parameters: {'mediaId': mediaId},
-                      )?.then((res) {
+                  onTap: () => nav
+                      .open(RouteId.createFav, parameters: {'mediaId': mediaId})
+                      ?.then((res) {
                         if (res is FavFolderInfo) {
                           controller.folderInfo.value = res;
                         }
                       }),
-                  child: const Text('编辑信息'),
+                  child: Text(tr('pages.fav_detail.view.text_18fb6dcc')),
                 ),
               ] else
                 PopupMenuItem(
                   onTap: () => controller.onFav(folderInfo.favState == 1),
-                  child: Text('${folderInfo.favState == 1 ? '取消' : ''}收藏'),
+                  child: Text(
+                    tr('pages.fav_detail.view.text_3d6a15eb', [
+                      folderInfo.favState == 1
+                          ? tr('pages.fav_detail.view.argument_2cd0f3be')
+                          : '',
+                    ]),
+                  ),
                 ),
               if (BiliUtils.isPublicFav(folderInfo.attr))
                 PopupMenuItem(
@@ -273,23 +279,25 @@ class _FavDetailPageState extends State<FavDetailPage>
                       uname: folderInfo.upper?.name,
                     ),
                   ),
-                  child: const Text('分享至动态'),
+                  child: Text(tr('pages.fav_detail.view.text_d8216c17')),
                 ),
               if (isOwner) ...<PopupMenuEntry>[
                 PopupMenuItem(
                   onTap: controller.cleanFav,
-                  child: const Text('清除失效内容'),
+                  child: Text(tr('pages.fav_detail.view.text_1a482918')),
                 ),
                 if (!BiliUtils.isDefaultFav(folderInfo.attr)) ...[
                   const PopupMenuDivider(height: 12),
                   PopupMenuItem(
                     onTap: () => showConfirmDialog(
                       context: context,
-                      title: const Text('确定删除该收藏夹?'),
+                      title: Text(tr('pages.fav_detail.view.text_d9850519')),
                       onConfirm: () =>
                           FavHttp.deleteFolder(mediaIds: mediaId).then((res) {
                             if (res.isSuccess) {
-                              SmartDialog.showToast('删除成功');
+                              SmartDialog.showToast(
+                                tr('pages.fav_detail.view.showtoast_5223f91b'),
+                              );
                               Get.back(result: true);
                             } else {
                               res.toast();
@@ -297,10 +305,8 @@ class _FavDetailPageState extends State<FavDetailPage>
                           }),
                     ),
                     child: Text(
-                      '删除',
-                      style: TextStyle(
-                        color: theme.colorScheme.error,
-                      ),
+                      tr('pages.fav_detail.view.text_2f9daa82'),
+                      style: TextStyle(color: theme.colorScheme.error),
                     ),
                   ),
                 ],
@@ -319,7 +325,7 @@ class _FavDetailPageState extends State<FavDetailPage>
       TextButton(
         style: btnStyle,
         onPressed: () => controller.handleSelect(checked: true),
-        child: const Text('全选'),
+        child: Text(tr('pages.fav_detail.view.text_3a5040b6')),
       ),
       TextButton(
         style: btnStyle,
@@ -330,7 +336,10 @@ class _FavDetailPageState extends State<FavDetailPage>
           mediaId: controller.mediaId,
           mid: controller.account.mid,
         ),
-        child: Text('复制', style: textStyle),
+        child: Text(
+          tr('pages.fav_detail.view.text_63d90d97'),
+          style: textStyle,
+        ),
       ),
       TextButton(
         style: btnStyle,
@@ -341,13 +350,16 @@ class _FavDetailPageState extends State<FavDetailPage>
           mediaId: controller.mediaId,
           mid: controller.account.mid,
         ),
-        child: Text('移动', style: textStyle),
+        child: Text(
+          tr('pages.fav_detail.view.text_fc6bb436'),
+          style: textStyle,
+        ),
       ),
       TextButton(
         style: btnStyle,
         onPressed: controller.onRemove,
         child: Text(
-          '删除',
+          tr('pages.fav_detail.view.text_2f9daa82'),
           style: TextStyle(color: theme.colorScheme.error),
         ),
       ),
@@ -371,101 +383,106 @@ class _FavDetailPageState extends State<FavDetailPage>
         ),
         child: SizedBox(
           height: 110,
-          child: Obx(
-            () {
-              final folderInfo = controller.folderInfo.value;
-              return Row(
-                spacing: 12,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Stack(
-                    clipBehavior: Clip.none,
-                    children: [
-                      Hero(
-                        tag: controller.heroTag,
-                        child: NetworkImgLayer(
-                          width: 176,
-                          height: 110,
-                          src: folderInfo.cover,
-                        ),
-                      ),
-                      Positioned(
-                        right: 6,
-                        top: 6,
-                        child: Obx(() {
-                          if (controller.isOwner ||
-                              controller.loadingState.value is! Success) {
-                            return const SizedBox.shrink();
-                          }
-                          bool isFav = folderInfo.favState == 1;
-                          return iconButton(
-                            size: 28,
-                            iconSize: 18,
-                            tooltip: '${isFav ? '取消' : ''}收藏',
-                            onPressed: () => controller.onFav(isFav),
-                            icon: isFav
-                                ? const Icon(Icons.favorite)
-                                : const Icon(Icons.favorite_border),
-                            bgColor: isFav
-                                ? theme.colorScheme.secondaryContainer
-                                : theme.colorScheme.onInverseSurface,
-                            iconColor: isFav
-                                ? theme.colorScheme.onSecondaryContainer
-                                : theme.colorScheme.onSurfaceVariant,
-                          );
-                        }),
-                      ),
-                    ],
-                  ),
-                  if (folderInfo.title.isNotEmpty)
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Expanded(
-                            child: Text(
-                              folderInfo.title,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: theme.textTheme.titleMedium!.fontSize,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                          ),
-                          GestureDetector(
-                            onTap: () => Get.toNamed(
-                              '/member?mid=${folderInfo.upper!.mid}',
-                            ),
-                            child: Text(
-                              folderInfo.upper!.name!,
-                              style: TextStyle(
-                                color: theme.colorScheme.primary,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          if (folderInfo.intro?.isNotEmpty == true) ...[
-                            Text(
-                              folderInfo.intro!,
-                              style: style,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            const SizedBox(height: 4),
-                          ],
-                          Text(
-                            '共${folderInfo.mediaCount}条视频 · '
-                            '${BiliUtils.isPublicFavText(folderInfo.attr)}',
-                            style: style,
-                          ),
-                        ],
+          child: Obx(() {
+            final folderInfo = controller.folderInfo.value;
+            return Row(
+              spacing: 12,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    Hero(
+                      tag: controller.heroTag,
+                      child: NetworkImgLayer(
+                        width: 176,
+                        height: 110,
+                        src: folderInfo.cover,
                       ),
                     ),
-                ],
-              );
-            },
-          ),
+                    Positioned(
+                      right: 6,
+                      top: 6,
+                      child: Obx(() {
+                        if (controller.isOwner ||
+                            controller.loadingState.value is! Success) {
+                          return const SizedBox.shrink();
+                        }
+                        bool isFav = folderInfo.favState == 1;
+                        return iconButton(
+                          size: 28,
+                          iconSize: 18,
+                          tooltip: tr(
+                            'pages.fav_detail.view.tooltip_3d6a15eb',
+                            [
+                              isFav
+                                  ? tr(
+                                      'pages.fav_detail.view.argument_2cd0f3be',
+                                    )
+                                  : '',
+                            ],
+                          ),
+                          onPressed: () => controller.onFav(isFav),
+                          icon: isFav
+                              ? const Icon(Icons.favorite)
+                              : const Icon(Icons.favorite_border),
+                          bgColor: isFav
+                              ? theme.colorScheme.secondaryContainer
+                              : theme.colorScheme.onInverseSurface,
+                          iconColor: isFav
+                              ? theme.colorScheme.onSecondaryContainer
+                              : theme.colorScheme.onSurfaceVariant,
+                        );
+                      }),
+                    ),
+                  ],
+                ),
+                if (folderInfo.title.isNotEmpty)
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: Text(
+                            folderInfo.title,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: theme.textTheme.titleMedium!.fontSize,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                        GestureDetector(
+                          onTap: () => nav.space(folderInfo.upper!.mid),
+                          child: Text(
+                            folderInfo.upper!.name!,
+                            style: TextStyle(color: theme.colorScheme.primary),
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        if (folderInfo.intro?.isNotEmpty == true) ...[
+                          Text(
+                            folderInfo.intro!,
+                            style: style,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          const SizedBox(height: 4),
+                        ],
+                        Text(
+                          tr('pages.fav_detail.view.text_1bcd45dd', [
+                            folderInfo.mediaCount,
+                            BiliUtils.isPublicFavText(folderInfo.attr),
+                          ]),
+                          style: style,
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
+            );
+          }),
         ),
       ),
     );
@@ -489,7 +506,9 @@ class _FavDetailPageState extends State<FavDetailPage>
                       height: 60,
                       alignment: Alignment.center,
                       child: Text(
-                        controller.isEnd ? '没有更多了' : '加载中...',
+                        controller.isEnd
+                            ? tr('pages.fav_detail.view.text_cbbea4cf')
+                            : tr('pages.fav_detail.view.text_9dc0825f'),
                         style: TextStyle(
                           color: theme.colorScheme.outline,
                           fontSize: 13,

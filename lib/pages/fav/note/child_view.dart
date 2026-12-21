@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/widgets/button/icon_button.dart';
 import 'package:pilinarafuture/common/widgets/dialog/dialog.dart';
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
@@ -76,7 +77,7 @@ class _FavNoteChildPageState extends State<FavNoteChildPage>
                 const SizedBox(width: 16),
                 iconButton(
                   size: 32,
-                  tooltip: '取消',
+                  tooltip: tr('pages.fav.note.child_view.tooltip_2cd0f3be'),
                   context: context,
                   icon: const Icon(Icons.clear),
                   onPressed: _favNoteController.onDisable,
@@ -99,13 +100,9 @@ class _FavNoteChildPageState extends State<FavNoteChildPage>
                     checked: !_favNoteController.allSelected.value,
                     disableSelect: false,
                   ),
-                  child: const Padding(
-                    padding: EdgeInsets.only(
-                      top: 14,
-                      bottom: 14,
-                      right: 12,
-                    ),
-                    child: Text('全选'),
+                  child: Padding(
+                    padding: EdgeInsets.only(top: 14, bottom: 14, right: 12),
+                    child: Text(tr('pages.fav.note.child_view.text_3a5040b6')),
                   ),
                 ),
                 const Spacer(),
@@ -118,12 +115,14 @@ class _FavNoteChildPageState extends State<FavNoteChildPage>
                     if (_favNoteController.checkedCount != 0) {
                       showConfirmDialog(
                         context: context,
-                        title: const Text('确定删除已选中的笔记吗？'),
+                        title: Text(
+                          tr('pages.fav.note.child_view.text_5c5a1bfb'),
+                        ),
                         onConfirm: _favNoteController.onRemove,
                       );
                     }
                   },
-                  child: const Text('删除'),
+                  child: Text(tr('pages.fav.note.child_view.text_2f9daa82')),
                 ),
                 const SizedBox(width: 16),
               ],

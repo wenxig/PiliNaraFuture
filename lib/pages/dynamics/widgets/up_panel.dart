@@ -1,21 +1,21 @@
+import 'package:pilinarafuture/settings/settings.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/assets.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/models/common/dynamic/up_panel_position.dart';
 import 'package:pilinarafuture/models/dynamics/up.dart';
 import 'package:pilinarafuture/pages/dynamics/controller.dart';
-import 'package:pilinarafuture/pages/live_follow/view.dart';
 import 'package:pilinarafuture/utils/accounts.dart';
 import 'package:pilinarafuture/utils/extension/num_ext.dart';
 import 'package:pilinarafuture/utils/feed_back.dart';
 import 'package:pilinarafuture/utils/global_data.dart';
 import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
-import 'package:pilinarafuture/utils/storage.dart';
 import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:get/get.dart';
-import 'package:hive_ce/hive.dart';
 
 class UpPanel extends StatefulWidget {
   const UpPanel({
@@ -35,7 +35,7 @@ class _UpPanelState extends State<UpPanel> {
   late final controller = widget.dynamicsController;
   late final isTop = controller.upPanelPosition == UpPanelPosition.top;
 
-  void toFollowPage() => Get.to(const LiveFollowPage());
+  void toFollowPage() => nav.open(RouteId.liveFollow);
 
   @override
   Widget build(BuildContext context) {
@@ -68,7 +68,10 @@ class _UpPanelState extends State<UpPanel> {
                 TextSpan(
                   children: [
                     TextSpan(
-                      text: 'Live(${upData.liveUsers?.count ?? 0})',
+                      text: tr(
+                        'pages.dynamics.widgets.up_panel.text_03372c12',
+                        [upData.liveUsers?.count ?? 0],
+                      ),
                     ),
                     if (!isTop) ...[
                       const TextSpan(text: '\n'),
@@ -109,9 +112,9 @@ class _UpPanelState extends State<UpPanel> {
         SliverToBoxAdapter(
           child: upItemBuild(theme, UpItem(face: '', uname: '全部动态', mid: -1)),
         ),
-        StreamBuilder<BoxEvent>(
-          stream: GStorage.setting.watch().where(
-            (event) => event.key == SettingBoxKey.dynamicsShowSelfUp,
+        StreamBuilder<String>(
+          stream: prefs.changes.where(
+            (event) => event == SettingBoxKey.dynamicsShowSelfUp,
           ),
           builder: (context, _) {
             if (!Pref.dynamicsShowSelfUp) {
@@ -156,7 +159,7 @@ class _UpPanelState extends State<UpPanel> {
     final isCurrent = isLive || currentMid == item.mid || currentMid == -1;
 
     final isAll = item.mid == -1;
-    void toMemberPage() => Get.toNamed('/member?mid=${item.mid}');
+    void toMemberPage() => nav.space(item.mid);
 
     Widget avatar;
     if (isAll) {
@@ -192,7 +195,9 @@ class _UpPanelState extends State<UpPanel> {
               top: isLive && !isTop ? -5 : 0,
               right: -6,
               child: Badge(
-                label: const Text(' Live '),
+                label: Text(
+                  tr('pages.dynamics.widgets.up_panel.text_33548e9c'),
+                ),
                 textColor: theme.colorScheme.onSecondaryContainer,
                 backgroundColor: theme.colorScheme.secondaryContainer
                     .withValues(alpha: 0.75),
@@ -244,7 +249,9 @@ class _UpPanelState extends State<UpPanel> {
               Padding(
                 padding: const .symmetric(horizontal: 4),
                 child: Text(
-                  isTop ? '${remarkedName(item.mid, item.uname!)}\n' : remarkedName(item.mid, item.uname!),
+                  isTop
+                      ? '${remarkedName(item.mid, item.uname!)}\n'
+                      : remarkedName(item.mid, item.uname!),
                   maxLines: 2,
                   textAlign: .center,
                   overflow: .ellipsis,

@@ -1,4 +1,7 @@
-import 'dart:io' show Platform;
+import 'package:pilinarafuture/settings/settings.dart';
+import 'package:pilinarafuture/pages/setting/widgets/settings_slider.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
+
 import 'dart:math' as math;
 
 import 'package:pilinarafuture/common/widgets/custom_icon.dart';
@@ -9,8 +12,6 @@ import 'package:pilinarafuture/pages/live_room/superchat/superchat_card.dart';
 import 'package:pilinarafuture/plugin/pl_player/utils/fullscreen.dart';
 import 'package:pilinarafuture/utils/extension/num_ext.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
-import 'package:pilinarafuture/utils/storage.dart';
-import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -35,9 +36,9 @@ class _FullScreenScState extends State<FullScreenSc> {
   @override
   void initState() {
     super.initState();
-    if (Platform.isAndroid) {
+    if (PlatformUtils.isAndroid) {
       landscapeLeftMode();
-    } else if (Platform.isIOS) {
+    } else if (PlatformUtils.isIOS) {
       landscapeRightMode();
     }
   }
@@ -65,11 +66,11 @@ class _FullScreenScState extends State<FullScreenSc> {
     _opacity = 1.0;
     _enable = true;
     _width = kFullScreenSCWidth;
-    GStorage.setting.deleteAll({
-      SettingBoxKey.enableFullScreenSC,
-      SettingBoxKey.fullScreenSCWidth,
-      SettingBoxKey.fullScreenSCOpacity,
-      SettingBoxKey.fullScreenSCScale,
+    prefs.resetAll({
+      K.enableFullScreenSC,
+      K.fullScreenSCWidth,
+      K.fullScreenSCOpacity,
+      K.fullScreenSCScale,
     });
     setState(() {});
   }
@@ -77,7 +78,7 @@ class _FullScreenScState extends State<FullScreenSc> {
   void _onEnableChanged([_]) {
     _enable = !_enable;
     setState(() {});
-    GStorage.setting.put(SettingBoxKey.enableFullScreenSC, _enable);
+    prefs.write(K.enableFullScreenSC.to(_enable));
   }
 
   void _onOpacityChanged(double value) {
@@ -86,7 +87,7 @@ class _FullScreenScState extends State<FullScreenSc> {
   }
 
   void _onOpacityChangeEnd(double value) {
-    GStorage.setting.put(SettingBoxKey.fullScreenSCOpacity, _opacity);
+    prefs.write(K.fullScreenSCOpacity.to(_opacity));
   }
 
   void _onScaleChanged(double value) {
@@ -95,7 +96,7 @@ class _FullScreenScState extends State<FullScreenSc> {
   }
 
   void _onScaleChangeEnd(double value) {
-    GStorage.setting.put(SettingBoxKey.fullScreenSCScale, _scale);
+    prefs.write(K.fullScreenSCScale.to(_scale));
   }
 
   @override
@@ -104,18 +105,20 @@ class _FullScreenScState extends State<FullScreenSc> {
       appBar: AppBar(
         title: Row(
           children: [
-            const Text('全屏 SuperChat 设置'),
+            Text(tr('pages.setting.pages.fullscreen_sc.text_69db2199')),
             Transform.scale(
               scale: 0.8,
               alignment: .centerRight,
-              child: Switch(
-                value: _enable,
-                onChanged: _onEnableChanged,
-              ),
+              child: Switch(value: _enable, onChanged: _onEnableChanged),
             ),
           ],
         ),
-        actions: [TextButton(onPressed: _onReset, child: const Text('重置'))],
+        actions: [
+          TextButton(
+            onPressed: _onReset,
+            child: Text(tr('pages.setting.pages.fullscreen_sc.text_cb5d682b')),
+          ),
+        ],
       ),
       body: SafeArea(
         top: false,
@@ -155,18 +158,21 @@ class _FullScreenScState extends State<FullScreenSc> {
                             Expanded(
                               flex: 3,
                               child: Text(
-                                '不透明度: ${_opacity.toStringAsFixed(2)}',
+                                tr(
+                                  'pages.setting.pages.fullscreen_sc.text_71e764dd',
+                                  [_opacity.toStringAsFixed(2)],
+                                ),
                               ),
                             ),
                             Expanded(
                               flex: 7,
-                              child: Slider(
+                              child: SettingsSlider(
                                 min: 0.1,
                                 max: 1.0,
                                 padding: .zero,
                                 value: _opacity,
-                                onChanged: _onOpacityChanged,
-                                onChangeEnd: _onOpacityChangeEnd,
+                                onPreview: _onOpacityChanged,
+                                onCommit: _onOpacityChangeEnd,
                               ),
                             ),
                           ],
@@ -175,17 +181,22 @@ class _FullScreenScState extends State<FullScreenSc> {
                           children: [
                             Expanded(
                               flex: 3,
-                              child: Text('缩放: ${_scale.toStringAsFixed(2)}'),
+                              child: Text(
+                                tr(
+                                  'pages.setting.pages.fullscreen_sc.text_d791e486',
+                                  [_scale.toStringAsFixed(2)],
+                                ),
+                              ),
                             ),
                             Expanded(
                               flex: 7,
-                              child: Slider(
+                              child: SettingsSlider(
                                 min: 0.1,
                                 max: 1.0,
                                 padding: .zero,
                                 value: _scale,
-                                onChanged: _onScaleChanged,
-                                onChangeEnd: _onScaleChangeEnd,
+                                onPreview: _onScaleChanged,
+                                onCommit: _onScaleChangeEnd,
                               ),
                             ),
                           ],
@@ -211,10 +222,7 @@ class _FullScreenScState extends State<FullScreenSc> {
           SizedBox(
             width: _width,
             child: IgnorePointer(
-              child: SuperChatCard(
-                item: _randomSC,
-                persistentSC: true,
-              ),
+              child: SuperChatCard(item: _randomSC, persistentSC: true),
             ),
           ),
           Positioned(
@@ -255,6 +263,6 @@ class _FullScreenScState extends State<FullScreenSc> {
   }
 
   void _onHorizontalDragEnd(DragEndDetails details) {
-    GStorage.setting.put(SettingBoxKey.fullScreenSCWidth, _width);
+    prefs.write(K.fullScreenSCWidth.to(_width));
   }
 }

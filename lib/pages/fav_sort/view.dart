@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/widgets/reorder_mixin.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/http/fav.dart';
@@ -49,7 +50,11 @@ class _FavSortPageState extends State<FavSortPage> with ReorderMixin {
   Widget build(BuildContext context) {
     return SimpleScaffold(
       appBar: AppBar(
-        title: Text('排序: ${_favDetailController.folderInfo.value.title}'),
+        title: Text(
+          tr('pages.fav_sort.view.text_82bb152f', [
+            _favDetailController.folderInfo.value.title,
+          ]),
+        ),
         actions: [
           TextButton(
             onPressed: () {
@@ -62,7 +67,9 @@ class _FavSortPageState extends State<FavSortPage> with ReorderMixin {
                 sort: sort.join(','),
               ).then((res) {
                 if (res.isSuccess) {
-                  SmartDialog.showToast('排序完成');
+                  SmartDialog.showToast(
+                    tr('pages.fav_sort.view.showtoast_3082ee02'),
+                  );
                   _favDetailController.loadingState.value = Success(sortList);
                   if (mounted) {
                     Get.back();
@@ -72,7 +79,7 @@ class _FavSortPageState extends State<FavSortPage> with ReorderMixin {
                 }
               });
             },
-            child: const Text('完成'),
+            child: Text(tr('pages.fav_sort.view.text_c0b3fbff')),
           ),
           const SizedBox(width: 16),
         ],

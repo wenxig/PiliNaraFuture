@@ -1,5 +1,5 @@
-import 'dart:io' show Platform;
-
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/image/image_save.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
@@ -14,8 +14,6 @@ import 'package:pilinarafuture/utils/duration_utils.dart';
 import 'package:pilinarafuture/utils/num_utils.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:flutter/services.dart' show HapticFeedback;
-import 'package:get/get_core/src/get_main.dart';
-import 'package:get/get_navigation/src/extension_navigation.dart';
 import 'package:material_ui/material_ui.dart';
 
 const _kItemWidth = 140.0;
@@ -24,10 +22,7 @@ const _kRadius = Radius.circular(6);
 const _kBorderRadius = BorderRadius.all(_kRadius);
 
 class SearchAllUserItem extends StatelessWidget {
-  const SearchAllUserItem({
-    super.key,
-    required this.item,
-  });
+  const SearchAllUserItem({super.key, required this.item});
 
   final SearchUser item;
 
@@ -42,7 +37,7 @@ class SearchAllUserItem extends StatelessWidget {
         crossAxisAlignment: .start,
         children: [
           InkWell(
-            onTap: () => Get.toNamed('/member?mid=${item.mid}'),
+            onTap: () => nav.space(item.mid),
             child: Padding(
               padding: const .symmetric(horizontal: 12, vertical: 5),
               child: Row(
@@ -75,8 +70,13 @@ class SearchAllUserItem extends StatelessWidget {
                         const SizedBox(height: 2),
                         Text.rich(
                           TextSpan(
-                            text:
-                                '${NumUtils.numFormat(item.fans)}粉丝 · ${NumUtils.numFormat(item.videos)}个视频',
+                            text: tr(
+                              'pages.search_panel.all.widgets.user.text_a6efe433',
+                              [
+                                NumUtils.numFormat(item.fans),
+                                NumUtils.numFormat(item.videos),
+                              ],
+                            ),
                             children: item.officialVerify?.desc != null
                                 ? [
                                     TextSpan(
@@ -158,7 +158,7 @@ Widget _buildVideoItem(
         onTap: () => pushVideoH(video),
         onLongPress: PlatformUtils.isMobile
             ? () {
-                Platform.isIOS
+                PlatformUtils.isIOS
                     ? HapticFeedback.heavyImpact()
                     : HapticFeedback.vibrate();
                 onLongPress();

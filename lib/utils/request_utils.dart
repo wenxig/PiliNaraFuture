@@ -1,3 +1,7 @@
+import 'package:pilinarafuture/settings/settings.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/router/navigation.dart';
+
 import 'dart:convert' show jsonEncode;
 import 'dart:math';
 
@@ -27,14 +31,10 @@ import 'package:pilinarafuture/pages/fav_detail/controller.dart'
 import 'package:pilinarafuture/pages/group_panel/view.dart';
 import 'package:pilinarafuture/pages/login/geetest/geetest_webview_dialog.dart';
 import 'package:pilinarafuture/utils/accounts.dart';
-import 'package:pilinarafuture/utils/extension/context_ext.dart';
-import 'package:pilinarafuture/utils/extension/size_ext.dart';
 import 'package:pilinarafuture/utils/extension/string_ext.dart';
 import 'package:pilinarafuture/utils/extension/theme_ext.dart';
 import 'package:pilinarafuture/utils/feed_back.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
-import 'package:pilinarafuture/utils/storage.dart';
-import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/theme_utils.dart';
 import 'package:pilinarafuture/utils/utils.dart';
@@ -52,7 +52,7 @@ abstract final class RequestUtils {
     }
     final res = await UserHttp.historyStatus(account: account);
     if (res case Success(:final response)) {
-      GStorage.localCache.put(LocalCacheKey.historyPause, response);
+      prefs.write(K.historyPause.to(response));
     }
   }
 
@@ -109,14 +109,12 @@ abstract final class RequestUtils {
     String tagName = '';
     final onCreate = await showConfirmDialog(
       context: context,
-      title: const Text('新建分组'),
+      title: Text(tr('utils.request_utils.text_3d49d9fc')),
       content: TextFormField(
         autofocus: true,
         initialValue: tagName,
         onChanged: (value) => tagName = value,
-        inputFormatters: [
-          LengthLimitingTextInputFormatter(16),
-        ],
+        inputFormatters: [LengthLimitingTextInputFormatter(16)],
         decoration: const InputDecoration(border: OutlineInputBorder()),
       ),
     );
@@ -124,11 +122,25 @@ abstract final class RequestUtils {
       final res = await MemberHttp.createFollowTag(tagName);
       if (res case Success(:final response)) {
         onSuccess((tagid: response, tagName: tagName));
-        SmartDialog.showToast('创建成功');
+        SmartDialog.showToast(tr('utils.request_utils.showtoast_1ab62884'));
       } else {
         res.toast();
       }
     }
+  }
+
+  static Future<bool> setVideoLike(String bvid, bool liked) async {
+    final result = await VideoHttp.likeVideo(bvid: bvid, type: liked);
+    if (result case Success(:final response)) {
+      SmartDialog.showToast(
+        liked
+            ? response
+            : tr('pages.video.introduction.ugc.controller.showtoast_341f41d6'),
+      );
+      return true;
+    }
+    result.toast();
+    return false;
   }
 
   static Future<void> actionRelationMod({
@@ -143,13 +155,9 @@ abstract final class RequestUtils {
     }
     feedBack();
     if (!isFollow) {
-      final res = await VideoHttp.relationMod(
-        mid: mid,
-        act: 1,
-        reSrc: 11,
-      );
+      final res = await VideoHttp.relationMod(mid: mid, act: 1, reSrc: 11);
       if (res.isSuccess) {
-        SmartDialog.showToast('关注成功');
+        SmartDialog.showToast(tr('utils.request_utils.showtoast_abf555e5'));
         afterMod?.call(2);
       } else {
         res.toast();
@@ -182,7 +190,9 @@ abstract final class RequestUtils {
                     isAdd: !isSpecialFollowed,
                   );
                   if (res.isSuccess) {
-                    SmartDialog.showToast('$text成功');
+                    SmartDialog.showToast(
+                      tr('utils.request_utils.showtoast_ca3b64a6', [text]),
+                    );
                     afterMod?.call(isSpecialFollowed ? 2 : -10);
                   } else {
                     res.toast();
@@ -198,12 +208,16 @@ abstract final class RequestUtils {
                     useSafeArea: true,
                     isScrollControlled: true,
                     constraints: BoxConstraints(
-                      maxWidth: min(640, context.mediaQueryShortestSide),
+                      maxWidth: min(
+                        640,
+                        MediaQuery.sizeOf(context).shortestSide,
+                      ),
                     ),
                     builder: (BuildContext context) {
                       final maxChildSize =
                           PlatformUtils.isMobile &&
-                              !context.mediaQuerySize.isPortrait
+                              !(MediaQuery.orientationOf(context) ==
+                                  Orientation.portrait)
                           ? 1.0
                           : 0.7;
                       return DraggableScrollableSheet(
@@ -228,7 +242,10 @@ abstract final class RequestUtils {
                     afterMod?.call(result.contains(-10) ? -10 : 2);
                   }
                 },
-                child: const Text('设置分组', style: TextStyle(fontSize: 14)),
+                child: Text(
+                  tr('utils.request_utils.text_4a48d745'),
+                  style: TextStyle(fontSize: 14),
+                ),
               ),
               DialogOption(
                 onPressed: () async {
@@ -239,13 +256,18 @@ abstract final class RequestUtils {
                     reSrc: 11,
                   );
                   if (res.isSuccess) {
-                    SmartDialog.showToast('取消关注成功');
+                    SmartDialog.showToast(
+                      tr('utils.request_utils.showtoast_4ee372ad'),
+                    );
                     afterMod?.call(0);
                   } else {
                     res.toast();
                   }
                 },
-                child: const Text('取消关注', style: TextStyle(fontSize: 14)),
+                child: Text(
+                  tr('utils.request_utils.text_dc89d336'),
+                  style: TextStyle(fontSize: 14),
+                ),
               ),
             ],
           ),
@@ -312,7 +334,7 @@ abstract final class RequestUtils {
           );
           final isSuccess = res.isSuccess;
           if (isSuccess) {
-            SmartDialog.showToast('动态检查通过');
+            SmartDialog.showToast(tr('utils.request_utils.showtoast_64555a15'));
             return;
           }
           showDialog(
@@ -327,21 +349,21 @@ abstract final class RequestUtils {
                     onPressed: () {
                       Get.back();
                       Utils.copyText('https://www.bilibili.com/opus/$id');
-                      Get.toNamed(
-                        '/webview',
+                      nav.open(
+                        RouteId.webview,
                         parameters: {
                           'url':
                               'https://www.bilibili.com/h5/comment/appeal?${ThemeUtils.themeUrl(colorScheme.isDark)}',
                         },
                       );
                     },
-                    child: const Text('申诉'),
+                    child: Text(tr('utils.request_utils.text_559724a3')),
                   ),
                 if (!isManual)
                   TextButton(
                     onPressed: Get.back,
                     child: Text(
-                      '关闭',
+                      tr('utils.request_utils.text_3fd47edc'),
                       style: TextStyle(color: colorScheme.outline),
                     ),
                   ),
@@ -365,14 +387,14 @@ abstract final class RequestUtils {
                               ),
                       ),
                       TextSpan(
-                        text: ' 动态检查结果',
+                        text: tr('utils.request_utils.text_bf52b197'),
                         style: TextStyle(color: color),
                       ),
                     ],
                   ),
                 ),
                 content: SelectionText(
-                  '${isSuccess ? '无账号状态下找到了你的动态，动态正常！' : '你的动态被shadow ban（仅自己可见）！'}${dynText != null ? ' \n\n动态内容: $dynText' : ''}',
+                  '${isSuccess ? tr('utils.request_utils.selectiontext_8bd74ec6') : tr('utils.request_utils.selectiontext_de01261b')}${dynText != null ? tr('utils.request_utils.selectiontext_2f06924e', [dynText]) : ''}',
                 ),
                 actions: actions.isEmpty ? null : actions,
               );
@@ -397,7 +419,11 @@ abstract final class RequestUtils {
     final status = like?.status ?? false;
 
     if (status ^ uiStatus) {
-      SmartDialog.showToast(status ? '点赞成功' : '取消赞');
+      SmartDialog.showToast(
+        status
+            ? tr('utils.request_utils.showtoast_1b3f994b')
+            : tr('utils.request_utils.showtoast_341f41d6'),
+      );
       onSuccess();
       return;
     }
@@ -407,7 +433,11 @@ abstract final class RequestUtils {
       up: status ? 2 : 1, // 1 已点赞 2 不喜欢 0 未操作
     );
     if (res.isSuccess) {
-      SmartDialog.showToast(status ? '取消赞' : '点赞成功');
+      SmartDialog.showToast(
+        status
+            ? tr('utils.request_utils.showtoast_341f41d6')
+            : tr('utils.request_utils.showtoast_1b3f994b'),
+      );
       like
         ?..count = (like.count ?? 0) + (status ? -1 : 1)
         ..status = !status;
@@ -434,7 +464,13 @@ abstract final class RequestUtils {
           context: context,
           builder: (context) {
             return AlertDialog(
-              title: Text('${isCopy ? '复制' : '移动'}到'),
+              title: Text(
+                tr('utils.request_utils.text_e4f6ee4c', [
+                  isCopy
+                      ? tr('utils.request_utils.argument_63d90d97')
+                      : tr('utils.request_utils.argument_fc6bb436'),
+                ]),
+              ),
               contentPadding: const EdgeInsets.only(top: 5),
               content: SingleChildScrollView(
                 child: RadioGroup(
@@ -458,7 +494,7 @@ abstract final class RequestUtils {
                 TextButton(
                   onPressed: Get.back,
                   child: Text(
-                    '取消',
+                    tr('utils.request_utils.text_2cd0f3be'),
                     style: TextStyle(
                       color: Theme.of(context).colorScheme.outline,
                     ),
@@ -501,7 +537,13 @@ abstract final class RequestUtils {
                             }
                           }
                           SmartDialog.dismiss();
-                          SmartDialog.showToast('${isCopy ? '复制' : '移动'}成功');
+                          SmartDialog.showToast(
+                            tr('utils.request_utils.showtoast_ca3b64a6', [
+                              isCopy
+                                  ? tr('utils.request_utils.argument_63d90d97')
+                                  : tr('utils.request_utils.argument_fc6bb436'),
+                            ]),
+                          );
                           Get.back();
                         } else {
                           SmartDialog.dismiss();
@@ -510,7 +552,7 @@ abstract final class RequestUtils {
                       });
                     }
                   },
-                  child: const Text('确认'),
+                  child: Text(tr('utils.request_utils.text_36f33ada')),
                 ),
               ],
             );
@@ -552,7 +594,7 @@ abstract final class RequestUtils {
     }
 
     if (!isGeeArgumentValid()) {
-      SmartDialog.showToast("参数为空");
+      SmartDialog.showToast(tr('utils.request_utils.showtoast_5f02d6ee'));
       return;
     }
 
@@ -582,10 +624,7 @@ abstract final class RequestUtils {
       captchaData
         ..validate = json['geetest_validate']
         ..seccode = json['geetest_seccode']
-        ..geetest = GeetestData(
-          challenge: json['geetest_challenge'],
-          gt: gt,
-        );
+        ..geetest = GeetestData(challenge: json['geetest_challenge'], gt: gt);
       gaiaVgateValidate();
     }
   }
@@ -604,7 +643,7 @@ abstract final class RequestUtils {
           actions: [
             TextButton(
               onPressed: Get.back,
-              child: const Text('关闭'),
+              child: Text(tr('utils.request_utils.text_3fd47edc')),
             ),
           ],
         ),

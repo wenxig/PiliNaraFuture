@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/widgets/badge.dart';
 import 'package:pilinarafuture/common/widgets/flutter/live_list_view.dart';
 import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
@@ -93,11 +95,13 @@ class LiveRoomChatPanel extends StatelessWidget {
                           TextSpan(
                             children: [
                               if (item.extra.mid == liveRoomController.ruid)
-                                const WidgetSpan(
+                                WidgetSpan(
                                   child: Padding(
                                     padding: .only(right: 4),
                                     child: PBadge(
-                                      text: '主播',
+                                      text: tr(
+                                        'pages.live_room.widgets.chat_panel.text_a41fab00',
+                                      ),
                                       isStack: false,
                                       type: .line_primary,
                                     ),
@@ -128,8 +132,7 @@ class LiveRoomChatPanel extends StatelessWidget {
                                     fontSize: 14,
                                   ),
                                   recognizer: NoDeadlineTapGestureRecognizer()
-                                    ..onTap = () =>
-                                        Get.toNamed('/member?mid=${reply.mid}'),
+                                    ..onTap = () => nav.space(reply.mid),
                                 ),
                               _buildMsg(devicePixelRatio, item),
                             ],
@@ -163,7 +166,9 @@ class LiveRoomChatPanel extends StatelessWidget {
                   ..superChatMsg.insert(0, item)
                   ..addDm(item);
               },
-              child: const Text('add superchat'),
+              child: Text(
+                tr('pages.live_room.widgets.chat_panel.text_fd6be576'),
+              ),
             ),
           ),
           Positioned(
@@ -175,7 +180,9 @@ class LiveRoomChatPanel extends StatelessWidget {
                   liveRoomController.superChatMsg.removeLast();
                 }
               },
-              child: const Text('remove superchat'),
+              child: Text(
+                tr('pages.live_room.widgets.chat_panel.text_f38ca49b'),
+              ),
             ),
           ),
         ],
@@ -209,8 +216,10 @@ class LiveRoomChatPanel extends StatelessWidget {
                       TextSpan(
                         children: [
                           TextSpan(
-                            text:
-                                'SC(${liveRoomController.superChatMsg.length})',
+                            text: tr(
+                              'pages.live_room.widgets.chat_panel.text_230dd6e5',
+                              [liveRoomController.superChatMsg.length],
+                            ),
                           ),
                           const WidgetSpan(
                             alignment: PlaceholderAlignment.middle,
@@ -236,7 +245,9 @@ class LiveRoomChatPanel extends StatelessWidget {
                   child: ElevatedButton.icon(
                     style: const ButtonStyle(visualDensity: .comfortable),
                     icon: const Icon(Icons.arrow_downward_rounded, size: 20),
-                    label: const Text('回到底部'),
+                    label: Text(
+                      tr('pages.live_room.widgets.chat_panel.text_2fdb6c46'),
+                    ),
                     onPressed: liveRoomController.handleJumpToBottom,
                   ),
                 )
@@ -297,10 +308,7 @@ class LiveRoomChatPanel extends StatelessWidget {
           spanChildren.add(
             TextSpan(
               text: nonMatchStr,
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 14,
-              ),
+              style: const TextStyle(color: Colors.white, fontSize: 14),
             ),
           );
           return '';
@@ -310,10 +318,7 @@ class LiveRoomChatPanel extends StatelessWidget {
     } else {
       return TextSpan(
         text: obj.text,
-        style: const TextStyle(
-          color: Colors.white,
-          fontSize: 14,
-        ),
+        style: const TextStyle(color: Colors.white, fontSize: 14),
       );
     }
   }
@@ -350,19 +355,25 @@ class LiveRoomChatPanel extends StatelessWidget {
         CustomPopupMenuItem(
           height: 38,
           onTap: () => Utils.copyText(Utils.jsonEncoder.convert(item.toJson())),
-          child: const Text('复制弹幕信息', style: TextStyle(fontSize: 13)),
+          child: Text(
+            tr('pages.live_room.widgets.chat_panel.text_f6ca0e5f'),
+            style: TextStyle(fontSize: 13),
+          ),
         ),
         CustomPopupMenuItem(
           height: 38,
-          onTap: () => Get.toNamed('/member?mid=${item.extra.mid}'),
-          child: const Text('去TA的个人空间', style: TextStyle(fontSize: 13)),
+          onTap: () => nav.space(item.extra.mid),
+          child: Text(
+            tr('pages.live_room.widgets.chat_panel.text_a756193f'),
+            style: TextStyle(fontSize: 13),
+          ),
         ),
-        if (liveRoomController.isLogin) ...[
+        if (liveRoomController.isMainLogin) ...[
           CustomPopupMenuItem(
             height: 38,
             onTap: () => liveRoomController.onAtUser(item),
-            child: const Text(
-              '@TA',
+            child: Text(
+              tr('pages.live_room.widgets.chat_panel.text_a327ea2f'),
               style: TextStyle(fontSize: 13),
             ),
           ),
@@ -375,13 +386,15 @@ class LiveRoomChatPanel extends StatelessWidget {
                 type: 1,
               );
               if (res.isSuccess) {
-                SmartDialog.showToast('屏蔽成功');
+                SmartDialog.showToast(
+                  tr('pages.live_room.widgets.chat_panel.showtoast_e04041df'),
+                );
               } else {
                 res.toast();
               }
             },
-            child: const Text(
-              '屏蔽发送者',
+            child: Text(
+              tr('pages.live_room.widgets.chat_panel.text_acd50c21'),
               style: TextStyle(fontSize: 13),
             ),
           ),
@@ -393,8 +406,8 @@ class LiveRoomChatPanel extends StatelessWidget {
               msg: item.text,
               extra: item.extra,
             ),
-            child: const Text(
-              '举报选中弹幕',
+            child: Text(
+              tr('pages.live_room.widgets.chat_panel.text_c312e331'),
               style: TextStyle(fontSize: 13),
             ),
           ),
@@ -409,4 +422,3 @@ class LiveRoomChatPanel extends StatelessWidget {
     });
   }
 }
-

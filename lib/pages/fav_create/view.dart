@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/i18n/strings.dart';
+
 import 'dart:io' show File;
 
 import 'package:pilinarafuture/common/widgets/dialog/simple_dialog_option.dart';
@@ -82,12 +84,18 @@ class _CreateFavPageState extends State<CreateFavPage> {
   Widget build(BuildContext context) {
     return SimpleScaffold(
       appBar: AppBar(
-        title: Text(_mediaId != null ? '编辑' : '创建'),
+        title: Text(
+          _mediaId != null
+              ? tr('pages.fav_create.view.text_05183656')
+              : tr('pages.fav_create.view.text_cde2cd07'),
+        ),
         actions: [
           TextButton(
             onPressed: () {
               if (_titleController.text.isEmpty) {
-                SmartDialog.showToast('名称不能为空');
+                SmartDialog.showToast(
+                  tr('pages.fav_create.view.showtoast_e8365416'),
+                );
                 return;
               }
               FavHttp.addOrEditFolder(
@@ -99,7 +107,13 @@ class _CreateFavPageState extends State<CreateFavPage> {
                 intro: _introController.text,
               ).then((res) {
                 if (res case Success(:final response)) {
-                  SmartDialog.showToast('${_mediaId != null ? '编辑' : '创建'}成功');
+                  SmartDialog.showToast(
+                    tr('pages.fav_create.view.showtoast_ca3b64a6', [
+                      _mediaId != null
+                          ? tr('pages.fav_create.view.argument_05183656')
+                          : tr('pages.fav_create.view.argument_cde2cd07'),
+                    ]),
+                  );
                   if (mounted) {
                     Get.back(result: response);
                   }
@@ -108,7 +122,7 @@ class _CreateFavPageState extends State<CreateFavPage> {
                 }
               });
             },
-            child: const Text('完成'),
+            child: Text(tr('pages.fav_create.view.text_c0b3fbff')),
           ),
           const SizedBox(width: 16),
         ],
@@ -137,7 +151,7 @@ class _CreateFavPageState extends State<CreateFavPage> {
             sourcePath: imgPath,
             uiSettings: [
               AndroidUiSettings(
-                toolbarTitle: '裁剪',
+                toolbarTitle: tr('pages.fav_create.view.toolbartitle_18450630'),
                 toolbarColor: theme.colorScheme.secondaryContainer,
                 toolbarWidgetColor: theme.colorScheme.onSecondaryContainer,
                 statusBarLight: theme.isLight,
@@ -147,7 +161,7 @@ class _CreateFavPageState extends State<CreateFavPage> {
                 initAspectRatio: CropAspectRatioPreset.ratio16x9,
               ),
               IOSUiSettings(
-                title: '裁剪',
+                title: tr('pages.fav_create.view.title_18450630'),
                 // aspectRatioPresets: [CropAspectRatioPreset.ratio16x9],
                 // aspectRatioLockEnabled: false,
                 // resetAspectRatioEnabled: false,
@@ -198,8 +212,8 @@ class _CreateFavPageState extends State<CreateFavPage> {
                 Get.back();
                 _pickImg(context);
               },
-              child: const Text(
-                '替换封面',
+              child: Text(
+                tr('pages.fav_create.view.text_033f84f7'),
                 style: TextStyle(fontSize: 14),
               ),
             ),
@@ -209,8 +223,8 @@ class _CreateFavPageState extends State<CreateFavPage> {
                 _cover = null;
                 (context as Element).markNeedsBuild();
               },
-              child: const Text(
-                '移除封面',
+              child: Text(
+                tr('pages.fav_create.view.text_de2e34c3'),
                 style: TextStyle(fontSize: 14),
               ),
             ),
@@ -241,7 +255,10 @@ class _CreateFavPageState extends State<CreateFavPage> {
                       () => _onEditCover(context),
                     );
                   },
-                  leading: Text('封面', style: leadingStyle),
+                  leading: Text(
+                    tr('pages.fav_create.view.text_ccbb5ee6'),
+                    style: leadingStyle,
+                  ),
                   trailing: Row(
                     spacing: 10,
                     mainAxisSize: MainAxisSize.min,
@@ -283,8 +300,8 @@ class _CreateFavPageState extends State<CreateFavPage> {
                             color: theme.colorScheme.error,
                           ),
                         ),
-                        const TextSpan(
-                          text: '名称',
+                        TextSpan(
+                          text: tr('pages.fav_create.view.text_d44e9b3d'),
                           style: TextStyle(fontSize: 14),
                         ),
                       ],
@@ -302,12 +319,10 @@ class _CreateFavPageState extends State<CreateFavPage> {
                           ? theme.colorScheme.outline
                           : null,
                     ),
-                    inputFormatters: [
-                      LengthLimitingTextInputFormatter(20),
-                    ],
+                    inputFormatters: [LengthLimitingTextInputFormatter(20)],
                     decoration: InputDecoration(
                       isDense: true,
-                      hintText: '名称',
+                      hintText: tr('pages.fav_create.view.hinttext_d44e9b3d'),
                       hintStyle: TextStyle(
                         fontSize: 14,
                         color: theme.colorScheme.outline,
@@ -332,7 +347,7 @@ class _CreateFavPageState extends State<CreateFavPage> {
                   SizedBox(
                     width: 55,
                     child: Text(
-                      '简介',
+                      tr('pages.fav_create.view.text_8131eafd'),
                       style: TextStyle(
                         fontSize: 14,
                         color: theme.colorScheme.onSurfaceVariant,
@@ -345,12 +360,10 @@ class _CreateFavPageState extends State<CreateFavPage> {
                       maxLines: 6,
                       controller: _introController,
                       style: const TextStyle(fontSize: 14),
-                      inputFormatters: [
-                        LengthLimitingTextInputFormatter(200),
-                      ],
+                      inputFormatters: [LengthLimitingTextInputFormatter(200)],
                       decoration: InputDecoration(
                         isDense: true,
-                        hintText: '可填写简介',
+                        hintText: tr('pages.fav_create.view.hinttext_bf867240'),
                         hintStyle: TextStyle(
                           fontSize: 14,
                           color: theme.colorScheme.outline,
@@ -377,7 +390,7 @@ class _CreateFavPageState extends State<CreateFavPage> {
                 onTap: onTap,
                 tileColor: theme.colorScheme.onInverseSurface,
                 leading: Text(
-                  '公开',
+                  tr('pages.fav_create.view.text_7a73baf0'),
                   style: leadingStyle,
                 ),
                 trailing: Transform.scale(

@@ -5,12 +5,12 @@ import 'dart:math' show log;
 
 import 'package:pilinarafuture/grpc/bilibili/community/service/dm/v1.pb.dart';
 import 'package:pilinarafuture/grpc/dm.dart';
+import 'package:pilinarafuture/services/danmaku/download_queue.dart';
 import 'package:pilinarafuture/http/loading_state.dart';
 import 'package:pilinarafuture/http/danmaku.dart';
 import 'package:pilinarafuture/pages/danmaku/danmaku_model.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/data_source.dart';
-import 'package:pilinarafuture/plugin/pl_player/utils/danmaku_options.dart';
 import 'package:pilinarafuture/utils/accounts.dart';
 import 'package:pilinarafuture/utils/danmaku_merge/models.dart';
 import 'package:pilinarafuture/utils/danmaku_merge/worker_client.dart';
@@ -20,6 +20,68 @@ import 'package:pilinarafuture/utils/utils.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:path/path.dart' as path;
+
+// Page, fullscreen and PiP share the same in-flight request and original bytes.
+final _segments =
+    Expando<
+      LinkedHashMap<(int, int), Future<LoadingState<DmSegMobileReply>>>
+    >();
+Future<LoadingState<DmSegMobileReply>> originalSegment(
+  PlPlayerController player,
+  int cid,
+  int index,
+) {
+  final cache = _segments[player] ??= LinkedHashMap();
+  final key = (cid, index);
+  final existing = cache.remove(key);
+  if (existing != null) return cache[key] = existing;
+  if (cache.length >= 6) cache.remove(cache.keys.first);
+  final request = DmGrpc.dmSegMobile(cid: cid, segmentIndex: index + 1);
+  cache[key] = request;
+  void discard() {
+    if (identical(cache[key], request)) cache.remove(key);
+  }
+
+  request
+      .then(
+        (result) {
+          if (result case Success(:final response)) {
+            DanmakuDownloadQueue.instance?.collectSegment(cid, response.elems);
+          } else {
+            discard();
+          }
+        },
+        onError: (Object e) {
+          discard();
+        },
+      )
+      .catchError(Utils.reportError);
+  return request;
+}
+
+Future<List<DanmakuElem>> readLocalDanmaku(FileSource source) async {
+  final file = File(path.join(source.dir, PathUtils.danmakuName));
+  if (!file.existsSync()) return [];
+  return DmSegMobileReply.fromBuffer(await file.readAsBytes()).elems;
+}
+
+Future<void> collectCachedSegments(PlPlayerController player, int cid) async {
+  if (player.dataSource case final FileSource file) {
+    DanmakuDownloadQueue.instance?.collectSegment(
+      cid,
+      await readLocalDanmaku(file),
+    );
+    return;
+  }
+  final cache = _segments[player];
+  if (cache == null) return;
+  for (final entry in cache.entries.where((e) => e.key.$1 == cid).toList()) {
+    final result = await entry.value;
+    if (result case Success(:final response)) {
+      DanmakuDownloadQueue.instance?.collectSegment(cid, response.elems);
+    }
+  }
+}
 
 class PlDanmakuController {
   PlDanmakuController(
@@ -66,9 +128,6 @@ class PlDanmakuController {
   static const int _prefetchLeadMs = 30000;
   static const int _maxPrefetchFailures = 5;
 
-  // Default font size for standard danmaku (base before user scaling)
-  // This matches the base size used in view.dart: 15 * scale
-  static const int _defaultFontSize = 15;
   late final DanmakuMergeWorkerClient _mergeWorker = DanmakuMergeWorkerClient(
     dictionaryLoader: rootBundle.loadString,
   );
@@ -156,10 +215,7 @@ class PlDanmakuController {
       );
     }
     _requestedSeg.add(segmentIndex);
-    final res = await DmGrpc.dmSegMobile(
-      cid: _cid,
-      segmentIndex: segmentIndex + 1,
-    );
+    final res = await originalSegment(_plPlayerController, _cid, segmentIndex);
 
     if (res case Success(:final response)) {
       if (kDebugMode) {
@@ -174,7 +230,11 @@ class PlDanmakuController {
       if (response.state == 1) {
         _plPlayerController.dmState.add(_cid);
       }
-      await handleDanmaku(segmentIndex, response.elems);
+      if (!_disposed)
+        await handleDanmaku(segmentIndex, [
+          for (final e in response.elems)
+            DanmakuElem.fromBuffer(e.writeToBuffer()),
+        ]);
     } else {
       if (kDebugMode) {
         debugPrint(
@@ -323,32 +383,21 @@ class PlDanmakuController {
     }
   }
 
+  double fontScaleFor(int count) {
+    if (count <= 1 ||
+        !Pref.danmakuEnlarge ||
+        count <= Pref.danmakuEnlargeThreshold) {
+      return 1;
+    }
+    // Preserve Pakku's rounded 15px baseline without overwriting the source size.
+    final rate = log(count) / log(Pref.danmakuEnlargeLogBase.toDouble());
+    return (15 * rate).round() / 15;
+  }
+
   void _storeDanmaku(List<DanmakuElem> elems) {
     _lastLikeWindow = null;
-    final filters = _plPlayerController.filters;
-    final shouldFilter = filters.count != 0;
-    final danmakuWeight = DanmakuOptions.danmakuWeight;
-    final enlarge = Pref.danmakuEnlarge;
-    final enlargeThreshold = Pref.danmakuEnlargeThreshold;
-    final logBaseValue = log(Pref.danmakuEnlargeLogBase.toDouble());
+
     for (final element in elems) {
-      if (!element.isSelf) {
-        if (element.weight < danmakuWeight ||
-            (shouldFilter && filters.remove(element))) {
-          continue;
-        }
-      }
-
-      if (element.count > 1) {
-        // Enlarge rate adapted from Pakku.js: log(count) / log(base) once the
-        // count passes the threshold; rate 1 keeps the 15px baseline that
-        // matches the global danmaku size in view.dart (15 * scale).
-        final rate = enlarge && element.count > enlargeThreshold
-            ? log(element.count) / logBaseValue
-            : 1.0;
-        element.fontsize = (_defaultFontSize * rate).round();
-      }
-
       final pos = element.progress ~/ 100;
       (_dmSegMap[pos] ??= []).add(element);
     }
@@ -527,14 +576,15 @@ class PlDanmakuController {
       _queuedSeg.remove(request.segmentIndex);
       _activeDownloads++;
       unawaited(
-        queryDanmaku(request.segmentIndex, isPrefetch: request.isPrefetch)
-            .catchError(Utils.reportError)
-            .whenComplete(() {
-              _activeDownloads--;
-              if (!_disposed) {
-                _pumpDownloadQueue();
-              }
-            }),
+        queryDanmaku(
+          request.segmentIndex,
+          isPrefetch: request.isPrefetch,
+        ).catchError(Utils.reportError).whenComplete(() {
+          _activeDownloads--;
+          if (!_disposed) {
+            _pumpDownloadQueue();
+          }
+        }),
       );
     }
   }
@@ -550,16 +600,10 @@ class PlDanmakuController {
   @pragma('vm:notify-debugger-on-exception')
   Future<void> _initFileDm() async {
     try {
-      final file = File(
-        path.join(
-          (_plPlayerController.dataSource as FileSource).dir,
-          PathUtils.danmakuName,
-        ),
+      final elem = await readLocalDanmaku(
+        _plPlayerController.dataSource as FileSource,
       );
-      if (!file.existsSync()) return;
-      final bytes = await file.readAsBytes();
-      if (bytes.isEmpty) return;
-      final elem = DmSegMobileReply.fromBuffer(bytes).elems;
+      if (_disposed) return;
       await handleDanmaku(0, elem);
     } catch (e, s) {
       Utils.reportError(e, s);

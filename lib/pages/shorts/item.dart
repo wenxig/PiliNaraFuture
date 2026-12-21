@@ -1,4 +1,10 @@
+import 'package:pilinarafuture/utils/accounts.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/router/navigation.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
+
 import 'dart:async';
+import 'dart:ui' as ui;
 
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/http/loading_state.dart';
@@ -6,6 +12,7 @@ import 'package:pilinarafuture/http/video.dart';
 import 'package:pilinarafuture/http/browser_ua.dart';
 import 'package:pilinarafuture/http/constants.dart';
 import 'package:pilinarafuture/models/common/video/video_type.dart';
+import 'package:pilinarafuture/models/shorts_background_mode.dart';
 import 'package:pilinarafuture/models/shorts_video.dart';
 import 'package:pilinarafuture/models/video/play/url.dart';
 import 'package:pilinarafuture/pages/shorts/comments.dart';
@@ -13,14 +20,15 @@ import 'package:pilinarafuture/pages/shorts/controller.dart';
 import 'package:pilinarafuture/pages/shorts/interaction.dart';
 import 'package:pilinarafuture/utils/num_utils.dart';
 import 'package:pilinarafuture/utils/shorts_gate.dart';
-import 'package:pilinarafuture/utils/share_utils.dart';
-import 'package:pilinarafuture/utils/utils.dart';
+import 'package:pilinarafuture/settings/settings.dart';
+import 'package:pilinarafuture/pages/video/introduction/ugc/widgets/action_item.dart';
+import 'package:pilinarafuture/pages/video/introduction/ugc/widgets/share_dialog.dart';
 import 'package:pilinarafuture/utils/video_utils.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:media_kit/media_kit.dart';
-import 'package:media_kit_video/media_kit_video.dart';
+import 'package:pilinarafuture/plugin/pl_player/platform/player.dart';
+import 'package:pilinarafuture/plugin/pl_player/platform/video.dart';
 
 /// 播放源。dash 时带音频轨，用项目 pl_player 已验证的 edl:// 合并，
 /// 修掉上一版「dash 回退只有视频轨、可能没声音」的问题。
@@ -40,10 +48,7 @@ class _PlaySource {
   }
 }
 
-/// 单条 Shorts：抖音式全屏竖屏播放 + 互动。
-///
-/// 三层「不刷横屏」白名单原样保留（服务端 dimension 二次确认、
-/// 列表逐条确认、libmpv 运行时尺寸闸），这版只补播放与互动。
+/// 单条 Shorts：全屏视频播放 + 互动。
 class ShortsItem extends StatefulWidget {
   const ShortsItem({
     super.key,
@@ -66,6 +71,7 @@ class _ShortsItemState extends State<ShortsItem> with TickerProviderStateMixin {
   Player? _player;
   VideoController? _videoController;
   final List<StreamSubscription> _subs = <StreamSubscription>[];
+  late final StreamSubscription _backgroundModeSub;
   ShortsInteraction? _interaction;
 
   ShortsInteraction get _it => _interaction ??= ShortsInteraction(widget.video);
@@ -94,6 +100,9 @@ class _ShortsItemState extends State<ShortsItem> with TickerProviderStateMixin {
   @override
   void initState() {
     super.initState();
+    _backgroundModeSub = prefs.watch(K.shortsBackgroundMode).listen((_) {
+      if (mounted) setState(() {});
+    });
     if (widget.isActive) _prepare();
   }
 
@@ -119,6 +128,7 @@ class _ShortsItemState extends State<ShortsItem> with TickerProviderStateMixin {
   @override
   void dispose() {
     _iconTimer?.cancel();
+    _backgroundModeSub.cancel();
     _heartCtrl.dispose();
     _teardown();
     _position.dispose();
@@ -156,30 +166,26 @@ class _ShortsItemState extends State<ShortsItem> with TickerProviderStateMixin {
     if (_preparing || _player != null || _rejected) return;
     _preparing = true;
     _failed = false;
-    if (mounted) setState(() => _status = '确认竖屏…');
+    if (mounted) setState(() => _status = '加载视频信息…');
 
     try {
-      // ① 服务端 dimension 二次确认 —— 白名单，失败即踢出
+      // 读取视频信息补齐互动数据，尺寸信息不参与 Shorts 筛选。
       final intro = await VideoHttp.videoIntro(bvid: widget.video.bvid);
       if (!mounted || !widget.isActive) return;
       final detail = switch (intro) {
         Success(:final response) => response,
         _ => null,
       };
-      if (detail == null || !ShortsGate.isVerticalDetail(detail)) {
-        _reject('服务端尺寸不是竖屏');
-        return;
-      }
-      _it.applyDetail(detail);
+      if (detail != null) _it.applyDetail(detail);
       // 互动状态与播放并行，不阻塞起播
       _it.loadRelation();
 
-      final cid = detail.cid ?? widget.video.cid;
+      final cid = detail?.cid ?? widget.video.cid;
       if (cid == null) {
-        _reject('缺少 cid');
+        _reject(tr('pages.shorts.item.reject_1e9b568a'));
         return;
       }
-      final secs = detail.duration ?? widget.video.duration;
+      final secs = detail?.duration ?? widget.video.duration;
       if (secs > 0) _total.value = Duration(seconds: secs);
 
       if (!mounted) return;
@@ -190,7 +196,7 @@ class _ShortsItemState extends State<ShortsItem> with TickerProviderStateMixin {
       final source = await _fetchTvSource(cid) ?? await _fetchDashSource(cid);
       if (!mounted || !widget.isActive) return;
       if (source == null) {
-        _reject('取不到播放地址');
+        _reject(tr('pages.shorts.item.reject_83a74e23'));
         return;
       }
 
@@ -210,7 +216,14 @@ class _ShortsItemState extends State<ShortsItem> with TickerProviderStateMixin {
         referer: HttpString.baseUrl,
       );
       if (_muted) await player.setVolume(0);
-      await player.open(Media(source.url));
+      await player.open(
+        kIsWeb
+            ? Media(
+                source.video,
+                extras: {if (source.audio case final url?) 'audio': url},
+              )
+            : Media(source.url),
+      );
       if (_player != player || !mounted) return;
       try {
         await player.play();
@@ -218,8 +231,6 @@ class _ShortsItemState extends State<ShortsItem> with TickerProviderStateMixin {
       if (_player != player || !mounted) return;
       _isPlaying = true;
 
-      // ④ 运行时尺寸闸：libmpv 给出真实显示宽高后再判一次
-      _subs.add(player.stream.videoParams.listen((_) => _checkRuntime()));
       _subs.add(player.stream.position.listen((d) => _position.value = d));
       _subs.add(
         player.stream.completed.listen((done) {
@@ -233,7 +244,6 @@ class _ShortsItemState extends State<ShortsItem> with TickerProviderStateMixin {
           } catch (_) {}
         }),
       );
-      _checkRuntime();
       if (_total.value.inMilliseconds <= 0 &&
           player.state.duration.inMilliseconds > 0) {
         _total.value = player.state.duration;
@@ -305,21 +315,6 @@ class _ShortsItemState extends State<ShortsItem> with TickerProviderStateMixin {
       return _PlaySource(VideoUtils.getCdnUrl(vUrls), audio);
     }
     return null;
-  }
-
-  void _checkRuntime() {
-    final player = _player;
-    if (player == null || _rejected) return;
-    try {
-      final state = player.state;
-      if (state.track.video.id == 'no') return;
-      final p = state.videoParams;
-      final w = p.dw ?? p.w ?? 0;
-      final h = p.dh ?? p.h ?? 0;
-      if (ShortsGate.isLandscapeRuntime(w, h)) {
-        _reject('实际画面是横屏 ${w}x$h');
-      }
-    } catch (_) {}
   }
 
   // ───────────────────────── 手势 ─────────────────────────
@@ -395,11 +390,11 @@ class _ShortsItemState extends State<ShortsItem> with TickerProviderStateMixin {
     }
     if (!mounted) return;
     if (cid == null) {
-      SmartDialog.showToast('取不到 cid，暂时无法打开详情页');
+      SmartDialog.showToast(tr('pages.shorts.item.showtoast_ffecb428'));
       return;
     }
-    Get.toNamed(
-      '/videoV',
+    nav.open(
+      RouteId.videoV,
       arguments: <String, dynamic>{
         'aid': widget.video.aid,
         'bvid': widget.video.bvid,
@@ -414,77 +409,43 @@ class _ShortsItemState extends State<ShortsItem> with TickerProviderStateMixin {
   }
 
   void _openComments() {
+    final interaction = _it;
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: const Color(0xFF1A1A1A),
+      showDragHandle: true,
+      clipBehavior: Clip.antiAlias,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
       ),
       builder: (_) => ShortsComments(
-        aid: widget.video.aid,
-        count: _it.meta.reply,
-        onSent: _it.bumpReply,
+        intro: interaction.meta.desc.trim(),
+        aid: interaction.video.aid,
+        count: interaction.meta.reply,
+        onCountChanged: interaction.setReplyCount,
       ),
     );
   }
 
   void _openShare() {
-    final url = 'https://www.bilibili.com/video/${widget.video.bvid}';
-    showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: const Color(0xFF1A1A1A),
-      builder: (_) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            const Padding(
-              padding: EdgeInsets.all(16),
-              child: Text(
-                '分享',
-                style: TextStyle(color: Colors.white, fontSize: 15),
-              ),
-            ),
-            ListTile(
-              leading: const Icon(Icons.copy_outlined, color: Colors.white70),
-              title: const Text('复制链接', style: TextStyle(color: Colors.white)),
-              onTap: () {
-                Get.back();
-                Utils.copyText(url);
-                _it.bumpShare();
-              },
-            ),
-            ListTile(
-              leading: const Icon(
-                Icons.ios_share_outlined,
-                color: Colors.white70,
-              ),
-              title: const Text('系统分享', style: TextStyle(color: Colors.white)),
-              onTap: () {
-                Get.back();
-                ShareUtils.shareText('${widget.video.title} $url');
-                _it.bumpShare();
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.open_in_new, color: Colors.white70),
-              title: const Text('打开详情页', style: TextStyle(color: Colors.white)),
-              onTap: () {
-                Get.back();
-                _openDetail();
-              },
-            ),
-            const SizedBox(height: 8),
-          ],
-        ),
-      ),
+    showVideoShareDialog(
+      context,
+      isLogin: Accounts.main.isLogin,
+      bvid: widget.video.bvid,
+      aid: widget.video.aid,
+      title: widget.video.title,
+      detail: _it.meta.detail,
+      cid: _it.meta.cid ?? widget.video.cid,
+      position: _position.value,
+      onShared: _it.bumpShare,
+      onOpenDetail: _openDetail,
     );
   }
 
   void _openMember() {
     final mid = _it.meta.mid;
     if (mid == null) return;
-    Get.toNamed('/member', parameters: {'mid': mid.toString()});
+    nav.space(mid);
   }
 
   // ───────────────────────── UI ─────────────────────────
@@ -492,20 +453,28 @@ class _ShortsItemState extends State<ShortsItem> with TickerProviderStateMixin {
   @override
   Widget build(BuildContext context) {
     final vc = _videoController;
+    final showBlurredCover =
+        ShortsGate.backgroundMode == ShortsBackgroundMode.blurredCover &&
+        widget.video.cover.isNotEmpty;
     return ColoredBox(
       color: Colors.black,
       child: Stack(
         fit: StackFit.expand,
         children: <Widget>[
-          // 封面兜底底图
-          if (widget.video.cover.isNotEmpty)
+          if (showBlurredCover)
             Positioned.fill(
-              child: Opacity(
-                opacity: 0.35,
-                child: NetworkImgLayer(
-                  src: widget.video.cover,
-                  width: double.infinity,
-                  height: double.infinity,
+              child: ClipRect(
+                child: ImageFiltered(
+                  imageFilter: ui.ImageFilter.blur(sigmaX: 24, sigmaY: 24),
+                  child: Transform.scale(
+                    scale: 1.15,
+                    child: NetworkImgLayer(
+                      src: widget.video.cover,
+                      width: double.infinity,
+                      height: double.infinity,
+                      borderRadius: BorderRadius.zero,
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -603,8 +572,8 @@ class _ShortsItemState extends State<ShortsItem> with TickerProviderStateMixin {
                       color: Colors.black54,
                       borderRadius: BorderRadius.circular(14),
                     ),
-                    child: const Text(
-                      '2x 快进',
+                    child: Text(
+                      tr('pages.shorts.item.text_1ed4ce50'),
                       style: TextStyle(color: Colors.white, fontSize: 12),
                     ),
                   ),
@@ -638,7 +607,7 @@ class _ShortsItemState extends State<ShortsItem> with TickerProviderStateMixin {
                           _failed = false;
                           _prepare();
                         },
-                        child: const Text('重试'),
+                        child: Text(tr('pages.shorts.item.text_b8784c8d')),
                       ),
                     ),
                 ],
@@ -667,7 +636,7 @@ class _ShortsItemState extends State<ShortsItem> with TickerProviderStateMixin {
                         color: Colors.black45,
                         borderRadius: BorderRadius.circular(20),
                       ),
-                      child: const Row(
+                      child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: <Widget>[
                           Icon(
@@ -677,7 +646,7 @@ class _ShortsItemState extends State<ShortsItem> with TickerProviderStateMixin {
                           ),
                           SizedBox(width: 5),
                           Text(
-                            'Shorts · 仅竖屏',
+                            tr('pages.shorts.item.text_3c784a16'),
                             style: TextStyle(color: Colors.white, fontSize: 12),
                           ),
                         ],
@@ -685,23 +654,15 @@ class _ShortsItemState extends State<ShortsItem> with TickerProviderStateMixin {
                     ),
                     const Spacer(),
                     IconButton(
-                      tooltip: _muted ? '取消静音' : '静音',
+                      tooltip: _muted
+                          ? tr('pages.shorts.item.tooltip_8d01732e')
+                          : tr('pages.shorts.item.tooltip_7db2e189'),
                       icon: Icon(
                         _muted ? Icons.volume_off : Icons.volume_up,
                         color: Colors.white,
                         size: 20,
                       ),
                       onPressed: _toggleMute,
-                    ),
-                    IconButton(
-                      tooltip: '设置',
-                      icon: const Icon(
-                        Icons.tune_outlined,
-                        color: Colors.white,
-                        size: 20,
-                      ),
-                      onPressed: () =>
-                          widget.controller.showSettingsFromItem(context),
                     ),
                   ],
                 ),
@@ -738,6 +699,7 @@ class _ShortsItemState extends State<ShortsItem> with TickerProviderStateMixin {
   Widget _actionColumn() {
     final m = _it.meta;
     return Column(
+      spacing: 14,
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
         // 头像 + 关注
@@ -758,7 +720,7 @@ class _ShortsItemState extends State<ShortsItem> with TickerProviderStateMixin {
                   bottom: 0,
                   left: 15,
                   child: GestureDetector(
-                    onTap: m.followed ? null : () => _it.toggleFollow(),
+                    onTap: m.followed ? null : () => _it.follow(context),
                     child: Container(
                       width: 20,
                       height: 20,
@@ -779,61 +741,56 @@ class _ShortsItemState extends State<ShortsItem> with TickerProviderStateMixin {
             ),
           ),
         ),
-        const SizedBox(height: 14),
-        _action(
-          icon: m.liked ? Icons.favorite : Icons.favorite_border,
-          color: m.liked ? Colors.redAccent : Colors.white,
-          label: NumUtils.numFormat(m.like),
-          onTap: () => _it.toggleLike(),
+        ActionItem(
+          overlay: true,
+          icon: const Icon(Icons.favorite_border),
+          selectIcon: const Icon(Icons.favorite, color: Colors.redAccent),
+          selectStatus: m.liked,
+          semanticsLabel: tr(
+            'pages.video.introduction.ugc.view.semanticslabel_aced5d7f',
+          ),
+          text: NumUtils.numFormat(m.like),
+          onTap: _it.toggleLike,
         ),
-        const SizedBox(height: 14),
-        _action(
-          icon: Icons.mode_comment_outlined,
-          label: NumUtils.numFormat(m.reply),
+        ActionItem(
+          overlay: true,
+          icon: const Icon(Icons.mode_comment_outlined),
+          semanticsLabel: tr('dynamic.tab.reply'),
+          text: NumUtils.numFormat(m.reply),
           onTap: _openComments,
         ),
-        const SizedBox(height: 14),
-        _action(
-          icon: m.faved ? Icons.star : Icons.star_border,
-          color: m.faved ? Colors.amberAccent : Colors.white,
-          label: NumUtils.numFormat(m.favorite),
-          onTap: () => _it.toggleFav(),
+        Obx(
+          () => ActionItem(
+            overlay: true,
+            icon: const Icon(Icons.star_border),
+            selectIcon: const Icon(Icons.star, color: Colors.amberAccent),
+            selectStatus: _it.hasFav.value,
+            semanticsLabel: tr(
+              'pages.video.introduction.ugc.view.semanticslabel_60a53514',
+            ),
+            text: NumUtils.numFormat(m.favorite),
+            onTap: () => _it.showFavBottomSheet(context),
+            onLongPress: () =>
+                _it.showFavBottomSheet(context, isLongPress: true),
+          ),
         ),
-        const SizedBox(height: 14),
-        _action(
-          icon: Icons.share_outlined,
-          label: NumUtils.numFormat(m.share),
+        ActionItem(
+          overlay: true,
+          icon: const Icon(Icons.share_outlined),
+          semanticsLabel: tr(
+            'pages.video.introduction.ugc.view.semanticslabel_7e564575',
+          ),
+          text: NumUtils.numFormat(m.share),
           onTap: _openShare,
         ),
-        const SizedBox(height: 14),
-        _action(
-          icon: Icons.refresh_outlined,
-          label: '换一批',
-          onTap: () => widget.controller.refresh(),
+        ActionItem(
+          overlay: true,
+          icon: const Icon(Icons.refresh_outlined),
+          semanticsLabel: tr('pages.shorts.item.label_36adbef6'),
+          text: tr('pages.shorts.item.label_36adbef6'),
+          onTap: widget.controller.refresh,
         ),
       ],
-    );
-  }
-
-  Widget _action({
-    required IconData icon,
-    required String label,
-    Color color = Colors.white,
-    required VoidCallback onTap,
-  }) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          Icon(icon, color: color, size: 32),
-          const SizedBox(height: 3),
-          Text(
-            label,
-            style: const TextStyle(color: Colors.white, fontSize: 11),
-          ),
-        ],
-      ),
     );
   }
 
@@ -844,7 +801,7 @@ class _ShortsItemState extends State<ShortsItem> with TickerProviderStateMixin {
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
         Text(
-          m.name.isEmpty ? 'UP 主' : '@${m.name}',
+          m.name.isEmpty ? tr('pages.shorts.item.text_b15beb60') : '@${m.name}',
           style: const TextStyle(
             color: Colors.white,
             fontSize: 14,
@@ -869,7 +826,7 @@ class _ShortsItemState extends State<ShortsItem> with TickerProviderStateMixin {
         ],
         const SizedBox(height: 6),
         Text(
-          '${NumUtils.numFormat(m.view)} 播放 · 双击点赞 · 长按 2x',
+          tr('pages.shorts.item.text_9dad6743', [NumUtils.numFormat(m.view)]),
           style: const TextStyle(color: Colors.white54, fontSize: 10),
         ),
         const SizedBox(height: 8),

@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/widgets/button/icon_button.dart';
 import 'package:pilinarafuture/common/widgets/radio_widget.dart';
 import 'package:pilinarafuture/http/loading_state.dart';
@@ -46,7 +48,7 @@ Future<void> autoWrapReportDialog(
     }
   }
 
-  Widget title = const Text('举报');
+  Widget title = Text(tr('common.widgets.dialog.report.text_d2433b5a'));
   if (reportUrl != null) {
     title = Row(
       mainAxisAlignment: .spaceBetween,
@@ -54,9 +56,13 @@ Future<void> autoWrapReportDialog(
         title,
         iconButton(
           iconSize: 21,
-          tooltip: '网页举报',
-          onPressed: () =>
-              Get.toNamed('/webview', parameters: {'url': reportUrl}),
+          tooltip: tr('common.widgets.dialog.report.tooltip_9451f9fa'),
+          onPressed: () => nav.open(
+            RouteId.webview,
+            parameters: {
+              tr('common.widgets.dialog.report.option_28e5ebab'): reportUrl,
+            },
+          ),
           icon: const Icon(MdiIcons.web, size: 22),
         ),
       ],
@@ -82,9 +88,11 @@ Future<void> autoWrapReportDialog(
                   builder: (context) => Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Padding(
+                      Padding(
                         padding: .only(left: 22, right: 22, bottom: 5),
-                        child: Text('请选择举报的理由：'),
+                        child: Text(
+                          tr('common.widgets.dialog.report.text_75863ecc'),
+                        ),
                       ),
                       RadioGroup(
                         onChanged: (value) {
@@ -111,8 +119,10 @@ Future<void> autoWrapReportDialog(
                             maxLines: 4,
                             initialValue: reasonDesc,
                             autofocus: isContentRequired,
-                            decoration: const InputDecoration(
-                              labelText: '为帮助审核人员更快处理，请补充问题类型和出现位置等详细信息',
+                            decoration: InputDecoration(
+                              labelText: tr(
+                                'common.widgets.dialog.report.labeltext_3a9bc44b',
+                              ),
                               border: OutlineInputBorder(),
                               contentPadding: .all(10),
                               labelStyle: TextStyle(fontSize: 14),
@@ -121,7 +131,9 @@ Future<void> autoWrapReportDialog(
                             onChanged: (value) => reasonDesc = value,
                             validator: (value) =>
                                 isContentRequired && value.isNullOrEmpty
-                                ? '理由不能为空'
+                                ? tr(
+                                    'common.widgets.dialog.report.validator_55371a57',
+                                  )
                                 : null,
                           ),
                         ),
@@ -135,7 +147,7 @@ Future<void> autoWrapReportDialog(
             Padding(
               padding: const EdgeInsets.only(left: 14, top: 6),
               child: CheckBoxText(
-                text: '拉黑该用户',
+                text: tr('common.widgets.dialog.report.text_1b4559c0'),
                 onChanged: (value) => banUid = value,
               ),
             ),
@@ -149,12 +161,12 @@ Future<void> autoWrapReportDialog(
               Pref.setBlackMid(mid());
               onRemove?.call();
             },
-            child: const Text('本地屏蔽'),
+            child: Text(tr('common.widgets.dialog.report.text_384a3e67')),
           ),
         TextButton(
           onPressed: Get.back,
           child: Text(
-            '取消',
+            tr('common.widgets.dialog.report.text_2cd0f3be'),
             style: TextStyle(color: ColorScheme.of(context).outline),
           ),
         ),
@@ -174,17 +186,21 @@ Future<void> autoWrapReportDialog(
               SmartDialog.dismiss();
               if (res.isSuccess) {
                 Get.back();
-                SmartDialog.showToast('举报成功');
+                SmartDialog.showToast(
+                  tr('common.widgets.dialog.report.showtoast_8927af8e'),
+                );
               } else {
                 res.toast();
               }
             } catch (e, s) {
               SmartDialog.dismiss();
-              SmartDialog.showToast('提交失败：$e');
+              SmartDialog.showToast(
+                tr('common.widgets.dialog.report.showtoast_812e6a33', [e]),
+              );
               Utils.reportError(e, s);
             }
           },
-          child: const Text('确定'),
+          child: Text(tr('common.widgets.dialog.report.text_fac2a67a')),
         ),
       ],
     ),
@@ -253,81 +269,96 @@ class _CheckBoxTextState extends State<CheckBoxText> {
 
 abstract final class ReportOptions {
   // from https://s1.hdslb.com/bfs/seed/jinkela/comment-h5/static/js/605.chunks.js
-  static Map<String, Map<int, String>> get commentReport => const {
-    '违反法律法规': {9: '违法违规', 2: '色情', 10: '低俗', 12: '赌博诈骗', 23: '违法信息外链'},
-    '谣言类不实信息': {19: '涉政谣言', 22: '虚假不实信息*', 20: '涉社会事件谣言'},
-    '侵犯个人权益': {7: '人身攻击', 15: '侵犯隐私'},
-    '有害社区环境': {
-      1: '垃圾广告',
-      4: '引战',
-      5: '剧透',
-      3: '刷屏',
-      8: '视频不相关',
-      18: '违规抽奖',
-      17: '青少年不良信息',
+  static Map<String, Map<int, String>> get commentReport => {
+    tr('common.widgets.dialog.report.option_b1342c82'): {
+      9: tr('common.widgets.dialog.report.option_f02d0d3f'),
+      2: tr('common.widgets.dialog.report.option_c889699b'),
+      10: tr('common.widgets.dialog.report.option_22bc7a7a'),
+      12: tr('common.widgets.dialog.report.option_b7a94e13'),
+      23: tr('common.widgets.dialog.report.option_d8ca78f1'),
     },
-    '其他': {0: '其他*'},
+    tr('common.widgets.dialog.report.option_316ba59c'): {
+      19: tr('common.widgets.dialog.report.option_9a4965f9'),
+      22: tr('common.widgets.dialog.report.option_14746eae'),
+      20: tr('common.widgets.dialog.report.option_5d3e0edb'),
+    },
+    tr('common.widgets.dialog.report.option_861d4f36'): {
+      7: tr('common.widgets.dialog.report.option_8cb6b21c'),
+      15: tr('common.widgets.dialog.report.option_657658bc'),
+    },
+    tr('common.widgets.dialog.report.option_4bd79438'): {
+      1: tr('common.widgets.dialog.report.option_1c143427'),
+      4: tr('common.widgets.dialog.report.option_91981db2'),
+      5: tr('common.widgets.dialog.report.option_656bd828'),
+      3: tr('common.widgets.dialog.report.option_57d8f902'),
+      8: tr('common.widgets.dialog.report.option_3deab77d'),
+      18: tr('common.widgets.dialog.report.option_79816e8f'),
+      17: tr('common.widgets.dialog.report.option_effc6eb0'),
+    },
+    tr('common.widgets.dialog.report.option_d2909f16'): {
+      0: tr('common.widgets.dialog.report.option_ad4bbf2e'),
+    },
   };
   static bool withContentReply(int? reasonType) => reasonType != null;
   static bool contentRequiredReply(int? reasonType) =>
       reasonType == 0 || reasonType == 22;
 
-  static Map<String, Map<int, String>> get dynamicReport => const {
+  static Map<String, Map<int, String>> get dynamicReport => {
     '': {
-      4: '垃圾广告',
-      8: '引战',
-      1: '色情',
-      5: '人身攻击',
-      3: '违法信息',
-      9: '涉政谣言',
-      10: '涉社会事件谣言',
-      12: '虚假不实信息',
-      13: '违法信息外链',
-      0: '其他*',
+      4: tr('common.widgets.dialog.report.option_1c143427'),
+      8: tr('common.widgets.dialog.report.option_91981db2'),
+      1: tr('common.widgets.dialog.report.option_c889699b'),
+      5: tr('common.widgets.dialog.report.option_8cb6b21c'),
+      3: tr('common.widgets.dialog.report.option_566d2b8b'),
+      9: tr('common.widgets.dialog.report.option_9a4965f9'),
+      10: tr('common.widgets.dialog.report.option_5d3e0edb'),
+      12: tr('common.widgets.dialog.report.option_694378e7'),
+      13: tr('common.widgets.dialog.report.option_d8ca78f1'),
+      0: tr('common.widgets.dialog.report.option_ad4bbf2e'),
     },
   };
 
-  static Map<String, Map<int, String>> get danmakuReport => const {
+  static Map<String, Map<int, String>> get danmakuReport => {
     '': {
-      1: '违法违禁',
-      2: '色情低俗',
-      3: '赌博诈骗',
-      4: '人身攻击',
-      5: '侵犯隐私',
-      6: '垃圾广告',
-      7: '引战',
-      8: '剧透',
-      9: '恶意刷屏',
-      10: '视频无关',
-      12: '青少年不良信息',
-      13: '违法信息外链',
-      11: '其它*',
+      1: tr('common.widgets.dialog.report.option_adbaa5bb'),
+      2: tr('common.widgets.dialog.report.option_0dfe43de'),
+      3: tr('common.widgets.dialog.report.option_b7a94e13'),
+      4: tr('common.widgets.dialog.report.option_8cb6b21c'),
+      5: tr('common.widgets.dialog.report.option_657658bc'),
+      6: tr('common.widgets.dialog.report.option_1c143427'),
+      7: tr('common.widgets.dialog.report.option_91981db2'),
+      8: tr('common.widgets.dialog.report.option_656bd828'),
+      9: tr('common.widgets.dialog.report.option_822a16f2'),
+      10: tr('common.widgets.dialog.report.option_556d8eac'),
+      12: tr('common.widgets.dialog.report.option_effc6eb0'),
+      13: tr('common.widgets.dialog.report.option_d8ca78f1'),
+      11: tr('common.widgets.dialog.report.option_f752a047'),
     },
   };
   static bool danmakuReportCheck(int? reasonType) => reasonType == 11;
 
-  static Map<String, Map<int, String>> get liveDanmakuReport => const {
+  static Map<String, Map<int, String>> get liveDanmakuReport => {
     '': {
-      1: '违法违规',
-      2: '低俗色情',
-      3: '垃圾广告',
-      4: '辱骂引战',
-      5: '政治敏感',
-      6: '青少年不良信息',
-      0: '其他',
+      1: tr('common.widgets.dialog.report.option_f02d0d3f'),
+      2: tr('common.widgets.dialog.report.option_ab137097'),
+      3: tr('common.widgets.dialog.report.option_1c143427'),
+      4: tr('common.widgets.dialog.report.option_929c8cba'),
+      5: tr('common.widgets.dialog.report.option_f5780893'),
+      6: tr('common.widgets.dialog.report.option_effc6eb0'),
+      0: tr('common.widgets.dialog.report.option_d2909f16'),
     },
   };
   static bool liveDanmakuReportCheck(int? _) => false;
 
-  static Map<String, Map<int, String>> get imMsgReport => const {
+  static Map<String, Map<int, String>> get imMsgReport => {
     '': {
-      1: '色情低俗',
-      2: '政治敏感',
-      3: '违法有害',
-      4: '广告骚扰',
-      5: '人身攻击',
-      6: '诈骗',
-      0: '其他问题*',
+      1: tr('common.widgets.dialog.report.option_0dfe43de'),
+      2: tr('common.widgets.dialog.report.option_f5780893'),
+      3: tr('common.widgets.dialog.report.option_a49871c5'),
+      4: tr('common.widgets.dialog.report.option_bfa34723'),
+      5: tr('common.widgets.dialog.report.option_8cb6b21c'),
+      6: tr('common.widgets.dialog.report.option_63c9e5fd'),
+      0: tr('common.widgets.dialog.report.option_7bcfa2f6'),
     },
   };
 }

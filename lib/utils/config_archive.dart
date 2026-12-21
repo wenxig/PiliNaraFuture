@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/settings/settings.dart';
+
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io' show Directory, File;
@@ -15,7 +17,6 @@ import 'package:pilinarafuture/utils/font_utils.dart';
 import 'package:pilinarafuture/utils/global_data.dart';
 import 'package:pilinarafuture/utils/parse_int.dart';
 import 'package:pilinarafuture/utils/storage.dart';
-import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:archive/archive.dart';
 import 'package:get/get.dart';
@@ -38,6 +39,7 @@ abstract final class ConfigArchive {
   static const String blacklistFileName = 'blacklist.json';
   static const String replyFileName = 'reply.json';
   static const String searchFileName = 'search.json';
+
   /// 归档内的字体文件名：沿用导入池里的原始文件名
   static const String fontFileName = 'customFont';
 
@@ -84,6 +86,7 @@ abstract final class ConfigArchive {
   static Future<String?> import(
     Uint8List bytes, {
     required Future<bool> Function(String warning) onWarning,
+    Future<void> Function(Map<String, dynamic>)? onSettings,
   }) async {
     if (bytes.length > _maxTotalBytes) {
       throw UnsupportedError('数据包过大');
@@ -129,6 +132,7 @@ abstract final class ConfigArchive {
         try {
           await action(jsonDecode(utf8.decode(file.content)) as T);
         } catch (e) {
+          if (name == settingFileName && onSettings != null) rethrow;
           sb.writeln('$name：$e');
         } finally {
           file.closeSync();
@@ -136,7 +140,7 @@ abstract final class ConfigArchive {
       }
     }
 
-    await apply(settingFileName, _importSettings);
+    await apply(settingFileName, onSettings ?? _importSettings);
     await apply(accountFileName, Accounts.importJsonAccount);
     await apply(blacklistFileName, _importBlacklist);
     await apply(replyFileName, _importReply);
@@ -164,7 +168,7 @@ abstract final class ConfigArchive {
         final family = await FontUtils.adoptFontFile(tmpFile.path);
         await tmpFile.delete().catchError((_) => tmpFile);
         if (family != null) {
-          await GStorage.setting.put(SettingBoxKey.appFont, family);
+          await prefs.write(K.appFont.to(family));
         } else {
           sb.writeln('$fontFileName：字体导入失败');
         }
@@ -284,7 +288,10 @@ abstract final class ConfigArchive {
 
   static String exportSearchArchive() => jsonEncode({
     '_format': 'piliplay_search_history',
-    'historyWord': {'cacheList': GStorage.historyWord.get(_searchCacheKey) ?? const <String>[]},
+    'historyWord': {
+      'cacheList':
+          GStorage.historyWord.get(_searchCacheKey) ?? const <String>[],
+    },
   });
 
   static Future<void> importSearch(dynamic data) async {

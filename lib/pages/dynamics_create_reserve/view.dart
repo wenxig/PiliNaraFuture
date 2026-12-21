@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/time_picker.dart';
@@ -49,7 +50,9 @@ class _CreateReservePageState extends State<CreateReservePage> {
       const SizedBox(height: 10),
     ];
     return SimpleScaffold(
-      appBar: AppBar(title: const Text('添加直播预约')),
+      appBar: AppBar(
+        title: Text(tr('pages.dynamics_create_reserve.view.text_d480f1b5')),
+      ),
       body: ListView(
         padding: EdgeInsets.only(
           top: 16,
@@ -63,7 +66,10 @@ class _CreateReservePageState extends State<CreateReservePage> {
             children: [
               SizedBox(
                 width: 65,
-                child: Text('类型', style: _leadingStyle),
+                child: Text(
+                  tr('pages.dynamics_create_reserve.view.text_ba40014f'),
+                  style: _leadingStyle,
+                ),
               ),
               Obx(
                 () => StaticPopupMenuButton(
@@ -71,19 +77,31 @@ class _CreateReservePageState extends State<CreateReservePage> {
                   initialValue: _controller.subType.value,
                   onSelected: _controller.subType.call,
                   itemBuilder: (context) {
-                    return const [
+                    return [
                       PopupMenuItem(
                         value: 0,
-                        child: Text('公开直播'),
+                        child: Text(
+                          tr(
+                            'pages.dynamics_create_reserve.view.text_8cb0f252',
+                          ),
+                        ),
                       ),
                       PopupMenuItem(
                         value: 1,
-                        child: Text('大航海直播'),
+                        child: Text(
+                          tr(
+                            'pages.dynamics_create_reserve.view.text_be949567',
+                          ),
+                        ),
                       ),
                     ];
                   },
                   child: Text(
-                    _controller.subType.value == 0 ? '公开直播' : '大航海直播',
+                    _controller.subType.value == 0
+                        ? tr('pages.dynamics_create_reserve.view.text_8cb0f252')
+                        : tr(
+                            'pages.dynamics_create_reserve.view.text_be949567',
+                          ),
                   ),
                 ),
               ),
@@ -95,7 +113,10 @@ class _CreateReservePageState extends State<CreateReservePage> {
             children: [
               SizedBox(
                 width: 65,
-                child: Text('时间', style: _leadingStyle),
+                child: Text(
+                  tr('pages.dynamics_create_reserve.view.text_8b6ff498'),
+                  style: _leadingStyle,
+                ),
               ),
               Expanded(
                 child: GestureDetector(
@@ -127,7 +148,11 @@ class _CreateReservePageState extends State<CreateReservePage> {
                             const Duration(minutes: 5)) {
                           _controller.date.value = newEndtime;
                         } else {
-                          SmartDialog.showToast('至少选择5分钟之后');
+                          SmartDialog.showToast(
+                            tr(
+                              'pages.dynamics_create_reserve.view.showtoast_96571f59',
+                            ),
+                          );
                         }
                       }
                     }
@@ -156,7 +181,9 @@ class _CreateReservePageState extends State<CreateReservePage> {
                 ..title.value = value
                 ..updateCanCreate(),
               desc: '标题',
-              hintText: '请填写标题，最多14字',
+              hintText: tr(
+                'pages.dynamics_create_reserve.view.hinttext_952c6cd8',
+              ),
               inputFormatters: [LengthLimitingTextInputFormatter(14)],
             ),
           ),
@@ -167,7 +194,9 @@ class _CreateReservePageState extends State<CreateReservePage> {
               onPressed: _controller.canCreate.value
                   ? _controller.onCreate
                   : null,
-              child: const Text('添加预约'),
+              child: Text(
+                tr('pages.dynamics_create_reserve.view.text_97b1205d'),
+              ),
             );
           }),
         ],
@@ -187,13 +216,7 @@ class _CreateReservePageState extends State<CreateReservePage> {
     return Row(
       spacing: 12,
       children: [
-        SizedBox(
-          width: 65,
-          child: Text(
-            desc,
-            style: _leadingStyle,
-          ),
-        ),
+        SizedBox(width: 65, child: Text(desc, style: _leadingStyle)),
         Expanded(
           child: TextFormField(
             key: key,

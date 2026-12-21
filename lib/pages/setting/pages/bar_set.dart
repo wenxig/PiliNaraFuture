@@ -1,8 +1,10 @@
+import 'package:pilinarafuture/utils/storage_key.dart';
+import 'package:pilinarafuture/settings/settings.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/widgets/pair.dart';
 import 'package:pilinarafuture/common/widgets/reorder_mixin.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/models/common/enum_with_label.dart';
-import 'package:pilinarafuture/utils/storage.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
@@ -15,7 +17,7 @@ class BarSetPage extends StatefulWidget {
 }
 
 class _BarSetPageState extends State<BarSetPage> with ReorderMixin {
-  late final String key;
+  late final StoredKey<List<int>> key;
   late final String title;
   late final List<Pair<EnumWithLabel, bool>> list;
   late EdgeInsets padding;
@@ -24,9 +26,13 @@ class _BarSetPageState extends State<BarSetPage> with ReorderMixin {
   void initState() {
     super.initState();
     final Map<String, dynamic> args = Get.arguments;
-    key = args['key'];
+    key = switch (args['key']) {
+      SettingBoxKey.tabBarSort => K.tabBarSort,
+      SettingBoxKey.navBarSort => K.navBarSort,
+      _ => throw ArgumentError('未知导航栏'),
+    };
     title = args['title'];
-    final List? cache = GStorage.setting.get(key);
+    final List? cache = prefs.stored(key);
     list = (args['defaultBars'] as List<EnumWithLabel>)
         .map((e) => Pair(first: e, second: cache?.contains(e.index) ?? true))
         .toList();
@@ -48,17 +54,18 @@ class _BarSetPageState extends State<BarSetPage> with ReorderMixin {
   }
 
   void saveEdit() {
-    GStorage.setting.put(
-      key,
-      list.where((e) => e.second).map((e) => e.first.index).toList(),
+    prefs.write(
+      key.to(
+        list.where((e) => e.second).map((e) => e.first.index).toList(),
+      ),
     );
-    SmartDialog.showToast('保存成功，下次启动时生效');
+    SmartDialog.showToast(tr('pages.setting.pages.bar_set.showtoast_0cc12175'));
   }
 
   void onReset() {
     Get.back();
-    GStorage.setting.delete(key);
-    SmartDialog.showToast('重置成功，下次启动时生效');
+    prefs.remove(key);
+    SmartDialog.showToast(tr('pages.setting.pages.bar_set.showtoast_75d1ba66'));
   }
 
   void onReorderItem(int oldIndex, int newIndex) {
@@ -70,10 +77,16 @@ class _BarSetPageState extends State<BarSetPage> with ReorderMixin {
   Widget build(BuildContext context) {
     return SimpleScaffold(
       appBar: AppBar(
-        title: Text('$title编辑'),
+        title: Text(tr('pages.setting.pages.bar_set.text_239d0755', [title])),
         actions: [
-          TextButton(onPressed: onReset, child: const Text('重置')),
-          TextButton(onPressed: saveEdit, child: const Text('保存')),
+          TextButton(
+            onPressed: onReset,
+            child: Text(tr('pages.setting.pages.bar_set.text_cb5d682b')),
+          ),
+          TextButton(
+            onPressed: saveEdit,
+            child: Text(tr('pages.setting.pages.bar_set.text_a3030bf8')),
+          ),
           const SizedBox(width: 12),
         ],
       ),
@@ -82,9 +95,9 @@ class _BarSetPageState extends State<BarSetPage> with ReorderMixin {
         proxyDecorator: proxyDecorator,
         footer: Padding(
           padding: padding,
-          child: const Align(
+          child: Align(
             alignment: Alignment.centerRight,
-            child: Text('*长按拖动排序'),
+            child: Text(tr('pages.setting.pages.bar_set.text_9b7cace5')),
           ),
         ),
         children: list

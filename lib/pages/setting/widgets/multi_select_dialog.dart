@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -45,10 +46,7 @@ class _MultiSelectDialogState<T> extends State<MultiSelectDialog<T>> {
                   return CheckboxListTile(
                     dense: true,
                     value: isChecked,
-                    title: Text(
-                      i.value,
-                      style: theme.textTheme.titleMedium!,
-                    ),
+                    title: Text(i.value, style: theme.textTheme.titleMedium!),
                     onChanged: (value) {
                       isChecked
                           ? _tempValues.remove(i.key)
@@ -67,15 +65,15 @@ class _MultiSelectDialogState<T> extends State<MultiSelectDialog<T>> {
         TextButton(
           onPressed: Get.back,
           child: Text(
-            '取消',
-            style: TextStyle(
-              color: theme.colorScheme.outline,
-            ),
+            tr('pages.setting.widgets.multi_select_dialog.text_2cd0f3be'),
+            style: TextStyle(color: theme.colorScheme.outline),
           ),
         ),
         TextButton(
           onPressed: () => Get.back(result: _tempValues),
-          child: const Text('确定'),
+          child: Text(
+            tr('pages.setting.widgets.multi_select_dialog.text_fac2a67a'),
+          ),
         ),
       ],
     );

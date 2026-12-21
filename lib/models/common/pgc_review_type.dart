@@ -1,24 +1,24 @@
+import 'package:pilinarafuture/i18n/strings.dart';
+
 import 'package:pilinarafuture/http/api.dart';
 
 enum PgcReviewType {
-  long(label: '长评', api: Api.pgcReviewL),
-  short(label: '短评', api: Api.pgcReviewS),
-  ;
+  long(labelKey: 'models.pgcReviewType.long', api: Api.pgcReviewL),
+  short(labelKey: 'models.pgcReviewType.short', api: Api.pgcReviewS);
 
-  final String label;
+  String get label => tr(_labelKey);
+  final String _labelKey;
   final String api;
-  const PgcReviewType({
-    required this.label,
-    required this.api,
-  });
+  const PgcReviewType({required String labelKey, required this.api})
+    : _labelKey = labelKey;
 }
 
 enum PgcReviewSortType {
-  def('默认', 0),
-  latest('最新', 1),
-  ;
+  def('models.pgcReviewSortType.def', 0),
+  latest('models.pgcReviewSortType.latest', 1);
 
   final int sort;
-  final String label;
-  const PgcReviewSortType(this.label, this.sort);
+  String get label => tr(_labelKey);
+  final String _labelKey;
+  const PgcReviewSortType(this._labelKey, this.sort);
 }

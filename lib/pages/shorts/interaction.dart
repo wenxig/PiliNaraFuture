@@ -1,34 +1,38 @@
-import 'package:pilinarafuture/http/fav.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:get/get.dart' show RxBool;
+import 'package:pilinarafuture/pages/common/common_intro_controller.dart'
+    show FavMixin;
 import 'package:pilinarafuture/http/loading_state.dart';
 import 'package:pilinarafuture/http/video.dart';
 import 'package:pilinarafuture/models/shorts_video.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/data.dart';
 import 'package:pilinarafuture/utils/accounts.dart';
 import 'package:flutter/foundation.dart' show ChangeNotifier;
+import 'package:flutter/widgets.dart' show BuildContext;
+import 'package:pilinarafuture/utils/request_utils.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 
 class ShortsMeta {
-  String name = '';
-  String? face;
-  int? mid;
-  String desc = '';
+  VideoDetailData? detail;
+  String get name => detail?.owner?.name ?? '';
+  String? get face => detail?.owner?.face;
+  int? get mid => detail?.owner?.mid;
+  String get desc => detail?.desc ?? '';
+  int? get cid => detail?.cid;
   int like = 0;
   int favorite = 0;
   int reply = 0;
   int share = 0;
   int view = 0;
   bool liked = false;
-  bool faved = false;
   bool followed = false;
-  int? cid;
-  int duration = 0;
 }
 
 /// 一条 Shorts 的互动状态。
 ///
 /// 全部复用项目里已有的 B 站接口，底层 lib/http/ 零改动。
 /// 点赞 / 收藏 / 关注先查登录态，未登录只提示不做请求。
-class ShortsInteraction extends ChangeNotifier {
+class ShortsInteraction extends ChangeNotifier with FavMixin {
   ShortsInteraction(this.video);
 
   final ShortsVideo video;
@@ -37,12 +41,7 @@ class ShortsInteraction extends ChangeNotifier {
   void applyDetail(VideoDetailData d) {
     final stat = d.stat;
     meta
-      ..name = d.owner?.name ?? ''
-      ..face = d.owner?.face
-      ..mid = d.owner?.mid
-      ..desc = d.desc ?? ''
-      ..cid = d.cid
-      ..duration = d.duration ?? 0
+      ..detail = d
       ..like = stat?.like ?? 0
       ..favorite = stat?.favorite ?? 0
       ..reply = stat?.reply ?? 0
@@ -56,9 +55,9 @@ class ShortsInteraction extends ChangeNotifier {
     try {
       final res = await VideoHttp.videoRelation(bvid: video.bvid);
       if (res case Success(:final response)) {
+        hasFav.value = response.favorite ?? false;
         meta
           ..liked = response.like ?? false
-          ..faved = response.favorite ?? false
           ..followed = response.attention ?? false;
         notifyListeners();
       }
@@ -67,7 +66,7 @@ class ShortsInteraction extends ChangeNotifier {
 
   bool _login() {
     if (!Accounts.main.isLogin) {
-      SmartDialog.showToast('请先登录 B 站账号');
+      SmartDialog.showToast(tr('pages.shorts.interaction.showtoast_da0f191d'));
       return false;
     }
     return true;
@@ -76,17 +75,12 @@ class ShortsInteraction extends ChangeNotifier {
   Future<bool> toggleLike() async {
     if (!_login()) return false;
     final next = !meta.liked;
-    final res = await VideoHttp.likeVideo(bvid: video.bvid, type: next);
-    if (res.isSuccess) {
-      meta
-        ..liked = next
-        ..like = (meta.like + (next ? 1 : -1)).clamp(0, 1 << 31).toInt();
-      notifyListeners();
-      SmartDialog.showToast(next ? '已点赞' : '取消点赞');
-      return true;
-    }
-    res.toast();
-    return false;
+    if (!await RequestUtils.setVideoLike(video.bvid, next)) return false;
+    meta
+      ..liked = next
+      ..like = (meta.like + (next ? 1 : -1)).clamp(0, 1 << 31);
+    notifyListeners();
+    return true;
   }
 
   /// 双击点赞：只负责「补赞」，已经赞过就只播动画。
@@ -95,69 +89,39 @@ class ShortsInteraction extends ChangeNotifier {
     return toggleLike();
   }
 
-  Future<bool> toggleFav() async {
-    if (!_login()) return false;
-    final next = !meta.faved;
-    final folderId = await _folderId();
-    if (folderId == null) {
-      SmartDialog.showToast('取不到默认收藏夹');
-      return false;
-    }
-    final res = await FavHttp.favVideo(
-      resources: '${video.aid}:2',
-      addIds: next ? folderId.toString() : null,
-      delIds: next ? null : folderId.toString(),
-    );
-    if (res.isSuccess) {
-      meta
-        ..faved = next
-        ..favorite = (meta.favorite + (next ? 1 : -1))
-            .clamp(0, 1 << 31)
-            .toInt();
-      notifyListeners();
-      SmartDialog.showToast(next ? '已收藏到默认收藏夹' : '已取消收藏');
-      return true;
-    }
-    res.toast();
-    return false;
+  @override
+  final RxBool hasFav = RxBool(false);
+
+  @override
+  (Object, int) get getFavRidType => (video.aid, 2);
+
+  @override
+  void updateFavCount(int count) {
+    meta.favorite = (meta.favorite + count).clamp(0, 1 << 31);
+    notifyListeners();
   }
 
-  Future<int?> _folderId() async {
-    final res = await FavHttp.allFavFolders(Accounts.main.mid);
-    if (res case Success(:final response)) {
-      final list = response.list;
-      if (list != null && list.isNotEmpty) {
-        return list.first.id;
-      }
-    }
-    return null;
-  }
-
-  Future<bool> toggleFollow() async {
-    if (!_login()) return false;
+  Future<void> follow(BuildContext context) async {
+    if (!_login() || meta.followed) return;
     final mid = meta.mid;
     if (mid == null) {
-      SmartDialog.showToast('取不到 UP 主信息');
-      return false;
+      SmartDialog.showToast(tr('pages.shorts.interaction.showtoast_e26fcafb'));
+      return;
     }
-    final next = !meta.followed;
-    final res = await VideoHttp.relationMod(
+    await RequestUtils.actionRelationMod(
+      context: context,
       mid: mid,
-      act: next ? 1 : 2,
-      reSrc: 11,
+      isFollow: false,
+      afterMod: (attribute) {
+        meta.followed = attribute != 0;
+        notifyListeners();
+      },
     );
-    if (res.isSuccess) {
-      meta.followed = next;
-      notifyListeners();
-      SmartDialog.showToast(next ? '关注成功' : '已取消关注');
-      return true;
-    }
-    res.toast();
-    return false;
   }
 
-  void bumpReply() {
-    meta.reply += 1;
+  void setReplyCount(int count) {
+    if (count < 0 || count == meta.reply) return;
+    meta.reply = count;
     notifyListeners();
   }
 

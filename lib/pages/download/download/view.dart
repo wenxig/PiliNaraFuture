@@ -1,4 +1,6 @@
-import 'dart:io' show Platform;
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/utils/platform_utils.dart';
 
 import 'package:pilinarafuture/common/widgets/appbar/appbar.dart';
 import 'package:pilinarafuture/common/widgets/flutter/pop_scope.dart';
@@ -16,8 +18,6 @@ import 'package:pilinarafuture/pages/download/download/controller.dart';
 import 'package:pilinarafuture/pages/download/download/widgets/page.dart';
 import 'package:pilinarafuture/pages/download/download/widgets/season.dart';
 import 'package:pilinarafuture/pages/download/download_action_mixin.dart';
-import 'package:pilinarafuture/pages/download/folder/view.dart';
-import 'package:pilinarafuture/pages/download/folder_manage/view.dart';
 import 'package:pilinarafuture/pages/download/search/view.dart';
 import 'package:pilinarafuture/pages/download/utils/cache_delete_confirm.dart';
 import 'package:pilinarafuture/pages/download/utils/cache_export.dart';
@@ -68,10 +68,10 @@ class _DownloadPageState extends State<DownloadPage>
   }
 
   @override
-  Future<void> onUpdate(
+  Future<bool> onUpdate(
     Future<bool> Function(BiliDownloadEntryInfo e) toElement,
   ) async {
-    if (checkUpdateCount(_controller.checkedCount)) return;
+    if (checkUpdateCount(_controller.checkedCount)) return false;
 
     bool dismiss = false;
     SmartDialog.showLoading(
@@ -82,44 +82,44 @@ class _DownloadPageState extends State<DownloadPage>
     );
 
     bool isSuccess = true;
-    for (final chunk in _controller.allChecked.mapChunked(
-      kUpdateConcurrency,
-      (season) async {
+    for (final chunk in _controller.allChecked.mapChunked(kUpdateConcurrency, (
+      season,
+    ) async {
+      bool isSuccess = true;
+      for (final chunk in season.pages.mapChunked(kUpdateConcurrency, (
+        page,
+      ) async {
         bool isSuccess = true;
-        for (final chunk in season.pages.mapChunked(
+        for (final chunk in page.entries.mapChunked(
           kUpdateConcurrency,
-          (page) async {
-            bool isSuccess = true;
-            for (final chunk in page.entries.mapChunked(
-              kUpdateConcurrency,
-              toElement,
-            )) {
-              final res = await Future.wait(chunk);
-              if (res.any((e) => !e)) isSuccess = false;
-              if (dismiss) break;
-            }
-            return isSuccess;
-          },
+          toElement,
         )) {
           final res = await Future.wait(chunk);
           if (res.any((e) => !e)) isSuccess = false;
           if (dismiss) break;
         }
         return isSuccess;
-      },
-    )) {
+      })) {
+        final res = await Future.wait(chunk);
+        if (res.any((e) => !e)) isSuccess = false;
+        if (dismiss) break;
+      }
+      return isSuccess;
+    })) {
       final res = await Future.wait(chunk);
       if (res.any((e) => !e)) isSuccess = false;
       if (dismiss) break;
     }
 
     toastUpdateResult(dismiss, isSuccess);
+
+    return isSuccess;
   }
 
   Future<void> _createFolder() async {
     final title = await showDownloadFolderNameDialog(
       context: context,
-      title: '新建文件夹',
+      title: tr('pages.download.download.view.title_84244abc'),
       initialValue: _folderService.buildDefaultFolderTitle(),
     );
     if (title == null) {
@@ -131,7 +131,7 @@ class _DownloadPageState extends State<DownloadPage>
   Future<void> _renameFolder(DownloadFolder folder) async {
     final title = await showDownloadFolderNameDialog(
       context: context,
-      title: '重命名文件夹',
+      title: tr('pages.download.download.view.title_da2f8f75'),
       initialValue: folder.title,
     );
     if (title == null || title == folder.title) {
@@ -141,7 +141,7 @@ class _DownloadPageState extends State<DownloadPage>
   }
 
   Future<void> _openFolderManagePage() async {
-    await Get.to(const DownloadFolderManagePage());
+    await nav.open(RouteId.downloadFolders);
   }
 
   Future<void> _addSelectedToFolders() async {
@@ -154,7 +154,11 @@ class _DownloadPageState extends State<DownloadPage>
       folderIds,
     );
     _controller.handleSelect();
-    SmartDialog.showToast(added == 0 ? '已经在文件夹里了' : '已添加到文件夹');
+    SmartDialog.showToast(
+      added == 0
+          ? tr('pages.download.download.view.showtoast_83b366ae')
+          : tr('pages.download.download.view.showtoast_45495610'),
+    );
   }
 
   /// 文件夹卡片的菜单：重命名 / 导出整组 / 删除。
@@ -173,13 +177,19 @@ class _DownloadPageState extends State<DownloadPage>
           final value = await showStaticPositionMenu<int>(
             context: context,
             items: [
-              const CustomPopupMenuItem(value: 0, child: Text('重命名')),
-              if (Platform.isAndroid)
-                const CustomPopupMenuItem(value: 1, child: Text('导出')),
+              CustomPopupMenuItem(
+                value: 0,
+                child: Text(tr('pages.download.download.view.text_0d0cbac2')),
+              ),
+              if (PlatformUtils.isAndroid)
+                CustomPopupMenuItem(
+                  value: 1,
+                  child: Text(tr('pages.download.download.view.text_76420433')),
+                ),
               CustomPopupMenuItem(
                 value: 2,
                 child: Text(
-                  '删除',
+                  tr('pages.download.download.view.text_2f9daa82'),
                   style: TextStyle(color: Theme.of(context).colorScheme.error),
                 ),
               ),
@@ -218,14 +228,16 @@ class _DownloadPageState extends State<DownloadPage>
             sliver: SliverToBoxAdapter(
               child: Row(
                 children: [
-                  const Text('文件夹'),
+                  Text(tr('pages.download.download.view.text_7c7802d8')),
                   const Spacer(),
                   TextButton(
                     style: TextButton.styleFrom(
                       visualDensity: VisualDensity.compact,
                     ),
                     onPressed: _openFolderManagePage,
-                    child: const Text('管理'),
+                    child: Text(
+                      tr('pages.download.download.view.text_bb6d9957'),
+                    ),
                   ),
                 ],
               ),
@@ -242,7 +254,10 @@ class _DownloadPageState extends State<DownloadPage>
                 count: entries.length,
                 entry: entries.firstOrNull,
                 onTap: () async {
-                  await Get.to(DownloadFolderPage(folderId: folder.id));
+                  await nav.open(
+                    RouteId.downloadFolder,
+                    parameters: {'folderId': folder.id},
+                  );
                   if (mounted) {
                     await _controller.libraryService.refreshContinueTarget();
                   }
@@ -263,7 +278,9 @@ class _DownloadPageState extends State<DownloadPage>
     ];
     _controller.handleSelect();
     if (entries.isEmpty) {
-      SmartDialog.showToast('选中的合集里没有可导出的缓存');
+      SmartDialog.showToast(
+        tr('pages.download.download.view.showtoast_aeb29617'),
+      );
       return;
     }
     await exportDownloadEntries(entries);
@@ -323,7 +340,7 @@ class _DownloadPageState extends State<DownloadPage>
               onPressed: _isOpeningContinue
                   ? null
                   : () => _openContinueTarget(target),
-              label: const Text('继续播放'),
+              label: Text(tr('pages.download.download.view.text_11a6c8e6')),
             ),
           ),
         ),
@@ -351,13 +368,15 @@ class _DownloadPageState extends State<DownloadPage>
               // 更新弹幕 / 更新片段来自 mixin，作用于选中的整个合集
               updateBtn(),
               TextButton(
-                style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
+                style: TextButton.styleFrom(
+                  visualDensity: VisualDensity.compact,
+                ),
                 onPressed: _controller.checkedCount == 0
                     ? null
                     : _addSelectedToFolders,
-                child: const Text('添加到'),
+                child: Text(tr('pages.download.download.view.text_54276be3')),
               ),
-              if (Platform.isAndroid)
+              if (PlatformUtils.isAndroid)
                 TextButton(
                   style: TextButton.styleFrom(
                     visualDensity: VisualDensity.compact,
@@ -365,14 +384,14 @@ class _DownloadPageState extends State<DownloadPage>
                   onPressed: _controller.checkedCount == 0
                       ? null
                       : _exportChecked,
-                  child: const Text('导出'),
+                  child: Text(tr('pages.download.download.view.text_76420433')),
                 ),
             ],
             child: AppBar(
-              title: const Text('离线缓存'),
+              title: Text(tr('pages.download.download.view.text_ed068529')),
               actions: [
                 IconButton(
-                  tooltip: '搜索',
+                  tooltip: tr('pages.download.download.view.tooltip_44ce7ae9'),
                   onPressed: () async {
                     await downloadService.waitForInitialization;
                     if (!mounted) return;
@@ -384,12 +403,12 @@ class _DownloadPageState extends State<DownloadPage>
                   icon: const Icon(Icons.search),
                 ),
                 IconButton(
-                  tooltip: '新建文件夹',
+                  tooltip: tr('pages.download.download.view.tooltip_84244abc'),
                   onPressed: _createFolder,
                   icon: const Icon(Icons.create_new_folder_outlined),
                 ),
                 IconButton(
-                  tooltip: '多选',
+                  tooltip: tr('pages.download.download.view.tooltip_461e085d'),
                   onPressed: () {
                     if (enableMultiSelect) {
                       _controller.handleSelect();
@@ -432,7 +451,10 @@ class _DownloadPageState extends State<DownloadPage>
                               ),
                               sliver: SliverToBoxAdapter(
                                 child: Text(
-                                  '正在缓存 (${downloadService.waitDownloadQueue.length})',
+                                  tr(
+                                    'pages.download.download.view.text_999eca65',
+                                    [downloadService.waitDownloadQueue.length],
+                                  ),
                                 ),
                               ),
                             ),
@@ -470,8 +492,12 @@ class _DownloadPageState extends State<DownloadPage>
                                     ? 0
                                     : 7,
                               ),
-                              sliver: const SliverToBoxAdapter(
-                                child: Text('已缓存视频'),
+                              sliver: SliverToBoxAdapter(
+                                child: Text(
+                                  tr(
+                                    'pages.download.download.view.text_268f3ebd',
+                                  ),
+                                ),
                               ),
                             ),
                             SliverGrid.builder(
@@ -492,8 +518,11 @@ class _DownloadPageState extends State<DownloadPage>
                                     enableMultiSelect: enableMultiSelect,
                                     progress: _progress,
                                     updateSeasonDm: updateSeasonDm,
-        updateSeasonSeg: updateSeasonSeg,
-        updateSeasonPlayInfo: updateSeasonPlayInfo,
+                                    updateSeasonSeg: updateSeasonSeg,
+                                    updateSeasonVolume: updateSeasonVolume,
+                                    updateSeasonPlayInfo: updateSeasonPlayInfo,
+                                    updateSeasonSeasonInfo:
+                                        updateSeasonSeasonInfo,
                                   );
                                 }
 
@@ -538,8 +567,10 @@ class _DownloadPageState extends State<DownloadPage>
                                   enableMultiSelect: enableMultiSelect,
                                   progress: _progress,
                                   updatePageDm: updatePageDm,
-        updatePageSeg: updatePageSeg,
-        updatePagePlayInfo: updatePagePlayInfo,
+                                  updatePageSeg: updatePageSeg,
+                                  updatePageVolume: updatePageVolume,
+                                  updatePagePlayInfo: updatePagePlayInfo,
+                                  updatePageSeasonInfo: updatePageSeasonInfo,
                                 );
                               },
                               itemCount: _controller.seasons.length,

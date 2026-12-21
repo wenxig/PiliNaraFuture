@@ -1,13 +1,16 @@
+import 'package:pilinarafuture/settings/settings.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+
 import 'dart:async';
-import 'dart:io';
+
+import 'package:pilinarafuture/utils/platform_utils.dart';
 
 import 'package:flutter/services.dart';
 
 import 'package:pilinarafuture/pages/article/listen/synthesizer.dart';
 import 'package:pilinarafuture/common/widgets/node_slider.dart';
 import 'package:pilinarafuture/pages/article/listen/speech_cache.dart';
-import 'package:pilinarafuture/utils/storage.dart';
-import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:pilinarafuture/pages/article/listen/settings.dart';
 import 'package:pilinarafuture/pages/article/listen/qwen_catalog.dart';
 import 'package:pilinarafuture/pages/article/listen/voice.dart';
@@ -94,7 +97,12 @@ class _ArticleSpeechSettingsPageState extends State<ArticleSpeechSettingsPage> {
         });
       }
     } catch (_) {
-      if (mounted) setState(() => _cacheError = '读取缓存大小失败');
+      if (mounted)
+        setState(
+          () => _cacheError = tr(
+            'pages.article.listen.settings_view.label_e32aab43',
+          ),
+        );
     }
   }
 
@@ -107,14 +115,16 @@ class _ArticleSpeechSettingsPageState extends State<ArticleSpeechSettingsPage> {
 
   Future<void> _setCacheLimit(int value) async {
     try {
-      await GStorage.setting.put(
-        SettingBoxKey.articleSpeechCacheLimitMb,
-        value,
-      );
+      await prefs.write(K.articleSpeechCacheLimitMb.to(value));
       await _speechCache.enforceLimit();
       await _refreshCacheSize();
     } catch (_) {
-      if (mounted) setState(() => _cacheError = '保存缓存上限失败，请重试');
+      if (mounted)
+        setState(
+          () => _cacheError = tr(
+            'pages.article.listen.settings_view.label_de30defc',
+          ),
+        );
     }
   }
 
@@ -122,16 +132,16 @@ class _ArticleSpeechSettingsPageState extends State<ArticleSpeechSettingsPage> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('清理语音缓存？'),
-        content: const Text('已缓存的语音将被删除，下次朗读时需要重新合成。'),
+        title: Text(tr('pages.article.listen.settings_view.text_0662d2cd')),
+        content: Text(tr('pages.article.listen.settings_view.text_5d9615c8')),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('取消'),
+            child: Text(tr('pages.article.listen.settings_view.text_2cd0f3be')),
           ),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('清理'),
+            child: Text(tr('pages.article.listen.settings_view.text_9d2998cc')),
           ),
         ],
       ),
@@ -143,7 +153,12 @@ class _ArticleSpeechSettingsPageState extends State<ArticleSpeechSettingsPage> {
       widget.onCacheCleared?.call();
       await _refreshCacheSize();
     } catch (_) {
-      if (mounted) setState(() => _cacheError = '清理语音缓存失败');
+      if (mounted)
+        setState(
+          () => _cacheError = tr(
+            'pages.article.listen.settings_view.label_11da51c6',
+          ),
+        );
     } finally {
       if (mounted) setState(() => _cacheBusy = false);
     }
@@ -177,13 +192,16 @@ class _ArticleSpeechSettingsPageState extends State<ArticleSpeechSettingsPage> {
     final selected = await showDialog<String>(
       context: context,
       builder: (context) => SimpleDialog(
-        title: const Text('选择千问模型'),
+        title: Text(tr('pages.article.listen.settings_view.text_1b9a106b')),
         children: [
           for (final model in models)
             SimpleDialogOption(
               onPressed: () => Navigator.pop(context, model),
               child: Text(
-                '$model（${qwenVoices.where((e) => e.model == model).length} 个音色）',
+                tr('pages.article.listen.settings_view.text_a8f00084', [
+                  model,
+                  qwenVoices.where((e) => e.model == model).length,
+                ]),
               ),
             ),
         ],
@@ -207,8 +225,11 @@ class _ArticleSpeechSettingsPageState extends State<ArticleSpeechSettingsPage> {
     final model = _fields['qwenModel']!.text.trim();
     final candidates = qwenVoices.where((e) => e.model == model).toList();
     if (candidates.isEmpty) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('请先从目录选择模型，或手动填写音色')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(tr('pages.article.listen.settings_view.text_12669e2a')),
+        ),
+      );
       return;
     }
     final selected = await _chooseVoice(candidates, '选择千问音色');
@@ -246,8 +267,10 @@ class _ArticleSpeechSettingsPageState extends State<ArticleSpeechSettingsPage> {
               child: Column(
                 children: [
                   TextField(
-                    decoration: const InputDecoration(
-                      labelText: '搜索名称、风格、性别、年龄',
+                    decoration: InputDecoration(
+                      labelText: tr(
+                        'pages.article.listen.settings_view.labeltext_5eb0862f',
+                      ),
                     ),
                     onChanged: (value) => update(() => query = value),
                   ),
@@ -256,7 +279,13 @@ class _ArticleSpeechSettingsPageState extends State<ArticleSpeechSettingsPage> {
                     children: [
                       for (final value in ['', '女', '男'])
                         ChoiceChip(
-                          label: Text(value.isEmpty ? '全部' : value),
+                          label: Text(
+                            value.isEmpty
+                                ? tr(
+                                    'pages.article.listen.settings_view.text_5c55a679',
+                                  )
+                                : value,
+                          ),
                           selected: gender == value,
                           onSelected: (_) => update(() => gender = value),
                         ),
@@ -264,7 +293,13 @@ class _ArticleSpeechSettingsPageState extends State<ArticleSpeechSettingsPage> {
                   ),
                   Expanded(
                     child: filtered.isEmpty
-                        ? const Center(child: Text('没有匹配的音色'))
+                        ? Center(
+                            child: Text(
+                              tr(
+                                'pages.article.listen.settings_view.text_d1d5bbf5',
+                              ),
+                            ),
+                          )
                         : ListView.builder(
                             itemCount: filtered.length,
                             itemBuilder: (context, index) {
@@ -272,7 +307,27 @@ class _ArticleSpeechSettingsPageState extends State<ArticleSpeechSettingsPage> {
                               return ListTile(
                                 title: Text(voice.name),
                                 subtitle: Text(
-                                  '${voice.id}\n性别 ${voice.gender.isEmpty ? "未标注" : voice.gender} · 年龄 ${voice.age.isEmpty ? "未标注" : voice.age}\n风格 ${voice.style.isEmpty ? "未标注" : voice.style}',
+                                  tr(
+                                    'pages.article.listen.settings_view.text_f48efafa',
+                                    [
+                                      voice.id,
+                                      voice.gender.isEmpty
+                                          ? tr(
+                                              'pages.article.listen.settings_view.argument_97cdcdb8',
+                                            )
+                                          : voice.gender,
+                                      voice.age.isEmpty
+                                          ? tr(
+                                              'pages.article.listen.settings_view.argument_97cdcdb8',
+                                            )
+                                          : voice.age,
+                                      voice.style.isEmpty
+                                          ? tr(
+                                              'pages.article.listen.settings_view.argument_97cdcdb8',
+                                            )
+                                          : voice.style,
+                                    ],
+                                  ),
                                 ),
                                 onTap: () => Navigator.pop(context, voice),
                               );
@@ -285,7 +340,9 @@ class _ArticleSpeechSettingsPageState extends State<ArticleSpeechSettingsPage> {
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(context),
-                child: const Text('取消'),
+                child: Text(
+                  tr('pages.article.listen.settings_view.text_2cd0f3be'),
+                ),
               ),
             ],
           );
@@ -335,7 +392,7 @@ class _ArticleSpeechSettingsPageState extends State<ArticleSpeechSettingsPage> {
     });
     try {
       final tts = widget.synthesizer.system;
-      if (Platform.isAndroid) {
+      if (PlatformUtils.isAndroid) {
         engines = List<String>.from(
           await tts.getEngines.timeout(const Duration(seconds: 10)) as List,
         );
@@ -376,8 +433,13 @@ class _ArticleSpeechSettingsPageState extends State<ArticleSpeechSettingsPage> {
           ..systemLocale = locale,
       );
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(const SnackBar(content: Text('已向系统 TTS 发送试听请求')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              tr('pages.article.listen.settings_view.text_af939124'),
+            ),
+          ),
+        );
       }
     } catch (failure) {
       error = failure is StateError
@@ -474,9 +536,12 @@ class _ArticleSpeechSettingsPageState extends State<ArticleSpeechSettingsPage> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
-      title: const Text('听书语音设置'),
+      title: Text(tr('pages.article.listen.settings_view.text_bf87751e')),
       actions: [
-        TextButton(onPressed: busy ? null : _save, child: const Text('保存')),
+        TextButton(
+          onPressed: busy ? null : _save,
+          child: Text(tr('pages.article.listen.settings_view.text_a3030bf8')),
+        ),
       ],
     ),
     body: ListView(
@@ -492,7 +557,11 @@ class _ArticleSpeechSettingsPageState extends State<ArticleSpeechSettingsPage> {
           ),
         DropdownButtonFormField<SpeechProvider>(
           initialValue: provider,
-          decoration: const InputDecoration(labelText: '语音服务'),
+          decoration: InputDecoration(
+            labelText: tr(
+              'pages.article.listen.settings_view.labeltext_f48b7aa7',
+            ),
+          ),
           items: [
             for (final p in SpeechProvider.values)
               DropdownMenuItem(value: p, child: Text(p.label)),
@@ -510,13 +579,22 @@ class _ArticleSpeechSettingsPageState extends State<ArticleSpeechSettingsPage> {
         ),
         const SizedBox(height: 20),
         if (provider == SpeechProvider.system) ...[
-          if (Platform.isAndroid)
+          if (PlatformUtils.isAndroid)
             DropdownButtonFormField<String>(
               key: ValueKey('engine:$engine'),
               initialValue: engines.contains(engine) ? engine : '',
-              decoration: const InputDecoration(labelText: '系统语音引擎'),
+              decoration: InputDecoration(
+                labelText: tr(
+                  'pages.article.listen.settings_view.labeltext_9fadbe31',
+                ),
+              ),
               items: [
-                const DropdownMenuItem(value: '', child: Text('系统默认')),
+                DropdownMenuItem(
+                  value: '',
+                  child: Text(
+                    tr('pages.article.listen.settings_view.text_04b77083'),
+                  ),
+                ),
                 for (final name in engines)
                   DropdownMenuItem(
                     value: name,
@@ -538,9 +616,18 @@ class _ArticleSpeechSettingsPageState extends State<ArticleSpeechSettingsPage> {
           DropdownButtonFormField<String>(
             key: ValueKey('voice:$engine:${voices.length}'),
             initialValue: voices.any((e) => e['name'] == voice) ? voice : '',
-            decoration: const InputDecoration(labelText: '音色'),
+            decoration: InputDecoration(
+              labelText: tr(
+                'pages.article.listen.settings_view.labeltext_6ab9d2bd',
+              ),
+            ),
             items: [
-              const DropdownMenuItem(value: '', child: Text('默认中文音色')),
+              DropdownMenuItem(
+                value: '',
+                child: Text(
+                  tr('pages.article.listen.settings_view.text_c5020c25'),
+                ),
+              ),
               for (final item in {
                 for (final item in voices) item['name']!: item,
               }.values)
@@ -565,18 +652,20 @@ class _ArticleSpeechSettingsPageState extends State<ArticleSpeechSettingsPage> {
                   }),
           ),
           const SizedBox(height: 16),
-          const Text('音色和离线能力由手机安装的 TTS 引擎提供。可在系统“文字转语音”设置中安装中文语音数据。'),
+          Text(tr('pages.article.listen.settings_view.text_6dd2e476')),
           const SizedBox(height: 12),
           FilledButton.icon(
             onPressed: busy ? null : _preview,
             icon: const Icon(Icons.play_arrow),
-            label: const Text('系统 TTS 试听'),
+            label: Text(tr('pages.article.listen.settings_view.text_e9ed6a1d')),
           ),
-          if (Platform.isAndroid)
+          if (PlatformUtils.isAndroid)
             TextButton.icon(
               onPressed: _openSystemSettings,
               icon: const Icon(Icons.settings),
-              label: const Text('打开系统 TTS 设置'),
+              label: Text(
+                tr('pages.article.listen.settings_view.text_1498cf65'),
+              ),
             ),
         ],
         if (provider == SpeechProvider.microsoftDemo) ...[
@@ -585,66 +674,106 @@ class _ArticleSpeechSettingsPageState extends State<ArticleSpeechSettingsPage> {
             children: [
               OutlinedButton(
                 onPressed: microsoftVoices.isEmpty ? null : _pickMicrosoftVoice,
-                child: const Text('选择音色'),
+                child: Text(
+                  tr('pages.article.listen.settings_view.text_74c516c0'),
+                ),
               ),
               TextButton(
                 onPressed: microsoftLoading ? null : _loadMicrosoftCatalog,
-                child: Text(microsoftLoading ? '正在获取目录…' : '刷新微软目录'),
+                child: Text(
+                  microsoftLoading
+                      ? tr('pages.article.listen.settings_view.text_5b16de4b')
+                      : tr('pages.article.listen.settings_view.text_8a9d92a2'),
+                ),
               ),
             ],
           ),
           if (microsoftError != null) Text(microsoftError!),
-          field('microsoftVoice', '微软音色 ID（支持手动填写）'),
-          field('microsoftLocale', '音色语言，例如 zh-CN'),
+          field(
+            'microsoftVoice',
+            tr('pages.article.listen.settings_view.field_015c8916'),
+          ),
+          field(
+            'microsoftLocale',
+            tr('pages.article.listen.settings_view.field_ff6f2a62'),
+          ),
         ],
         if (provider == SpeechProvider.qwen) ...[
           field('qwenKey', 'DashScope API Key', secret: true),
-          field('qwenEndpoint', '合成接口地址（wss:// 或 HTTPS）'),
+          field(
+            'qwenEndpoint',
+            tr('pages.article.listen.settings_view.field_ac824182'),
+          ),
           Wrap(
             spacing: 8,
             children: [
               OutlinedButton(
                 onPressed: qwenVoices.isEmpty ? null : _pickQwenModel,
-                child: const Text('选择模型'),
+                child: Text(
+                  tr('pages.article.listen.settings_view.text_1afed6a8'),
+                ),
               ),
               OutlinedButton(
                 onPressed: qwenVoices.isEmpty ? null : _pickQwenVoice,
-                child: const Text('选择音色'),
+                child: Text(
+                  tr('pages.article.listen.settings_view.text_74c516c0'),
+                ),
               ),
               TextButton(
                 onPressed: catalogLoading ? null : _loadQwenCatalog,
-                child: Text(catalogLoading ? '正在获取目录…' : '刷新官方目录'),
+                child: Text(
+                  catalogLoading
+                      ? tr('pages.article.listen.settings_view.text_5b16de4b')
+                      : tr('pages.article.listen.settings_view.text_d4beed62'),
+                ),
               ),
             ],
           ),
-          const Text('目录来自官方音色列表。未公开的风格、性别或年龄显示为“未标注”，可用范围以账号和地域为准。'),
+          Text(tr('pages.article.listen.settings_view.text_e6f6d5d1')),
           if (catalogError != null) Text(catalogError!),
-          field('qwenModel', '模型 ID（支持手动填写）'),
-          field('qwenVoice', '音色 ID（支持手动填写）'),
+          field(
+            'qwenModel',
+            tr('pages.article.listen.settings_view.field_debd7b2c'),
+          ),
+          field(
+            'qwenVoice',
+            tr('pages.article.listen.settings_view.field_8acb9387'),
+          ),
           const SizedBox(height: 12),
-          Text('预缓存后续段落：$qwenPrefetchParagraphs 段'),
+          Text(
+            tr('pages.article.listen.settings_view.text_aecae274', [
+              qwenPrefetchParagraphs,
+            ]),
+          ),
           NodeSlider(
             min: 0,
             max: ArticleSpeechSettings.maxQwenPrefetchParagraphs.toDouble(),
             divisions: ArticleSpeechSettings.maxQwenPrefetchParagraphs,
             value: qwenPrefetchParagraphs.toDouble(),
-            label: '$qwenPrefetchParagraphs 段',
+            label: tr('pages.article.listen.settings_view.label_0a9c249a', [
+              qwenPrefetchParagraphs,
+            ]),
             onChanged: busy
                 ? null
                 : (value) =>
                       setState(() => qwenPrefetchParagraphs = value.round()),
           ),
-          const Text('设置为 0 时不预缓存后续段落。预缓存更多段落可能提前消耗 API 额度。'),
+          Text(tr('pages.article.listen.settings_view.text_685a53fa')),
         ],
         if (provider == SpeechProvider.qwen)
-          const Text(
-            '使用你在服务商开通的免费额度。额度有效期和上限以服务商控制台为准，超额可能计费。请在控制台设置额度或付费限制。API 凭据保存在系统安全存储中。',
-          ),
+          Text(tr('pages.article.listen.settings_view.text_46290111')),
         const SizedBox(height: 24),
-        Text('语音缓存', style: Theme.of(context).textTheme.titleMedium),
+        Text(
+          tr('pages.article.listen.settings_view.text_fdd70a73'),
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
         const SizedBox(height: 8),
         Text(
-          '缓存上限：${_cacheLimitMb >= 1024 ? '${(_cacheLimitMb / 1024).toStringAsFixed(2)} GB' : '$_cacheLimitMb MB'}',
+          tr('pages.article.listen.settings_view.text_f8250e6f', [
+            _cacheLimitMb >= 1024
+                ? '${(_cacheLimitMb / 1024).toStringAsFixed(2)} GB'
+                : '$_cacheLimitMb MB',
+          ]),
         ),
         Slider(
           min: ArticleSpeechCache.minLimitMb.toDouble(),
@@ -659,8 +788,10 @@ class _ArticleSpeechSettingsPageState extends State<ArticleSpeechSettingsPage> {
         ),
         Text(
           _cacheBytes == null
-              ? '正在计算缓存大小…'
-              : '已使用 ${_formatSize(_cacheBytes!)}；超过上限时自动清理较久未使用的语音。',
+              ? tr('pages.article.listen.settings_view.text_90b89241')
+              : tr('pages.article.listen.settings_view.text_53aece11', [
+                  _formatSize(_cacheBytes!),
+                ]),
         ),
         if (_cacheError != null)
           Text(
@@ -672,7 +803,7 @@ class _ArticleSpeechSettingsPageState extends State<ArticleSpeechSettingsPage> {
           child: OutlinedButton.icon(
             onPressed: _cacheBusy ? null : _clearSpeechCache,
             icon: const Icon(Icons.delete_outline),
-            label: const Text('清理语音缓存'),
+            label: Text(tr('pages.article.listen.settings_view.text_8b28b485')),
           ),
         ),
         if (busy)
@@ -691,4 +822,33 @@ class _ArticleSpeechSettingsPageState extends State<ArticleSpeechSettingsPage> {
       ],
     ),
   );
+}
+
+Future<void> showArticleSpeechSettings(BuildContext context) async {
+  final synthesizer = ArticleSynthesizer();
+  SmartDialog.showLoading(
+    msg: tr('pages.article.listen.settings_view.msg_e114a008'),
+  );
+  try {
+    final settings = await ArticleSpeechSettings.load();
+    await SmartDialog.dismiss(status: SmartStatus.loading);
+    if (!context.mounted) return;
+    await Navigator.push(
+      context,
+      MaterialPageRoute<void>(
+        builder: (_) => ArticleSpeechSettingsPage(
+          settings: settings,
+          synthesizer: synthesizer,
+          onSave: (value) => value.save(),
+        ),
+      ),
+    );
+  } catch (_) {
+    SmartDialog.showToast(
+      tr('pages.article.listen.settings_view.showtoast_9ada3c10'),
+    );
+  } finally {
+    await SmartDialog.dismiss(status: SmartStatus.loading);
+    await synthesizer.dispose();
+  }
 }

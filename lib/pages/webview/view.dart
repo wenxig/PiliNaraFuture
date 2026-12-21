@@ -1,5 +1,8 @@
+import 'package:pilinarafuture/i18n/strings.dart';
+
 import 'dart:async';
-import 'dart:io' show Platform;
+
+import 'package:pilinarafuture/utils/platform_utils.dart';
 
 import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
 import 'package:pilinarafuture/common/widgets/route_aware_mixin.dart'
@@ -30,12 +33,7 @@ import 'package:webview_platform_interface/webview_platform_interface.dart'
 final _prefixRegex = RegExp(r'^(?!(https?://))\S+://', caseSensitive: false);
 
 class WebviewPage extends StatefulWidget {
-  const WebviewPage({
-    super.key,
-    this.url,
-    this.oid,
-    this.title,
-  });
+  const WebviewPage({super.key, this.url, this.oid, this.title});
 
   // note
   final int? oid;
@@ -72,15 +70,20 @@ class _WebviewPageState extends State<WebviewPage> with RouteAware {
       _inApp = map['inApp'] ?? false;
       _off = map['off'] ?? false;
     }
+  }
 
-    if (Platform.isAndroid) {
-      routeObserver.subscribe(this, Get.routing.route as GetPageRoute);
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final route = ModalRoute.of(context);
+    if (PlatformUtils.isAndroid && route is PageRoute) {
+      routeObserver.subscribe(this, route);
     }
   }
 
   @override
   void dispose() {
-    if (Platform.isAndroid) routeObserver.unsubscribe(this);
+    if (PlatformUtils.isAndroid) routeObserver.unsubscribe(this);
     _linuxController = null;
     _webViewController = null;
     super.dispose();
@@ -104,19 +107,14 @@ class _WebviewPageState extends State<WebviewPage> with RouteAware {
           ...WebviewMenuItem.values
               .take(WebviewMenuItem.values.length - 1)
               .map(
-                (item) => PopupMenuItem(
-                  value: item,
-                  child: Text(item.title),
-                ),
+                (item) => PopupMenuItem(value: item, child: Text(item.title)),
               ),
           const PopupMenuDivider(),
           PopupMenuItem(
             value: WebviewMenuItem.goBack,
             child: Text(
               WebviewMenuItem.goBack.title,
-              style: TextStyle(
-                color: Theme.of(context).colorScheme.error,
-              ),
+              style: TextStyle(color: Theme.of(context).colorScheme.error),
             ),
           ),
         ],
@@ -131,14 +129,14 @@ class _WebviewPageState extends State<WebviewPage> with RouteAware {
   Future<void> _handleMenuItem(WebviewMenuItem item) async {
     switch (item) {
       case WebviewMenuItem.refresh:
-        if (Platform.isLinux) {
+        if (PlatformUtils.isLinux) {
           _linuxController?.reload();
         } else {
           _webViewController?.reload();
         }
         break;
       case WebviewMenuItem.copy:
-        if (Platform.isLinux) {
+        if (PlatformUtils.isLinux) {
           Utils.copyText(_currentUrl);
         } else {
           WebUri? uri = await _webViewController?.getUrl();
@@ -148,7 +146,7 @@ class _WebviewPageState extends State<WebviewPage> with RouteAware {
         }
         break;
       case WebviewMenuItem.openInBrowser:
-        if (Platform.isLinux) {
+        if (PlatformUtils.isLinux) {
           PageUtils.launchURL(_currentUrl);
         } else {
           WebUri? uri = await _webViewController?.getUrl();
@@ -159,21 +157,24 @@ class _WebviewPageState extends State<WebviewPage> with RouteAware {
         break;
       case WebviewMenuItem.clearCache:
         try {
-          if (Platform.isLinux) {
+          if (PlatformUtils.isLinux) {
             await LinuxCookieManager.clearAllWebsiteData();
             _linuxController?.reload();
-            SmartDialog.showToast('已清理缓存并刷新', alignment: Alignment.topCenter);
+            SmartDialog.showToast(
+              tr('pages.webview.view.showtoast_ca7945f0'),
+              alignment: Alignment.topCenter,
+            );
           } else {
             await InAppWebViewController.clearAllCache();
             await _webViewController?.clearHistory();
-            SmartDialog.showToast('已清理');
+            SmartDialog.showToast(tr('pages.webview.view.showtoast_e2a3ff5b'));
           }
         } catch (e) {
           SmartDialog.showToast(e.toString());
         }
         break;
       case WebviewMenuItem.goBack:
-        if (Platform.isLinux) {
+        if (PlatformUtils.isLinux) {
           _linuxController?.goBack();
         } else {
           if (await _webViewController?.canGoBack() == true) {
@@ -184,7 +185,7 @@ class _WebviewPageState extends State<WebviewPage> with RouteAware {
         }
         break;
       case WebviewMenuItem.resetCookie:
-        if (Platform.isLinux) {
+        if (PlatformUtils.isLinux) {
           final currentUrl = _currentUrl;
           if (LinuxCookieManager.isBiliDomain(currentUrl)) {
             final js = LinuxCookieManager.generateCookieInjectionJs();
@@ -193,10 +194,13 @@ class _WebviewPageState extends State<WebviewPage> with RouteAware {
             }
           }
           _linuxController?.reload();
-          SmartDialog.showToast('设置成功，正在刷新网页', alignment: Alignment.topCenter);
+          SmartDialog.showToast(
+            tr('pages.webview.view.showtoast_de0f2e21'),
+            alignment: Alignment.topCenter,
+          );
         } else {
           await LoginUtils.setWebCookie();
-          SmartDialog.showToast('设置成功，刷新或重新打开网页');
+          SmartDialog.showToast(tr('pages.webview.view.showtoast_99d694de'));
         }
         break;
     }
@@ -338,7 +342,7 @@ document.addEventListener('click', function(e) {
 
   @override
   Widget build(BuildContext context) {
-    if (Platform.isLinux) {
+    if (PlatformUtils.isLinux) {
       return _buildLinuxView(context);
     }
     return Scaffold(
@@ -441,7 +445,7 @@ document.styleSheets[0].insertRule('#app__display-area > div.control-panel {disp
                   //   ''',
                   // );
                 },
-                onDownloadStartRequest: Platform.isAndroid
+                onDownloadStartRequest: PlatformUtils.isAndroid
                     ? (controller, request) {
                         showDialog(
                           context: context,
@@ -459,7 +463,9 @@ document.styleSheets[0].insertRule('#app__display-area > div.control-panel {disp
                             final url = request.url.toString();
                             return AlertDialog(
                               title: Text(
-                                '下载文件: $suggestedFilename ?',
+                                tr('pages.webview.view.text_a61ea0db', [
+                                  suggestedFilename,
+                                ]),
                                 style: const TextStyle(fontSize: 18),
                               ),
                               content: SelectionText(url),
@@ -467,7 +473,7 @@ document.styleSheets[0].insertRule('#app__display-area > div.control-panel {disp
                                 TextButton(
                                   onPressed: Get.back,
                                   child: Text(
-                                    '取消',
+                                    tr('pages.webview.view.text_2cd0f3be'),
                                     style: TextStyle(
                                       color: Theme.of(context)
                                           .colorScheme
@@ -480,7 +486,11 @@ document.styleSheets[0].insertRule('#app__display-area > div.control-panel {disp
                                     Get.back();
                                     PageUtils.launchURL(url);
                                   },
-                                  child: Text('确定 ($fileSize)'),
+                                  child: Text(
+                                    tr('pages.webview.view.text_cabd8dc7', [
+                                      fileSize,
+                                    ]),
+                                  ),
                                 ),
                               ],
                             );
@@ -530,9 +540,9 @@ document.styleSheets[0].insertRule('#app__display-area > div.control-panel {disp
                       final snackBar = SnackBar(
                         persist: false,
                         showCloseIcon: true,
-                        content: const Text('当前网页将要打开外部链接，是否打开'),
+                        content: Text(tr('pages.webview.view.text_87f41334')),
                         action: SnackBarAction(
-                          label: '打开',
+                          label: tr('pages.webview.view.label_c771248e'),
                           onPressed: () => PageUtils.launchURL(url),
                         ),
                       );
@@ -621,9 +631,7 @@ class _LinuxContextMenuButtonState extends State<_LinuxContextMenuButton> {
     if (_requestId case final requestId?) {
       unawaited(
         _channel
-            .invokeMethod<void>('dismiss', {
-              'requestId': requestId,
-            })
+            .invokeMethod<void>('dismiss', {'requestId': requestId})
             .catchError((Object error) {
               debugPrint('LinuxContextMenu dismiss failed: $error');
             }),

@@ -1,3 +1,6 @@
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/router/navigation.dart';
+
 import 'dart:math';
 
 import 'package:pilinarafuture/common/assets.dart';
@@ -10,12 +13,11 @@ import 'package:pilinarafuture/http/loading_state.dart';
 import 'package:pilinarafuture/models_new/search/search_trending/list.dart';
 import 'package:pilinarafuture/pages/search_trending/controller.dart';
 import 'package:pilinarafuture/utils/color_utils.dart';
-import 'package:pilinarafuture/utils/extension/context_ext.dart';
 import 'package:pilinarafuture/utils/extension/get_ext.dart';
 import 'package:pilinarafuture/utils/extension/num_ext.dart';
 import 'package:pilinarafuture/utils/extension/size_ext.dart';
 import 'package:pilinarafuture/utils/image_utils.dart';
-import 'package:cached_network_image_ce/cached_network_image.dart';
+import 'package:pilinarafuture/common/widgets/image/platform_image.dart';
 import 'package:flutter/services.dart' show SystemUiOverlayStyle;
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart' hide ListTile;
@@ -37,7 +39,7 @@ class _SearchTrendingPageState extends State<SearchTrendingPage> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final padding = MediaQuery.viewPaddingOf(context);
-    final size = context.mediaQuerySize;
+    final size = MediaQuery.sizeOf(context);
     final maxWidth = size.width - padding.horizontal;
     final width = size.isPortrait ? maxWidth : min(640.0, maxWidth * 0.6);
     final height = width * 528 / 1125;
@@ -84,42 +86,38 @@ class _SearchTrendingPageState extends State<SearchTrendingPage> {
             left: 0,
             top: 0,
             right: 0,
-            child: Obx(
-              () {
-                final scrollRatio = _scrollRatio.value;
-                final flag = maxWidth > width || scrollRatio >= 0.5;
-                return AppBar(
-                  title: Opacity(
-                    opacity: scrollRatio,
-                    child: Text(
-                      'bilibili热搜',
-                      style: TextStyle(
-                        color: flag ? null : Colors.white,
+            child: Obx(() {
+              final scrollRatio = _scrollRatio.value;
+              final flag = maxWidth > width || scrollRatio >= 0.5;
+              return AppBar(
+                title: Opacity(
+                  opacity: scrollRatio,
+                  child: Text(
+                    tr('pages.search_trending.view.text_70663646'),
+                    style: TextStyle(color: flag ? null : Colors.white),
+                  ),
+                ),
+                backgroundColor: theme.colorScheme.surface.withValues(
+                  alpha: scrollRatio,
+                ),
+                foregroundColor: flag ? null : Colors.white,
+                systemOverlayStyle: flag
+                    ? null
+                    : const SystemUiOverlayStyle(
+                        statusBarBrightness: Brightness.dark,
+                        statusBarIconBrightness: Brightness.light,
                       ),
-                    ),
-                  ),
-                  backgroundColor: theme.colorScheme.surface.withValues(
-                    alpha: scrollRatio,
-                  ),
-                  foregroundColor: flag ? null : Colors.white,
-                  systemOverlayStyle: flag
-                      ? null
-                      : const SystemUiOverlayStyle(
-                          statusBarBrightness: Brightness.dark,
-                          statusBarIconBrightness: Brightness.light,
-                        ),
-                  shape: scrollRatio == 1
-                      ? Border(
-                          bottom: BorderSide(
-                            color: theme.colorScheme.outline.withValues(
-                              alpha: 0.1,
-                            ),
+                shape: scrollRatio == 1
+                    ? Border(
+                        bottom: BorderSide(
+                          color: theme.colorScheme.outline.withValues(
+                            alpha: 0.1,
                           ),
-                        )
-                      : null,
-                );
-              },
-            ),
+                        ),
+                      )
+                    : null,
+              );
+            }),
           ),
         ],
       ),
@@ -146,10 +144,7 @@ class _SearchTrendingPageState extends State<SearchTrendingPage> {
               final item = response[index];
               return ListTile(
                 dense: true,
-                onTap: () => Get.toNamed(
-                  '/searchResult',
-                  parameters: {'keyword': item.keyword},
-                ),
+                onTap: () => nav.results(item.keyword),
                 leading: index < _controller.topCount
                     ? const Icon(
                         size: 17,
@@ -205,10 +200,7 @@ class _SearchTrendingPageState extends State<SearchTrendingPage> {
         }
         return HttpError(onReload: _controller.onReload);
       case Error(:final errMsg):
-        return HttpError(
-          errMsg: errMsg,
-          onReload: _controller.onReload,
-        );
+        return HttpError(errMsg: errMsg, onReload: _controller.onReload);
     }
   }
 }

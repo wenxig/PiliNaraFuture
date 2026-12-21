@@ -1,5 +1,10 @@
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/router/location.dart';
+import 'package:pilinarafuture/routes/favorites/params.dart';
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
-import 'package:pilinarafuture/common/widgets/scroll_physics.dart' show tabBarView;
+import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
+    show tabBarView;
 import 'package:pilinarafuture/common/widgets/view_safe_area.dart';
 import 'package:pilinarafuture/http/loading_state.dart';
 import 'package:pilinarafuture/models/common/fav_type.dart';
@@ -14,7 +19,8 @@ import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
 class FavPage extends StatefulWidget {
-  const FavPage({super.key});
+  const FavPage({super.key, required this.initialIndex});
+  final int initialIndex;
 
   @override
   State<FavPage> createState() => _FavPageState();
@@ -27,12 +33,19 @@ class _FavPageState extends State<FavPage> with SingleTickerProviderStateMixin {
 
   void listener() {
     _showVideoFavMenu.value = _tabController.index == 0;
+    nav.updateAddress(
+      ModalRoute.of(context)?.settings,
+      locationOf(contract.bind(arguments: _tabController.index).input)!,
+    );
   }
 
   @override
   void initState() {
     super.initState();
-    int initialIndex = Get.arguments is int ? Get.arguments as int : 0;
+    final initialIndex = widget.initialIndex.clamp(
+      0,
+      FavTabType.values.length - 1,
+    );
     _showVideoFavMenu = (initialIndex == 0).obs;
     _tabController = TabController(
       length: FavTabType.values.length,
@@ -54,27 +67,25 @@ class _FavPageState extends State<FavPage> with SingleTickerProviderStateMixin {
   Widget build(BuildContext context) {
     return SimpleScaffold(
       appBar: AppBar(
-        title: const Text('我的收藏'),
+        title: Text(tr('pages.fav.view.text_9385bfef')),
         actions: [
           Obx(
             () => _showVideoFavMenu.value
                 ? IconButton(
-                    onPressed: () => Get.toNamed('/createFav')?.then(
-                      (data) {
-                        if (data != null) {
-                          final list =
-                              _favController.loadingState.value.dataOrNull;
-                          if (list != null && list.isNotEmpty) {
-                            list.insert(1, data);
-                            _favController.loadingState.refresh();
-                          } else {
-                            _favController.loadingState.value = Success([data]);
-                          }
+                    onPressed: () => nav.open(RouteId.createFav)?.then((data) {
+                      if (data != null) {
+                        final list =
+                            _favController.loadingState.value.dataOrNull;
+                        if (list != null && list.isNotEmpty) {
+                          list.insert(1, data);
+                          _favController.loadingState.refresh();
+                        } else {
+                          _favController.loadingState.value = Success([data]);
                         }
-                      },
-                    ),
+                      }
+                    }),
                     icon: const Icon(Icons.add),
-                    tooltip: '新建收藏夹',
+                    tooltip: tr('pages.fav.view.tooltip_fdf0b569'),
                   )
                 : const SizedBox.shrink(),
           ),
@@ -84,7 +95,9 @@ class _FavPageState extends State<FavPage> with SingleTickerProviderStateMixin {
                     onPressed: () {
                       if (_favController.loadingState.value.isSuccess) {
                         if (!_favController.isEnd) {
-                          SmartDialog.showToast('加载全部收藏夹再排序');
+                          SmartDialog.showToast(
+                            tr('pages.fav.view.showtoast_0ab6e663'),
+                          );
                           return;
                         }
                         Get.to(
@@ -93,7 +106,7 @@ class _FavPageState extends State<FavPage> with SingleTickerProviderStateMixin {
                       }
                     },
                     icon: const Icon(Icons.sort),
-                    tooltip: '收藏夹排序',
+                    tooltip: tr('pages.fav.view.tooltip_b1faafe3'),
                   )
                 : const SizedBox.shrink(),
           ),
@@ -106,8 +119,8 @@ class _FavPageState extends State<FavPage> with SingleTickerProviderStateMixin {
                       )) {
                         try {
                           final item = response!.first;
-                          Get.toNamed(
-                            '/favSearch',
+                          nav.open(
+                            RouteId.favSearch,
                             arguments: {
                               'type': 1,
                               'mediaId': item.id,
@@ -120,7 +133,7 @@ class _FavPageState extends State<FavPage> with SingleTickerProviderStateMixin {
                       }
                     },
                     icon: const Icon(Icons.search_outlined),
-                    tooltip: '搜索',
+                    tooltip: tr('pages.fav.view.tooltip_44ce7ae9'),
                   )
                 : const SizedBox.shrink(),
           ),

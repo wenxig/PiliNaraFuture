@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/assets.dart';
 import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/avatars.dart';
@@ -31,7 +33,6 @@ import 'package:pilinarafuture/utils/app_scheme.dart';
 import 'package:pilinarafuture/utils/bili_colors.dart';
 import 'package:pilinarafuture/utils/bili_utils.dart';
 import 'package:pilinarafuture/utils/color_utils.dart';
-import 'package:pilinarafuture/utils/extension/context_ext.dart';
 import 'package:pilinarafuture/utils/extension/num_ext.dart';
 import 'package:pilinarafuture/utils/extension/string_ext.dart';
 import 'package:pilinarafuture/utils/extension/theme_ext.dart';
@@ -40,10 +41,9 @@ import 'package:pilinarafuture/utils/num_utils.dart';
 import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/utils/utils.dart';
-import 'package:cached_network_image_ce/cached_network_image.dart';
+import 'package:pilinarafuture/common/widgets/image/platform_image.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
 class UserInfoCard extends StatelessWidget {
@@ -88,7 +88,7 @@ class UserInfoCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final isLight = colorScheme.isLight;
-    final width = context.width;
+    final width = MediaQuery.widthOf(context);
     final isPortrait = width < 600;
     return ViewSafeArea(
       top: !isPortrait,
@@ -107,16 +107,10 @@ class UserInfoCard extends StatelessWidget {
     switch (type) {
       case UserInfoType.fan:
         count = card.fans;
-        onTap = () => FansPage.toFansPage(
-          mid: card.mid,
-          name: card.name,
-        );
+        onTap = () => FansPage.toFansPage(mid: card.mid, name: card.name);
       case UserInfoType.follow:
         count = card.attention;
-        onTap = () => FollowPage.toFollowPage(
-          mid: card.mid,
-          name: card.name,
-        );
+        onTap = () => FollowPage.toFollowPage(mid: card.mid, name: card.name);
       case UserInfoType.like:
         count = card.likes?.likeNum;
     }
@@ -242,7 +236,8 @@ class UserInfoCard extends StatelessWidget {
                 color: colorScheme.vipColor,
               ),
               child: Text(
-                card.vip?.label?.text ?? '大会员',
+                card.vip?.label?.text ??
+                    tr('pages.member.widget.user_info_card.text_7ce5cbb5'),
                 strutStyle: const StrutStyle(
                   height: 1,
                   leading: 0,
@@ -336,11 +331,13 @@ class UserInfoCard extends StatelessWidget {
         padding: const .only(left: 20, top: 6, right: 20),
         child: remark.isNotEmpty
             ? Text(
-                '备注：$remark',
+                tr('pages.member.widget.user_info_card.text_e8dfcd56', [
+                  remark,
+                ]),
                 style: TextStyle(fontSize: 13, color: colorScheme.primary),
               )
             : Text(
-                '添加备注',
+                tr('pages.member.widget.user_info_card.text_7378abf1'),
                 style: TextStyle(fontSize: 13, color: colorScheme.outline),
               ),
       ),
@@ -364,30 +361,30 @@ class UserInfoCard extends StatelessWidget {
           GestureDetector(
             onTap: () => Utils.copyText(card.mid.toString()),
             child: Text(
-              'UID: ${card.mid}',
+              tr('pages.member.widget.user_info_card.text_92942a6d', [
+                card.mid,
+              ]),
               style: style,
               strutStyle: strutStyle,
             ),
           ),
-          ...?card.spaceTag?.map(
-            (item) {
-              final hasUri = item.uri?.isNotEmpty ?? false;
-              final child = Text(
-                item.title ?? '',
-                style: hasUri
-                    ? TextStyle(fontSize: 12, color: colorScheme.secondary)
-                    : style,
-                strutStyle: strutStyle,
+          ...?card.spaceTag?.map((item) {
+            final hasUri = item.uri?.isNotEmpty ?? false;
+            final child = Text(
+              item.title ?? '',
+              style: hasUri
+                  ? TextStyle(fontSize: 12, color: colorScheme.secondary)
+                  : style,
+              strutStyle: strutStyle,
+            );
+            if (hasUri) {
+              return GestureDetector(
+                onTap: () => PiliScheme.routePushFromUrl(item.uri!),
+                child: child,
               );
-              if (hasUri) {
-                return GestureDetector(
-                  onTap: () => PiliScheme.routePushFromUrl(item.uri!),
-                  child: child,
-                );
-              }
-              return child;
-            },
-          ),
+            }
+            return child;
+          }),
           if (hasMedal)
             Builder(
               builder: (context) {
@@ -410,7 +407,9 @@ class UserInfoCard extends StatelessWidget {
                           }
                         },
                   child: Text(
-                    '粉丝勋章${hasMedalName ? ': $medalName' : ''}',
+                    tr('pages.member.widget.user_info_card.text_4648f6ee', [
+                      hasMedalName ? ': $medalName' : '',
+                    ]),
                     style: style,
                     strutStyle: strutStyle,
                   ),
@@ -445,7 +444,7 @@ class UserInfoCard extends StatelessWidget {
               ),
             ),
             TextSpan(
-              text: ' 该账号封禁中',
+              text: tr('pages.member.widget.user_info_card.text_879dbfd2'),
               style: TextStyle(
                 color: isLight
                     ? colorScheme.onErrorContainer
@@ -466,10 +465,7 @@ class UserInfoCard extends StatelessWidget {
         children: UserInfoType.values
             .map(
               (e) => Expanded(
-                child: _countWidget(
-                  colorScheme: colorScheme,
-                  type: e,
-                ),
+                child: _countWidget(colorScheme: colorScheme, type: e),
               ),
             )
             .expand((child) sync* {
@@ -492,8 +488,8 @@ class UserInfoCard extends StatelessWidget {
               onPressed: () {
                 if (Accounts.main.isLogin) {
                   int mid = int.parse(card.mid!);
-                  Get.toNamed(
-                    '/whisperDetail',
+                  nav.open(
+                    RouteId.whisperDetail,
                     arguments: {
                       'talkerId': mid,
                       'name': card.name,
@@ -557,15 +553,29 @@ class UserInfoCard extends StatelessWidget {
                     ],
                     TextSpan(
                       text: isOwner
-                          ? '编辑资料'
+                          ? tr(
+                              'pages.member.widget.user_info_card.text_6e7ecbfd',
+                            )
                           : switch (relation) {
-                              0 || -1 => '关注',
-                              1 => '悄悄关注',
-                              2 => '已关注',
+                              0 || -1 => tr(
+                                'pages.member.widget.user_info_card.text_eb137dee',
+                              ),
+                              1 => tr(
+                                'pages.member.widget.user_info_card.text_d2f0917c',
+                              ),
+                              2 => tr(
+                                'pages.member.widget.user_info_card.text_9fe1d0c9',
+                              ),
                               // 3 => '回关',
-                              4 || 6 => '已互关',
-                              128 => '移除黑名单',
-                              -10 => '特别关注', // 该状态码并不是官方状态码
+                              4 || 6 => tr(
+                                'pages.member.widget.user_info_card.text_04bec655',
+                              ),
+                              128 => tr(
+                                'pages.member.widget.user_info_card.text_9133b614',
+                              ),
+                              -10 => tr(
+                                'pages.member.widget.user_info_card.text_54148812',
+                              ), // 该状态码并不是官方状态码
                               _ => relation.toString(),
                             },
                     ),
@@ -604,10 +614,7 @@ class UserInfoCard extends StatelessWidget {
         child: Padding(padding: const .all(2), child: child),
       );
     }
-    return fromHero(
-      tag: '${card.face}$hashCode',
-      child: child,
-    );
+    return fromHero(tag: '${card.face}$hashCode', child: child);
   }
 
   Column _buildV(
@@ -725,10 +732,7 @@ class UserInfoCard extends StatelessWidget {
             right: 0,
             bottom: 3.5,
             child: _headerWrapper(
-              HeaderTitle(
-                images: imgUrls,
-                pageController: controller,
-              ),
+              HeaderTitle(images: imgUrls, pageController: controller),
             ),
           ),
           Positioned(
@@ -829,10 +833,7 @@ class UserInfoCard extends StatelessWidget {
           ),
           if (prInfo.url?.isNotEmpty ?? false) ...[
             const SizedBox(width: 10),
-            Icon(
-              Icons.keyboard_arrow_right,
-              color: textColor,
-            ),
+            Icon(Icons.keyboard_arrow_right, color: textColor),
           ],
         ],
       ),
@@ -897,11 +898,7 @@ class UserInfoCard extends StatelessWidget {
       child: Row(
         mainAxisSize: .min,
         children: [
-          avatars(
-            gap: 10,
-            colorScheme: colorScheme,
-            users: list!.take(3),
-          ),
+          avatars(gap: 10, colorScheme: colorScheme, users: list!.take(3)),
           const SizedBox(width: 4),
           Text.rich(
             TextSpan(
@@ -915,10 +912,7 @@ class UserInfoCard extends StatelessWidget {
                 ),
                 TextSpan(
                   text: desc,
-                  style: TextStyle(
-                    fontSize: 13,
-                    color: colorScheme.outline,
-                  ),
+                  style: TextStyle(fontSize: 13, color: colorScheme.outline),
                 ),
               ],
             ),
@@ -989,11 +983,7 @@ class UserInfoCard extends StatelessWidget {
       child: Row(
         mainAxisSize: .min,
         children: [
-          avatars(
-            gap: 10,
-            colorScheme: colorScheme,
-            users: list,
-          ),
+          avatars(gap: 10, colorScheme: colorScheme, users: list),
           const SizedBox(width: 4),
           Flexible(
             child: Text(
@@ -1007,7 +997,13 @@ class UserInfoCard extends StatelessWidget {
             ),
           ),
           Text(
-            '${flag ? '等${item.items!.length}人' : ''}也关注了TA',
+            tr('pages.member.widget.user_info_card.text_c6a3ed34', [
+              flag
+                  ? tr('pages.member.widget.user_info_card.argument_47a2af43', [
+                      item.items!.length,
+                    ])
+                  : '',
+            ]),
             style: TextStyle(fontSize: 13, color: colorScheme.outline),
           ),
           Icon(

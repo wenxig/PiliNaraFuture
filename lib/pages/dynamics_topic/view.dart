@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/assets.dart';
 import 'package:pilinarafuture/common/widgets/custom_icon.dart';
 import 'package:pilinarafuture/common/widgets/dynamic_sliver_app_bar/dynamic_sliver_app_bar.dart';
@@ -36,7 +38,9 @@ import 'package:material_design_icons_flutter/material_design_icons_flutter.dart
 import 'package:material_ui/material_ui.dart';
 
 class DynTopicPage extends StatefulWidget {
-  const DynTopicPage({super.key});
+  const DynTopicPage({super.key, required this.id, this.name});
+  final String id;
+  final String? name;
 
   @override
   State<DynTopicPage> createState() => _DynTopicPageState();
@@ -46,8 +50,8 @@ class _DynTopicPageState extends State<DynTopicPage>
     with DynMixin, SingleTickerProviderStateMixin, BaseFabMixin, FabMixin {
   late EdgeInsets padding;
   late ColorScheme colorScheme;
-  final DynTopicController _controller = Get.put(
-    DynTopicController(),
+  late final DynTopicController _controller = Get.put(
+    DynTopicController(widget.id, widget.name),
     tag: Utils.generateRandomString(8),
   );
 
@@ -107,10 +111,7 @@ class _DynTopicPageState extends State<DynTopicPage>
                             children: allSortBy.map((e) {
                               return Text(
                                 e.sortName!,
-                                style: const TextStyle(
-                                  fontSize: 13,
-                                  height: 1,
-                                ),
+                                style: const TextStyle(fontSize: 13, height: 1),
                                 strutStyle: const StrutStyle(
                                   height: 1,
                                   leading: 0,
@@ -159,11 +160,13 @@ class _DynTopicPageState extends State<DynTopicPage>
                   ),
                 );
               } else {
-                SmartDialog.showToast('账号未登录');
+                SmartDialog.showToast(
+                  tr('pages.dynamics_topic.view.showtoast_14a2c5dc'),
+                );
               }
             },
             icon: const Icon(CustomIcons.topic_tag, size: 20),
-            label: const Text('参与话题'),
+            label: Text(tr('pages.dynamics_topic.view.text_c66d9aee')),
           ),
         ),
       ),
@@ -206,9 +209,7 @@ class _DynTopicPageState extends State<DynTopicPage>
                 margin: const EdgeInsets.only(left: 45, right: 78),
                 child: GestureDetector(
                   behavior: HitTestBehavior.opaque,
-                  onTap: () => Get.toNamed(
-                    '/member?mid=${response.topicCreator!.uid}',
-                  ),
+                  onTap: () => nav.space(response.topicCreator!.uid),
                   child: Row(
                     spacing: 10,
                     mainAxisSize: MainAxisSize.min,
@@ -227,7 +228,7 @@ class _DynTopicPageState extends State<DynTopicPage>
                         ),
                       ),
                       Text(
-                        ' 发起',
+                        tr('pages.dynamics_topic.view.text_815b9e5c'),
                         style: TextStyle(color: colorScheme.outline),
                       ),
                     ],
@@ -250,11 +251,11 @@ class _DynTopicPageState extends State<DynTopicPage>
               Row(
                 children: [
                   Text(
-                    '${NumUtils.numFormat(response.topicItem!.view)}浏览 · ${NumUtils.numFormat(response.topicItem!.discuss)}讨论',
-                    style: TextStyle(
-                      fontSize: 13,
-                      color: colorScheme.outline,
-                    ),
+                    tr('pages.dynamics_topic.view.text_1dbe7ca9', [
+                      NumUtils.numFormat(response.topicItem!.view),
+                      NumUtils.numFormat(response.topicItem!.discuss),
+                    ]),
+                    style: TextStyle(fontSize: 13, color: colorScheme.outline),
                   ),
                   const Spacer(),
                   OutlinedButton.icon(
@@ -327,14 +328,20 @@ class _DynTopicPageState extends State<DynTopicPage>
                 PopupMenuItem(
                   onTap: _controller.onFav,
                   child: Text(
-                    '${_controller.isFav.value ? '取消' : ''}收藏',
+                    tr('pages.dynamics_topic.view.text_3d6a15eb', [
+                      _controller.isFav.value
+                          ? tr('pages.dynamics_topic.view.argument_2cd0f3be')
+                          : '',
+                    ]),
                   ),
                 ),
                 PopupMenuItem(
-                  child: const Text('举报'),
+                  child: Text(tr('pages.dynamics_topic.view.text_d2433b5a')),
                   onTap: () {
                     if (!_controller.isLogin) {
-                      SmartDialog.showToast('账号未登录');
+                      SmartDialog.showToast(
+                        tr('pages.dynamics_topic.view.showtoast_14a2c5dc'),
+                      );
                       return;
                     }
                     PageUtils.inAppWebview(
@@ -348,10 +355,7 @@ class _DynTopicPageState extends State<DynTopicPage>
           const SizedBox(width: 4),
         ],
       ),
-      _ => SliverAppBar(
-        pinned: true,
-        title: Text(_controller.topicName),
-      ),
+      _ => SliverAppBar(pinned: true, title: Text(_controller.topicName)),
     };
   }
 
@@ -397,7 +401,9 @@ class _DynTopicPageState extends State<DynTopicPage>
       return _buildFoldItem(foldCardItem);
     }
 
-    return Text(item.topicType ?? 'err');
+    return Text(
+      item.topicType ?? tr('pages.dynamics_topic.view.text_d9eb253e'),
+    );
   }
 
   Widget _buildFoldItem(FoldCardItem item) {

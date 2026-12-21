@@ -1,3 +1,6 @@
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/router/navigation.dart';
+
 import 'dart:async';
 import 'dart:io';
 
@@ -13,7 +16,6 @@ import 'package:pilinarafuture/models/common/video/video_type.dart';
 import 'package:pilinarafuture/models_new/download/bili_download_entry_info.dart';
 import 'package:pilinarafuture/models_new/download/download_playback.dart';
 import 'package:pilinarafuture/pages/common/multi_select/base.dart';
-import 'package:pilinarafuture/pages/download/downloading/view.dart';
 import 'package:pilinarafuture/pages/download/utils/cache_delete_confirm.dart';
 import 'package:pilinarafuture/pages/download/utils/cache_export.dart';
 import 'package:pilinarafuture/pages/download/utils/open_download_entry.dart';
@@ -80,7 +82,10 @@ class DetailItem extends StatelessWidget {
               title: Text(SegmentType.values.byName(item.category).title),
               contentPadding: const .only(left: 16, right: 8),
               subtitle: Text(
-                '${DurationUtils.formatDuration(item.segment.first / 1000)} 至 ${DurationUtils.formatDuration(item.segment[1] / 1000)}',
+                tr('pages.download.detail.widgets.item.text_d884d6af', [
+                  DurationUtils.formatDuration(item.segment.first / 1000),
+                  DurationUtils.formatDuration(item.segment[1] / 1000),
+                ]),
                 style: const TextStyle(fontSize: 13),
               ),
             ),
@@ -109,7 +114,7 @@ class DetailItem extends StatelessWidget {
         onTap: enableTap
             ? () async {
                 if (!canActInPlace) {
-                  Get.to(const DownloadingPage());
+                  nav.open(RouteId.downloading);
                   return;
                 }
                 if (enableMultiSelect) {
@@ -226,13 +231,11 @@ class DetailItem extends StatelessWidget {
                                   child: PBadge(
                                     isStack: false,
                                     text: progress >= entry.totalTimeMilli - 400
-                                        ? '已看完'
-                                        : '${DurationUtils.formatDuration(
-                                                progress ~/ 1000,
-                                              )}/'
-                                              '${DurationUtils.formatDuration(
-                                                entry.totalTimeMilli ~/ 1000,
-                                              )}',
+                                        ? tr(
+                                            'pages.download.detail.widgets.item.text_4715b1c2',
+                                          )
+                                        : '${DurationUtils.formatDuration(progress ~/ 1000)}/'
+                                              '${DurationUtils.formatDuration(entry.totalTimeMilli ~/ 1000)}',
                                     type: .gray,
                                   ),
                                 ),
@@ -324,9 +327,12 @@ class DetailItem extends StatelessWidget {
                     if (entry.isCompleted) ...[
                       Positioned(
                         left: 0,
+                        right: showMoreButton ? 29 : 0,
                         bottom: 0,
                         child: Text(
                           '${entry.totalBytes.formatSize}${entry.ownerName != null ? '  ${entry.ownerName}' : ''}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             fontSize: 12,
                             height: 1.6,
@@ -347,36 +353,32 @@ class DetailItem extends StatelessWidget {
                         bottom: 0,
                         child: isCurr
                             ? RepaintBoundary(
-                                child: Obx(
-                                  () {
-                                    final curDownload =
-                                        downloadService.curDownload.value;
-                                    if (curDownload != null) {
-                                      final status = curDownload.status;
-                                      final color =
-                                          status != DownloadStatus.pause
-                                          ? theme.colorScheme.primary
-                                          : theme.colorScheme.outline;
-                                      return progressWidget(
-                                        statusMsg: status.message,
-                                        progressStr:
-                                            status ==
-                                                    DownloadStatus
-                                                        .downloading ||
-                                                status == DownloadStatus.pause
-                                            ? '${curDownload.downloadedBytes.formatSize}/${curDownload.totalBytes.formatSize}'
-                                            : '',
-                                        progress: curDownload.totalBytes == 0
-                                            ? 0
-                                            : curDownload.downloadedBytes /
-                                                  curDownload.totalBytes,
-                                        color: color,
-                                        highlightColor: theme.highlightColor,
-                                      );
-                                    }
-                                    return entryProgress(theme);
-                                  },
-                                ),
+                                child: Obx(() {
+                                  final curDownload =
+                                      downloadService.curDownload.value;
+                                  if (curDownload != null) {
+                                    final status = curDownload.status;
+                                    final color = status != DownloadStatus.pause
+                                        ? theme.colorScheme.primary
+                                        : theme.colorScheme.outline;
+                                    return progressWidget(
+                                      statusMsg: status.message,
+                                      progressStr:
+                                          status ==
+                                                  DownloadStatus.downloading ||
+                                              status == DownloadStatus.pause
+                                          ? '${curDownload.downloadedBytes.formatSize}/${curDownload.totalBytes.formatSize}'
+                                          : '',
+                                      progress: curDownload.totalBytes == 0
+                                          ? 0
+                                          : curDownload.downloadedBytes /
+                                                curDownload.totalBytes,
+                                      color: color,
+                                      highlightColor: theme.highlightColor,
+                                    );
+                                  }
+                                  return entryProgress(theme);
+                                }),
                               )
                             : entryProgress(theme),
                       ),
@@ -419,19 +421,11 @@ class DetailItem extends StatelessWidget {
           children: [
             Text(
               statusMsg,
-              style: TextStyle(
-                fontSize: 12,
-                height: 1,
-                color: color,
-              ),
+              style: TextStyle(fontSize: 12, height: 1, color: color),
             ),
             Text(
               progressStr,
-              style: TextStyle(
-                fontSize: 12,
-                height: 1,
-                color: color,
-              ),
+              style: TextStyle(fontSize: 12, height: 1, color: color),
             ),
           ],
         ),
@@ -468,7 +462,10 @@ class DetailItem extends StatelessWidget {
               items: [
                 CustomPopupMenuItem<void>(
                   height: 38,
-                  child: const Text('查看详情页', style: TextStyle(fontSize: 13)),
+                  child: Text(
+                    tr('pages.download.detail.widgets.item.text_c25d74d1'),
+                    style: TextStyle(fontSize: 13),
+                  ),
                   onTap: () {
                     if (entry.ep case final ep?) {
                       if (ep.from == VideoType.pugv.name) {
@@ -497,18 +494,18 @@ class DetailItem extends StatelessWidget {
                 if (PlatformUtils.isDesktop)
                   CustomPopupMenuItem<void>(
                     height: 38,
-                    child: const Text(
-                      '打开本地文件夹',
+                    child: Text(
+                      tr('pages.download.detail.widgets.item.text_51541381'),
                       style: TextStyle(fontSize: 13),
                     ),
                     onTap: () async {
                       try {
                         final String executable;
-                        if (Platform.isWindows) {
+                        if (PlatformUtils.isWindows) {
                           executable = 'explorer';
-                        } else if (Platform.isMacOS) {
+                        } else if (PlatformUtils.isMacOS) {
                           executable = 'open';
-                        } else if (Platform.isLinux) {
+                        } else if (PlatformUtils.isLinux) {
                           executable = 'xdg-open';
                         } else {
                           throw UnimplementedError();
@@ -523,15 +520,24 @@ class DetailItem extends StatelessWidget {
                   CustomPopupMenuItem<void>(
                     height: 38,
                     child: Text(
-                      '访问${entry.ownerName != null ? '：${entry.ownerName}' : '用户主页'}',
+                      tr('pages.download.detail.widgets.item.text_18be04d6', [
+                        entry.ownerName != null
+                            ? '：${entry.ownerName}'
+                            : tr(
+                                'pages.download.detail.widgets.item.argument_ce980cbc',
+                              ),
+                      ]),
                       style: const TextStyle(fontSize: 13),
                     ),
-                    onTap: () => Get.toNamed('/member?mid=$mid'),
+                    onTap: () => nav.space(mid),
                   ),
-                if (canDel && Platform.isAndroid)
+                if (canDel && PlatformUtils.isAndroid)
                   CustomPopupMenuItem<void>(
                     height: 38,
-                    child: const Text('导出', style: TextStyle(fontSize: 13)),
+                    child: Text(
+                      tr('pages.download.detail.widgets.item.text_76420433'),
+                      style: TextStyle(fontSize: 13),
+                    ),
                     onTap: () => exportDownloadEntry(entry),
                   ),
                 ...?extraMoreItemsBuilder?.call(menuContext),
@@ -539,7 +545,10 @@ class DetailItem extends StatelessWidget {
                 if (canDel)
                   CustomPopupMenuItem<void>(
                     height: 38,
-                    child: const Text('删除', style: TextStyle(fontSize: 13)),
+                    child: Text(
+                      tr('pages.download.detail.widgets.item.text_2f9daa82'),
+                      style: TextStyle(fontSize: 13),
+                    ),
                     onTap: () async {
                       if (!await showDeleteConfirm(
                         context: menuContext,
@@ -560,42 +569,143 @@ class DetailItem extends StatelessWidget {
                 if (canDel)
                   CustomPopupMenuItem<void>(
                     height: 38,
-                    child: const Text('更新弹幕', style: TextStyle(fontSize: 13)),
+                    child: Text(
+                      tr('pages.download.detail.widgets.item.text_58d9f3e2'),
+                      style: TextStyle(fontSize: 13),
+                    ),
                     onTap: () async {
                       final res = await downloadService.downloadDanmaku(
                         entry: entry,
                         isUpdate: true,
                       );
-                      SmartDialog.showToast(res ? '更新成功' : '更新失败');
-                    },
-                  ),
-                if (canDel && entry.isCompleted)
-                  CustomPopupMenuItem<void>(
-                    height: 38,
-                    child: const Text('更新字幕、分段信息', style: TextStyle(fontSize: 13)),
-                    onTap: () async {
-                      final res = await downloadService.updatePlayInfo(entry);
-                      SmartDialog.showToast(res ? '更新成功' : '更新失败');
+                      SmartDialog.showToast(
+                        res
+                            ? tr(
+                                'pages.download.detail.widgets.item.showtoast_7c0d2664',
+                              )
+                            : tr(
+                                'pages.download.detail.widgets.item.showtoast_ec99e5c4',
+                              ),
+                      );
                     },
                   ),
                 if (canDel && entry.segments != null)
                   CustomPopupMenuItem<void>(
                     height: 38,
-                    child: const Text('空降片段', style: TextStyle(fontSize: 13)),
+                    child: Text(
+                      tr('pages.download.detail.widgets.item.text_39d34306'),
+                      style: TextStyle(fontSize: 13),
+                    ),
                     onTap: () => showSegmentsDetail(menuContext),
                   ),
-                if (canDel)
+                if (canDel && entry.isCompleted) ...[
+                  if (entry.ep != null)
+                    CustomPopupMenuItem<void>(
+                      height: 38,
+                      child: Text(
+                        tr('pages.download.detail.widgets.item.text_0ea01318'),
+                        style: TextStyle(fontSize: 13),
+                      ),
+                      onTap: () async {
+                        final res = await downloadService
+                            .updatePgcSegmentsAndVolume(entry);
+                        SmartDialog.showToast(
+                          res
+                              ? tr(
+                                  'pages.download.detail.widgets.item.showtoast_7c0d2664',
+                                )
+                              : tr(
+                                  'pages.download.detail.widgets.item.showtoast_ec99e5c4',
+                                ),
+                        );
+                      },
+                    )
+                  else ...[
+                    CustomPopupMenuItem<void>(
+                      height: 38,
+                      child: Text(
+                        tr('pages.download.detail.widgets.item.text_b3d6f089'),
+                        style: TextStyle(fontSize: 13),
+                      ),
+                      onTap: () async {
+                        final res = await downloadService.updateUgcSeasonInfo(
+                          entry,
+                          refresh: true,
+                        );
+                        SmartDialog.showToast(
+                          res
+                              ? tr(
+                                  'pages.download.detail.widgets.item.showtoast_7c0d2664',
+                                )
+                              : tr(
+                                  'pages.download.detail.widgets.item.showtoast_ec99e5c4',
+                                ),
+                        );
+                      },
+                    ),
+                    CustomPopupMenuItem<void>(
+                      height: 38,
+                      child: Text(
+                        tr('pages.download.detail.widgets.item.text_1b37940a'),
+                        style: TextStyle(fontSize: 13),
+                      ),
+                      onTap: () async {
+                        final res = await downloadService.updateUgcSegments(
+                          entry,
+                        );
+                        SmartDialog.showToast(
+                          res
+                              ? tr(
+                                  'pages.download.detail.widgets.item.showtoast_7c0d2664',
+                                )
+                              : tr(
+                                  'pages.download.detail.widgets.item.showtoast_ec99e5c4',
+                                ),
+                        );
+                      },
+                    ),
+                    CustomPopupMenuItem<void>(
+                      height: 38,
+                      child: Text(
+                        tr('pages.download.detail.widgets.item.text_5fc269cf'),
+                        style: TextStyle(fontSize: 13),
+                      ),
+                      onTap: () async {
+                        final res = await downloadService.updateUgcVolume(
+                          entry,
+                        );
+                        SmartDialog.showToast(
+                          res
+                              ? tr(
+                                  'pages.download.detail.widgets.item.showtoast_7c0d2664',
+                                )
+                              : tr(
+                                  'pages.download.detail.widgets.item.showtoast_ec99e5c4',
+                                ),
+                        );
+                      },
+                    ),
+                  ],
                   CustomPopupMenuItem<void>(
                     height: 38,
-                    child: const Text(
-                      '更新空降片段',
+                    child: Text(
+                      tr('pages.download.detail.widgets.item.text_2686c51c'),
                       style: TextStyle(fontSize: 13),
                     ),
                     onTap: () async {
-                      final res = await downloadService.updateSegments(entry);
-                      SmartDialog.showToast(res ? '更新成功' : '更新失败');
+                      final res = await downloadService.updatePlayInfo(entry);
+                      SmartDialog.showToast(
+                        res
+                            ? tr(
+                                'pages.download.detail.widgets.item.showtoast_7c0d2664',
+                              )
+                            : tr(
+                                'pages.download.detail.widgets.item.showtoast_ec99e5c4',
+                              ),
+                      );
                     },
                   ),
+                ],
               ],
             );
           },

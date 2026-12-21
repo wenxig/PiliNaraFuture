@@ -6,6 +6,7 @@ import 'dart:isolate';
 
 import 'package:pilinarafuture/grpc/bilibili/community/service/dm/v1.pb.dart';
 import 'package:pilinarafuture/utils/danmaku_merge/models.dart';
+import 'package:pilinarafuture/utils/danmaku_merge/clusterer.dart';
 import 'package:pilinarafuture/utils/danmaku_merge/pinyin_encoder.dart';
 import 'package:pilinarafuture/utils/danmaku_merge/worker_entry.dart';
 import 'package:pilinarafuture/utils/danmaku_merge/worker_models.dart';
@@ -17,6 +18,18 @@ class DanmakuMergeWorkerClient {
   });
 
   final Future<String> Function(String path) dictionaryLoader;
+
+  Future<DanmakuPinyinEncoder>? _dictionary;
+
+  Future<DanmakuPinyinEncoder> _loadDictionary() async {
+    try {
+      final text = await dictionaryLoader(DanmakuPinyinEncoder.assetPath);
+      return DanmakuPinyinEncoder.withDictionaryContent(text);
+    } catch (_) {
+      _dictionary = null;
+      rethrow;
+    }
+  }
 
   Isolate? _isolate;
   SendPort? _sendPort;
@@ -33,6 +46,20 @@ class DanmakuMergeWorkerClient {
     required List<DanmakuElem> currentSegment,
     required List<DanmakuElem> nextSegmentPrefix,
   }) async {
+    if (kIsWeb) {
+      final encoder = await (_dictionary ??= _loadDictionary());
+      // The native worker receives copies. Keep the shared raw cache intact.
+      return DanmakuClusterer(
+        config: config,
+        pinyinEncoder: encoder,
+      ).mergeSegment(
+        segmentIndex: segmentIndex,
+        currentSegment: [for (final item in currentSegment) item.deepCopy()],
+        nextSegmentPrefix: [
+          for (final item in nextSegmentPrefix) item.deepCopy(),
+        ],
+      );
+    }
     await _ensureStarted();
     final sendPort = _sendPort;
     if (sendPort == null) {
@@ -53,10 +80,10 @@ class DanmakuMergeWorkerClient {
         taskId: taskId,
         segmentIndex: segmentIndex,
         config: config,
-        currentSegment:
-            (DmSegMobileReply()..elems.addAll(currentSegment)).writeToBuffer(),
-        nextSegmentPrefix:
-            (DmSegMobileReply()..elems.addAll(nextSegmentPrefix)).writeToBuffer(),
+        currentSegment: (DmSegMobileReply()..elems.addAll(currentSegment))
+            .writeToBuffer(),
+        nextSegmentPrefix: (DmSegMobileReply()..elems.addAll(nextSegmentPrefix))
+            .writeToBuffer(),
       ).toMessage(),
     );
     return completer.future;
@@ -66,7 +93,11 @@ class DanmakuMergeWorkerClient {
   /// danmaku request) so the first merge doesn't pay the startup cost.
   Future<void> warmUp() async {
     try {
-      await _ensureStarted();
+      if (kIsWeb) {
+        await (_dictionary ??= _loadDictionary());
+      } else {
+        await _ensureStarted();
+      }
     } catch (_) {
       // Startup failures surface through the first real merge call, which
       // retries from a clean state.
@@ -74,6 +105,7 @@ class DanmakuMergeWorkerClient {
   }
 
   Future<void> dispose() async {
+    _dictionary = null;
     _sendPort?.send(const <String, Object?>{'type': 'shutdown'});
     final startup = _startupCompleter;
     if (startup != null && !startup.isCompleted) {
@@ -113,7 +145,9 @@ class DanmakuMergeWorkerClient {
       _receivePort = ReceivePort();
       _subscription = _receivePort!.listen(_handleMessage);
 
-      final dictContent = await dictionaryLoader(DanmakuPinyinEncoder.assetPath);
+      final dictContent = await dictionaryLoader(
+        DanmakuPinyinEncoder.assetPath,
+      );
       if (kDebugMode) {
         debugPrint(
           '[DanmakuMergeWorker] spawning isolate, dictLength=${dictContent.length}',

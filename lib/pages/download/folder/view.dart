@@ -1,4 +1,5 @@
-import 'dart:io' show Platform;
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/utils/platform_utils.dart';
 
 import 'package:pilinarafuture/common/widgets/appbar/appbar.dart';
 import 'package:pilinarafuture/common/widgets/flutter/pop_scope.dart';
@@ -31,11 +32,7 @@ import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart'
     hide SliverGridDelegateWithMaxCrossAxisExtent;
 
-enum _FolderSortAction {
-  manual,
-  collection,
-  cacheTime,
-}
+enum _FolderSortAction { manual, collection, cacheTime }
 
 /// 手动文件夹的详情：按用户排出的顶层顺序列出成员。
 ///
@@ -44,10 +41,7 @@ enum _FolderSortAction {
 /// 文件夹用「播放全部」，它把成员递归摊平成一维列表后交给播放器，播放器仍然
 /// 只处理平铺列表。
 class DownloadFolderPage extends StatefulWidget {
-  const DownloadFolderPage({
-    super.key,
-    required this.folderId,
-  });
+  const DownloadFolderPage({super.key, required this.folderId});
 
   final String folderId;
 
@@ -129,7 +123,11 @@ class _DownloadFolderPageState extends State<DownloadFolderPage>
     }
     final added = await _folderService.addItemsToFolders(items, folderIds);
     handleSelect();
-    SmartDialog.showToast(added == 0 ? '已经在文件夹里了' : '已添加到文件夹');
+    SmartDialog.showToast(
+      added == 0
+          ? tr('pages.download.folder.view.showtoast_83b366ae')
+          : tr('pages.download.folder.view.showtoast_45495610'),
+    );
   }
 
   @override
@@ -151,23 +149,24 @@ class _DownloadFolderPageState extends State<DownloadFolderPage>
 
   Future<void> _exportSelected() async {
     final entries = [
-      for (final item in allChecked)
-        ..._folderService.resolveItemEntries(item),
+      for (final item in allChecked) ..._folderService.resolveItemEntries(item),
     ];
     handleSelect();
     if (entries.isEmpty) {
-      SmartDialog.showToast('选中的内容里没有可导出的缓存');
+      SmartDialog.showToast(
+        tr('pages.download.folder.view.showtoast_41a2772b'),
+      );
       return;
     }
     await exportDownloadEntries(entries);
   }
 
   @override
-  Future<void> onUpdate(
+  Future<bool> onUpdate(
     Future<bool> Function(BiliDownloadEntryInfo e) toElement,
   ) async {
     if (checkUpdateCount(checkedCount)) {
-      return;
+      return false;
     }
     final entries = <int, BiliDownloadEntryInfo>{
       for (final item in allChecked)
@@ -175,7 +174,7 @@ class _DownloadFolderPageState extends State<DownloadFolderPage>
           entry.cid: entry,
     };
     if (entries.isEmpty) {
-      return;
+      return false;
     }
 
     bool dismiss = false;
@@ -197,6 +196,7 @@ class _DownloadFolderPageState extends State<DownloadFolderPage>
     }
 
     toastUpdateResult(dismiss, isSuccess);
+    return isSuccess;
   }
 
   /// 播放全部：把文件夹下所有单视频、合集里的子视频、分P 里的子视频现场递归
@@ -213,7 +213,9 @@ class _DownloadFolderPageState extends State<DownloadFolderPage>
         .where((entry) => entry.isCompleted)
         .toList();
     if (entries.isEmpty) {
-      SmartDialog.showToast('文件夹里还没有能播放的缓存');
+      SmartDialog.showToast(
+        tr('pages.download.folder.view.showtoast_1562af84'),
+      );
       return;
     }
     setState(() {
@@ -247,19 +249,21 @@ class _DownloadFolderPageState extends State<DownloadFolderPage>
     await Get.to(
       DownloadFolderSortPage(
         folderId: widget.folderId,
-        title: '排序: ${_folderService.getFolder(widget.folderId)?.title ?? ''}',
+        title: tr('pages.download.folder.view.title_82bb152f', [
+          _folderService.getFolder(widget.folderId)?.title ?? '',
+        ]),
       ),
     );
   }
 
   Future<void> _applyCollectionOrder() async {
     await _folderService.applyCollectionOrder(widget.folderId);
-    SmartDialog.showToast('已按合集顺序排列');
+    SmartDialog.showToast(tr('pages.download.folder.view.showtoast_6aa5d4d9'));
   }
 
   Future<void> _resetOrder() async {
     await _folderService.resetFolderOrder(widget.folderId);
-    SmartDialog.showToast('已按缓存时间排列');
+    SmartDialog.showToast(tr('pages.download.folder.view.showtoast_5f44b038'));
   }
 
   void _onSortSelected(_FolderSortAction action) {
@@ -282,7 +286,7 @@ class _DownloadFolderPageState extends State<DownloadFolderPage>
     final currentTitle = _folderService.getFolder(widget.folderId)?.title ?? '';
     final name = await showDownloadFolderNameDialog(
       context: context,
-      title: '重命名文件夹',
+      title: tr('pages.download.folder.view.title_da2f8f75'),
       initialValue: currentTitle,
     );
     if (name == null || name == currentTitle) {
@@ -308,23 +312,23 @@ class _DownloadFolderPageState extends State<DownloadFolderPage>
   Widget _buildSortBtn() {
     return Builder(
       builder: (context) => IconButton(
-        tooltip: '排序',
+        tooltip: tr('pages.download.folder.view.tooltip_a96c9a85'),
         icon: const Icon(Icons.sort),
         onPressed: () {
           showStaticPositionMenu<_FolderSortAction>(
             context: context,
-            items: const [
+            items: [
               CustomPopupMenuItem(
                 value: _FolderSortAction.manual,
-                child: Text('手动排序'),
+                child: Text(tr('pages.download.folder.view.text_2d828150')),
               ),
               CustomPopupMenuItem(
                 value: _FolderSortAction.collection,
-                child: Text('按合集顺序'),
+                child: Text(tr('pages.download.folder.view.text_dd2819da')),
               ),
               CustomPopupMenuItem(
                 value: _FolderSortAction.cacheTime,
-                child: Text('按缓存时间'),
+                child: Text(tr('pages.download.folder.view.text_b5dd37e1')),
               ),
             ],
           ).then((value) {
@@ -340,20 +344,21 @@ class _DownloadFolderPageState extends State<DownloadFolderPage>
   Widget _buildFolderMenu() {
     return Builder(
       builder: (context) => IconButton(
-        tooltip: '文件夹',
+        tooltip: tr('pages.download.folder.view.tooltip_7c7802d8'),
         icon: const Icon(Icons.more_vert),
         onPressed: () {
           showStaticPositionMenu<int>(
             context: context,
             items: [
-              const CustomPopupMenuItem(value: 0, child: Text('重命名')),
+              CustomPopupMenuItem(
+                value: 0,
+                child: Text(tr('pages.download.folder.view.text_0d0cbac2')),
+              ),
               CustomPopupMenuItem(
                 value: 1,
                 child: Text(
-                  '删除文件夹',
-                  style: TextStyle(
-                    color: Theme.of(context).colorScheme.error,
-                  ),
+                  tr('pages.download.folder.view.text_780dfc4c'),
+                  style: TextStyle(color: Theme.of(context).colorScheme.error),
                 ),
               ),
             ],
@@ -379,17 +384,14 @@ class _DownloadFolderPageState extends State<DownloadFolderPage>
       child: FloatingActionButton.extended(
         onPressed: _playAll,
         icon: const Icon(Icons.play_arrow),
-        label: const Text('播放全部'),
+        label: Text(tr('pages.download.folder.view.text_6e6523fc')),
       ),
     );
   }
 
   /// 与缓存首页同一套渲染规则：多视频合集单独成卡，多P / 整季的视频页成一张
   /// 卡，只有一个条目时平铺成单视频。所以同一个合集在文件夹里和首页长得一样。
-  Widget _buildItem(
-    ResolvedFolderItem resolved,
-    bool multiSelect,
-  ) {
+  Widget _buildItem(ResolvedFolderItem resolved, bool multiSelect) {
     final item = resolved.item;
     final season = resolved.season;
     final seasonInfo = season?.seasonInfo;
@@ -405,7 +407,9 @@ class _DownloadFolderPageState extends State<DownloadFolderPage>
         progress: _progress,
         updateSeasonDm: updateSeasonDm,
         updateSeasonSeg: updateSeasonSeg,
+        updateSeasonVolume: updateSeasonVolume,
         updateSeasonPlayInfo: updateSeasonPlayInfo,
+        updateSeasonSeasonInfo: updateSeasonSeasonInfo,
       );
     }
 
@@ -421,7 +425,9 @@ class _DownloadFolderPageState extends State<DownloadFolderPage>
         progress: _progress,
         updatePageDm: updatePageDm,
         updatePageSeg: updatePageSeg,
+        updatePageVolume: updatePageVolume,
         updatePagePlayInfo: updatePagePlayInfo,
+        updatePageSeasonInfo: updatePageSeasonInfo,
       );
     }
 
@@ -446,7 +452,10 @@ class _DownloadFolderPageState extends State<DownloadFolderPage>
       extraMoreItemsBuilder: (menuContext) => [
         CustomPopupMenuItem<void>(
           height: 38,
-          child: const Text('移出文件夹', style: TextStyle(fontSize: 13)),
+          child: Text(
+            tr('pages.download.folder.view.text_c5ea8d93'),
+            style: TextStyle(fontSize: 13),
+          ),
           onTap: () => confirmRemoveFromFolders(
             context: menuContext,
             folderId: widget.folderId,
@@ -484,24 +493,26 @@ class _DownloadFolderPageState extends State<DownloadFolderPage>
                   visualDensity: VisualDensity.compact,
                 ),
                 onPressed: checkedCount == 0 ? null : _addSelectedToFolder,
-                child: const Text('添加到'),
+                child: Text(tr('pages.download.folder.view.text_54276be3')),
               ),
-              if (Platform.isAndroid)
+              if (PlatformUtils.isAndroid)
                 TextButton(
                   style: TextButton.styleFrom(
                     visualDensity: VisualDensity.compact,
                   ),
                   onPressed: checkedCount == 0 ? null : _exportSelected,
-                  child: const Text('导出'),
+                  child: Text(tr('pages.download.folder.view.text_76420433')),
                 ),
             ],
             child: AppBar(
-              title: Text(folder?.title ?? '文件夹'),
+              title: Text(
+                folder?.title ?? tr('pages.download.folder.view.text_7c7802d8'),
+              ),
               actions: [
                 _buildSortBtn(),
                 _buildFolderMenu(),
                 IconButton(
-                  tooltip: '多选',
+                  tooltip: tr('pages.download.folder.view.tooltip_461e085d'),
                   onPressed: () {
                     if (enableMultiSelect) {
                       handleSelect();
@@ -521,11 +532,13 @@ class _DownloadFolderPageState extends State<DownloadFolderPage>
               ViewSliverSafeArea(
                 sliver: Obx(() {
                   if (_resolved.isEmpty) {
-                    return const SliverToBoxAdapter(
+                    return SliverToBoxAdapter(
                       child: Padding(
                         padding: EdgeInsets.symmetric(vertical: 48),
                         child: Center(
-                          child: Text('文件夹里还没有视频'),
+                          child: Text(
+                            tr('pages.download.folder.view.text_0f7641bd'),
+                          ),
                         ),
                       ),
                     );

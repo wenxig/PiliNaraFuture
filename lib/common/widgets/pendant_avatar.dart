@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/assets.dart';
 import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/extra_hittest_stack.dart';
@@ -77,11 +78,7 @@ class PendantAvatar extends StatelessWidget {
       type: ImageType.avatar,
     );
     if (onTap != null) {
-      avatar = GestureDetector(
-        behavior: .opaque,
-        onTap: onTap,
-        child: avatar,
-      );
+      avatar = GestureDetector(behavior: .opaque, onTap: onTap, child: avatar);
     }
     Widget child = ExtraHitTestStack(
       clipBehavior: .none,
@@ -96,10 +93,7 @@ class PendantAvatar extends StatelessWidget {
       ],
     );
     if (showPendant) {
-      return SizedBox.square(
-        dimension: preferredSize,
-        child: child,
-      );
+      return SizedBox.square(dimension: preferredSize, child: child);
     }
     return child;
   }
@@ -126,7 +120,7 @@ class PendantAvatar extends StatelessWidget {
                 color: colorScheme.onSecondaryContainer,
               ),
               Text(
-                '直播中',
+                tr('common.widgets.pendant_avatar.text_6c50a852'),
                 style: TextStyle(
                   height: 1,
                   fontSize: fontSize,

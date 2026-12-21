@@ -1,0 +1,205 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "PiliNaraFuture 设置目录",
+  "type": "array",
+  "items": {
+    "$ref": "#/$defs/node"
+  },
+  "$defs": {
+    "node": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "address": {
+          "type": "string",
+          "minLength": 1
+        },
+        "key": {
+          "type": "string",
+          "minLength": 1
+        },
+        "symbol": {
+          "type": "string",
+          "minLength": 1
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1
+        },
+        "icon": {
+          "type": "string",
+          "minLength": 1
+        },
+        "action": {
+          "enum": [
+            "about",
+            "aiReplies",
+            "aiSetting",
+            "clearCache",
+            "customRules",
+            "dmSetting",
+            "dynamicsSetting",
+            "extraSetting",
+            "fullscreenSetting",
+            "loudnessSetting",
+            "playSetting",
+            "playSpeedSet",
+            "playbackDiagnostics",
+            "privacySetting",
+            "reading",
+            "recommendSetting",
+            "replySetting",
+            "roamingSetting",
+            "speech",
+            "styleSetting",
+            "videoSetting",
+            "webdavSetting"
+          ]
+        },
+        "confirm": {
+          "type": "string",
+          "minLength": 1
+        },
+        "enabledBy": {
+          "type": "string",
+          "minLength": 1
+        },
+        "precision": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 3
+        },
+        "minimum": {
+          "type": "number"
+        },
+        "maximum": {
+          "type": "number"
+        },
+        "legacy": {
+          "type": "boolean"
+        },
+        "default": {},
+        "platform": {
+          "const": "mobile"
+        },
+        "codec": {
+          "const": "rounded"
+        },
+        "backup": {
+          "enum": [
+            "standard",
+            "secret",
+            "device",
+            "cache"
+          ]
+        },
+        "children": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/node"
+          }
+        },
+        "type": {
+          "enum": [
+            "PlayRepeat",
+            "ShortsBackgroundMode",
+            "String",
+            "authors",
+            "bool",
+            "double",
+            "int",
+            "speeds"
+          ]
+        },
+        "storageType": {
+          "enum": [
+            "List<Object?>",
+            "List<String>",
+            "List<int>",
+            "List<num>",
+            "Map<String,Object?>",
+            "Map<String,String>",
+            "Map<int,String>",
+            "RuleFilter",
+            "Set<int>",
+            "String",
+            "bool",
+            "int",
+            "num"
+          ]
+        },
+        "enum": {
+          "enum": [
+            "BarHideType",
+            "BtmProgressBehavior",
+            "CDNService",
+            "DanmakuFontSyncMode",
+            "DynamicBadgeMode",
+            "DynamicsTabType",
+            "FlexSchemeVariant",
+            "FloatingNavBarStyle",
+            "FollowOrderType",
+            "FullScreenMode",
+            "MemberTabType",
+            "MsgUnReadType",
+            "NavigationBarType",
+            "PlayRepeat",
+            "ReplySortType",
+            "SkipType",
+            "SubtitlePrefType",
+            "SuperChatTimeType",
+            "SuperChatType",
+            "ThemeType",
+            "Transition",
+            "UpPanelPosition",
+            "VideoDecodeFormatType"
+          ]
+        }
+      },
+      "oneOf": [
+        {
+          "required": [
+            "id",
+            "title",
+            "children"
+          ]
+        },
+        {
+          "required": [
+            "action",
+            "title"
+          ]
+        },
+        {
+          "required": [
+            "address",
+            "backup"
+          ]
+        }
+      ],
+      "dependentRequired": {
+        "key": [
+          "type",
+          "default"
+        ],
+        "type": [
+          "key"
+        ],
+        "default": [
+          "key"
+        ],
+        "enabledBy": [
+          "key"
+        ]
+      }
+    }
+  }
+}

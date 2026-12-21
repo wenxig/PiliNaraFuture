@@ -1,4 +1,6 @@
-import 'package:pilinarafuture/common/widgets/scroll_physics.dart' show tabBarView;
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
+    show tabBarView;
 import 'package:pilinarafuture/http/loading_state.dart';
 import 'package:pilinarafuture/models/common/dynamic/dynamics_type.dart';
 import 'package:pilinarafuture/models/common/dynamic/up_panel_position.dart';
@@ -30,27 +32,23 @@ class _DynamicsPageState extends CommonPageState<DynamicsPage>
   @override
   bool get wantKeepAlive => true;
 
-  Widget _createDynamicBtn(ColorScheme colorScheme, {bool isRight = true}) =>
-      Container(
-        width: 34,
-        height: 34,
-        margin: isRight ? const .only(right: 16) : const .only(left: 16),
-        child: IconButton(
-          tooltip: '发布动态',
-          style: ButtonStyle(
-            padding: const WidgetStatePropertyAll(EdgeInsets.zero),
-            backgroundColor: WidgetStatePropertyAll(
-              colorScheme.secondaryContainer,
-            ),
-          ),
-          onPressed: () => CreateDynPanel.onCreateDyn(context),
-          icon: Icon(
-            Icons.add,
-            size: 18,
-            color: colorScheme.onSecondaryContainer,
-          ),
-        ),
-      );
+  Widget _createDynamicBtn(
+    ColorScheme colorScheme, {
+    bool isRight = true,
+  }) => Container(
+    width: 34,
+    height: 34,
+    margin: isRight ? const .only(right: 16) : const .only(left: 16),
+    child: IconButton(
+      tooltip: tr('pages.dynamics.view.tooltip_bab9970c'),
+      style: ButtonStyle(
+        padding: const WidgetStatePropertyAll(EdgeInsets.zero),
+        backgroundColor: WidgetStatePropertyAll(colorScheme.secondaryContainer),
+      ),
+      onPressed: () => CreateDynPanel.onCreateDyn(context),
+      icon: Icon(Icons.add, size: 18, color: colorScheme.onSecondaryContainer),
+    ),
+  );
 
   Widget upPanelPart(ColorScheme colorScheme) {
     final isTop = upPanelPosition == .top;

@@ -1,12 +1,12 @@
+import 'package:pilinarafuture/settings/settings.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
+
 import 'dart:async';
-import 'dart:io' show Platform;
 import 'dart:math' as math;
 
 import 'package:pilinarafuture/plugin/pl_player/models/double_tap_seek_layout.dart';
 import 'package:pilinarafuture/plugin/pl_player/utils/fullscreen.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
-import 'package:pilinarafuture/utils/storage.dart';
-import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
@@ -23,6 +23,7 @@ class DoubleTapSeekZoneSettingPage extends StatefulWidget {
 class _DoubleTapSeekZoneSettingPageState
     extends State<DoubleTapSeekZoneSettingPage> {
   static const double _handleWidth = 28;
+
   /// 区域内动作提示的最小显示宽度：低于阈值时只显示色带
   static const double _zoneIconMinWidth = 32;
   static const double _zoneTextMinWidth = 84;
@@ -86,10 +87,13 @@ class _DoubleTapSeekZoneSettingPageState
 
   void _save() {
     final layout = _layout;
-    GStorage.setting
-      ..put(SettingBoxKey.doubleTapBackwardZone, layout.backwardPercent)
-      ..put(SettingBoxKey.doubleTapForwardZone, layout.forwardPercent);
-    SmartDialog.showToast('双击区域已保存');
+    prefs.writeAll([
+      K.doubleTapBackwardZone.to(layout.backwardPercent),
+      K.doubleTapForwardZone.to(layout.forwardPercent),
+    ]);
+    SmartDialog.showToast(
+      tr('pages.setting.pages.double_tap_seek_zone_setting.showtoast_1f95b54f'),
+    );
     Get.back(result: true);
   }
 
@@ -99,7 +103,7 @@ class _DoubleTapSeekZoneSettingPageState
       return;
     }
     unawaited(hideSystemBar());
-    if (Platform.isAndroid) {
+    if (PlatformUtils.isAndroid) {
       landscapeLeftMode();
     } else {
       landscapeRightMode();
@@ -132,23 +136,29 @@ class _DoubleTapSeekZoneSettingPageState
     return Scaffold(
       backgroundColor: Colors.black,
       resizeToAvoidBottomInset: false,
-      body: _isLandscape
-          ? _buildLandscapeBody()
-          : _buildPortraitBody(context),
+      body: _isLandscape ? _buildLandscapeBody() : _buildPortraitBody(context),
     );
   }
 
   Widget _buildModeToggle() {
     return SegmentedButton<bool>(
-      segments: const [
+      segments: [
         ButtonSegment(
           value: false,
-          label: Text('竖屏预览'),
+          label: Text(
+            tr(
+              'pages.setting.pages.double_tap_seek_zone_setting.text_6a043ee0',
+            ),
+          ),
           icon: Icon(Icons.stay_current_portrait, size: 18),
         ),
         ButtonSegment(
           value: true,
-          label: Text('横屏预览'),
+          label: Text(
+            tr(
+              'pages.setting.pages.double_tap_seek_zone_setting.text_bcfffb21',
+            ),
+          ),
           icon: Icon(Icons.stay_current_landscape, size: 18),
         ),
       ],
@@ -204,13 +214,17 @@ class _DoubleTapSeekZoneSettingPageState
               children: [
                 IconButton(
                   onPressed: Get.back,
-                  tooltip: '返回',
+                  tooltip: tr(
+                    'pages.setting.pages.double_tap_seek_zone_setting.tooltip_572cf45b',
+                  ),
                   icon: const Icon(Icons.arrow_back, color: Colors.white),
                 ),
                 const SizedBox(width: 8),
-                const Expanded(
+                Expanded(
                   child: Text(
-                    '双击快进/快退区域',
+                    tr(
+                      'pages.setting.pages.double_tap_seek_zone_setting.text_976691bd',
+                    ),
                     style: TextStyle(
                       color: Colors.white,
                       fontSize: 18,
@@ -218,9 +232,23 @@ class _DoubleTapSeekZoneSettingPageState
                     ),
                   ),
                 ),
-                TextButton(onPressed: _reset, child: const Text('重置')),
+                TextButton(
+                  onPressed: _reset,
+                  child: Text(
+                    tr(
+                      'pages.setting.pages.double_tap_seek_zone_setting.text_cb5d682b',
+                    ),
+                  ),
+                ),
                 const SizedBox(width: 4),
-                FilledButton(onPressed: _save, child: const Text('保存')),
+                FilledButton(
+                  onPressed: _save,
+                  child: Text(
+                    tr(
+                      'pages.setting.pages.double_tap_seek_zone_setting.text_a3030bf8',
+                    ),
+                  ),
+                ),
               ],
             ),
           ),
@@ -243,11 +271,7 @@ class _DoubleTapSeekZoneSettingPageState
           height: videoHeight,
           child: _buildCanvas(width, videoHeight),
         ),
-        Expanded(
-          child: SingleChildScrollView(
-            child: _buildMockVideoPage(),
-          ),
-        ),
+        Expanded(child: SingleChildScrollView(child: _buildMockVideoPage())),
       ],
     );
   }
@@ -304,9 +328,7 @@ class _DoubleTapSeekZoneSettingPageState
             children: [
               for (var i = 0; i < 4; i++) ...[
                 if (i > 0) const SizedBox(width: 10),
-                Expanded(
-                  child: Center(child: _mockBar(28, 10, radius: 999)),
-                ),
+                Expanded(child: Center(child: _mockBar(28, 10, radius: 999))),
               ],
             ],
           ),
@@ -325,9 +347,7 @@ class _DoubleTapSeekZoneSettingPageState
             children: [
               for (var i = 0; i < 2; i++) ...[
                 if (i > 0) const SizedBox(width: 12),
-                const Expanded(
-                  child: _MockVideoCard(),
-                ),
+                const Expanded(child: _MockVideoCard()),
               ],
             ],
           ),
@@ -336,11 +356,7 @@ class _DoubleTapSeekZoneSettingPageState
     );
   }
 
-  Widget _mockBar(
-    double width,
-    double height, {
-    double radius = 6,
-  }) {
+  Widget _mockBar(double width, double height, {double radius = 6}) {
     return Container(
       width: width,
       height: height,
@@ -359,17 +375,16 @@ class _DoubleTapSeekZoneSettingPageState
         builder: (_, _, _) => Stack(
           children: [
             Positioned.fill(
-              child: _buildCanvas(
-                constraints.maxWidth,
-                constraints.maxHeight,
-              ),
+              child: _buildCanvas(constraints.maxWidth, constraints.maxHeight),
             ),
             SafeArea(
               child: Align(
                 alignment: Alignment.topLeft,
                 child: IconButton(
                   onPressed: Get.back,
-                  tooltip: '返回',
+                  tooltip: tr(
+                    'pages.setting.pages.double_tap_seek_zone_setting.tooltip_572cf45b',
+                  ),
                   icon: const Icon(Icons.arrow_back, color: Colors.white),
                 ),
               ),
@@ -393,10 +408,28 @@ class _DoubleTapSeekZoneSettingPageState
                     children: [
                       TextButton(
                         onPressed: () => _setLandscape(false),
-                        child: const Text('竖屏预览'),
+                        child: Text(
+                          tr(
+                            'pages.setting.pages.double_tap_seek_zone_setting.text_6a043ee0',
+                          ),
+                        ),
                       ),
-                      TextButton(onPressed: _reset, child: const Text('重置')),
-                      FilledButton(onPressed: _save, child: const Text('保存')),
+                      TextButton(
+                        onPressed: _reset,
+                        child: Text(
+                          tr(
+                            'pages.setting.pages.double_tap_seek_zone_setting.text_cb5d682b',
+                          ),
+                        ),
+                      ),
+                      FilledButton(
+                        onPressed: _save,
+                        child: Text(
+                          tr(
+                            'pages.setting.pages.double_tap_seek_zone_setting.text_a3030bf8',
+                          ),
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -418,7 +451,14 @@ class _DoubleTapSeekZoneSettingPageState
                     border: Border.all(color: const Color(0x33FFFFFF)),
                   ),
                   child: Text(
-                    '左 ${_layout.backwardPercent}% · 中 ${_layout.centerPercent}% · 右 ${_layout.forwardPercent}%',
+                    tr(
+                      'pages.setting.pages.double_tap_seek_zone_setting.text_2b3481c1',
+                      [
+                        _layout.backwardPercent,
+                        _layout.centerPercent,
+                        _layout.forwardPercent,
+                      ],
+                    ),
                     style: const TextStyle(color: Colors.white, fontSize: 12),
                   ),
                 ),
@@ -455,7 +495,10 @@ class _DoubleTapSeekZoneSettingPageState
               child: _buildZoneContent(
                 width: backwardWidth,
                 icon: Icons.fast_rewind_rounded,
-                text: '快退 ${Pref.doubleTapBackwardDuration} 秒',
+                text: tr(
+                  'pages.setting.pages.double_tap_seek_zone_setting.text_d0cb2382',
+                  [Pref.doubleTapBackwardDuration],
+                ),
                 percent: layout.backwardPercent,
               ),
             ),
@@ -485,7 +528,10 @@ class _DoubleTapSeekZoneSettingPageState
               child: _buildZoneContent(
                 width: forwardWidth,
                 icon: Icons.fast_forward_rounded,
-                text: '快进 ${Pref.doubleTapForwardDuration} 秒',
+                text: tr(
+                  'pages.setting.pages.double_tap_seek_zone_setting.text_04c51bdb',
+                  [Pref.doubleTapForwardDuration],
+                ),
                 percent: layout.forwardPercent,
               ),
             ),
@@ -495,7 +541,9 @@ class _DoubleTapSeekZoneSettingPageState
             top: 0,
             bottom: 0,
             child: _PreviewHandle(
-              label: '快退',
+              label: tr(
+                'pages.setting.pages.double_tap_seek_zone_setting.label_82aab8cd',
+              ),
               onHorizontalDragUpdate: (details) {
                 if (width <= 0) {
                   return;
@@ -511,7 +559,9 @@ class _DoubleTapSeekZoneSettingPageState
             top: 0,
             bottom: 0,
             child: _PreviewHandle(
-              label: '快进',
+              label: tr(
+                'pages.setting.pages.double_tap_seek_zone_setting.label_0fb53984',
+              ),
               onHorizontalDragUpdate: (details) {
                 if (width <= 0) {
                   return;
@@ -602,15 +652,19 @@ class _DoubleTapSeekZoneSettingPageState
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            '拖动提示',
+            tr(
+              'pages.setting.pages.double_tap_seek_zone_setting.text_4144a2af',
+            ),
             style: TextStyle(
               color: colorScheme.primary,
               fontWeight: FontWeight.w600,
             ),
           ),
           const SizedBox(height: 8),
-          const Text(
-            '在预览的视频区域内拖动两条分隔线，实时预览双击命中范围；左侧分隔线控制“快退区”宽度，右侧分隔线控制“快进区”宽度；左右侧支持 1%~40%，中间区域自动保留为播放/暂停。横屏预览会像全屏播放器一样旋转手机，两种预览共用同一份区域配置。',
+          Text(
+            tr(
+              'pages.setting.pages.double_tap_seek_zone_setting.text_cdb13536',
+            ),
             style: TextStyle(color: Colors.white70, height: 1.45),
           ),
           const SizedBox(height: 12),
@@ -618,9 +672,24 @@ class _DoubleTapSeekZoneSettingPageState
             spacing: 8,
             runSpacing: 8,
             children: [
-              _PercentChip(label: '左侧', value: layout.backwardPercent),
-              _PercentChip(label: '中间', value: layout.centerPercent),
-              _PercentChip(label: '右侧', value: layout.forwardPercent),
+              _PercentChip(
+                label: tr(
+                  'pages.setting.pages.double_tap_seek_zone_setting.label_6a24b14f',
+                ),
+                value: layout.backwardPercent,
+              ),
+              _PercentChip(
+                label: tr(
+                  'pages.setting.pages.double_tap_seek_zone_setting.label_79f883a9',
+                ),
+                value: layout.centerPercent,
+              ),
+              _PercentChip(
+                label: tr(
+                  'pages.setting.pages.double_tap_seek_zone_setting.label_1cf1d4d0',
+                ),
+                value: layout.forwardPercent,
+              ),
             ],
           ),
         ],

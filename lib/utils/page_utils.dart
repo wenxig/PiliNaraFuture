@@ -1,5 +1,8 @@
-import 'package:pilinarafuture/pages/shorts/view.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:fixnum/fixnum.dart' show Int64;
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/utils/shorts_gate.dart';
+
 import 'dart:math';
 
 import 'package:pilinarafuture/common/widgets/fractionally_sized_box.dart';
@@ -22,9 +25,6 @@ import 'package:pilinarafuture/pages/fav_panel/view.dart';
 import 'package:pilinarafuture/pages/share/view.dart';
 import 'package:pilinarafuture/utils/android/android_helper.dart';
 import 'package:pilinarafuture/utils/app_scheme.dart';
-import 'package:pilinarafuture/utils/extension/context_ext.dart';
-import 'package:pilinarafuture/utils/extension/get_ext.dart';
-import 'package:pilinarafuture/utils/extension/size_ext.dart';
 import 'package:pilinarafuture/utils/extension/string_ext.dart';
 import 'package:pilinarafuture/utils/feed_back.dart';
 import 'package:pilinarafuture/utils/global_data.dart';
@@ -91,9 +91,8 @@ abstract final class PageUtils {
     }
 
     if (userList.isEmpty && context.mounted) {
-      final UserModel? userModel = await Navigator.of(context).push(
-        GetPageRoute(page: () => const ContactPage()),
-      );
+      final UserModel? userModel = await Navigator.of(context)
+          .push(GetPageRoute(page: () => const ContactPage()));
       if (userModel != null) {
         userList.add(userModel);
       }
@@ -102,10 +101,7 @@ abstract final class PageUtils {
     if (context.mounted) {
       showModalBottomSheet(
         context: context,
-        builder: (context) => SharePanel(
-          content: content,
-          userList: userList,
-        ),
+        builder: (context) => SharePanel(content: content, userList: userList),
         useSafeArea: true,
         enableDrag: false,
         isScrollControlled: true,
@@ -118,8 +114,8 @@ abstract final class PageUtils {
     Object? rid,
     bool off = false,
     Object? type,
-    int? rootRpId,
-    int? secondRpId,
+    Int64? rootRpId,
+    Int64? secondRpId,
   }) async {
     assert(id != null || rid != null);
     SmartDialog.showLoading();
@@ -131,21 +127,15 @@ abstract final class PageUtils {
     SmartDialog.dismiss();
     if (res case Success(:final response)) {
       if (response.basic?.commentType == 12) {
-        toDupNamed(
-          '/articlePage',
-          parameters: {
-            'id': id!,
-            'type': 'opus',
-          },
-          arguments: {
-            rootRpIdKey: ?rootRpId,
-            secondRpIdKey: ?secondRpId,
-          },
+        PageUtils.toDupNamed(
+          RouteId.articlePage,
+          parameters: {'id': id!, 'type': 'opus'},
+          arguments: {rootRpIdKey: ?rootRpId, secondRpIdKey: ?secondRpId},
           off: off,
         );
       } else {
-        toDupNamed(
-          '/dynamicDetail',
+        PageUtils.toDupNamed(
+          RouteId.dynamicDetail,
           arguments: {
             'item': response,
             rootRpIdKey: ?rootRpId,
@@ -168,11 +158,12 @@ abstract final class PageUtils {
       useSafeArea: true,
       isScrollControlled: true,
       constraints: BoxConstraints(
-        maxWidth: min(640, context.mediaQueryShortestSide),
+        maxWidth: min(640, MediaQuery.sizeOf(context).shortestSide),
       ),
       builder: (BuildContext context) {
         final maxChildSize =
-            PlatformUtils.isMobile && !context.mediaQuerySize.isPortrait
+            PlatformUtils.isMobile &&
+                !(MediaQuery.orientationOf(context) == Orientation.portrait)
             ? 1.0
             : 0.7;
         return DraggableScrollableSheet(
@@ -183,10 +174,7 @@ abstract final class PageUtils {
           snapSizes: [maxChildSize],
           initialChildSize: maxChildSize,
           builder: (BuildContext context, ScrollController scrollController) {
-            return FavPanel(
-              ctr: ctr,
-              scrollController: scrollController,
-            );
+            return FavPanel(ctr: ctr, scrollController: scrollController);
           },
         );
       },
@@ -194,8 +182,8 @@ abstract final class PageUtils {
   }
 
   static void reportVideo(int aid) {
-    Get.toNamed(
-      '/webview',
+    nav.open(
+      RouteId.webview,
       parameters: {'url': 'https://www.bilibili.com/appeal/?avid=$aid'},
     );
   }
@@ -244,8 +232,8 @@ abstract final class PageUtils {
 
     void push() {
       if (item.basic?.commentType == 12) {
-        toDupNamed(
-          '/articlePage',
+        PageUtils.toDupNamed(
+          RouteId.articlePage,
           parameters: {
             'id': item.idStr,
             'type': 'opus',
@@ -253,8 +241,8 @@ abstract final class PageUtils {
           },
         );
       } else {
-        toDupNamed(
-          '/dynamicDetail',
+        PageUtils.toDupNamed(
+          RouteId.dynamicDetail,
           arguments: {
             'item': item,
             if (onUpdate != null) 'onUpdate': onUpdate,
@@ -291,7 +279,7 @@ abstract final class PageUtils {
             }
           }
           // redirectUrl from jumpUrl
-          if (await UrlUtils.parseRedirectUrl(archive.jumpUrl.http2https, false)
+          if (await UrlUtils.parseRedirectUrl(archive.jumpUrl.http2https)
               case final redirectUrl?) {
             if (viewPgcFromUri(redirectUrl)) {
               return;
@@ -320,8 +308,8 @@ abstract final class PageUtils {
 
       /// 专栏文章查看
       case 'DYNAMIC_TYPE_ARTICLE':
-        toDupNamed(
-          '/articlePage',
+        PageUtils.toDupNamed(
+          RouteId.articlePage,
           parameters: {
             'id': item.idStr,
             'type': 'opus',
@@ -332,7 +320,7 @@ abstract final class PageUtils {
 
       case 'DYNAMIC_TYPE_PGC':
         // if (kDebugMode) debugPrint('番剧');
-        SmartDialog.showToast('暂未支持的类型，请联系开发者');
+        SmartDialog.showToast(tr('utils.page_utils.showtoast_1500fed4'));
         break;
 
       case 'DYNAMIC_TYPE_LIVE':
@@ -392,8 +380,8 @@ abstract final class PageUtils {
           final String? url = medialist.jumpUrl;
           if (url != null) {
             if (url.contains('medialist/detail/ml')) {
-              Get.toNamed(
-                '/favDetail',
+              nav.open(
+                RouteId.favDetail,
                 parameters: {
                   'heroTag': '${medialist.cover}',
                   'mediaId': '${medialist.id}',
@@ -426,15 +414,12 @@ abstract final class PageUtils {
     }
   }
 
-  static void inAppWebview(
-    String url, {
-    bool off = false,
-  }) {
+  static void inAppWebview(String url, {bool off = false}) {
     if (Pref.openInBrowser) {
       LinkOpener.open(url);
     } else {
-      Get.offOrToNamed(
-        '/webview',
+      nav.open(
+        RouteId.webview,
         parameters: {'url': url},
         arguments: const {'inApp': true},
         off: off,
@@ -475,7 +460,8 @@ abstract final class PageUtils {
     return Get.key.currentState!.push(
       PublishRoute(
         pageBuilder: (context, animation, secondaryAnimation) {
-          final isPortrait = context.isPortrait;
+          final isPortrait =
+              (MediaQuery.orientationOf(context) == Orientation.portrait);
           return SafeArea(
             child: CustomFractionallySizedBox(
               maxWidth: maxWidth,
@@ -491,7 +477,8 @@ abstract final class PageUtils {
         },
         transitionDuration: const Duration(milliseconds: 350),
         transitionBuilder: (context, animation, secondaryAnimation, child) {
-          final begin = context.isPortrait
+          final begin =
+              (MediaQuery.orientationOf(context) == Orientation.portrait)
               ? const Offset(0.0, 1.0)
               : const Offset(1.0, 0.0);
           return SlideTransition(
@@ -509,15 +496,12 @@ abstract final class PageUtils {
     );
   }
 
-  static void toLiveRoom(
-    int? roomId, {
-    bool off = false,
-  }) {
+  static void toLiveRoom(int? roomId, {bool off = false}) {
     if (roomId == null) {
       return;
     }
-    Get.offOrToNamed(
-      '/liveRoom',
+    nav.open(
+      RouteId.liveRoom,
       arguments: roomId,
       off: off,
       preventDuplicates: off,
@@ -539,27 +523,25 @@ abstract final class PageUtils {
     bool off = false,
     bool isVertical = false,
     Dimension? dimension,
-    int? rootRpId,
-    int? secondRpId,
+    Int64? rootRpId,
+    Int64? secondRpId,
   }) {
-    // 竖屏视频自动切到 Shorts 模式（**默认关闭**）。
-    // 预设保留以前的模式：未开启时所有竖屏视频照常走普通详情页，
-    // 需用户在「Shorts 设置」里主动开启才自动切。
-    // 只有「明确竖屏」（dimension.isVertical / isVerticalFromUri）才切，
-    // 未知尺寸一律继续走普通详情页 —— 这是 Shorts 不会刷到横屏的第一道闸。
-    if (!off && progress == null && rootRpId == null && secondRpId == null && extraArguments == null &&
+    // 自动进入 Shorts 由播放器设置控制，视频宽高不参与判断。
+    if (!off &&
+        progress == null &&
+        rootRpId == null &&
+        secondRpId == null &&
+        extraArguments == null &&
         videoType == VideoType.ugc &&
-        (dimension?.isVertical ?? isVertical) &&
         ShortsGate.autoEnabled) {
-      final String? targetBvid = bvid ?? (aid == null ? null : IdUtils.av2bv(aid));
+      final String? targetBvid =
+          bvid ?? (aid == null ? null : IdUtils.av2bv(aid));
       if (targetBvid != null) {
-        return Get.to<void>(
-          () => ShortsPage(
-            initialBvid: targetBvid,
-            initialAid: aid ?? IdUtils.bv2av(targetBvid),
-            initialTitle: title,
-            initialCover: cover,
-          ),
+        return nav.open<void>(
+          RouteId.shorts,
+          parameters: {'bvid': targetBvid},
+          arguments: {'title': title, 'cover': cover},
+          preventDuplicates: false,
         );
       }
     }
@@ -580,7 +562,7 @@ abstract final class PageUtils {
       secondRpIdKey: ?secondRpId,
       ...?extraArguments,
     };
-    return PageUtils.toDupNamed('/videoV', arguments: arguments, off: off);
+    return PageUtils.toDupNamed(RouteId.videoV, arguments: arguments, off: off);
   }
 
   static final _pgcRegex = RegExp(r'(ep|ss)(\d+)');
@@ -669,7 +651,7 @@ abstract final class PageUtils {
             off: off,
           );
         } else {
-          SmartDialog.showToast('剧集为空');
+          SmartDialog.showToast(tr('utils.page_utils.showtoast_e40fcb16'));
         }
       } else {
         res.toast();
@@ -722,7 +704,7 @@ abstract final class PageUtils {
             off: off,
           );
         } else {
-          SmartDialog.showToast('资源加载失败');
+          SmartDialog.showToast(tr('utils.page_utils.showtoast_57533634'));
         }
       } else {
         res.toast();
@@ -735,11 +717,11 @@ abstract final class PageUtils {
 
   @pragma('vm:prefer-inline')
   static Future<T?>? toDupNamed<T>(
-    String page, {
+    RouteId page, {
     dynamic arguments,
     Map<String, String>? parameters,
     bool off = false,
-  }) => Get.offOrToNamed(
+  }) => nav.open(
     page,
     arguments: arguments,
     parameters: parameters,

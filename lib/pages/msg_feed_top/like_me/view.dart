@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/skeleton/msg_feed_top.dart';
 import 'package:pilinarafuture/common/sliver_single_child_delegate.dart';
 import 'package:pilinarafuture/common/widgets/dialog/dialog.dart';
@@ -36,7 +38,7 @@ class _LikeMePageState extends State<LikeMePage> {
     final theme = Theme.of(context);
     return SimpleScaffold(
       appBar: AppBar(
-        title: const Text('收到的赞'),
+        title: Text(tr('pages.msg_feed_top.like_me.view.text_612b3dbf')),
         actions: [
           IconButton(
             onPressed: () => Get.to(
@@ -134,10 +136,7 @@ class _LikeMePageState extends State<LikeMePage> {
           },
         );
       case Error(:final errMsg):
-        return HttpError(
-          errMsg: errMsg,
-          onReload: _likeMeController.onReload,
-        );
+        return HttpError(errMsg: errMsg, onReload: _likeMeController.onReload);
     }
   }
 
@@ -168,7 +167,7 @@ class _LikeMePageState extends State<LikeMePage> {
     Widget avatar;
     if (item.users!.length == 1) {
       avatar = GestureDetector(
-        onTap: () => Get.toNamed('/member?mid=${firstUser.mid}'),
+        onTap: () => nav.space(firstUser.mid),
         child: NetworkImgLayer(
           width: 45,
           height: 45,
@@ -212,12 +211,19 @@ class _LikeMePageState extends State<LikeMePage> {
                 Get.back();
                 showConfirmDialog(
                   context: context,
-                  title: const Text('删除'),
-                  content: const Text('该条通知删除后，当有新点赞时会重新出现在列表，是否继续？'),
+                  title: Text(
+                    tr('pages.msg_feed_top.like_me.view.text_2f9daa82'),
+                  ),
+                  content: Text(
+                    tr('pages.msg_feed_top.like_me.view.text_ee964aee'),
+                  ),
                   onConfirm: () => onRemove(item.id),
                 );
               },
-              child: const Text('删除', style: TextStyle(fontSize: 14)),
+              child: Text(
+                tr('pages.msg_feed_top.like_me.view.text_2f9daa82'),
+                style: TextStyle(fontSize: 14),
+              ),
             ),
             DialogOption(
               onPressed: () {
@@ -225,8 +231,12 @@ class _LikeMePageState extends State<LikeMePage> {
                 if (isNotice) {
                   showConfirmDialog(
                     context: context,
-                    title: const Text('不再通知'),
-                    content: const Text('这条内容的点赞将不再通知，但仍可在列表内查看，是否继续？'),
+                    title: Text(
+                      tr('pages.msg_feed_top.like_me.view.text_f958b7dd'),
+                    ),
+                    content: Text(
+                      tr('pages.msg_feed_top.like_me.view.text_67c4f839'),
+                    ),
                     onConfirm: () =>
                         _likeMeController.onSetNotice(item, isNotice),
                   );
@@ -235,7 +245,9 @@ class _LikeMePageState extends State<LikeMePage> {
                 }
               },
               child: Text(
-                isNotice ? '不再通知' : '接收通知',
+                isNotice
+                    ? tr('pages.msg_feed_top.like_me.view.text_f958b7dd')
+                    : tr('pages.msg_feed_top.like_me.view.text_ad09ee6e'),
                 style: const TextStyle(fontSize: 14),
               ),
             ),
@@ -250,8 +262,8 @@ class _LikeMePageState extends State<LikeMePage> {
         bool isInvalid =
             nativeUri == null || nativeUri.isEmpty || nativeUri.startsWith('?');
         if (item.counts! > 1) {
-          Get.toNamed(
-            'msgLikeDetail',
+          nav.open(
+            RouteId.msgLikeDetail,
             arguments: {
               'id': item.id!.toString(),
               if (!isInvalid) 'uri': nativeUri,
@@ -280,14 +292,18 @@ class _LikeMePageState extends State<LikeMePage> {
             ),
             if (item.counts! > 1)
               TextSpan(
-                text: ' 等${item.counts}人',
+                text: tr('pages.msg_feed_top.like_me.view.text_11bf115f', [
+                  item.counts,
+                ]),
                 style: theme.textTheme.titleSmall!.copyWith(
                   fontSize: 12,
                   height: 1.5,
                 ),
               ),
             TextSpan(
-              text: ' 赞了我的${item.item?.business}',
+              text: tr('pages.msg_feed_top.like_me.view.text_017bfcfc', [
+                item.item?.business,
+              ]),
               style: theme.textTheme.titleSmall!.copyWith(
                 height: 1.5,
                 color: theme.colorScheme.onSurfaceVariant,

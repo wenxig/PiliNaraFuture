@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/skeleton/video_reply.dart';
 import 'package:pilinarafuture/common/sliver_single_child_delegate.dart';
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
@@ -76,13 +78,15 @@ class _NoteListPageState extends State<NoteListPage>
                     child: Obx(() {
                       final count = _controller.count.value;
                       return Text(
-                        '笔记${count == -1 ? '' : '($count)'}',
+                        tr('pages.video.note.view.text_769a40f9', [
+                          count == -1 ? '' : '($count)',
+                        ]),
                         style: const TextStyle(fontSize: 16),
                       );
                     }),
                   ),
                   IconButton(
-                    tooltip: '关闭',
+                    tooltip: tr('pages.video.note.view.tooltip_3fd47edc'),
                     icon: const Icon(Icons.close, size: 20),
                     onPressed: Get.back,
                   ),
@@ -116,9 +120,7 @@ class _NoteListPageState extends State<NoteListPage>
         slivers: [
           SliverPadding(
             padding: const .only(bottom: 100),
-            sliver: Obx(
-              () => _buildBody(_controller.loadingState.value),
-            ),
+            sliver: Obx(() => _buildBody(_controller.loadingState.value)),
           ),
         ],
       ),
@@ -156,7 +158,7 @@ class _NoteListPageState extends State<NoteListPage>
                 ),
               ),
               onPressed: () => _onTakeNote(context),
-              child: const Text('开始记笔记'),
+              child: Text(tr('pages.video.note.view.text_fa5d3de5')),
             ),
           ),
         ),
@@ -164,9 +166,7 @@ class _NoteListPageState extends State<NoteListPage>
     );
   }
 
-  Widget _buildBody(
-    LoadingState<List<VideoNoteItemModel>?> loadingState,
-  ) {
+  Widget _buildBody(LoadingState<List<VideoNoteItemModel>?> loadingState) {
     switch (loadingState) {
       case Loading():
         return const SliverPrototypeExtentList(
@@ -195,10 +195,7 @@ class _NoteListPageState extends State<NoteListPage>
         }
         return HttpError(onReload: _controller.onReload);
       case Error(:final errMsg):
-        return HttpError(
-          errMsg: errMsg,
-          onReload: _controller.onReload,
-        );
+        return HttpError(errMsg: errMsg, onReload: _controller.onReload);
     }
   }
 
@@ -206,12 +203,9 @@ class _NoteListPageState extends State<NoteListPage>
     return Material(
       type: MaterialType.transparency,
       child: InkWell(
-        onTap: () => Get.toNamed(
-          '/articlePage',
-          parameters: {
-            'id': item.cvid!.toString(),
-            'type': 'read',
-          },
+        onTap: () => nav.open(
+          RouteId.articlePage,
+          parameters: {'id': item.cvid!.toString(), 'type': 'read'},
         ),
         child: Padding(
           padding: const EdgeInsets.all(12),
@@ -219,7 +213,7 @@ class _NoteListPageState extends State<NoteListPage>
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               GestureDetector(
-                onTap: () => Get.toNamed('/member?mid=${item.author!.mid}'),
+                onTap: () => nav.space(item.author!.mid),
                 child: NetworkImgLayer(
                   height: 34,
                   width: 34,
@@ -234,8 +228,7 @@ class _NoteListPageState extends State<NoteListPage>
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     GestureDetector(
-                      onTap: () =>
-                          Get.toNamed('/member?mid=${item.author!.mid}'),
+                      onTap: () => nav.space(item.author!.mid),
                       child: Row(
                         children: [
                           Text(
@@ -278,7 +271,7 @@ class _NoteListPageState extends State<NoteListPage>
                         ),
                       ),
                       Text(
-                        '查看全部',
+                        tr('pages.video.note.view.text_fa2ff3c3'),
                         style: TextStyle(
                           color: theme.colorScheme.primary,
                           height: 1.75,

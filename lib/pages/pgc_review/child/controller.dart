@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/http/loading_state.dart';
 import 'package:pilinarafuture/http/pgc.dart';
 import 'package:pilinarafuture/models/common/pgc_review_type.dart';
@@ -110,7 +111,9 @@ class PgcReviewController
       loadingState
         ..value.data!.removeAt(index)
         ..refresh();
-      SmartDialog.showToast('删除成功');
+      SmartDialog.showToast(
+        tr('pages.pgc_review.child.controller.showtoast_5223f91b'),
+      );
     } else {
       res.toast();
     }

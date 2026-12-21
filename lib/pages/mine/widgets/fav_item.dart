@@ -1,16 +1,13 @@
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/models_new/fav/fav_folder/list.dart';
 import 'package:pilinarafuture/utils/bili_utils.dart';
 import 'package:pilinarafuture/utils/utils.dart';
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
 class FavFolderItem extends StatelessWidget {
-  const FavFolderItem({
-    super.key,
-    required this.item,
-    required this.onPop,
-  });
+  const FavFolderItem({super.key, required this.item, required this.onPop});
 
   final FavFolderInfo item;
   final VoidCallback onPop;
@@ -20,14 +17,13 @@ class FavFolderItem extends StatelessWidget {
     final theme = Theme.of(context);
     final heroTag = Utils.makeHeroTag(item.id);
     return GestureDetector(
-      onTap: () => Get.toNamed(
-        '/favDetail',
-        arguments: item,
-        parameters: {
-          'mediaId': item.id.toString(),
-          'heroTag': heroTag,
-        },
-      )?.whenComplete(onPop),
+      onTap: () => nav
+          .open(
+            RouteId.favDetail,
+            arguments: item,
+            parameters: {'mediaId': item.id.toString(), 'heroTag': heroTag},
+          )
+          ?.whenComplete(onPop),
       behavior: HitTestBehavior.opaque,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -48,11 +44,7 @@ class FavFolderItem extends StatelessWidget {
             ),
             child: Hero(
               tag: heroTag,
-              child: NetworkImgLayer(
-                src: item.cover,
-                width: 180,
-                height: 110,
-              ),
+              child: NetworkImgLayer(src: item.cover, width: 180, height: 110),
             ),
           ),
           const SizedBox(height: 8),
@@ -63,7 +55,10 @@ class FavFolderItem extends StatelessWidget {
             style: const TextStyle(height: 1.42, letterSpacing: 0.3),
           ),
           Text(
-            ' 共${item.mediaCount}条视频 · ${BiliUtils.isPublicFavText(item.attr)}',
+            tr('pages.mine.widgets.fav_item.text_52c9ad8e', [
+              item.mediaCount,
+              BiliUtils.isPublicFavText(item.attr),
+            ]),
             style: theme.textTheme.labelSmall!.copyWith(
               color: theme.colorScheme.outline,
             ),

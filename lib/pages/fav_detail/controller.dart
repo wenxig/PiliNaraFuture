@@ -1,3 +1,6 @@
+import 'package:pilinarafuture/settings/settings.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
+
 import 'dart:async';
 
 import 'package:pilinarafuture/common/widgets/dialog/dialog.dart';
@@ -16,8 +19,6 @@ import 'package:pilinarafuture/pages/fav_sort/view.dart';
 import 'package:pilinarafuture/utils/accounts.dart';
 import 'package:pilinarafuture/utils/extension/scroll_controller_ext.dart';
 import 'package:pilinarafuture/utils/page_utils.dart';
-import 'package:pilinarafuture/utils/storage.dart';
-import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:flutter/widgets.dart' show Text, ValueChanged;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
@@ -44,7 +45,9 @@ mixin BaseFavController
         ..value.data!.removeAt(index)
         ..refresh();
       updateCount?.call(1);
-      SmartDialog.showToast('取消收藏');
+      SmartDialog.showToast(
+        tr('pages.fav_detail.controller.showtoast_dca60869'),
+      );
     } else {
       res.toast();
     }
@@ -54,8 +57,8 @@ mixin BaseFavController
   void onRemove() {
     showConfirmDialog(
       context: Get.context!,
-      title: const Text('提示'),
-      content: const Text('确认删除所选收藏吗？'),
+      title: Text(tr('pages.fav_detail.controller.text_f56c6c82')),
+      content: Text(tr('pages.fav_detail.controller.text_cb1a1b6b')),
       onConfirm: () async {
         final removeList = allChecked.toSet();
         final res = await FavHttp.favVideo(
@@ -67,7 +70,9 @@ mixin BaseFavController
         if (res.isSuccess) {
           updateCount?.call(removeList.length);
           afterDelete(removeList);
-          SmartDialog.showToast('取消收藏');
+          SmartDialog.showToast(
+            tr('pages.fav_detail.controller.showtoast_dca60869'),
+          );
         } else {
           res.toast();
         }
@@ -80,8 +85,9 @@ class FavDetailController
     extends MultiSelectController<FavDetailData, FavDetailItemModel>
     with BaseFavController, PageOrderMixin {
   @override
-  late int mediaId;
-  late String heroTag;
+  final int mediaId;
+  final String heroTag;
+  FavDetailController(this.mediaId, this.heroTag);
   final Rx<FavFolderInfo> folderInfo = FavFolderInfo().obs;
   final RxBool _isOwner = false.obs;
   final Rx<FavOrderType> order = FavOrderType.mtime.obs;
@@ -97,7 +103,7 @@ class FavDetailController
   void setIsPlayAll(bool isPlayAll) {
     if (this.isPlayAll.value == isPlayAll) return;
     this.isPlayAll.value = isPlayAll;
-    GStorage.setting.put(SettingBoxKey.enablePlayAll, isPlayAll);
+    prefs.write(K.enablePlayAll.to(isPlayAll));
   }
 
   @override
@@ -111,9 +117,6 @@ class FavDetailController
   @override
   void onInit() {
     super.onInit();
-
-    mediaId = int.parse(Get.parameters['mediaId']!);
-    heroTag = Get.parameters['heroTag']!;
 
     queryData();
   }
@@ -189,7 +192,9 @@ class FavDetailController
 
   Future<void> onFav(bool isFav) async {
     if (!account.isLogin) {
-      SmartDialog.showToast('账号未登录');
+      SmartDialog.showToast(
+        tr('pages.fav_detail.controller.showtoast_14a2c5dc'),
+      );
       return;
     }
     final res = isFav
@@ -200,7 +205,11 @@ class FavDetailController
       folderInfo
         ..value.favState = isFav ? 0 : 1
         ..refresh();
-      SmartDialog.showToast('${isFav ? '取消' : ''}收藏成功');
+      SmartDialog.showToast(
+        tr('pages.fav_detail.controller.showtoast_d8b6e2a7', [
+          isFav ? tr('pages.fav_detail.controller.argument_2cd0f3be') : '',
+        ]),
+      );
     } else {
       res.toast();
     }
@@ -209,7 +218,9 @@ class FavDetailController
   Future<void> cleanFav() async {
     final res = await FavHttp.cleanFav(mediaId: mediaId);
     if (res.isSuccess) {
-      SmartDialog.showToast('清除成功');
+      SmartDialog.showToast(
+        tr('pages.fav_detail.controller.showtoast_e9658239'),
+      );
       Timer(const Duration(milliseconds: 200), onReload);
     } else {
       res.toast();
@@ -220,7 +231,9 @@ class FavDetailController
     if (loadingState.value case Success(:final response)) {
       if (response != null && response.isNotEmpty) {
         if (folderInfo.value.mediaCount > 1000) {
-          SmartDialog.showToast('内容太多啦！超过1000不支持排序');
+          SmartDialog.showToast(
+            tr('pages.fav_detail.controller.showtoast_33293030'),
+          );
           return;
         }
         Get.to(FavSortPage(favDetailController: this));

@@ -1,7 +1,6 @@
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/models/search/search_esports.dart';
 import 'package:pilinarafuture/pages/match_info/widgets/match_info_item.dart';
-import 'package:get/get_core/src/get_main.dart';
-import 'package:get/get_navigation/src/extension_navigation.dart';
 import 'package:material_ui/material_ui.dart';
 
 class SearchEsportsItem extends StatelessWidget {
@@ -21,8 +20,8 @@ class SearchEsportsItem extends StatelessWidget {
       child: Center(
         child: GestureDetector(
           behavior: .opaque,
-          onTap: () => Get.toNamed(
-            '/matchInfo',
+          onTap: () => nav.open(
+            RouteId.matchInfo,
             parameters: {'cid': contest.id.toString()},
           ),
           child: buildContestItem(colorScheme, contest),

@@ -18,6 +18,7 @@ const flutterSdk =
     ? './.fvm/flutter_sdk/bin/flutter.bat'
     : './.fvm/flutter_sdk/bin/flutter'
 const flutter = existsSync(new URL(flutterSdk, import.meta.url)) ? flutterSdk : 'flutter'
+const dart = flutter.replace(/flutter(\.bat)?$/, 'dart$1')
 
 export default defineConfig({
   staged: { '*': ['vp exec cspell --no-must-find-files', 'vp check --fix'] },
@@ -27,14 +28,40 @@ export default defineConfig({
     cache: { tasks: true, scripts: false },
     tasks: {
       ...(desktopDevice && {
-        dev: { command: `${flutter} run -d ${desktopDevice} --debug`, cache: false },
+        dev: {
+          command: `${flutter} run -d ${desktopDevice} --debug`,
+          dependsOn: ['grpc'],
+          cache: false,
+        },
       }),
+      'grpc': {
+        command: `${flutter} pub get && ${dart} --packages=.dart_tool/package_config.json tool/grpc/generate.dart`,
+        cache: false,
+      },
+      'build': {
+        command: `${dart} tool/build.dart all`,
+        cache: false,
+      },
+      'build:web': {
+        command: `${dart} tool/build.dart web`,
+        cache: false,
+      },
       'releaser': {
         command: 'vp run --filter @pilinarafuture/releaser build',
         cache: { output: ['packages/releaser/dist/**'] },
       },
+      'release:preview:check': {
+        command: 'vp exec rlr branch promote preview --dry-run',
+        dependsOn: ['releaser'],
+        cache: false,
+      },
       'release:preview': {
         command: 'vp exec rlr branch promote preview',
+        dependsOn: ['releaser'],
+        cache: false,
+      },
+      'release:stable:check': {
+        command: 'vp exec rlr branch promote stable --dry-run',
         dependsOn: ['releaser'],
         cache: false,
       },

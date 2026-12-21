@@ -48,6 +48,9 @@ analysis_benchmark.json
 .packages.generated
 
 # Flutter/Dart/Pub related
+/lib/grpc/bilibili/**/*.pb.dart
+/lib/grpc/bilibili/**/*.pbenum.dart
+/lib/grpc/bilibili/**/*.pbjson.dart
 **/doc/api/
 **/ios/Flutter/.last_build_id
 .dart_tool/

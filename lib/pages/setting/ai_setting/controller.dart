@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/services/ai_chat/codex.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/services/ai_chat/ai_chat_service.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
@@ -97,10 +99,36 @@ class AiSettingController extends GetxController {
     selectProfile(profiles.length - 1);
   }
 
+  bool get isCodex => Codex.matches(profiles[activeProfile.value]);
+
+  void selectCodex() {
+    final index = profiles.indexWhere(Codex.matches);
+    if (index >= 0) {
+      selectProfile(index);
+      return;
+    }
+    profiles.add({
+      'provider': 'codex',
+      'name': 'Codex',
+      'url': Codex.base,
+      'model': 'gpt-5.4',
+    });
+    selectProfile(profiles.length - 1);
+  }
+
   void renameProfile(String name) => _saveProfileField('name', name);
 
-  void deleteProfile() {
+  Future<void> deleteProfile() async {
     if (profiles.length <= 1) return;
+    if (isCodex) {
+      try {
+        await Codex.instance.logout();
+      } catch (_) {
+        SmartDialog.showToast('无法清除 Codex 登录信息');
+        return;
+      }
+      if (isClosed || !isCodex) return;
+    }
     profiles.removeAt(activeProfile.value);
     selectProfile(0);
   }
@@ -119,11 +147,15 @@ class AiSettingController extends GetxController {
       if (isClosed || request != _modelRequest) return;
       modelList.value = models;
       if (models.isEmpty) {
-        SmartDialog.showToast('未获取到模型列表，请检查 API 配置');
+        SmartDialog.showToast(
+          tr('pages.setting.ai_setting.controller.showtoast_f1667d1e'),
+        );
       }
     } catch (e) {
       if (!isClosed && request == _modelRequest) {
-        SmartDialog.showToast('获取模型列表失败: $e');
+        SmartDialog.showToast(
+          tr('pages.setting.ai_setting.controller.showtoast_66998b87', [e]),
+        );
       }
     } finally {
       if (!isClosed && request == _modelRequest) {

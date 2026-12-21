@@ -1,3 +1,6 @@
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/router/navigation.dart';
+
 import 'dart:async';
 import 'dart:io' show File;
 
@@ -36,10 +39,7 @@ const _kMaxExtent = 625.0;
 const _kConstraints = BoxConstraints(maxWidth: _kMaxExtent);
 
 class WhisperDetailPage extends CommonRichTextPubPage {
-  const WhisperDetailPage({
-    super.key,
-    super.autofocus = false,
-  });
+  const WhisperDetailPage({super.key, super.autofocus = false});
 
   @override
   State<WhisperDetailPage> createState() => _WhisperDetailPageState();
@@ -67,7 +67,7 @@ class _WhisperDetailPageState
           onTap: () {
             if (_whisperDetailController.mid != null) {
               feedBack();
-              Get.toNamed('/member?mid=${_whisperDetailController.mid}');
+              nav.space(_whisperDetailController.mid);
             }
           },
           child: Row(
@@ -107,7 +107,7 @@ class _WhisperDetailPageState
         ),
         actions: [
           IconButton(
-            tooltip: '设置',
+            tooltip: tr('pages.whisper_detail.view.tooltip_df3d58c7'),
             onPressed: () => Get.to(
               WhisperLinkSettingPage(
                 talkerUid: _whisperDetailController.talkerId,
@@ -208,13 +208,19 @@ class _WhisperDetailPageState
               msgType: .EN_MSG_TYPE_DRAW_BACK,
               index: index,
             ),
-            child: const Text('撤回', style: TextStyle(fontSize: 14)),
+            child: Text(
+              tr('pages.whisper_detail.view.text_6b581989'),
+              style: TextStyle(fontSize: 14),
+            ),
           )
         else
           CustomPopupMenuItem<void>(
             height: 42,
             onTap: () => onReport(item),
-            child: const Text('举报', style: TextStyle(fontSize: 14)),
+            child: Text(
+              tr('pages.whisper_detail.view.text_d2433b5a'),
+              style: TextStyle(fontSize: 14),
+            ),
           ),
       ],
     );
@@ -251,7 +257,10 @@ class _WhisperDetailPageState
                   );
                 },
                 dense: true,
-                title: const Text('撤回', style: TextStyle(fontSize: 14)),
+                title: Text(
+                  tr('pages.whisper_detail.view.text_6b581989'),
+                  style: TextStyle(fontSize: 14),
+                ),
               )
             : ListTile(
                 onTap: () {
@@ -259,7 +268,10 @@ class _WhisperDetailPageState
                   onReport(item);
                 },
                 dense: true,
-                title: const Text('举报', style: TextStyle(fontSize: 14)),
+                title: Text(
+                  tr('pages.whisper_detail.view.text_d2433b5a'),
+                  style: TextStyle(fontSize: 14),
+                ),
               ),
       ),
     );
@@ -279,7 +291,7 @@ class _WhisperDetailPageState
             onPressed: () =>
                 updatePanelType(panelType.value == .emoji ? .keyboard : .emoji),
             icon: const Icon(Icons.emoji_emotions),
-            tooltip: '表情',
+            tooltip: tr('pages.whisper_detail.view.tooltip_c762ed73'),
           ),
           Expanded(
             child: RichTextField(
@@ -293,7 +305,7 @@ class _WhisperDetailPageState
               textInputAction: TextInputAction.newline,
               decoration: InputDecoration(
                 filled: true,
-                hintText: '发个消息聊聊呗~',
+                hintText: tr('pages.whisper_detail.view.hinttext_2f7ff585'),
                 fillColor: theme.colorScheme.surface,
                 border: const OutlineInputBorder(
                   borderSide: BorderSide.none,
@@ -305,78 +317,80 @@ class _WhisperDetailPageState
               // inputFormatters: [LengthLimitingTextInputFormatter(500)],
             ),
           ),
-          Obx(
-            () {
-              final enablePublish = this.enablePublish.value;
-              return IconButton(
-                onPressed: () async {
-                  if (enablePublish) {
-                    _whisperDetailController.sendMsg(
-                      message: editController.rawText,
-                      onClearText: () {
-                        editController.clear();
-                        this.enablePublish.value = false;
-                      },
+          Obx(() {
+            final enablePublish = this.enablePublish.value;
+            return IconButton(
+              onPressed: () async {
+                if (enablePublish) {
+                  _whisperDetailController.sendMsg(
+                    message: editController.rawText,
+                    onClearText: () {
+                      editController.clear();
+                      this.enablePublish.value = false;
+                    },
+                  );
+                } else {
+                  try {
+                    final pickedFile = await imagePicker.pickImage(
+                      source: ImageSource.gallery,
+                      imageQuality: 100,
+                      requestFullMetadata: false,
                     );
-                  } else {
-                    try {
-                      final pickedFile = await imagePicker.pickImage(
-                        source: ImageSource.gallery,
-                        imageQuality: 100,
-                        requestFullMetadata: false,
+                    if (pickedFile != null) {
+                      final path = pickedFile.path;
+                      SmartDialog.showLoading(
+                        msg: tr('pages.whisper_detail.view.msg_ac3831f6'),
                       );
-                      if (pickedFile != null) {
-                        final path = pickedFile.path;
-                        SmartDialog.showLoading(msg: '正在上传图片');
-                        final result = await MsgHttp.uploadBfs(
-                          path: path,
-                          biz: 'im',
+                      final result = await MsgHttp.uploadBfs(
+                        path: path,
+                        biz: 'im',
+                      );
+                      if (result case Success(:final response)) {
+                        final mimeType =
+                            lookupMimeType(path)
+                                ?.split('/')
+                                .elementAtOrNull(1) ??
+                            'jpg';
+                        final picMsg = {
+                          'url': response.imageUrl,
+                          'height': response.imageHeight,
+                          'width': response.imageWidth,
+                          'imageType': mimeType,
+                          'original': 1,
+                          'size': response.imgSize,
+                        };
+                        SmartDialog.showLoading(
+                          msg: tr('pages.whisper_detail.view.msg_2d88d503'),
                         );
-                        if (result case Success(:final response)) {
-                          final mimeType =
-                              lookupMimeType(
-                                path,
-                              )?.split('/').elementAtOrNull(1) ??
-                              'jpg';
-                          final picMsg = {
-                            'url': response.imageUrl,
-                            'height': response.imageHeight,
-                            'width': response.imageWidth,
-                            'imageType': mimeType,
-                            'original': 1,
-                            'size': response.imgSize,
-                          };
-                          SmartDialog.showLoading(msg: '正在发送');
-                          await _whisperDetailController
-                              .sendMsg(
-                                picMsg: picMsg,
-                                onClearText: editController.clear,
-                              )
-                              .whenComplete(() {
-                                if (PlatformUtils.isMobile) {
-                                  File(path).tryDel();
-                                }
-                              });
-                        } else {
-                          SmartDialog.dismiss();
-                          result.toast();
-                          return;
-                        }
+                        await _whisperDetailController
+                            .sendMsg(
+                              picMsg: picMsg,
+                              onClearText: editController.clear,
+                            )
+                            .whenComplete(() {
+                              if (PlatformUtils.isMobile) {
+                                File(path).tryDel();
+                              }
+                            });
+                      } else {
+                        SmartDialog.dismiss();
+                        result.toast();
+                        return;
                       }
-                    } catch (e) {
-                      SmartDialog.showToast(e.toString());
                     }
+                  } catch (e) {
+                    SmartDialog.showToast(e.toString());
                   }
-                },
-                icon: Icon(
-                  enablePublish
-                      ? Icons.send
-                      : Icons.add_photo_alternate_outlined,
-                ),
-                tooltip: enablePublish ? '发送' : '图片',
-              );
-            },
-          ),
+                }
+              },
+              icon: Icon(
+                enablePublish ? Icons.send : Icons.add_photo_alternate_outlined,
+              ),
+              tooltip: enablePublish
+                  ? tr('pages.whisper_detail.view.tooltip_edecf0ae')
+                  : tr('pages.whisper_detail.view.tooltip_d24c10d3'),
+            );
+          }),
         ],
       ),
     );

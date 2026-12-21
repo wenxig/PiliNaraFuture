@@ -1,0 +1,176 @@
+import 'package:pilinarafuture/i18n/strings.dart';
+
+enum PlayerLayoutRegion { header, actions, bottom, left, right }
+
+enum PlayerLayoutControl {
+  pin('player.fullscreenControl.pin', PlayerLayoutRegion.header),
+  sponsorSubmit(
+    'player.fullscreenControl.sponsorSubmit',
+    PlayerLayoutRegion.header,
+  ),
+  sponsorInfo(
+    'player.fullscreenControl.sponsorInfo',
+    PlayerLayoutRegion.header,
+  ),
+  pip('player.fullscreenControl.pip', PlayerLayoutRegion.header),
+  like('player.fullscreenControl.like', PlayerLayoutRegion.actions),
+  coin('player.fullscreenControl.coin', PlayerLayoutRegion.actions),
+  favorite('player.fullscreenControl.favorite', PlayerLayoutRegion.actions),
+  download('player.fullscreenControl.download', PlayerLayoutRegion.actions),
+  share('player.fullscreenControl.share', PlayerLayoutRegion.actions),
+  viewPoints('player.fullscreenControl.viewPoints', PlayerLayoutRegion.bottom),
+  dmChart('player.fullscreenControl.dmChart', PlayerLayoutRegion.bottom),
+  superResolution(
+    'player.fullscreenControl.superResolution',
+    PlayerLayoutRegion.bottom,
+  ),
+  episode('player.fullscreenControl.episode', PlayerLayoutRegion.bottom),
+  fit('player.fullscreenControl.fit', PlayerLayoutRegion.bottom),
+  aiTranslate(
+    'player.fullscreenControl.aiTranslate',
+    PlayerLayoutRegion.bottom,
+  ),
+  subtitle('player.fullscreenControl.subtitle', PlayerLayoutRegion.bottom),
+  speed('player.fullscreenControl.speed', PlayerLayoutRegion.bottom),
+  qa('player.fullscreenControl.qa', PlayerLayoutRegion.bottom),
+  lock('player.fullscreenControl.lock', PlayerLayoutRegion.left),
+  screenshot('player.fullscreenControl.screenshot', PlayerLayoutRegion.right),
+  clock('player.fullscreenControl.clock', null),
+  battery('player.fullscreenControl.battery', null),
+  online('player.fullscreenControl.online', null),
+  dmCount('player.fullscreenControl.dmCount', null);
+
+  const PlayerLayoutControl(this._labelKey, this.region);
+  String get label => tr(_labelKey);
+  final String _labelKey;
+  final PlayerLayoutRegion? region;
+
+  bool get isSide => this == lock || this == screenshot;
+
+  bool accepts(PlayerLayoutRegion target) =>
+      isSide ? target == .left || target == .right : region == target;
+
+  static PlayerLayoutControl? fromName(Object? name) {
+    for (final item in values) {
+      if (item.name == name) return item;
+    }
+    return null;
+  }
+}
+
+/// 全屏控件偏好。数据只含稳定标识、区域顺序与隐藏集合，不含视频能力。
+class FullscreenLayout {
+  FullscreenLayout._(
+    Map<PlayerLayoutRegion, List<PlayerLayoutControl>> regions,
+    Set<PlayerLayoutControl> hidden,
+  ) : regions = Map.unmodifiable({
+        for (final entry in regions.entries)
+          entry.key: List<PlayerLayoutControl>.unmodifiable(entry.value),
+      }),
+      hidden = Set.unmodifiable(hidden);
+
+  final Map<PlayerLayoutRegion, List<PlayerLayoutControl>> regions;
+  final Set<PlayerLayoutControl> hidden;
+
+  factory FullscreenLayout.defaults({required bool isMobile}) =>
+      FullscreenLayout.legacy(isMobile: isMobile);
+
+  factory FullscreenLayout.legacy({
+    required bool isMobile,
+    bool showActions = true,
+    bool showLock = true,
+    bool showScreenshot = true,
+    bool lockOnRight = false,
+    bool? showBattery,
+    bool showOnline = false,
+    bool showDmCount = false,
+  }) {
+    final regions = {
+      for (final region in PlayerLayoutRegion.values)
+        region: PlayerLayoutControl.values
+            .where((item) => item.region == region)
+            .toList(),
+    };
+    if (lockOnRight) {
+      regions[PlayerLayoutRegion.left]!.clear();
+      regions[PlayerLayoutRegion.right]!.add(PlayerLayoutControl.lock);
+    }
+    return FullscreenLayout._(regions, {
+      if (!showActions) ...regions[PlayerLayoutRegion.actions]!,
+      if (!showLock) PlayerLayoutControl.lock,
+      if (!showScreenshot) PlayerLayoutControl.screenshot,
+      if (!(showBattery ?? isMobile)) PlayerLayoutControl.battery,
+      if (!showOnline) PlayerLayoutControl.online,
+      if (!showDmCount) PlayerLayoutControl.dmCount,
+    });
+  }
+
+  factory FullscreenLayout.fromJson(
+    Object? data, {
+    required FullscreenLayout fallback,
+  }) {
+    if (data is! Map || data['version'] != 1) return fallback;
+    final rawRegions = data['regions'];
+    final regions = <PlayerLayoutRegion, List<PlayerLayoutControl>>{};
+    final seen = <PlayerLayoutControl>{};
+    for (final region in PlayerLayoutRegion.values) {
+      final raw = rawRegions is Map ? rawRegions[region.name] : null;
+      regions[region] = [
+        if (raw is List)
+          for (final name in raw)
+            if (PlayerLayoutControl.fromName(name) case final item?)
+              if (item.accepts(region) && seen.add(item)) item,
+      ];
+    }
+    for (final region in PlayerLayoutRegion.values) {
+      for (final item in fallback.items(region)) {
+        if (seen.add(item)) regions[region]!.add(item);
+      }
+    }
+    final rawHidden = data['hidden'];
+    return FullscreenLayout._(regions, {
+      if (rawHidden is List)
+        for (final name in rawHidden) ?PlayerLayoutControl.fromName(name),
+      if (rawHidden is! List) ...fallback.hidden,
+    });
+  }
+
+  List<PlayerLayoutControl> items(PlayerLayoutRegion region) =>
+      regions[region]!;
+  bool shows(PlayerLayoutControl item) => !hidden.contains(item);
+
+  FullscreenLayout toggle(PlayerLayoutControl item) {
+    final updated = {...hidden};
+    if (!updated.remove(item)) updated.add(item);
+    return FullscreenLayout._(regions, updated);
+  }
+
+  /// index 是移除源项目之前的插入位置，越区拖放不改变草稿。
+  FullscreenLayout move(
+    PlayerLayoutControl item,
+    PlayerLayoutRegion target,
+    int index,
+  ) {
+    if (!item.accepts(target)) return this;
+    final updated = {
+      for (final entry in regions.entries) entry.key: [...entry.value],
+    };
+    final oldIndex = updated[target]!.indexOf(item);
+    if (oldIndex >= 0 && oldIndex < index) index--;
+    for (final list in updated.values) {
+      list.remove(item);
+    }
+    final list = updated[target]!;
+    list.insert(index.clamp(0, list.length), item);
+    return FullscreenLayout._(updated, hidden);
+  }
+
+  Map<String, Object> toJson() => {
+    'version': 1,
+    'regions': {
+      for (final entry in regions.entries)
+        entry.key.name: entry.value.map((item) => item.name).toList(),
+    },
+    'hidden': hidden.map((item) => item.name).toList(),
+  };
+}

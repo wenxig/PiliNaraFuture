@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/pages/danmaku/full_playback.dart';
+
 import 'dart:convert';
 
 import 'package:pilinarafuture/pages/danmaku/featured_overlay.dart';
@@ -16,7 +18,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:get/get.dart';
 
 /// 传入播放器控制器，监听播放进度，加载对应弹幕
-class PlDanmaku extends StatefulWidget {
+class PlDanmaku extends StatelessWidget {
   final int? aid;
   final int cid;
   final PlPlayerController playerController;
@@ -37,13 +39,32 @@ class PlDanmaku extends StatefulWidget {
   });
 
   @override
-  State<PlDanmaku> createState() => _PlDanmakuState();
+  Widget build(BuildContext context) => Obx(
+    () => playerController.fullDanmaku.value
+        ? (playerController.enableShowDanmaku.value
+              ? Opacity(
+                  opacity: playerController.danmakuOpacity.value,
+                  child: FullDanmakuPlayback(
+                    config: this,
+                    revision: playerController.fullDanmakuSettings.value,
+                  ),
+                )
+              : const SizedBox.shrink())
+        : _InteractiveDanmaku(this),
+  );
 
   bool get notFullscreen => !isFullScreen || isPipMode;
 }
 
-class _PlDanmakuState extends State<PlDanmaku> {
-  PlPlayerController get playerController => widget.playerController;
+class _InteractiveDanmaku extends StatefulWidget {
+  const _InteractiveDanmaku(this.config);
+  final PlDanmaku config;
+  @override
+  State<_InteractiveDanmaku> createState() => _PlDanmakuState();
+}
+
+class _PlDanmakuState extends State<_InteractiveDanmaku> {
+  PlPlayerController get playerController => widget.config.playerController;
 
   late final PlDanmakuController _plDanmakuController;
   DanmakuController<DanmakuExtra>? _controller;
@@ -55,18 +76,18 @@ class _PlDanmakuState extends State<PlDanmaku> {
     super.initState();
     if (kDebugMode) {
       debugPrint(
-        '[PlDanmaku] init state=${identityHashCode(this)} cid=${widget.cid} '
-        'fileSource=${widget.isFileSource} fullScreen=${widget.isFullScreen} '
-        'pip=${widget.isPipMode}',
+        '[PlDanmaku] init state=${identityHashCode(this)} cid=${widget.config.cid} '
+        'fileSource=${widget.config.isFileSource} fullScreen=${widget.config.isFullScreen} '
+        'pip=${widget.config.isPipMode}',
       );
     }
     _plDanmakuController = PlDanmakuController(
-      widget.cid,
+      widget.config.cid,
       playerController,
-      widget.isFileSource,
+      widget.config.isFileSource,
     );
     if (playerController.enableShowDanmaku.value) {
-      if (widget.isFileSource) {
+      if (widget.config.isFileSource) {
         _plDanmakuController.initFileDmIfNeeded();
       } else {
         _plDanmakuController.queryDanmaku(
@@ -77,7 +98,7 @@ class _PlDanmakuState extends State<PlDanmaku> {
     playerController
       ..addStatusLister(playerListener)
       ..addPositionListener(videoPositionListen);
-    if (!widget.isPipMode) {
+    if (!widget.config.isPipMode) {
       playerController.danmakuMaskPath.addListener(_onMaskPathChanged);
     }
   }
@@ -86,19 +107,19 @@ class _PlDanmakuState extends State<PlDanmaku> {
       _controller?.setMask(playerController.danmakuMaskPath.value);
 
   @override
-  void didUpdateWidget(PlDanmaku oldWidget) {
+  void didUpdateWidget(_InteractiveDanmaku oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.notFullscreen != widget.notFullscreen &&
+    if (oldWidget.config.notFullscreen != widget.config.notFullscreen &&
         !DanmakuOptions.sameFontScale) {
       _controller?.updateOption(
         DanmakuOptions.get(
-          notFullscreen: widget.notFullscreen,
+          notFullscreen: widget.config.notFullscreen,
           speed: playerController.playbackSpeed,
         ),
       );
     }
-    if (oldWidget.isPipMode != widget.isPipMode) {
-      if (widget.isPipMode) {
+    if (oldWidget.config.isPipMode != widget.config.isPipMode) {
+      if (widget.config.isPipMode) {
         playerController.danmakuMaskPath.removeListener(_onMaskPathChanged);
         _controller?.setMask(null);
       } else {
@@ -125,7 +146,7 @@ class _PlDanmakuState extends State<PlDanmaku> {
       return;
     }
 
-    if (!playerController.showDanmaku && !widget.isPipMode) {
+    if (!playerController.showDanmaku && !widget.config.isPipMode) {
       return;
     }
 
@@ -145,8 +166,11 @@ class _PlDanmakuState extends State<PlDanmaku> {
     if (currentDanmakuList != null) {
       final blockColorful = DanmakuOptions.blockColorful;
       final danmakuWeight = DanmakuOptions.danmakuWeight;
+      final filters = playerController.filters;
+      final filterEnabled = DanmakuOptions.danmakuFilterEnabled && !filters.isEmpty;
       for (DanmakuElem e in currentDanmakuList) {
         if (e.weight < danmakuWeight) continue;
+        if (filterEnabled && !e.isSelf && filters.remove(e)) continue;
         if (e.mode == 7) {
           if (kDebugMode &&
               !_loggedEarlySpecialDanmaku &&
@@ -154,7 +178,7 @@ class _PlDanmakuState extends State<PlDanmaku> {
             _loggedEarlySpecialDanmaku = true;
             debugPrint(
               '[PlDanmaku] early special danmaku state=${identityHashCode(this)} '
-              'cid=${widget.cid} position=$currentPosition progress=${e.progress} '
+              'cid=${widget.config.cid} position=$currentPosition progress=${e.progress} '
               'mode=${e.mode} contentLength=${e.content.length}',
             );
           }
@@ -181,17 +205,6 @@ class _PlDanmakuState extends State<PlDanmaku> {
           final countPosition = displayCount == null
               ? DanmakuCountPosition.hidden
               : preferredCountPosition;
-          // Apply fontSize for merged danmaku (count > 1)
-          // e.fontsize contains base * enlargeRate, multiply by user's scale
-          double? itemFontSize;
-          if (e.fontsize > 0 && e.count > 1) {
-            final scale = !widget.isFullScreen || widget.isPipMode
-                ? DanmakuOptions.danmakuFontScale
-                : DanmakuOptions.danmakuFontScaleFS;
-            itemFontSize = e.fontsize.toDouble() * scale;
-          }
-          // If itemFontSize is null, canvas_danmaku uses global fontSize from DanmakuOption
-
           _controller!.addDanmaku(
             DanmakuContentItem(
               e.content,
@@ -204,7 +217,8 @@ class _PlDanmakuState extends State<PlDanmaku> {
                   e.colorful == DmColorfulType.VipGradualColor,
               count: displayCount,
               countPosition: countPosition,
-              fontSize: itemFontSize,
+              isSmall: e.fontsize == DanmakuOptions.smallFontSize,
+              fontScale: _plDanmakuController.fontScaleFor(e.count),
               selfSend: e.isSelf,
               extra: _plDanmakuController.metadataFor(e),
             ),
@@ -221,13 +235,15 @@ class _PlDanmakuState extends State<PlDanmaku> {
     ); // 未注册也安全
     if (kDebugMode) {
       debugPrint(
-        '[PlDanmaku] dispose state=${identityHashCode(this)} cid=${widget.cid}',
+        '[PlDanmaku] dispose state=${identityHashCode(this)} cid=${widget.config.cid}',
       );
     }
     playerController
       ..removePositionListener(videoPositionListen)
       ..removeStatusLister(playerListener);
     _plDanmakuController.dispose();
+    if (identical(playerController.danmakuController, _controller))
+      playerController.danmakuController = null;
     _controller = null;
     super.dispose();
   }
@@ -235,7 +251,7 @@ class _PlDanmakuState extends State<PlDanmaku> {
   @override
   Widget build(BuildContext context) {
     final option = DanmakuOptions.get(
-      notFullscreen: widget.notFullscreen,
+      notFullscreen: widget.config.notFullscreen,
       speed: playerController.playbackSpeed,
     );
     return Obx(
@@ -251,28 +267,27 @@ class _PlDanmakuState extends State<PlDanmaku> {
                 if (kDebugMode) {
                   debugPrint(
                     '[PlDanmaku] created canvas controller state=${identityHashCode(this)} '
-                    'cid=${widget.cid} controller=${identityHashCode(e)}',
+                    'cid=${widget.config.cid} controller=${identityHashCode(e)}',
                   );
                 }
                 playerController.danmakuController = _controller = e;
-                if (!widget.isPipMode) {
+                if (!widget.config.isPipMode) {
                   e.setMask(playerController.danmakuMaskPath.value);
                 }
               },
               option: option,
-              size: widget.size,
+              size: widget.config.size,
             ),
-            if (widget.aid case final aid?
-                when !widget.isFileSource &&
-                    !widget.isPipMode &&
+            if (widget.config.aid case final aid?
+                when !widget.config.isFileSource &&
+                    !widget.config.isPipMode &&
                     playerController.enableShowDanmaku.value &&
                     playerController.danmakuOpacity.value > 0)
               Positioned.fill(
                 child: FeaturedDanmakuOverlay(
                   aid: aid,
-                  cid: widget.cid,
+                  cid: widget.config.cid,
                   player: playerController,
-                  isFullScreen: widget.isFullScreen,
                 ),
               ),
           ],

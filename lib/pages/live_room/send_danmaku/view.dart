@@ -1,16 +1,17 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/button/toolbar_icon_button.dart';
 import 'package:pilinarafuture/common/widgets/flutter/text_field/text_field.dart';
 import 'package:pilinarafuture/common/widgets/view_safe_area.dart';
 import 'package:pilinarafuture/http/live.dart';
 import 'package:pilinarafuture/pages/common/publish/common_rich_text_pub_page.dart';
+import 'package:pilinarafuture/pages/fans_medal/controller.dart';
+import 'package:pilinarafuture/pages/fans_medal/medal_setting_mixin.dart';
 import 'package:pilinarafuture/pages/live_emote/controller.dart';
 import 'package:pilinarafuture/pages/live_emote/view.dart';
 import 'package:pilinarafuture/pages/live_room/controller.dart';
-import 'package:pilinarafuture/pages/live_room/fans_medal/view.dart';
+import 'package:pilinarafuture/pages/live_room/medal/medal_mixin.dart';
 import 'package:pilinarafuture/pages/member/widget/medal_widget.dart';
-import 'package:pilinarafuture/utils/extension/size_ext.dart';
-import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart' hide TextField;
@@ -31,43 +32,41 @@ class LiveSendDmPanel extends CommonRichTextPubPage {
   State<LiveSendDmPanel> createState() => _ReplyPageState();
 }
 
-class _ReplyPageState extends CommonRichTextPubPageState<LiveSendDmPanel> {
-  LiveRoomController get liveRoomController => widget.liveRoomController;
-
+class _ReplyPageState extends CommonRichTextPubPageState<LiveSendDmPanel>
+    with MedalSettingMixin, LiveMedalMixin {
   @override
-  void initState() {
-    super.initState();
-    liveRoomController.loadFansMedal();
-  }
+  late final LiveRoomController liveController = widget.liveRoomController;
+  @override
+  FansMedalController get medalController => liveController.medalController;
+  @override
+  ColorScheme get colorScheme => theme.colorScheme;
 
   @override
   void dispose() {
-    Get.delete<LiveEmotePanelController>(
-      tag: liveRoomController.roomId.toString(),
-    );
+    Get.delete<LiveEmotePanelController>(tag: liveController.roomId.toString());
     super.dispose();
   }
 
   Widget get fansMedalBtn {
-    if (!liveRoomController.isLogin) return const SizedBox.shrink();
+    if (!liveController.isMainLogin) return const SizedBox.shrink();
     return Obx(() {
-      final medal = liveRoomController.wearingMedal.value;
+      final medal = liveController.medal.value;
       if (medal == null) {
         return ToolbarIconButton(
-          tooltip: '粉丝勋章',
+          tooltip: tr('pages.live_room.send_danmaku.view.tooltip_c466d326'),
           selected: false,
           icon: const Icon(Icons.workspace_premium_outlined, size: 22),
-          onPressed: _showFansMedalPanel,
+          onPressed: showMedalDialog,
         );
       }
       return Tooltip(
-        message: '粉丝勋章',
+        message: tr('pages.live_room.send_danmaku.view.message_c466d326'),
         child: Material(
           type: MaterialType.transparency,
           borderRadius: Style.mdRadius,
           child: InkWell(
             borderRadius: Style.mdRadius,
-            onTap: _showFansMedalPanel,
+            onTap: showMedalDialog,
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
               child: MedalWidget.fromMedalInfo(
@@ -79,24 +78,6 @@ class _ReplyPageState extends CommonRichTextPubPageState<LiveSendDmPanel> {
         ),
       );
     });
-  }
-
-  void _showFansMedalPanel() {
-    final context = this.context;
-    final isPortrait = MediaQuery.sizeOf(context).isPortrait;
-    showModalBottomSheet(
-      context: context,
-      useSafeArea: true,
-      clipBehavior: Clip.hardEdge,
-      isScrollControlled: true,
-      showDragHandle: true,
-      constraints: const BoxConstraints(maxWidth: 450),
-      builder: (context) => FractionallySizedBox(
-        widthFactor: 1.0,
-        heightFactor: PlatformUtils.isMobile && !isPortrait ? 1.0 : 0.5,
-        child: FansMedalPanel(liveRoomController: liveRoomController),
-      ),
-    );
   }
 
   @override
@@ -133,7 +114,7 @@ class _ReplyPageState extends CommonRichTextPubPageState<LiveSendDmPanel> {
     ),
     child: LiveEmotePanel(
       onChoose: onChooseEmote,
-      roomId: liveRoomController.roomId,
+      roomId: liveController.roomId,
       onSendEmoticonUnique: (emote) {
         onCustomPublish(
           message: emote.emoticonUnique!,
@@ -169,8 +150,10 @@ class _ReplyPageState extends CommonRichTextPubPageState<LiveSendDmPanel> {
             onChanged: onChanged,
             onSubmitted: onSubmitted,
             focusNode: focusNode,
-            decoration: const InputDecoration(
-              hintText: "输入弹幕内容",
+            decoration: InputDecoration(
+              hintText: tr(
+                'pages.live_room.send_danmaku.view.hinttext_135e6199',
+              ),
               border: InputBorder.none,
               hintStyle: TextStyle(fontSize: 14),
             ),
@@ -178,10 +161,7 @@ class _ReplyPageState extends CommonRichTextPubPageState<LiveSendDmPanel> {
           ),
         ),
       ),
-      Divider(
-        height: 1,
-        color: theme.dividerColor.withValues(alpha: 0.1),
-      ),
+      Divider(height: 1, color: theme.dividerColor.withValues(alpha: 0.1)),
       Container(
         height: 52,
         padding: const .symmetric(horizontal: 12),
@@ -190,11 +170,7 @@ class _ReplyPageState extends CommonRichTextPubPageState<LiveSendDmPanel> {
           children: [
             Row(
               mainAxisSize: MainAxisSize.min,
-              children: [
-                emojiBtn,
-                const SizedBox(width: 4),
-                fansMedalBtn,
-              ],
+              children: [emojiBtn, const SizedBox(width: 4), fansMedalBtn],
             ),
             Obx(
               () => FilledButton.tonal(
@@ -203,7 +179,9 @@ class _ReplyPageState extends CommonRichTextPubPageState<LiveSendDmPanel> {
                   visualDensity: .compact,
                   padding: const .symmetric(horizontal: 20, vertical: 10),
                 ),
-                child: const Text('发送'),
+                child: Text(
+                  tr('pages.live_room.send_danmaku.view.text_edecf0ae'),
+                ),
               ),
             ),
           ],
@@ -234,7 +212,7 @@ class _ReplyPageState extends CommonRichTextPubPageState<LiveSendDmPanel> {
       message = buffer.toString();
     }
     final res = await LiveHttp.sendLiveMsg(
-      roomId: liveRoomController.roomId,
+      roomId: liveController.roomId,
       msg: message,
       dmType: dmType,
       emoticonOptions: emoticonOptions,
@@ -244,11 +222,12 @@ class _ReplyPageState extends CommonRichTextPubPageState<LiveSendDmPanel> {
     if (res.isSuccess) {
       hasPub = true;
       Get.back();
-      liveRoomController
+      liveController
         ..savedDanmaku?.clear()
-        ..savedDanmaku = null
-        ..markFansMedalStale();
-      SmartDialog.showToast('发送成功');
+        ..savedDanmaku = null;
+      SmartDialog.showToast(
+        tr('pages.live_room.send_danmaku.view.showtoast_34c680fe'),
+      );
     } else {
       res.toast();
     }

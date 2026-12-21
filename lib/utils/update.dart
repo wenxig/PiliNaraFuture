@@ -1,5 +1,9 @@
+import 'package:pilinarafuture/settings/settings.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
+
 import 'dart:io' show Platform;
 
+import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:collection/collection.dart';
 import 'package:pilinarafuture/build_config.dart';
 import 'package:pilinarafuture/common/constants.dart';
@@ -8,12 +12,11 @@ import 'package:pilinarafuture/http/browser_ua.dart';
 import 'package:pilinarafuture/http/init.dart';
 import 'package:pilinarafuture/utils/accounts/account.dart';
 import 'package:pilinarafuture/utils/page_utils.dart';
-import 'package:pilinarafuture/utils/storage.dart';
-import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:device_info_plus/device_info_plus.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
+import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -42,10 +45,7 @@ abstract final class Update {
       return null;
     }
 
-    return UpdateVersionInfo(
-      versionCode: versionCode,
-      releaseTag: releaseTag,
-    );
+    return UpdateVersionInfo(versionCode: versionCode, releaseTag: releaseTag);
   }
 
   static int? extractVersionCodeFromAssets(List assets) {
@@ -81,13 +81,12 @@ abstract final class Update {
       return null;
     }
 
-    return UpdateVersionInfo(
-      versionCode: versionCode,
-      releaseTag: releaseTag,
-    );
+    return UpdateVersionInfo(versionCode: versionCode, releaseTag: releaseTag);
   }
 
-  static Future<Map<String, dynamic>?> _fetchReleaseManifest(Map release) async {
+  static Future<Map<String, dynamic>?> _fetchReleaseManifest(
+    Map release,
+  ) async {
     final List assets = release['assets'] ?? [];
     final manifestAsset = assets.firstWhereOrNull(
       (item) => item is Map && item['name'] == _releaseManifestName,
@@ -126,7 +125,7 @@ abstract final class Update {
       );
       if (res.data is Map || res.data.isEmpty) {
         if (!isAuto) {
-          SmartDialog.showToast('检查更新失败，GitHub接口未返回数据，请检查网络');
+          SmartDialog.showToast(tr('utils.update.showtoast_7dd7e6df'));
         }
         return;
       }
@@ -135,7 +134,8 @@ abstract final class Update {
 
       // 同一 release 且本地版本未变时，直接复用上次比较结果，避免每次启动都下载 manifest
       final String? remoteTag = data['tag_name']?.toString();
-      final bool useCachedInfo = remoteTag != null &&
+      final bool useCachedInfo =
+          remoteTag != null &&
           remoteTag.isNotEmpty &&
           remoteTag == Pref.updateCheckTag &&
           Pref.updateCheckLocalVersionCode == BuildConfig.versionCode &&
@@ -151,7 +151,7 @@ abstract final class Update {
             );
       if (remoteVersionInfo == null) {
         if (!isAuto) {
-          SmartDialog.showToast('无法解析远端版本信息');
+          SmartDialog.showToast(tr('utils.update.showtoast_0c9559f0'));
         }
         return;
       }
@@ -167,13 +167,13 @@ abstract final class Update {
         remoteVersionCode: remoteVersionInfo.versionCode,
       )) {
         if (!isAuto) {
-          SmartDialog.showToast('已是最新版本');
+          SmartDialog.showToast(tr('utils.update.showtoast_bc310480'));
         }
       } else if (isAuto && Pref.skipVersion == remoteVersionInfo.releaseTag) {
         // 用户已选择跳过此版本，静默忽略
       } else {
         Map<String, dynamic>? bestAsset;
-        if (Platform.isAndroid) {
+        if (PlatformUtils.isAndroid) {
           bestAsset = await _findBestAsset(data);
         }
         SmartDialog.show(
@@ -186,7 +186,7 @@ abstract final class Update {
                   child: Text(text),
                 );
             return AlertDialog(
-              title: const Text('🎉 发现新版本 '),
+              title: Text(tr('utils.update.text_61580acf')),
               content: SizedBox(
                 height: 280,
                 child: SingleChildScrollView(
@@ -198,13 +198,24 @@ abstract final class Update {
                         style: const TextStyle(fontSize: 20),
                       ),
                       const SizedBox(height: 8),
-                      Text('${data['body']}'),
+                      MarkdownBody(
+                        data: data['body'] as String? ?? '',
+                        onTapLink: (_, href, _) {
+                          if (href == null) return;
+                          final uri = Uri.tryParse(href);
+                          if (uri != null &&
+                              uri.host.isNotEmpty &&
+                              (uri.scheme == 'https' || uri.scheme == 'http')) {
+                            PageUtils.launchURL(href);
+                          }
+                        },
+                      ),
                       TextButton(
                         onPressed: () => PageUtils.launchURL(
                           '${Constants.sourceCodeUrl}/commits/main',
                         ),
                         child: Text(
-                          "点此查看完整更新(即commit)内容",
+                          tr('utils.update.text_a1aed89d'),
                           style: TextStyle(color: colorScheme.primary),
                         ),
                       ),
@@ -217,31 +228,30 @@ abstract final class Update {
                   TextButton(
                     onPressed: () {
                       SmartDialog.dismiss();
-                      GStorage.setting.put(
-                        SettingBoxKey.skipVersion,
-                        remoteVersionInfo.releaseTag,
+                      prefs.write(
+                        K.skipVersion.to(remoteVersionInfo.releaseTag),
                       );
                     },
                     child: Text(
-                      '不再提醒',
+                      tr('utils.update.text_c944c392'),
                       style: TextStyle(color: colorScheme.outline),
                     ),
                   ),
                 TextButton(
                   onPressed: SmartDialog.dismiss,
                   child: Text(
-                    '取消',
-                    style: TextStyle(color: colorScheme.outline), 
+                    tr('utils.update.text_2cd0f3be'),
+                    style: TextStyle(color: colorScheme.outline),
                   ),
                 ),
-                if (Platform.isWindows) ...[
+                if (PlatformUtils.isWindows) ...[
                   downloadBtn('zip', ext: 'zip'),
                   downloadBtn('exe', ext: 'exe'),
-                ] else if (Platform.isLinux) ...[
+                ] else if (PlatformUtils.isLinux) ...[
                   downloadBtn('rpm', ext: 'rpm'),
                   downloadBtn('deb', ext: 'deb'),
                   downloadBtn('targz', ext: 'tar.gz'),
-                ] else if (Platform.isAndroid) ...[
+                ] else if (PlatformUtils.isAndroid) ...[
                   if (bestAsset != null)
                     downloadBtn(
                       '下载 APK (${bestAsset['name']})',
@@ -283,7 +293,7 @@ abstract final class Update {
         }
       }
 
-      if (Platform.isAndroid) {
+      if (PlatformUtils.isAndroid) {
         // 获取设备信息
         AndroidDeviceInfo androidInfo = await DeviceInfoPlugin().androidInfo;
         // [arm64-v8a]
@@ -301,7 +311,7 @@ abstract final class Update {
     final List assets = data['assets'] ?? [];
     if (assets.isEmpty) return null;
 
-    if (Platform.isAndroid) {
+    if (PlatformUtils.isAndroid) {
       final AndroidDeviceInfo androidInfo =
           await DeviceInfoPlugin().androidInfo;
       final List<String> abis = androidInfo.supportedAbis;

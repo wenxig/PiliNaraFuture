@@ -47,9 +47,7 @@ final class SpecialDanmakuPainter extends BaseDanmakuPainter {
     final color = item.alphaTween == null
         ? item.color
         : item.color.withValues(
-            alpha: item.alphaTween!.transform(
-              elapsed / item.duration,
-            ),
+            alpha: item.alphaTween!.transform(elapsed / item.duration),
           );
 
     // 位移动画
@@ -117,6 +115,7 @@ final class SpecialDanmakuPainter extends BaseDanmakuPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
+    if (size.isEmpty) return;
     final ui.PictureRecorder? pictureRecorder;
     final Canvas pictureCanvas;
     final length = danmakuItems.length;

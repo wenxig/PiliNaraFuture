@@ -109,7 +109,7 @@ class HostEstimateModel {
   final Map<String, Map<String, _Speed>> _speeds = {};
 
   /// file key -> hostname -> excluded until
-  final Map<String, Map<String, int>> _exclusions = {};
+  final Map<String, Map<String, num>> _exclusions = {};
 
   /// Signed addresses (pathname + search) no host will serve
   final Set<String> _bannedAddresses = {};
@@ -230,7 +230,7 @@ class HostEstimateModel {
       case MediaOutcome.redirect:
       case MediaOutcome.missing:
       case MediaOutcome.integrity:
-        _exclude(hostname, fileKey, 0x7fffffffffffffff); // "Infinity"
+        _exclude(hostname, fileKey, double.infinity);
       case MediaOutcome.expired:
         _bannedAddresses.add(addressKey);
       case MediaOutcome.refused:
@@ -273,7 +273,7 @@ class HostEstimateModel {
     host.cooldownUntil = math.max(host.cooldownUntil, now + ms);
   }
 
-  void _exclude(String hostname, String fileKey, int until) {
+  void _exclude(String hostname, String fileKey, num until) {
     final byHost = _exclusions.putIfAbsent(fileKey, () => {});
     byHost[hostname] = until;
   }

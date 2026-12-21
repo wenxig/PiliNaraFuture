@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/i18n/strings.dart';
+
 import 'package:pilinarafuture/models/common/enum_with_label.dart';
 
 /// 首页推荐来源
@@ -9,13 +11,13 @@ import 'package:pilinarafuture/models/common/enum_with_label.dart';
 ///   `fresh_type` 操作类型、`x_num`/`y_num` 网格尺寸、`ps=30`），
 ///   不涉及私有接口或设备指纹。
 enum RcmdSource implements EnumWithLabel {
-  app('App 端'),
-  web('Web 端'),
-  desktop('桌面端 / PC'),
-  ;
+  app('models.rcmdSource.app'),
+  web('models.rcmdSource.web'),
+  desktop('models.rcmdSource.desktop');
 
   @override
-  final String label;
+  String get label => tr(_labelKey);
+  final String _labelKey;
 
-  const RcmdSource(this.label);
+  const RcmdSource(this._labelKey);
 }

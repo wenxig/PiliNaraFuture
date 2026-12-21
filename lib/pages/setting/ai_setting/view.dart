@@ -1,3 +1,10 @@
+import 'package:pilinarafuture/pages/setting/widgets/settings_slider.dart';
+import 'package:pilinarafuture/services/ai_chat/codex.dart';
+import 'package:dio/dio.dart' show CancelToken, DioException;
+import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+import 'package:url_launcher/url_launcher.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
 import 'package:pilinarafuture/pages/setting/ai_setting/controller.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
@@ -39,15 +46,17 @@ class AiSettingPage extends StatelessWidget {
     final colorScheme = theme.colorScheme;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('AI 视频总结设置')),
+      appBar: AppBar(
+        title: Text(tr('pages.setting.ai_setting.view.text_68049e0a')),
+      ),
       body: ListView(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         children: [
           // 总开关
           Obx(
             () => SwitchListTile(
-              title: const Text('启用 AI 视频助手'),
-              subtitle: const Text('关闭后视频详情页不再显示 AI 按钮'),
+              title: Text(tr('pages.setting.ai_setting.view.text_51d1e14b')),
+              subtitle: Text(tr('pages.setting.ai_setting.view.text_bc63280e')),
               value: controller.enableAiChat.value,
               onChanged: (value) {
                 controller.enableAiChat.value = value;
@@ -68,14 +77,16 @@ class AiSettingPage extends StatelessWidget {
                     children: [
                       Expanded(
                         child: Text(
-                          'API 配置',
+                          tr('pages.setting.ai_setting.view.text_0313d168'),
                           style: theme.textTheme.titleMedium,
                         ),
                       ),
                       TextButton.icon(
                         onPressed: () => _showProfileName(context, controller),
                         icon: const Icon(Icons.add),
-                        label: const Text('新增'),
+                        label: Text(
+                          tr('pages.setting.ai_setting.view.text_0006d696'),
+                        ),
                       ),
                     ],
                   ),
@@ -93,7 +104,10 @@ class AiSettingPage extends StatelessWidget {
                                 DropdownMenuItem(
                                   value: index,
                                   child: Text(
-                                    profile['name'] ?? 'API 配置',
+                                    profile['name'] ??
+                                        tr(
+                                          'pages.setting.ai_setting.view.text_0313d168',
+                                        ),
                                     overflow: TextOverflow.ellipsis,
                                   ),
                                 ),
@@ -106,7 +120,9 @@ class AiSettingPage extends StatelessWidget {
                           ),
                         ),
                         IconButton(
-                          tooltip: '重命名配置',
+                          tooltip: tr(
+                            'pages.setting.ai_setting.view.tooltip_8ef76ee0',
+                          ),
                           onPressed: () => _showProfileName(
                             context,
                             controller,
@@ -115,23 +131,37 @@ class AiSettingPage extends StatelessWidget {
                           icon: const Icon(Icons.edit_outlined),
                         ),
                         IconButton(
-                          tooltip: '删除配置',
+                          tooltip: tr(
+                            'pages.setting.ai_setting.view.tooltip_49b82b04',
+                          ),
                           onPressed: controller.profiles.length > 1
                               ? () async {
                                   final confirmed = await showDialog<bool>(
                                     context: context,
                                     builder: (context) => AlertDialog(
-                                      title: const Text('删除当前 API 配置？'),
+                                      title: Text(
+                                        tr(
+                                          'pages.setting.ai_setting.view.text_da89a142',
+                                        ),
+                                      ),
                                       actions: [
                                         TextButton(
                                           onPressed: () =>
                                               Navigator.pop(context),
-                                          child: const Text('取消'),
+                                          child: Text(
+                                            tr(
+                                              'pages.setting.ai_setting.view.text_2cd0f3be',
+                                            ),
+                                          ),
                                         ),
                                         TextButton(
                                           onPressed: () =>
                                               Navigator.pop(context, true),
-                                          child: const Text('删除'),
+                                          child: Text(
+                                            tr(
+                                              'pages.setting.ai_setting.view.text_2f9daa82',
+                                            ),
+                                          ),
                                         ),
                                       ],
                                     ),
@@ -147,27 +177,45 @@ class AiSettingPage extends StatelessWidget {
                     );
                   }),
                   const SizedBox(height: 12),
-                  TextField(
-                    controller: controller.apiUrlCtl,
-                    decoration: _filledDecoration(
-                      colorScheme,
-                      labelText: '接口地址',
-                      hintText: 'https://api.example.com/v1',
-                      helperText:
-                          '填到版本路径为止，将自动补全 /models、/chat/completions；'
-                          '如 OpenAI …/v1、Gemini …/v1beta、火山方舟 …/api/v3',
-                      helperMaxLines: 3,
-                      prefixIcon: const Icon(Icons.link),
-                    ),
-                    onChanged: controller.saveApiUrl,
-                  ),
-                  const SizedBox(height: 12),
-                  Obx(
-                    () => _ApiKeyField(
-                      key: ValueKey(controller.activeProfile.value),
-                      controller: controller,
-                    ),
-                  ),
+                  Obx(() {
+                    if (controller.isCodex) {
+                      return _CodexAccount(controller: controller);
+                    }
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        TextField(
+                          controller: controller.apiUrlCtl,
+                          decoration: _filledDecoration(
+                            colorScheme,
+                            labelText: tr(
+                              'pages.setting.ai_setting.view.labeltext_03b11112',
+                            ),
+                            hintText: 'https://api.example.com/v1',
+                            helperText: tr(
+                              'pages.setting.ai_setting.view.helpertext_66da6694',
+                            ),
+                            helperMaxLines: 3,
+                            prefixIcon: const Icon(Icons.link),
+                          ),
+                          onChanged: controller.saveApiUrl,
+                        ),
+                        const SizedBox(height: 12),
+                        Obx(
+                          () => _ApiKeyField(
+                            key: ValueKey(controller.activeProfile.value),
+                            controller: controller,
+                          ),
+                        ),
+                        if (!kIsWeb)
+                          TextButton.icon(
+                            onPressed: controller.selectCodex,
+                            icon: const Icon(Icons.account_circle_outlined),
+                            label: const Text('使用 Codex（ChatGPT 登录）'),
+                          ),
+                      ],
+                    );
+                  }),
                 ],
               ),
             ),
@@ -183,7 +231,10 @@ class AiSettingPage extends StatelessWidget {
                 children: [
                   Row(
                     children: [
-                      Text('模型配置', style: theme.textTheme.titleMedium),
+                      Text(
+                        tr('pages.setting.ai_setting.view.text_8cbcf741'),
+                        style: theme.textTheme.titleMedium,
+                      ),
                       const Spacer(),
                       Obx(
                         () => controller.isLoadingModels.value
@@ -201,7 +252,9 @@ class AiSettingPage extends StatelessWidget {
                             // 不抢卡片视觉重心
                             : IconButton(
                                 icon: const Icon(Icons.refresh),
-                                tooltip: '拉取模型列表',
+                                tooltip: tr(
+                                  'pages.setting.ai_setting.view.tooltip_22572a98',
+                                ),
                                 onPressed: controller.fetchModels,
                               ),
                       ),
@@ -214,7 +267,9 @@ class AiSettingPage extends StatelessWidget {
                         controller: controller.modelCtl,
                         decoration: _filledDecoration(
                           colorScheme,
-                          labelText: '模型名称',
+                          labelText: tr(
+                            'pages.setting.ai_setting.view.labeltext_cb2f1709',
+                          ),
                           hintText: 'gpt-5.4',
                           prefixIcon: const Icon(Icons.smart_toy),
                         ),
@@ -246,20 +301,25 @@ class AiSettingPage extends StatelessWidget {
                 children: [
                   Row(
                     children: [
-                      Text('提示词模板', style: theme.textTheme.titleMedium),
+                      Text(
+                        tr('pages.setting.ai_setting.view.text_99711af0'),
+                        style: theme.textTheme.titleMedium,
+                      ),
                       const Spacer(),
                       TextButton.icon(
                         icon: const Icon(Icons.restore, size: 18),
-                        label: const Text('恢复默认'),
-                        onPressed: () => _confirmRestoreDefaults(
-                          context,
-                          controller,
+                        label: Text(
+                          tr('pages.setting.ai_setting.view.text_ba2e93e7'),
                         ),
+                        onPressed: () =>
+                            _confirmRestoreDefaults(context, controller),
                       ),
                       const SizedBox(width: 4),
                       FilledButton.tonalIcon(
                         icon: const Icon(Icons.add, size: 18),
-                        label: const Text('添加'),
+                        label: Text(
+                          tr('pages.setting.ai_setting.view.text_7a8a11ea'),
+                        ),
                         onPressed: () =>
                             _showTemplateDialog(context, controller),
                       ),
@@ -272,7 +332,7 @@ class AiSettingPage extends StatelessWidget {
                         padding: const EdgeInsets.all(16),
                         child: Center(
                           child: Text(
-                            '暂无模板，点击上方添加',
+                            tr('pages.setting.ai_setting.view.text_5782fdb7'),
                             style: TextStyle(color: colorScheme.outline),
                           ),
                         ),
@@ -387,13 +447,20 @@ class AiSettingPage extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('交互与显示', style: theme.textTheme.titleMedium),
+                  Text(
+                    tr('pages.setting.ai_setting.view.text_e82b6052'),
+                    style: theme.textTheme.titleMedium,
+                  ),
                   const SizedBox(height: 8),
                   Obx(
                     () => SwitchListTile(
                       contentPadding: EdgeInsets.zero,
-                      title: const Text('禁用 AI 回复自动滚动'),
-                      subtitle: const Text('AI 回复时不主动滚动到最新内容'),
+                      title: Text(
+                        tr('pages.setting.ai_setting.view.text_9e69a1ae'),
+                      ),
+                      subtitle: Text(
+                        tr('pages.setting.ai_setting.view.text_5105b743'),
+                      ),
                       value: !controller.aiAutoScroll.value,
                       onChanged: (value) => controller.saveAiAutoScroll(!value),
                     ),
@@ -421,7 +488,7 @@ class AiSettingPage extends StatelessWidget {
                       ),
                       const SizedBox(width: 8),
                       Text(
-                        '使用说明',
+                        tr('pages.setting.ai_setting.view.text_cb4ba40b'),
                         style: theme.textTheme.titleSmall?.copyWith(
                           fontWeight: FontWeight.w600,
                         ),
@@ -430,13 +497,7 @@ class AiSettingPage extends StatelessWidget {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    '• 支持 OpenAI 兼容的 API 接口\n'
-                    '• 在视频详情页点击 AI 按钮使用\n'
-                    '• 点击「分析」自动载入视频上下文，也可手动载入后自由提问\n'
-                    '• 无字幕时仍可使用通用问答\n'
-                    '• 支持 Markdown 和 LaTeX，时间戳可点击跳转\n'
-                    '• 内置模板名称（概貌总结、详细分析）的内容会被版本更新覆盖\n'
-                    '• 自定义模板请使用不同名称，避免与内置模板重名',
+                    tr('pages.setting.ai_setting.view.text_40aaec0f'),
                     style: theme.textTheme.bodySmall,
                   ),
                 ],
@@ -458,24 +519,30 @@ class AiSettingPage extends StatelessWidget {
     final result = await showDialog<String>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text(currentName == null ? '新增 API 配置' : '重命名 API 配置'),
+        title: Text(
+          currentName == null
+              ? tr('pages.setting.ai_setting.view.text_225d14b4')
+              : tr('pages.setting.ai_setting.view.text_792e721a'),
+        ),
         content: TextFormField(
           initialValue: name,
           autofocus: true,
-          decoration: const InputDecoration(labelText: '配置名称'),
+          decoration: InputDecoration(
+            labelText: tr('pages.setting.ai_setting.view.labeltext_9919db86'),
+          ),
           onChanged: (value) => name = value,
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('取消'),
+            child: Text(tr('pages.setting.ai_setting.view.text_2cd0f3be')),
           ),
           TextButton(
             onPressed: () {
               final trimmed = name.trim();
               if (trimmed.isNotEmpty) Navigator.pop(context, trimmed);
             },
-            child: const Text('保存'),
+            child: Text(tr('pages.setting.ai_setting.view.text_a3030bf8')),
           ),
         ],
       ),
@@ -508,11 +575,7 @@ class AiSettingPage extends StatelessWidget {
           CustomPopupMenuItem<String>(
             value: item,
             height: 40,
-            child: Text(
-              item,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
+            child: Text(item, maxLines: 1, overflow: TextOverflow.ellipsis),
           ),
       ],
       onSelected: controller.saveModel,
@@ -530,7 +593,9 @@ class AiSettingPage extends StatelessWidget {
             const SizedBox(width: 16),
             Expanded(
               child: Text(
-                model.isEmpty ? '请选择模型' : model,
+                model.isEmpty
+                    ? tr('pages.setting.ai_setting.view.text_621e846d')
+                    : model,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: theme.textTheme.bodyLarge?.copyWith(
@@ -563,7 +628,7 @@ class AiSettingPage extends StatelessWidget {
           Icons.lightbulb_outline_rounded,
           color: colorScheme.primary,
         ),
-        title: const Text('思考强度'),
+        title: Text(tr('pages.setting.ai_setting.view.text_9c41b3a9')),
         trailing: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -607,20 +672,22 @@ class AiSettingPage extends StatelessWidget {
     return showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('删除模板'),
-        content: Text('确定删除模板「$name」？'),
+        title: Text(tr('pages.setting.ai_setting.view.text_f5a3ec56')),
+        content: Text(
+          tr('pages.setting.ai_setting.view.text_17cc5f1d', [name]),
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
             child: Text(
-              '取消',
+              tr('pages.setting.ai_setting.view.text_2cd0f3be'),
               style: TextStyle(color: ColorScheme.of(context).outline),
             ),
           ),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
             child: Text(
-              '删除',
+              tr('pages.setting.ai_setting.view.text_2f9daa82'),
               style: TextStyle(color: ColorScheme.of(context).error),
             ),
           ),
@@ -636,13 +703,13 @@ class AiSettingPage extends StatelessWidget {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('恢复默认模板'),
-        content: const Text('将清除所有自定义模板，恢复为内置默认模板。确定继续？'),
+        title: Text(tr('pages.setting.ai_setting.view.text_b19acac7')),
+        content: Text(tr('pages.setting.ai_setting.view.text_b3db196e')),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
             child: Text(
-              '取消',
+              tr('pages.setting.ai_setting.view.text_2cd0f3be'),
               style: TextStyle(color: ColorScheme.of(context).outline),
             ),
           ),
@@ -651,7 +718,7 @@ class AiSettingPage extends StatelessWidget {
               controller.restoreDefaults();
               Navigator.pop(context);
             },
-            child: const Text('确定'),
+            child: Text(tr('pages.setting.ai_setting.view.text_fac2a67a')),
           ),
         ],
       ),
@@ -671,7 +738,11 @@ class AiSettingPage extends StatelessWidget {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text(isEdit ? '编辑模板' : '添加模板'),
+        title: Text(
+          isEdit
+              ? tr('pages.setting.ai_setting.view.text_83c842e6')
+              : tr('pages.setting.ai_setting.view.text_e7dbd572'),
+        ),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -679,7 +750,9 @@ class AiSettingPage extends StatelessWidget {
               controller: nameCtl,
               decoration: _filledDecoration(
                 ColorScheme.of(context),
-                labelText: '模板名称',
+                labelText: tr(
+                  'pages.setting.ai_setting.view.labeltext_f7816a35',
+                ),
               ),
             ),
             const SizedBox(height: 12),
@@ -688,7 +761,9 @@ class AiSettingPage extends StatelessWidget {
               maxLines: 5,
               decoration: _filledDecoration(
                 ColorScheme.of(context),
-                labelText: '提示词内容',
+                labelText: tr(
+                  'pages.setting.ai_setting.view.labeltext_cc1ab53a',
+                ),
                 alignLabelWithHint: true,
               ),
             ),
@@ -703,14 +778,14 @@ class AiSettingPage extends StatelessWidget {
                 Navigator.pop(context);
               },
               child: Text(
-                '删除',
+                tr('pages.setting.ai_setting.view.text_2f9daa82'),
                 style: TextStyle(color: ColorScheme.of(context).error),
               ),
             ),
           TextButton(
             onPressed: () => Navigator.pop(context),
             child: Text(
-              '取消',
+              tr('pages.setting.ai_setting.view.text_2cd0f3be'),
               style: TextStyle(color: ColorScheme.of(context).outline),
             ),
           ),
@@ -726,7 +801,7 @@ class AiSettingPage extends StatelessWidget {
               }
               Navigator.pop(context);
             },
-            child: const Text('确定'),
+            child: Text(tr('pages.setting.ai_setting.view.text_fac2a67a')),
           ),
         ],
       ),
@@ -756,7 +831,9 @@ class _ApiKeyFieldState extends State<_ApiKeyField> {
         prefixIcon: const Icon(Icons.key),
         suffixIcon: IconButton(
           icon: Icon(_obscure ? Icons.visibility_off : Icons.visibility),
-          tooltip: _obscure ? '显示' : '隐藏',
+          tooltip: _obscure
+              ? tr('pages.setting.ai_setting.view.tooltip_4e1449e7')
+              : tr('pages.setting.ai_setting.view.tooltip_145219e7'),
           onPressed: () => setState(() => _obscure = !_obscure),
         ),
       ),
@@ -801,10 +878,13 @@ class _ReasoningEffortSheetState extends State<_ReasoningEffortSheet> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text('调整模型思考深度', style: theme.textTheme.titleMedium),
+          Text(
+            tr('pages.setting.ai_setting.view.text_c4cab18f'),
+            style: theme.textTheme.titleMedium,
+          ),
           const SizedBox(height: 8),
           Text(
-            '并非所有模型都支持深度调整，请参考模型和提供商文档',
+            tr('pages.setting.ai_setting.view.text_bee688d9'),
             textAlign: TextAlign.center,
             style: theme.textTheme.bodySmall?.copyWith(
               color: colorScheme.outline,
@@ -821,15 +901,15 @@ class _ReasoningEffortSheetState extends State<_ReasoningEffortSheet> {
             AiSettingController.reasoningEffortLabel(_options[_index]),
             style: theme.textTheme.titleMedium,
           ),
-          Slider(
+          SettingsSlider(
             value: _value,
             max: (_options.length - 1).toDouble(),
             divisions: _options.length - 1,
-            label: AiSettingController.reasoningEffortLabel(_options[_index]),
-            onChanged: (value) => setState(() => _value = value),
-            onChangeEnd: (value) => widget.controller.saveReasoningEffort(
-              _options[value.round()],
-            ),
+            formatValue: (v) =>
+                AiSettingController.reasoningEffortLabel(_options[v.round()]),
+            onPreview: (value) => setState(() => _value = value),
+            onCommit: (value) =>
+                widget.controller.saveReasoningEffort(_options[value.round()]),
           ),
           Row(
             children: [
@@ -852,4 +932,151 @@ class _ReasoningEffortSheetState extends State<_ReasoningEffortSheet> {
       ),
     );
   }
+}
+
+class _CodexAccount extends StatefulWidget {
+  const _CodexAccount({required this.controller});
+  final AiSettingController controller;
+
+  @override
+  State<_CodexAccount> createState() => _CodexAccountState();
+}
+
+class _CodexAccountState extends State<_CodexAccount> {
+  late Future<bool> signedIn = Codex.instance.signedIn();
+
+  Future<void> _login() async {
+    final ok = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => const _CodexLogin(),
+    );
+    if (!mounted) return;
+    setState(() => signedIn = Codex.instance.signedIn());
+    if (ok == true) widget.controller.fetchModels();
+  }
+
+  Future<void> _logout() async {
+    try {
+      await Codex.instance.logout();
+      if (mounted) setState(() => signedIn = Codex.instance.signedIn());
+    } catch (_) {
+      SmartDialog.showToast('无法清除 Codex 登录信息');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (kIsWeb) return const Text('请在客户端登录 Codex');
+    return FutureBuilder<bool>(
+      future: signedIn,
+      builder: (context, state) {
+        if (state.hasError) return const Text('无法读取系统安全存储');
+        if (!state.hasData) return const LinearProgressIndicator();
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(state.data! ? 'Codex 已登录' : '登录后，视频上下文和提问将发送给 OpenAI。'),
+            Wrap(
+              children: [
+                TextButton(
+                  onPressed: _login,
+                  child: Text(state.data! ? '重新登录' : '使用 ChatGPT 登录'),
+                ),
+                if (state.data!)
+                  TextButton(onPressed: _logout, child: const Text('退出登录')),
+              ],
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _CodexLogin extends StatefulWidget {
+  const _CodexLogin();
+  @override
+  State<_CodexLogin> createState() => _CodexLoginState();
+}
+
+class _CodexLoginState extends State<_CodexLogin> {
+  final cancel = CancelToken();
+  String? code;
+  String? error;
+
+  @override
+  void initState() {
+    super.initState();
+    _start();
+  }
+
+  Future<void> _start() async {
+    try {
+      await Codex.instance.login(cancel, (value) {
+        if (mounted) setState(() => code = value);
+      });
+      if (mounted && !cancel.isCancelled) Navigator.pop(context, true);
+    } catch (e) {
+      if (!mounted || cancel.isCancelled) return;
+      setState(
+        () => error = e is DioException
+            ? 'Codex 授权失败，请检查网络及账号的设备码登录设置。'
+            : '登录失败，请检查设备码是否过期及系统安全存储是否可用。',
+      );
+    }
+  }
+
+  @override
+  void dispose() {
+    cancel.cancel();
+    super.dispose();
+  }
+
+  Future<void> _open() async {
+    try {
+      if (await launchUrl(
+        Uri.https('auth.openai.com', '/codex/device'),
+        mode: LaunchMode.externalApplication,
+      )) {
+        return;
+      }
+    } catch (_) {}
+    SmartDialog.showToast('请手动在浏览器打开上方网址');
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: const Text('登录 Codex'),
+    scrollable: true,
+    content: error != null
+        ? Text(error!)
+        : code == null
+        ? const LinearProgressIndicator()
+        : Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text('请在下方网址输入设备码，完成授权后返回。请勿向他人分享设备码。'),
+              const SelectableText('https://auth.openai.com/codex/device'),
+              const SizedBox(height: 12),
+              SelectableText(
+                code!,
+                style: Theme.of(context).textTheme.headlineSmall,
+              ),
+              const SizedBox(height: 12),
+              const Text('等待授权，设备码 15 分钟内有效'),
+            ],
+          ),
+    actions: [
+      TextButton(
+        onPressed: () {
+          cancel.cancel();
+          Navigator.pop(context);
+        },
+        child: Text(error == null ? '取消' : '关闭'),
+      ),
+      if (code != null && error == null)
+        FilledButton(onPressed: _open, child: const Text('打开浏览器')),
+    ],
+  );
 }

@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
     show VoteCard;
 import 'package:pilinarafuture/pages/dynamics/widgets/vote.dart';
@@ -34,7 +35,9 @@ Widget buildVoteCard(
               children: [
                 Text(voteCard.title, maxLines: 1, overflow: .ellipsis),
                 Text(
-                  '${NumUtils.numFormat(voteCard.count.toInt())}人参与',
+                  tr('pages.common.reply.vote.reply_vote_item.text_9d9ec405', [
+                    NumUtils.numFormat(voteCard.count.toInt()),
+                  ]),
                   maxLines: 1,
                   overflow: .ellipsis,
                   style: TextStyle(fontSize: 13, color: colorScheme.outline),

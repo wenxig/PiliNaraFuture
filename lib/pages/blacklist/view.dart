@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/skeleton/msg_feed_top.dart';
 import 'package:pilinarafuture/common/sliver_single_child_delegate.dart';
 import 'package:pilinarafuture/common/widgets/dialog/dialog.dart';
@@ -23,14 +25,15 @@ import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
 enum _BlockType implements EnumWithLabel {
-  local('本地'),
-  online('在线'),
-  ;
+  local('blacklist.mode.local'),
+  online('blacklist.mode.online');
+
+  final String _localeKey;
 
   @override
-  final String label;
+  String get label => tr(_localeKey);
 
-  _BlockType(this.label);
+  _BlockType(this._localeKey);
 }
 
 class BlackListPage extends StatefulWidget {
@@ -70,7 +73,7 @@ class _BlackListPageState extends State<BlackListPage>
   @override
   Widget build(BuildContext context) {
     return SimpleScaffold(
-      appBar: AppBar(title: const Text('黑名单管理')),
+      appBar: AppBar(title: Text(tr('pages.blacklist.view.text_abe022e5'))),
       body: Column(
         children: [
           TabBar(
@@ -122,7 +125,7 @@ class _BlackListPageState extends State<BlackListPage>
       return;
     }
     _blackListController.blackMids.add(intMid);
-    SmartDialog.showToast('屏蔽成功');
+    SmartDialog.showToast(tr('pages.blacklist.view.showtoast_e04041df'));
     setState(() {});
   }
 
@@ -130,7 +133,7 @@ class _BlackListPageState extends State<BlackListPage>
     var text = '';
     showConfirmDialog(
       context: context,
-      title: const Text('屏蔽用户'),
+      title: Text(tr('pages.blacklist.view.text_50808ea5')),
       content: TextField(
         autofocus: true,
         textInputAction: .done,
@@ -141,8 +144,8 @@ class _BlackListPageState extends State<BlackListPage>
           _onAddMid(value);
         },
         inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-        decoration: const InputDecoration(
-          labelText: 'UID',
+        decoration: InputDecoration(
+          labelText: tr('pages.blacklist.view.labeltext_f77523a8'),
           border: OutlineInputBorder(),
         ),
       ),
@@ -153,7 +156,7 @@ class _BlackListPageState extends State<BlackListPage>
   void _showImportExportDialog() {
     showImportExportDialog<List>(
       context,
-      title: '黑名单',
+      title: tr('pages.blacklist.view.title_174ec5a4'),
       localFileName: () => 'blackMids',
       onExport: () =>
           Utils.jsonEncoder.convert(_blackListController.blackMids.toList()),
@@ -177,12 +180,12 @@ class _BlackListPageState extends State<BlackListPage>
           mainAxisSize: .min,
           children: [
             FloatingActionButton(
-              tooltip: '导入/导出',
+              tooltip: tr('pages.blacklist.view.tooltip_1e875ae1'),
               onPressed: _showImportExportDialog,
               child: const Icon(Icons.swap_vert, size: 26),
             ),
             FloatingActionButton(
-              tooltip: '添加',
+              tooltip: tr('pages.blacklist.view.tooltip_7a8a11ea'),
               onPressed: _showAddMidDialog,
               child: const Icon(Icons.add),
             ),
@@ -209,10 +212,10 @@ class _BlackListPageState extends State<BlackListPage>
                     final mid = _blackListController.blackMids.elementAt(index);
                     return SearchText(
                       text: mid.toString(),
-                      onTap: (mid) => Get.toNamed('/member?mid=$mid'),
+                      onTap: (mid) => nav.space(mid),
                       onLongPress: (_) => showConfirmDialog(
                         context: context,
-                        title: const Text('确定移除该用户？'),
+                        title: Text(tr('pages.blacklist.view.text_571deb26')),
                         onConfirm: () {
                           _blackListController.blackMids.remove(mid);
                           setState(() {});
@@ -255,7 +258,7 @@ class _BlackListPageState extends State<BlackListPage>
                   final item = response[index];
                   return ListTile(
                     visualDensity: .standard,
-                    onTap: () => Get.toNamed('/member?mid=${item.mid}'),
+                    onTap: () => nav.space(item.mid),
                     leading: NetworkImgLayer(
                       width: 45,
                       height: 45,
@@ -269,7 +272,12 @@ class _BlackListPageState extends State<BlackListPage>
                       style: const TextStyle(fontSize: 14),
                     ),
                     subtitle: Text(
-                      '添加时间: ${DateFormatUtils.format(item.mtime, format: DateFormatUtils.longFormatDs)}',
+                      tr('pages.blacklist.view.text_9c1718eb', [
+                        DateFormatUtils.format(
+                          item.mtime,
+                          format: DateFormatUtils.longFormatDs,
+                        ),
+                      ]),
                       maxLines: 1,
                       style: style,
                       overflow: TextOverflow.ellipsis,
@@ -289,7 +297,7 @@ class _BlackListPageState extends State<BlackListPage>
                           }
                         }
                       },
-                      child: const Text('移除'),
+                      child: Text(tr('pages.blacklist.view.text_6135d415')),
                     ),
                   );
                 },

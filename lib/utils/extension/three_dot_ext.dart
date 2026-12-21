@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/widgets/dialog/dialog.dart';
 import 'package:pilinarafuture/grpc/bilibili/app/im/v1.pb.dart'
     show ThreeDotItem, ThreeDotItemType, IMSettingType;
@@ -47,15 +49,15 @@ extension ThreeDotItemTypeExt on ThreeDotItemType {
       case ThreeDotItemType.THREE_DOT_ITEM_TYPE_READ_ALL:
         showConfirmDialog(
           context: context,
-          title: const Text('一键已读'),
-          content: const Text('是否清除全部新消息提醒？'),
+          title: Text(tr('utils.extension.three_dot_ext.text_a8f013fe')),
+          content: Text(tr('utils.extension.three_dot_ext.text_f9b28b78')),
           onConfirm: controller.onClearUnread,
         );
       case ThreeDotItemType.THREE_DOT_ITEM_TYPE_CLEAR_LIST:
         showConfirmDialog(
           context: context,
-          title: const Text('清空列表'),
-          content: const Text('清空后所有消息将被删除，无法恢复'),
+          title: Text(tr('utils.extension.three_dot_ext.text_a23802c6')),
+          content: Text(tr('utils.extension.three_dot_ext.text_013e856d')),
           onConfirm: controller.onDeleteList,
         );
       case ThreeDotItemType.THREE_DOT_ITEM_TYPE_MSG_SETTING:
@@ -68,8 +70,8 @@ extension ThreeDotItemTypeExt on ThreeDotItemType {
         dynamic talkerId = RegExp(r'/(\d{3,})').firstMatch(item.url)?.group(1);
         if (talkerId != null) {
           talkerId = int.parse(talkerId);
-          Get.toNamed(
-            '/whisperDetail',
+          nav.open(
+            RouteId.whisperDetail,
             arguments: {
               'talkerId': talkerId,
               'name': item.title,

@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/i18n/strings.dart';
+
 import 'package:pilinarafuture/pages/setting/models/dm_settings.dart';
 import 'package:pilinarafuture/pages/setting/models/dynamics_settings.dart';
 import 'package:pilinarafuture/pages/setting/models/extra_settings.dart';
@@ -11,22 +13,22 @@ import 'package:pilinarafuture/pages/setting/models/video_settings.dart';
 import 'package:pilinarafuture/pages/setting/models/roaming_settings.dart';
 
 enum SettingType {
-  privacySetting('隐私设置'),
-  recommendSetting('推荐流设置'),
-  dynamicsSetting('动态流设置'),
-  videoSetting('音视频设置'),
-  playSetting('播放器设置'),
-  dmSetting('弹幕设置'),
-  replySetting('评论设置'),
-  styleSetting('外观设置'),
-  roamingSetting('哔哩漫游'),
-  extraSetting('其它设置'),
-  webdavSetting('WebDAV 设置'),
-  about('关于'),
-  ;
+  privacySetting('models.settingType.privacySetting'),
+  recommendSetting('models.settingType.recommendSetting'),
+  dynamicsSetting('models.settingType.dynamicsSetting'),
+  videoSetting('models.settingType.videoSetting'),
+  playSetting('models.settingType.playSetting'),
+  dmSetting('models.settingType.dmSetting'),
+  replySetting('models.settingType.replySetting'),
+  styleSetting('models.settingType.styleSetting'),
+  roamingSetting('models.settingType.roamingSetting'),
+  extraSetting('models.settingType.extraSetting'),
+  webdavSetting('models.settingType.webdavSetting'),
+  about('models.settingType.about');
 
-  final String title;
-  const SettingType(this.title);
+  String get title => tr(_titleKey);
+  final String _titleKey;
+  const SettingType(this._titleKey);
 
   List<SettingsModel> get settings => switch (this) {
     .privacySetting => privacySettings,

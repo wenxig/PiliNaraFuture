@@ -1,0 +1,143 @@
+import 'dart:async';
+import 'dart:ffi' show Abi;
+import 'dart:isolate';
+
+import 'package:anti_deepseek/anti_deepseek.dart';
+
+typedef _Request = ({
+  String? text,
+  String? username,
+  String? encoder,
+  String? avatar,
+});
+typedef Decisions = Map<String, Prediction>;
+
+class ReplyInferenceWorker {
+  static final supported = const {
+    Abi.androidArm64,
+    Abi.androidX64,
+    Abi.iosArm64,
+    Abi.iosX64,
+    Abi.macosArm64,
+    Abi.macosX64,
+    Abi.linuxArm64,
+    Abi.linuxX64,
+    Abi.windowsX64,
+  }.contains(Abi.current());
+
+  Isolate? _isolate;
+  SendPort? _requests;
+  StreamIterator<dynamic>? _responses;
+  Timer? _idle;
+  Future<void> _tail = Future.value();
+
+  Future<void> _start() async {
+    final replies = ReceivePort();
+    _responses = StreamIterator(replies);
+    final spawn = Isolate.spawn(
+      _serve,
+      replies.sendPort,
+      onExit: replies.sendPort,
+      debugName: 'anti-deepseek',
+    );
+    _isolate = await spawn.timeout(
+      const Duration(seconds: 10),
+      onTimeout: () {
+        unawaited(
+          spawn.then<void>((isolate) => isolate.kill(), onError: (Object _) {}),
+        );
+        throw TimeoutException('推理线程启动超时');
+      },
+    );
+    _requests = await _next().timeout(const Duration(seconds: 10)) as SendPort;
+  }
+
+  Future<Object> _next() async {
+    final replies = _responses!;
+    if (!await replies.moveNext() || replies.current == null) {
+      throw StateError('推理线程意外退出');
+    }
+    return replies.current as Object;
+  }
+
+  void _stop({bool failed = false}) {
+    _idle?.cancel();
+    _requests?.send(null);
+    if (failed) _isolate?.kill(priority: Isolate.immediate);
+    unawaited(_responses?.cancel());
+    _responses = null;
+    _requests = null;
+    _isolate = null;
+  }
+
+  // Serialize direct callers too: each response belongs to exactly one request.
+  Future<Decisions> predict({
+    String? text,
+    String? username,
+    String? encoder,
+    String? avatar,
+  }) {
+    final request = (
+      text: text,
+      username: username,
+      encoder: encoder,
+      avatar: avatar,
+    );
+    final result = _tail.then((_) => _send(request));
+    _tail = result.then<void>((_) {}, onError: (Object _) {});
+    return result;
+  }
+
+  Future<Decisions> _send(_Request request) async {
+    _idle?.cancel();
+    try {
+      if (_requests == null) await _start();
+      _requests!.send(request);
+      final result = await _next().timeout(
+        Duration(seconds: request.avatar == null ? 10 : 30),
+      ) as Decisions;
+      _idle = Timer(const Duration(seconds: 30), _stop);
+      return result;
+    } catch (_) {
+      _stop(failed: true);
+      rethrow;
+    }
+  }
+
+  static Future<void> _serve(SendPort ready) async {
+    final requests = ReceivePort();
+    ready.send(requests.sendPort);
+    AvatarDetector? detector;
+    try {
+      await for (final message in requests) {
+        if (message == null) break;
+        final request = message as _Request;
+        final results = <String, Prediction>{};
+        void evaluate(String key, Prediction Function() predict) {
+          try {
+            results[key] = predict();
+          } catch (e) {
+            results[key] = {'error': e.toString()};
+          }
+        }
+
+        if (request.text case final text?) {
+          evaluate('text', () => predictText(text));
+        }
+        if (request.username case final name?) {
+          evaluate('username', () => predictUsername(name));
+        }
+        if (request.avatar case final path?) {
+          evaluate(
+            'image',
+            () => (detector ??= AvatarDetector(request.encoder!)).predict(path),
+          );
+        }
+        ready.send(results);
+      }
+    } finally {
+      detector?.close();
+      requests.close();
+    }
+  }
+}

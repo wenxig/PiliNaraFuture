@@ -1,13 +1,12 @@
+import 'package:pilinarafuture/settings/settings.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/pages/article/listen/voice.dart';
-import 'package:pilinarafuture/utils/storage.dart';
-import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:dio/dio.dart';
 
 class MicrosoftDemoCatalog {
-  static const _key = SettingBoxKey.articleSpeechMicrosoftDemoCatalog;
   static List<SpeechVoice> cached() {
     try {
-      return (GStorage.setting.get(_key) as List? ?? [])
+      return (prefs.stored(K.articleSpeechMicrosoftDemoCatalog) ?? [])
           .map((e) => SpeechVoice.fromJson(e as Map))
           .toList();
     } catch (_) {
@@ -34,8 +33,15 @@ class MicrosoftDemoCatalog {
         ),
       );
       final voices = parse(response.data ?? []);
-      if (voices.isEmpty) throw StateError('微软演示未返回音色目录');
-      await GStorage.setting.put(_key, voices.map((e) => e.toJson()).toList());
+      if (voices.isEmpty)
+        throw StateError(
+          tr('pages.article.listen.microsoft_catalog.error_b57fc515'),
+        );
+      await prefs.write(
+        K.articleSpeechMicrosoftDemoCatalog.to(
+          voices.map((e) => e.toJson()).toList(),
+        ),
+      );
       return voices;
     } finally {
       http.close();

@@ -1,5 +1,8 @@
+import 'package:pilinarafuture/i18n/strings.dart';
+
 import 'dart:convert' show jsonDecode;
-import 'dart:io' show Platform;
+
+import 'package:pilinarafuture/utils/platform_utils.dart';
 
 import 'package:pilinarafuture/http/browser_ua.dart';
 import 'package:pilinarafuture/main.dart';
@@ -7,6 +10,8 @@ import 'package:pilinarafuture/plugin/linux_webview.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'package:pilinarafuture/pages/login/geetest/native_geetest.dart';
 
 class GeetestWebviewDialog extends StatefulWidget {
   const GeetestWebviewDialog(this.gt, this.challenge, {super.key});
@@ -18,6 +23,8 @@ class GeetestWebviewDialog extends StatefulWidget {
   State<GeetestWebviewDialog> createState() => _GeetestWebviewDialogState();
 
   static Future<Map<String, dynamic>?> geetest(String gt, String challenge) {
+    final verify = nativeGeetest;
+    if (verify != null) return verify(gt, challenge);
     return showDialog<Map<String, dynamic>>(
       context: Get.context!,
       builder: (context) => GeetestWebviewDialog(gt, challenge),
@@ -46,7 +53,7 @@ class _GeetestWebviewDialogState extends State<GeetestWebviewDialog> {
         '<style>#E{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;color:red}</style>'
         '<body><div id="E"></div>'
         '<script>'
-        '${Platform.isLinux ? "R=(n,o)=>window.PiliNaraFuture.postMessage(n+':'+JSON.stringify(o))" : "R=(n,o)=>window.flutter_inappwebview?.callHandler(n,o)"};$js'
+        '${PlatformUtils.isLinux ? "R=(n,o)=>window.PiliNaraFuture.postMessage(n+':'+JSON.stringify(o))" : "R=(n,o)=>window.flutter_inappwebview?.callHandler(n,o)"};$js'
         '</script>'
         '<script src="$_geetestJsUri" onload="G()" onerror="E()"></script>'
         '<script src="$_geetestConfigUri?gt=$gt&callback=geetest_$ts" onerror="E()"></script>'
@@ -57,9 +64,11 @@ class _GeetestWebviewDialogState extends State<GeetestWebviewDialog> {
   Widget build(BuildContext context) {
     final html = _buildHtml(widget.gt, widget.challenge);
 
-    if (Platform.isLinux) {
+    if (PlatformUtils.isLinux) {
       return AlertDialog(
-        title: const Text('验证码'),
+        title: Text(
+          tr('pages.login.geetest.geetest_webview_dialog.text_bb015c60'),
+        ),
         content: SizedBox(
           width: 300,
           height: 400,
@@ -122,7 +131,7 @@ class _GeetestWebviewDialogState extends State<GeetestWebviewDialog> {
             verticalScrollBarEnabled: false,
             overScrollMode: .NEVER,
 
-            pageZoom: Platform.isIOS ? 3 : 1,
+            pageZoom: PlatformUtils.isIOS ? 3 : 1,
           ),
           initialData: InAppWebViewInitialData(data: html),
           onWebViewCreated: (ctr) {
@@ -157,7 +166,9 @@ class _GeetestWebviewDialogState extends State<GeetestWebviewDialog> {
           child: IconButton(
             icon: const Icon(Icons.close),
             onPressed: Get.back,
-            tooltip: '关闭',
+            tooltip: tr(
+              'pages.login.geetest.geetest_webview_dialog.tooltip_3fd47edc',
+            ),
           ),
         ),
       ],

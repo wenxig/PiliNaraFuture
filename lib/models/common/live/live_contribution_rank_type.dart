@@ -1,13 +1,24 @@
 // ignore_for_file: constant_identifier_names
 
-enum LiveContributionRankType {
-  online_rank('在线榜', 'contribution_rank'),
-  daily_rank('日榜', 'today_rank'),
-  weekly_rank('周榜', 'current_week_rank'),
-  monthly_rank('月榜', 'current_month_rank'),
-  ;
+import 'package:pilinarafuture/i18n/strings.dart';
 
-  final String title;
+enum LiveContributionRankType {
+  online_rank(
+    'models.liveContributionRankType.online_rank',
+    'contribution_rank',
+  ),
+  daily_rank('models.liveContributionRankType.daily_rank', 'today_rank'),
+  weekly_rank(
+    'models.liveContributionRankType.weekly_rank',
+    'current_week_rank',
+  ),
+  monthly_rank(
+    'models.liveContributionRankType.monthly_rank',
+    'current_month_rank',
+  );
+
+  String get title => tr(_titleKey);
+  final String _titleKey;
   final String sw1tch;
-  const LiveContributionRankType(this.title, this.sw1tch);
+  const LiveContributionRankType(this._titleKey, this.sw1tch);
 }

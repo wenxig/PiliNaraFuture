@@ -1,7 +1,10 @@
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/widgets/badge.dart';
 import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
 import 'package:pilinarafuture/models/common/video/base_quality.dart';
 import 'package:pilinarafuture/models/common/video/video_type.dart';
+import 'package:pilinarafuture/models/video/play/url.dart' show Volume;
 import 'package:pilinarafuture/models_new/download/download_info.dart';
 import 'package:pilinarafuture/models_new/sponsor_block/segment_item.dart';
 import 'package:pilinarafuture/models_new/video/video_play_info/subtitle.dart';
@@ -12,7 +15,6 @@ import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:pilinarafuture/utils/path_utils.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/utils/utils.dart';
-import 'package:get/route_manager.dart';
 import 'package:material_ui/material_ui.dart';
 
 int downloadEntrySort(BiliDownloadEntryInfo a, BiliDownloadEntryInfo b) {
@@ -54,6 +56,7 @@ class BiliDownloadEntryInfo with MultiSelectData {
   SeasonInfo? seasonInfo;
   List<Subtitle>? subtitles;
   List<ViewPoint>? viewPoints;
+  Volume? volume;
 
   late String pageDirPath;
   late String entryDirPath;
@@ -100,7 +103,8 @@ class BiliDownloadEntryInfo with MultiSelectData {
   /// 文件夹），模型本身不认识文件夹与导出流程。
   Widget moreBtn(
     ColorScheme colorScheme, {
-    List<PopupMenuEntry<void>> Function(BuildContext context)? extraItemsBuilder,
+    List<PopupMenuEntry<void>> Function(BuildContext context)?
+    extraItemsBuilder,
   }) => SizedBox(
     width: 29,
     height: 29,
@@ -119,7 +123,12 @@ class BiliDownloadEntryInfo with MultiSelectData {
             items: [
               CustomPopupMenuItem<void>(
                 height: 38,
-                child: const Text('查看详情页', style: TextStyle(fontSize: 13)),
+                child: Text(
+                  tr(
+                    'models_new.download.bili_download_entry_info.text_c25d74d1',
+                  ),
+                  style: TextStyle(fontSize: 13),
+                ),
                 onTap: () {
                   if (ep case final ep?) {
                     if (ep.from == VideoType.pugv.name) {
@@ -128,10 +137,7 @@ class BiliDownloadEntryInfo with MultiSelectData {
                         epId: ep.episodeId,
                       );
                     } else {
-                      PageUtils.viewPgc(
-                        seasonId: seasonId,
-                        epId: ep.episodeId,
-                      );
+                      PageUtils.viewPgc(seasonId: seasonId, epId: ep.episodeId);
                     }
                     return;
                   }
@@ -149,8 +155,10 @@ class BiliDownloadEntryInfo with MultiSelectData {
               if (PlatformUtils.isDesktop)
                 CustomPopupMenuItem<void>(
                   height: 38,
-                  child: const Text(
-                    '打开本地文件夹',
+                  child: Text(
+                    tr(
+                      'models_new.download.bili_download_entry_info.text_51541381',
+                    ),
                     style: TextStyle(fontSize: 13),
                   ),
                   onTap: () => PathUtils.openDir(entryDirPath),
@@ -158,8 +166,10 @@ class BiliDownloadEntryInfo with MultiSelectData {
               else
                 CustomPopupMenuItem<void>(
                   height: 38,
-                  child: const Text(
-                    '复制缓存路径',
+                  child: Text(
+                    tr(
+                      'models_new.download.bili_download_entry_info.text_40a9e8d2',
+                    ),
                     style: TextStyle(fontSize: 13),
                   ),
                   onTap: () => Utils.copyText(entryDirPath),
@@ -168,10 +178,19 @@ class BiliDownloadEntryInfo with MultiSelectData {
                 CustomPopupMenuItem<void>(
                   height: 38,
                   child: Text(
-                    '访问${ownerName != null ? '：$ownerName' : '用户主页'}',
+                    tr(
+                      'models_new.download.bili_download_entry_info.text_18be04d6',
+                      [
+                        ownerName != null
+                            ? '：$ownerName'
+                            : tr(
+                                'models_new.download.bili_download_entry_info.argument_ce980cbc',
+                              ),
+                      ],
+                    ),
                     style: const TextStyle(fontSize: 13),
                   ),
-                  onTap: () => Get.toNamed('/member?mid=$mid'),
+                  onTap: () => nav.space(mid),
                 ),
               ...?extraItemsBuilder?.call(context),
             ],
@@ -214,6 +233,7 @@ class BiliDownloadEntryInfo with MultiSelectData {
     this.seasonInfo,
     this.subtitles,
     this.viewPoints,
+    this.volume,
   });
 
   factory BiliDownloadEntryInfo.fromJson(
@@ -262,6 +282,7 @@ class BiliDownloadEntryInfo with MultiSelectData {
         : null,
     subtitles: LocalSubtitle.fromCache(json['subtitles'], entryDirPath),
     viewPoints: ViewPoint.fromCache(json['view_points']),
+    volume: .fromCache(json['volume']),
   );
 
   Map<String, dynamic> toJson() => <String, dynamic>{
@@ -297,6 +318,7 @@ class BiliDownloadEntryInfo with MultiSelectData {
     'season_info': ?seasonInfo?.toJson(),
     'subtitles': ?subtitles?.map((e) => e.toJson()).toList(),
     'view_points': ?viewPoints?.map((e) => e.toJson()).toList(),
+    'volume': ?volume?.toJson(),
   };
 
   @override
@@ -432,20 +454,12 @@ class SourceInfo {
   final int avId;
   final int cid;
 
-  SourceInfo({
-    required this.avId,
-    required this.cid,
-  });
+  SourceInfo({required this.avId, required this.cid});
 
-  factory SourceInfo.fromJson(Map<String, dynamic> json) => SourceInfo(
-    avId: json['av_id'] as int,
-    cid: json['cid'] as int,
-  );
+  factory SourceInfo.fromJson(Map<String, dynamic> json) =>
+      SourceInfo(avId: json['av_id'] as int, cid: json['cid'] as int);
 
-  Map<String, dynamic> toJson() => <String, dynamic>{
-    'av_id': avId,
-    'cid': cid,
-  };
+  Map<String, dynamic> toJson() => <String, dynamic>{'av_id': avId, 'cid': cid};
 }
 
 class EpInfo {
@@ -525,22 +539,22 @@ class EpInfo {
 }
 
 enum DownloadStatus {
-  downloading('正在下载'),
-  audioDownloading('正在下载音频'),
-  getDanmaku('获取弹幕'),
-  getPlayUrl('获取播放地址'),
+  downloading('download.status.downloading'),
+  audioDownloading('download.status.audioDownloading'),
+  getDanmaku('download.status.getDanmaku'),
+  getPlayUrl('download.status.getPlayUrl'),
   //
-  completed('下载完成'),
-  failDownload('下载失败'),
-  failDownloadAudio('音频下载失败'),
-  failDanmaku('获取弹幕失败'),
-  failPlayUrl('获取播放地址失败'),
-  pause('暂停中'),
-  wait('等待中'),
-  ;
+  completed('download.status.completed'),
+  failDownload('download.status.failDownload'),
+  failDownloadAudio('download.status.failDownloadAudio'),
+  failDanmaku('download.status.failDanmaku'),
+  failPlayUrl('download.status.failPlayUrl'),
+  pause('download.status.pause'),
+  wait('download.status.wait');
 
-  final String message;
-  const DownloadStatus(this.message);
+  final String _localeKey;
+  String get message => tr(_localeKey);
+  const DownloadStatus(this._localeKey);
 
   bool get isDownloading => index <= 3;
 }

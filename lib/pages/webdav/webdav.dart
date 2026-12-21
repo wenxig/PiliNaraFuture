@@ -1,3 +1,7 @@
+import 'package:flutter/widgets.dart' show BuildContext;
+import 'package:pilinarafuture/pages/setting/import_preview.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
+
 import 'dart:convert';
 
 import 'package:pilinarafuture/common/constants.dart';
@@ -83,7 +87,7 @@ class WebDav {
     try {
       client = await _connect(config);
     } catch (e) {
-      SmartDialog.showToast('备份失败，请检查配置: $e');
+      SmartDialog.showToast(tr('pages.webdav.webdav.showtoast_3f27a3dc', [e]));
       return;
     }
     try {
@@ -92,19 +96,19 @@ class WebDav {
         await client.remove(path);
       } catch (_) {}
       await client.write(path, utf8.encode(data));
-      SmartDialog.showToast('备份成功');
+      SmartDialog.showToast(tr('pages.webdav.webdav.showtoast_8adf103c'));
     } catch (e) {
-      SmartDialog.showToast('备份失败: $e');
+      SmartDialog.showToast(tr('pages.webdav.webdav.showtoast_a03cd728', [e]));
     }
   }
 
-  Future<void> restore() async {
+  Future<void> restore(BuildContext context) async {
     final config = _getConfig();
     final webdav.Client client;
     try {
       client = await _connect(config);
     } catch (e) {
-      SmartDialog.showToast('恢复失败，请检查配置: $e');
+      SmartDialog.showToast(tr('pages.webdav.webdav.showtoast_e96c1f8a', [e]));
       return;
     }
     try {
@@ -112,8 +116,10 @@ class WebDav {
       try {
         data = await client.read('${config.directory}/${_getFileName()}');
       } catch (_) {
-        final legacyDirectory =
-            config.directory.replaceFirst(RegExp(r'[^/]+$'), 'PiliNara');
+        final legacyDirectory = config.directory.replaceFirst(
+          RegExp(r'[^/]+$'),
+          'PiliNara',
+        );
         final suffix = 'settings_${DeviceUtils.platformName}.json';
         try {
           data = await client.read('$legacyDirectory/pilinara_$suffix');
@@ -121,10 +127,18 @@ class WebDav {
           data = await client.read('$legacyDirectory/piliplus_$suffix');
         }
       }
-      await GStorage.importAllSettings(utf8.decode(data));
-      SmartDialog.showToast('恢复成功');
+      if (!context.mounted) return;
+      try {
+        await previewSettingsImport(
+          context,
+          jsonDecode(utf8.decode(data)) as Map<String, dynamic>,
+        );
+      } on SettingsImportCancelled {
+        return;
+      }
+      SmartDialog.showToast(tr('pages.webdav.webdav.showtoast_9161dcfa'));
     } catch (e) {
-      SmartDialog.showToast('恢复失败: $e');
+      SmartDialog.showToast(tr('pages.webdav.webdav.showtoast_e55f4e3b', [e]));
     }
   }
 }

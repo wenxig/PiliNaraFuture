@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/assets.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/episode.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/page.dart';
@@ -156,10 +157,12 @@ class _PagePanelState extends State<PagePanel> {
         child: Row(
           mainAxisAlignment: .spaceBetween,
           children: [
-            const Text('视频选集 '),
+            Text(tr('pages.video.introduction.ugc.widgets.page.text_b937aa80')),
             Expanded(
               child: Text(
-                ' 正在播放：${_parts[_index].part}',
+                tr('pages.video.introduction.ugc.widgets.page.text_71586ed9', [
+                  _parts[_index].part,
+                ]),
                 overflow: .ellipsis,
                 style: TextStyle(fontSize: 12, color: colorScheme.outline),
               ),
@@ -173,7 +176,10 @@ class _PagePanelState extends State<PagePanel> {
                 ),
                 onPressed: () => widget.showEpisodes!(type: .part),
                 child: Text(
-                  '共${_parts.length}集',
+                  tr(
+                    'pages.video.introduction.ugc.widgets.page.text_c092b8d1',
+                    [_parts.length],
+                  ),
                   style: const TextStyle(fontSize: 13),
                 ),
               ),
@@ -226,9 +232,7 @@ class _PagePanelState extends State<PagePanel> {
                 child: Container(
                   padding: const .symmetric(horizontal: 4),
                   decoration: BoxDecoration(
-                    color: colorScheme.secondaryContainer.withValues(
-                      alpha: .7,
-                    ),
+                    color: colorScheme.secondaryContainer.withValues(alpha: .7),
                     borderRadius: const .only(
                       topLeft: .circular(2),
                       bottomRight: .circular(6),
@@ -270,7 +274,9 @@ class _PagePanelState extends State<PagePanel> {
                                 color: colorScheme.primary,
                                 height: 12,
                                 cacheHeight: 12.cacheSize(context),
-                                semanticLabel: "正在播放：",
+                                semanticLabel: tr(
+                                  'pages.video.introduction.ugc.widgets.page.semanticlabel_0c4880e3',
+                                ),
                               ),
                             ),
                           )

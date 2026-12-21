@@ -1,3 +1,6 @@
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/router/navigation.dart';
+
 import 'dart:convert';
 
 import 'package:pilinarafuture/common/assets.dart';
@@ -47,7 +50,9 @@ class WhisperSessionItem extends StatelessWidget {
         ackSeqno: response.ackSeqno.toInt(),
       );
       if (res.isSuccess) {
-        SmartDialog.showToast('已标为已读');
+        SmartDialog.showToast(
+          tr('pages.whisper.widgets.item.showtoast_3816daaa'),
+        );
         item.clearUnread();
         if (context.mounted) {
           (context as Element).markNeedsBuild();
@@ -93,7 +98,11 @@ class WhisperSessionItem extends StatelessWidget {
                 Get.back();
                 onSetTop(item.isPinned, item.id);
               },
-              child: Text(item.isPinned ? '移除置顶' : '置顶'),
+              child: Text(
+                item.isPinned
+                    ? tr('pages.whisper.widgets.item.text_2db480c4')
+                    : tr('pages.whisper.widgets.item.text_173f88d2'),
+              ),
             ),
             if (item.id.privateId.hasTalkerUid()) ...[
               if (kDebugMode || item.hasUnread())
@@ -102,26 +111,32 @@ class WhisperSessionItem extends StatelessWidget {
                     Get.back();
                     _updateAck(context);
                   },
-                  child: const Text('标为已读'),
+                  child: Text(tr('pages.whisper.widgets.item.text_82f35d89')),
                 ),
               DialogOption(
                 onPressed: () {
                   Get.back();
                   onSetMute(item.isMuted, item.id.privateId.talkerUid);
                 },
-                child: Text('${item.isMuted ? '关闭' : '开启'}免打扰'),
+                child: Text(
+                  tr('pages.whisper.widgets.item.text_ae6453ed', [
+                    item.isMuted
+                        ? tr('pages.whisper.widgets.item.argument_3fd47edc')
+                        : tr('pages.whisper.widgets.item.argument_8da97ddd'),
+                  ]),
+                ),
               ),
               DialogOption(
                 onPressed: () {
                   Get.back();
                   showConfirmDialog(
                     context: context,
-                    title: const Text('确定删除该对话？'),
+                    title: Text(tr('pages.whisper.widgets.item.text_6a23a130')),
                     onConfirm: () =>
                         onRemove(item.id.privateId.talkerUid.toInt()),
                   );
                 },
-                child: const Text('删除'),
+                child: Text(tr('pages.whisper.widgets.item.text_2f9daa82')),
               ),
             ],
           ],
@@ -136,14 +151,20 @@ class WhisperSessionItem extends StatelessWidget {
                 CustomPopupMenuItem<void>(
                   height: 42,
                   onTap: () => onSetTop(item.isPinned, item.id),
-                  child: Text(item.isPinned ? '移除置顶' : '置顶'),
+                  child: Text(
+                    item.isPinned
+                        ? tr('pages.whisper.widgets.item.text_2db480c4')
+                        : tr('pages.whisper.widgets.item.text_173f88d2'),
+                  ),
                 ),
                 if (item.id.privateId.hasTalkerUid()) ...[
                   if (kDebugMode || item.hasUnread())
                     CustomPopupMenuItem<void>(
                       height: 42,
                       onTap: () => _updateAck(context),
-                      child: const Text('标为已读'),
+                      child: Text(
+                        tr('pages.whisper.widgets.item.text_82f35d89'),
+                      ),
                     ),
                   // if (kDebugMode)
                   //   CustomPopupMenuItem<void>(
@@ -161,19 +182,29 @@ class WhisperSessionItem extends StatelessWidget {
                     height: 42,
                     onTap: () =>
                         onSetMute(item.isMuted, item.id.privateId.talkerUid),
-                    child: Text('${item.isMuted ? '关闭' : '开启'}免打扰'),
+                    child: Text(
+                      tr('pages.whisper.widgets.item.text_ae6453ed', [
+                        item.isMuted
+                            ? tr('pages.whisper.widgets.item.argument_3fd47edc')
+                            : tr(
+                                'pages.whisper.widgets.item.argument_8da97ddd',
+                              ),
+                      ]),
+                    ),
                   ),
                   const PopupMenuDivider(height: 10),
                   CustomPopupMenuItem<void>(
                     height: 42,
                     onTap: () => showConfirmDialog(
                       context: context,
-                      title: const Text('确定删除该对话？'),
+                      title: Text(
+                        tr('pages.whisper.widgets.item.text_6a23a130'),
+                      ),
                       onConfirm: () =>
                           onRemove(item.id.privateId.talkerUid.toInt()),
                     ),
                     child: Text(
-                      '删除',
+                      tr('pages.whisper.widgets.item.text_2f9daa82'),
                       style: TextStyle(color: theme.colorScheme.error),
                     ),
                   ),
@@ -189,8 +220,8 @@ class WhisperSessionItem extends StatelessWidget {
           }
         }
         if (item.id.privateId.hasTalkerUid()) {
-          Get.toNamed(
-            '/whisperDetail',
+          nav.open(
+            RouteId.whisperDetail,
             arguments: {
               'talkerId': item.id.privateId.talkerUid.toInt(),
               'name': item.sessionInfo.sessionName,
@@ -232,7 +263,7 @@ class WhisperSessionItem extends StatelessWidget {
         if (item.id.hasSystemId()) {
           switch (item.id.systemId.type) {
             case .SESSION_TYPE_SYSTEM:
-              Get.toNamed('/sysMsg');
+              nav.open(RouteId.sysMsg);
             case .SESSION_TYPE_AI_FOLD:
             case .SESSION_TYPE_CUSTOMER_ACCOUNT:
             case .SESSION_TYPE_CUSTOMER_FOLD:
@@ -264,8 +295,7 @@ class WhisperSessionItem extends StatelessWidget {
 
           return GestureDetector(
             onTap: item.sessionInfo.avatar.hasMid()
-                ? () =>
-                      Get.toNamed('/member?mid=${item.sessionInfo.avatar.mid}')
+                ? () => nav.space(item.sessionInfo.avatar.mid)
                 : null,
             child: PendantAvatar(
               avatar,
@@ -331,10 +361,7 @@ class WhisperSessionItem extends StatelessWidget {
           if (item.hasTimestamp())
             Text(
               DateFormatUtils.dateFormat((item.timestamp ~/ 1000000).toInt()),
-              style: TextStyle(
-                fontSize: 12,
-                color: theme.colorScheme.outline,
-              ),
+              style: TextStyle(fontSize: 12, color: theme.colorScheme.outline),
             ),
         ],
       ),

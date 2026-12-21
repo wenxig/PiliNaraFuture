@@ -1,4 +1,6 @@
-import 'dart:io' show Platform;
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/utils/platform_utils.dart';
 
 import 'package:pilinarafuture/common/widgets/selection_text.dart';
 import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
@@ -66,7 +68,7 @@ abstract final class ReplyUtils {
     required sourceId,
   }) async {
     // biliSendCommAntifraud
-    if (Platform.isAndroid && biliSendCommAntifraud) {
+    if (PlatformUtils.isAndroid && biliSendCommAntifraud) {
       try {
         final cookieString = Accounts.main.cookieJar
             .toJson()
@@ -104,12 +106,9 @@ abstract final class ReplyUtils {
     }) {
       if (!isBan) {
         if (isWarning) {
-          SmartDialog.showNotify(
-            msg: message,
-            notifyType: .warning,
-          );
+          SmartDialog.showNotify(msg: message, notifyType: .warning);
         } else {
-          SmartDialog.showToast('评论检查通过：无账号状态下可见');
+          SmartDialog.showToast(tr('utils.reply_utils.showtoast_f9dd7ef2'));
         }
         return;
       }
@@ -134,21 +133,21 @@ abstract final class ReplyUtils {
                   if (uri != null) {
                     Utils.copyText(uri);
                   }
-                  Get.toNamed(
-                    '/webview',
+                  nav.open(
+                    RouteId.webview,
                     parameters: {
                       'url':
                           'https://www.bilibili.com/h5/comment/appeal?${ThemeUtils.themeUrl(colorScheme.isDark)}',
                     },
                   );
                 },
-                child: const Text('申诉'),
+                child: Text(tr('utils.reply_utils.text_559724a3')),
               ),
             if (!isManual)
               TextButton(
                 onPressed: Get.back,
                 child: Text(
-                  '关闭',
+                  tr('utils.reply_utils.text_3fd47edc'),
                   style: TextStyle(color: colorScheme.outline),
                 ),
               ),
@@ -172,7 +171,7 @@ abstract final class ReplyUtils {
                           ),
                   ),
                   TextSpan(
-                    text: ' 评论检查结果',
+                    text: tr('utils.reply_utils.text_75d7b734'),
                     style: TextStyle(color: color),
                   ),
                 ],
@@ -198,14 +197,18 @@ abstract final class ReplyUtils {
       );
 
       if (res case Error(:final errMsg)) {
-        SmartDialog.showToast('获取评论主列表时发生错误：$errMsg');
+        SmartDialog.showToast(
+          tr('utils.reply_utils.showtoast_7cb6bad9', [errMsg]),
+        );
         return;
       } else if (res case Success(:final response)) {
         final index =
             response.replies?.indexWhere((item) => item.rpid == id) ?? -1;
         if (index != -1) {
           // found
-          showReplyCheckResult('无账号状态下找到了你的评论，评论正常！\n\n你的评论：$message');
+          showReplyCheckResult(
+            tr('utils.reply_utils.showreplycheckresult_04ed5f4b', [message]),
+          );
         } else {
           // not found
 
@@ -220,7 +223,10 @@ abstract final class ReplyUtils {
 
           if (res1 is Error) {
             // not found
-            showReplyCheckResult('无法找到你的评论。\n\n你的评论：$message', isBan: true);
+            showReplyCheckResult(
+              tr('utils.reply_utils.showreplycheckresult_2988f4cc', [message]),
+              isBan: true,
+            );
           } else {
             // found
 
@@ -238,21 +244,28 @@ abstract final class ReplyUtils {
               // not found
               showReplyCheckResult(
                 res2.errMsg?.startsWith('12022') == true
-                    ? '你的评论被shadow ban（仅自己可见）！\n\n你的评论: $message'
-                    : '评论不可见(${res2.errMsg}): $message',
+                    ? tr('utils.reply_utils.showreplycheckresult_ade1409e', [
+                        message,
+                      ])
+                    : tr('utils.reply_utils.showreplycheckresult_aa3751cc', [
+                        res2.errMsg,
+                        message,
+                      ]),
                 isBan: true,
               );
             } else {
               // found
               showReplyCheckResult(
                 isManual
-                    ? '无账号状态下找到了你的评论，评论正常！\n\n你的评论：$message'
-                    : '''
-你评论状态有点可疑，虽然无账号翻找评论区获取不到你的评论，但是无账号可通过
-https://api.bilibili.com/x/v2/reply/reply?oid=$oid&pn=1&ps=20&root=$id&type=$type
-获取你的评论，疑似评论区被戒严或者这是你的视频。
-
-你的评论：$message''',
+                    ? tr('utils.reply_utils.showreplycheckresult_04ed5f4b', [
+                        message,
+                      ])
+                    : tr('utils.reply_utils.showreplycheckresult_8f4f1d0f', [
+                        oid,
+                        id,
+                        type,
+                        message,
+                      ]),
                 isWarning: !isManual,
               );
             }
@@ -281,7 +294,9 @@ https://api.bilibili.com/x/v2/reply/reply?oid=$oid&pn=1&ps=20&root=$id&type=$typ
             // not found
           } else {
             // found
-            showReplyCheckResult('无账号状态下找到了你的评论，评论正常！\n\n你的评论：$message');
+            showReplyCheckResult(
+              tr('utils.reply_utils.showreplycheckresult_04ed5f4b', [message]),
+            );
             return;
           }
         }
@@ -309,7 +324,7 @@ https://api.bilibili.com/x/v2/reply/reply?oid=$oid&pn=1&ps=20&root=$id&type=$typ
           } else {
             // found
             showReplyCheckResult(
-              '你的评论被shadow ban（仅自己可见）！\n\n你的评论: $message',
+              tr('utils.reply_utils.showreplycheckresult_ade1409e', [message]),
               isBan: true,
             );
             return;
@@ -317,7 +332,10 @@ https://api.bilibili.com/x/v2/reply/reply?oid=$oid&pn=1&ps=20&root=$id&type=$typ
         }
       }
 
-      showReplyCheckResult('评论不可见: $message', isBan: true);
+      showReplyCheckResult(
+        tr('utils.reply_utils.showreplycheckresult_ee74a851', [message]),
+        isBan: true,
+      );
     }
   }
 }

@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/i18n/strings.dart';
+
 import 'dart:convert';
 
 import 'package:pilinarafuture/http/browser_ua.dart';
@@ -103,7 +105,7 @@ abstract final class CdnNodeStore {
           continue;
         }
       }
-      return '更新失败，请检查网络后重试';
+      return tr('utils.cdn_node_store.refresh_e5e652c6');
     } finally {
       dio.close(force: true);
     }

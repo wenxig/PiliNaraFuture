@@ -1,3 +1,7 @@
+import 'package:pilinarafuture/settings/settings.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/router/navigation.dart';
+
 import 'dart:math' show min;
 
 import 'package:pilinarafuture/common/assets.dart';
@@ -30,17 +34,14 @@ import 'package:pilinarafuture/services/pip_overlay_service.dart';
 import 'package:pilinarafuture/services/live_pip_overlay_service.dart';
 import 'package:pilinarafuture/utils/date_utils.dart';
 import 'package:pilinarafuture/utils/duration_utils.dart';
-import 'package:pilinarafuture/utils/extension/context_ext.dart';
 import 'package:pilinarafuture/utils/extension/num_ext.dart';
-import 'package:pilinarafuture/utils/extension/size_ext.dart';
 import 'package:pilinarafuture/utils/extension/string_ext.dart';
 import 'package:pilinarafuture/utils/extension/theme_ext.dart';
 import 'package:pilinarafuture/utils/global_data.dart';
 import 'package:pilinarafuture/utils/num_utils.dart';
 import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
-import 'package:pilinarafuture/utils/storage.dart';
-import 'package:pilinarafuture/utils/storage_key.dart';
+import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
@@ -66,8 +67,8 @@ class AudioPage extends StatefulWidget {
     int? extraId,
   }) {
     heroTag ??= Utils.makeHeroTag(oid);
-    return Get.toNamed(
-      '/audio',
+    return nav.open(
+      RouteId.audio,
       arguments: {
         'id': ?id,
         'oid': oid,
@@ -84,7 +85,12 @@ class AudioPage extends StatefulWidget {
 }
 
 extension _ListOrderExt on ListOrder {
-  String get title => const ['无序', '正序', '倒序', '随机'][value];
+  String get title => [
+    tr('pages.audio.view.title_f74da603'),
+    tr('pages.audio.view.title_6d916243'),
+    tr('pages.audio.view.title_7fd0cf65'),
+    tr('pages.audio.view.title_75ca4f92'),
+  ][value];
 }
 
 class _AudioPageState extends State<AudioPage> {
@@ -92,6 +98,9 @@ class _AudioPageState extends State<AudioPage> {
     AudioController(),
     tag: Get.arguments['heroTag'] ?? Utils.generateRandomString(8),
   );
+  late bool isPortrait;
+  late ColorScheme colorScheme;
+  late EdgeInsets padding;
 
   @override
   void initState() {
@@ -117,13 +126,13 @@ class _AudioPageState extends State<AudioPage> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     _controller.didChangeDependencies(context);
+    colorScheme = ColorScheme.of(context);
+    isPortrait = (MediaQuery.orientationOf(context) == Orientation.portrait);
+    padding = MediaQuery.viewPaddingOf(context);
   }
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = ColorScheme.of(context);
-    final isPortrait = MediaQuery.sizeOf(context).isPortrait;
-    final padding = MediaQuery.viewPaddingOf(context);
     return SimpleScaffold(
       appBar: AppBar(
         actions: [
@@ -131,7 +140,7 @@ class _AudioPageState extends State<AudioPage> {
             Obx(() {
               if (_controller.segmentProgressList.isNotEmpty) {
                 return IconButton(
-                  tooltip: '片段信息',
+                  tooltip: tr('pages.audio.view.tooltip_a3c7f3f1'),
                   onPressed: _controller.showSBDetail,
                   icon: const Icon(MdiIcons.advertisements, size: 22),
                 );
@@ -139,7 +148,7 @@ class _AudioPageState extends State<AudioPage> {
               return const SizedBox.shrink();
             }),
           IconButton(
-            tooltip: '定时关闭',
+            tooltip: tr('pages.audio.view.tooltip_8e4a4f2e'),
             onPressed: () => shutdownTimerService
               ..onPause = _controller.onPause
               ..isPlaying = _controller.isPlaying
@@ -152,7 +161,7 @@ class _AudioPageState extends State<AudioPage> {
           ),
           if (_controller.isUgc)
             IconButton(
-              tooltip: '更多',
+              tooltip: tr('pages.audio.view.tooltip_38844b13'),
               onPressed: _showMore,
               icon: const Icon(Icons.more_vert, size: 22),
             ),
@@ -179,9 +188,7 @@ class _AudioPageState extends State<AudioPage> {
             : Row(
                 spacing: 12,
                 children: [
-                  Expanded(
-                    child: _buildInfo(colorScheme, isPortrait),
-                  ),
+                  Expanded(child: _buildInfo(colorScheme, isPortrait)),
                   Expanded(
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
@@ -218,7 +225,7 @@ class _AudioPageState extends State<AudioPage> {
         useSafeArea: true,
         isScrollControlled: true,
         constraints: BoxConstraints(
-          maxWidth: min(640, context.mediaQueryShortestSide),
+          maxWidth: min(640, MediaQuery.sizeOf(context).shortestSide),
         ),
         builder: (context) {
           final colorScheme = ColorScheme.of(context);
@@ -287,10 +294,7 @@ class _AudioPageState extends State<AudioPage> {
                             onTap: () {
                               Get.back();
                               if (!isCurr) {
-                                _controller.playIndex(
-                                  index,
-                                  subId: [e.subId],
-                                );
+                                _controller.playIndex(index, subId: [e.subId]);
                               }
                             },
                             title: Text.rich(
@@ -315,9 +319,7 @@ class _AudioPageState extends State<AudioPage> {
                                         Assets.livingChart,
                                         width: 16,
                                         height: 16,
-                                        cacheWidth: 16.cacheSize(
-                                          context,
-                                        ),
+                                        cacheWidth: 16.cacheSize(context),
                                         color: colorScheme.primary,
                                       ),
                                     ),
@@ -359,17 +361,13 @@ class _AudioPageState extends State<AudioPage> {
                                   Assets.livingChart,
                                   width: 16,
                                   height: 16,
-                                  cacheWidth: 16.cacheSize(
-                                    context,
-                                  ),
+                                  cacheWidth: 16.cacheSize(context),
                                   color: colorScheme.primary,
                                 ),
                               ),
                               const TextSpan(text: '  '),
                             ],
-                            TextSpan(
-                              text: item.arc.title,
-                            ),
+                            TextSpan(text: item.arc.title),
                           ],
                         ),
                       ),
@@ -403,7 +401,8 @@ class _AudioPageState extends State<AudioPage> {
           }
           return FractionallySizedBox(
             heightFactor:
-                PlatformUtils.isMobile && !context.mediaQuerySize.isPortrait
+                PlatformUtils.isMobile &&
+                    !(MediaQuery.orientationOf(context) == Orientation.portrait)
                 ? 1.0
                 : 0.7,
             alignment: Alignment.bottomCenter,
@@ -427,10 +426,7 @@ class _AudioPageState extends State<AudioPage> {
                   ),
                 ),
                 Expanded(
-                  child: Material(
-                    type: .transparency,
-                    child: child,
-                  ),
+                  child: Material(type: .transparency, child: child),
                 ),
                 Divider(
                   height: 1,
@@ -446,7 +442,7 @@ class _AudioPageState extends State<AudioPage> {
                       height: 45,
                       child: Center(
                         child: Text(
-                          '关闭',
+                          tr('pages.audio.view.text_3fd47edc'),
                           style: TextStyle(color: colorScheme.outline),
                         ),
                       ),
@@ -467,7 +463,7 @@ class _AudioPageState extends State<AudioPage> {
       useSafeArea: true,
       isScrollControlled: true,
       constraints: BoxConstraints(
-        maxWidth: min(640, context.mediaQueryShortestSide),
+        maxWidth: min(640, MediaQuery.sizeOf(context).shortestSide),
       ),
       builder: (context) {
         final colorScheme = ColorScheme.of(context);
@@ -486,9 +482,7 @@ class _AudioPageState extends State<AudioPage> {
                     height: 3,
                     decoration: BoxDecoration(
                       color: colorScheme.outline,
-                      borderRadius: const BorderRadius.all(
-                        Radius.circular(3),
-                      ),
+                      borderRadius: const BorderRadius.all(Radius.circular(3)),
                     ),
                   ),
                 ),
@@ -510,7 +504,11 @@ class _AudioPageState extends State<AudioPage> {
                       spacing: 12,
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('播放倍速(${_controller.speed})'),
+                        Text(
+                          tr('pages.audio.view.text_530b4a52', [
+                            _controller.speed,
+                          ]),
+                        ),
                         Slider(
                           padding: EdgeInsets.zero,
                           min: 0.5,
@@ -527,7 +525,7 @@ class _AudioPageState extends State<AudioPage> {
                       ],
                     ),
                   ),
-                  const Text('播放模式'),
+                  Text(tr('pages.audio.view.text_e6feabea')),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceAround,
                     children: PlayRepeat.values
@@ -540,7 +538,7 @@ class _AudioPageState extends State<AudioPage> {
                         )
                         .toList(),
                   ),
-                  const Text('列表顺序'),
+                  Text(tr('pages.audio.view.text_07cdc6eb')),
                   StatefulBuilder(
                     builder: (context, setState) => Wrap(
                       spacing: 8,
@@ -579,7 +577,7 @@ class _AudioPageState extends State<AudioPage> {
         Get.back();
         if (!isCurr) {
           _controller.playMode.value = playMode;
-          GStorage.setting.put(SettingBoxKey.audioPlayMode, playMode.index);
+          prefs.write(K.audioPlayMode.to(playMode.index));
         }
       },
       child: Column(
@@ -595,17 +593,10 @@ class _AudioPageState extends State<AudioPage> {
             child: SizedBox(
               width: 40,
               height: 40,
-              child: Icon(
-                size: 26,
-                playMode.icon,
-                color: color,
-              ),
+              child: Icon(size: 26, playMode.icon, color: color),
             ),
           ),
-          Text(
-            playMode.label,
-            style: TextStyle(fontSize: 13, color: color),
-          ),
+          Text(playMode.label, style: TextStyle(fontSize: 13, color: color)),
         ],
       ),
     );
@@ -617,7 +608,7 @@ class _AudioPageState extends State<AudioPage> {
       useSafeArea: true,
       isScrollControlled: true,
       constraints: BoxConstraints(
-        maxWidth: min(640, context.mediaQueryShortestSide),
+        maxWidth: min(640, MediaQuery.sizeOf(context).shortestSide),
       ),
       builder: (context) {
         final colorScheme = ColorScheme.of(context);
@@ -650,7 +641,10 @@ class _AudioPageState extends State<AudioPage> {
               ListTile(
                 dense: true,
                 leading: const Icon(Icons.warning_amber_rounded, size: 20),
-                title: const Text('举报', style: TextStyle(fontSize: 14)),
+                title: Text(
+                  tr('pages.audio.view.text_d2433b5a'),
+                  style: TextStyle(fontSize: 14),
+                ),
                 onTap: () {
                   Get.back();
                   PageUtils.reportVideo(_controller.oid.toInt());
@@ -660,7 +654,10 @@ class _AudioPageState extends State<AudioPage> {
                 ListTile(
                   dense: true,
                   leading: const Icon(Icons.info_outline, size: 20),
-                  title: const Text('播放信息', style: TextStyle(fontSize: 14)),
+                  title: Text(
+                    tr('pages.audio.view.text_e3c4de28'),
+                    style: TextStyle(fontSize: 14),
+                  ),
                   onTap: () {
                     Get.back();
                     HeaderControlState.showPlayerInfo(context, player: player);
@@ -669,11 +666,13 @@ class _AudioPageState extends State<AudioPage> {
                 ListTile(
                   dense: true,
                   leading: const Icon(Icons.graphic_eq, size: 20),
-                  title: const Text('音量均衡', style: TextStyle(fontSize: 14)),
+                  title: Text(
+                    tr('pages.audio.view.text_5431dc7b'),
+                    style: TextStyle(fontSize: 14),
+                  ),
                   onTap: () {
-                    Get
-                      ..back()
-                      ..toNamed('/loudnessSetting');
+                    Get.back();
+                    nav.open(RouteId.loudnessSetting);
                   },
                 ),
                 if (PlatformUtils.isMobile)
@@ -681,7 +680,11 @@ class _AudioPageState extends State<AudioPage> {
                     dense: true,
                     leading: const Icon(Icons.volume_up, size: 20),
                     title: Text(
-                      '播放器音量: ${player.getProperty('volume').subLength(3)}%',
+                      Pref.enableAppVolume
+                          ? tr('pages.audio.view.text_38a1a702')
+                          : tr('pages.audio.view.text_82739fb1', [
+                              Pref.playerVolume.toStringAsFixed(0),
+                            ]),
                       style: const TextStyle(fontSize: 14),
                     ),
                     onTap: () {
@@ -689,7 +692,8 @@ class _AudioPageState extends State<AudioPage> {
                       showPlayerVolumeDialog(
                         context,
                         () {},
-                        onChanged: (v) => _controller.applyVolumeCapped(v / 100),
+                        onChanged: (v) =>
+                            _controller.applyVolumeCapped(v / 100),
                       );
                     },
                   ),
@@ -711,11 +715,9 @@ class _AudioPageState extends State<AudioPage> {
             () => ActionItem(
               animation: _controller.tripleAnimation,
               icon: const Icon(FontAwesomeIcons.thumbsUp),
-              selectIcon: const Icon(
-                FontAwesomeIcons.solidThumbsUp,
-              ),
+              selectIcon: const Icon(FontAwesomeIcons.solidThumbsUp),
               selectStatus: _controller.hasLike.value,
-              semanticsLabel: '点赞',
+              semanticsLabel: tr('pages.audio.view.semanticslabel_aced5d7f'),
               text: NumUtils.numFormat(audioItem.stat.like),
               onStartTriple: _controller.onStartTriple,
               onCancelTriple: _controller.onCancelTriple,
@@ -728,49 +730,35 @@ class _AudioPageState extends State<AudioPage> {
               selectIcon: const Icon(FontAwesomeIcons.b),
               onTap: _controller.actionCoinVideo,
               selectStatus: _controller.hasCoin,
-              semanticsLabel: '投币',
-              text: NumUtils.numFormat(
-                audioItem.stat.coin,
-              ),
+              semanticsLabel: tr('pages.audio.view.semanticslabel_9e7e005e'),
+              text: NumUtils.numFormat(audioItem.stat.coin),
             ),
           ),
           Obx(
             () => ActionItem(
               animation: _controller.tripleAnimation,
               icon: const Icon(FontAwesomeIcons.star),
-              selectIcon: const Icon(
-                FontAwesomeIcons.solidStar,
-              ),
+              selectIcon: const Icon(FontAwesomeIcons.solidStar),
               onTap: () => _controller.showFavBottomSheet(context),
-              onLongPress: () => _controller.showFavBottomSheet(
-                context,
-                isLongPress: true,
-              ),
+              onLongPress: () =>
+                  _controller.showFavBottomSheet(context, isLongPress: true),
               selectStatus: _controller.hasFav.value,
-              semanticsLabel: '收藏',
-              text: NumUtils.numFormat(
-                audioItem.stat.favourite,
-              ),
+              semanticsLabel: tr('pages.audio.view.semanticslabel_60a53514'),
+              text: NumUtils.numFormat(audioItem.stat.favourite),
             ),
           ),
           ActionItem(
             icon: const Icon(FontAwesomeIcons.comment),
             onTap: _controller.showReply,
-            semanticsLabel: '评论',
-            text: NumUtils.numFormat(
-              audioItem.stat.reply,
-            ),
+            semanticsLabel: tr('pages.audio.view.semanticslabel_6849b825'),
+            text: NumUtils.numFormat(audioItem.stat.reply),
           ),
           ActionItem(
-            icon: const Icon(
-              FontAwesomeIcons.shareFromSquare,
-            ),
+            icon: const Icon(FontAwesomeIcons.shareFromSquare),
             onTap: () => _controller.actionShareVideo(context),
             selectStatus: false,
-            semanticsLabel: '分享',
-            text: NumUtils.numFormat(
-              audioItem.stat.share,
-            ),
+            semanticsLabel: tr('pages.audio.view.semanticslabel_7e564575'),
+            text: NumUtils.numFormat(audioItem.stat.share),
           ),
           if (audioItem.associatedItem.hasOid() &&
               audioItem.associatedItem.subId.isNotEmpty)
@@ -784,8 +772,8 @@ class _AudioPageState extends State<AudioPage> {
                 );
               },
               selectStatus: false,
-              semanticsLabel: '看MV',
-              text: '看MV',
+              semanticsLabel: tr('pages.audio.view.semanticslabel_72be802d'),
+              text: tr('pages.audio.view.text_72be802d'),
             ),
         ],
       ),
@@ -838,17 +826,15 @@ class _AudioPageState extends State<AudioPage> {
             left: 0,
             right: 0,
             bottom: 3.5,
-            child: Obx(
-              () {
-                if (_controller.segmentProgressList.isNotEmpty) {
-                  return SegmentProgressBar(
-                    height: 5,
-                    segments: _controller.segmentProgressList,
-                  );
-                }
-                return const SizedBox.shrink();
-              },
-            ),
+            child: Obx(() {
+              if (_controller.segmentProgressList.isNotEmpty) {
+                return SegmentProgressBar(
+                  height: 5,
+                  segments: _controller.segmentProgressList,
+                );
+              }
+              return const SizedBox.shrink();
+            }),
           ),
         ],
       );
@@ -876,18 +862,14 @@ class _AudioPageState extends State<AudioPage> {
             Obx(() {
               final position = _controller.position.value;
               if (_controller.player != null) {
-                return Text(
-                  DurationUtils.formatDuration(position),
-                );
+                return Text(DurationUtils.formatDuration(position));
               }
               return const SizedBox.shrink();
             }),
             Obx(() {
               final duration = _controller.duration.value;
               if (_controller.player != null) {
-                return Text(
-                  DurationUtils.formatDuration(duration),
-                );
+                return Text(DurationUtils.formatDuration(duration));
               }
               return const SizedBox.shrink();
             }),
@@ -906,18 +888,12 @@ class _AudioPageState extends State<AudioPage> {
       leading: Obx(
         () => IconButton(
           onPressed: _showPlaySettings,
-          icon: Icon(
-            size: 26,
-            _controller.playMode.value.icon,
-          ),
+          icon: Icon(size: 26, _controller.playMode.value.icon),
         ),
       ),
       trailing: IconButton(
         onPressed: _showPlaylist,
-        icon: const Icon(
-          size: 26,
-          Icons.menu_rounded,
-        ),
+        icon: const Icon(size: 26, Icons.menu_rounded),
       ),
     );
   }
@@ -964,7 +940,7 @@ class _AudioPageState extends State<AudioPage> {
                         behavior: HitTestBehavior.opaque,
                         onTap: () {
                           _controller.onPause();
-                          Get.toNamed('/member?mid=${audioItem.owner.mid}');
+                          nav.space(audioItem.owner.mid);
                         },
                         child: Row(
                           spacing: 6,

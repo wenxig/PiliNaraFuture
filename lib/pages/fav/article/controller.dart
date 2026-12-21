@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/http/fav.dart';
 import 'package:pilinarafuture/http/loading_state.dart';
 import 'package:pilinarafuture/models_new/fav/fav_article/data.dart';
@@ -31,7 +32,9 @@ class FavArticleController
       loadingState
         ..value.data!.removeAt(index)
         ..refresh();
-      SmartDialog.showToast('已取消收藏');
+      SmartDialog.showToast(
+        tr('pages.fav.article.controller.showtoast_7fa7b63b'),
+      );
     } else {
       res.toast();
     }

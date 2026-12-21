@@ -1,5 +1,8 @@
+import 'package:pilinarafuture/router/navigation.dart';
+
 import 'dart:async';
-import 'dart:io' show Platform;
+
+import 'package:pilinarafuture/utils/platform_utils.dart';
 
 import 'package:pilinarafuture/common/widgets/pip_window.dart';
 import 'package:pilinarafuture/pages/video/controller.dart';
@@ -104,12 +107,12 @@ class PipOverlayService {
     if (navigator == null || current == null) {
       return 0;
     }
-    const playerRoutes = {'/videoV', '/liveRoom'};
     final nested = routeStackObserver.routesBelowWhile(
       current,
-      (route) => playerRoutes.contains(route.settings.name),
+      (route) => AppNavigation.isPlayback(route.settings),
     );
     for (final route in nested) {
+      nav.detach(route.settings);
       navigator.removeRoute(route);
     }
     if (kDebugMode && nested.isNotEmpty) {
@@ -149,7 +152,7 @@ class PipOverlayService {
     bool enabled,
   ) {
     // 1. 基础条件判断
-    if (!Platform.isAndroid ||
+    if (!PlatformUtils.isAndroid ||
         plPlayerController == null ||
         !plPlayerController.autoPiP ||
         !Pref.enableInAppPipToSystemPip) {

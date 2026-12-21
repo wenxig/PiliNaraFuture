@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/gesture/tap_gesture_recognizer.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
@@ -8,7 +10,6 @@ import 'package:pilinarafuture/models/dynamics/result.dart';
 import 'package:pilinarafuture/pages/dynamics/widgets/vote.dart';
 import 'package:pilinarafuture/utils/app_scheme.dart';
 import 'package:pilinarafuture/utils/num_utils.dart';
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
 Widget? addWidget(
@@ -35,17 +36,10 @@ Widget? addWidget(
               ? null
               : () => PiliScheme.routePushFromUrl(ugc.jumpUrl!),
           child: Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: 12,
-              vertical: 8,
-            ),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             child: Row(
               children: [
-                NetworkImgLayer(
-                  width: 120,
-                  height: 75,
-                  src: ugc.cover,
-                ),
+                NetworkImgLayer(width: 120, height: 75, src: ugc.cover),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Column(
@@ -100,13 +94,9 @@ Widget? addWidget(
                             ),
                             children: [
                               if (reserve.desc1?.text?.isNotEmpty == true)
-                                TextSpan(
-                                  text: reserve.desc1!.text,
-                                ),
+                                TextSpan(text: reserve.desc1!.text),
                               if (reserve.desc2?.text?.isNotEmpty == true)
-                                TextSpan(
-                                  text: '    ${reserve.desc2!.text}',
-                                ),
+                                TextSpan(text: '    ${reserve.desc2!.text}'),
                               if (reserve.desc3?.text?.isNotEmpty == true) ...[
                                 const TextSpan(text: '\n'),
                                 WidgetSpan(
@@ -126,8 +116,8 @@ Widget? addWidget(
                                       ? null
                                       : (NoDeadlineTapGestureRecognizer()
                                           ..onTap = () {
-                                            Get.toNamed(
-                                              '/webview',
+                                            nav.open(
+                                              RouteId.webview,
                                               parameters: {
                                                 'url': reserve.desc3!.jumpUrl!,
                                               },
@@ -165,15 +155,11 @@ Widget? addWidget(
                                   )
                                 : null,
                             visualDensity: VisualDensity.compact,
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 16,
-                            ),
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
                             tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                           ),
                           onPressed: canJump
-                              ? () => PiliScheme.routePushFromUrl(
-                                  btn.jumpUrl!,
-                                )
+                              ? () => PiliScheme.routePushFromUrl(btn.jumpUrl!)
                               : btn.disable == 1
                               ? null
                               : () async {
@@ -263,8 +249,8 @@ Widget? addWidget(
                                     ? null
                                     : (NoDeadlineTapGestureRecognizer()
                                         ..onTap = () {
-                                          Get.toNamed(
-                                            '/webview',
+                                          nav.open(
+                                            RouteId.webview,
                                             parameters: {
                                               'url': content.desc!.jumpUrl!,
                                             },
@@ -355,8 +341,10 @@ Widget? addWidget(
                                         color: theme.colorScheme.primary,
                                       ),
                                     ),
-                                    const TextSpan(
-                                      text: ' 起',
+                                    TextSpan(
+                                      text: tr(
+                                        'pages.dynamics.widgets.additional_panel.text_7c6024e4',
+                                      ),
                                       style: TextStyle(fontSize: 12),
                                     ),
                                   ],
@@ -376,9 +364,7 @@ Widget? addWidget(
                                 Radius.circular(6),
                               ),
                             ),
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                            ),
+                            padding: const EdgeInsets.symmetric(horizontal: 10),
                             visualDensity: const VisualDensity(
                               horizontal: -2,
                               vertical: -3,
@@ -410,10 +396,7 @@ Widget? addWidget(
                 : null,
           ),
           child: Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: 12,
-              vertical: 8,
-            ),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             child: Row(
               children: [
                 Container(
@@ -421,9 +404,7 @@ Widget? addWidget(
                     color: floor == 1
                         ? theme.colorScheme.surface
                         : theme.dividerColor.withValues(alpha: 0.08),
-                    borderRadius: const BorderRadius.all(
-                      Radius.circular(8),
-                    ),
+                    borderRadius: const BorderRadius.all(Radius.circular(8)),
                   ),
                   width: 70,
                   height: 50,
@@ -444,7 +425,10 @@ Widget? addWidget(
                           overflow: TextOverflow.ellipsis,
                         ),
                       Text(
-                        '${NumUtils.numFormat(vote.joinNum)}人参与',
+                        tr(
+                          'pages.dynamics.widgets.additional_panel.text_9d9ec405',
+                          [NumUtils.numFormat(vote.joinNum)],
+                        ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
@@ -477,7 +461,9 @@ Widget? addWidget(
                     ),
                     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   ),
-                  child: const Text('参与'),
+                  child: Text(
+                    tr('pages.dynamics.widgets.additional_panel.text_61ba7ff0'),
+                  ),
                 ),
               ],
             ),
@@ -500,9 +486,7 @@ Widget? addWidget(
                     width: 45,
                     height: 45,
                     src: content.cover,
-                    borderRadius: const BorderRadius.all(
-                      Radius.circular(6),
-                    ),
+                    borderRadius: const BorderRadius.all(Radius.circular(6)),
                   ),
                   const SizedBox(width: 10),
                 ],
@@ -536,9 +520,8 @@ Widget? addWidget(
                 if (content.button?.jumpUrl?.isNotEmpty == true) ...[
                   const SizedBox(width: 10),
                   FilledButton.tonal(
-                    onPressed: () => PiliScheme.routePushFromUrl(
-                      content.button!.jumpUrl!,
-                    ),
+                    onPressed: () =>
+                        PiliScheme.routePushFromUrl(content.button!.jumpUrl!),
                     style: FilledButton.styleFrom(
                       shape: const RoundedRectangleBorder(
                         borderRadius: BorderRadius.all(Radius.circular(6)),
@@ -694,11 +677,11 @@ Widget? addWidget(
     return Padding(
       padding: const .all(12),
       child: SelectionText(
-        '''
-additional panel error
-id: $idStr
-type: $type
-err: $e''',
+        tr('pages.dynamics.widgets.additional_panel.selectiontext_94c64fa3', [
+          idStr,
+          type,
+          e,
+        ]),
       ),
     );
   }

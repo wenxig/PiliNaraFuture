@@ -1,6 +1,8 @@
+import 'package:pilinarafuture/utils/write_buffer.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/utils/extension/size_ext.dart';
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/pages/shorts/view.dart';
-
-import 'dart:io';
 
 import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/floating_navigation_bar.dart';
@@ -11,12 +13,10 @@ import 'package:pilinarafuture/common/widgets/route_aware_mixin.dart';
 import 'package:pilinarafuture/models/common/nav_bar_config.dart';
 import 'package:pilinarafuture/pages/home/view.dart';
 import 'package:pilinarafuture/pages/main/controller.dart';
-import 'package:pilinarafuture/utils/android/bindings.g.dart';
+import 'package:pilinarafuture/utils/android/android_helper.dart';
 import 'package:pilinarafuture/utils/app_scheme.dart';
 import 'package:pilinarafuture/utils/desktop/tray_controller.dart';
 import 'package:pilinarafuture/utils/desktop/window_controller.dart';
-import 'package:pilinarafuture/utils/extension/context_ext.dart';
-import 'package:pilinarafuture/utils/extension/size_ext.dart';
 import 'package:pilinarafuture/utils/extension/theme_ext.dart';
 import 'package:pilinarafuture/utils/mobile_observer.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
@@ -48,14 +48,14 @@ class _MainAppState extends PopScopeState<MainApp>
   void initState() {
     super.initState();
     addObserverMobile(this);
-    if (Platform.isMacOS) {
+    if (PlatformUtils.isMacOS) {
       HardwareKeyboard.instance.addHandler(_handleKeyEvent);
     }
     if (PlatformUtils.isDesktop) {
       WindowController.instance.init();
       TrayController.instance.init();
     }
-    if (!Platform.isMacOS) {
+    if (!PlatformUtils.isMacOS) {
       PiliScheme.init();
     }
   }
@@ -97,6 +97,9 @@ class _MainAppState extends PopScopeState<MainApp>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused || state == AppLifecycleState.hidden) {
+      CoalescingWriter.flushAll();
+    }
     if (state == AppLifecycleState.resumed) {
       _mainController
         ..checkUnreadDynamic()
@@ -107,7 +110,7 @@ class _MainAppState extends PopScopeState<MainApp>
 
   @override
   void dispose() {
-    if (Platform.isMacOS) {
+    if (PlatformUtils.isMacOS) {
       HardwareKeyboard.instance.removeHandler(_handleKeyEvent);
     }
     if (PlatformUtils.isDesktop) {
@@ -129,8 +132,8 @@ class _MainAppState extends PopScopeState<MainApp>
 
   @pragma('vm:prefer-inline')
   static void _onBack() {
-    if (Platform.isAndroid) {
-      AndroidHelper.back();
+    if (PlatformUtils.isAndroid) {
+      PiliAndroidHelper.back();
     }
   }
 
@@ -211,30 +214,6 @@ class _MainAppState extends PopScopeState<MainApp>
           ),
         );
       }
-
-      if (_mainController.hideBottomBar) {
-        if (_mainController.barOffset case final barOffset?) {
-          return Obx(
-            () => FractionalTranslation(
-              translation: Offset(
-                0.0,
-                barOffset.value / Style.topBarHeight,
-              ),
-              child: bottomNav,
-            ),
-          );
-        }
-        if (_mainController.showBottomBar case final showBottomBar?) {
-          return Obx(
-            () => AnimatedSlide(
-              curve: Curves.easeInOutCubicEmphasized,
-              duration: const Duration(milliseconds: 500),
-              offset: Offset(0, showBottomBar.value ? 0 : 1),
-              child: bottomNav,
-            ),
-          );
-        }
-      }
     }
 
     return bottomNav;
@@ -242,7 +221,8 @@ class _MainAppState extends PopScopeState<MainApp>
 
   Widget _sideBar() {
     if (_mainController.navigationBars.length > 1) {
-      if (context.isTablet && _mainController.optTabletNav) {
+      if ((MediaQuery.sizeOf(context).shortestSide >= 600) &&
+          _mainController.optTabletNav) {
         return Padding(
           padding: const .only(top: 25),
           child: MediaQuery.removePadding(
@@ -256,7 +236,6 @@ class _MainAppState extends PopScopeState<MainApp>
                       _padding.left,
                 ),
                 child: NavigationDrawer(
-                  /// apply `lib/scripts/navigation_drawer.patch`
                   flex: 5,
                   backgroundColor: Colors.transparent,
                   onDestinationSelected: _mainController.setIndex,
@@ -280,10 +259,7 @@ class _MainAppState extends PopScopeState<MainApp>
                                 )
                               : Text(e.label),
                           icon: _buildIcon(type: e),
-                          selectedIcon: _buildIcon(
-                            type: e,
-                            selected: true,
-                          ),
+                          selectedIcon: _buildIcon(type: e, selected: true),
                         ),
                       )
                       .toList(),
@@ -389,17 +365,38 @@ class _MainAppState extends PopScopeState<MainApp>
         padding = .only(top: _padding.top, right: _padding.right);
       }
 
-      final mainLayout = MainLayout(
+      final body = Padding(padding: padding, child: child);
+      Widget buildLayout(double hiddenFraction) => MainLayout(
         sideBar: sideBar,
         bottomNav: bottomNav,
-        // 两种底栏形态都给内容腾出空间：用 layout 阶段实测高度收缩 body。
         reserveForBottomNav: bottomNav != null,
-        // 悬浮胶囊额外留 10px 呼吸空间；满宽贴底栏完全避开即可。
         bottomNavGap: bottomNav != null && _mainController.floatingNavBar
             ? 10.0
             : 0.0,
-        body: Padding(padding: padding, child: child),
+        bottomNavHiddenFraction: hiddenFraction,
+        bottomSafeArea: _padding.bottom,
+        body: body,
       );
+
+      final Widget mainLayout;
+      if (bottomNav != null && _mainController.hideBottomBar) {
+        if (_mainController.barOffset case final barOffset?) {
+          mainLayout = Obx(
+            () => buildLayout(barOffset.value / Style.topBarHeight),
+          );
+        } else if (_mainController.showBottomBar case final showBottomBar?) {
+          mainLayout = Obx(
+            () => BottomNavHideTransition(
+              shown: showBottomBar.value,
+              builder: (_, fraction, _) => buildLayout(fraction),
+            ),
+          );
+        } else {
+          mainLayout = buildLayout(0);
+        }
+      } else {
+        mainLayout = buildLayout(0);
+      }
       child = Material(
         child: Pref.enableGradientBg
             ? Stack(
@@ -473,19 +470,17 @@ class _MainAppState extends PopScopeState<MainApp>
   Widget _buildIcon({required NavigationBarType type, bool selected = false}) {
     final icon = selected ? type.selectIcon : type.icon;
     return type == .dynamics
-        ? Obx(
-            () {
-              final dynCount = _mainController.dynCount.value;
-              return Badge(
-                isLabelVisible: dynCount > 0,
-                label: _mainController.dynamicBadgeMode == .number
-                    ? Text(dynCount.toString())
-                    : null,
-                padding: const .symmetric(horizontal: 6),
-                child: icon,
-              );
-            },
-          )
+        ? Obx(() {
+            final dynCount = _mainController.dynCount.value;
+            return Badge(
+              isLabelVisible: dynCount > 0,
+              label: _mainController.dynamicBadgeMode == .number
+                  ? Text(dynCount.toString())
+                  : null,
+              padding: const .symmetric(horizontal: 6),
+              child: icon,
+            );
+          })
         : icon;
   }
 
@@ -496,12 +491,12 @@ class _MainAppState extends PopScopeState<MainApp>
         const SizedBox(height: 8),
         msgBadge(_mainController),
         IconButton(
-          tooltip: '搜索',
-          icon: const Icon(
+          tooltip: tr('pages.main.view.tooltip_44ce7ae9'),
+          icon: Icon(
             Icons.search_outlined,
-            semanticLabel: '搜索',
+            semanticLabel: tr('pages.main.view.semanticlabel_44ce7ae9'),
           ),
-          onPressed: () => Get.toNamed('/search'),
+          onPressed: () => nav.open(RouteId.search),
         ),
       ],
     );

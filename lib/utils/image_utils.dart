@@ -1,5 +1,7 @@
+import 'package:pilinarafuture/i18n/strings.dart';
+
 import 'dart:async' show FutureOr;
-import 'dart:io' show File, Platform;
+import 'dart:io' show File;
 import 'dart:math' as math;
 import 'dart:typed_data' show Uint8List;
 import 'dart:ui' as ui;
@@ -28,7 +30,7 @@ import 'package:share_plus/share_plus.dart';
 
 abstract final class ImageUtils {
   static bool silentDownImg = Pref.silentDownImg;
-  static final _albumPath = Platform.isAndroid
+  static final _albumPath = PlatformUtils.isAndroid
       ? 'Pictures/${Constants.appName}'
       : Constants.appName;
 
@@ -36,9 +38,7 @@ abstract final class ImageUtils {
   static Future<void> onShareImg(String url) async {
     try {
       SmartDialog.showLoading();
-      final res = await CacheManager.manager.getSingleFile(
-        url.http2https,
-      );
+      final res = await CacheManager.manager.getSingleFile(url.http2https);
       SmartDialog.dismiss();
       await SharePlus.instance.share(
         ShareParams(
@@ -55,9 +55,8 @@ abstract final class ImageUtils {
   static Future<void> copyImg(String url) async {
     try {
       SmartDialog.showLoading(msg: '正在复制');
-      final file = (await CacheManager.manager.getFileFromCache(
-        url.http2https,
-      ))?.file;
+      final file = (await CacheManager.manager.getFileFromCache(url.http2https))
+          ?.file;
       File? tempFile;
       final filePath =
           file?.path ??
@@ -74,32 +73,32 @@ abstract final class ImageUtils {
       final bytes = await (file ?? tempFile!).readAsBytes();
       await FlutterClipboard.copyImage(bytes);
       SmartDialog.dismiss(status: SmartStatus.loading);
-      SmartDialog.showToast('已复制');
+      SmartDialog.showToast(tr('utils.image_utils.showtoast_8f6f8d97'));
       tempFile?.tryDel();
     } catch (e) {
       SmartDialog.dismiss(status: SmartStatus.loading);
-      SmartDialog.showToast('复制失败: $e');
+      SmartDialog.showToast(tr('utils.image_utils.showtoast_9878a9c6', [e]));
     }
   }
 
   // 获取存储权限
   static Future<bool> requestPer() async {
-    final status = Platform.isAndroid
+    final status = PlatformUtils.isAndroid
         ? await Permission.storage.request()
         : await Permission.photos.request();
     if (status == PermissionStatus.denied ||
         status == PermissionStatus.permanentlyDenied) {
       SmartDialog.show(
         builder: (context) => AlertDialog(
-          title: const Text('提示'),
-          content: const Text('存储权限未授权'),
+          title: Text(tr('utils.image_utils.text_f56c6c82')),
+          content: Text(tr('utils.image_utils.text_b810a84d')),
           actions: [
             TextButton(
               onPressed: () {
                 SmartDialog.dismiss();
                 openAppSettings();
               },
-              child: const Text('去授权'),
+              child: Text(tr('utils.image_utils.text_254f4dad')),
             ),
           ],
         ),
@@ -111,7 +110,7 @@ abstract final class ImageUtils {
   }
 
   static FutureOr<bool> checkPermissionDependOnSdkInt() {
-    if (Platform.isAndroid) {
+    if (PlatformUtils.isAndroid) {
       if (DeviceUtils.sdkInt < 29) {
         return requestPer();
       } else {
@@ -139,7 +138,7 @@ abstract final class ImageUtils {
       final res = await Request().downloadFile(liveUrl.http2https, videoPath);
       if (res.statusCode != 200) throw '${res.statusCode}';
 
-      if (Platform.isIOS) {
+      if (PlatformUtils.isIOS) {
         final imageFile = await CacheManager.manager.getSingleFile(
           url.http2https,
         );
@@ -152,9 +151,9 @@ abstract final class ImageUtils {
           height: height,
         ).whenComplete(File(videoPath).tryDel);
         if (success) {
-          SmartDialog.showToast(' 已保存 ');
+          SmartDialog.showToast(tr('utils.image_utils.showtoast_653fc33f'));
         } else {
-          SmartDialog.showToast('保存失败');
+          SmartDialog.showToast(tr('utils.image_utils.showtoast_6309a3bb'));
           return false;
         }
       } else {
@@ -195,7 +194,7 @@ abstract final class ImageUtils {
           cleanUp: (successValue) => successValue.$1.tryDel(),
         );
       } catch (e) {
-        SmartDialog.showToast('保存失败');
+        SmartDialog.showToast(tr('utils.image_utils.showtoast_6309a3bb'));
         return false;
       }
       if (PlatformUtils.isMobile) {
@@ -213,7 +212,7 @@ abstract final class ImageUtils {
       } else {
         final dst = await FilePicker.getDirectoryPath();
         if (dst == null) {
-          SmartDialog.showToast('取消保存');
+          SmartDialog.showToast(tr('utils.image_utils.showtoast_fa316ddb'));
           return false;
         }
         await Future.wait([
@@ -221,7 +220,7 @@ abstract final class ImageUtils {
             src.moveOrCopy(path.join(dst, name)),
         ]);
       }
-      SmartDialog.showToast(' 已保存 ');
+      SmartDialog.showToast(tr('utils.image_utils.showtoast_653fc33f'));
       return true;
     } finally {
       if (!silentDownImg) SmartDialog.dismiss(status: .loading);
@@ -300,9 +299,11 @@ abstract final class ImageUtils {
       );
       SmartDialog.dismiss();
       if (res.isSuccess) {
-        SmartDialog.showToast(' 已保存 ');
+        SmartDialog.showToast(tr('utils.image_utils.showtoast_653fc33f'));
       } else {
-        SmartDialog.showToast('保存失败，${res.errorMessage}');
+        SmartDialog.showToast(
+          tr('utils.image_utils.showtoast_720be8b8', [res.errorMessage]),
+        );
       }
     } else {
       SmartDialog.dismiss();
@@ -311,11 +312,11 @@ abstract final class ImageUtils {
         bytes: Uint8List(0),
       );
       if (savePath == null) {
-        SmartDialog.showToast("取消保存");
+        SmartDialog.showToast(tr('utils.image_utils.showtoast_fa316ddb'));
         return null;
       }
       await File.fromUri(savePath).writeAsBytes(bytes);
-      SmartDialog.showToast(' 已保存 ');
+      SmartDialog.showToast(tr('utils.image_utils.showtoast_653fc33f'));
       res = SaveResult(true, null);
     }
     return res;
@@ -328,7 +329,7 @@ abstract final class ImageUtils {
   }) async {
     final file = File(filePath);
     if (!file.existsSync()) {
-      SmartDialog.showToast("文件不存在");
+      SmartDialog.showToast(tr('utils.image_utils.showtoast_3703e478'));
       return;
     }
     SaveResult? res;
@@ -345,7 +346,7 @@ abstract final class ImageUtils {
         bytes: Uint8List(0),
       );
       if (savePath == null) {
-        SmartDialog.showToast("取消保存");
+        SmartDialog.showToast(tr('utils.image_utils.showtoast_fa316ddb'));
         return;
       }
       await file.copy(savePath.toFilePath());
@@ -353,9 +354,11 @@ abstract final class ImageUtils {
     }
     if (needToast) {
       if (res.isSuccess) {
-        SmartDialog.showToast(' 已保存 ');
+        SmartDialog.showToast(tr('utils.image_utils.showtoast_653fc33f'));
       } else {
-        SmartDialog.showToast('保存失败，${res.errorMessage}');
+        SmartDialog.showToast(
+          tr('utils.image_utils.showtoast_720be8b8', [res.errorMessage]),
+        );
       }
     }
   }

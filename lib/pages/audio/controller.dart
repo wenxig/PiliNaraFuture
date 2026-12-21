@@ -1,5 +1,7 @@
+import 'package:pilinarafuture/settings/settings.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
+
 import 'dart:async';
-import 'dart:io' show Platform;
 
 import 'package:pilinarafuture/common/constants.dart';
 import 'package:pilinarafuture/common/widgets/dialog/simple_dialog_option.dart';
@@ -18,7 +20,9 @@ import 'package:pilinarafuture/http/browser_ua.dart';
 import 'package:pilinarafuture/http/constants.dart';
 import 'package:pilinarafuture/http/loading_state.dart';
 import 'package:pilinarafuture/models/common/audio_normalization.dart';
-import 'package:pilinarafuture/models/video/play/url.dart' as http_model show Volume;
+import 'package:pilinarafuture/models/video/play/url.dart'
+    as http_model
+    show Volume;
 import 'package:pilinarafuture/pages/common/common_intro_controller.dart'
     show FavMixin;
 import 'package:pilinarafuture/pages/dynamics_repost/view.dart';
@@ -41,17 +45,15 @@ import 'package:pilinarafuture/utils/id_utils.dart';
 import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/utils/share_utils.dart';
-import 'package:pilinarafuture/utils/storage.dart';
-import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 import 'package:pilinarafuture/utils/video_utils.dart';
 import 'package:fixnum/fixnum.dart' show Int64;
-import 'package:flutter/foundation.dart' show kDebugMode;
+import 'package:flutter/foundation.dart' show kDebugMode, visibleForTesting;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:media_kit/media_kit.dart';
+import 'package:pilinarafuture/plugin/pl_player/platform/player.dart';
 
 class AudioController extends GetxController
     with
@@ -86,12 +88,9 @@ class AudioController extends GetxController
   }
 
   void applyVolumeCapped(double factor) {
-    setVolumeCapped(
-      player,
-      factor,
-      reapplyFilters: applyAudioNormalization,
-    );
+    setVolumeCapped(player, factor, reapplyFilters: applyAudioNormalization);
   }
+
   late Int64 id;
   late Int64 oid;
   late List<Int64> subId;
@@ -176,11 +175,7 @@ class AudioController extends GetxController
       _lastVolume = null;
     }
     desktopVolume.value = volume;
-    setVolumeCapped(
-      player,
-      volume,
-      reapplyFilters: applyAudioNormalization,
-    );
+    setVolumeCapped(player, volume, reapplyFilters: applyAudioNormalization);
   }
 
   void syncVolume([_]) {
@@ -194,7 +189,7 @@ class AudioController extends GetxController
         reapplyFilters: videoController.applyAudioNormalization,
       );
     }
-    GStorage.setting.put(SettingBoxKey.desktopVolume, volume.toPrecision(3));
+    prefs.write(K.desktopVolume.to(volume.toPrecision(3)));
   }
 
   @override
@@ -287,6 +282,7 @@ class AudioController extends GetxController
 
   Future<void>? onSeek(Duration duration) {
     if (kDebugMode) debugPrint('AudioController: onSeek to $duration');
+    _videoDetailController?.syncPositionFromAudio(duration);
     _updatePlaybackState(position: duration);
     return player?.seek(duration);
   }
@@ -430,10 +426,7 @@ class AudioController extends GetxController
       // mpv cannot clear referer option
       headers: {'Referer': ?referer},
     );
-    await activePlayer.open(
-      Media(url, start: _start),
-      play: false,
-    );
+    await activePlayer.open(Media(url, start: _start), play: false);
     applyAudioNormalization();
     await onPlay();
     _start = null;
@@ -458,7 +451,7 @@ class AudioController extends GetxController
     player = await Player.create(
       configuration: PlayerConfiguration(
         options: {
-          if (Platform.isAndroid) 'ao': Pref.audioOutput,
+          if (PlatformUtils.isAndroid) 'ao': Pref.audioOutput,
           ...Pref.initBuffer(),
         },
       ),
@@ -476,6 +469,25 @@ class AudioController extends GetxController
           : (Pref.enableAppVolume ? 1.0 : Pref.playerVolume / 100),
       reapplyFilters: applyAudioNormalization,
     );
+    _bindPlayerStreams();
+  }
+
+  @visibleForTesting
+  void attachForTesting({
+    required Player testPlayer,
+    VideoDetailController? videoDetailController,
+  }) {
+    _hasInit = true;
+    player = testPlayer;
+    _videoDetailController = videoDetailController;
+    animController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 200),
+    );
+    _bindPlayerStreams();
+  }
+
+  void _bindPlayerStreams() {
     final stream = player!.stream;
     _subscriptions = [
       stream.position.listen((position) {
@@ -486,7 +498,7 @@ class AudioController extends GetxController
             _updatePlaybackState(position: position);
           }
           this.position.value = seconds;
-          _videoDetailController?.playedTime = position;
+          _videoDetailController?.syncPositionFromAudio(position);
         }
       }),
       stream.duration.listen((duration) {
@@ -511,8 +523,11 @@ class AudioController extends GetxController
         }
       }),
       stream.completed.listen((completed) {
-        _videoDetailController?.playedTime = player!.state.duration;
         if (completed) {
+          final dur = player?.state.duration;
+          if (dur != null && dur > Duration.zero) {
+            _videoDetailController?.syncPositionFromAudio(dur);
+          }
           _playerStatus = .completed;
           _startStatusTimer();
           if (shutdownTimerService.isWaiting) {
@@ -548,7 +563,7 @@ class AudioController extends GetxController
   @override
   Future<void> actionLikeVideo() async {
     if (!isLogin) {
-      SmartDialog.showToast('账号未登录');
+      SmartDialog.showToast(tr('pages.audio.controller.showtoast_14a2c5dc'));
       return;
     }
     final newVal = !hasLike.value;
@@ -577,7 +592,7 @@ class AudioController extends GetxController
   @override
   Future<void> actionTriple() async {
     if (!isLogin) {
-      SmartDialog.showToast('账号未登录');
+      SmartDialog.showToast(tr('pages.audio.controller.showtoast_14a2c5dc'));
       return;
     }
     final res = await AudioGrpc.audioTripleLike(
@@ -599,9 +614,9 @@ class AudioController extends GetxController
       }
       hasFav.value = true;
       if (!hasCoin) {
-        SmartDialog.showToast('投币失败');
+        SmartDialog.showToast(tr('pages.audio.controller.showtoast_d5ccb826'));
       } else {
-        SmartDialog.showToast('三连成功');
+        SmartDialog.showToast(tr('pages.audio.controller.showtoast_dc3a40a6'));
       }
     } else {
       res.toast();
@@ -646,7 +661,7 @@ class AudioController extends GetxController
   @override
   void showFavBottomSheet(BuildContext context, {bool isLongPress = false}) {
     if (!isLogin) {
-      SmartDialog.showToast('账号未登录');
+      SmartDialog.showToast(tr('pages.audio.controller.showtoast_14a2c5dc'));
       return;
     }
     if (enableQuickFav) {
@@ -679,27 +694,33 @@ class AudioController extends GetxController
         contentPadding: const EdgeInsets.symmetric(vertical: 12),
         children: [
           DialogOption(
-            child: const Text('复制链接', style: TextStyle(fontSize: 14)),
+            child: Text(
+              tr('pages.audio.controller.text_8e86f9b1'),
+              style: TextStyle(fontSize: 14),
+            ),
             onPressed: () {
               Get.back();
               Utils.copyText(audioUrl);
             },
           ),
           DialogOption(
-            child: const Text('其它app打开', style: TextStyle(fontSize: 14)),
+            child: Text(
+              tr('pages.audio.controller.text_be06288e'),
+              style: TextStyle(fontSize: 14),
+            ),
             onPressed: () {
               Get.back();
               PiliAndroidHelper.openUrl(audioUrl);
             },
           ),
           DialogOption(
-            child: const Text('分享视频', style: TextStyle(fontSize: 14)),
+            child: Text(
+              tr('pages.audio.controller.text_1a24caba'),
+              style: TextStyle(fontSize: 14),
+            ),
             onPressed: () {
               Get.back();
-              if (audioItem.value case DetailItem(
-                :final arc,
-                :final owner,
-              )) {
+              if (audioItem.value case DetailItem(:final arc, :final owner)) {
                 ShareUtils.shareText(
                   '${arc.title} '
                   'UP主: ${owner.name}'
@@ -710,13 +731,13 @@ class AudioController extends GetxController
           ),
           if (isLogin)
             DialogOption(
-              child: const Text('分享至动态', style: TextStyle(fontSize: 14)),
+              child: Text(
+                tr('pages.audio.controller.text_d8216c17'),
+                style: TextStyle(fontSize: 14),
+              ),
               onPressed: () {
                 Get.back();
-                if (audioItem.value case DetailItem(
-                  :final arc,
-                  :final owner,
-                )) {
+                if (audioItem.value case DetailItem(:final arc, :final owner)) {
                   showModalBottomSheet(
                     context: context,
                     isScrollControlled: true,
@@ -734,13 +755,13 @@ class AudioController extends GetxController
             ),
           if (isUgc && isLogin)
             DialogOption(
-              child: const Text('分享至消息', style: TextStyle(fontSize: 14)),
+              child: Text(
+                tr('pages.audio.controller.text_49a4223a'),
+                style: TextStyle(fontSize: 14),
+              ),
               onPressed: () {
                 Get.back();
-                if (audioItem.value case DetailItem(
-                  :final arc,
-                  :final owner,
-                )) {
+                if (audioItem.value case DetailItem(:final arc, :final owner)) {
                   try {
                     PageUtils.pmShare(
                       context,
@@ -875,7 +896,8 @@ class AudioController extends GetxController
   int? get timeLength => player?.state.duration.inMilliseconds ?? 0;
 
   @override
-  Future<void>? seekTo(Duration duration) => onSeek(duration);
+  Future<void>? seekTo(Duration duration, {bool userInitiated = true}) =>
+      onSeek(duration);
 
   @override
   bool get autoPlay => true;

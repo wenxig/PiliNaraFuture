@@ -1,9 +1,12 @@
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/widgets/dialog/dialog.dart';
 import 'package:pilinarafuture/common/widgets/dialog/simple_dialog_option.dart';
 import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
-import 'package:pilinarafuture/common/widgets/scroll_physics.dart' show tabBarView;
+import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
+    show tabBarView;
 import 'package:pilinarafuture/common/widgets/view_safe_area.dart';
 import 'package:pilinarafuture/http/loading_state.dart';
 import 'package:pilinarafuture/models/member/tags.dart';
@@ -22,20 +25,17 @@ import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
 class FollowPage extends StatefulWidget {
-  const FollowPage({super.key});
+  const FollowPage({super.key, this.userId, this.userName});
+
+  final int? userId;
+  final String? userName;
 
   @override
   State<FollowPage> createState() => _FollowPageState();
 
   static void toFollowPage({dynamic mid, String? name}) {
     if (mid == null) return;
-    Get.toNamed(
-      '/follow',
-      arguments: {
-        'mid': safeToInt(mid),
-        'name': name,
-      },
-    );
+    nav.open(RouteId.follow, arguments: {'mid': safeToInt(mid), 'name': name});
   }
 }
 
@@ -47,7 +47,10 @@ class _FollowPageState extends State<FollowPage>
   @override
   void initState() {
     super.initState();
-    _followController = Get.put(FollowController(_tag), tag: _tag);
+    _followController = Get.put(
+      FollowController(_tag, widget.userId, widget.userName),
+      tag: _tag,
+    );
   }
 
   @override
@@ -91,10 +94,11 @@ class _FollowPageState extends State<FollowPage>
 
   PreferredSizeWidget get _buildAppBar => AppBar(
     title: _followController.isOwner
-        ? const Text('我的关注')
+        ? Text(tr('pages.follow.view.text_9dccba0e'))
         : Obx(() {
             final name = _followController.name.value;
-            if (name != null) return Text('$name的关注');
+            if (name != null)
+              return Text(tr('pages.follow.view.text_0bd6548e', [name]));
             return const SizedBox.shrink();
           }),
     actions: _followController.isOwner
@@ -105,7 +109,7 @@ class _FollowPageState extends State<FollowPage>
                 _followController.onCreateFavTag,
               ),
               icon: const Icon(Icons.add),
-              tooltip: '新建分组',
+              tooltip: tr('pages.follow.view.tooltip_3d49d9fc'),
             ),
             IconButton(
               onPressed: () {
@@ -115,29 +119,27 @@ class _FollowPageState extends State<FollowPage>
                 Get.to(FollowTagSortPage(controller: _followController));
               },
               icon: const Icon(Icons.sort),
-              tooltip: '分组排序',
+              tooltip: tr('pages.follow.view.tooltip_899c7b8b'),
             ),
             IconButton(
-              onPressed: () => Get.toNamed(
-                '/followSearch',
-                arguments: {
-                  'mid': _followController.mid,
-                },
+              onPressed: () => nav.open(
+                RouteId.followSearch,
+                arguments: {'mid': _followController.mid},
               ),
               icon: const Icon(Icons.search_outlined),
-              tooltip: '搜索',
+              tooltip: tr('pages.follow.view.tooltip_44ce7ae9'),
             ),
             StaticPopupMenuButton(
               icon: const Icon(Icons.more_vert),
               itemBuilder: (context) => [
                 PopupMenuItem(
-                  onTap: () => Get.toNamed('/blackListPage'),
-                  child: const Row(
+                  onTap: () => nav.open(RouteId.blackListPage),
+                  child: Row(
                     spacing: 10,
                     mainAxisSize: .min,
                     children: [
                       Icon(Icons.block, size: 19),
-                      Text('黑名单管理'),
+                      Text(tr('pages.follow.view.text_abe022e5')),
                     ],
                   ),
                 ),
@@ -204,9 +206,8 @@ class _FollowPageState extends State<FollowPage>
                   //   _onHandleTag(value, item);
                   // }
                   try {
-                    Get.find<FollowChildController>(
-                      tag: '$_tag${item.tagid}',
-                    ).animateToTop();
+                    Get.find<FollowChildController>(tag: '$_tag${item.tagid}')
+                        .animateToTop();
                   } catch (_) {}
                 }
               },
@@ -237,7 +238,7 @@ class _FollowPageState extends State<FollowPage>
               String tagName = item.name!;
               showConfirmDialog(
                 context: context,
-                title: const Text('编辑分组名称'),
+                title: Text(tr('pages.follow.view.text_9064f48f')),
                 content: TextFormField(
                   autofocus: true,
                   initialValue: tagName,
@@ -254,19 +255,25 @@ class _FollowPageState extends State<FollowPage>
                 },
               );
             },
-            child: const Text('修改名称', style: TextStyle(fontSize: 14)),
+            child: Text(
+              tr('pages.follow.view.text_88f4625e'),
+              style: TextStyle(fontSize: 14),
+            ),
           ),
           DialogOption(
             onPressed: () {
               Get.back();
               showConfirmDialog(
                 context: context,
-                title: const Text('删除分组'),
-                content: const Text('删除后，该分组下的用户依旧保留？'),
+                title: Text(tr('pages.follow.view.text_7605c1d8')),
+                content: Text(tr('pages.follow.view.text_cff3d2ca')),
                 onConfirm: () => _followController.onDelTag(index, item.tagid!),
               );
             },
-            child: const Text('删除分组', style: TextStyle(fontSize: 14)),
+            child: Text(
+              tr('pages.follow.view.text_7605c1d8'),
+              style: TextStyle(fontSize: 14),
+            ),
           ),
         ],
       ),

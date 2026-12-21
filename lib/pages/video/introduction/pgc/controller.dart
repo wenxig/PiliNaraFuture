@@ -1,3 +1,6 @@
+import 'package:pilinarafuture/utils/request_utils.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
+
 import 'dart:async';
 import 'dart:math' as math;
 
@@ -42,6 +45,8 @@ typedef OnChangePgcEpisode = Function(
 });
 
 class PgcIntroController extends CommonIntroController {
+  PgcIntroController(super.videoDetailCtr);
+
   late int seasonId;
   late int epId;
 
@@ -77,7 +82,7 @@ class PgcIntroController extends CommonIntroController {
 
   @override
   void onInit() {
-    final args = Get.arguments;
+    final args = videoDetailCtr.args;
     seasonId = args['seasonId'];
     epId = args['epId'];
     isPgc = args['videoType'] == VideoType.pgc;
@@ -91,7 +96,8 @@ class PgcIntroController extends CommonIntroController {
 
     super.onInit();
 
-    seasonIndex = pgcItem.seasons?.indexWhere((e) => e.seasonId == seasonId) ?? 0;
+    seasonIndex =
+        pgcItem.seasons?.indexWhere((e) => e.seasonId == seasonId) ?? 0;
     _updateEpisodeIndex(cid.value);
 
     _onGetPgcInfo();
@@ -145,17 +151,15 @@ class PgcIntroController extends CommonIntroController {
   @override
   Future<void> actionLikeVideo() async {
     if (!isLogin) {
-      SmartDialog.showToast('账号未登录');
+      SmartDialog.showToast(
+        tr('pages.video.introduction.pgc.controller.showtoast_14a2c5dc'),
+      );
       return;
     }
     final newVal = !hasLike.value;
-    final result = await VideoHttp.likeVideo(bvid: bvid, type: newVal);
-    if (result case Success(:final response)) {
-      SmartDialog.showToast(newVal ? response : '取消赞');
+    if (await RequestUtils.setVideoLike(bvid, newVal)) {
       pgcItem.stat?.like += newVal ? 1 : -1;
       hasLike.value = newVal;
-    } else {
-      result.toast();
     }
   }
 
@@ -174,21 +178,30 @@ class PgcIntroController extends CommonIntroController {
         contentPadding: const EdgeInsets.symmetric(vertical: 12),
         children: [
           DialogOption(
-            child: const Text('复制链接', style: TextStyle(fontSize: 14)),
+            child: Text(
+              tr('pages.video.introduction.pgc.controller.text_8e86f9b1'),
+              style: TextStyle(fontSize: 14),
+            ),
             onPressed: () {
               Get.back();
               Utils.copyText(videoUrl);
             },
           ),
           DialogOption(
-            child: const Text('其它app打开', style: TextStyle(fontSize: 14)),
+            child: Text(
+              tr('pages.video.introduction.pgc.controller.text_be06288e'),
+              style: TextStyle(fontSize: 14),
+            ),
             onPressed: () {
               Get.back();
               PiliAndroidHelper.openUrl(videoUrl);
             },
           ),
           DialogOption(
-            child: const Text('分享视频', style: TextStyle(fontSize: 14)),
+            child: Text(
+              tr('pages.video.introduction.pgc.controller.text_1a24caba'),
+              style: TextStyle(fontSize: 14),
+            ),
             onPressed: () {
               final item = findEpisode(cid.value);
               Get.back();
@@ -200,7 +213,10 @@ class PgcIntroController extends CommonIntroController {
           ),
           if (isLogin)
             DialogOption(
-              child: const Text('分享至动态', style: TextStyle(fontSize: 14)),
+              child: Text(
+                tr('pages.video.introduction.pgc.controller.text_d8216c17'),
+                style: TextStyle(fontSize: 14),
+              ),
               onPressed: () {
                 Get.back();
                 final item = findEpisode(cid.value);
@@ -240,8 +256,8 @@ class PgcIntroController extends CommonIntroController {
             ),
           if (isLogin)
             DialogOption(
-              child: const Text(
-                '分享至消息',
+              child: Text(
+                tr('pages.video.introduction.pgc.controller.text_49a4223a'),
                 style: TextStyle(fontSize: 14),
               ),
               onPressed: () {
@@ -437,12 +453,16 @@ class PgcIntroController extends CommonIntroController {
   Future<void> actionTriple() async {
     feedBack();
     if (!isLogin) {
-      SmartDialog.showToast('账号未登录');
+      SmartDialog.showToast(
+        tr('pages.video.introduction.pgc.controller.showtoast_14a2c5dc'),
+      );
       return;
     }
     if (hasLike.value && hasCoin && hasFav.value) {
       // 已点赞、投币、收藏
-      SmartDialog.showToast('已三连');
+      SmartDialog.showToast(
+        tr('pages.video.introduction.pgc.controller.showtoast_d424f8d1'),
+      );
       return;
     }
     final result = await VideoHttp.pgcTriple(epId: epId, seasonId: seasonId);
@@ -462,9 +482,13 @@ class PgcIntroController extends CommonIntroController {
         hasFav.value = true;
       }
       if (!hasCoin) {
-        SmartDialog.showToast('投币失败');
+        SmartDialog.showToast(
+          tr('pages.video.introduction.pgc.controller.showtoast_d5ccb826'),
+        );
       } else {
-        SmartDialog.showToast('三连成功');
+        SmartDialog.showToast(
+          tr('pages.video.introduction.pgc.controller.showtoast_dc3a40a6'),
+        );
       }
     } else {
       result.toast();
@@ -535,7 +559,13 @@ class PgcIntroController extends CommonIntroController {
         : await FavHttp.addFavPugv(seasonId);
     if (res.isSuccess) {
       this.isFav.toggle();
-      SmartDialog.showToast('${isFav ? '取消' : ''}收藏成功');
+      SmartDialog.showToast(
+        tr('pages.video.introduction.pgc.controller.showtoast_d8b6e2a7', [
+          isFav
+              ? tr('pages.video.introduction.pgc.controller.argument_2cd0f3be')
+              : '',
+        ]),
+      );
     } else {
       res.toast();
     }
@@ -565,7 +595,9 @@ class PgcIntroController extends CommonIntroController {
           _onGetPgcInfo();
           return true;
         } else {
-          SmartDialog.showToast('剧集为空');
+          SmartDialog.showToast(
+            tr('pages.video.introduction.pgc.controller.showtoast_e40fcb16'),
+          );
         }
       } else {
         res.toast();
@@ -577,5 +609,4 @@ class PgcIntroController extends CommonIntroController {
     }
     return false;
   }
-
 }

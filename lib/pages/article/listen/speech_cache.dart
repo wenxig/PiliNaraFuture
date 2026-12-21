@@ -1,14 +1,14 @@
 // Async file operations keep cache maintenance off the UI thread.
 // ignore_for_file: avoid_slow_async_io
 
+import 'package:pilinarafuture/settings/settings.dart';
+
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
 import 'package:pilinarafuture/pages/article/listen/settings.dart';
 import 'package:pilinarafuture/utils/path_utils.dart';
-import 'package:pilinarafuture/utils/storage.dart';
-import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:crypto/crypto.dart';
 import 'package:path/path.dart' as path;
 
@@ -31,12 +31,11 @@ class ArticleSpeechCache {
   final int Function() _limitMb;
 
   static int configuredLimitMb() {
-    final value = GStorage.setting.get(SettingBoxKey.articleSpeechCacheLimitMb);
-    return (value is num && value.isFinite ? value.toInt() : defaultLimitMb)
-        .clamp(
-          minLimitMb,
-          maxLimitMb,
-        );
+    final value = prefs.stored(K.articleSpeechCacheLimitMb);
+    return (value ?? defaultLimitMb).clamp(
+      minLimitMb,
+      maxLimitMb,
+    );
   }
 
   static String keyFor(

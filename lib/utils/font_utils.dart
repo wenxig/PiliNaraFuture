@@ -1,30 +1,24 @@
-import 'dart:ffi';
+import 'package:pilinarafuture/settings/settings.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
+
+import 'system_fonts_native.dart'
+    if (dart.library.js_interop) 'system_fonts_web.dart';
+
 import 'dart:io' show Directory, File;
 import 'dart:ui' show loadFontFromList;
 
 import 'package:pilinarafuture/models/common/danmaku/danmaku_font_sync_mode.dart';
-import 'package:pilinarafuture/utils/android/bindings.g.dart';
 import 'package:pilinarafuture/utils/font_name_parser.dart';
-import 'package:pilinarafuture/utils/fontconfig.dart';
 import 'package:pilinarafuture/utils/path_utils.dart';
-import 'package:pilinarafuture/utils/storage.dart';
-import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 import 'package:crypto/crypto.dart';
-import 'package:ffi/ffi.dart';
 import 'package:file_picker/file_picker.dart';
-import 'package:flutter/foundation.dart'
-    show kDebugMode, defaultTargetPlatform, debugPrint;
+import 'package:flutter/foundation.dart' show kDebugMode, debugPrint;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:jni/jni.dart';
 import 'package:path/path.dart' as path;
-import 'package:win32/win32.dart';
 
 abstract final class FontUtils {
-  static final _fonts = <String>{};
-  static bool _initialized = false;
-
   static const _kFontExts = ['ttf', 'ttc', 'otf'];
   static final _kFontDir = path.join(appSupportDirPath, 'font');
 
@@ -76,10 +70,10 @@ abstract final class FontUtils {
     return family;
   }
 
-  static Future<void> _saveFonts() => GStorage.setting.putAll({
-    SettingBoxKey.customAppFont: customFonts,
-    SettingBoxKey.customAppFontNames: _customFontNames,
-  });
+  static Future<void> _saveFonts() => prefs.writeAll([
+    K.customAppFont.optional(customFonts),
+    K.customAppFontNames.optional(_customFontNames),
+  ]);
 
   /// 启动初始化：迁移旧格式 → 剔除失效条目 → 清理孤儿文件 → 装载在用字体。
   ///
@@ -108,7 +102,7 @@ abstract final class FontUtils {
   }
 
   /// 只装载当前真正会用到的字体：应用字体 + 独立弹幕字体
-  static Future<void> _loadActiveFonts() {
+  static Future<void> _loadActiveFonts() async {
     final families = <String>{
       ?Pref.appFont,
       ?Pref.cjkFontFamily,
@@ -117,7 +111,7 @@ abstract final class FontUtils {
           Pref.danmakuFontSyncMode == DanmakuFontSyncMode.custom)
         ?Pref.customDanmakuFontFamily,
     };
-    return Future.wait([
+    await Future.wait([
       for (final family in families)
         if (isCustomFont(family)) ?loadFontIfNecessary(family),
     ]);
@@ -128,9 +122,9 @@ abstract final class FontUtils {
     // 同一字体的并发装载合流到同一个 Future，避免重复注册
     return _loadingFonts.putIfAbsent(
       fontFamily,
-      () => _loadFont(
-        fontFamily,
-      ).whenComplete(() => _loadingFonts.remove(fontFamily)),
+      () =>
+          _loadFont(fontFamily)
+              .whenComplete(() => _loadingFonts.remove(fontFamily)),
     );
   }
 
@@ -194,14 +188,16 @@ abstract final class FontUtils {
 
       if (failed != 0) {
         SmartDialog.showToast(
-          firstFont == null ? '字体导入失败' : '$failed 个字体导入失败',
+          firstFont == null
+              ? tr('utils.font_utils.showtoast_4cc7d0a7')
+              : tr('utils.font_utils.showtoast_28b3079b', [failed]),
         );
       }
       return firstFont;
     } catch (_) {
       SmartDialog.dismiss(status: SmartStatus.loading);
       if (kDebugMode) rethrow;
-      SmartDialog.showToast('字体导入失败');
+      SmartDialog.showToast(tr('utils.font_utils.showtoast_4cc7d0a7'));
     }
     return null;
   }
@@ -255,7 +251,7 @@ abstract final class FontUtils {
       final fromFile = Utils.getFileName(fallbackName, fileExt: false);
       if (fromFile.isNotEmpty) return fromFile;
     }
-    return '未命名字体';
+    return tr('utils.font_utils.resolvename_3d3ea047');
   }
 
   /// 取内容哈希前 16 位十六进制：足够防碰撞，又不会让族名过长
@@ -304,29 +300,30 @@ abstract final class FontUtils {
   /// 被移除的字体若正在使用，立即回落到默认，
   /// 避免设置项指向一个已经不存在的字体
   static Future<void> _resetSelection(Set<String> removed) async {
-    final updates = <String, dynamic>{};
-    final readingSettings = GStorage.setting.get(
-      SettingBoxKey.articleReadingSettings,
-    );
-    if (readingSettings is Map &&
+    final updates = <Change>[];
+    final readingSettings = prefs.stored(K.articleReadingSettings);
+    if (readingSettings != null &&
         removed.contains(readingSettings['fontFamily'])) {
-      updates[SettingBoxKey.articleReadingSettings] = {
-        ...readingSettings,
-        'fontFamily': null,
-      };
+      updates.add(
+        K.articleReadingSettings.optional({
+          ...readingSettings,
+          'fontFamily': null,
+        }),
+      );
     }
     if (removed.contains(Pref.appFont)) {
-      updates[SettingBoxKey.appFont] = null;
+      updates.add(K.appFont.optional(null));
     }
     if (removed.contains(Pref.customDanmakuFontFamily)) {
-      updates[SettingBoxKey.customDanmakuFontFamily] = null;
+      updates.add(K.customDanmakuFontFamily.optional(null));
       if (Pref.danmakuFontSyncMode == DanmakuFontSyncMode.custom) {
-        updates[SettingBoxKey.danmakuFontSyncMode] =
-            DanmakuFontSyncMode.global.index;
+        updates.add(
+          K.danmakuFontSyncMode.optional(DanmakuFontSyncMode.global.index),
+        );
       }
     }
     if (updates.isNotEmpty) {
-      await GStorage.setting.putAll(updates);
+      await prefs.writeAll(updates);
     }
   }
 
@@ -375,22 +372,19 @@ abstract final class FontUtils {
     final legacyDanmakuPath = Pref.customDanmakuFontPath;
     if (legacyAppPath == null && legacyDanmakuPath == null) return;
 
-    final updates = <String, dynamic>{};
+    final updates = <Change>[];
     var poolChanged = false;
 
     if (legacyAppPath != null) {
       final legacyFamily = Pref.customFontFamily;
-      final family = await _adoptLegacyFont(
-        legacyAppPath,
-        Pref.customFontName,
-      );
+      final family = await _adoptLegacyFont(legacyAppPath, Pref.customFontName);
       poolChanged |= family != null;
       // appFont 为空时不自动选中：更早的版本没有 appFont 这个 key，
       // 与"导入过字体但特意选了系统默认"在存储上无法区分，
       // 宁可回到系统默认——字体已在池中，用户可自行选回。
       // 旧字体文件已丢失时 family 为 null，选中项一并置空。
       if (legacyFamily != null && Pref.appFont == legacyFamily) {
-        updates[SettingBoxKey.appFont] = family;
+        updates.add(K.appFont.optional(family));
       }
     }
 
@@ -403,11 +397,12 @@ abstract final class FontUtils {
       poolChanged |= family != null;
       if (legacyFamily != null) {
         // customDanmakuFontFamily 语义变更：改为存导入池的字体族名
-        updates[SettingBoxKey.customDanmakuFontFamily] = family;
+        updates.add(K.customDanmakuFontFamily.optional(family));
         if (family == null &&
             Pref.danmakuFontSyncMode == DanmakuFontSyncMode.custom) {
-          updates[SettingBoxKey.danmakuFontSyncMode] =
-              DanmakuFontSyncMode.global.index;
+          updates.add(
+            K.danmakuFontSyncMode.optional(DanmakuFontSyncMode.global.index),
+          );
         }
       }
     }
@@ -416,14 +411,14 @@ abstract final class FontUtils {
       await _saveFonts();
     }
     if (updates.isNotEmpty) {
-      await GStorage.setting.putAll(updates);
+      await prefs.writeAll(updates);
     }
-    await GStorage.setting.deleteAll(const {
-      SettingBoxKey.customFontPath,
-      SettingBoxKey.customFontFamily,
-      SettingBoxKey.customFontName,
-      SettingBoxKey.customDanmakuFontPath,
-      SettingBoxKey.customDanmakuFontName,
+    await prefs.resetAll(const {
+      K.customFontPath,
+      K.customFontFamily,
+      K.customFontName,
+      K.customDanmakuFontPath,
+      K.customDanmakuFontName,
     });
 
     for (final name in _kLegacyFontDirs) {
@@ -472,121 +467,5 @@ abstract final class FontUtils {
     }
   }
 
-  static Set<String> getFont() {
-    if (_initialized) return _fonts;
-    _initialized = true;
-    if (!switch (defaultTargetPlatform) {
-      .android => _initAndroid(),
-      .windows => _initWindows(),
-      .linux => _initLinux(),
-      _ => true,
-    }) {
-      // TODO: ios/macos CTFontManagerCopyAvailableFontFamilyNames
-      SmartDialog.showToast('加载系统字体失败');
-    }
-    return _fonts;
-  }
-
-  static int _enumFontCallback(
-    Pointer<LOGFONT> lpelfe,
-    Pointer<TEXTMETRIC> lpntme,
-    int fontType,
-    int lParam,
-  ) {
-    final familyName = lpelfe.ref.lfFaceName;
-    if (familyName.startsWith('@')) return 1;
-    _fonts.add(lpelfe.ref.lfFaceName);
-    return 1;
-  }
-
-  @pragma('vm:prefer-inline')
-  static bool _initWindows() {
-    final hdc = GetDC(null);
-
-    final logfont = calloc<LOGFONT>();
-    logfont.ref.lfCharSet = DEFAULT_CHARSET;
-    logfont.ref.lfFaceName = '';
-
-    try {
-      final result = EnumFontFamiliesEx(
-        hdc,
-        logfont,
-        Pointer.fromFunction(_enumFontCallback, 0),
-        const LPARAM(0),
-        0,
-      );
-
-      return result != 0;
-    } finally {
-      calloc.free(logfont);
-      ReleaseDC(null, hdc);
-    }
-  }
-
-  @pragma('vm:prefer-inline')
-  static bool _initLinux() {
-    final FontConfig fc;
-    try {
-      fc = FontConfig(DynamicLibrary.open('libfontconfig.so.1'));
-    } catch (e) {
-      if (kDebugMode) debugPrint('无法加载 Fontconfig 库: $e');
-      return false;
-    }
-
-    final config = fc.initLoadConfigAndFonts();
-    if (config == nullptr) {
-      if (kDebugMode) debugPrint('Fontconfig 初始化失败');
-      return false;
-    }
-
-    final fontSet = fc.configGetFonts(config, FontConfig.systemFontSet);
-    if (fontSet == nullptr) {
-      if (kDebugMode) debugPrint('无法获取系统字体集');
-      fc.configDestroy(config);
-      return false;
-    }
-
-    final nfont = fontSet.ref.nfont;
-    final family = 'family'.toNativeUtf8().cast<Char>();
-    for (int i = 0; i < nfont; i++) {
-      final pattern = fontSet.ref.fonts[i];
-      if (pattern == nullptr) continue;
-
-      final outPtr = calloc<Pointer<UnsignedChar>>();
-
-      try {
-        final result = fc.patternGetString(pattern, family, 0, outPtr);
-
-        if (result == 0) {
-          final strPtr = outPtr.value;
-          if (strPtr != nullptr) {
-            _fonts.add(strPtr.cast<Utf8>().toDartString());
-          }
-        }
-      } finally {
-        calloc.free(outPtr);
-      }
-    }
-    calloc.free(family);
-    fc.configDestroy(config);
-
-    return true;
-  }
-
-  @pragma('vm:prefer-inline')
-  static bool _initAndroid() {
-    final fontFamilies = AndroidHelper.fontFamilies();
-    if (fontFamilies != null) {
-      try {
-        final length = fontFamilies.length;
-        for (var i = 0; i < length; i++) {
-          _fonts.add(fontFamilies[i]!.toDartString(releaseOriginal: true));
-        }
-        return true;
-      } finally {
-        fontFamilies.release();
-      }
-    }
-    return false;
-  }
+  static Set<String> getFont() => SystemFonts.getFont();
 }

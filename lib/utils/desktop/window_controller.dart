@@ -1,11 +1,10 @@
-import 'dart:async' show Timer;
-import 'dart:io' show Platform;
+import 'package:pilinarafuture/utils/storage.dart';
+import 'package:pilinarafuture/utils/platform_utils.dart';
 
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
 import 'package:pilinarafuture/utils/desktop/tray_controller.dart';
 import 'package:pilinarafuture/utils/device_utils.dart';
-import 'package:pilinarafuture/utils/storage.dart';
-import 'package:pilinarafuture/utils/storage_key.dart';
+import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:nativeapi/nativeapi.dart' as nativeapi;
 import 'package:window_manager/window_manager.dart';
@@ -21,15 +20,10 @@ class WindowController {
 
   double? _opacity;
 
-  final _setting = GStorage.setting;
   bool _isMaximized = false;
   set windowMaximizedPref(bool value) {
-    _setting.put(SettingBoxKey.isWindowMaximized, value);
+    prefs.write(K.isWindowMaximized.to(value));
   }
-
-  Timer? _moveTimer;
-  Timer? _resizeTimer;
-  static const _kDuration = Duration(milliseconds: 200);
 
   late bool minimizeOnExit = Pref.minimizeOnExit;
   late bool pauseOnMinimize = Pref.pauseOnMinimize;
@@ -64,12 +58,10 @@ class WindowController {
         }
         break;
       case WindowMovedEvent():
-        _moveTimer?.cancel();
-        _moveTimer = Timer(_kDuration, onWindowMoved);
+        onWindowMoved();
         break;
       case WindowResizedEvent():
-        _resizeTimer?.cancel();
-        _resizeTimer = Timer(_kDuration, onWindowResized);
+        onWindowResized();
         break;
       case WindowCreatedEvent():
         break;
@@ -102,24 +94,29 @@ class WindowController {
   void onWindowMoved() {
     final window = _window;
     if (window == null) return;
+    // 全屏/最大化时窗口几何由合成器决定，写进配置会在下次启动被当成
+    // 普通窗口尺寸恢复（phosh 等面板会因此被压住）。
+    if (window.isFullScreen || window.isMaximized) return;
     if (PlPlayerController.instance?.updatePipBounds(window) ?? false) {
       return;
     }
     final position = window.position;
-    _setting.put(SettingBoxKey.windowPosition, [position.x, position.y]);
+    prefs.write(K.windowPosition.to([position.x, position.y]));
   }
 
   void onWindowResized() {
     final window = _window;
     if (window == null) return;
+    // 同上：全屏/最大化的尺寸不是用户设定的窗口尺寸。
+    if (window.isFullScreen || window.isMaximized) return;
     if (PlPlayerController.instance?.updatePipBounds(window) ?? false) {
       return;
     }
     final bounds = window.bounds;
-    _setting.putAll({
-      SettingBoxKey.windowSize: [bounds.width, bounds.height],
-      SettingBoxKey.windowPosition: [bounds.x, bounds.y],
-    });
+    prefs.writeAll([
+      K.windowSize.to([bounds.width, bounds.height]),
+      K.windowPosition.to([bounds.x, bounds.y]),
+    ]);
   }
 
   void _playIfNeeded() {
@@ -148,7 +145,7 @@ class WindowController {
   }
 
   void _setOpacityOnWindows(double opacity) {
-    if (Platform.isWindows && _opacity != opacity) {
+    if (PlatformUtils.isWindows && _opacity != opacity) {
       _opacity = opacity;
       _window?.opacity = opacity;
     }
@@ -175,8 +172,6 @@ class WindowController {
   }
 
   void dispose() {
-    _moveTimer?.cancel();
-    _resizeTimer?.cancel();
     _window?.removeListener(_windowId!);
     _window = null;
   }

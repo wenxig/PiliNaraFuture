@@ -1,5 +1,6 @@
-import 'package:pilinarafuture/utils/storage.dart';
-import 'package:pilinarafuture/utils/storage_key.dart';
+import 'package:pilinarafuture/settings/settings.dart';
+import 'package:pilinarafuture/pages/setting/widgets/settings_slider.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -12,18 +13,42 @@ class DanmakuMergeSettingPage extends StatefulWidget {
 }
 
 class _DanmakuMergeSettingPageState extends State<DanmakuMergeSettingPage> {
-  static const List<_MergePreset> _distancePresets = <_MergePreset>[
-    _MergePreset(value: 0, label: '禁用'),
-    _MergePreset(value: 3, label: '轻微 (≤3)'),
-    _MergePreset(value: 5, label: '中等 (≤5)'),
-    _MergePreset(value: 8, label: '强力 (≤8)'),
+  static final List<_MergePreset> _distancePresets = <_MergePreset>[
+    _MergePreset(
+      value: 0,
+      label: tr('pages.setting.pages.danmaku_merge_setting.label_7df5c456'),
+    ),
+    _MergePreset(
+      value: 3,
+      label: tr('pages.setting.pages.danmaku_merge_setting.label_6d8aa1af'),
+    ),
+    _MergePreset(
+      value: 5,
+      label: tr('pages.setting.pages.danmaku_merge_setting.label_ce35d1f9'),
+    ),
+    _MergePreset(
+      value: 8,
+      label: tr('pages.setting.pages.danmaku_merge_setting.label_509feb1a'),
+    ),
   ];
 
-  static const List<_MergePreset> _cosinePresets = <_MergePreset>[
-    _MergePreset(value: 101, label: '禁用'),
-    _MergePreset(value: 60, label: '轻微 (60%)'),
-    _MergePreset(value: 45, label: '中等 (45%)'),
-    _MergePreset(value: 30, label: '强力 (30%)'),
+  static final List<_MergePreset> _cosinePresets = <_MergePreset>[
+    _MergePreset(
+      value: 101,
+      label: tr('pages.setting.pages.danmaku_merge_setting.label_7df5c456'),
+    ),
+    _MergePreset(
+      value: 60,
+      label: tr('pages.setting.pages.danmaku_merge_setting.label_d7e49bc0'),
+    ),
+    _MergePreset(
+      value: 45,
+      label: tr('pages.setting.pages.danmaku_merge_setting.label_cf6836f9'),
+    ),
+    _MergePreset(
+      value: 30,
+      label: tr('pages.setting.pages.danmaku_merge_setting.label_106e59ff'),
+    ),
   ];
 
   late bool _mergeDanmaku;
@@ -55,8 +80,7 @@ class _DanmakuMergeSettingPageState extends State<DanmakuMergeSettingPage> {
       Pref.mergeDanmakuMaxCosine,
       _cosinePresets,
     );
-    _representativePercent =
-        Pref.mergeDanmakuRepresentativePercent.toDouble();
+    _representativePercent = Pref.mergeDanmakuRepresentativePercent.toDouble();
     _usePinyin = Pref.mergeDanmakuUsePinyin;
     _crossMode = Pref.mergeDanmakuCrossMode;
     _skipSubtitle = Pref.mergeDanmakuSkipSubtitle;
@@ -74,11 +98,15 @@ class _DanmakuMergeSettingPageState extends State<DanmakuMergeSettingPage> {
     final theme = Theme.of(context);
     return Scaffold(
       appBar: AppBar(
-        title: const Text('弹幕合并'),
+        title: Text(
+          tr('pages.setting.pages.danmaku_merge_setting.text_7307e73d'),
+        ),
         actions: [
           TextButton(
             onPressed: _reset,
-            child: const Text('重置'),
+            child: Text(
+              tr('pages.setting.pages.danmaku_merge_setting.text_cb5d682b'),
+            ),
           ),
         ],
       ),
@@ -86,37 +114,51 @@ class _DanmakuMergeSettingPageState extends State<DanmakuMergeSettingPage> {
         padding: const EdgeInsets.only(bottom: 24),
         children: [
           SwitchListTile(
-            title: const Text('启用合并弹幕'),
-            subtitle: const Text('在时间窗口内合并相似弹幕'),
+            title: Text(
+              tr('pages.setting.pages.danmaku_merge_setting.text_abf66676'),
+            ),
+            subtitle: Text(
+              tr('pages.setting.pages.danmaku_merge_setting.text_ae696ac7'),
+            ),
             value: _mergeDanmaku,
             onChanged: (value) => _updateBool(
               () => _mergeDanmaku = value,
-              SettingBoxKey.mergeDanmaku,
+              K.mergeDanmaku,
               value,
             ),
           ),
-          _SectionTitle('基础设置', theme),
+          _SectionTitle(
+            tr(
+              'pages.setting.pages.danmaku_merge_setting.sectiontitle_692873dd',
+            ),
+            theme,
+          ),
           ListTile(
-            title: const Text('时间阈值'),
-            subtitle: Text('合并时间差在 ${_windowSeconds.round()} 秒以内的相似弹幕'),
+            title: Text(
+              tr('pages.setting.pages.danmaku_merge_setting.text_80f9f984'),
+            ),
+            subtitle: Text(
+              tr('pages.setting.pages.danmaku_merge_setting.text_eb4e13c1', [
+                _windowSeconds.round(),
+              ]),
+            ),
             trailing: Text(
-              '${_windowSeconds.round()}s',
+              tr('pages.setting.pages.danmaku_merge_setting.text_c4c041f8', [
+                _windowSeconds.round(),
+              ]),
               style: TextStyle(color: theme.colorScheme.primary, fontSize: 16),
             ),
           ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Slider(
+            child: SettingsSlider(
               value: _windowSeconds,
               min: 5,
               max: 40,
               divisions: 35,
-              label: '${_windowSeconds.round()}',
-              onChanged: (value) => _updateDouble(
-                () => _windowSeconds = value,
-              ),
-              onChangeEnd: (value) => _persist(
-                SettingBoxKey.mergeDanmakuWindowSeconds,
+              onPreview: (value) => _updateDouble(() => _windowSeconds = value),
+              onCommit: (value) => _persist(
+                K.mergeDanmakuWindowSeconds,
                 value.round(),
               ),
             ),
@@ -124,78 +166,133 @@ class _DanmakuMergeSettingPageState extends State<DanmakuMergeSettingPage> {
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
             child: Text(
-              '时间窗越长，越容易合并跨场景刷屏弹幕，但计算量也会增加。',
+              tr('pages.setting.pages.danmaku_merge_setting.text_bfa35256'),
               style: theme.textTheme.bodySmall?.copyWith(
                 color: theme.colorScheme.outline,
               ),
             ),
           ),
-          _SectionTitle('例外设置', theme),
+          _SectionTitle(
+            tr(
+              'pages.setting.pages.danmaku_merge_setting.sectiontitle_022cae70',
+            ),
+            theme,
+          ),
           SwitchListTile(
-            title: const Text('合并不同类型的弹幕'),
-            subtitle: const Text('关闭后，底部/顶部/滚动弹幕不会互相合并'),
+            title: Text(
+              tr('pages.setting.pages.danmaku_merge_setting.text_54a50978'),
+            ),
+            subtitle: Text(
+              tr('pages.setting.pages.danmaku_merge_setting.text_81d41456'),
+            ),
             value: _crossMode,
             onChanged: (value) => _updateBool(
               () => _crossMode = value,
-              SettingBoxKey.mergeDanmakuCrossMode,
+              K.mergeDanmakuCrossMode,
               value,
             ),
           ),
           SwitchListTile(
-            title: const Text('跳过字幕弹幕'),
+            title: Text(
+              tr('pages.setting.pages.danmaku_merge_setting.text_0526e280'),
+            ),
             value: _skipSubtitle,
             onChanged: (value) => _updateBool(
               () => _skipSubtitle = value,
-              SettingBoxKey.mergeDanmakuSkipSubtitle,
+              K.mergeDanmakuSkipSubtitle,
               value,
             ),
           ),
           SwitchListTile(
-            title: const Text('跳过高级弹幕'),
+            title: Text(
+              tr('pages.setting.pages.danmaku_merge_setting.text_3e8dce14'),
+            ),
             value: _skipAdvanced,
             onChanged: (value) => _updateBool(
               () => _skipAdvanced = value,
-              SettingBoxKey.mergeDanmakuSkipAdvanced,
+              K.mergeDanmakuSkipAdvanced,
               value,
             ),
           ),
           SwitchListTile(
-            title: const Text('跳过底部弹幕'),
+            title: Text(
+              tr('pages.setting.pages.danmaku_merge_setting.text_9e66d0cf'),
+            ),
             value: _skipBottom,
             onChanged: (value) => _updateBool(
               () => _skipBottom = value,
-              SettingBoxKey.mergeDanmakuSkipBottom,
+              K.mergeDanmakuSkipBottom,
               value,
             ),
           ),
-          _SectionTitle('显示设置', theme),
+          _SectionTitle(
+            tr(
+              'pages.setting.pages.danmaku_merge_setting.sectiontitle_32e62ed0',
+            ),
+            theme,
+          ),
           ListTile(
-            title: const Text('数量标记位置'),
+            title: Text(
+              tr('pages.setting.pages.danmaku_merge_setting.text_80efb954'),
+            ),
             subtitle: Text(switch (_markPosition) {
-              0 => '始终隐藏数量标记',
-              2 => '显示在弹幕尾部',
-              _ => '显示在弹幕开头',
+              0 => tr(
+                'pages.setting.pages.danmaku_merge_setting.text_35fecdc5',
+              ),
+              2 => tr(
+                'pages.setting.pages.danmaku_merge_setting.text_09af6bf9',
+              ),
+              _ => tr(
+                'pages.setting.pages.danmaku_merge_setting.text_452efa3e',
+              ),
             }),
             trailing: SegmentedButton<int>(
-              segments: const [
-                ButtonSegment<int>(value: 0, label: Text('隐藏')),
-                ButtonSegment<int>(value: 1, label: Text('开头')),
-                ButtonSegment<int>(value: 2, label: Text('尾部')),
+              segments: [
+                ButtonSegment<int>(
+                  value: 0,
+                  label: Text(
+                    tr(
+                      'pages.setting.pages.danmaku_merge_setting.text_145219e7',
+                    ),
+                  ),
+                ),
+                ButtonSegment<int>(
+                  value: 1,
+                  label: Text(
+                    tr(
+                      'pages.setting.pages.danmaku_merge_setting.text_7371cd29',
+                    ),
+                  ),
+                ),
+                ButtonSegment<int>(
+                  value: 2,
+                  label: Text(
+                    tr(
+                      'pages.setting.pages.danmaku_merge_setting.text_88d9071f',
+                    ),
+                  ),
+                ),
               ],
               selected: {_markPosition},
               onSelectionChanged: (selection) {
                 final value = selection.first;
                 _updateInt(
                   () => _markPosition = value,
-                  SettingBoxKey.mergeDanmakuMarkPosition,
+                  K.mergeDanmakuMarkPosition,
                   value,
                 );
               },
             ),
           ),
           ListTile(
-            title: const Text('数量标记门槛'),
-            subtitle: Text('仅当数量大于 ${_markThreshold.round()} 时显示标记'),
+            title: Text(
+              tr('pages.setting.pages.danmaku_merge_setting.text_909cf1b7'),
+            ),
+            subtitle: Text(
+              tr('pages.setting.pages.danmaku_merge_setting.text_21528674', [
+                _markThreshold.round(),
+              ]),
+            ),
             trailing: Text(
               '> ${_markThreshold.round()}',
               style: TextStyle(color: theme.colorScheme.primary, fontSize: 16),
@@ -203,97 +300,123 @@ class _DanmakuMergeSettingPageState extends State<DanmakuMergeSettingPage> {
           ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Slider(
+            child: SettingsSlider(
               value: _markThreshold,
               min: 1,
               max: 20,
               divisions: 19,
-              label: '${_markThreshold.round()}',
-              onChanged: (value) => _updateDouble(
-                () => _markThreshold = value,
-              ),
-              onChangeEnd: (value) => _persist(
-                SettingBoxKey.mergeDanmakuMarkThreshold,
+              onPreview: (value) => _updateDouble(() => _markThreshold = value),
+              onCommit: (value) => _persist(
+                K.mergeDanmakuMarkThreshold,
                 value.round(),
               ),
             ),
           ),
           SwitchListTile(
-            title: const Text('字号随数量放大'),
-            subtitle: const Text('重复弹幕越多字号越大，关闭后与普通弹幕字号一致'),
+            title: Text(
+              tr('pages.setting.pages.danmaku_merge_setting.text_030e763a'),
+            ),
+            subtitle: Text(
+              tr('pages.setting.pages.danmaku_merge_setting.text_934bc21a'),
+            ),
             value: _enlarge,
             onChanged: (value) => _updateBool(
               () => _enlarge = value,
-              SettingBoxKey.danmakuEnlarge,
+              K.danmakuEnlarge,
               value,
             ),
           ),
           if (_enlarge) ...[
             ListTile(
-              title: const Text('字体放大门槛'),
-              subtitle: Text('重复 ${_enlargeThreshold.round()} 条以上开始放大'),
+              title: Text(
+                tr('pages.setting.pages.danmaku_merge_setting.text_4b908b97'),
+              ),
+              subtitle: Text(
+                tr('pages.setting.pages.danmaku_merge_setting.text_b2781cfe', [
+                  _enlargeThreshold.round(),
+                ]),
+              ),
               trailing: Text(
                 '${_enlargeThreshold.round()}',
-                style: TextStyle(color: theme.colorScheme.primary, fontSize: 16),
+                style: TextStyle(
+                  color: theme.colorScheme.primary,
+                  fontSize: 16,
+                ),
               ),
             ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Slider(
+              child: SettingsSlider(
                 value: _enlargeThreshold,
                 min: 2,
                 max: 20,
                 divisions: 18,
-                label: '${_enlargeThreshold.round()}',
-                onChanged: (value) => _updateDouble(
-                  () => _enlargeThreshold = value,
-                ),
-                onChangeEnd: (value) => _persist(
-                  SettingBoxKey.danmakuEnlargeThreshold,
+                onPreview: (value) =>
+                    _updateDouble(() => _enlargeThreshold = value),
+                onCommit: (value) => _persist(
+                  K.danmakuEnlargeThreshold,
                   value.round(),
                 ),
               ),
             ),
             ListTile(
-              title: const Text('放大速度'),
-              subtitle: Text('对数底数 ${_enlargeLogBase.round()}（越小放大越快）'),
+              title: Text(
+                tr('pages.setting.pages.danmaku_merge_setting.text_38ca8692'),
+              ),
+              subtitle: Text(
+                tr('pages.setting.pages.danmaku_merge_setting.text_728da5ea', [
+                  _enlargeLogBase.round(),
+                ]),
+              ),
               trailing: Text(
                 '${_enlargeLogBase.round()}',
-                style: TextStyle(color: theme.colorScheme.primary, fontSize: 16),
+                style: TextStyle(
+                  color: theme.colorScheme.primary,
+                  fontSize: 16,
+                ),
               ),
             ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Slider(
+              child: SettingsSlider(
                 value: _enlargeLogBase,
                 min: 3,
                 max: 10,
                 divisions: 7,
-                label: '${_enlargeLogBase.round()}',
-                onChanged: (value) => _updateDouble(
-                  () => _enlargeLogBase = value,
-                ),
-                onChangeEnd: (value) => _persist(
-                  SettingBoxKey.danmakuEnlargeLogBase,
+                onPreview: (value) =>
+                    _updateDouble(() => _enlargeLogBase = value),
+                onCommit: (value) => _persist(
+                  K.danmakuEnlargeLogBase,
                   value.round(),
                 ),
               ),
             ),
           ],
-          _SectionTitle('高级选项', theme),
+          _SectionTitle(
+            tr(
+              'pages.setting.pages.danmaku_merge_setting.sectiontitle_91a61fdd',
+            ),
+            theme,
+          ),
           ListTile(
-            title: const Text('编辑距离合并阈值'),
+            title: Text(
+              tr('pages.setting.pages.danmaku_merge_setting.text_58c4508a'),
+            ),
             subtitle: Text(
               _maxDistance == 0
-                  ? '禁用字符频次差合并，仅保留其他相似度判定'
-                  : '根据编辑距离判断不完全一致但内容接近的弹幕',
+                  ? tr(
+                      'pages.setting.pages.danmaku_merge_setting.text_4aefd4a3',
+                    )
+                  : tr(
+                      'pages.setting.pages.danmaku_merge_setting.text_1e68f896',
+                    ),
             ),
             trailing: _PresetDropdown(
               value: _maxDistance,
               presets: _distancePresets,
               onChanged: (value) => _updateInt(
                 () => _maxDistance = value,
-                SettingBoxKey.mergeDanmakuMaxDistance,
+                K.mergeDanmakuMaxDistance,
                 value,
               ),
             ),
@@ -301,25 +424,31 @@ class _DanmakuMergeSettingPageState extends State<DanmakuMergeSettingPage> {
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
             child: Text(
-              '较高阈值能更积极地吞并错别字、少量漏字或重复字符弹幕。',
+              tr('pages.setting.pages.danmaku_merge_setting.text_febf81c0'),
               style: theme.textTheme.bodySmall?.copyWith(
                 color: theme.colorScheme.outline,
               ),
             ),
           ),
           ListTile(
-            title: const Text('词频向量合并阈值'),
+            title: Text(
+              tr('pages.setting.pages.danmaku_merge_setting.text_556de273'),
+            ),
             subtitle: Text(
               _maxCosine > 100
-                  ? '禁用 2-Gram 词频向量相似判定'
-                  : '根据 2-Gram 词频向量夹角判断内容类似的弹幕',
+                  ? tr(
+                      'pages.setting.pages.danmaku_merge_setting.text_287dcedd',
+                    )
+                  : tr(
+                      'pages.setting.pages.danmaku_merge_setting.text_244197bc',
+                    ),
             ),
             trailing: _PresetDropdown(
               value: _maxCosine,
               presets: _cosinePresets,
               onChanged: (value) => _updateInt(
                 () => _maxCosine = value,
-                SettingBoxKey.mergeDanmakuMaxCosine,
+                K.mergeDanmakuMaxCosine,
                 value,
               ),
             ),
@@ -327,16 +456,20 @@ class _DanmakuMergeSettingPageState extends State<DanmakuMergeSettingPage> {
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
             child: Text(
-              '阈值越低越容易命中，越高则越严格；禁用后只依赖前面的规则。',
+              tr('pages.setting.pages.danmaku_merge_setting.text_72679181'),
               style: theme.textTheme.bodySmall?.copyWith(
                 color: theme.colorScheme.outline,
               ),
             ),
           ),
           ListTile(
-            title: const Text('代表性百分位'),
+            title: Text(
+              tr('pages.setting.pages.danmaku_merge_setting.text_af09c5d4'),
+            ),
             subtitle: Text(
-              '合并后弹幕时间取该组前 ${_representativePercent.round()}% 位置的代表弹幕',
+              tr('pages.setting.pages.danmaku_merge_setting.text_720d60ed', [
+                _representativePercent.round(),
+              ]),
             ),
             trailing: Text(
               '${_representativePercent.round()}%',
@@ -345,28 +478,30 @@ class _DanmakuMergeSettingPageState extends State<DanmakuMergeSettingPage> {
           ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Slider(
+            child: SettingsSlider(
               value: _representativePercent,
               min: 0,
               max: 100,
               divisions: 20,
-              label: '${_representativePercent.round()}',
-              onChanged: (value) => _updateDouble(
-                () => _representativePercent = value,
-              ),
-              onChangeEnd: (value) => _persist(
-                SettingBoxKey.mergeDanmakuRepresentativePercent,
+              onPreview: (value) =>
+                  _updateDouble(() => _representativePercent = value),
+              onCommit: (value) => _persist(
+                K.mergeDanmakuRepresentativePercent,
                 value.round(),
               ),
             ),
           ),
           SwitchListTile(
-            title: const Text('识别谐音弹幕'),
-            subtitle: const Text('将文本转换为拼音后再进行一次相似匹配'),
+            title: Text(
+              tr('pages.setting.pages.danmaku_merge_setting.text_04da5435'),
+            ),
+            subtitle: Text(
+              tr('pages.setting.pages.danmaku_merge_setting.text_99699472'),
+            ),
             value: _usePinyin,
             onChanged: (value) => _updateBool(
               () => _usePinyin = value,
-              SettingBoxKey.mergeDanmakuUsePinyin,
+              K.mergeDanmakuUsePinyin,
               value,
             ),
           ),
@@ -375,45 +510,43 @@ class _DanmakuMergeSettingPageState extends State<DanmakuMergeSettingPage> {
     );
   }
 
-  void _updateBool(VoidCallback updateState, String key, bool value) {
+  void _updateBool(VoidCallback updateState, BoolKey key, bool value) {
     setState(updateState);
-    _persist(key, value);
+    prefs.write(key.to(value));
   }
 
-  void _updateInt(VoidCallback updateState, String key, int value) {
+  void _updateInt(VoidCallback updateState, IntKey key, int value) {
     setState(updateState);
-    _persist(key, value);
+    prefs.write(key.to(value));
   }
 
   void _updateDouble(VoidCallback updateState) {
     setState(updateState);
   }
 
-  void _persist(String key, dynamic value) {
-    GStorage.setting.put(key, value);
+  void _persist(IntKey key, int value) {
+    prefs.write(key.to(value));
   }
 
   void _reset() {
-    final keys = <String>[
-      SettingBoxKey.mergeDanmaku,
-      SettingBoxKey.mergeDanmakuWindowSeconds,
-      SettingBoxKey.mergeDanmakuMaxDistance,
-      SettingBoxKey.mergeDanmakuMaxCosine,
-      SettingBoxKey.mergeDanmakuRepresentativePercent,
-      SettingBoxKey.mergeDanmakuUsePinyin,
-      SettingBoxKey.mergeDanmakuCrossMode,
-      SettingBoxKey.mergeDanmakuSkipSubtitle,
-      SettingBoxKey.mergeDanmakuSkipAdvanced,
-      SettingBoxKey.mergeDanmakuSkipBottom,
-      SettingBoxKey.mergeDanmakuMarkPosition,
-      SettingBoxKey.mergeDanmakuMarkThreshold,
-      SettingBoxKey.danmakuEnlarge,
-      SettingBoxKey.danmakuEnlargeThreshold,
-      SettingBoxKey.danmakuEnlargeLogBase,
+    final keys = <PreferenceKey<Object>>[
+      K.mergeDanmaku,
+      K.mergeDanmakuWindowSeconds,
+      K.mergeDanmakuMaxDistance,
+      K.mergeDanmakuMaxCosine,
+      K.mergeDanmakuRepresentativePercent,
+      K.mergeDanmakuUsePinyin,
+      K.mergeDanmakuCrossMode,
+      K.mergeDanmakuSkipSubtitle,
+      K.mergeDanmakuSkipAdvanced,
+      K.mergeDanmakuSkipBottom,
+      K.mergeDanmakuMarkPosition,
+      K.mergeDanmakuMarkThreshold,
+      K.danmakuEnlarge,
+      K.danmakuEnlargeThreshold,
+      K.danmakuEnlargeLogBase,
     ];
-    for (final key in keys) {
-      GStorage.setting.delete(key);
-    }
+    prefs.resetAll(keys);
     setState(() {
       _mergeDanmaku = Pref.mergeDanmaku;
       _windowSeconds = Pref.mergeDanmakuWindowSeconds.toDouble();
@@ -425,8 +558,8 @@ class _DanmakuMergeSettingPageState extends State<DanmakuMergeSettingPage> {
         Pref.mergeDanmakuMaxCosine,
         _cosinePresets,
       );
-      _representativePercent =
-          Pref.mergeDanmakuRepresentativePercent.toDouble();
+      _representativePercent = Pref.mergeDanmakuRepresentativePercent
+          .toDouble();
       _usePinyin = Pref.mergeDanmakuUsePinyin;
       _crossMode = Pref.mergeDanmakuCrossMode;
       _skipSubtitle = Pref.mergeDanmakuSkipSubtitle;
@@ -503,10 +636,7 @@ class _PresetDropdown extends StatelessWidget {
 }
 
 class _MergePreset {
-  const _MergePreset({
-    required this.value,
-    required this.label,
-  });
+  const _MergePreset({required this.value, required this.label});
 
   final int value;
   final String label;

@@ -1,3 +1,6 @@
+import 'package:pilinarafuture/settings/settings.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/widgets/custom_icon.dart';
 import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
 import 'package:pilinarafuture/models/common/video/base_quality.dart';
@@ -7,8 +10,6 @@ import 'package:pilinarafuture/plugin/pl_player/controller.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/video_fit_type.dart';
 import 'package:pilinarafuture/plugin/pl_player/widgets/common_btn.dart';
 import 'package:pilinarafuture/plugin/pl_player/widgets/play_pause_btn.dart';
-import 'package:pilinarafuture/utils/storage.dart';
-import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:pilinarafuture/utils/theme_utils.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
@@ -55,72 +56,78 @@ class _BottomControlState extends State<BottomControl> with HeaderMixin {
             PlayOrPauseButton(plPlayerController: plPlayerController),
             ComBtn(
               height: 30,
-              tooltip: '刷新',
-              icon: const Icon(
-                Icons.refresh,
-                size: 18,
-                color: Colors.white,
+              tooltip: tr(
+                'pages.live_room.widgets.bottom_control.tooltip_aee88743',
               ),
+              icon: const Icon(Icons.refresh, size: 18, color: Colors.white),
               onTap: widget.onRefresh,
             ),
             const Spacer(),
             ComBtn(
               height: 30,
-              tooltip: '屏蔽',
-              icon: const Icon(
-                size: 18,
-                Icons.block,
-                color: Colors.white,
+              tooltip: tr(
+                'pages.live_room.widgets.bottom_control.tooltip_5e2a9472',
               ),
+              icon: const Icon(size: 18, Icons.block, color: Colors.white),
               onTap: () {
-                if (kDebugMode || liveRoomCtr.isLogin) {
-                  Get.toNamed(
-                    '/liveDmBlockPage',
-                    parameters: {
-                      'roomId': liveRoomCtr.roomId.toString(),
-                    },
+                if (kDebugMode || liveRoomCtr.isMainLogin) {
+                  nav.open(
+                    RouteId.liveDmBlockPage,
+                    parameters: {'roomId': liveRoomCtr.roomId.toString()},
                     arguments: liveRoomCtr,
                   );
                 } else {
-                  SmartDialog.showToast('账号未登录');
+                  SmartDialog.showToast(
+                    tr(
+                      'pages.live_room.widgets.bottom_control.showtoast_14a2c5dc',
+                    ),
+                  );
                 }
               },
             ),
             const SizedBox(width: 3),
-            Obx(
-              () {
-                final enableShowLiveDanmaku =
-                    plPlayerController.enableShowLiveDanmaku.value;
-                return ComBtn(
-                  height: 30,
-                  tooltip: "${enableShowLiveDanmaku ? '关闭' : '开启'}弹幕",
-                  icon: enableShowLiveDanmaku
-                      ? const Icon(
-                          size: 18,
-                          CustomIcons.dm_on,
-                          color: Colors.white,
-                        )
-                      : const Icon(
-                          size: 18,
-                          CustomIcons.dm_off,
-                          color: Colors.white,
-                        ),
-                  onTap: () {
-                    final newVal = !enableShowLiveDanmaku;
-                    plPlayerController.enableShowLiveDanmaku.value = newVal;
-                    if (!plPlayerController.tempPlayerConf) {
-                      GStorage.setting.put(
-                        SettingBoxKey.enableShowLiveDanmaku,
-                        newVal,
-                      );
-                    }
-                  },
-                );
-              },
-            ),
+            Obx(() {
+              final enableShowLiveDanmaku =
+                  plPlayerController.enableShowLiveDanmaku.value;
+              return ComBtn(
+                height: 30,
+                tooltip: tr(
+                  'pages.live_room.widgets.bottom_control.tooltip_4d376ef0',
+                  [
+                    enableShowLiveDanmaku
+                        ? tr(
+                            'pages.live_room.widgets.bottom_control.argument_3fd47edc',
+                          )
+                        : tr(
+                            'pages.live_room.widgets.bottom_control.argument_8da97ddd',
+                          ),
+                  ],
+                ),
+                icon: enableShowLiveDanmaku
+                    ? const Icon(
+                        size: 18,
+                        CustomIcons.dm_on,
+                        color: Colors.white,
+                      )
+                    : const Icon(
+                        size: 18,
+                        CustomIcons.dm_off,
+                        color: Colors.white,
+                      ),
+                onTap: () {
+                  final newVal = !enableShowLiveDanmaku;
+                  plPlayerController.enableShowLiveDanmaku.value = newVal;
+                  if (!plPlayerController.tempPlayerConf) {
+                    prefs.write(K.enableShowLiveDanmaku.to(newVal));
+                  }
+                },
+              );
+            }),
             ComBtn(
               height: 30,
-              tooltip: '弹幕设置',
+              tooltip: tr(
+                'pages.live_room.widgets.bottom_control.tooltip_316cf8c1',
+              ),
               icon: const Icon(
                 size: 18,
                 CustomIcons.dm_settings,
@@ -130,7 +137,9 @@ class _BottomControlState extends State<BottomControl> with HeaderMixin {
             ),
             Obx(
               () => StaticPopupMenuButton<VideoFitType>(
-                tooltip: '画面比例',
+                tooltip: tr(
+                  'pages.live_room.widgets.bottom_control.tooltip_5c6d3903',
+                ),
                 initialValue: plPlayerController.videoFit.value,
                 color: Colors.black.withValues(alpha: 0.8),
                 menuPadding: EdgeInsets.zero,
@@ -165,53 +174,59 @@ class _BottomControlState extends State<BottomControl> with HeaderMixin {
                 ),
               ),
             ),
-            Obx(
-              () {
-                final quality = liveRoomCtr.currentQn.value;
-                if (quality == null) {
-                  return const SizedBox.shrink();
-                }
-                return StaticPopupMenuButton<LiveQuality>(
-                  tooltip: '画质',
-                  padding: .zero,
-                  initialValue: quality,
-                  onSelected: liveRoomCtr.changeQn,
-                  color: Colors.black.withValues(alpha: 0.8),
-                  menuPadding: EdgeInsets.zero,
-                  menuItemOuterPadding: EdgeInsets.zero,
-                  menuItemStateLayerColor: Colors.white,
-                  itemBuilder: (context) {
-                    return liveRoomCtr.acceptQnList
-                        .map(
-                          (e) => PopupMenuItem<LiveQuality>(
-                            height: 35,
-                            padding: const EdgeInsets.only(left: 30),
-                            value: e,
-                            child: Text(
-                              e.desc,
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 13,
-                              ),
+            Obx(() {
+              final quality = liveRoomCtr.currentQn.value;
+              if (quality == null) {
+                return const SizedBox.shrink();
+              }
+              return StaticPopupMenuButton<LiveQuality>(
+                tooltip: tr(
+                  'pages.live_room.widgets.bottom_control.tooltip_77ccdb7b',
+                ),
+                padding: .zero,
+                initialValue: quality,
+                onSelected: liveRoomCtr.changeQn,
+                color: Colors.black.withValues(alpha: 0.8),
+                menuPadding: EdgeInsets.zero,
+                menuItemOuterPadding: EdgeInsets.zero,
+                menuItemStateLayerColor: Colors.white,
+                itemBuilder: (context) {
+                  return liveRoomCtr.acceptQnList
+                      .map(
+                        (e) => PopupMenuItem<LiveQuality>(
+                          height: 35,
+                          padding: const EdgeInsets.only(left: 30),
+                          value: e,
+                          child: Text(
+                            e.desc,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 13,
                             ),
                           ),
-                        )
-                        .toList();
-                  },
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 10),
-                    child: Text(
-                      quality.desc,
-                      style: const TextStyle(color: Colors.white, fontSize: 13),
-                    ),
+                        ),
+                      )
+                      .toList();
+                },
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  child: Text(
+                    quality.desc,
+                    style: const TextStyle(color: Colors.white, fontSize: 13),
                   ),
-                );
-              },
-            ),
+                ),
+              );
+            }),
             if (!plPlayerController.isDesktopPip)
               ComBtn(
                 height: 30,
-                tooltip: isFullScreen ? '退出全屏' : '全屏',
+                tooltip: isFullScreen
+                    ? tr(
+                        'pages.live_room.widgets.bottom_control.tooltip_0f1505b6',
+                      )
+                    : tr(
+                        'pages.live_room.widgets.bottom_control.tooltip_22ea3f47',
+                      ),
                 icon: isFullScreen
                     ? const Icon(
                         Icons.fullscreen_exit,

@@ -1,0 +1,1406 @@
+{
+  "fixture": {
+    "cid": 3659795,
+    "sha256": {
+      "segment-1.pb": "ca1c9617b584ea694acd8fef2232fd77063dd88b58b6b1a3c8a33e3770e739e8",
+      "segment-2.pb": "753cead884c9784064027abb76a17be219e6614426da20df755b079814c398e7",
+      "segment-3.pb": "4ad03b21c0568b94e5e17278a481eae00cd3155bb4b8c0e0d1418dc1c99b3bdc",
+      "segment-4.pb": "bc5242a290f420c29ecad8e0647d86fca92d01320c08e80a7f1889a7ef335753",
+      "video.mp4": "f284a4d1fd7d527fca97ea9311a4fbb7d78147331c8a2285c3b8ed881ec52289"
+    }
+  },
+  "runs": [
+    {
+      "renderer": "atlas",
+      "atlasBytes": 36199596,
+      "sample": "real-1000",
+      "startMs": 30000,
+      "expected": 1000,
+      "view": [
+        2360.0,
+        1384.0
+      ],
+      "dpr": 2.0,
+      "hz": 60.0,
+      "video": 480,
+      "phases": {
+        "cold": {
+          "frames": 51,
+          "ids": 1000,
+          "draws": 49000,
+          "paintFrames": 49,
+          "minPerPaint": 1000,
+          "maxPerPaint": 1000,
+          "ui95": 4.134,
+          "ui99": 254.926,
+          "raster95": 10.932,
+          "raster99": 117.2,
+          "over": 1,
+          "rssMiB": 173.91015625
+        },
+        "steady": {
+          "frames": 180,
+          "ids": 1000,
+          "draws": 176000,
+          "paintFrames": 176,
+          "minPerPaint": 1000,
+          "maxPerPaint": 1000,
+          "ui95": 4.172,
+          "ui99": 4.433,
+          "raster95": 6.241,
+          "raster99": 7.432,
+          "over": 0,
+          "rssMiB": 150.1171875
+        },
+        "seek": {
+          "frames": 121,
+          "ids": 1000,
+          "draws": 107000,
+          "paintFrames": 107,
+          "minPerPaint": 1000,
+          "maxPerPaint": 1000,
+          "ui95": 4.119,
+          "ui99": 4.351,
+          "raster95": 6.509,
+          "raster99": 8.756,
+          "over": 0,
+          "rssMiB": 149.52734375
+        }
+      }
+    },
+    {
+      "renderer": "full",
+      "atlasBytes": 0,
+      "sample": "real-1000",
+      "startMs": 30000,
+      "expected": 1000,
+      "view": [
+        2360.0,
+        1384.0
+      ],
+      "dpr": 2.0,
+      "hz": 60.0,
+      "video": 480,
+      "phases": {
+        "cold": {
+          "frames": 26,
+          "ids": 1000,
+          "draws": 26000,
+          "paintFrames": 26,
+          "minPerPaint": 1000,
+          "maxPerPaint": 1000,
+          "ui95": 6.223,
+          "ui99": 221.429,
+          "raster95": 132.871,
+          "raster99": 180.379,
+          "over": 16,
+          "rssMiB": 170.6796875
+        },
+        "steady": {
+          "frames": 175,
+          "ids": 1000,
+          "draws": 175000,
+          "paintFrames": 175,
+          "minPerPaint": 1000,
+          "maxPerPaint": 1000,
+          "ui95": 3.146,
+          "ui99": 3.302,
+          "raster95": 13.429,
+          "raster99": 17.946,
+          "over": 2,
+          "rssMiB": 181.26171875
+        },
+        "seek": {
+          "frames": 118,
+          "ids": 1000,
+          "draws": 107000,
+          "paintFrames": 107,
+          "minPerPaint": 1000,
+          "maxPerPaint": 1000,
+          "ui95": 3.283,
+          "ui99": 3.887,
+          "raster95": 13.24,
+          "raster99": 16.466,
+          "over": 1,
+          "rssMiB": 180.98046875
+        }
+      }
+    },
+    {
+      "renderer": "baseline",
+      "atlasBytes": 0,
+      "sample": "real-1000",
+      "startMs": 30000,
+      "expected": 1000,
+      "view": [
+        2360.0,
+        1384.0
+      ],
+      "dpr": 2.0,
+      "hz": 60.0,
+      "video": 480,
+      "phases": {
+        "cold": {
+          "frames": 46,
+          "ids": 1000,
+          "draws": 45000,
+          "paintFrames": 45,
+          "minPerPaint": 1000,
+          "maxPerPaint": 1000,
+          "ui95": 2.531,
+          "ui99": 261.572,
+          "raster95": 14.237,
+          "raster99": 203.84,
+          "over": 1,
+          "rssMiB": 172.1953125
+        },
+        "steady": {
+          "frames": 180,
+          "ids": 1000,
+          "draws": 180000,
+          "paintFrames": 180,
+          "minPerPaint": 1000,
+          "maxPerPaint": 1000,
+          "ui95": 2.332,
+          "ui99": 2.76,
+          "raster95": 12.619,
+          "raster99": 13.163,
+          "over": 0,
+          "rssMiB": 174.109375
+        },
+        "seek": {
+          "frames": 98,
+          "ids": 1000,
+          "draws": 98000,
+          "paintFrames": 98,
+          "minPerPaint": 1000,
+          "maxPerPaint": 1000,
+          "ui95": 2.615,
+          "ui99": 240.615,
+          "raster95": 12.813,
+          "raster99": 101.359,
+          "over": 1,
+          "rssMiB": 154.56640625
+        }
+      }
+    },
+    {
+      "renderer": "atlas",
+      "atlasBytes": 23500,
+      "sample": "repeat-1000",
+      "startMs": 30000,
+      "expected": 1000,
+      "view": [
+        2360.0,
+        1384.0
+      ],
+      "dpr": 2.0,
+      "hz": 60.0,
+      "video": 480,
+      "phases": {
+        "cold": {
+          "frames": 71,
+          "ids": 1000,
+          "draws": 71000,
+          "paintFrames": 71,
+          "minPerPaint": 1000,
+          "maxPerPaint": 1000,
+          "ui95": 2.391,
+          "ui99": 38.999,
+          "raster95": 1.424,
+          "raster99": 5.542,
+          "over": 1,
+          "rssMiB": 124.41796875
+        },
+        "steady": {
+          "frames": 180,
+          "ids": 1000,
+          "draws": 180000,
+          "paintFrames": 180,
+          "minPerPaint": 1000,
+          "maxPerPaint": 1000,
+          "ui95": 2.362,
+          "ui99": 2.583,
+          "raster95": 1.31,
+          "raster99": 1.487,
+          "over": 0,
+          "rssMiB": 124.84375
+        },
+        "seek": {
+          "frames": 124,
+          "ids": 1000,
+          "draws": 107000,
+          "paintFrames": 107,
+          "minPerPaint": 1000,
+          "maxPerPaint": 1000,
+          "ui95": 2.37,
+          "ui99": 2.47,
+          "raster95": 1.376,
+          "raster99": 1.676,
+          "over": 0,
+          "rssMiB": 100.92578125
+        }
+      }
+    },
+    {
+      "renderer": "full",
+      "atlasBytes": 0,
+      "sample": "repeat-1000",
+      "startMs": 30000,
+      "expected": 1000,
+      "view": [
+        2360.0,
+        1384.0
+      ],
+      "dpr": 2.0,
+      "hz": 60.0,
+      "video": 480,
+      "phases": {
+        "cold": {
+          "frames": 71,
+          "ids": 1000,
+          "draws": 69000,
+          "paintFrames": 69,
+          "minPerPaint": 1000,
+          "maxPerPaint": 1000,
+          "ui95": 3.881,
+          "ui99": 38.988,
+          "raster95": 6.007,
+          "raster99": 6.063,
+          "over": 1,
+          "rssMiB": 128.9921875
+        },
+        "steady": {
+          "frames": 180,
+          "ids": 1000,
+          "draws": 174000,
+          "paintFrames": 174,
+          "minPerPaint": 1000,
+          "maxPerPaint": 1000,
+          "ui95": 3.874,
+          "ui99": 4.094,
+          "raster95": 5.948,
+          "raster99": 6.184,
+          "over": 0,
+          "rssMiB": 129.453125
+        },
+        "seek": {
+          "frames": 125,
+          "ids": 1000,
+          "draws": 109000,
+          "paintFrames": 109,
+          "minPerPaint": 1000,
+          "maxPerPaint": 1000,
+          "ui95": 3.88,
+          "ui99": 4.153,
+          "raster95": 6.233,
+          "raster99": 6.813,
+          "over": 0,
+          "rssMiB": 106.09375
+        }
+      }
+    },
+    {
+      "renderer": "baseline",
+      "atlasBytes": 0,
+      "sample": "repeat-1000",
+      "startMs": 30000,
+      "expected": 1000,
+      "view": [
+        2360.0,
+        1384.0
+      ],
+      "dpr": 2.0,
+      "hz": 60.0,
+      "video": 480,
+      "phases": {
+        "cold": {
+          "frames": 63,
+          "ids": 1000,
+          "draws": 62000,
+          "paintFrames": 62,
+          "minPerPaint": 1000,
+          "maxPerPaint": 1000,
+          "ui95": 2.52,
+          "ui99": 115.202,
+          "raster95": 12.808,
+          "raster99": 67.115,
+          "over": 1,
+          "rssMiB": 143.62109375
+        },
+        "steady": {
+          "frames": 180,
+          "ids": 1000,
+          "draws": 180000,
+          "paintFrames": 180,
+          "minPerPaint": 1000,
+          "maxPerPaint": 1000,
+          "ui95": 2.528,
+          "ui99": 2.854,
+          "raster95": 12.944,
+          "raster99": 13.634,
+          "over": 0,
+          "rssMiB": 146.13671875
+        },
+        "seek": {
+          "frames": 108,
+          "ids": 1000,
+          "draws": 108000,
+          "paintFrames": 108,
+          "minPerPaint": 1000,
+          "maxPerPaint": 1000,
+          "ui95": 2.584,
+          "ui99": 2.645,
+          "raster95": 12.74,
+          "raster99": 13.339,
+          "over": 1,
+          "rssMiB": 125.41796875
+        }
+      }
+    },
+    {
+      "renderer": "atlas",
+      "atlasBytes": 37619176,
+      "sample": "unique-1000",
+      "startMs": 30000,
+      "expected": 1000,
+      "view": [
+        2360.0,
+        1384.0
+      ],
+      "dpr": 2.0,
+      "hz": 60.0,
+      "video": 480,
+      "phases": {
+        "cold": {
+          "frames": 56,
+          "ids": 1000,
+          "draws": 54000,
+          "paintFrames": 54,
+          "minPerPaint": 1000,
+          "maxPerPaint": 1000,
+          "ui95": 3.131,
+          "ui99": 276.098,
+          "raster95": 2.0,
+          "raster99": 11.384,
+          "over": 1,
+          "rssMiB": 161.828125
+        },
+        "steady": {
+          "frames": 180,
+          "ids": 1000,
+          "draws": 173000,
+          "paintFrames": 173,
+          "minPerPaint": 1000,
+          "maxPerPaint": 1000,
+          "ui95": 3.093,
+          "ui99": 3.172,
+          "raster95": 1.444,
+          "raster99": 1.604,
+          "over": 0,
+          "rssMiB": 159.1328125
+        },
+        "seek": {
+          "frames": 124,
+          "ids": 1000,
+          "draws": 106000,
+          "paintFrames": 106,
+          "minPerPaint": 1000,
+          "maxPerPaint": 1000,
+          "ui95": 2.95,
+          "ui99": 3.045,
+          "raster95": 1.397,
+          "raster99": 2.332,
+          "over": 0,
+          "rssMiB": 135.37890625
+        }
+      }
+    },
+    {
+      "renderer": "full",
+      "atlasBytes": 0,
+      "sample": "unique-1000",
+      "startMs": 30000,
+      "expected": 1000,
+      "view": [
+        2360.0,
+        1384.0
+      ],
+      "dpr": 2.0,
+      "hz": 60.0,
+      "video": 480,
+      "phases": {
+        "cold": {
+          "frames": 56,
+          "ids": 1000,
+          "draws": 56000,
+          "paintFrames": 56,
+          "minPerPaint": 1000,
+          "maxPerPaint": 1000,
+          "ui95": 4.955,
+          "ui99": 282.554,
+          "raster95": 12.681,
+          "raster99": 14.431,
+          "over": 1,
+          "rssMiB": 167.2265625
+        },
+        "steady": {
+          "frames": 180,
+          "ids": 1000,
+          "draws": 180000,
+          "paintFrames": 180,
+          "minPerPaint": 1000,
+          "maxPerPaint": 1000,
+          "ui95": 3.476,
+          "ui99": 3.991,
+          "raster95": 13.179,
+          "raster99": 13.691,
+          "over": 0,
+          "rssMiB": 168.6640625
+        },
+        "seek": {
+          "frames": 119,
+          "ids": 1000,
+          "draws": 107000,
+          "paintFrames": 107,
+          "minPerPaint": 1000,
+          "maxPerPaint": 1000,
+          "ui95": 3.433,
+          "ui99": 3.888,
+          "raster95": 13.819,
+          "raster99": 14.176,
+          "over": 1,
+          "rssMiB": 145.234375
+        }
+      }
+    },
+    {
+      "renderer": "baseline",
+      "atlasBytes": 0,
+      "sample": "unique-1000",
+      "startMs": 30000,
+      "expected": 1000,
+      "view": [
+        2360.0,
+        1384.0
+      ],
+      "dpr": 2.0,
+      "hz": 60.0,
+      "video": 480,
+      "phases": {
+        "cold": {
+          "frames": 50,
+          "ids": 1000,
+          "draws": 49000,
+          "paintFrames": 49,
+          "minPerPaint": 1000,
+          "maxPerPaint": 1000,
+          "ui95": 2.524,
+          "ui99": 291.093,
+          "raster95": 13.262,
+          "raster99": 94.269,
+          "over": 1,
+          "rssMiB": 148.7421875
+        },
+        "steady": {
+          "frames": 180,
+          "ids": 1000,
+          "draws": 180000,
+          "paintFrames": 180,
+          "minPerPaint": 1000,
+          "maxPerPaint": 1000,
+          "ui95": 2.621,
+          "ui99": 2.746,
+          "raster95": 12.958,
+          "raster99": 13.454,
+          "over": 0,
+          "rssMiB": 151.12109375
+        },
+        "seek": {
+          "frames": 97,
+          "ids": 1000,
+          "draws": 97000,
+          "paintFrames": 97,
+          "minPerPaint": 1000,
+          "maxPerPaint": 1000,
+          "ui95": 2.623,
+          "ui99": 273.899,
+          "raster95": 12.891,
+          "raster99": 78.213,
+          "over": 1,
+          "rssMiB": 130.2890625
+        }
+      }
+    },
+    {
+      "renderer": "atlas",
+      "atlasBytes": 97594120,
+      "sample": "real-2500",
+      "startMs": 30000,
+      "expected": 2500,
+      "view": [
+        2360.0,
+        1384.0
+      ],
+      "dpr": 2.0,
+      "hz": 60.0,
+      "video": 480,
+      "phases": {
+        "cold": {
+          "frames": 5,
+          "ids": 2500,
+          "draws": 12500,
+          "paintFrames": 5,
+          "minPerPaint": 2500,
+          "maxPerPaint": 2500,
+          "ui95": 573.671,
+          "ui99": 573.671,
+          "raster95": 366.092,
+          "raster99": 366.092,
+          "over": 4,
+          "rssMiB": 228.86328125
+        },
+        "steady": {
+          "frames": 162,
+          "ids": 2500,
+          "draws": 402500,
+          "paintFrames": 161,
+          "minPerPaint": 2500,
+          "maxPerPaint": 2500,
+          "ui95": 6.137,
+          "ui99": 6.389,
+          "raster95": 29.026,
+          "raster99": 54.449,
+          "over": 42,
+          "rssMiB": 254.6484375
+        },
+        "seek": {
+          "frames": 115,
+          "ids": 2500,
+          "draws": 265000,
+          "paintFrames": 106,
+          "minPerPaint": 2500,
+          "maxPerPaint": 2500,
+          "ui95": 5.867,
+          "ui99": 6.523,
+          "raster95": 15.937,
+          "raster99": 16.762,
+          "over": 2,
+          "rssMiB": 255.9609375
+        }
+      }
+    },
+    {
+      "renderer": "full",
+      "atlasBytes": 0,
+      "sample": "real-2500",
+      "startMs": 30000,
+      "expected": 2500,
+      "view": [
+        2360.0,
+        1384.0
+      ],
+      "dpr": 2.0,
+      "hz": 60.0,
+      "video": 480,
+      "phases": {
+        "cold": {
+          "frames": 3,
+          "ids": 2500,
+          "draws": 7500,
+          "paintFrames": 3,
+          "minPerPaint": 2500,
+          "maxPerPaint": 2500,
+          "ui95": 552.057,
+          "ui99": 552.057,
+          "raster95": 406.706,
+          "raster99": 406.706,
+          "over": 2,
+          "rssMiB": 224.76171875
+        },
+        "steady": {
+          "frames": 15,
+          "ids": 2500,
+          "draws": 37500,
+          "paintFrames": 15,
+          "minPerPaint": 2500,
+          "maxPerPaint": 2500,
+          "ui95": 10.965,
+          "ui99": 10.965,
+          "raster95": 260.816,
+          "raster99": 260.816,
+          "over": 15,
+          "rssMiB": 280.3828125
+        },
+        "seek": {
+          "frames": 11,
+          "ids": 2500,
+          "draws": 27500,
+          "paintFrames": 11,
+          "minPerPaint": 2500,
+          "maxPerPaint": 2500,
+          "ui95": 8.501,
+          "ui99": 8.501,
+          "raster95": 211.372,
+          "raster99": 211.372,
+          "over": 11,
+          "rssMiB": 286.83984375
+        }
+      }
+    },
+    {
+      "renderer": "baseline",
+      "atlasBytes": 0,
+      "sample": "real-2500",
+      "startMs": 30000,
+      "expected": 2500,
+      "view": [
+        2360.0,
+        1384.0
+      ],
+      "dpr": 2.0,
+      "hz": 60.0,
+      "video": 480,
+      "phases": {
+        "cold": {
+          "frames": 2,
+          "ids": 2500,
+          "draws": 2500,
+          "paintFrames": 1,
+          "minPerPaint": 2500,
+          "maxPerPaint": 2500,
+          "ui95": 683.887,
+          "ui99": 683.887,
+          "raster95": 695.12,
+          "raster99": 695.12,
+          "over": 1,
+          "rssMiB": 190.41015625
+        },
+        "steady": {
+          "frames": 113,
+          "ids": 2500,
+          "draws": 282500,
+          "paintFrames": 113,
+          "minPerPaint": 2500,
+          "maxPerPaint": 2500,
+          "ui95": 5.096,
+          "ui99": 5.298,
+          "raster95": 26.314,
+          "raster99": 26.668,
+          "over": 113,
+          "rssMiB": 217.31640625
+        },
+        "seek": {
+          "frames": 45,
+          "ids": 2500,
+          "draws": 112500,
+          "paintFrames": 45,
+          "minPerPaint": 2500,
+          "maxPerPaint": 2500,
+          "ui95": 5.235,
+          "ui99": 639.371,
+          "raster95": 26.775,
+          "raster99": 264.429,
+          "over": 45,
+          "rssMiB": 228.9375
+        }
+      }
+    },
+    {
+      "renderer": "atlas",
+      "atlasBytes": 23500,
+      "sample": "repeat-2500",
+      "startMs": 30000,
+      "expected": 2500,
+      "view": [
+        2360.0,
+        1384.0
+      ],
+      "dpr": 2.0,
+      "hz": 60.0,
+      "video": 480,
+      "phases": {
+        "cold": {
+          "frames": 71,
+          "ids": 2500,
+          "draws": 177500,
+          "paintFrames": 71,
+          "minPerPaint": 2500,
+          "maxPerPaint": 2500,
+          "ui95": 5.23,
+          "ui99": 37.74,
+          "raster95": 2.151,
+          "raster99": 5.939,
+          "over": 1,
+          "rssMiB": 123.21484375
+        },
+        "steady": {
+          "frames": 180,
+          "ids": 2500,
+          "draws": 450000,
+          "paintFrames": 180,
+          "minPerPaint": 2500,
+          "maxPerPaint": 2500,
+          "ui95": 5.053,
+          "ui99": 5.226,
+          "raster95": 2.046,
+          "raster99": 2.275,
+          "over": 0,
+          "rssMiB": 123.60546875
+        },
+        "seek": {
+          "frames": 123,
+          "ids": 2500,
+          "draws": 265000,
+          "paintFrames": 106,
+          "minPerPaint": 2500,
+          "maxPerPaint": 2500,
+          "ui95": 4.909,
+          "ui99": 5.043,
+          "raster95": 2.062,
+          "raster99": 2.247,
+          "over": 0,
+          "rssMiB": 99.7734375
+        }
+      }
+    },
+    {
+      "renderer": "full",
+      "atlasBytes": 0,
+      "sample": "repeat-2500",
+      "startMs": 30000,
+      "expected": 2500,
+      "view": [
+        2360.0,
+        1384.0
+      ],
+      "dpr": 2.0,
+      "hz": 60.0,
+      "video": 480,
+      "phases": {
+        "cold": {
+          "frames": 71,
+          "ids": 2500,
+          "draws": 177500,
+          "paintFrames": 71,
+          "minPerPaint": 2500,
+          "maxPerPaint": 2500,
+          "ui95": 5.724,
+          "ui99": 36.019,
+          "raster95": 8.629,
+          "raster99": 9.75,
+          "over": 1,
+          "rssMiB": 130.87109375
+        },
+        "steady": {
+          "frames": 180,
+          "ids": 2500,
+          "draws": 450000,
+          "paintFrames": 180,
+          "minPerPaint": 2500,
+          "maxPerPaint": 2500,
+          "ui95": 5.943,
+          "ui99": 7.666,
+          "raster95": 9.498,
+          "raster99": 11.909,
+          "over": 0,
+          "rssMiB": 131.11328125
+        },
+        "seek": {
+          "frames": 125,
+          "ids": 2500,
+          "draws": 265000,
+          "paintFrames": 106,
+          "minPerPaint": 2500,
+          "maxPerPaint": 2500,
+          "ui95": 5.907,
+          "ui99": 6.906,
+          "raster95": 9.014,
+          "raster99": 11.066,
+          "over": 0,
+          "rssMiB": 110.24609375
+        }
+      }
+    },
+    {
+      "renderer": "baseline",
+      "atlasBytes": 0,
+      "sample": "repeat-2500",
+      "startMs": 30000,
+      "expected": 2500,
+      "view": [
+        2360.0,
+        1384.0
+      ],
+      "dpr": 2.0,
+      "hz": 60.0,
+      "video": 480,
+      "phases": {
+        "cold": {
+          "frames": 28,
+          "ids": 2500,
+          "draws": 67500,
+          "paintFrames": 27,
+          "minPerPaint": 2500,
+          "maxPerPaint": 2500,
+          "ui95": 7.021,
+          "ui99": 271.93,
+          "raster95": 98.805,
+          "raster99": 188.489,
+          "over": 27,
+          "rssMiB": 170.62890625
+        },
+        "steady": {
+          "frames": 127,
+          "ids": 2500,
+          "draws": 317500,
+          "paintFrames": 127,
+          "minPerPaint": 2500,
+          "maxPerPaint": 2500,
+          "ui95": 4.313,
+          "ui99": 4.599,
+          "raster95": 25.172,
+          "raster99": 26.438,
+          "over": 127,
+          "rssMiB": 171.75
+        },
+        "seek": {
+          "frames": 61,
+          "ids": 2500,
+          "draws": 152500,
+          "paintFrames": 61,
+          "minPerPaint": 2500,
+          "maxPerPaint": 2500,
+          "ui95": 4.672,
+          "ui99": 247.721,
+          "raster95": 26.414,
+          "raster99": 276.831,
+          "over": 60,
+          "rssMiB": 168.26953125
+        }
+      }
+    },
+    {
+      "renderer": "atlas",
+      "atlasBytes": 97160280,
+      "sample": "unique-2500",
+      "startMs": 30000,
+      "expected": 2500,
+      "view": [
+        2360.0,
+        1384.0
+      ],
+      "dpr": 2.0,
+      "hz": 60.0,
+      "video": 480,
+      "phases": {
+        "cold": {
+          "frames": 33,
+          "ids": 2500,
+          "draws": 82500,
+          "paintFrames": 33,
+          "minPerPaint": 2500,
+          "maxPerPaint": 2500,
+          "ui95": 7.046,
+          "ui99": 659.15,
+          "raster95": 2.399,
+          "raster99": 21.788,
+          "over": 1,
+          "rssMiB": 195.2734375
+        },
+        "steady": {
+          "frames": 180,
+          "ids": 2500,
+          "draws": 450000,
+          "paintFrames": 180,
+          "minPerPaint": 2500,
+          "maxPerPaint": 2500,
+          "ui95": 6.608,
+          "ui99": 6.887,
+          "raster95": 1.356,
+          "raster99": 2.566,
+          "over": 0,
+          "rssMiB": 185.0390625
+        },
+        "seek": {
+          "frames": 122,
+          "ids": 2500,
+          "draws": 272500,
+          "paintFrames": 109,
+          "minPerPaint": 2500,
+          "maxPerPaint": 2500,
+          "ui95": 6.448,
+          "ui99": 6.548,
+          "raster95": 1.375,
+          "raster99": 4.078,
+          "over": 0,
+          "rssMiB": 183.1875
+        }
+      }
+    },
+    {
+      "renderer": "full",
+      "atlasBytes": 0,
+      "sample": "unique-2500",
+      "startMs": 30000,
+      "expected": 2500,
+      "view": [
+        2360.0,
+        1384.0
+      ],
+      "dpr": 2.0,
+      "hz": 60.0,
+      "video": 480,
+      "phases": {
+        "cold": {
+          "frames": 23,
+          "ids": 2500,
+          "draws": 57500,
+          "paintFrames": 23,
+          "minPerPaint": 2500,
+          "maxPerPaint": 2500,
+          "ui95": 13.139,
+          "ui99": 655.307,
+          "raster95": 32.213,
+          "raster99": 34.778,
+          "over": 21,
+          "rssMiB": 204.26171875
+        },
+        "steady": {
+          "frames": 102,
+          "ids": 2500,
+          "draws": 255000,
+          "paintFrames": 102,
+          "minPerPaint": 2500,
+          "maxPerPaint": 2500,
+          "ui95": 8.356,
+          "ui99": 8.541,
+          "raster95": 30.617,
+          "raster99": 31.203,
+          "over": 102,
+          "rssMiB": 189.578125
+        },
+        "seek": {
+          "frames": 70,
+          "ids": 2500,
+          "draws": 155000,
+          "paintFrames": 62,
+          "minPerPaint": 2500,
+          "maxPerPaint": 2500,
+          "ui95": 8.506,
+          "ui99": 11.337,
+          "raster95": 30.943,
+          "raster99": 31.348,
+          "over": 66,
+          "rssMiB": 189.84375
+        }
+      }
+    },
+    {
+      "renderer": "baseline",
+      "atlasBytes": 0,
+      "sample": "unique-2500",
+      "startMs": 30000,
+      "expected": 2500,
+      "view": [
+        2360.0,
+        1384.0
+      ],
+      "dpr": 2.0,
+      "hz": 60.0,
+      "video": 480,
+      "phases": {
+        "cold": {
+          "frames": 10,
+          "ids": 2500,
+          "draws": 22500,
+          "paintFrames": 9,
+          "minPerPaint": 2500,
+          "maxPerPaint": 2500,
+          "ui95": 711.419,
+          "ui99": 711.419,
+          "raster95": 230.385,
+          "raster99": 230.385,
+          "over": 9,
+          "rssMiB": 177.171875
+        },
+        "steady": {
+          "frames": 122,
+          "ids": 2500,
+          "draws": 305000,
+          "paintFrames": 122,
+          "minPerPaint": 2500,
+          "maxPerPaint": 2500,
+          "ui95": 4.898,
+          "ui99": 5.821,
+          "raster95": 26.147,
+          "raster99": 27.215,
+          "over": 122,
+          "rssMiB": 177.640625
+        },
+        "seek": {
+          "frames": 43,
+          "ids": 2500,
+          "draws": 107500,
+          "paintFrames": 43,
+          "minPerPaint": 2500,
+          "maxPerPaint": 2500,
+          "ui95": 5.048,
+          "ui99": 684.339,
+          "raster95": 28.515,
+          "raster99": 246.204,
+          "over": 43,
+          "rssMiB": 168.45703125
+        }
+      }
+    },
+    {
+      "renderer": "atlas",
+      "atlasBytes": 23500,
+      "sample": "repeat-5000",
+      "startMs": 30000,
+      "expected": 5000,
+      "view": [
+        2360.0,
+        1384.0
+      ],
+      "dpr": 2.0,
+      "hz": 60.0,
+      "video": 480,
+      "phases": {
+        "cold": {
+          "frames": 71,
+          "ids": 5000,
+          "draws": 355000,
+          "paintFrames": 71,
+          "minPerPaint": 5000,
+          "maxPerPaint": 5000,
+          "ui95": 8.782,
+          "ui99": 41.582,
+          "raster95": 1.279,
+          "raster99": 5.874,
+          "over": 1,
+          "rssMiB": 125.33203125
+        },
+        "steady": {
+          "frames": 180,
+          "ids": 5000,
+          "draws": 900000,
+          "paintFrames": 180,
+          "minPerPaint": 5000,
+          "maxPerPaint": 5000,
+          "ui95": 8.77,
+          "ui99": 8.992,
+          "raster95": 1.213,
+          "raster99": 1.343,
+          "over": 0,
+          "rssMiB": 124.1015625
+        },
+        "seek": {
+          "frames": 119,
+          "ids": 5000,
+          "draws": 515000,
+          "paintFrames": 103,
+          "minPerPaint": 5000,
+          "maxPerPaint": 5000,
+          "ui95": 8.679,
+          "ui99": 8.899,
+          "raster95": 1.444,
+          "raster99": 2.35,
+          "over": 0,
+          "rssMiB": 100.5234375
+        }
+      }
+    },
+    {
+      "renderer": "full",
+      "atlasBytes": 0,
+      "sample": "repeat-5000",
+      "startMs": 30000,
+      "expected": 5000,
+      "view": [
+        2360.0,
+        1384.0
+      ],
+      "dpr": 2.0,
+      "hz": 60.0,
+      "video": 480,
+      "phases": {
+        "cold": {
+          "frames": 70,
+          "ids": 5000,
+          "draws": 350000,
+          "paintFrames": 70,
+          "minPerPaint": 5000,
+          "maxPerPaint": 5000,
+          "ui95": 7.007,
+          "ui99": 49.831,
+          "raster95": 14.294,
+          "raster99": 17.791,
+          "over": 3,
+          "rssMiB": 125.86328125
+        },
+        "steady": {
+          "frames": 180,
+          "ids": 5000,
+          "draws": 900000,
+          "paintFrames": 180,
+          "minPerPaint": 5000,
+          "maxPerPaint": 5000,
+          "ui95": 6.813,
+          "ui99": 7.023,
+          "raster95": 12.73,
+          "raster99": 13.039,
+          "over": 0,
+          "rssMiB": 114.875
+        },
+        "seek": {
+          "frames": 121,
+          "ids": 5000,
+          "draws": 530000,
+          "paintFrames": 106,
+          "minPerPaint": 5000,
+          "maxPerPaint": 5000,
+          "ui95": 6.993,
+          "ui99": 8.989,
+          "raster95": 13.09,
+          "raster99": 14.384,
+          "over": 1,
+          "rssMiB": 116.546875
+        }
+      }
+    },
+    {
+      "renderer": "baseline",
+      "atlasBytes": 0,
+      "sample": "repeat-5000",
+      "startMs": 30000,
+      "expected": 5000,
+      "view": [
+        2360.0,
+        1384.0
+      ],
+      "dpr": 2.0,
+      "hz": 60.0,
+      "video": 480,
+      "phases": {
+        "cold": {
+          "frames": 3,
+          "ids": 5000,
+          "draws": 10000,
+          "paintFrames": 2,
+          "minPerPaint": 5000,
+          "maxPerPaint": 5000,
+          "ui95": 526.804,
+          "ui99": 526.804,
+          "raster95": 366.65,
+          "raster99": 366.65,
+          "over": 2,
+          "rssMiB": 220.515625
+        },
+        "steady": {
+          "frames": 61,
+          "ids": 5000,
+          "draws": 305000,
+          "paintFrames": 61,
+          "minPerPaint": 5000,
+          "maxPerPaint": 5000,
+          "ui95": 8.072,
+          "ui99": 8.395,
+          "raster95": 53.564,
+          "raster99": 54.845,
+          "over": 61,
+          "rssMiB": 208.515625
+        },
+        "seek": {
+          "frames": 25,
+          "ids": 5000,
+          "draws": 125000,
+          "paintFrames": 25,
+          "minPerPaint": 5000,
+          "maxPerPaint": 5000,
+          "ui95": 10.165,
+          "ui99": 501.895,
+          "raster95": 57.24,
+          "raster99": 555.774,
+          "over": 25,
+          "rssMiB": 224.0390625
+        }
+      }
+    },
+    {
+      "renderer": "atlas",
+      "atlasBytes": 96852336,
+      "sample": "unique-5000",
+      "startMs": 30000,
+      "expected": 5000,
+      "view": [
+        2360.0,
+        1384.0
+      ],
+      "dpr": 2.0,
+      "hz": 60.0,
+      "video": 480,
+      "phases": {
+        "cold": {
+          "frames": 1,
+          "ids": 5000,
+          "draws": 5000,
+          "paintFrames": 1,
+          "minPerPaint": 5000,
+          "maxPerPaint": 5000,
+          "ui95": 0.22,
+          "ui99": 0.22,
+          "raster95": 0.601,
+          "raster99": 0.601,
+          "over": 0,
+          "rssMiB": 124.27734375
+        },
+        "steady": {
+          "frames": 94,
+          "ids": 5000,
+          "draws": 470000,
+          "paintFrames": 94,
+          "minPerPaint": 5000,
+          "maxPerPaint": 5000,
+          "ui95": 14.893,
+          "ui99": 1283.49,
+          "raster95": 36.096,
+          "raster99": 43.57,
+          "over": 94,
+          "rssMiB": 275.265625
+        },
+        "seek": {
+          "frames": 63,
+          "ids": 5000,
+          "draws": 280000,
+          "paintFrames": 56,
+          "minPerPaint": 5000,
+          "maxPerPaint": 5000,
+          "ui95": 14.819,
+          "ui99": 16.636,
+          "raster95": 33.649,
+          "raster99": 39.735,
+          "over": 60,
+          "rssMiB": 274.79296875
+        }
+      }
+    },
+    {
+      "renderer": "full",
+      "atlasBytes": 0,
+      "sample": "unique-5000",
+      "startMs": 30000,
+      "expected": 5000,
+      "view": [
+        2360.0,
+        1384.0
+      ],
+      "dpr": 2.0,
+      "hz": 60.0,
+      "video": 480,
+      "phases": {
+        "cold": {
+          "frames": 1,
+          "ids": 5000,
+          "draws": 5000,
+          "paintFrames": 1,
+          "minPerPaint": 5000,
+          "maxPerPaint": 5000,
+          "ui95": 0.235,
+          "ui99": 0.235,
+          "raster95": 0.943,
+          "raster99": 0.943,
+          "over": 0,
+          "rssMiB": 122.85546875
+        },
+        "steady": {
+          "frames": 53,
+          "ids": 5000,
+          "draws": 265000,
+          "paintFrames": 53,
+          "minPerPaint": 5000,
+          "maxPerPaint": 5000,
+          "ui95": 18.388,
+          "ui99": 1255.854,
+          "raster95": 58.823,
+          "raster99": 74.032,
+          "over": 53,
+          "rssMiB": 284.2265625
+        },
+        "seek": {
+          "frames": 35,
+          "ids": 5000,
+          "draws": 165000,
+          "paintFrames": 33,
+          "minPerPaint": 5000,
+          "maxPerPaint": 5000,
+          "ui95": 17.283,
+          "ui99": 17.433,
+          "raster95": 57.387,
+          "raster99": 57.67,
+          "over": 35,
+          "rssMiB": 284.8046875
+        }
+      }
+    },
+    {
+      "renderer": "baseline",
+      "atlasBytes": 0,
+      "sample": "unique-5000",
+      "startMs": 30000,
+      "expected": 5000,
+      "view": [
+        2360.0,
+        1384.0
+      ],
+      "dpr": 2.0,
+      "hz": 60.0,
+      "video": 480,
+      "phases": {
+        "cold": {
+          "frames": 1,
+          "ids": 0,
+          "draws": 0,
+          "paintFrames": 0,
+          "minPerPaint": 0,
+          "maxPerPaint": 0,
+          "ui95": 0.22,
+          "ui99": 0.22,
+          "raster95": 0.766,
+          "raster99": 0.766,
+          "over": 0,
+          "rssMiB": 125.59375
+        },
+        "steady": {
+          "frames": 50,
+          "ids": 5000,
+          "draws": 250000,
+          "paintFrames": 50,
+          "minPerPaint": 5000,
+          "maxPerPaint": 5000,
+          "ui95": 8.853,
+          "ui99": 1382.815,
+          "raster95": 52.771,
+          "raster99": 391.439,
+          "over": 50,
+          "rssMiB": 230.875
+        },
+        "seek": {
+          "frames": 5,
+          "ids": 5000,
+          "draws": 25000,
+          "paintFrames": 5,
+          "minPerPaint": 5000,
+          "maxPerPaint": 5000,
+          "ui95": 1388.631,
+          "ui99": 1388.631,
+          "raster95": 415.479,
+          "raster99": 415.479,
+          "over": 5,
+          "rssMiB": 237.328125
+        }
+      }
+    }
+  ]
+}

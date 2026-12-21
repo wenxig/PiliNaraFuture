@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/widgets/badge.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/models/common/badge_type.dart';
@@ -9,11 +10,7 @@ import 'package:material_ui/material_ui.dart';
 
 /// 稍后再看快捷卡片（我的页横向列表）
 class MineLaterItem extends StatelessWidget {
-  const MineLaterItem({
-    super.key,
-    required this.item,
-    required this.onPop,
-  });
+  const MineLaterItem({super.key, required this.item, required this.onPop});
 
   final LaterItemModel item;
   final VoidCallback onPop;
@@ -65,7 +62,7 @@ class MineLaterItem extends StatelessWidget {
                     if (hasDuration)
                       PBadge(
                         text: item.progress == -1
-                            ? '已看完'
+                            ? tr('pages.mine.widgets.later_item.text_4715b1c2')
                             : item.progress == null || item.progress == 0
                             ? DurationUtils.formatDuration(item.duration)
                             : '${DurationUtils.formatDuration(item.progress)}/${DurationUtils.formatDuration(item.duration)}',

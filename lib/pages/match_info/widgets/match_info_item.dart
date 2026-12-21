@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/models_new/match/match_info/contest.dart';
 import 'package:pilinarafuture/models_new/match/match_info/team.dart';
@@ -26,10 +27,7 @@ class MatchInfoItem extends StatelessWidget {
           fit: .contain,
         ),
         if (team.title != null)
-          Text(
-            team.title!,
-            style: const TextStyle(fontSize: 13),
-          ),
+          Text(team.title!, style: const TextStyle(fontSize: 13)),
       ],
     );
   }
@@ -54,10 +52,7 @@ Widget buildTeamInfo(MatchTeam team) {
         fit: .contain,
       ),
       if (team.title != null)
-        Text(
-          team.title!,
-          style: const TextStyle(fontSize: 13),
-        ),
+        Text(team.title!, style: const TextStyle(fontSize: 13)),
     ],
   );
 }
@@ -75,7 +70,7 @@ Widget? buildMatchBtn(ColorScheme colorScheme, MatchContest contest) {
         ),
       ),
       onPressed: () => PageUtils.toLiveRoom(contest.liveRoom),
-      child: const Text('观看直播'),
+      child: Text(tr('pages.match_info.widgets.match_info_item.text_1d00689c')),
     );
   } else {
     late final outlinedStyle = ButtonStyle(
@@ -95,7 +90,9 @@ Widget? buildMatchBtn(ColorScheme colorScheme, MatchContest contest) {
       btn = OutlinedButton(
         style: outlinedStyle,
         onPressed: () => PageUtils.toLiveRoom(contest.liveRoom),
-        child: const Text('直播间'),
+        child: Text(
+          tr('pages.match_info.widgets.match_info_item.text_ce7b57df'),
+        ),
       );
     }
 
@@ -103,7 +100,9 @@ Widget? buildMatchBtn(ColorScheme colorScheme, MatchContest contest) {
       final playbackBtn = OutlinedButton(
         style: outlinedStyle,
         onPressed: () => PiliScheme.routePushFromUrl(contest.playback!),
-        child: const Text('回放'),
+        child: Text(
+          tr('pages.match_info.widgets.match_info_item.text_27b68ef5'),
+        ),
       );
       if (btn != null) {
         btn = Row(
@@ -137,15 +136,15 @@ Widget buildContestItem(ColorScheme colorScheme, MatchContest contest) {
               if (contest.gameStage != null) TextSpan(text: contest.gameStage),
               if (contest.contestStatus == 3)
                 TextSpan(
-                  text: '    ${DateFormatUtils.dateFormat(contest.stime)} 已结束',
+                  text: tr(
+                    'pages.match_info.widgets.match_info_item.text_0806d181',
+                    [DateFormatUtils.dateFormat(contest.stime)],
+                  ),
                 )
               else if (contest.contestStatus == 1 && contest.stime != null)
                 TextSpan(
                   text:
-                      '    ${DateFormatUtils.format(
-                        contest.stime,
-                        format: DateFormat('yy-MM-dd HH:mm'),
-                      )}',
+                      '    ${DateFormatUtils.format(contest.stime, format: DateFormat('yy-MM-dd HH:mm'))}',
                 ),
             ],
           ),
@@ -157,7 +156,7 @@ Widget buildContestItem(ColorScheme colorScheme, MatchContest contest) {
         homeTeam: buildTeamInfo(contest.homeTeam!),
         status: Text(
           contest.contestStatus == 1
-              ? 'VS'
+              ? tr('pages.match_info.widgets.match_info_item.text_8db1a2e1')
               : '${contest.homeScore ?? 0} : ${contest.awayScore ?? 0}',
           style: const TextStyle(
             fontSize: 25,

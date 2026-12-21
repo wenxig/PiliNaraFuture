@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/i18n/strings.dart';
+
 import 'dart:async';
 
 import 'package:pilinarafuture/common/widgets/dialog/dialog.dart';
@@ -16,9 +18,7 @@ import 'package:flutter/widgets.dart' show Text;
 import 'package:get/get.dart';
 
 class WhisperLinkSettingController extends GetxController {
-  WhisperLinkSettingController({
-    required this.talkerUid,
-  });
+  WhisperLinkSettingController({required this.talkerUid});
 
   final int talkerUid;
   RxBool isPinned = false.obs;
@@ -65,8 +65,10 @@ class WhisperLinkSettingController extends GetxController {
     if (isPush) {
       showConfirmDialog(
         context: Get.context!,
-        title: const Text('确认关闭内容推送吗？'),
-        content: const Text('若关闭此开关，你将不再收到该账号的图文消息与稿件推送，但通知类消息不受影响'),
+        title: Text(tr('pages.whisper_link_setting.controller.text_2f825f33')),
+        content: Text(
+          tr('pages.whisper_link_setting.controller.text_545a8501'),
+        ),
         onConfirm: () => _setPush(isPush),
       );
       return;
@@ -76,10 +78,7 @@ class WhisperLinkSettingController extends GetxController {
 
   Future<void> _setPush(bool isPush) async {
     int setting = isPush ? 1 : 0;
-    final res = await MsgHttp.setPushSs(
-      setting: setting,
-      talkerUid: talkerUid,
-    );
+    final res = await MsgHttp.setPushSs(setting: setting, talkerUid: talkerUid);
     if (res.isSuccess) {
       sessionSs
         ..value.data.pushSetting = setting
@@ -133,8 +132,10 @@ class WhisperLinkSettingController extends GetxController {
     } else {
       showConfirmDialog(
         context: Get.context!,
-        title: const Text('确认拉黑该用户'),
-        content: const Text('加入黑名单后，将自动解除关注关系和对该用户的合集订阅关系，禁止该用户与我互动或查看我的空间'),
+        title: Text(tr('pages.whisper_link_setting.controller.text_0ae26775')),
+        content: Text(
+          tr('pages.whisper_link_setting.controller.text_42c0aff9'),
+        ),
         onConfirm: () async {
           final res = await VideoHttp.relationMod(
             mid: talkerUid,

@@ -1,17 +1,20 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/widgets/button/icon_button.dart';
 import 'package:pilinarafuture/common/widgets/dialog/dialog.dart';
 import 'package:pilinarafuture/common/widgets/dialog/export_import.dart';
 import 'package:pilinarafuture/common/widgets/keep_alive_wrapper.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
-import 'package:pilinarafuture/common/widgets/scroll_physics.dart' show tabBarView;
+import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
+    show tabBarView;
+import 'package:pilinarafuture/http/loading_state.dart';
 import 'package:pilinarafuture/models/common/dm_block_type.dart';
 import 'package:pilinarafuture/models/user/danmaku_block.dart';
 import 'package:pilinarafuture/models/user/danmaku_rule.dart';
 import 'package:pilinarafuture/pages/danmaku_block/controller.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
-import 'package:pilinarafuture/utils/storage.dart';
-import 'package:pilinarafuture/utils/storage_key.dart';
+import 'package:pilinarafuture/plugin/pl_player/utils/danmaku_options.dart';
+import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
@@ -27,13 +30,13 @@ class DanmakuBlockPage extends StatefulWidget {
 
 class _DanmakuBlockPageState extends State<DanmakuBlockPage> {
   final DanmakuBlockController _controller = Get.put(DanmakuBlockController());
-  late PlPlayerController plPlayerController;
+  late PlPlayerController? plPlayerController;
   late EdgeInsets padding;
 
   @override
   void initState() {
     super.initState();
-    plPlayerController = Get.arguments as PlPlayerController;
+    plPlayerController = Get.arguments as PlPlayerController?;
   }
 
   @override
@@ -44,27 +47,56 @@ class _DanmakuBlockPageState extends State<DanmakuBlockPage> {
 
   @override
   void dispose() {
-    final ruleFilter = RuleFilter.fromRuleTypeEntries(_controller.rules);
-    plPlayerController.filters = ruleFilter;
-    GStorage.localCache.put(LocalCacheKey.danmakuFilterRules, ruleFilter);
+    DanmakuOptions.saveFilterEnabled();
+    if (_controller.hasLoadedRules) {
+      final ruleFilter = RuleFilter.fromRuleTypeEntries(_controller.rules);
+      if (plPlayerController?.filters.hasSameRules(ruleFilter) != true) {
+        plPlayerController?.filters = ruleFilter;
+        prefs.write(K.danmakuFilterRules.to(ruleFilter));
+      }
+    }
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final filterEnabled = DanmakuOptions.danmakuFilterEnabled;
     return SimpleScaffold(
       appBar: AppBar(
-        title: const Text('弹幕屏蔽'),
+        title: Text(tr('pages.danmaku_block.view.text_51e93b71')),
         actions: [
           IconButton(
-            tooltip: '导入/导出',
+            tooltip: tr('pages.danmaku_block.view.tooltip_1e875ae1'),
             icon: const Icon(Icons.import_export),
-            onPressed: () => showImportExportDialog<List<dynamic>>(
-              context,
-              title: '弹幕屏蔽规则',
-              onExport: () => Utils.jsonEncoder.convert(_controller.exportRules()),
-              onImport: _controller.importDanmakuFilter,
-              localFileName: () => 'danmaku_block',
+            onPressed: () {
+              if (!_controller.ensureRulesLoaded()) return;
+              showImportExportDialog<List<dynamic>>(
+                context,
+                title: tr('pages.danmaku_block.view.title_7a23b5ec'),
+                onExport: () =>
+                    Utils.jsonEncoder.convert(_controller.exportRules()),
+                onImport: _controller.importDanmakuFilter,
+                localFileName: () => 'danmaku_block',
+              );
+            },
+          ),
+          Padding(
+            padding: const EdgeInsets.only(left: 8, right: 12),
+            child: Tooltip(
+              message: tr('pages.danmaku_block.view.message_7b109fc7'),
+              excludeFromSemantics: true,
+              child: Semantics(
+                label: tr('pages.danmaku_block.view.label_a1f7f01a'),
+                child: Switch(
+                  value: filterEnabled,
+                  materialTapTargetSize: MaterialTapTargetSize.padded,
+                  padding: EdgeInsets.zero,
+                  onChanged: (value) => setState(() {
+                    DanmakuOptions.danmakuFilterEnabled = value;
+                  }),
+                ),
+              ),
             ),
           ),
         ],
@@ -77,11 +109,49 @@ class _DanmakuBlockPageState extends State<DanmakuBlockPage> {
                 .map(
                   (e) => Obx(
                     () => Tab(
-                      text: '${e.label}(${_controller.rules[e.index].length})',
+                      text: _controller.hasLoadedRules
+                          ? '${e.label}(${_controller.rules[e.index].length})'
+                          : e.label,
                     ),
                   ),
                 )
                 .toList(),
+          ),
+          AnimatedSize(
+            duration: MediaQuery.disableAnimationsOf(context)
+                ? Duration.zero
+                : const Duration(milliseconds: 200),
+            alignment: Alignment.topCenter,
+            child: filterEnabled
+                ? const SizedBox(width: double.infinity)
+                : Container(
+                    constraints: const BoxConstraints(minHeight: 40),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 8,
+                    ),
+                    color: theme.colorScheme.surfaceContainerHigh,
+                    child: Row(
+                      children: [
+                        ExcludeSemantics(
+                          child: Icon(
+                            Icons.pause_circle_outline,
+                            size: 20,
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            tr('pages.danmaku_block.view.text_4d294d33'),
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
           ),
           Expanded(
             child: tabBarView(
@@ -90,8 +160,17 @@ class _DanmakuBlockPageState extends State<DanmakuBlockPage> {
                   .map(
                     (e) => KeepAliveWrapper(
                       child: Obx(
-                        () =>
-                            tabViewBuilder(e.index, _controller.rules[e.index]),
+                        () => switch (_controller.syncState.value) {
+                          Loading() => m3eLoading,
+                          Error(:final errMsg) => scrollErrorWidget(
+                            errMsg: errMsg,
+                            onReload: _controller.queryDanmakuFilter,
+                          ),
+                          Success() => tabViewBuilder(
+                            e.index,
+                            _controller.rules[e.index],
+                          ),
+                        },
                       ),
                     ),
                   )
@@ -106,7 +185,7 @@ class _DanmakuBlockPageState extends State<DanmakuBlockPage> {
           bottom: kFloatingActionButtonMargin + padding.bottom,
         ),
         child: FloatingActionButton(
-          tooltip: '添加',
+          tooltip: tr('pages.danmaku_block.view.tooltip_7a8a11ea'),
           onPressed: () => _showAddDialog(
             DmBlockType.values[_controller.tabController.index],
           ),
@@ -127,16 +206,13 @@ class _DanmakuBlockPageState extends State<DanmakuBlockPage> {
         final SimpleRule item = list[itemIndex];
         final child = iconButton(
           iconSize: 20,
-          tooltip: '删除',
+          tooltip: tr('pages.danmaku_block.view.tooltip_2f9daa82'),
           icon: const Icon(Icons.delete_outlined),
           onPressed: () => showConfirmDialog(
             context: context,
-            title: const Text('确定删除该规则？'),
-            onConfirm: () => _controller.danmakuFilterDel(
-              tabIndex,
-              itemIndex,
-              item.id,
-            ),
+            title: Text(tr('pages.danmaku_block.view.text_657597d8')),
+            onConfirm: () =>
+                _controller.danmakuFilterDel(tabIndex, itemIndex, item.id),
           ),
         );
         return ListTile(
@@ -151,7 +227,7 @@ class _DanmakuBlockPageState extends State<DanmakuBlockPage> {
                   children: [
                     iconButton(
                       iconSize: 20,
-                      tooltip: '编辑',
+                      tooltip: tr('pages.danmaku_block.view.tooltip_05183656'),
                       icon: const Icon(Icons.edit_outlined),
                       onPressed: () => _showAddDialog(
                         DmBlockType.values[_controller.tabController.index],
@@ -174,18 +250,26 @@ class _DanmakuBlockPageState extends State<DanmakuBlockPage> {
     int? itemIndex,
     int? itemId,
   }) {
+    if (!_controller.ensureRulesLoaded()) return;
     assert((itemIndex == null) == (itemId == null));
     String filter = initFilter;
     final hintText = switch (type) {
-      DmBlockType.keyword => '输入过滤的关键词，其它类别请切换标签页后添加',
-      DmBlockType.regex => '输入//之间的正则表达式，无需包含头尾的"/"',
-      DmBlockType.uid => '输入用户UID',
+      DmBlockType.keyword => tr('pages.danmaku_block.view.hinttext_ad59f8ba'),
+      DmBlockType.regex => tr('pages.danmaku_block.view.hinttext_ecd1f5db'),
+      DmBlockType.uid => tr('pages.danmaku_block.view.hinttext_c4ff9c17'),
     };
     final isUid = type == DmBlockType.uid;
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text('${itemId != null ? "编辑" : "添加新的"}${type.label}规则'),
+        title: Text(
+          tr('pages.danmaku_block.view.text_30697ad2', [
+            itemId != null
+                ? tr('pages.danmaku_block.view.argument_05183656')
+                : tr('pages.danmaku_block.view.argument_b9fa2ae8'),
+            type.label,
+          ]),
+        ),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -206,12 +290,12 @@ class _DanmakuBlockPageState extends State<DanmakuBlockPage> {
           TextButton(
             onPressed: Get.back,
             child: Text(
-              '取消',
+              tr('pages.danmaku_block.view.text_2cd0f3be'),
               style: TextStyle(color: Theme.of(context).colorScheme.outline),
             ),
           ),
           TextButton(
-            child: const Text('确定'),
+            child: Text(tr('pages.danmaku_block.view.text_fac2a67a')),
             onPressed: () async {
               if (filter != initFilter) {
                 Get.back();
@@ -228,7 +312,11 @@ class _DanmakuBlockPageState extends State<DanmakuBlockPage> {
                 );
               } else {
                 SmartDialog.showToast(
-                  '输入内容${filter.isEmpty ? "不能为空" : "与上次相同"}',
+                  tr('pages.danmaku_block.view.showtoast_d1ab55b3', [
+                    filter.isEmpty
+                        ? tr('pages.danmaku_block.view.argument_8f1ac1c9')
+                        : tr('pages.danmaku_block.view.argument_a5086221'),
+                  ]),
                 );
               }
             },

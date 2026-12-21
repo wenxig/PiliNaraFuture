@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/skeleton/fav_pgc_item.dart';
 import 'package:pilinarafuture/common/sliver_single_child_delegate.dart';
 import 'package:pilinarafuture/common/widgets/button/icon_button.dart';
@@ -83,7 +84,7 @@ class _FavPgcChildPageState extends State<FavPgcChildPage>
                 const SizedBox(width: 16),
                 iconButton(
                   size: 32,
-                  tooltip: '取消',
+                  tooltip: tr('pages.fav.pgc.child_view.tooltip_2cd0f3be'),
                   context: context,
                   icon: const Icon(Icons.clear),
                   onPressed: _favPgcController.onDisable,
@@ -106,24 +107,27 @@ class _FavPgcChildPageState extends State<FavPgcChildPage>
                     checked: !_favPgcController.allSelected.value,
                     disableSelect: false,
                   ),
-                  child: const Padding(
-                    padding: EdgeInsets.only(
-                      top: 14,
-                      bottom: 14,
-                      right: 12,
-                    ),
-                    child: Text('全选'),
+                  child: Padding(
+                    padding: EdgeInsets.only(top: 14, bottom: 14, right: 12),
+                    child: Text(tr('pages.fav.pgc.child_view.text_3a5040b6')),
                   ),
                 ),
                 const Spacer(),
-                ...const [
-                      (followStatus: 1, title: '想看'),
-                      (followStatus: 2, title: '在看'),
-                      (followStatus: 3, title: '看过'),
+                ...[
+                      (
+                        followStatus: 1,
+                        title: tr('pages.fav.pgc.child_view.title_0396bf15'),
+                      ),
+                      (
+                        followStatus: 2,
+                        title: tr('pages.fav.pgc.child_view.title_a059e92b'),
+                      ),
+                      (
+                        followStatus: 3,
+                        title: tr('pages.fav.pgc.child_view.title_6256bf58'),
+                      ),
                     ]
-                    .where(
-                      (item) => item.followStatus != widget.followStatus,
-                    )
+                    .where((item) => item.followStatus != widget.followStatus)
                     .map(
                       (item) => Padding(
                         padding: const EdgeInsets.only(left: 25),
@@ -131,9 +135,7 @@ class _FavPgcChildPageState extends State<FavPgcChildPage>
                           behavior: HitTestBehavior.opaque,
                           onTap: () {
                             if (_favPgcController.checkedCount != 0) {
-                              _favPgcController.onUpdateList(
-                                item.followStatus,
-                              );
+                              _favPgcController.onUpdateList(item.followStatus);
                             }
                           },
                           child: Padding(
@@ -142,7 +144,9 @@ class _FavPgcChildPageState extends State<FavPgcChildPage>
                               horizontal: 5,
                             ),
                             child: Text(
-                              '标记为${item.title}',
+                              tr('pages.fav.pgc.child_view.text_6250b51d', [
+                                item.title,
+                              ]),
                               style: TextStyle(
                                 color: theme.colorScheme.onSurfaceVariant,
                               ),
@@ -188,10 +192,7 @@ class _FavPgcChildPageState extends State<FavPgcChildPage>
                       followStatus: widget.followStatus,
                       onUpdateStatus: (followStatus) {
                         if (followStatus == -1) {
-                          _favPgcController.pgcDel(
-                            index,
-                            item.seasonId,
-                          );
+                          _favPgcController.pgcDel(index, item.seasonId);
                         } else {
                           _favPgcController.onUpdate(
                             index,
