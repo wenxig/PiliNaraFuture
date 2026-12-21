@@ -32,6 +32,7 @@ import 'package:pilinarafuture/pages/member/widget/medal_widget.dart';
 import 'package:pilinarafuture/pages/save_panel/view.dart';
 import 'package:pilinarafuture/pages/video/controller.dart';
 import 'package:pilinarafuture/pages/audio/controller.dart';
+import 'package:pilinarafuture/pages/video/reply/widgets/reply_action_bar.dart';
 import 'package:pilinarafuture/pages/video/reply/widgets/reply_threaded_indent_box.dart';
 import 'package:pilinarafuture/pages/video/reply/widgets/zan_grpc.dart';
 import 'package:pilinarafuture/pages/video/reply_reply/tree.dart';
@@ -315,28 +316,6 @@ Widget _replyTranslateButton({
   );
 }
 
-Widget _replyActionBarLayout({
-  required List<Widget> leftButtons,
-  Widget? rightButton,
-  required bool noPad,
-}) {
-  return Row(
-    spacing: 2,
-    children: [
-      if (!noPad) const SizedBox(width: 36),
-      Expanded(
-        child: Wrap(
-          spacing: 2,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: leftButtons,
-        ),
-      ),
-      ?rightButton,
-      const SizedBox(width: 5),
-    ],
-  );
-}
-
 Widget _replySubReplyListLayout({
   required BuildContext context,
   required List<Widget> items,
@@ -499,7 +478,7 @@ class ReplyItemGrpc extends StatelessWidget {
             color: colorScheme.error,
           ),
         ),
-        actions: _replyActionBarLayout(
+        actions: replyActionBarLayout(
           noPad: true,
           leftButtons: [
             const MarkAiReply(),
@@ -843,7 +822,7 @@ class ReplyItemGrpc extends StatelessWidget {
       );
     }
 
-    return _replyActionBarLayout(
+    return replyActionBarLayout(
       noPad: noPad,
       leftButtons: [
         const MarkAiReply(),
@@ -867,11 +846,11 @@ class ReplyItemGrpc extends StatelessWidget {
             .TRANSLATION_SWITCH_SHOW_TRANSLATION)
           _buildTranslateBtn(context, colorScheme, replyControl, textStyle)
         else if (replyControl.cardLabels.isNotEmpty)
-          Text(
-            dialogBtn != null
-                ? replyControl.cardLabels.first.textContent
-                : replyControl.cardLabels.map((e) => e.textContent).join('  '),
-            style: textStyle.copyWith(color: colorScheme.secondary),
+          ReplyActionLabels(
+            control: replyControl,
+            firstOnly: dialogBtn != null,
+            textStyle: textStyle,
+            noPad: noPad,
           ),
         ?dialogBtn,
       ],
