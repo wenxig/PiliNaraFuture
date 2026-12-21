@@ -55,6 +55,11 @@ export default defineConfig({
         dependsOn: ['releaser'],
         cache: false,
       },
+      'release:stable:check': {
+        command: 'vp exec rlr branch promote stable --dry-run',
+        dependsOn: ['releaser'],
+        cache: false,
+      },
       'release:stable': {
         command: 'vp exec rlr branch promote stable',
         dependsOn: ['releaser'],

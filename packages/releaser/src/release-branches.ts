@@ -2,6 +2,7 @@ import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 
 import { rootDir } from './set-version'
+import { StableRelease } from './stable'
 
 const execFileAsync = promisify(execFile)
 
@@ -41,7 +42,7 @@ Actions:
   stable   Merge origin/next into main and push main to trigger a stable release
 
 Options:
-  --dry-run  Print the branch operation without executing git commands
+  --dry-run  Simulate stable merge or print the branch operation
   --help     Show this help`
 
 const promotionBranches = {
@@ -82,6 +83,8 @@ export function describeReleaseBranchAction(action: ReleaseBranchAction) {
   No git command was executed.`
   }
 
+  if (action === 'stable')
+    return 'Dry run: simulate origin/next -> origin/main using local tracking refs'
   const { source, target } = promotionBranches[action]
   return `Dry run: ${action} (${source} -> ${target})
   1. Require a clean worktree and fetch origin.
@@ -94,7 +97,10 @@ export function describeReleaseBranchAction(action: ReleaseBranchAction) {
 export class ReleaseBranchManager {
   private readonly git: GitRunner
 
-  constructor(git?: GitRunner, cwd = rootDir) {
+  constructor(
+    git?: GitRunner,
+    private readonly cwd = rootDir,
+  ) {
     this.git = git ?? createGitRunner(cwd)
   }
 
@@ -164,6 +170,7 @@ export class ReleaseBranchManager {
   }
 
   async promote(action: 'preview' | 'stable') {
+    if (action === 'stable') return new StableRelease(this.cwd).promote(false)
     const { source, target } = promotionBranches[action]
     await this.requireCleanWorktree()
     await this.git(['fetch', '--prune', 'origin'])
@@ -171,7 +178,6 @@ export class ReleaseBranchManager {
 
     const hasRemoteTarget = await this.branchExists(`refs/remotes/origin/${target}`)
     if (!hasRemoteTarget) {
-      if (action !== 'preview') throw new Error(`Remote branch origin/${target} does not exist`)
       if (await this.branchExists(`refs/heads/${target}`)) {
         throw new Error(
           `Local ${target} exists without origin/${target}; inspect it before creating the remote branch`,

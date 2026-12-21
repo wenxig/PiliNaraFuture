@@ -13,6 +13,7 @@ import { executeRelease, runSemanticRelease } from './release'
 import { describeReleaseBranchAction, ReleaseBranchManager } from './release-branches'
 import { ReleaseEnvironment } from './release-environment'
 import { assertVersion, VersionSynchronizer } from './set-version'
+import { StableRelease } from './stable'
 
 function projectRoot(program: Command) {
   const cwd = program.opts<{ cwd: string }>().cwd
@@ -78,7 +79,9 @@ function createProgram() {
       if (channel !== 'preview' && channel !== 'stable') {
         throw new Error('branch promote 只支持 preview 或 stable')
       }
-      if (dryRun(program, options.dryRun)) console.log(describeReleaseBranchAction(channel))
+      if (channel === 'stable' && dryRun(program, options.dryRun)) {
+        await new StableRelease(projectRoot(program)).promote(true)
+      } else if (dryRun(program, options.dryRun)) console.log(describeReleaseBranchAction(channel))
       else {
         await new ReleaseBranchManager(undefined, projectRoot(program)).execute(channel)
         console.log(`Release branch action completed: ${channel}`)
