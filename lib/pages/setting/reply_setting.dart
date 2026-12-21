@@ -105,9 +105,9 @@ class _ReplySettingState extends State<ReplySetting> {
                   max: 6,
                   divisions: 6,
                   value: _level.toDouble(),
-                  label: _level == 0
+                  formatValue: (v) => v.round() == 0
                       ? tr('pages.setting.reply_setting.label_3fd47edc')
-                      : 'Lv$_level',
+                      : 'Lv${v.round()}',
                   onPreview: (v) => setState(() => _level = v.round()),
                   onCommit: (v) => Pref.replyMinLevel = v.round(),
                 ),

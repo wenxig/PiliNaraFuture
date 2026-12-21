@@ -60,6 +60,7 @@ class _DualSliderDialogState extends State<DualSliderDialog> {
           Builder(
             builder: (context) {
               return Slider(
+                showValueIndicator: ShowValueIndicator.onDrag,
                 value: _tempValue1,
                 min: widget.min,
                 max: widget.max,
@@ -77,6 +78,7 @@ class _DualSliderDialogState extends State<DualSliderDialog> {
           Builder(
             builder: (context) {
               return Slider(
+                showValueIndicator: ShowValueIndicator.onDrag,
                 value: _tempValue2,
                 min: widget.min,
                 max: widget.max,

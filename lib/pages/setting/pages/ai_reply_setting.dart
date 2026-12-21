@@ -43,6 +43,7 @@ class _AiReplySettingState extends State<AiReplySetting> {
                 max: max.toDouble(),
                 divisions: max > min ? max - min : null,
                 value: value.toDouble(),
+                label: '$value%',
                 onChanged: max == min
                     ? null
                     : (next) => setDialogState(() => value = next.round()),

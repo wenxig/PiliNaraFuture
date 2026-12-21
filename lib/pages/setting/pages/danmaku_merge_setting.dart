@@ -156,7 +156,6 @@ class _DanmakuMergeSettingPageState extends State<DanmakuMergeSettingPage> {
               min: 5,
               max: 40,
               divisions: 35,
-              label: '${_windowSeconds.round()}',
               onPreview: (value) => _updateDouble(() => _windowSeconds = value),
               onCommit: (value) => _persist(
                 K.mergeDanmakuWindowSeconds,
@@ -306,7 +305,6 @@ class _DanmakuMergeSettingPageState extends State<DanmakuMergeSettingPage> {
               min: 1,
               max: 20,
               divisions: 19,
-              label: '${_markThreshold.round()}',
               onPreview: (value) => _updateDouble(() => _markThreshold = value),
               onCommit: (value) => _persist(
                 K.mergeDanmakuMarkThreshold,
@@ -353,7 +351,6 @@ class _DanmakuMergeSettingPageState extends State<DanmakuMergeSettingPage> {
                 min: 2,
                 max: 20,
                 divisions: 18,
-                label: '${_enlargeThreshold.round()}',
                 onPreview: (value) =>
                     _updateDouble(() => _enlargeThreshold = value),
                 onCommit: (value) => _persist(
@@ -386,7 +383,6 @@ class _DanmakuMergeSettingPageState extends State<DanmakuMergeSettingPage> {
                 min: 3,
                 max: 10,
                 divisions: 7,
-                label: '${_enlargeLogBase.round()}',
                 onPreview: (value) =>
                     _updateDouble(() => _enlargeLogBase = value),
                 onCommit: (value) => _persist(
@@ -487,7 +483,6 @@ class _DanmakuMergeSettingPageState extends State<DanmakuMergeSettingPage> {
               min: 0,
               max: 100,
               divisions: 20,
-              label: '${_representativePercent.round()}',
               onPreview: (value) =>
                   _updateDouble(() => _representativePercent = value),
               onCommit: (value) => _persist(

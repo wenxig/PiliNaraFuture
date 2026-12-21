@@ -43,6 +43,7 @@ class _SliderDialogState extends State<SliderDialog> {
       content: SizedBox(
         height: 40,
         child: Slider(
+          showValueIndicator: ShowValueIndicator.onDrag,
           value: _tempValue,
           min: widget.min,
           max: widget.max,
