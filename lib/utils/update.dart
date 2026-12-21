@@ -16,6 +16,7 @@ import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:device_info_plus/device_info_plus.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
+import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -197,7 +198,18 @@ abstract final class Update {
                         style: const TextStyle(fontSize: 20),
                       ),
                       const SizedBox(height: 8),
-                      Text('${data['body']}'),
+                      MarkdownBody(
+                        data: data['body'] as String? ?? '',
+                        onTapLink: (_, href, _) {
+                          if (href == null) return;
+                          final uri = Uri.tryParse(href);
+                          if (uri != null &&
+                              uri.host.isNotEmpty &&
+                              (uri.scheme == 'https' || uri.scheme == 'http')) {
+                            PageUtils.launchURL(href);
+                          }
+                        },
+                      ),
                       TextButton(
                         onPressed: () => PageUtils.launchURL(
                           '${Constants.sourceCodeUrl}/commits/main',

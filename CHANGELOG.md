@@ -1,25 +1,5 @@
 **请谨慎更新，当前版本为预发布版本，可能包含未完成的功能或兼容性问题**
 
-# [2.4.0-next.7](https://github.com/wenxig/pilinarafuture/compare/2.4.0-next.6...2.4.0-next.7) (2026-12-21)
-
-### Bug Fixes
-
-* **font:** 修复启动时字体装载超时回调类型异常 ([de24081](https://github.com/wenxig/pilinarafuture/commit/de24081a1e97b378635f0a2b1f0f45e8add3c466))
-* **releaser:** 按发布条目正文去重并忽略提交哈希 ([7c8c9d4](https://github.com/wenxig/pilinarafuture/commit/7c8c9d4104847b3da733dd290622dc1b59c7945b))
-* **reply:** 优化 UP 主点赞标签样式与换行对齐 ([b4a9261](https://github.com/wenxig/pilinarafuture/commit/b4a9261e12541904c435238bcb6a2a24b008b293))
-* **settings:** 拖动滑块时实时预览当前数值和选项 ([0be12b3](https://github.com/wenxig/pilinarafuture/commit/0be12b3bf1c6208172942e230fae23db2080b1b2))
-
-### Features
-
-* **danmaku:** 按设定字号的三分之二显示小号弹幕并支持统一为大号 ([bae41c5](https://github.com/wenxig/pilinarafuture/commit/bae41c549af5a73bdbd88bebf90e7b4249facb98))
-* **player:** 改用指数曲线调节亮度并缩短滑动距离 ([5fa2ce7](https://github.com/wenxig/pilinarafuture/commit/5fa2ce761cc5f2b16fd05a74c77b04c5b1a5c66f))
-* **releaser:** 预发布和正式版默认以来源分支覆盖目标文件树 ([6ab2798](https://github.com/wenxig/pilinarafuture/commit/6ab2798b35ad65b2edb0c55974097720585663aa))
-* **releaser:** 预检正式版合并并在发布验证通过后同步分支 ([c611d7d](https://github.com/wenxig/pilinarafuture/commit/c611d7dd338f3089e220b6ae88f10a0c96ed1319))
-* **settings:** 统一常用配置的滑块步长和小数精度 ([048c38b](https://github.com/wenxig/pilinarafuture/commit/048c38b2d33a48197a5a5e64fb02fbe30d4f38ab))
-* **settings:** 调整播放、弹幕、我的页及 AI 评论过滤默认设置 ([a6b6e50](https://github.com/wenxig/pilinarafuture/commit/a6b6e50957fa9accd899e0ba7140fd23ea58237e))
-
-**请谨慎更新，当前版本为预发布版本，可能包含未完成的功能或兼容性问题**
-
 # [2.4.0-next.4](https://github.com/wenxig/pilinarafuture/compare/2.4.0-next.3...2.4.0-next.4) (2026-12-18)
 
 ### Bug Fixes
