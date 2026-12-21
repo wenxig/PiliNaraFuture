@@ -14,6 +14,31 @@ import 'package:pilinarafuture/services/danmaku/download_queue.dart';
 import 'package:xml/xml.dart';
 
 void main() {
+  test('全弹幕按 2/3 绘制字号 18，禁用时与字号 25 一致', () async {
+    Future<List<int>> pixels(int size, DanmakuOption options) async {
+      final scene = FullDanmakuScene(options)
+        ..replace([
+          DanmakuElem(id: Int64.ONE, mode: 5, content: 'ABC', fontsize: size),
+        ]);
+      final recorder = PictureRecorder();
+      scene.paint(Canvas(recorder), const Size(200, 48), 0);
+      final picture = recorder.endRecording();
+      final image = await picture.toImage(200, 48);
+      final data = await image.toByteData();
+      image.dispose();
+      picture.dispose();
+      scene.dispose();
+      return data!.buffer.asUint8List();
+    }
+
+    const option = DanmakuOption(fontSize: 30);
+    final large = await pixels(25, option);
+    final small = await pixels(18, option);
+    expect(small, isNot(equals(large)));
+    expect(small, await pixels(25, option.copyWith(fontSize: 20)));
+    expect(await pixels(18, option.copyWith(smallFontScale: 1)), large);
+  });
+
   test('跨来源同毫秒 100 条在归档、绘制、回看和 XML 中逐 ID 一致', () async {
     final temp = Directory.systemTemp.createTempSync();
     final path = '${temp.path}/archive.sqlite';

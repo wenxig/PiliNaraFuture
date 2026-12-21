@@ -210,6 +210,19 @@ mixin HeaderMixin<T extends StatefulWidget> on State<T> {
                         },
                       ),
                     ),
+                    SwitchListTile(
+                      title: Text(tr('pages.setting.models.dm_settings.small')),
+                      subtitle: Text(
+                        tr('pages.setting.models.dm_settings.small_hint'),
+                      ),
+                      value: DanmakuOptions.enableSmallDanmaku,
+                      onChanged: (value) {
+                        setState(() {
+                          DanmakuOptions.enableSmallDanmaku = value;
+                        });
+                        setOptions();
+                      },
+                    ),
                     if (plPlayerController.cid case final cid?)
                       ListTile(
                         leading: const Icon(Icons.download_outlined),

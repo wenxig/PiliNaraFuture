@@ -128,9 +128,6 @@ class PlDanmakuController {
   static const int _prefetchLeadMs = 30000;
   static const int _maxPrefetchFailures = 5;
 
-  // Default font size for standard danmaku (base before user scaling)
-  // This matches the base size used in view.dart: 15 * scale
-  static const int _defaultFontSize = 15;
   late final DanmakuMergeWorkerClient _mergeWorker = DanmakuMergeWorkerClient(
     dictionaryLoader: rootBundle.loadString,
   );
@@ -386,23 +383,21 @@ class PlDanmakuController {
     }
   }
 
+  double fontScaleFor(int count) {
+    if (count <= 1 ||
+        !Pref.danmakuEnlarge ||
+        count <= Pref.danmakuEnlargeThreshold) {
+      return 1;
+    }
+    // Preserve Pakku's rounded 15px baseline without overwriting the source size.
+    final rate = log(count) / log(Pref.danmakuEnlargeLogBase.toDouble());
+    return (15 * rate).round() / 15;
+  }
+
   void _storeDanmaku(List<DanmakuElem> elems) {
     _lastLikeWindow = null;
 
-    final enlarge = Pref.danmakuEnlarge;
-    final enlargeThreshold = Pref.danmakuEnlargeThreshold;
-    final logBaseValue = log(Pref.danmakuEnlargeLogBase.toDouble());
     for (final element in elems) {
-      if (element.count > 1) {
-        // Enlarge rate adapted from Pakku.js: log(count) / log(base) once the
-        // count passes the threshold; rate 1 keeps the 15px baseline that
-        // matches the global danmaku size in view.dart (15 * scale).
-        final rate = enlarge && element.count > enlargeThreshold
-            ? log(element.count) / logBaseValue
-            : 1.0;
-        element.fontsize = (_defaultFontSize * rate).round();
-      }
-
       final pos = element.progress ~/ 100;
       (_dmSegMap[pos] ??= []).add(element);
     }

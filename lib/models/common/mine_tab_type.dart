@@ -8,7 +8,7 @@ enum MineTabType implements EnumWithLabel {
   later('models.mineTabType.later'),
   sub('models.mineTabType.sub');
 
-  static const Set<MineTabType> kDefault = {.history, .favorite};
+  static const Set<MineTabType> kDefault = {.history, .favorite, .later};
 
   @override
   String get label => tr(_labelKey);

@@ -9,6 +9,8 @@ abstract final class DanmakuOptions {
 
   static int danmakuWeight = Pref.danmakuWeight;
   static bool danmakuFilterEnabled = Pref.danmakuFilterEnabled;
+  static bool enableSmallDanmaku = prefs.read(K.enableSmallDanmaku);
+  static const smallFontSize = 18;
   static double danmakuFontScaleFS = Pref.danmakuFontScaleFS;
   static double danmakuFontScale = Pref.danmakuFontScale;
   static int danmakuFontWeight = Pref.danmakuFontWeight;
@@ -38,6 +40,7 @@ abstract final class DanmakuOptions {
     }
 
     return DanmakuOption(
+      smallFontScale: enableSmallDanmaku ? 2 / 3 : 1,
       fontSize: 15 * (notFullscreen ? danmakuFontScale : danmakuFontScaleFS),
       fontWeight: danmakuFontWeight,
       area: danmakuShowArea,
@@ -65,6 +68,7 @@ abstract final class DanmakuOptions {
     await prefs.writeChanged([
       K.danmakuBlockType.to(blockTypes.toList()),
       K.danmakuShowArea.to(danmakuShowArea),
+      K.enableSmallDanmaku.to(enableSmallDanmaku),
       K.danmakuFontScale.to(danmakuFontScale),
       K.danmakuFontScaleFS.to(danmakuFontScaleFS),
       K.danmakuDuration.to(danmakuDuration),

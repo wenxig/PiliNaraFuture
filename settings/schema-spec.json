@@ -72,6 +72,11 @@
           "type": "string",
           "minLength": 1
         },
+        "precision": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 3
+        },
         "minimum": {
           "type": "number"
         },

@@ -14,6 +14,7 @@ class ActionItem extends StatelessWidget {
     this.selectStatus = false,
     required this.semanticsLabel,
     this.expand = true,
+    this.overlay = false,
     this.animation,
     this.onStartTriple,
     this.onCancelTriple,
@@ -28,6 +29,7 @@ class ActionItem extends StatelessWidget {
   final bool selectStatus;
   final String semanticsLabel;
   final bool expand;
+  final bool overlay;
   final Animation<double>? animation;
   final VoidCallback? onStartTriple;
   final void Function([bool])? onCancelTriple;
@@ -36,14 +38,17 @@ class ActionItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final expand = this.expand && !overlay;
     final colorScheme = theme.colorScheme;
     late final primary = !expand && colorScheme.isLight
         ? colorScheme.inversePrimary
         : colorScheme.primary;
     Widget child = Icon(
       selectStatus ? selectIcon!.icon! : icon.icon,
-      size: 18,
-      color: selectStatus ? primary : icon.color ?? colorScheme.outline,
+      size: overlay ? 32 : 18,
+      color: selectStatus
+          ? selectIcon!.color ?? primary
+          : icon.color ?? (overlay ? Colors.white : colorScheme.outline),
       semanticLabel: semanticsLabel,
     );
 
@@ -61,7 +66,7 @@ class ActionItem extends StatelessWidget {
         ],
       );
     } else {
-      child = SizedBox.square(dimension: 28, child: child);
+      child = SizedBox.square(dimension: overlay ? 32 : 28, child: child);
     }
 
     child = Material(
@@ -76,8 +81,10 @@ class ActionItem extends StatelessWidget {
         onTapDown: _isThumbsUp ? (_) => onStartTriple!() : null,
         onTapUp: _isThumbsUp ? (_) => onCancelTriple!(true) : null,
         onTapCancel: _isThumbsUp ? onCancelTriple : null,
-        child: expand
+        child: (overlay || expand)
             ? Column(
+                mainAxisSize: MainAxisSize.min,
+                spacing: overlay ? 3 : 0,
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [child, _buildText(theme)],
               )
@@ -92,12 +99,14 @@ class ActionItem extends StatelessWidget {
     final child = Text(
       hasText ? text! : '-',
       key: hasText ? ValueKey(text!) : null,
-      style: TextStyle(
-        color: selectStatus
-            ? theme.colorScheme.primary
-            : theme.colorScheme.outline,
-        fontSize: theme.textTheme.labelSmall!.fontSize,
-      ),
+      style: overlay
+          ? const TextStyle(color: Colors.white, fontSize: 11)
+          : TextStyle(
+              color: selectStatus
+                  ? theme.colorScheme.primary
+                  : theme.colorScheme.outline,
+              fontSize: theme.textTheme.labelSmall!.fontSize,
+            ),
     );
     if (hasText) {
       return AnimatedSwitcher(

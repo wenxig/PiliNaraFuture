@@ -102,7 +102,7 @@ abstract final class FontUtils {
   }
 
   /// 只装载当前真正会用到的字体：应用字体 + 独立弹幕字体
-  static Future<void> _loadActiveFonts() {
+  static Future<void> _loadActiveFonts() async {
     final families = <String>{
       ?Pref.appFont,
       ?Pref.cjkFontFamily,
@@ -111,7 +111,7 @@ abstract final class FontUtils {
           Pref.danmakuFontSyncMode == DanmakuFontSyncMode.custom)
         ?Pref.customDanmakuFontFamily,
     };
-    return Future.wait([
+    await Future.wait([
       for (final family in families)
         if (isCustomFont(family)) ?loadFontIfNecessary(family),
     ]);

@@ -4,6 +4,62 @@ import 'package:pilinarafuture/pages/setting/widgets/settings_slider.dart';
 
 void main() {
   testWidgets(
+    'continuous preview follows the thumb before throttled callbacks',
+    (tester) async {
+      final previews = <double>[];
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Center(
+              child: SettingsSlider(
+                value: .5,
+                max: 1,
+                onPreview: previews.add,
+                onCommit: (_) {},
+              ),
+            ),
+          ),
+        ),
+      );
+      final finder = find.byType(Slider);
+      final drag = await tester.startGesture(tester.getCenter(finder));
+      await drag.moveBy(const Offset(100, 0));
+      await tester.pump(const Duration(milliseconds: 8));
+      final slider = tester.widget<Slider>(finder);
+      expect(slider.showValueIndicator, ShowValueIndicator.onDrag);
+      expect(slider.value, greaterThan(.5));
+      expect(slider.label, slider.value.toStringAsFixed(2));
+      expect(previews, isEmpty);
+      await drag.cancel();
+      await tester.pumpAndSettle();
+      expect(tester.widget<Slider>(finder).label, '0.50');
+    },
+  );
+
+  testWidgets(
+    'formatted preview uses the draft even without a parent rebuild',
+    (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SettingsSlider(
+              value: 2,
+              max: 6,
+              divisions: 6,
+              formatValue: (v) => 'Lv${v.round()}',
+              onCommit: (_) {},
+            ),
+          ),
+        ),
+      );
+      final finder = find.byType(Slider);
+      tester.widget<Slider>(finder).onChanged!(4);
+      await tester.pump();
+      expect(tester.widget<Slider>(finder).label, 'Lv4');
+    },
+  );
+
+  testWidgets(
     'drag previews are throttled, release commits once and cancel discards',
     (tester) async {
       final previews = <double>[], commits = <double>[];

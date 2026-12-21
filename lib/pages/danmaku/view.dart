@@ -205,17 +205,6 @@ class _PlDanmakuState extends State<_InteractiveDanmaku> {
           final countPosition = displayCount == null
               ? DanmakuCountPosition.hidden
               : preferredCountPosition;
-          // Apply fontSize for merged danmaku (count > 1)
-          // e.fontsize contains base * enlargeRate, multiply by user's scale
-          double? itemFontSize;
-          if (e.fontsize > 0 && e.count > 1) {
-            final scale = !widget.config.isFullScreen || widget.config.isPipMode
-                ? DanmakuOptions.danmakuFontScale
-                : DanmakuOptions.danmakuFontScaleFS;
-            itemFontSize = e.fontsize.toDouble() * scale;
-          }
-          // If itemFontSize is null, canvas_danmaku uses global fontSize from DanmakuOption
-
           _controller!.addDanmaku(
             DanmakuContentItem(
               e.content,
@@ -228,7 +217,8 @@ class _PlDanmakuState extends State<_InteractiveDanmaku> {
                   e.colorful == DmColorfulType.VipGradualColor,
               count: displayCount,
               countPosition: countPosition,
-              fontSize: itemFontSize,
+              isSmall: e.fontsize == DanmakuOptions.smallFontSize,
+              fontScale: _plDanmakuController.fontScaleFor(e.count),
               selfSend: e.isSelf,
               extra: _plDanmakuController.metadataFor(e),
             ),

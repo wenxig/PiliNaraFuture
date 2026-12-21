@@ -1,13 +1,12 @@
+import 'package:pilinarafuture/pages/video/introduction/ugc/widgets/share_dialog.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 
 import 'dart:async';
 import 'dart:math' as math;
 
-import 'package:pilinarafuture/common/widgets/button/icon_button.dart';
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show ReloadMixin;
 import 'package:pilinarafuture/http/api.dart';
-import 'package:pilinarafuture/http/constants.dart';
 import 'package:pilinarafuture/http/init.dart';
 import 'package:pilinarafuture/http/loading_state.dart';
 import 'package:pilinarafuture/http/member.dart';
@@ -25,14 +24,12 @@ import 'package:pilinarafuture/models_new/video/video_detail/page.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/staff.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/stat_detail.dart';
 import 'package:pilinarafuture/pages/common/common_intro_controller.dart';
-import 'package:pilinarafuture/pages/dynamics_repost/view.dart';
 import 'package:pilinarafuture/pages/video/related/controller.dart';
 import 'package:pilinarafuture/pages/video/reply/controller.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/play_repeat.dart';
 import 'package:pilinarafuture/services/logger.dart';
 import 'package:pilinarafuture/services/service_locator.dart';
 import 'package:pilinarafuture/utils/accounts.dart';
-import 'package:pilinarafuture/utils/android/android_helper.dart';
 import 'package:pilinarafuture/utils/device_utils.dart';
 import 'package:pilinarafuture/utils/extension/size_ext.dart';
 import 'package:pilinarafuture/utils/extension/string_ext.dart';
@@ -41,9 +38,7 @@ import 'package:pilinarafuture/utils/global_data.dart';
 import 'package:pilinarafuture/utils/id_utils.dart';
 import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:pilinarafuture/utils/request_utils.dart';
-import 'package:pilinarafuture/utils/share_utils.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
-import 'package:pilinarafuture/utils/utils.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
@@ -300,20 +295,12 @@ class UgcIntroController extends CommonIntroController with ReloadMixin {
       return;
     }
     final newVal = !hasLike.value;
-    final result = await VideoHttp.likeVideo(bvid: bvid, type: newVal);
-    if (result case Success(:final response)) {
-      SmartDialog.showToast(
-        newVal
-            ? response
-            : tr('pages.video.introduction.ugc.controller.showtoast_341f41d6'),
-      );
+    if (await RequestUtils.setVideoLike(bvid, newVal)) {
       videoDetail.value.stat?.like += newVal ? 1 : -1;
       hasLike.value = newVal;
       if (newVal) {
         hasDislike.value = false;
       }
-    } else {
-      result.toast();
     }
   }
 
@@ -361,125 +348,16 @@ class UgcIntroController extends CommonIntroController with ReloadMixin {
   // 分享视频
   @override
   void actionShareVideo(BuildContext context) {
-    final videoDetail = this.videoDetail.value;
-    final cid = this.cid.value;
-    final partIndex = videoDetail.pages?.indexWhere((e) => e.cid == cid);
-    final addIndex = partIndex != null && partIndex > 0;
-    final playedTimePos = videoDetailCtr.playedTimePos(addIndex);
-    final videoUrl =
-        '${HttpString.baseUrl}/video/$bvid/${addIndex ? '?p=${partIndex + 1}' : ''}';
-    showDialog(
-      context: context,
-      builder: (_) => SimpleDialog(
-        clipBehavior: Clip.hardEdge,
-        contentPadding: const EdgeInsets.symmetric(vertical: 12),
-        children: [
-          ListTile(
-            dense: true,
-            title: Text(
-              tr('pages.video.introduction.ugc.controller.text_8e86f9b1'),
-              style: TextStyle(fontSize: 14),
-            ),
-            onTap: () {
-              Get.back();
-              Utils.copyText(videoUrl);
-            },
-            trailing: playedTimePos.isNotEmpty
-                ? iconButton(
-                    tooltip: tr(
-                      'pages.video.introduction.ugc.controller.tooltip_b898f5e9',
-                    ),
-                    icon: const Icon(Icons.timer_outlined),
-                    onPressed: () {
-                      Get.back();
-                      Utils.copyText('$videoUrl$playedTimePos');
-                    },
-                  )
-                : null,
-          ),
-          ListTile(
-            dense: true,
-            title: Text(
-              tr('pages.video.introduction.ugc.controller.text_be06288e'),
-              style: TextStyle(fontSize: 14),
-            ),
-            onTap: () {
-              Get.back();
-              PiliAndroidHelper.openUrl(videoUrl);
-            },
-          ),
-          ListTile(
-            dense: true,
-            title: Text(
-              tr('pages.video.introduction.ugc.controller.text_1a24caba'),
-              style: TextStyle(fontSize: 14),
-            ),
-            onTap: () {
-              Get.back();
-              ShareUtils.shareText(
-                '${videoDetail.title} '
-                'UP主: ${videoDetail.owner!.name!}'
-                ' - $videoUrl',
-              );
-            },
-          ),
-          if (isLogin)
-            ListTile(
-              dense: true,
-              title: Text(
-                tr('pages.video.introduction.ugc.controller.text_d8216c17'),
-                style: TextStyle(fontSize: 14),
-              ),
-              onTap: () {
-                Get.back();
-                showModalBottomSheet(
-                  context: context,
-                  isScrollControlled: true,
-                  useSafeArea: true,
-                  builder: (context) => RepostPanel(
-                    rid: videoDetail.aid,
-                    dynType: 8,
-                    pic: videoDetail.pic,
-                    title: videoDetail.title,
-                    uname: videoDetail.owner?.name,
-                    replyInfo: (
-                      oid: videoDetailCtr.aid,
-                      replyType: videoDetailCtr.videoType.replyType,
-                    ),
-                    mentionItem: videoDetail.owner?.mentionItem,
-                  ),
-                );
-              },
-            ),
-          if (isLogin)
-            ListTile(
-              dense: true,
-              title: Text(
-                tr('pages.video.introduction.ugc.controller.text_49a4223a'),
-                style: TextStyle(fontSize: 14),
-              ),
-              onTap: () {
-                Get.back();
-                try {
-                  PageUtils.pmShare(
-                    context,
-                    content: {
-                      "id": videoDetail.aid!.toString(),
-                      "title": videoDetail.title!,
-                      "headline": videoDetail.title!,
-                      "source": 5,
-                      "thumb": videoDetail.pic!,
-                      "author": videoDetail.owner!.name!,
-                      "author_id": videoDetail.owner!.mid!.toString(),
-                    },
-                  );
-                } catch (e) {
-                  SmartDialog.showToast(e.toString());
-                }
-              },
-            ),
-        ],
-      ),
+    final detail = videoDetail.value;
+    showVideoShareDialog(
+      context,
+      isLogin: isLogin,
+      bvid: bvid,
+      aid: aid,
+      title: detail.title ?? '',
+      detail: detail,
+      cid: cid.value,
+      position: videoDetailCtr.playedTime,
     );
   }
 

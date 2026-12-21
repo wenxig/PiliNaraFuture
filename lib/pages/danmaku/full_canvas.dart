@@ -6,9 +6,10 @@ import 'dart:ui' as ui;
 import 'package:canvas_danmaku/canvas_danmaku.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pilinarafuture/grpc/bilibili/community/service/dm/v1.pb.dart';
+import 'package:pilinarafuture/plugin/pl_player/utils/danmaku_options.dart';
 import 'package:pilinarafuture/services/danmaku/archive.dart';
 
-typedef _Style = ({String text, int color, int size, bool colorful});
+typedef _Style = ({String text, int color, double scale, bool colorful});
 
 class _Cue {
   _Cue(this.id, this.progress, this.mode, this.style, this.special, this.path);
@@ -93,7 +94,11 @@ class FullDanmakuScene {
         (
           text: special?.text ?? e.content,
           color: e.color,
-          size: e.fontsize,
+          scale: special == null && e.fontsize == DanmakuOptions.smallFontSize
+              ? options.smallFontScale
+              : e.fontsize > 0
+              ? e.fontsize / 25
+              : 1.0,
           colorful: e.colorful == DmColorfulType.VipGradualColor,
         ),
         special,
@@ -268,7 +273,7 @@ class FullDanmakuScene {
 
 class _Layout {
   _Layout(_Style style, DanmakuOption options) {
-    final fontSize = options.fontSize * (style.size > 0 ? style.size / 25 : 1);
+    final fontSize = options.fontSize * style.scale;
     ui.Paragraph build(ui.TextStyle textStyle) {
       final builder =
           ui.ParagraphBuilder(

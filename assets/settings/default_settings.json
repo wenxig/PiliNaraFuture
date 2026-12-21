@@ -32,6 +32,7 @@
     "customColor": 4294921369,
     "danmakuBlockType": [],
     "danmakuDuration": 12.0,
+    "enableSmallDanmaku": true,
     "danmakuFixedV": false,
     "danmakuFontScale": 1.0,
     "danmakuFontScaleFS": 1.3,

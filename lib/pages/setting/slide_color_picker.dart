@@ -65,6 +65,7 @@ class _SlideColorPickerState extends State<SlideColorPicker> {
               max: 255,
               divisions: 255,
               value: value.toDouble(),
+              label: value.toString(),
               onChanged: onChanged,
             ),
           ),

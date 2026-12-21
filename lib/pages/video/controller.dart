@@ -216,13 +216,8 @@ class VideoDetailController extends GetxController
     return pos;
   }
 
-  String playedTimePos(bool hasParams) {
-    final pos = playedTime?.inMilliseconds;
-    if (pos != null && pos > 0) {
-      return '${hasParams ? '&' : '?'}t=${pos / 1000}';
-    }
-    return '';
-  }
+  String playedTimePos(bool hasParams) =>
+      VideoUtils.playedTimePos(playedTime, hasParams);
 
   // 亮度
   double? brightness;

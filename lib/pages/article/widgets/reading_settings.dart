@@ -415,18 +415,18 @@ class _ArticleReadingSettingsPanelState
     double max,
     int divisions,
     ValueChanged<double> onChanged,
-    String display,
+    String Function(double) display,
   ) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('$label  $display'),
+        Text('$label  ${display(value)}'),
         SettingsSlider(
           value: value,
           min: min,
           max: max,
           divisions: divisions,
-          label: display,
+          formatValue: display,
           onPreview: onChanged,
           onCommit: (_) => widget.onChanged(settings),
         ),
@@ -493,7 +493,7 @@ class _ArticleReadingSettingsPanelState
                   32,
                   20,
                   (v) => update(size: v),
-                  settings.fontSize.toStringAsFixed(0),
+                  (v) => v.toStringAsFixed(0),
                 ),
                 slider(
                   tr('pages.article.widgets.reading_settings.slider_3a81c84f'),
@@ -502,9 +502,12 @@ class _ArticleReadingSettingsPanelState
                   2.5,
                   30,
                   (v) => update(height: v),
-                  tr('pages.article.widgets.reading_settings.slider_b50a497a', [
-                    settings.lineHeight.toStringAsFixed(2),
-                  ]),
+                  (v) => tr(
+                    'pages.article.widgets.reading_settings.slider_b50a497a',
+                    [
+                      v.toStringAsFixed(2),
+                    ],
+                  ),
                 ),
                 slider(
                   tr('pages.article.widgets.reading_settings.slider_962d09f3'),
@@ -513,7 +516,7 @@ class _ArticleReadingSettingsPanelState
                   32,
                   32,
                   (v) => update(spacing: v),
-                  '${settings.paragraphSpacing.toStringAsFixed(0)} dp',
+                  (v) => '${v.toStringAsFixed(0)} dp',
                 ),
                 slider(
                   tr('pages.article.widgets.reading_settings.slider_cdf5d122'),
@@ -522,7 +525,7 @@ class _ArticleReadingSettingsPanelState
                   48,
                   48,
                   (v) => update(margin: v),
-                  '${settings.pageMargin.toStringAsFixed(0)} dp',
+                  (v) => '${v.toStringAsFixed(0)} dp',
                 ),
                 backgroundSection(Brightness.light),
                 backgroundSection(Brightness.dark),

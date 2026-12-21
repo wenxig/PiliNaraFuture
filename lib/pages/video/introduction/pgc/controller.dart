@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/utils/request_utils.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 
 import 'dart:async';
@@ -156,17 +157,9 @@ class PgcIntroController extends CommonIntroController {
       return;
     }
     final newVal = !hasLike.value;
-    final result = await VideoHttp.likeVideo(bvid: bvid, type: newVal);
-    if (result case Success(:final response)) {
-      SmartDialog.showToast(
-        newVal
-            ? response
-            : tr('pages.video.introduction.pgc.controller.showtoast_341f41d6'),
-      );
+    if (await RequestUtils.setVideoLike(bvid, newVal)) {
       pgcItem.stat?.like += newVal ? 1 : -1;
       hasLike.value = newVal;
-    } else {
-      result.toast();
     }
   }
 

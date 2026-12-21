@@ -55,9 +55,9 @@ class ReplyFilter extends ChangeNotifier {
     'baselineDate': '2026-09-01',
     'followRetention': true,
     'textLowThreshold': 50,
-    'textHighThreshold': 73,
+    'textHighThreshold': 75,
     'imageThreshold': 50,
-    'preset': '正文先行',
+    'preset': '发送者先行',
     'customRules': ['username', 'image', 'text'],
     'logging': true,
   };
@@ -66,7 +66,7 @@ class ReplyFilter extends ChangeNotifier {
   bool get textEnabled => enabled && _stages(config).contains('text');
 
   static List<String> _stages(Json cfg) {
-    final preset = cfg['preset'] as String? ?? '正文先行';
+    final preset = cfg['preset'] as String? ?? defaults['preset'] as String;
     final rules = preset == '自定义'
         ? cfg['customRules'] as List
         : presets[preset]!['rules'] as List;

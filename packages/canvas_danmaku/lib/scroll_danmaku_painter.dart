@@ -5,6 +5,7 @@ import 'package:canvas_danmaku/models/danmaku_item.dart';
 import 'package:material_ui/material_ui.dart';
 
 final class ScrollDanmakuPainter extends BaseDanmakuPainter {
+  final double smallFontScale;
   final double trackHeight;
   final int layoutRevision;
   final List<List<DanmakuItem>> danmakuItems;
@@ -12,6 +13,7 @@ final class ScrollDanmakuPainter extends BaseDanmakuPainter {
 
   const ScrollDanmakuPainter({
     required super.length,
+    required this.smallFontScale,
     required this.trackHeight,
     required this.layoutRevision,
     required this.danmakuItems,
@@ -79,7 +81,12 @@ final class ScrollDanmakuPainter extends BaseDanmakuPainter {
     DanmakuItem item,
     double yPos,
   ) {
-    item.drawParagraphIfNeeded(fontSize, fontWeight, strokeWidth, fontFamily);
+    item.drawParagraphIfNeeded(
+      item.content.scaledSize(fontSize, smallFontScale),
+      fontWeight,
+      strokeWidth,
+      fontFamily,
+    );
     if (!item.suspend) {
       final startPosition = size.width;
       final endPosition = -item.width;

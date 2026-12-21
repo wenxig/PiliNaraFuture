@@ -1194,7 +1194,7 @@
           {
             "key": "horizontalScreen",
             "type": "bool",
-            "default": false,
+            "default": true,
             "address": "horizontalScreen",
             "backup": "standard",
             "legacy": true
@@ -1221,7 +1221,7 @@
           {
             "key": "enableAutoExit",
             "type": "bool",
-            "default": true,
+            "default": false,
             "title": "pages.setting.models.play_settings.title_4b62407f",
             "icon": "fullscreen_exit_outlined",
             "description": "pages.setting.models.play_settings.subtitle_aaaf93db",
@@ -1382,7 +1382,7 @@
           {
             "key": "showDmChart",
             "type": "bool",
-            "default": false,
+            "default": true,
             "address": "showDmChart",
             "backup": "standard",
             "legacy": true
@@ -2072,7 +2072,8 @@
             "backup": "standard",
             "type": "double",
             "key": "danmakuShowArea",
-            "default": 0.5,
+            "precision": 2,
+            "default": 1.0,
             "legacy": true
           },
           {
@@ -2080,7 +2081,8 @@
             "backup": "standard",
             "type": "double",
             "key": "danmakuOpacity",
-            "default": 1.0,
+            "precision": 2,
+            "default": 0.8,
             "legacy": true
           }
         ]
@@ -2089,6 +2091,14 @@
         "id": "group5_1",
         "title": "settings.group5_1",
         "children": [
+          {
+            "key": "enableSmallDanmaku",
+            "type": "bool",
+            "default": true,
+            "address": "enableSmallDanmaku",
+            "backup": "standard",
+            "legacy": true
+          },
           {
             "address": "danmakuFontScale",
             "storageType": "num",
@@ -2106,7 +2116,8 @@
             "backup": "standard",
             "type": "double",
             "key": "danmakuLineHeight",
-            "default": 1.6,
+            "precision": 1,
+            "default": 1.2,
             "legacy": true
           },
           {
@@ -2167,7 +2178,8 @@
             "backup": "standard",
             "type": "double",
             "key": "danmakuDuration",
-            "default": 7.0,
+            "precision": 1,
+            "default": 12.0,
             "legacy": true
           },
           {
@@ -2175,6 +2187,7 @@
             "backup": "standard",
             "type": "double",
             "key": "danmakuStaticDuration",
+            "precision": 1,
             "default": 4.0,
             "legacy": true
           },
@@ -2426,6 +2439,7 @@
             "backup": "standard",
             "type": "double",
             "key": "subtitleBgOpacity",
+            "precision": 2,
             "default": 0.67,
             "title": "pages.setting.models.play_settings.title_e35142ad",
             "icon": "subtitles_outlined",
@@ -2439,6 +2453,7 @@
             "backup": "standard",
             "type": "double",
             "key": "subtitleStrokeWidth",
+            "precision": 1,
             "default": 2.0,
             "title": "pages.setting.models.play_settings.title_02dad1ca",
             "icon": "subtitles_outlined",
@@ -2452,6 +2467,7 @@
             "backup": "standard",
             "type": "double",
             "key": "subtitleFontScale",
+            "precision": 1,
             "default": 1.0,
             "title": "pages.setting.models.play_settings.title_70a8853b",
             "icon": "subtitles_outlined",
@@ -2465,6 +2481,7 @@
             "backup": "standard",
             "type": "double",
             "key": "subtitleFontScaleFS",
+            "precision": 1,
             "default": 1.5,
             "title": "pages.setting.models.play_settings.title_81e8114a",
             "icon": "subtitles_outlined",
@@ -2497,6 +2514,7 @@
             "backup": "standard",
             "type": "double",
             "key": "subtitleSecondaryBgOpacity",
+            "precision": 2,
             "default": 0.67,
             "title": "pages.setting.models.play_settings.title_909e9b21",
             "icon": "subtitles_outlined",
@@ -2510,6 +2528,7 @@
             "backup": "standard",
             "type": "double",
             "key": "subtitleSecondaryStrokeWidth",
+            "precision": 1,
             "default": 2.0,
             "title": "pages.setting.models.play_settings.title_e8e90fbb",
             "icon": "subtitles_outlined",
@@ -2523,6 +2542,7 @@
             "backup": "standard",
             "type": "double",
             "key": "subtitleSecondaryFontScale",
+            "precision": 1,
             "default": 0.8,
             "title": "pages.setting.models.play_settings.title_a46c46c1",
             "icon": "subtitles_outlined",
@@ -2536,6 +2556,7 @@
             "backup": "standard",
             "type": "double",
             "key": "subtitleSecondaryFontScaleFS",
+            "precision": 1,
             "default": 1.1,
             "title": "pages.setting.models.play_settings.title_865cac1b",
             "icon": "subtitles_outlined",
@@ -2562,6 +2583,7 @@
             "backup": "standard",
             "type": "double",
             "key": "subtitleSecondarySpacing",
+            "precision": 1,
             "default": 4.0,
             "title": "pages.setting.models.play_settings.title_ab6a81cd",
             "icon": "subtitles_outlined",
@@ -3016,6 +3038,7 @@
           {
             "address": "articleReadingSettings.fontSize",
             "key": "articleFontSize",
+            "precision": 0,
             "type": "double",
             "default": 17,
             "minimum": 12,
@@ -3028,6 +3051,7 @@
           {
             "address": "articleReadingSettings.lineHeight",
             "key": "articleLineHeight",
+            "precision": 2,
             "type": "double",
             "default": 1.5,
             "minimum": 1,
@@ -3040,6 +3064,7 @@
           {
             "address": "articleReadingSettings.paragraphSpacing",
             "key": "articleParagraphSpacing",
+            "precision": 0,
             "type": "double",
             "default": 16,
             "minimum": 0,
@@ -3052,6 +3077,7 @@
           {
             "address": "articleReadingSettings.pageMargin",
             "key": "articlePageMargin",
+            "precision": 0,
             "type": "double",
             "default": 24,
             "minimum": 0,
@@ -3085,6 +3111,7 @@
           {
             "address": "articleSpeechSettings.rate",
             "key": "articleRate",
+            "precision": 2,
             "type": "double",
             "default": 1,
             "minimum": 0.5,

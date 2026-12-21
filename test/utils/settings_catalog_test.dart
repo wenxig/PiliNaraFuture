@@ -19,6 +19,37 @@ void main() {
   setUp(() async {
     await GStorage.setting.clear();
   });
+  test('precision applies to legacy reads and validated writes', () async {
+    await GStorage.setting.put('subtitleFontScale', 1.26);
+    expect(prefs.read(K.subtitleFontScale), 1.3);
+    await prefs.write(K.subtitleFontScale.to(1.15));
+    expect(GStorage.setting.get('subtitleFontScale'), 1.2);
+    expect(() => K.subtitleFontScale.to(2.51), throwsArgumentError);
+    expect(K.subtitleBgOpacity.to(0.67).value, 0.67);
+    expect(K.articleLineHeight.to(1.55).value, 1.55);
+    expect(K.articleFontSize.format(17.2), '17');
+    expect(K.playSpeedDefault.to(1.25).value, 1.25);
+  });
+
+  testWidgets('subtitle slider uses tenths for steps and preview', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: CatalogTile(node: findSettingNode('subtitleFontScale')!),
+        ),
+      ),
+    );
+    final slider = tester.widget<Slider>(find.byType(Slider));
+    expect(slider.divisions, 20);
+    expect(slider.label, '1.0');
+    slider.onChanged!(1.3000000000000003);
+    await tester.pump();
+    expect(tester.widget<Slider>(find.byType(Slider)).label, '1.3');
+    await tester.pumpWidget(const SizedBox());
+  });
+
   test('typed domain storage preserves missing and explicit values', () async {
     expect(prefs.stored(K.quickFavId), isNull);
     await K.quickFavId.setOrRemove(0);

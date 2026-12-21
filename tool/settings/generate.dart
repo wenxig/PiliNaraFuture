@@ -186,6 +186,17 @@ void main(List<String> args) {
                 min != null && max != null && min >= max)) {
           throw FormatException('数值范围或默认值错误 $key');
         }
+        final precision = n['precision'];
+        if (precision != null &&
+            (n['type'] != 'double' ||
+                precision is! int ||
+                precision < 0 ||
+                precision > 3 ||
+                [value, min, max].whereType<num>().any(
+                  (v) => double.parse(v.toStringAsFixed(precision)) != v,
+                ))) {
+          throw FormatException('小数位数或数值精度错误 $key');
+        }
         final init = switch (n['type']) {
           'authors' when value is Map && value.isEmpty =>
             'AuthorsKey._($address, {})',
@@ -197,7 +208,7 @@ void main(List<String> args) {
           'int' when value is int =>
             'IntKey._($address, $value, ${n["minimum"]}, ${n["maximum"]})',
           'double' when value is num =>
-            'DoubleKey._($address, ${value.toDouble()}, ${n["minimum"]}, ${n["maximum"]})',
+            'DoubleKey._($address, ${value.toDouble()}, $min, $max${precision == null ? '' : ', $precision'})',
           'String' when value is String =>
             'TextKey._($address, ${jsonEncode(value).replaceAll(r"$", r"\$")})',
           'bool' when value is bool => 'BoolKey._($address, $value)',

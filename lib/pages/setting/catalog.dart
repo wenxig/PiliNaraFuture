@@ -288,9 +288,13 @@ class _CatalogTileState extends State<CatalogTile> {
           .showSnackBar(SnackBar(content: Text(tr('settings.done'))));
   }
 
+  String displayValue(ReadKey<Object> key) => key is DoubleKey
+      ? key.format(prefs.read(key))
+      : prefs.read(key).toString();
+
   Future<void> edit(ReadKey<Object> key) async {
     final form = GlobalKey<FormState>();
-    String draft = prefs.read(key).toString();
+    String draft = displayValue(key);
     Change? change() {
       switch (key) {
         case TextKey k:
@@ -388,7 +392,7 @@ class _CatalogTileState extends State<CatalogTile> {
           TextKey() || NumericKey() => ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 85),
             child: Text(
-              prefs.read(key!).toString(),
+              displayValue(key!),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),
@@ -443,11 +447,15 @@ class _CatalogTileState extends State<CatalogTile> {
                 value: prefs.read(key).toDouble(),
                 min: key.min!.toDouble(),
                 max: key.max!.toDouble(),
-                divisions: key is IntKey ? (key.max! - key.min!).toInt() : null,
+                divisions: switch (key) {
+                  IntKey k => (k.max! - k.min!).toInt(),
+                  DoubleKey k => k.divisionsFor(k.min!, k.max!),
+                },
+                formatValue: key is DoubleKey ? key.format : null,
                 onCommit: (v) => run(
                   () => prefs.write(switch (key) {
                     IntKey k => k.to(v.round()),
-                    DoubleKey k => k.to(double.parse(v.toStringAsFixed(2))),
+                    DoubleKey k => k.to(v),
                   }),
                 ),
               ),

@@ -88,10 +88,10 @@ abstract final class K {
   static const enablePinchRotate = BoolKey._('enablePinchRotate', true);
   static const enableShrinkVideoSize = BoolKey._('enableShrinkVideoSize', true);
   static const fullScreenGestureReverse = BoolKey._('fullScreenGestureReverse', false);
-  static const horizontalScreen = BoolKey._('horizontalScreen', false);
+  static const horizontalScreen = BoolKey._('horizontalScreen', true);
   static const angleDegrees = IntKey._('angleDegrees', 30, null, null);
   static const enableAutoEnter = BoolKey._('enableAutoEnter', false);
-  static const enableAutoExit = BoolKey._('enableAutoExit', true);
+  static const enableAutoExit = BoolKey._('enableAutoExit', false);
   static const lockFsRotation = BoolKey._('lockFsRotation', false);
   static const showFSActionItem = BoolKey._('showFSActionItem', true);
   static const showFsLockBtn = BoolKey._('showFsLockBtn', true);
@@ -105,7 +105,7 @@ abstract final class K {
   static const showViewPoints = BoolKey._('showViewPoints', true);
   static const showViewPointsOverlay = BoolKey._('showViewPointsOverlay', true);
   static const showCacheBtn = BoolKey._('showCacheBtn', true);
-  static const showDmChart = BoolKey._('showDmChart', false);
+  static const showDmChart = BoolKey._('showDmChart', true);
   static const showRelatedVideo = BoolKey._('showRelatedVideo', true);
   static const showVideoReply = BoolKey._('showVideoReply', true);
   static const showBangumiReply = BoolKey._('showBangumiReply', true);
@@ -149,12 +149,13 @@ abstract final class K {
   static const pipNoDanmaku = BoolKey._('pipNoDanmaku', false);
   static const showVipDanmaku = BoolKey._('showVipDanmaku', true);
   static const enableTapDm = BoolKey._('enableTapDm', true);
-  static const danmakuShowArea = DoubleKey._('danmakuShowArea', 0.5, null, null);
-  static const danmakuOpacity = DoubleKey._('danmakuOpacity', 1.0, null, null);
-  static const danmakuLineHeight = DoubleKey._('danmakuLineHeight', 1.6, null, null);
+  static const danmakuShowArea = DoubleKey._('danmakuShowArea', 1.0, null, null, 2);
+  static const danmakuOpacity = DoubleKey._('danmakuOpacity', 0.8, null, null, 2);
+  static const enableSmallDanmaku = BoolKey._('enableSmallDanmaku', true);
+  static const danmakuLineHeight = DoubleKey._('danmakuLineHeight', 1.2, null, null, 1);
   static const enableCustomDanmakuFont = BoolKey._('enableCustomDanmakuFont', false);
-  static const danmakuDuration = DoubleKey._('danmakuDuration', 7.0, null, null);
-  static const danmakuStaticDuration = DoubleKey._('danmakuStaticDuration', 4.0, null, null);
+  static const danmakuDuration = DoubleKey._('danmakuDuration', 12.0, null, null, 1);
+  static const danmakuStaticDuration = DoubleKey._('danmakuStaticDuration', 4.0, null, null, 1);
   static const danmakuMassiveMode = BoolKey._('danmakuMassiveMode', true);
   static const danmakuFixedV = BoolKey._('danmakuFixedV', false);
   static const danmakuStatic2Scroll = BoolKey._('danmakuStatic2Scroll', false);
@@ -178,17 +179,17 @@ abstract final class K {
   static const enableDragSubtitle = BoolKey._('enableDragSubtitle', false);
   static const subtitlePaddingH = IntKey._('subtitlePaddingH', 24, 0.0, 100.0);
   static const subtitlePaddingB = IntKey._('subtitlePaddingB', 24, 0.0, 200.0);
-  static const subtitleBgOpacity = DoubleKey._('subtitleBgOpaticy', 0.67, 0.0, 1.0);
-  static const subtitleStrokeWidth = DoubleKey._('subtitleStrokeWidth', 2.0, 0.0, 5.0);
-  static const subtitleFontScale = DoubleKey._('subtitleFontScale', 1.0, 0.5, 2.5);
-  static const subtitleFontScaleFS = DoubleKey._('subtitleFontScaleFS', 1.5, 0.5, 2.5);
+  static const subtitleBgOpacity = DoubleKey._('subtitleBgOpaticy', 0.67, 0.0, 1.0, 2);
+  static const subtitleStrokeWidth = DoubleKey._('subtitleStrokeWidth', 2.0, 0.0, 5.0, 1);
+  static const subtitleFontScale = DoubleKey._('subtitleFontScale', 1.0, 0.5, 2.5, 1);
+  static const subtitleFontScaleFS = DoubleKey._('subtitleFontScaleFS', 1.5, 0.5, 2.5, 1);
   static const subtitleFontWeight = IntKey._('subtitleFontWeight', 5, 0.0, 8.0);
-  static const subtitleSecondaryBgOpacity = DoubleKey._('subtitleSecondaryBgOpacity', 0.67, 0.0, 1.0);
-  static const subtitleSecondaryStrokeWidth = DoubleKey._('subtitleSecondaryStrokeWidth', 2.0, 0.0, 5.0);
-  static const subtitleSecondaryFontScale = DoubleKey._('subtitleSecondaryFontScale', 0.8, 0.5, 2.5);
-  static const subtitleSecondaryFontScaleFS = DoubleKey._('subtitleSecondaryFontScaleFS', 1.1, 0.5, 2.5);
+  static const subtitleSecondaryBgOpacity = DoubleKey._('subtitleSecondaryBgOpacity', 0.67, 0.0, 1.0, 2);
+  static const subtitleSecondaryStrokeWidth = DoubleKey._('subtitleSecondaryStrokeWidth', 2.0, 0.0, 5.0, 1);
+  static const subtitleSecondaryFontScale = DoubleKey._('subtitleSecondaryFontScale', 0.8, 0.5, 2.5, 1);
+  static const subtitleSecondaryFontScaleFS = DoubleKey._('subtitleSecondaryFontScaleFS', 1.1, 0.5, 2.5, 1);
   static const subtitleSecondaryFontWeight = IntKey._('subtitleSecondaryFontWeight', 5, 0.0, 8.0);
-  static const subtitleSecondarySpacing = DoubleKey._('subtitleSecondarySpacing', 4.0, 0.0, 40.0);
+  static const subtitleSecondarySpacing = DoubleKey._('subtitleSecondarySpacing', 4.0, 0.0, 40.0, 1);
   static const liveBufferSize = DoubleKey._('liveBufferSize', 0.0, null, null);
   static const liveBufferSec = DoubleKey._('liveBufferSec', 0.0, null, null);
   static const enableShowLiveDanmaku = BoolKey._('enableShowLiveDanmaku', true);
@@ -214,11 +215,11 @@ abstract final class K {
   static const disableLikeMsg = BoolKey._('disableLikeMsg', false);
   static const checkDynamic = BoolKey._('checkDynamic', true);
   static const dynamicPeriod = IntKey._('dynamicPeriod', 5, null, null);
-  static const articleFontSize = DoubleKey._('articleReadingSettings.fontSize', 17.0, 12, 32);
-  static const articleLineHeight = DoubleKey._('articleReadingSettings.lineHeight', 1.5, 1, 2.5);
-  static const articleParagraphSpacing = DoubleKey._('articleReadingSettings.paragraphSpacing', 16.0, 0, 32);
-  static const articlePageMargin = DoubleKey._('articleReadingSettings.pageMargin', 24.0, 0, 48);
-  static const articleRate = DoubleKey._('articleSpeechSettings.rate', 1.0, 0.5, 2);
+  static const articleFontSize = DoubleKey._('articleReadingSettings.fontSize', 17.0, 12, 32, 0);
+  static const articleLineHeight = DoubleKey._('articleReadingSettings.lineHeight', 1.5, 1, 2.5, 2);
+  static const articleParagraphSpacing = DoubleKey._('articleReadingSettings.paragraphSpacing', 16.0, 0, 32, 0);
+  static const articlePageMargin = DoubleKey._('articleReadingSettings.pageMargin', 24.0, 0, 48, 0);
+  static const articleRate = DoubleKey._('articleSpeechSettings.rate', 1.0, 0.5, 2, 2);
   static const articleQwenPrefetchParagraphs = IntKey._('articleSpeechSettings.qwenPrefetchParagraphs', 5, 0, 15);
   static const enableAi = BoolKey._('enableAi', true);
   static const enableAiChat = BoolKey._('enableAiChat', false);
@@ -717,6 +718,7 @@ const registeredFields = <String, ReadKey<Object>>{
   'enableTapDm': K.enableTapDm,
   'danmakuShowArea': K.danmakuShowArea,
   'danmakuOpacity': K.danmakuOpacity,
+  'enableSmallDanmaku': K.enableSmallDanmaku,
   'danmakuLineHeight': K.danmakuLineHeight,
   'enableCustomDanmakuFont': K.enableCustomDanmakuFont,
   'danmakuDuration': K.danmakuDuration,
@@ -1067,6 +1069,7 @@ const policies = <String, BackupPolicy>{
   'enableTapDm': BackupPolicy.standard,
   'danmakuShowArea': BackupPolicy.standard,
   'danmakuOpacity': BackupPolicy.standard,
+  'enableSmallDanmaku': BackupPolicy.standard,
   'danmakuFontScale': BackupPolicy.standard,
   'danmakuFontScaleFS': BackupPolicy.standard,
   'danmakuLineHeight': BackupPolicy.standard,

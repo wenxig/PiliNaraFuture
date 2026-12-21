@@ -13,14 +13,14 @@ class SettingsSlider extends StatefulWidget {
     this.divisions,
     this.onPreview,
     required this.onCommit,
-    this.label,
+    this.formatValue,
   });
   final double value, min, max;
   final EdgeInsetsGeometry? padding;
   final int? divisions;
   final ValueChanged<double>? onPreview;
   final ValueChanged<double> onCommit;
-  final String? label;
+  final String Function(double)? formatValue;
   @override
   State<SettingsSlider> createState() => _SettingsSliderState();
 }
@@ -73,6 +73,16 @@ class _SettingsSliderState extends State<SettingsSlider> {
     super.dispose();
   }
 
+  String _label(double value) {
+    if (widget.formatValue case final format?) return format(value);
+    final divisions = widget.divisions;
+    final integral =
+        divisions != null &&
+        widget.min % 1 == 0 &&
+        (widget.max - widget.min) % divisions == 0;
+    return value.toStringAsFixed(integral ? 0 : 2);
+  }
+
   @override
   Widget build(BuildContext context) => Listener(
     onPointerDown: (_) {
@@ -90,12 +100,13 @@ class _SettingsSliderState extends State<SettingsSlider> {
       });
     },
     child: Slider(
+      showValueIndicator: ShowValueIndicator.onDrag,
       padding: widget.padding,
       value: (_draft ?? widget.value).clamp(widget.min, widget.max),
       min: widget.min,
       max: widget.max,
       divisions: widget.divisions,
-      label: widget.label ?? (_draft ?? widget.value).toStringAsFixed(2),
+      label: _label((_draft ?? widget.value).clamp(widget.min, widget.max)),
       onChangeStart: (_) {
         _cancelled = false;
         _commitTimer?.cancel();

@@ -905,7 +905,8 @@ class _ReasoningEffortSheetState extends State<_ReasoningEffortSheet> {
             value: _value,
             max: (_options.length - 1).toDouble(),
             divisions: _options.length - 1,
-            label: AiSettingController.reasoningEffortLabel(_options[_index]),
+            formatValue: (v) =>
+                AiSettingController.reasoningEffortLabel(_options[v.round()]),
             onPreview: (value) => setState(() => _value = value),
             onCommit: (value) =>
                 widget.controller.saveReasoningEffort(_options[value.round()]),

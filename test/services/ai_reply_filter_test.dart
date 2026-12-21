@@ -47,6 +47,7 @@ void main() {
     () async {
       final filter = ReplyFilter();
       expect(filter.enabled, ReplyFilter.supported);
+      await filter.selectPreset('正文先行');
       await filter.update({'enabled': false});
       expect((await filter.evaluate(sample))['confidence'], isNull);
       await filter.update({'enabled': true});
@@ -95,6 +96,7 @@ void main() {
     final defaults = ReplyFilter();
     addTearDown(defaults.dispose);
     expect(defaults.config['enabled'], true);
+    expect(defaults.config['preset'], '发送者先行');
     expect(defaults.config['baselineDate'], '2026-09-01');
     expect(GStorage.setting.containsKey('aiReplyFilter'), false);
 
@@ -262,7 +264,7 @@ void main() {
 
   test('uses the model decision boundary as the 50% confidence point', () {
     expect(ReplyFilter.defaults['textLowThreshold'], 50);
-    expect(ReplyFilter.defaults['textHighThreshold'], 73);
+    expect(ReplyFilter.defaults['textHighThreshold'], 75);
     expect(ReplyFilter.defaults['imageThreshold'], 50);
     expect(ReplyFilter.textConfidence(-0.65, -0.65), 50);
     expect(ReplyFilter.textConfidence(0.35, -0.65), closeTo(73.1, 0.2));
