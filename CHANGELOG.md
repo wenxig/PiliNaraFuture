@@ -1,5 +1,13 @@
 **请谨慎更新，当前版本为预发布版本，可能包含未完成的功能或兼容性问题**
 
+# [2.4.0-next.8](https://github.com/wenxig/pilinarafuture/compare/2.4.0-next.7...2.4.0-next.8) (2026-12-21)
+
+### Features
+
+* **update:** 使用 Markdown 渲染更新弹窗中的版本说明 ([5383c67](https://github.com/wenxig/pilinarafuture/commit/5383c67277524984280a5607683c0173e9f52b95))
+
+**请谨慎更新，当前版本为预发布版本，可能包含未完成的功能或兼容性问题**
+
 # [2.4.0-next.4](https://github.com/wenxig/pilinarafuture/compare/2.4.0-next.3...2.4.0-next.4) (2026-12-18)
 
 ### Bug Fixes
