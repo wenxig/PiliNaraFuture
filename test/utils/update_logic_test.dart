@@ -3,6 +3,28 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   group('Update logic', () {
+    test('accepts the latest stable release and rejects API errors', () {
+      const stable = {'tag_name': 'v1', 'prerelease': false};
+      const error = {'message': 'error'};
+      expect(Update.selectRelease(stable, includePreRelease: false), stable);
+      expect(Update.selectRelease(error, includePreRelease: false), isNull);
+    });
+
+    test('filters drafts and respects prerelease preference', () {
+      const draft = {'draft': true};
+      const preview = {'prerelease': true};
+      const stable = {'tag_name': 'v1', 'prerelease': false};
+      const releases = [draft, preview, stable];
+      expect(Update.selectRelease(releases, includePreRelease: false), stable);
+      expect(Update.selectRelease(releases, includePreRelease: true), preview);
+      expect(
+        Update.selectRelease([stable, preview], includePreRelease: true),
+        stable,
+      );
+      expect(Update.selectRelease([preview], includePreRelease: false), isNull);
+      expect(Update.selectRelease([], includePreRelease: true), isNull);
+    });
+
     test('parses manifest version info', () {
       final result = Update.parseReleaseManifest({
         'schema_version': 1,

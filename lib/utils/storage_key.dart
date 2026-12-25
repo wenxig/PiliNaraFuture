@@ -370,6 +370,7 @@ abstract final class SettingBoxKey {
   static const String keyboardControl = 'keyboardControl';
   static const String openInBrowser = 'openInBrowser';
   static const String autoUpdate = 'autoUpdate';
+  static const String preReleaseUpdate = 'preReleaseUpdate';
   static const String enableLog = 'enableLog';
   static const String windowSize = 'windowSize';
   static const String windowPosition = 'windowPosition';

@@ -265,6 +265,7 @@ abstract final class K {
   static const keyboardControl = BoolKey._('keyboardControl', true);
   static const openInBrowser = BoolKey._('openInBrowser', false);
   static const autoUpdate = BoolKey._('autoUpdate', true);
+  static const preReleaseUpdate = BoolKey._('preReleaseUpdate', false);
   static const enableLog = BoolKey._('enableLog', true);
   static const isWindowMaximized = BoolKey._('isWindowMaximized', false);
   static const skipVersion = TextKey._('skipVersion', "");
@@ -832,6 +833,7 @@ const registeredFields = <String, ReadKey<Object>>{
   'keyboardControl': K.keyboardControl,
   'openInBrowser': K.openInBrowser,
   'autoUpdate': K.autoUpdate,
+  'preReleaseUpdate': K.preReleaseUpdate,
   'enableLog': K.enableLog,
   'isWindowMaximized': K.isWindowMaximized,
   'skipVersion': K.skipVersion,
@@ -1237,6 +1239,7 @@ const policies = <String, BackupPolicy>{
   'keyboardControl': BackupPolicy.standard,
   'openInBrowser': BackupPolicy.standard,
   'autoUpdate': BackupPolicy.standard,
+  'preReleaseUpdate': BackupPolicy.standard,
   'enableLog': BackupPolicy.standard,
   'windowSize': BackupPolicy.device,
   'windowPosition': BackupPolicy.device,

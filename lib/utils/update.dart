@@ -111,26 +111,41 @@ abstract final class Update {
         : null;
   }
 
+  static Map? selectRelease(Object? response, {required bool includePreRelease}) {
+    if (response is Map && response['tag_name'] is String) {
+      response = [response];
+    }
+    if (response is! List) return null;
+    return response.whereType<Map>().firstWhereOrNull(
+      (release) =>
+          release['draft'] != true &&
+          (includePreRelease || release['prerelease'] != true),
+    );
+  }
+
   // 检查更新
   static Future<void> checkUpdate([bool isAuto = true]) async {
     if (kDebugMode) return;
     SmartDialog.dismiss();
     try {
+      final includePreRelease = prefs.read(K.preReleaseUpdate);
       final res = await Request().get(
-        Api.latestApp,
+        includePreRelease ? Api.latestApp : '${Api.latestApp}/latest',
         options: Options(
           headers: {'user-agent': BrowserUa.mob},
           extra: {'account': const NoAccount()},
         ),
       );
-      if (res.data is Map || res.data.isEmpty) {
+      final data = selectRelease(
+        res.data,
+        includePreRelease: includePreRelease,
+      );
+      if (data == null) {
         if (!isAuto) {
           SmartDialog.showToast(tr('utils.update.showtoast_7dd7e6df'));
         }
         return;
       }
-      // 恒取列表第一个 release，作为唯一的默认判定，不做预发布筛选
-      final Map data = (res.data as List).first;
 
       // 同一 release 且本地版本未变时，直接复用上次比较结果，避免每次启动都下载 manifest
       final String? remoteTag = data['tag_name']?.toString();
@@ -243,7 +258,7 @@ abstract final class Update {
                 ] else if (PlatformUtils.isAndroid) ...[
                   if (bestAsset != null)
                     downloadBtn(
-                      '下载 APK (${bestAsset['name']})',
+                      tr('utils.update.downloadApk'),
                       url: bestAsset['browser_download_url'],
                     )
                   else
@@ -292,7 +307,9 @@ abstract final class Update {
       }
     } catch (e) {
       if (kDebugMode) debugPrint('download error: $e');
-      PageUtils.launchURL('${Constants.sourceCodeUrl}/releases/latest');
+      PageUtils.launchURL(
+        data['html_url'] ?? '${Constants.sourceCodeUrl}/releases',
+      );
     }
   }
 

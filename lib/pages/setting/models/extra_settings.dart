@@ -310,6 +310,13 @@ List<SettingsModel> get extraSettings => [
       }
     },
   ),
+  SwitchModel(
+    title: tr('utils.update.preRelease'),
+    subtitle: tr('utils.update.preRelease.help'),
+    leading: const Icon(Icons.science_outlined),
+    setKey: SettingBoxKey.preReleaseUpdate,
+    defaultVal: false,
+  ),
   if (PlatformUtils.isAndroid)
     SwitchModel(
       title: tr('pages.setting.models.extra_settings.title_973262be'),

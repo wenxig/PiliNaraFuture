@@ -3822,6 +3822,14 @@
             "legacy": true
           },
           {
+            "key": "preReleaseUpdate",
+            "type": "bool",
+            "default": false,
+            "address": "preReleaseUpdate",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
             "key": "enableLog",
             "type": "bool",
             "default": true,
