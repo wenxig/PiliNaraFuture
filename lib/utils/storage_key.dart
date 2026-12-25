@@ -329,6 +329,9 @@ abstract final class SettingBoxKey {
   static const String retryCount = 'retryCount';
   static const String retryDelay = 'retryDelay';
   static const String badCertificateCallback = 'badCertificateCallback';
+  static const String browserRelayEnabled = 'browserRelayEnabled';
+  static const String browserRelayResources = 'browserRelayResources';
+  static const String browserRelayUrl = 'browserRelayUrl';
   static const String proxyProtocol = 'proxyProtocol';
   static const String proxyBypass = 'proxyBypass';
   static const String proxyUsername = 'proxyUsername';

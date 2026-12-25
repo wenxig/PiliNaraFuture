@@ -234,6 +234,9 @@ abstract final class K {
   static const retryCount = IntKey._('retryCount', 2, null, null);
   static const retryDelay = IntKey._('retryDelay', 500, null, null);
   static const badCertificateCallback = BoolKey._('badCertificateCallback', false);
+  static const browserRelayEnabled = BoolKey._('browserRelayEnabled', false);
+  static const browserRelayResources = BoolKey._('browserRelayResources', false);
+  static const browserRelayUrl = TextKey._('browserRelayUrl', "");
   static const proxyProtocol = TextKey._('proxyProtocol', "http");
   static const proxyBypass = TextKey._('proxyBypass', "");
   static const proxyUsername = TextKey._('proxyUsername', "");
@@ -807,6 +810,9 @@ const registeredFields = <String, ReadKey<Object>>{
   'retryCount': K.retryCount,
   'retryDelay': K.retryDelay,
   'badCertificateCallback': K.badCertificateCallback,
+  'browserRelayEnabled': K.browserRelayEnabled,
+  'browserRelayResources': K.browserRelayResources,
+  'browserRelayUrl': K.browserRelayUrl,
   'proxyProtocol': K.proxyProtocol,
   'proxyBypass': K.proxyBypass,
   'proxyUsername': K.proxyUsername,
@@ -1205,6 +1211,9 @@ const policies = <String, BackupPolicy>{
   'retryCount': BackupPolicy.standard,
   'retryDelay': BackupPolicy.standard,
   'badCertificateCallback': BackupPolicy.device,
+  'browserRelayEnabled': BackupPolicy.device,
+  'browserRelayResources': BackupPolicy.device,
+  'browserRelayUrl': BackupPolicy.device,
   'proxyProtocol': BackupPolicy.standard,
   'proxyBypass': BackupPolicy.standard,
   'proxyUsername': BackupPolicy.secret,

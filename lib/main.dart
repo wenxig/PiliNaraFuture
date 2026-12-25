@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/http/browser_relay.dart';
 import 'package:pilinarafuture/http/network_proxy.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 
@@ -132,7 +133,12 @@ void main() async {
     DeviceUtils.exitApp();
     return;
   }
-  if (!kIsWeb) {
+  if (kIsWeb) {
+    final address = prefs.read(K.browserRelayUrl);
+    if (prefs.read(K.browserRelayEnabled) && BrowserRelay.valid(address)) {
+      BrowserRelay.current = BrowserRelay(address: address, resources: prefs.read(K.browserRelayResources));
+    }
+  } else {
     await NetworkProxy.refresh();
     HttpOverrides.global = ResourceHttpOverrides(
       allowBadCertificates: kDebugMode || Pref.badCertificateCallback,

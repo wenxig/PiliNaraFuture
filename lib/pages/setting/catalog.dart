@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/pages/setting/widgets/browser_relay_dialog.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:pilinarafuture/pages/setting/widgets/network_proxy_dialog.dart';
 import 'package:pilinarafuture/pages/setting/models/style_settings.dart'
@@ -14,8 +15,7 @@ import 'package:pilinarafuture/utils/cache_manager.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 
 bool _visible(Node node) =>
-    (!node.mobileOnly || PlatformUtils.isMobile) &&
-    !(kIsWeb && (node.action == SettingAction.networkProxy || node.id == 'group10_1'));
+    !node.mobileOnly || PlatformUtils.isMobile;
 
 Node? findSettingNode(String id, [List<Node> roots = categories]) {
   final stack = roots.toList();
@@ -230,7 +230,7 @@ class _CatalogTileState extends State<CatalogTile> {
       if (n.action == SettingAction.networkProxy) {
         await showDialog<bool>(
           context: context,
-          builder: (_) => const NetworkProxyDialog(),
+          builder: (_) => kIsWeb ? const BrowserRelayDialog() : const NetworkProxyDialog(),
         );
         return;
       }

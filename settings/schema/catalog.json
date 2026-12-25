@@ -3381,6 +3381,30 @@
             "icon": "tune"
           },
           {
+            "key": "browserRelayEnabled",
+            "type": "bool",
+            "default": false,
+            "address": "browserRelayEnabled",
+            "backup": "device",
+            "legacy": true
+          },
+          {
+            "key": "browserRelayResources",
+            "type": "bool",
+            "default": false,
+            "address": "browserRelayResources",
+            "backup": "device",
+            "legacy": true
+          },
+          {
+            "key": "browserRelayUrl",
+            "type": "String",
+            "default": "",
+            "address": "browserRelayUrl",
+            "backup": "device",
+            "legacy": true
+          },
+          {
             "key": "proxyProtocol",
             "type": "String",
             "default": "http",

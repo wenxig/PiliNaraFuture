@@ -13,5 +13,8 @@ Dio createBiliClient([BaseOptions? options]) {
   return client;
 }
 
-Dio createResourceClient([BaseOptions? options]) =>
-    kIsWeb ? createBiliClient(options) : Dio(options);
+Dio createResourceClient([BaseOptions? options]) {
+  final client = Dio(options);
+  if (kIsWeb) client.httpClientAdapter = createWebTransport(resource: true);
+  return client;
+}

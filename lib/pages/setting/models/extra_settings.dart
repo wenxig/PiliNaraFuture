@@ -35,6 +35,8 @@ import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/update.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 import 'package:file_picker/file_picker.dart';
+import 'package:pilinarafuture/http/browser_relay.dart';
+import 'package:pilinarafuture/pages/setting/widgets/browser_relay_dialog.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:pilinarafuture/http/network_proxy.dart';
 import 'package:pilinarafuture/pages/setting/widgets/network_proxy_dialog.dart';
@@ -279,25 +281,27 @@ List<SettingsModel> get extraSettings => [
     leading: Icon(Icons.more_time_outlined),
     onTap: _showReplyDelayDialog,
   ),
-  if (!kIsWeb)
-    NormalModel(
-      title: tr('proxy.title'),
-      getSubtitle: () {
-        final mode = NetworkProxy.mode;
-        final label = proxyModeLabel(mode);
-        if (mode == .direct) return label;
-        return "$label · ${prefs.read(K.proxyAll) ? tr('proxy.all') : tr('proxy.api')}";
-      },
-      leading: const Icon(Icons.settings_ethernet),
-      onTap: (context, refresh) async {
-        if (await showDialog<bool>(
-          context: context,
-          builder: (_) => const NetworkProxyDialog(),
-        ) == true) {
-          refresh();
-        }
-      },
-    ),
+  NormalModel(
+    title: tr('proxy.title'),
+    getSubtitle: () {
+      if (kIsWeb) {
+        return BrowserRelay.current.address.isEmpty ? tr('proxy.webDefault') : tr('proxy.web');
+      }
+      final mode = NetworkProxy.mode;
+      final label = proxyModeLabel(mode);
+      if (mode == .direct) return label;
+      return "$label · ${prefs.read(K.proxyAll) ? tr('proxy.all') : tr('proxy.api')}";
+    },
+    leading: const Icon(Icons.settings_ethernet),
+    onTap: (context, refresh) async {
+      if (await showDialog<bool>(
+        context: context,
+        builder: (_) => kIsWeb ? const BrowserRelayDialog() : const NetworkProxyDialog(),
+      ) == true) {
+        refresh();
+      }
+    },
+  ),
   NormalModel(
     title: tr('pages.setting.models.extra_settings.title_4e78f558'),
     getSubtitle: () => tr(

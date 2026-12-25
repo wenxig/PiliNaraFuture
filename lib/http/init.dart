@@ -128,7 +128,7 @@ class Request {
   static Dio _cloneResourceDio() {
     final h11 = dio.clone(
       httpClientAdapter: kIsWeb
-          ? dio.httpClientAdapter
+          ? createResourceClient().httpClientAdapter
           : IOHttpClientAdapter(
               createHttpClient: () => HttpClient()..autoUncompress = false,
             ),

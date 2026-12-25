@@ -1,11 +1,11 @@
 // This function runs in the application document. The userscript keeps its
 // privileged request handle in its own isolated execution environment.
-window.piliRequest = function (method, url, headers, body, timeout) {
+window.piliRequest = function (method, url, headers, body, timeout, relayed = false) {
   const controller = new AbortController()
   let cancel = () => controller.abort()
   let timer
   async function load() {
-    if (new URL(location.href).searchParams.get('userscript') === '1') {
+    if (!relayed && new URL(location.href).searchParams.get('userscript') === '1') {
       const channel = new MessageChannel()
       try {
         const reply = new Promise((resolve, reject) => {
@@ -24,7 +24,20 @@ window.piliRequest = function (method, url, headers, body, timeout) {
       }
     }
     timer = setTimeout(cancel, timeout)
-    const response = await fetch(url, { method, headers, body, signal: controller.signal, credentials: 'omit' })
+    // Custom relays use ordinary CORS, never the userscript's privileged handle.
+    if (relayed) {
+      headers = { ...headers }
+      for (const key of Object.keys(headers)) {
+        if (key.toLowerCase() === 'cookie') {
+          headers['X-Pili-Cookie'] = headers[key]
+          delete headers[key]
+        }
+      }
+    }
+    const response = await fetch(url, {
+      method, headers, body, signal: controller.signal, credentials: 'omit',
+      redirect: relayed ? 'error' : 'follow',
+    })
     return {
       status: response.status,
       headers: Array.from(response.headers, ([key, value]) => key + ': ' + value).join('\r\n'),
