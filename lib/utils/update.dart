@@ -198,18 +198,7 @@ abstract final class Update {
                         style: const TextStyle(fontSize: 20),
                       ),
                       const SizedBox(height: 8),
-                      MarkdownBody(
-                        data: data['body'] as String? ?? '',
-                        onTapLink: (_, href, _) {
-                          if (href == null) return;
-                          final uri = Uri.tryParse(href);
-                          if (uri != null &&
-                              uri.host.isNotEmpty &&
-                              (uri.scheme == 'https' || uri.scheme == 'http')) {
-                            PageUtils.launchURL(href);
-                          }
-                        },
-                      ),
+                      UpdateNotes(data['body'] as String? ?? ''),
                       TextButton(
                         onPressed: () => PageUtils.launchURL(
                           '${Constants.sourceCodeUrl}/commits/main',
@@ -327,5 +316,53 @@ abstract final class Update {
       );
     }
     return null;
+  }
+}
+
+class UpdateNotes extends StatelessWidget {
+  const UpdateNotes(this.body, {super.key});
+
+  final String body;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = ColorScheme.of(context);
+    final text = TextStyle(color: colors.onSurface);
+    final accent = TextStyle(color: colors.primary);
+    final panel = BoxDecoration(
+      color: colors.surfaceContainerHigh,
+      borderRadius: BorderRadius.circular(6),
+    );
+    return MarkdownBody(
+      data: body,
+      styleSheet: MarkdownStyleSheet(
+        p: text,
+        h1: text,
+        h2: text,
+        h3: text,
+        h4: text,
+        h5: text,
+        h6: text,
+        a: accent,
+        listBullet: text,
+        checkbox: accent,
+        blockquote: text,
+        blockquoteDecoration: panel,
+        code: text.copyWith(backgroundColor: colors.surfaceContainerHigh),
+        codeblockDecoration: panel,
+        tableHead: text,
+        tableBody: text,
+        tableBorder: TableBorder.all(color: colors.outlineVariant),
+      ),
+      onTapLink: (_, href, _) {
+        if (href == null) return;
+        final uri = Uri.tryParse(href);
+        if (uri != null &&
+            uri.host.isNotEmpty &&
+            (uri.scheme == 'https' || uri.scheme == 'http')) {
+          PageUtils.launchURL(href);
+        }
+      },
+    );
   }
 }
