@@ -85,7 +85,7 @@ class CdnSpeedTester {
   Dio? _dio;
   final List<CancelToken> _tokens = [];
 
-  Dio get dio => _dio ??= createBiliClient(
+  Dio get dio => _dio ??= createResourceClient(
     BaseOptions(
       connectTimeout: const Duration(seconds: 15),
       receiveTimeout: const Duration(seconds: 15),

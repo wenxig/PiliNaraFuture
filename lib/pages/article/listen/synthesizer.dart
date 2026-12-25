@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/http/network_proxy.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 
 import 'dart:async';
@@ -21,7 +22,7 @@ class ArticleSynthesizer {
                WebSocket.connect(uri.toString(), headers: headers)),
        _http =
            http ??
-           Dio(
+           createApiClient(
              BaseOptions(
                connectTimeout: const Duration(seconds: 15),
                receiveTimeout: const Duration(seconds: 60),

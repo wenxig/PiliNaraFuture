@@ -19,6 +19,29 @@ class MainActivity : AudioServiceActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
 
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "PiliNaraFuture/networkProxy")
+            .setMethodCallHandler { call, result ->
+                if (call.method != "read") {
+                    result.notImplemented()
+                } else {
+                    val settings = mutableMapOf<String, String>()
+                    for (scheme in listOf("http", "https")) {
+                        val host = System.getProperty("${scheme}.proxyHost")
+                        val port = System.getProperty("${scheme}.proxyPort")
+                        if (!host.isNullOrBlank() && !port.isNullOrBlank()) {
+                            settings[scheme] = android.net.Uri.Builder().scheme("http")
+                                .encodedAuthority(if (host.contains(':') && !host.startsWith("[")) "[$host]:$port" else "$host:$port")
+                                .build().toString()
+                        }
+                    }
+                    settings["http"]?.let { settings.putIfAbsent("https", it) }
+                    System.getProperty("http.nonProxyHosts")?.let {
+                        settings["bypass"] = it.replace('|', ',')
+                    }
+                    result.success(settings)
+                }
+            }
+
         methodChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "PiliNaraFuture")
         methodChannel.setMethodCallHandler { call, result ->
             when (call.method) {

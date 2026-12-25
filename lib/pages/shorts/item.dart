@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/http/network_proxy.dart';
 import 'package:pilinarafuture/utils/accounts.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
@@ -222,7 +223,7 @@ class _ShortsItemState extends State<ShortsItem> with TickerProviderStateMixin {
                 source.video,
                 extras: {if (source.audio case final url?) 'audio': url},
               )
-            : Media(source.url),
+            : Media(source.url, extras: NetworkProxy.mediaOptions(source.video)),
       );
       if (_player != player || !mounted) return;
       try {

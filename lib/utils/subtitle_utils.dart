@@ -73,7 +73,7 @@ abstract final class SubtitleUtils {
   }
 
   static Future<Uint8List?> getSubtitle(String url) async {
-    final res = await Request.dio.get<Uint8List>(
+    final res = await Request.resourceDio.get<Uint8List>(
       url.http2https,
       options: Options(
         responseType: .bytes,

@@ -3375,6 +3375,44 @@
         "title": "settings.group10_1",
         "children": [
           {
+            "action": "networkProxy",
+            "title": "proxy.title",
+            "description": "proxy.help",
+            "icon": "tune"
+          },
+          {
+            "key": "proxyBypass",
+            "type": "String",
+            "default": "",
+            "address": "proxyBypass",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "key": "proxyUsername",
+            "type": "String",
+            "default": "",
+            "address": "proxyUsername",
+            "backup": "secret",
+            "legacy": true
+          },
+          {
+            "key": "proxyAll",
+            "type": "bool",
+            "default": false,
+            "address": "proxyAll",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "key": "networkProxyMode",
+            "type": "String",
+            "default": "system",
+            "address": "networkProxyMode",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
             "key": "enableSystemProxy",
             "type": "bool",
             "default": false,

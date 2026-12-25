@@ -236,6 +236,7 @@ void main(List<String> args) {
     ];
     if (n['action'] != null &&
         (![
+              'networkProxy',
               'clearCache',
               'extraSetting',
               'playSpeedSet',

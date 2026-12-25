@@ -15,6 +15,7 @@
  * along with PiliPlus.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+import 'package:pilinarafuture/http/network_proxy.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 
 import 'dart:async';
@@ -128,7 +129,7 @@ class _GalleryViewerState extends State<GalleryViewer>
     _player = player;
     final currItem = widget.sources[_currIndex.value];
     if (currItem.sourceType == .livePhoto) {
-      player.open(Media(currItem.liveUrl!));
+      player.open(Media(currItem.liveUrl!, extras: NetworkProxy.mediaOptions(currItem.liveUrl!)));
       _currIndex.refresh();
     }
   }
@@ -385,7 +386,7 @@ class _GalleryViewerState extends State<GalleryViewer>
   void _playIfNeeded(SourceModel item) {
     if (item.sourceType == .livePhoto) {
       if (_player != null) {
-        _player!.open(Media(item.liveUrl!));
+        _player!.open(Media(item.liveUrl!, extras: NetworkProxy.mediaOptions(item.liveUrl!)));
       } else if (!_hasInit) {
         _hasInit = true;
         _initPlayer();

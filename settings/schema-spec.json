@@ -43,6 +43,7 @@
             "about",
             "aiReplies",
             "aiSetting",
+            "networkProxy",
             "clearCache",
             "customRules",
             "dmSetting",

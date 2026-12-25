@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/http/network_proxy.dart';
 import 'dart:async';
 import 'dart:convert';
 
@@ -229,7 +230,7 @@ class AiChatService {
     final url = '$baseUrl/models';
     final Response res;
     try {
-      res = await Dio().get(
+      res = await createApiClient().get(
         url,
         options: _options(apiKey, receiveTimeout: const Duration(seconds: 30)),
       );
@@ -298,7 +299,7 @@ class AiChatService {
     final url = '$baseUrl/chat/completions';
     final opts = _options(apiKey, receiveTimeout: const Duration(minutes: 10))
       ..responseType = ResponseType.stream;
-    final dio = Dio();
+    final dio = createApiClient();
     try {
       final response = await dio.post<ResponseBody>(
         url,

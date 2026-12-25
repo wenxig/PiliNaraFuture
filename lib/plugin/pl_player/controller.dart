@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/http/network_proxy.dart';
 import 'package:pilinarafuture/settings/settings.dart' show K, prefs;
 import 'package:pilinarafuture/i18n/strings.dart';
 
@@ -1518,6 +1519,9 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
     }
 
     final Map<String, String> extras = {
+      ...NetworkProxy.mediaOptions(
+        onlyPlayAudio.value ? dataSource.audioSource ?? dataSource.videoSource : dataSource.videoSource,
+      ),
       if (dataSource is FileSource)
         'cache': 'no'
       else if (isLive)
@@ -1649,7 +1653,8 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
         url,
         start: player.current.isEmpty ? media.start : player.state.position,
         extras: {
-          ...?media.extras,
+          ...({...?media.extras}..remove('http-proxy')),
+          ...NetworkProxy.mediaOptions(onlyPlayAudio.value && audio != null ? audio : source.video),
           if (kIsWeb && !onlyPlayAudio.value && audio != null) 'audio': audio,
         },
       );

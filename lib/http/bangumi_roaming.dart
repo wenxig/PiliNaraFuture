@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/http/network_proxy.dart';
 import 'package:pilinarafuture/http/loading_state.dart';
 import 'package:pilinarafuture/models/search/result.dart';
 import 'package:pilinarafuture/models/video/play/url.dart';
@@ -79,7 +80,7 @@ abstract final class BangumiRoaming {
         );
   }
 
-  static Dio _client() => Dio(
+  static Dio _client() => createApiClient(
     BaseOptions(
       connectTimeout: const Duration(seconds: 8),
       receiveTimeout: const Duration(seconds: 10),
