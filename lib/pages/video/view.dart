@@ -910,7 +910,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
 
     removeObserverMobile(this);
 
-    if (PlatformUtils.isAndroid && !videoDetailController.setSystemBrightness) {
+    if (PlatformUtils.isAndroid) {
       ScreenBrightnessPlatform.instance.resetApplicationScreenBrightness();
     }
 
@@ -3101,7 +3101,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
     if (videoDetailController.plPlayerController.isCloseAll) {
       return;
     }
-    if (PlatformUtils.isAndroid && !videoDetailController.setSystemBrightness) {
+    if (PlatformUtils.isAndroid) {
       ScreenBrightnessPlatform.instance.resetApplicationScreenBrightness();
     }
     PlPlayerController.setPlayCallBack(null);

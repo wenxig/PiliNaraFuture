@@ -176,8 +176,17 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
   bool _pauseDueToPauseUponEnteringBackgroundMode = false;
 
   StreamSubscription? _brightnessListener;
+  int _brightnessRequest = 0;
   void _onBrightnessChanged(double value) {
     if (mounted && _gestureType != .left) {
+      // 忽略系统写入的整数舍入误差，手动拉动系统亮度条时恢复跟随系统。
+      if (PlatformUtils.isAndroid &&
+          plPlayerController.setSystemBrightness &&
+          plPlayerController.brightness.value >= 0 &&
+          (value - _brightnessValue.value).abs() > 1 / 255) {
+        plPlayerController.brightness.value = -1;
+        ScreenBrightnessPlatform.instance.resetApplicationScreenBrightness();
+      }
       _brightnessValue.value = value;
     }
   }
@@ -424,18 +433,20 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
   }
 
   Future<void> setBrightness(double value) async {
+    final request = ++_brightnessRequest;
+    final previous = _brightnessValue.value;
     _brightnessValue.value = value;
-    try {
-      if (PlatformUtils.isIOS || plPlayerController.setSystemBrightness) {
-        await ScreenBrightnessPlatform.instance.setSystemScreenBrightness(
-          value,
-        );
-      } else {
-        await ScreenBrightnessPlatform.instance.setApplicationScreenBrightness(
-          value,
-        );
-      }
-    } catch (_) {}
+    final applied = await applyPlayerBrightness(
+      ScreenBrightnessPlatform.instance,
+      value,
+      android: PlatformUtils.isAndroid,
+      system: PlatformUtils.isIOS || plPlayerController.setSystemBrightness,
+    );
+    if (!mounted || request != _brightnessRequest) return;
+    if (!applied) {
+      _brightnessValue.value = previous;
+      return;
+    }
     _brightnessIndicator.value = true;
     _brightnessTimer?.cancel();
     _brightnessTimer = Timer(const Duration(milliseconds: 200), () {

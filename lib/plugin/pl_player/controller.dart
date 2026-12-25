@@ -3547,9 +3547,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
 
       if (PlatformUtils.isAndroid && _playerCount <= 1) {
         _disableAutoEnterPip();
-        if (!setSystemBrightness) {
-          ScreenBrightnessPlatform.instance.resetApplicationScreenBrightness();
-        }
+        ScreenBrightnessPlatform.instance.resetApplicationScreenBrightness();
       }
 
       return;
