@@ -24,7 +24,7 @@ class _DualFontPageState extends State<DualFontPage> {
   late final List<String> _fonts = FontUtils.getFont().toList();
 
   String _label(String? v) => v == null || v.isEmpty
-      ? '系统默认'
+      ? tr('fonts.system')
       : (FontUtils.isCustomFont(v) ? FontUtils.displayName(v) : v);
 
   Future<void> _pick(bool forCjk) async {
@@ -148,8 +148,8 @@ class _DualFontPageState extends State<DualFontPage> {
               ),
             ),
           ),
-          _row('中文全局字体', _cjk, () => _pick(true)),
-          _row('英文/数字全局字体', _latin, () => _pick(false)),
+          _row(tr('fonts.chinese'), _cjk, () => _pick(true)),
+          _row(tr('fonts.latin'), _latin, () => _pick(false)),
           ListTile(
             title: Text(tr('pages.setting.pages.dual_font_page.text_ae76471b')),
             trailing: const Icon(Icons.chevron_right),

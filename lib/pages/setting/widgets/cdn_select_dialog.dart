@@ -162,10 +162,10 @@ class CdnSpeedTester {
           }
         },
       );
-      result ??= snapshot() ?? '测速失败';
+      result ??= snapshot() ?? tr('cdn.failed');
     } on DioException catch (e) {
       if (e.type == DioExceptionType.cancel) {
-        result ??= '测速超时';
+        result ??= tr('cdn.timeout');
       } else {
         result ??= _describeError(e);
       }
@@ -377,7 +377,7 @@ class _CdnSelectDialogState extends State<CdnSelectDialog> {
       if (kDebugMode) debugPrint('CDN speed test failed: $e');
       if (!mounted) return;
       for (final service in _services) {
-        _speedResults[service.index].value ??= '测速失败';
+        _speedResults[service.index].value ??= tr('cdn.failed');
       }
     }
   }
@@ -538,7 +538,7 @@ class _CdnInputDialogState extends State<_CdnInputDialog> {
   void _onConfirm() {
     final host = VideoUtils.normalizeCustomCDNHost(_controller.text);
     if (host == null) {
-      setState(() => _errorText = '请输入有效的 host 或完整 URL');
+      setState(() => _errorText = tr('cdn.invalid'));
       return;
     }
     Navigator.pop(context, host);

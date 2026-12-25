@@ -1,8 +1,16 @@
 import 'dart:convert';
+import 'dart:ui' show Locale;
 
 import 'package:flutter/services.dart';
 
 const chineseStringsAsset = 'assets/i18n/zh-CN.json';
+const englishStringsAsset = 'assets/i18n/en.json';
+const chineseLocale = Locale('zh', 'CN');
+const englishLocale = Locale('en');
+const appLocales = [chineseLocale, englishLocale];
+
+Locale _locale = chineseLocale;
+Locale get appLocale => _locale;
 
 Map<String, String> _strings = const {};
 final _placeholder = RegExp(r'\{(0|[1-9][0-9]*)\}');
@@ -11,18 +19,30 @@ final _placeholder = RegExp(r'\{(0|[1-9][0-9]*)\}');
 ///
 /// [bundle] may be supplied by tests. A malformed catalog fails at startup
 /// rather than silently displaying message IDs across the app.
-Future<void> loadChineseStrings({AssetBundle? bundle}) async {
+Future<void> loadChineseStrings({AssetBundle? bundle}) =>
+    loadAppStrings(const [chineseLocale], bundle: bundle);
+
+/// Keep framework widgets and app messages in the same language at startup.
+Future<void> loadAppStrings(
+  List<Locale> preferred, {
+  AssetBundle? bundle,
+}) async {
+  final locale = preferred
+      .map((item) => item.languageCode)
+      .firstWhere((code) => code == 'en' || code == 'zh', orElse: () => 'zh');
+  final asset = locale == 'en' ? englishStringsAsset : chineseStringsAsset;
   final json = jsonDecode(
-    await (bundle ?? rootBundle).loadString(chineseStringsAsset),
+    await (bundle ?? rootBundle).loadString(asset),
   );
   if (json is! Map<String, dynamic> ||
       json.isEmpty ||
       json.values.any((value) => value is! String)) {
-    throw const FormatException(
+    throw FormatException(
       'Expected a non-empty JSON object of message IDs and strings',
-      chineseStringsAsset,
+      asset,
     );
   }
+  _locale = locale == 'en' ? englishLocale : chineseLocale;
   _strings = Map<String, String>.unmodifiable(json.cast<String, String>());
 }
 

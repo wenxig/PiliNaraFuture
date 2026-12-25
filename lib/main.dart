@@ -119,7 +119,7 @@ void configureNavigation(AppNavigation nav) {
 
 void main() async {
   ScaledWidgetsFlutterBinding.ensureInitialized();
-  await loadChineseStrings();
+  await loadAppStrings(WidgetsBinding.instance.platformDispatcher.locales);
   initializeMediaPlayback();
   await _initAppPath();
   try {
@@ -136,7 +136,10 @@ void main() async {
   if (kIsWeb) {
     final address = prefs.read(K.browserRelayUrl);
     if (prefs.read(K.browserRelayEnabled) && BrowserRelay.valid(address)) {
-      BrowserRelay.current = BrowserRelay(address: address, resources: prefs.read(K.browserRelayResources));
+      BrowserRelay.current = BrowserRelay(
+        address: address,
+        resources: prefs.read(K.browserRelayResources),
+      );
     }
   } else {
     await NetworkProxy.refresh();
@@ -350,9 +353,9 @@ class MyApp extends StatelessWidget {
       darkTheme: dark,
       themeMode: ThemeUtils.themeMode = Pref.themeMode,
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      locale: const Locale('zh', 'CN'),
-      fallbackLocale: const Locale('zh', 'CN'),
-      supportedLocales: const [Locale('zh', 'CN')],
+      locale: appLocale,
+      fallbackLocale: chineseLocale,
+      supportedLocales: appLocales,
       routerDelegate: nav,
       routeInformationParser: const AddressParser(),
       defaultTransition: Pref.pageTransition,

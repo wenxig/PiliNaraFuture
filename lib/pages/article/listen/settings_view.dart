@@ -178,8 +178,8 @@ class _ArticleSpeechSettingsPageState extends State<ArticleSpeechSettingsPage> {
       if (mounted) {
         setState(
           () => catalogError = qwenVoices.isEmpty
-              ? '音色目录获取失败，可重试或手动填写'
-              : '目录更新失败，当前显示上次获取的音色',
+              ? tr('speech.catalogFailed')
+              : tr('speech.stale'),
         );
       }
     } finally {
@@ -232,7 +232,7 @@ class _ArticleSpeechSettingsPageState extends State<ArticleSpeechSettingsPage> {
       );
       return;
     }
-    final selected = await _chooseVoice(candidates, '选择千问音色');
+    final selected = await _chooseVoice(candidates, tr('speech.qwen'));
     if (selected == null || !mounted) return;
     setState(() => _fields['qwenVoice']!.text = selected.id);
   }
@@ -367,8 +367,8 @@ class _ArticleSpeechSettingsPageState extends State<ArticleSpeechSettingsPage> {
       if (mounted) {
         setState(
           () => microsoftError = microsoftVoices.isEmpty
-              ? '微软音色目录获取失败，可重试或手动填写'
-              : '目录更新失败，当前显示上次获取的音色',
+              ? tr('speech.microsoftFailed')
+              : tr('speech.stale'),
         );
       }
     } finally {
@@ -377,7 +377,10 @@ class _ArticleSpeechSettingsPageState extends State<ArticleSpeechSettingsPage> {
   }
 
   Future<void> _pickMicrosoftVoice() async {
-    final selected = await _chooseVoice(microsoftVoices, '选择微软音色');
+    final selected = await _chooseVoice(
+      microsoftVoices,
+      tr('speech.microsoft'),
+    );
     if (selected == null || !mounted) return;
     setState(() {
       _fields['microsoftVoice']!.text = selected.id;
@@ -414,7 +417,7 @@ class _ArticleSpeechSettingsPageState extends State<ArticleSpeechSettingsPage> {
           .where((e) => e['name'] != null && e['locale'] != null)
           .toList();
     } catch (_) {
-      error = '系统音色列表读取失败，可使用系统默认音色';
+      error = tr('speech.systemFailed');
     }
     if (mounted) setState(() => busy = false);
   }
@@ -444,7 +447,7 @@ class _ArticleSpeechSettingsPageState extends State<ArticleSpeechSettingsPage> {
     } catch (failure) {
       error = failure is StateError
           ? failure.message.toString()
-          : '系统 TTS 试听失败，请检查已安装的引擎及语音数据';
+          : tr('speech.previewFailed');
       if (mounted) {
         ScaffoldMessenger.of(context)
             .showSnackBar(SnackBar(content: Text(error!)));
@@ -458,7 +461,7 @@ class _ArticleSpeechSettingsPageState extends State<ArticleSpeechSettingsPage> {
       await const MethodChannel('PiliNaraFuture')
           .invokeMethod<void>('openTtsSettings');
     } catch (_) {
-      if (mounted) setState(() => error = '无法打开系统入口，请在手机设置中搜索“文字转语音”');
+      if (mounted) setState(() => error = tr('speech.settingsFailed'));
     }
   }
 
@@ -494,7 +497,7 @@ class _ArticleSpeechSettingsPageState extends State<ArticleSpeechSettingsPage> {
     if (requiredFields.any((key) => value(key).isEmpty)) {
       setState(() {
         busy = false;
-        error = '请填写完整的凭据和音色配置';
+        error = tr('speech.incomplete');
       });
       return;
     }
@@ -519,7 +522,7 @@ class _ArticleSpeechSettingsPageState extends State<ArticleSpeechSettingsPage> {
       if (mounted) {
         setState(() {
           busy = false;
-          error = '设置保存失败，请重试';
+          error = tr('speech.saveFailed');
         });
       }
     }

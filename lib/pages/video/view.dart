@@ -1355,13 +1355,13 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
     final String playStat;
     if (videoDetailController.playedTime == null) {
       icon = Icons.play_arrow_rounded;
-      playStat = '立即';
+      playStat = tr('player.start');
     } else if (plPlayerController!.isCompleted) {
       icon = CustomIcons.replay_rounded;
-      playStat = '重新';
+      playStat = tr('player.replay');
     } else {
       icon = Icons.play_arrow_rounded;
-      playStat = '继续';
+      playStat = tr('player.resume');
     }
     final playBtn = Row(
       spacing: 2,
@@ -1369,7 +1369,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
       children: [
         Icon(icon, color: colorScheme.primary),
         Text(
-          tr('pages.video.view.text_8bff9f22', [playStat]),
+          playStat,
           style: TextStyle(color: colorScheme.primary),
         ),
       ],

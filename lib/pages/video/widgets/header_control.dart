@@ -331,11 +331,7 @@ class HeaderControl extends StatefulWidget {
       final delta = isLike == extra.isLike ? 0 : (isLike ? 1 : -1);
       extra.setLike(isLike, extra.like + delta);
       SmartDialog.showToast(
-        tr('pages.video.widgets.header_control.showtoast_a6ac9e74', [
-          isLike
-              ? ''
-              : tr('pages.video.widgets.header_control.argument_2cd0f3be'),
-        ]),
+        isLike ? tr('action.liked') : tr('action.unliked'),
       );
       return true;
     } else {
@@ -2446,16 +2442,7 @@ class HeaderControlState extends State<HeaderControl>
             height: btnHeight,
             child: IconButton(
               style: btnStyle,
-              tooltip: tr(
-                'pages.video.widgets.header_control.tooltip_f33fa88e',
-                [
-                  isAlwaysOnTop
-                      ? tr(
-                          'pages.video.widgets.header_control.argument_2cd0f3be',
-                        )
-                      : '',
-                ],
-              ),
+              tooltip: isAlwaysOnTop ? tr('action.unpin') : tr('action.pin'),
               onPressed: () =>
                   plPlayerController.setAlwaysOnTop(!isAlwaysOnTop),
               icon: isAlwaysOnTop

@@ -140,16 +140,7 @@ class _LiveHeaderControlState extends State<LiveHeaderControl>
               final isAlwaysOnTop = plPlayerController.isAlwaysOnTop.value;
               return ComBtn(
                 height: btnHeight,
-                tooltip: tr(
-                  'pages.live_room.widgets.header_control.tooltip_f33fa88e',
-                  [
-                    isAlwaysOnTop
-                        ? tr(
-                            'pages.live_room.widgets.header_control.argument_2cd0f3be',
-                          )
-                        : '',
-                  ],
-                ),
+                tooltip: isAlwaysOnTop ? tr('action.unpin') : tr('action.pin'),
                 icon: isAlwaysOnTop
                     ? const Icon(size: 18, Icons.push_pin, color: Colors.white)
                     : const Icon(

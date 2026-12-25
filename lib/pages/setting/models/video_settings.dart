@@ -28,7 +28,7 @@ NormalModel get videoCdnSetting => NormalModel(
   title: tr('pages.setting.models.video_settings.title_7121f01e'),
   leading: const Icon(MdiIcons.cloudPlusOutline),
   getSubtitle: () {
-    final base = '当前使用：${VideoUtils.effectiveCdnDesc()}，部分 CDN 可能失效，如无法播放请尝试切换';
+    final base = tr('cdn.current', [VideoUtils.effectiveCdnDesc()]);
     // Thread Ripper 开启时节点偏好旁路（互斥语义）
     return Pref.enableThreadRipper
         ? tr('pages.setting.models.video_settings.getsubtitle_0a4f816d', [base])
@@ -440,7 +440,7 @@ Future<void> _showVideoQaHalfScreenDialog(
       title: tr('pages.setting.models.video_settings.title_6ee257b2'),
       value: currentQa ?? -1,
       values: [
-        (-1, '跟随全屏画质'),
+        (-1, tr('quality.match')),
         ...VideoQuality.values.map((e) => (e.code, e.desc)),
       ],
     ),

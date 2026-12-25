@@ -87,7 +87,7 @@ class _ShortsItemState extends State<ShortsItem> with TickerProviderStateMixin {
 
   bool _preparing = false;
   bool _failed = false;
-  String _status = '准备中…';
+  String _status = tr('shorts.preparing');
   bool _rejected = false;
   bool _showHeart = false;
   Offset _heartAt = Offset.zero;
@@ -167,7 +167,7 @@ class _ShortsItemState extends State<ShortsItem> with TickerProviderStateMixin {
     if (_preparing || _player != null || _rejected) return;
     _preparing = true;
     _failed = false;
-    if (mounted) setState(() => _status = '加载视频信息…');
+    if (mounted) setState(() => _status = tr('shorts.details'));
 
     try {
       // 读取视频信息补齐互动数据，尺寸信息不参与 Shorts 筛选。
@@ -190,7 +190,7 @@ class _ShortsItemState extends State<ShortsItem> with TickerProviderStateMixin {
       if (secs > 0) _total.value = Duration(seconds: secs);
 
       if (!mounted) return;
-      setState(() => _status = '取流中…');
+      setState(() => _status = tr('shorts.stream'));
 
       // ② 优先 /x/tv/playurl（durl 带音频 mp4 直链），
       //    回退 wbi/playurl 的 dash（用 edl:// 合并音视频轨）
@@ -223,7 +223,10 @@ class _ShortsItemState extends State<ShortsItem> with TickerProviderStateMixin {
                 source.video,
                 extras: {if (source.audio case final url?) 'audio': url},
               )
-            : Media(source.url, extras: NetworkProxy.mediaOptions(source.video)),
+            : Media(
+                source.url,
+                extras: NetworkProxy.mediaOptions(source.video),
+              ),
       );
       if (_player != player || !mounted) return;
       try {
@@ -254,7 +257,7 @@ class _ShortsItemState extends State<ShortsItem> with TickerProviderStateMixin {
       if (mounted) {
         setState(() {
           _failed = true;
-          _status = '播放失败：$e';
+          _status = tr('shorts.failed', [e]);
         });
       }
     } finally {

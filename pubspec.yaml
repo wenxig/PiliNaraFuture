@@ -297,6 +297,7 @@ flutter:
     - assets/danmaku_merge/NOTICE.pakku
     - assets/settings/default_settings.json
     - assets/i18n/zh-CN.json
+    - assets/i18n/en.json
     - assets/cdn_nodes.json
     - assets/fonts/LxgwNeoZhiSong-LICENSE.md
     - assets/fonts/LxgwNeoXiHei-LICENSE.md
