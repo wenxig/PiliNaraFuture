@@ -519,13 +519,13 @@ class ResponseSink {
   }
 
   /// The job failed: the consumer falls back to a direct request.
-  void error() {
+  void error([Object? cause]) {
     if (_finished) {
       return;
     }
     _finished = true;
     _controller
-      ..addError(StateError('thread-ripper: job failed'))
+      ..addError(cause ?? StateError('thread-ripper: job failed'))
       ..close();
   }
 
@@ -1184,7 +1184,7 @@ class ThreadRipperSession implements MediaAccelerator {
     }
     _nativeRetry['${job.fileKey}:${job.range.first}-${job.range.last}'] = now + nativeRetryMs;
     _pendingSuccessors.remove(job.sink);
-    job.sink!.error();
+    job.sink!.error(_integrityFailed ? MediaIntegrityError() : null);
   }
 
   /// Stops every job, aborts all attempts, drops pending preloads and

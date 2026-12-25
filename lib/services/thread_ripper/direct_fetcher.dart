@@ -76,7 +76,14 @@ class MediaHttpClient {
     if (range != null) {
       request.headers.set(HttpHeaders.rangeHeader, range);
     }
-    final response = await request.close();
+    // connectionTimeout 只覆盖连接阶段，已连接但不回响应头也必须能换源。
+    final response = await request.close().timeout(
+      const Duration(seconds: 5),
+      onTimeout: () {
+        request.abort();
+        throw TimeoutException('Media response headers timed out');
+      },
+    );
     final collected = <String, List<String>>{};
     response.headers.forEach((name, values) => collected[name] = values);
     return MediaHttpResponse(
