@@ -21,6 +21,7 @@ class NetworkProxyDialog extends StatefulWidget {
 class _NetworkProxyDialogState extends State<NetworkProxyDialog> {
   ProxyMode mode = NetworkProxy.mode;
   bool all = prefs.read(K.proxyAll);
+  String protocol = prefs.read(K.proxyProtocol) == 'socks5' ? 'socks5' : 'http';
   String host = prefs.read(K.systemProxyHost);
   String port = prefs.read(K.systemProxyPort);
   String username = prefs.read(K.proxyUsername);
@@ -38,7 +39,7 @@ class _NetworkProxyDialogState extends State<NetworkProxyDialog> {
         final secret = password.isEmpty
             ? await NetworkProxy.password(host.trim(), port.trim(), user)
             : password;
-        if (ProxyPolicy.endpoint(host, port, user, secret) == null) {
+        if (ProxyPolicy.endpoint(host, port, user, secret, protocol) == null) {
           error = tr('proxy.invalid');
           return;
         }
@@ -56,6 +57,7 @@ class _NetworkProxyDialogState extends State<NetworkProxyDialog> {
         K.enableSystemProxy.clear,
         K.proxyAll.to(all),
         if (mode == .custom) ...[
+          K.proxyProtocol.to(protocol),
           K.systemProxyHost.to(host.trim()),
           K.systemProxyPort.to(port.trim()),
           K.proxyUsername.to(username.trim()),
@@ -101,6 +103,15 @@ class _NetworkProxyDialogState extends State<NetworkProxyDialog> {
                   }),
                 ),
                 if (mode == .custom) ...[
+                  DropdownButton<String>(
+                    isExpanded: true,
+                    value: protocol,
+                    items: const [
+                      DropdownMenuItem(value: 'http', child: Text('HTTP')),
+                      DropdownMenuItem(value: 'socks5', child: Text('SOCKS5')),
+                    ],
+                    onChanged: (v) => setState(() => protocol = v!),
+                  ),
                   TextFormField(
                     initialValue: host,
                     decoration: InputDecoration(

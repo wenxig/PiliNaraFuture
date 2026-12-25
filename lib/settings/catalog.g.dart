@@ -234,6 +234,7 @@ abstract final class K {
   static const retryCount = IntKey._('retryCount', 2, null, null);
   static const retryDelay = IntKey._('retryDelay', 500, null, null);
   static const badCertificateCallback = BoolKey._('badCertificateCallback', false);
+  static const proxyProtocol = TextKey._('proxyProtocol', "http");
   static const proxyBypass = TextKey._('proxyBypass', "");
   static const proxyUsername = TextKey._('proxyUsername', "");
   static const proxyAll = BoolKey._('proxyAll', false);
@@ -806,6 +807,7 @@ const registeredFields = <String, ReadKey<Object>>{
   'retryCount': K.retryCount,
   'retryDelay': K.retryDelay,
   'badCertificateCallback': K.badCertificateCallback,
+  'proxyProtocol': K.proxyProtocol,
   'proxyBypass': K.proxyBypass,
   'proxyUsername': K.proxyUsername,
   'proxyAll': K.proxyAll,
@@ -1203,6 +1205,7 @@ const policies = <String, BackupPolicy>{
   'retryCount': BackupPolicy.standard,
   'retryDelay': BackupPolicy.standard,
   'badCertificateCallback': BackupPolicy.device,
+  'proxyProtocol': BackupPolicy.standard,
   'proxyBypass': BackupPolicy.standard,
   'proxyUsername': BackupPolicy.secret,
   'proxyAll': BackupPolicy.standard,

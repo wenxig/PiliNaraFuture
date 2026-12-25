@@ -1,4 +1,7 @@
 import 'dart:convert';
+
+import 'package:pilinarafuture/http/socks_bridge.dart';
+
 import 'dart:io';
 
 import 'package:dio/dio.dart';
@@ -42,7 +45,14 @@ class ProxyPolicy {
     String port, [
     String username = '',
     String password = '',
+    String protocol = 'http',
   ]) {
+    if (protocol != 'http' && protocol != 'socks5') return null;
+    if (protocol == 'socks5' &&
+        (utf8.encode(username).length > 255 ||
+            utf8.encode(password).length > 255)) {
+      return null;
+    }
     host = host.trim();
     final number = int.tryParse(port.trim(), radix: 10);
     if (number == null || number < 1 || number > 65535) return null;
@@ -64,7 +74,7 @@ class ProxyPolicy {
     final auth = username.isEmpty
         ? ''
         : '${Uri.encodeComponent(username)}:${Uri.encodeComponent(password)}';
-    return Uri(scheme: 'http', host: host, port: number, userInfo: auth);
+    return Uri(scheme: protocol, host: host, port: number, userInfo: auth);
   }
 
   static List<String> exclusions(String text) => text
@@ -165,6 +175,8 @@ abstract final class NetworkProxy {
   );
   static const _passwordKey = 'network.proxy.password';
   static ProxyPolicy current = const ProxyPolicy();
+  static SocksBridge? _bridge;
+  static Uri? get _webViewProxy => _bridge?.upstream ?? current.http;
   static int _generation = 0;
   static ProxyMode get mode =>
       !prefs.modified(K.networkProxyMode) && prefs.read(K.enableSystemProxy)
@@ -214,6 +226,7 @@ abstract final class NetworkProxy {
     final all = prefs.read(K.proxyAll);
     final selected = mode;
     ProxyPolicy policy;
+    SocksBridge? bridge;
     if (selected == .system) {
       policy = ProxyPolicy.system(await _systemSettings(), all: all);
     } else if (selected == .custom) {
@@ -227,7 +240,16 @@ abstract final class NetworkProxy {
           port,
           user,
           await password(host, port, user),
+          prefs.read(K.proxyProtocol),
         );
+        if (proxy != null && proxy.scheme == 'socks5') {
+          final upstream = proxy;
+          proxy = null;
+          bridge = _bridge?.upstream == upstream
+              ? _bridge!
+              : await SocksBridge.start(upstream);
+          proxy = bridge.endpoint;
+        }
       } catch (_) {
         // An unavailable keychain must not turn a custom proxy into DIRECT.
       }
@@ -241,17 +263,24 @@ abstract final class NetworkProxy {
     } else {
       policy = const ProxyPolicy(mode: .direct);
     }
-    if (generation != _generation) return;
+    if (generation != _generation) {
+      if (bridge != _bridge) await bridge?.close();
+      return;
+    }
+    final previous = _bridge;
+    _bridge = bridge;
+    if (previous != bridge) previous?.close();
     current = policy;
     if (Platform.isAndroid) {
       await _applyAndroidWebView(policy);
     } else if (Platform.isIOS || Platform.isMacOS || Platform.isLinux) {
-      final proxy = policy.mode == .custom && all ? policy.http : null;
+      final proxy = policy.mode == .custom && all ? _webViewProxy : null;
       final auth = proxy?.userInfo.split(':');
       try {
         await _channel.invokeMethod<void>('webView', {
           'system': policy.mode == .system && all,
           if (proxy != null) ...{
+            'scheme': proxy.scheme,
             'host': proxy.host,
             'port': proxy.port,
             if (Platform.isLinux) 'url': proxy.toString(),
@@ -281,7 +310,7 @@ abstract final class NetworkProxy {
       if (policy.all && policy.mode == .system) {
         await controller.clearProxyOverride();
       } else {
-        final proxy = policy.all ? policy.http : null;
+        final proxy = policy.all ? _webViewProxy : null;
         await controller.setProxyOverride(
           settings: ProxySettings(
             proxyRules: [
@@ -303,7 +332,7 @@ abstract final class NetworkProxy {
   static String? get windowsBrowserArguments {
     if (!current.all) return '--no-proxy-server';
     if (current.mode == .system) return null;
-    final proxy = current.http?.replace(userInfo: '');
+    final proxy = _webViewProxy?.replace(userInfo: '');
     if (proxy == null) return null;
     final bypass = current.bypass.where(
       (s) => RegExp(r'^[a-z0-9.*:_-]+$').hasMatch(s),

@@ -25,7 +25,10 @@ import UIKit
                let host = args["host"] as? String,
                let number = args["port"] as? UInt16,
                let port = NWEndpoint.Port(rawValue: number) {
-              var proxy = ProxyConfiguration(httpCONNECTProxy: .hostPort(host: .init(host), port: port))
+              let endpoint = NWEndpoint.hostPort(host: .init(host), port: port)
+              var proxy = args["scheme"] as? String == "socks5"
+                ? ProxyConfiguration(socksv5Proxy: endpoint)
+                : ProxyConfiguration(httpCONNECTProxy: endpoint)
               proxy.allowFailover = false
               proxy.excludedDomains = args["bypass"] as? [String] ?? []
               if let user = args["username"] as? String, let password = args["password"] as? String {

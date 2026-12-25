@@ -250,7 +250,7 @@ void main() {
     expect(NetworkProxy.current.http?.host, 'proxy.example.org');
     expect(prefs.modified(K.enableSystemProxy), isFalse);
     await tapText('网络代理');
-    await tapText('自定义 HTTP 代理');
+    await tapText('自定义代理');
     await tapText('不使用代理');
     await tapText('确认');
     expect(NetworkProxy.current.mode, ProxyMode.direct);
@@ -272,7 +272,7 @@ void main() {
 
     await select('不使用代理');
     expect(find.byType(SwitchListTile), findsNothing);
-    await select('自定义 HTTP 代理');
+    await select('自定义代理');
     expect(find.byType(TextFormField), findsNWidgets(5));
     await tester.tap(find.text('确认'));
     await tester.pumpAndSettle();

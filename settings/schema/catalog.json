@@ -3381,6 +3381,14 @@
             "icon": "tune"
           },
           {
+            "key": "proxyProtocol",
+            "type": "String",
+            "default": "http",
+            "address": "proxyProtocol",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
             "key": "proxyBypass",
             "type": "String",
             "default": "",
