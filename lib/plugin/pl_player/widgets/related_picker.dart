@@ -6,6 +6,7 @@ import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/common/widgets/stat/stat.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/model_hot_video_item.dart';
+import 'package:pilinarafuture/utils/duration_utils.dart';
 
 class RelatedPicker extends StatefulWidget {
   const RelatedPicker({
@@ -57,18 +58,6 @@ class RelatedPickerState extends State<RelatedPicker>
 
   void _close() => _slide.animateBack(0, curve: Curves.easeInOutCubic);
 
-  bool _onScroll(ScrollUpdateNotification event) {
-    // 只响应手指继续右拉，避免惯性越界或回弹误关。
-    final metrics = event.metrics;
-    if (event.depth == 0 &&
-        (event.dragDetails?.delta.dx ?? 0) > 0 &&
-        metrics.minScrollExtent - metrics.pixels >= 56 &&
-        _slide.status != AnimationStatus.reverse) {
-      _close();
-    }
-    return false;
-  }
-
   @override
   Widget build(BuildContext context) {
     if (widget.items.isEmpty) return const SizedBox.shrink();
@@ -83,31 +72,16 @@ class RelatedPickerState extends State<RelatedPicker>
         final bottom = math.max(8.0, MediaQuery.viewPaddingOf(context).bottom);
         return AnimatedBuilder(
           animation: _slide,
-          child: SizedBox(
+          child: RelatedStrip(
             height: cardHeight,
-            child: NotificationListener<ScrollUpdateNotification>(
-              onNotification: _onScroll,
-              child: ListView.separated(
-                primary: false,
-                physics: const BouncingScrollPhysics(
-                  parent: AlwaysScrollableScrollPhysics(),
-                ),
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 8),
-                itemCount: widget.items.length,
-                separatorBuilder: (_, _) => const SizedBox(width: 8),
-                itemBuilder: (_, index) {
-                  final item = widget.items[index];
-                  return GestureDetector(
-                    onTap: () {
-                      _close();
-                      widget.onSelect(item);
-                    },
-                    child: _RelatedCard(item: item, height: cardHeight),
-                  );
-                },
-              ),
-            ),
+            items: widget.items,
+            onDismiss: () {
+              if (_slide.status != AnimationStatus.reverse) _close();
+            },
+            onSelect: (item) {
+              _close();
+              widget.onSelect(item);
+            },
           ),
           builder: (context, list) {
             if (!isOpen) {
@@ -211,14 +185,113 @@ class RelatedPickerState extends State<RelatedPicker>
   }
 }
 
-class _RelatedCard extends StatelessWidget {
-  const _RelatedCard({required this.item, required this.height});
-  final HotVideoItemModel item;
+class RelatedStrip extends StatelessWidget {
+  const RelatedStrip({
+    super.key,
+    required this.items,
+    required this.height,
+    required this.onSelect,
+    required this.onDismiss,
+    this.detailed = false,
+  });
+  final List<HotVideoItemModel> items;
   final double height;
+  final bool detailed;
+  final ValueChanged<HotVideoItemModel> onSelect;
+  final VoidCallback onDismiss;
+
+  bool _onScroll(ScrollUpdateNotification event) {
+    // 只响应手指继续右拉，避免惯性越界或回弹误关。
+    final metrics = event.metrics;
+    if (event.depth == 0 &&
+        (event.dragDetails?.delta.dx ?? 0) > 0 &&
+        metrics.minScrollExtent - metrics.pixels >= 56) {
+      onDismiss();
+    }
+    return false;
+  }
 
   @override
   Widget build(BuildContext context) {
-    final width = height * 1.6;
+    final width = height * 16 / 9;
+    return SizedBox(
+      height:
+          height +
+          (detailed ? MediaQuery.textScalerOf(context).scale(66) + 10 : 0),
+      child: NotificationListener<ScrollUpdateNotification>(
+        onNotification: _onScroll,
+        child: ListView.separated(
+          primary: false,
+          physics: const BouncingScrollPhysics(
+            parent: AlwaysScrollableScrollPhysics(),
+          ),
+          scrollDirection: Axis.horizontal,
+          padding: EdgeInsets.symmetric(horizontal: detailed ? 20 : 8),
+          itemCount: items.length,
+          separatorBuilder: (_, _) => SizedBox(width: detailed ? 14 : 8),
+          itemBuilder: (_, i) {
+            final item = items[i];
+            return GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => onSelect(item),
+              child: !detailed
+                  ? _RelatedCard(item: item, height: height)
+                  : SizedBox(
+                      width: width,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          _RelatedCard(
+                            item: item,
+                            height: height,
+                            detailed: true,
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            item.title,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 14,
+                              height: 1.25,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            item.owner.name ?? '',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: Colors.white60,
+                              fontSize: 12,
+                              height: 1.2,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
+class _RelatedCard extends StatelessWidget {
+  const _RelatedCard({
+    required this.item,
+    required this.height,
+    this.detailed = false,
+  });
+  final HotVideoItemModel item;
+  final double height;
+  final bool detailed;
+
+  @override
+  Widget build(BuildContext context) {
+    final width = height * (detailed ? 16 / 9 : 1.6);
     return ClipRRect(
       borderRadius: BorderRadius.circular(6),
       child: Stack(
@@ -231,12 +304,16 @@ class _RelatedCard extends StatelessWidget {
           ),
           Positioned.fill(
             child: DecoratedBox(
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
-                  colors: [Colors.black87, Colors.transparent, Colors.black87],
-                  stops: [0, .6, 1],
+                  colors: [
+                    detailed ? Colors.transparent : Colors.black87,
+                    Colors.transparent,
+                    Colors.black87,
+                  ],
+                  stops: const [0, .6, 1],
                 ),
               ),
               child: Padding(
@@ -244,18 +321,21 @@ class _RelatedCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Expanded(
-                      child: Text(
-                        item.title,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 13,
-                          height: 1.25,
+                    if (detailed)
+                      const Spacer()
+                    else
+                      Expanded(
+                        child: Text(
+                          item.title,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 13,
+                            height: 1.25,
+                          ),
                         ),
                       ),
-                    ),
                     FittedBox(
                       fit: BoxFit.scaleDown,
                       child: Row(
@@ -271,6 +351,14 @@ class _RelatedCard extends StatelessWidget {
                             value: item.stat.danmu,
                             color: Colors.white,
                           ),
+                          if (detailed && item.duration > 0)
+                            Text(
+                              DurationUtils.formatDuration(item.duration),
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 12,
+                              ),
+                            ),
                         ],
                       ),
                     ),

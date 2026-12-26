@@ -26,6 +26,7 @@ import 'package:pilinarafuture/models/common/sponsor_block/post_segment_model.da
 import 'package:pilinarafuture/models/common/sponsor_block/segment_type.dart';
 import 'package:pilinarafuture/models/common/super_resolution_type.dart';
 import 'package:pilinarafuture/models/common/video/base_quality.dart';
+import 'package:pilinarafuture/models/model_hot_video_item.dart';
 import 'package:pilinarafuture/models/video/play/url.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/episode.dart'
     as ugc;
@@ -61,6 +62,7 @@ import 'package:pilinarafuture/plugin/pl_player/widgets/forward_seek.dart';
 import 'package:pilinarafuture/plugin/pl_player/widgets/mpv_convert_webp.dart';
 import 'package:pilinarafuture/plugin/pl_player/widgets/play_pause_btn.dart';
 import 'package:pilinarafuture/plugin/pl_player/widgets/related_picker.dart';
+import 'package:pilinarafuture/plugin/pl_player/widgets/video_end_screen.dart';
 import 'package:pilinarafuture/plugin/pl_player/widgets/speed_lock_arrows.dart';
 import 'package:pilinarafuture/utils/android/android_helper.dart';
 import 'package:pilinarafuture/utils/cache_manager.dart';
@@ -1828,13 +1830,9 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
         return const SizedBox.shrink();
       }
       final items = related.loadingState.value.dataOrNull;
-      if (items == null || items.isEmpty) return const SizedBox.shrink();
-      return RelatedPicker(
-        key: _relatedKey,
-        items: items,
-        controlsVisible: plPlayerController.showControls.value,
-        onOpen: () => plPlayerController.controls = false,
-        onSelect: (item) => ugcController.onChangeEpisode(
+      void select(HotVideoItemModel item) {
+        detail.endScreen.dismiss();
+        ugcController.onChangeEpisode(
           ugc.BaseEpisodeItem(
             aid: item.aid,
             bvid: item.bvid,
@@ -1843,13 +1841,30 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
             title: item.title,
           ),
           manual: true,
-        ),
+        );
+      }
+
+      if (detail.endScreen.visible.value) {
+        return VideoEndScreen(
+          intro: ugcController,
+          items: items ?? const [],
+          onSelect: select,
+        );
+      }
+      if (items == null || items.isEmpty) return const SizedBox.shrink();
+      return RelatedPicker(
+        key: _relatedKey,
+        items: items,
+        controlsVisible: plPlayerController.showControls.value,
+        onOpen: () => plPlayerController.controls = false,
+        onSelect: select,
       );
     });
   }
 
   void _showDesktopControls() {
-    if (_relatedKey.currentState?.isOpen != true) {
+    if (_relatedKey.currentState?.isOpen != true &&
+        widget.videoDetailController?.endScreen.visible.value != true) {
       plPlayerController.controls = true;
     }
   }

@@ -714,6 +714,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
   // 播放器状态监听
   Future<void> playerListener(PlayerStatus status) async {
     final isPlaying = status.isPlaying;
+    if (isPlaying) videoDetailController.endScreen.reset();
     try {
       if (videoDetailController.scrollCtr.hasClients) {
         if (isPlaying) {
@@ -756,7 +757,8 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
       bool exitFlag = true;
 
       /// 顺序播放 列表循环
-      if (shutdownTimerService.isWaiting) {
+      final shuttingDown = shutdownTimerService.isWaiting;
+      if (shuttingDown) {
         shutdownTimerService.handleWaiting();
       } else {
         switch (plPlayerController!.playRepeat) {
@@ -793,6 +795,26 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
             plPlayerController!.onLockControl(false);
           }
         }
+      }
+
+      final player = plPlayerController!;
+      videoDetailController.endScreen.complete(
+        fullscreen: player.isFullScreen,
+        repeat: player.playRepeat,
+        stayedPaused:
+            exitFlag &&
+            !shuttingDown &&
+            !autoExitFullscreen &&
+            _isPageOwner &&
+            player.usesFullscreenLayout &&
+            !player.isDesktopPip &&
+            !PipOverlayService.isInPipMode &&
+            (!PlatformUtils.isAndroid || !PiliAndroidHelper.isPipMode) &&
+            introController is UgcIntroController &&
+            videoDetailController.showRelatedVideo,
+      );
+      if (videoDetailController.endScreen.visible.value) {
+        player.controls = false;
       }
     }
   }
