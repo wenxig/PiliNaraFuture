@@ -21,7 +21,9 @@ Widget selectMask(
         ),
         child: AnimatedScale(
           scale: checked || MediaQuery.disableAnimationsOf(context) ? 1 : .94,
-          duration: AppMotion.press,
+          duration: MediaQuery.disableAnimationsOf(context)
+              ? Duration.zero
+              : AppMotion.press,
           curve: AppMotion.out,
           child: Container(
             width: 34,

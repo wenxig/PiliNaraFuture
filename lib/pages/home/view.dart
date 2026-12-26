@@ -148,11 +148,11 @@ class _HomePageState extends CommonPageState<HomePage>
         });
       }
       if (_homeController.showTopBar case final showTopBar?) {
+        final duration = MediaQuery.disableAnimationsOf(context)
+            ? Duration.zero
+            : AppMotion.layout;
         return Obx(() {
           final showSearchBar = showTopBar.value;
-          final duration = MediaQuery.disableAnimationsOf(context)
-              ? Duration.zero
-              : AppMotion.layout;
           return AnimatedOpacity(
             opacity: showSearchBar ? 1 : 0,
             duration: duration,

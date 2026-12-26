@@ -168,6 +168,15 @@ class _ViewerState extends State<Viewer> with SingleTickerProviderStateMixin {
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context) &&
+        _animationController.isAnimating) {
+      _animationController.value = 1;
+    }
+  }
+
+  @override
   void didUpdateWidget(Viewer oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.containerSize != widget.containerSize ||

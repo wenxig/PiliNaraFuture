@@ -218,6 +218,10 @@ class _GalleryViewerState extends State<GalleryViewer>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context) &&
+        _animateController.isAnimating) {
+      _animateController.reset();
+    }
     if (_padding == null) {
       final padding = MediaQuery.viewPaddingOf(context);
       _padding = padding;
