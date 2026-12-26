@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/common/app_motion.dart';
 // Copyright 2014 The Flutter Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
@@ -23,7 +24,7 @@ class FloatingNavigationBar extends StatelessWidget {
   // ignore: prefer_const_constructors_in_immutables
   FloatingNavigationBar({
     super.key,
-    this.animationDuration = const Duration(milliseconds: 500),
+    this.animationDuration = AppMotion.standard,
     this.selectedIndex = 0,
     this.style = FloatingNavBarStyle.iconAndLabel,
     required this.destinations,
@@ -119,7 +120,9 @@ class FloatingNavigationBar extends StatelessWidget {
                 for (int i = 0; i < destinations.length; i++)
                   Expanded(
                     child: _SelectableAnimatedBuilder(
-                      duration: animationDuration,
+                      duration: MediaQuery.disableAnimationsOf(context)
+                          ? Duration.zero
+                          : animationDuration,
                       isSelected: i == selectedIndex,
                       builder: (context, animation) {
                         return _NavigationDestinationInfo(
@@ -407,7 +410,9 @@ class NavigationIndicator extends StatelessWidget {
     return AnimatedBuilder(
       animation: animation,
       builder: (context, child) {
-        final double scale = animation.isDismissed
+        final double scale = MediaQuery.disableAnimationsOf(context)
+            ? 1
+            : animation.isDismissed
             ? 0.0
             : _anim.evaluate(animation);
 
@@ -424,7 +429,6 @@ class NavigationIndicator extends StatelessWidget {
           return _SelectableAnimatedBuilder(
             isSelected: animation.isForwardOrCompleted,
             duration: const Duration(milliseconds: 100),
-            alwaysDoFullAnimation: true,
             builder: (context, fadeAnimation) {
               return FadeTransition(
                 opacity: fadeAnimation,
@@ -635,6 +639,9 @@ class _SelectableAnimatedBuilderState extends State<_SelectableAnimatedBuilder>
     super.didUpdateWidget(oldWidget);
     if (oldWidget.duration != widget.duration) {
       _controller.duration = widget.duration;
+      if (widget.duration == Duration.zero) {
+        _controller.value = widget.isSelected ? 1 : 0;
+      }
     }
     if (oldWidget.isSelected != widget.isSelected) {
       if (widget.isSelected) {
