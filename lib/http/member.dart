@@ -25,6 +25,7 @@ import 'package:pilinarafuture/models_new/member/season_web/data.dart';
 import 'package:pilinarafuture/models_new/member_card_info/data.dart';
 import 'package:pilinarafuture/models_new/member_guard/data.dart';
 import 'package:pilinarafuture/models_new/space/space/data.dart';
+import 'package:pilinarafuture/models_new/space/space/top.dart';
 import 'package:pilinarafuture/models_new/space/space_archive/data.dart';
 import 'package:pilinarafuture/models_new/space/space_article/data.dart';
 import 'package:pilinarafuture/models_new/space/space_audio/data.dart';
@@ -203,6 +204,31 @@ abstract final class MemberHttp {
     } else {
       return Error(res.data['message']);
     }
+  }
+
+  static Future<CollectionPage> collection({
+    required int mid,
+    required int orderType,
+    required bool gifts,
+    CollectionCursor? cursor,
+  }) async {
+    final res = await Request().get(
+      Api.spaceCollection,
+      queryParameters: {
+        'vmid': mid,
+        'source': 'collection_all',
+        'collection_tab': gifts ? 1 : 0,
+        'order_type': orderType,
+        'ps': 20,
+        'last_id': cursor?.id ?? 0,
+        'last_type': cursor?.type ?? 0,
+      },
+    );
+    final data = res.data;
+    if (data['code'] != 0 || data['data'] is! Map) {
+      throw Error(data['message'], code: data['code']);
+    }
+    return CollectionPage.fromJson(data['data']);
   }
 
   static Future<LoadingState<SpaceData>> space({
