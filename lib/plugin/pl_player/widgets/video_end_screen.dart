@@ -1,6 +1,6 @@
+import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/model_hot_video_item.dart';
 import 'package:pilinarafuture/pages/video/introduction/ugc/controller.dart';
@@ -44,11 +44,10 @@ class VideoEndScreen extends StatelessWidget {
                 final attr = intro.followStatus.value.attribute ?? 0;
                 return Row(
                   children: [
-                    NetworkImgLayer(
-                      src: owner?.face,
-                      type: .avatar,
-                      width: 58,
-                      height: 58,
+                    PendantAvatar(
+                      owner?.face,
+                      size: 58,
+                      mid: owner?.mid,
                     ),
                     const SizedBox(width: 14),
                     Expanded(

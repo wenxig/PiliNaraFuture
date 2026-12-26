@@ -71,6 +71,8 @@ class FollowItem extends StatelessWidget {
           child: Row(
             children: [
               PendantAvatar(
+                pendantImage: item.pendantImage,
+                mid: item.mid,
                 size: 45,
                 badgeSize: 14,
                 item.face,

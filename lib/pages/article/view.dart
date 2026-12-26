@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
@@ -860,11 +861,10 @@ class _ArticlePageState extends CommonDynPageState<ArticlePage>
           child: Row(
             spacing: 10,
             children: [
-              NetworkImgLayer(
-                width: 40,
-                height: 40,
-                type: .avatar,
-                src: controller.summary.author?.face,
+              PendantAvatar(
+                controller.summary.author?.face,
+                size: 40,
+                mid: controller.summary.author?.mid,
               ),
               Flexible(
                 child: Column(

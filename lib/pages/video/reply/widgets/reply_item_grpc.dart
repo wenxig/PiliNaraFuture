@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/models/avatar_layers.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
@@ -546,16 +547,17 @@ class ReplyItemGrpc extends StatelessWidget {
               nav.space(replyItem.mid);
             },
       avatar: PendantAvatar(
-        member.face,
+        member.face.isEmpty ? replyItem.memberV2.basic.face : member.face,
+        mid: replyItem.mid,
         size: 34,
         badgeSize: 14,
         vipStatus: member.vipStatus.toInt(),
         officialType: member.hasOfficialVerifyType()
             ? member.officialVerifyType.toInt()
             : null,
-        pendantImage: member.hasGarbPendantImage()
-            ? member.garbPendantImage
-            : null,
+        pendantImage:
+            replyItem.memberV2.basic.avatarItem.pendantUrl ??
+            member.garbPendantImage,
       ),
       userInfo: _buildUserInfo(colorScheme),
       cardImage: hasCard ? replyItem.memberV2.garb.cardImage : null,

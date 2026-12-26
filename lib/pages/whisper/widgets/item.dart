@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/models/avatar_layers.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 
@@ -282,9 +283,6 @@ class WhisperSessionItem extends StatelessWidget {
       },
       leading: Builder(
         builder: (context) {
-          final pendant = item.sessionInfo.avatar.fallbackLayers.layers
-              .elementAtOrNull(1)
-              ?.resource;
           final official = item
               .sessionInfo
               .avatar
@@ -303,9 +301,8 @@ class WhisperSessionItem extends StatelessWidget {
               avatar,
               size: 42,
               badgeSize: 14,
-              pendantImage: pendant?.resImage.imageSrc.remote.hasUrl() == true
-                  ? pendant!.resImage.imageSrc.remote.url
-                  : pendant?.resAnimation.webpSrc.remote.url,
+              mid: item.sessionInfo.avatar.mid,
+              pendantImage: item.sessionInfo.avatar.pendantUrl,
               vipStatus: vipInfo?['status'],
               officialType: official?.hasLocalValue() == true
                   ? switch (official!.localValue) {

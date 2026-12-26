@@ -513,8 +513,6 @@ class ModuleAuthorModel extends Avatar {
       if (decorate != null) {
         this.decorate = Decorate.fromJson(decorate);
       }
-    } else {
-      pendant = null;
     }
     isTop = json['is_top'];
     badgeText = nonNullOrEmptyString(json['icon_badge']?['text']);

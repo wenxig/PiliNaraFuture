@@ -8,7 +8,6 @@ import 'package:pilinarafuture/common/widgets/custom_icon.dart';
 import 'package:pilinarafuture/common/widgets/dialog/dialog.dart';
 import 'package:pilinarafuture/common/widgets/expandable.dart';
 import 'package:pilinarafuture/common/widgets/gesture/tap_gesture_recognizer.dart';
-import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show ReloadScrollPhysics;
@@ -824,13 +823,10 @@ class _UgcIntroPanelState extends State<UgcIntroPanel> {
           Stack(
             clipBehavior: .none,
             children: [
-              NetworkImgLayer(
-                type: .avatar,
-                src: item.face,
-                width: 35,
-                height: 35,
-                fadeInDuration: Duration.zero,
-                fadeOutDuration: Duration.zero,
+              PendantAvatar(
+                item.face,
+                size: 35,
+                mid: item.mid,
               ),
               if (item.official?.type case final type? when type != -1)
                 Positioned(

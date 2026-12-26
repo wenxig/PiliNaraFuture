@@ -30,6 +30,7 @@ class DynLikeItem extends StatelessWidget {
                 crossAxisAlignment: .start,
                 children: [
                   PendantAvatar(
+                    mid: author.mid,
                     author.face,
                     size: 34,
                     badgeSize: 14,

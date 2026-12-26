@@ -1,7 +1,6 @@
+import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/assets.dart';
-import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
-import 'package:pilinarafuture/models/common/image_type.dart';
 import 'package:pilinarafuture/models_new/live/live_search/user_item.dart';
 import 'package:pilinarafuture/utils/extension/num_ext.dart';
 import 'package:pilinarafuture/utils/num_utils.dart';
@@ -24,11 +23,10 @@ class LiveSearchUserItem extends StatelessWidget {
         child: Row(
           children: [
             const SizedBox(width: 15),
-            NetworkImgLayer(
-              src: item.face,
-              width: 42,
-              height: 42,
-              type: ImageType.avatar,
+            PendantAvatar(
+              item.face,
+              size: 42,
+              mid: item.uid,
             ),
             const SizedBox(width: 10),
             Expanded(

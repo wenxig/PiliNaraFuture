@@ -1,8 +1,8 @@
+import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/widgets/flutter/list_tile.dart';
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
-import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
@@ -98,7 +98,12 @@ class _MemberGuardState extends State<MemberGuard> {
                       safeArea: false,
                       visualDensity: .comfortable,
                       onTap: () => nav.space(item.uid),
-                      leading: _avatar(item.face, 32, item.guardLevel),
+                      leading: _avatar(
+                        item.uid,
+                        item.face,
+                        32,
+                        item.guardLevel,
+                      ),
                       title: Text(
                         item.username,
                         style: const TextStyle(fontSize: 14),
@@ -129,7 +134,7 @@ class _MemberGuardState extends State<MemberGuard> {
               height: 67.5, // 50 * 1.35
               child: Align(
                 alignment: .bottomCenter,
-                child: _avatar(item.face, size, item.guardLevel),
+                child: _avatar(item.uid, item.face, size, item.guardLevel),
               ),
             ),
             Text(item.username, maxLines: 1, overflow: .ellipsis),
@@ -173,21 +178,17 @@ class _MemberGuardState extends State<MemberGuard> {
     );
   }
 
-  static Widget _avatar(String url, double size, int guardLevel) {
-    final pendentSize = 1.35 * size;
-    return Stack(
-      clipBehavior: .none,
-      alignment: .center,
-      children: [
-        NetworkImgLayer(src: url, width: size, height: size, type: .avatar),
-        NetworkImgLayer(
-          type: .emote,
-          width: pendentSize,
-          height: pendentSize,
-          src: BiliUtils.liveGuardPendant(guardLevel),
-          getPlaceHolder: () => const SizedBox.shrink(),
+  static Widget _avatar(Object? mid, String url, double size, int guardLevel) {
+    return SizedBox.square(
+      dimension: size * 1.35,
+      child: Center(
+        child: PendantAvatar(
+          url,
+          size: size,
+          mid: mid,
+          guardFrame: BiliUtils.liveGuardPendant(guardLevel),
         ),
-      ],
+      ),
     );
   }
 }

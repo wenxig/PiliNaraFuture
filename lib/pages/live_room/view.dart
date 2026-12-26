@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/common/widgets/count_transition.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
@@ -13,7 +14,6 @@ import 'package:pilinarafuture/common/widgets/extra_hittest_stack.dart';
 import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
 import 'package:pilinarafuture/common/widgets/flutter/pop_scope.dart';
 import 'package:pilinarafuture/common/widgets/gesture/horizontal_drag_gesture_recognizer.dart';
-import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/common/widgets/keep_alive_wrapper.dart';
 import 'package:pilinarafuture/common/widgets/route_aware_mixin.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
@@ -1173,11 +1173,10 @@ class _LiveRoomPageState extends State<LiveRoomPage>
                   spacing: 10,
                   mainAxisSize: .min,
                   children: [
-                    NetworkImgLayer(
-                      width: 34,
-                      height: 34,
-                      type: .avatar,
-                      src: roomInfoH5.anchorInfo!.baseInfo!.face,
+                    PendantAvatar(
+                      roomInfoH5.anchorInfo!.baseInfo!.face,
+                      size: 34,
+                      mid: roomInfoH5.roomInfo?.uid,
                     ),
                     Flexible(
                       child: Column(

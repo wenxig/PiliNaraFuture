@@ -11,6 +11,7 @@ class FollowItemModel extends UpItem {
     this.attribute,
     super.uname,
     super.face,
+    super.pendantImage,
     this.sign,
     this.officialVerify,
   });
@@ -21,6 +22,7 @@ class FollowItemModel extends UpItem {
         attribute: json['attribute'] as int?,
         uname: json['uname'] as String?,
         face: json['face'] as String?,
+        pendantImage: Pendant.imageFrom(json['pendant']),
         sign: json['sign'] as String?,
         officialVerify: json['official_verify'] == null
             ? null

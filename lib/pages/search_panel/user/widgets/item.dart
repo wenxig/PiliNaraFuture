@@ -31,6 +31,7 @@ class SearchUserItem extends StatelessWidget {
             children: [
               const SizedBox(width: 15),
               PendantAvatar(
+                mid: item.mid,
                 item.upic,
                 size: 42,
                 officialType: item.officialVerify?.type,

@@ -664,7 +664,7 @@ class _MemberPageState extends State<MemberPage> {
       if (!mounted) return;
       showDialog(
         context: context,
-        builder: (context) => MedalWall(response: _cacheMedalData!),
+        builder: (context) => MedalWall(mid: _mid, response: _cacheMedalData!),
       );
     }
 

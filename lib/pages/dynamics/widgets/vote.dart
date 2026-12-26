@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 
@@ -173,11 +174,10 @@ class _VotePanelState extends State<VotePanel> {
                               (e) => ListTile(
                                 dense: true,
                                 onTap: () => nav.space(e.mid),
-                                leading: NetworkImgLayer(
-                                  src: e.face,
-                                  width: 40,
-                                  height: 40,
-                                  type: .avatar,
+                                leading: PendantAvatar(
+                                  e.face,
+                                  size: 40,
+                                  mid: e.mid,
                                 ),
                                 title: Text.rich(
                                   style: const TextStyle(fontSize: 13),

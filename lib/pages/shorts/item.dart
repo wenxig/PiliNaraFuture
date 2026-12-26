@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/common/widgets/image/platform_image.dart';
 import 'package:pilinarafuture/utils/image_utils.dart';
 import 'package:pilinarafuture/pages/danmaku/view.dart';
@@ -11,7 +12,6 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'dart:async';
 import 'dart:ui' as ui;
 
-import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/http/loading_state.dart';
 import 'package:pilinarafuture/http/video.dart';
 import 'package:pilinarafuture/http/browser_ua.dart';
@@ -765,11 +765,17 @@ class _ShortsItemState extends State<ShortsItem> with TickerProviderStateMixin {
           children: [
             GestureDetector(
               onTap: _openMember,
-              child: ClipOval(
-                child: m.face == null || m.face!.isEmpty
-                    ? Container(width: 46, height: 46, color: Colors.white24)
-                    : NetworkImgLayer(src: m.face, width: 46, height: 46),
-              ),
+              child: m.face == null || m.face!.isEmpty
+                  ? const SizedBox.square(
+                      dimension: 46,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: Colors.white24,
+                        ),
+                      ),
+                    )
+                  : PendantAvatar(m.face, size: 46, mid: m.mid),
             ),
             Semantics(
               button: true,
