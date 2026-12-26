@@ -1,3 +1,7 @@
+import 'package:pilinarafuture/common/widgets/image/platform_image.dart';
+import 'package:pilinarafuture/utils/image_utils.dart';
+import 'package:pilinarafuture/pages/danmaku/view.dart';
+import 'package:pilinarafuture/plugin/pl_player/controller.dart';
 import 'package:pilinarafuture/http/network_proxy.dart';
 import 'package:pilinarafuture/utils/accounts.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
@@ -70,6 +74,7 @@ class ShortsItem extends StatefulWidget {
 
 class _ShortsItemState extends State<ShortsItem> with TickerProviderStateMixin {
   Player? _player;
+  PlPlayerController? _danmaku;
   VideoController? _videoController;
   final List<StreamSubscription> _subs = <StreamSubscription>[];
   late final StreamSubscription _backgroundModeSub;
@@ -144,6 +149,8 @@ class _ShortsItemState extends State<ShortsItem> with TickerProviderStateMixin {
       } catch (_) {}
     }
     _subs.clear();
+    _danmaku?.detachShorts();
+    _danmaku = null;
     _videoController = null;
     final p = _player;
     _player = null;
@@ -235,7 +242,18 @@ class _ShortsItemState extends State<ShortsItem> with TickerProviderStateMixin {
       if (_player != player || !mounted) return;
       _isPlaying = true;
 
-      _subs.add(player.stream.position.listen((d) => _position.value = d));
+      final dm = _danmaku = PlPlayerController.forShorts(
+        player,
+        cid,
+        _total.value > Duration.zero ? _total.value : player.state.duration,
+      );
+      _subs.add(player.stream.playing.listen(dm.syncShortsPlaying));
+      _subs.add(
+        player.stream.position.listen((d) {
+          _position.value = d;
+          dm.syncShortsPosition(d);
+        }),
+      );
       _subs.add(
         player.stream.completed.listen((done) {
           if (!done || _rejected || !widget.isActive) return;
@@ -357,6 +375,7 @@ class _ShortsItemState extends State<ShortsItem> with TickerProviderStateMixin {
     _fast = v;
     try {
       _player?.setRate(v ? 2.0 : 1.0);
+      _danmaku?.syncDanmakuSpeed(v ? 2.0 : 1.0);
     } catch (_) {}
     if (mounted) setState(() {});
   }
@@ -457,9 +476,12 @@ class _ShortsItemState extends State<ShortsItem> with TickerProviderStateMixin {
   @override
   Widget build(BuildContext context) {
     final vc = _videoController;
+    final cover = widget.video.cover.isNotEmpty
+        ? widget.video.cover
+        : _interaction?.meta.detail?.pic ?? '';
     final showBlurredCover =
         ShortsGate.backgroundMode == ShortsBackgroundMode.blurredCover &&
-        widget.video.cover.isNotEmpty;
+        cover.isNotEmpty;
     return ColoredBox(
       color: Colors.black,
       child: Stack(
@@ -472,11 +494,14 @@ class _ShortsItemState extends State<ShortsItem> with TickerProviderStateMixin {
                   imageFilter: ui.ImageFilter.blur(sigmaX: 24, sigmaY: 24),
                   child: Transform.scale(
                     scale: 1.15,
-                    child: NetworkImgLayer(
-                      src: widget.video.cover,
-                      width: double.infinity,
-                      height: double.infinity,
-                      borderRadius: BorderRadius.zero,
+                    child: CachedNetworkImage(
+                      imageUrl: ImageUtils.thumbnailUrl(cover),
+                      fit: BoxFit.cover,
+                      memCacheWidth: 480,
+                      placeholder: (_, _) =>
+                          const ColoredBox(color: Colors.black),
+                      errorBuilder: (_, _, _) =>
+                          const ColoredBox(color: Colors.black),
                     ),
                   ),
                 ),
@@ -489,6 +514,20 @@ class _ShortsItemState extends State<ShortsItem> with TickerProviderStateMixin {
                 fit: BoxFit.contain,
                 clipBehavior: Clip.hardEdge,
                 child: SimpleVideo(controller: vc, fill: Colors.black),
+              ),
+            ),
+          if (_danmaku case final dm?)
+            IgnorePointer(
+              child: LayoutBuilder(
+                builder: (_, constraints) => PlDanmaku(
+                  key: ObjectKey(dm),
+                  aid: widget.video.aid,
+                  cid: dm.cid!,
+                  playerController: dm,
+                  isFullScreen: true,
+                  isFileSource: false,
+                  size: constraints.biggest,
+                ),
               ),
             ),
           // 顶部/底部渐变

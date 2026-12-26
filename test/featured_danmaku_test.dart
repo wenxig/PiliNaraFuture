@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:dio/dio.dart';
+import 'package:flutter/services.dart' show MethodChannel;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive.dart';
 import 'package:material_ui/material_ui.dart';
@@ -30,6 +31,10 @@ class _Player extends Fake implements PlPlayerController {
 
 void main() {
   testWidgets('投票和打分弹幕在大小窗口均按原尺寸的三分之二显示，关闭按钮可点击', (tester) async {
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      const MethodChannel('dev.fluttercommunity.plus/connectivity_status'),
+      (_) async => null,
+    );
     await tester.runAsync(() async {
       final temp = await Directory.systemTemp.createTemp('featured-danmaku-');
       Hive.init(temp.path);

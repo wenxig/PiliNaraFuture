@@ -849,6 +849,37 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
     }
   }
 
+  /// Shorts 自行管理播放器和订阅，仅向弹幕层转发播放事件。
+  PlPlayerController.forShorts(Player player, int videoCid, Duration total)
+    : _videoPlayerController = player, cid = videoCid {
+    _playerCount = 1;
+    enableHeart = false;
+    updateDuration(total);
+    _playbackSpeed.value = player.state.rate;
+    playerStatus = player.state.playing ? .playing : .paused;
+  }
+
+  void syncShortsPlaying(bool playing) {
+    playerStatus = playing ? .playing : .paused;
+    for (final listener in _statusListeners) {
+      listener(playerStatus);
+    }
+  }
+
+  void syncShortsPosition(Duration value) {
+    for (final listener in _positionListeners) {
+      listener(value);
+    }
+  }
+
+  void detachShorts() {
+    _playerCount = 0;
+    _videoPlayerController = null;
+    _positionListeners.clear();
+    _statusListeners.clear();
+    danmakuMaskPath.dispose();
+  }
+
   @visibleForTesting
   PlPlayerController.forTesting(Player player)
     : _videoPlayerController = player {
@@ -2030,8 +2061,12 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
     if (speed == _videoPlayerController?.state.rate) return;
 
     await _videoPlayerController?.setRate(speed);
-    if (!isLive) _playbackSpeed.value = speed;
+    syncDanmakuSpeed(speed);
     _updatePlaybackState();
+  }
+
+  void syncDanmakuSpeed(double speed) {
+    if (!isLive) _playbackSpeed.value = speed;
     if (danmakuController != null) {
       try {
         danmakuController?.updateOption(
