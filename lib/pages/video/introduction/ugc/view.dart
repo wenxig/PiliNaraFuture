@@ -941,6 +941,7 @@ class _UgcIntroPanelState extends State<UgcIntroPanel> {
             userStat.card?.face,
             size: 35,
             badgeSize: 14,
+            pendantImage: userStat.card?.pendant?.image,
             vipStatus: userStat.card?.vip?.status,
             officialType: userStat.card?.official?.type,
           ),

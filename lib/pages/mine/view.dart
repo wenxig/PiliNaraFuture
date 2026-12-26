@@ -7,7 +7,7 @@ import 'package:pilinarafuture/common/assets.dart';
 import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/flutter/list_tile.dart';
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
-import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
+import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/common/widgets/player_bar.dart';
 import 'package:pilinarafuture/http/loading_state.dart';
 import 'package:pilinarafuture/models/common/mine_tab_type.dart';
@@ -27,7 +27,6 @@ import 'package:pilinarafuture/utils/extension/num_ext.dart';
 import 'package:pilinarafuture/utils/extension/theme_ext.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/utils/storage.dart';
-import 'package:flutter_svg/svg.dart';
 import 'package:get/get.dart';
 import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
 import 'package:material_ui/material_ui.dart' hide ListTile;
@@ -276,28 +275,12 @@ class _MediaPageState extends CommonPageState<MinePage>
               children: [
                 const SizedBox(width: 20),
                 userInfo.face != null
-                    ? Stack(
-                        clipBehavior: .none,
-                        children: [
-                          NetworkImgLayer(
-                            src: userInfo.face,
-                            type: .avatar,
-                            width: 55,
-                            height: 55,
-                          ),
-                          if (isVip)
-                            Positioned(
-                              right: -1,
-                              bottom: -2,
-                              child: SvgPicture.asset(
-                                Assets.vipIcon,
-                                height: 19,
-                                semanticsLabel: tr(
-                                  'pages.mine.view.semanticslabel_7ce5cbb5',
-                                ),
-                              ),
-                            ),
-                        ],
+                    ? PendantAvatar(
+                        userInfo.face,
+                        size: 55,
+                        badgeSize: 19,
+                        vipStatus: userInfo.vipStatus,
+                        pendantImage: userInfo.pendantImage,
                       )
                     : ClipOval(
                         child: Image.asset(

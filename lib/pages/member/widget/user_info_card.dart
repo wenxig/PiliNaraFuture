@@ -590,7 +590,7 @@ class UserInfoCard extends StatelessWidget {
   );
 
   Widget _buildAvatar(ColorScheme scheme) {
-    final pendant = card.pendant?.image;
+    final pendant = PendantAvatar.showDecorate ? card.pendant?.image : null;
     Widget child = PendantAvatar(
       card.face,
       size: kAvatarSize,

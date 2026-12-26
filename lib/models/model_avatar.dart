@@ -15,10 +15,17 @@ class Avatar extends Owner {
 }
 
 class Pendant {
-  String? image;
+  final String? image;
 
-  Pendant.fromJson(Map<String, dynamic> json) {
-    image = json['image'];
+  Pendant.fromJson(Map<String, dynamic> json) : image = imageFrom(json);
+
+  // Hive returns an untyped map. image_enhance_frame is a sprite sheet.
+  static String? imageFrom(Map? data) {
+    for (final key in const ['image_enhance', 'image']) {
+      final value = data?[key];
+      if (value is String && value.trim().isNotEmpty) return value.trim();
+    }
+    return null;
   }
 }
 

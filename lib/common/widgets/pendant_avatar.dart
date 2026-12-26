@@ -63,6 +63,7 @@ class PendantAvatar extends StatelessWidget {
         child: IgnorePointer(
           child: NetworkImgLayer(
             type: .emote,
+            quality: 100,
             width: pendantSize,
             height: pendantSize,
             src: pendantImage,
