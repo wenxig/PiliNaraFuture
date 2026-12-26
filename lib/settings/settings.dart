@@ -365,6 +365,7 @@ final class Settings {
 enum BackupPolicy { standard, secret, device, cache }
 
 enum SettingAction {
+  networkProxy,
   clearCache,
   extraSetting,
   playSpeedSet,

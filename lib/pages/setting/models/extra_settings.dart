@@ -35,7 +35,11 @@ import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/update.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 import 'package:file_picker/file_picker.dart';
-import 'package:flutter/services.dart' show FilteringTextInputFormatter;
+import 'package:pilinarafuture/http/browser_relay.dart';
+import 'package:pilinarafuture/pages/setting/widgets/browser_relay_dialog.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:pilinarafuture/http/network_proxy.dart';
+import 'package:pilinarafuture/pages/setting/widgets/network_proxy_dialog.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
 import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
@@ -277,17 +281,26 @@ List<SettingsModel> get extraSettings => [
     leading: Icon(Icons.more_time_outlined),
     onTap: _showReplyDelayDialog,
   ),
-  SplitModel(
-    normalModel: NormalModel.split(
-      title: tr('pages.setting.models.extra_settings.title_3f4cd53b'),
-      subtitle: tr('pages.setting.models.extra_settings.subtitle_95d97a9a'),
-      leading: Icon(Icons.airplane_ticket_outlined),
-    ),
-    switchModel: SwitchModel.split(
-      defaultVal: false,
-      setKey: SettingBoxKey.enableSystemProxy,
-      onTap: _showProxyDialog,
-    ),
+  NormalModel(
+    title: tr('proxy.title'),
+    getSubtitle: () {
+      if (kIsWeb) {
+        return BrowserRelay.current.address.isEmpty ? tr('proxy.webDefault') : tr('proxy.web');
+      }
+      final mode = NetworkProxy.mode;
+      final label = proxyModeLabel(mode);
+      if (mode == .direct) return label;
+      return "$label · ${prefs.read(K.proxyAll) ? tr('proxy.all') : tr('proxy.api')}";
+    },
+    leading: const Icon(Icons.settings_ethernet),
+    onTap: (context, refresh) async {
+      if (await showDialog<bool>(
+        context: context,
+        builder: (_) => kIsWeb ? const BrowserRelayDialog() : const NetworkProxyDialog(),
+      ) == true) {
+        refresh();
+      }
+    },
   ),
   NormalModel(
     title: tr('pages.setting.models.extra_settings.title_4e78f558'),
@@ -309,6 +322,13 @@ List<SettingsModel> get extraSettings => [
         Update.checkUpdate(false);
       }
     },
+  ),
+  SwitchModel(
+    title: tr('utils.update.preRelease'),
+    subtitle: tr('utils.update.preRelease.help'),
+    leading: const Icon(Icons.science_outlined),
+    setKey: SettingBoxKey.preReleaseUpdate,
+    defaultVal: false,
   ),
   if (PlatformUtils.isAndroid)
     SwitchModel(
@@ -552,68 +572,6 @@ Future<void> _showReplyDelayDialog(
       tr('pages.setting.models.extra_settings.showtoast_c58314ff'),
     );
   }
-}
-
-void _showProxyDialog(BuildContext context) {
-  String systemProxyHost = Pref.systemProxyHost;
-  String systemProxyPort = Pref.systemProxyPort;
-
-  showDialog(
-    context: context,
-    builder: (context) => AlertDialog(
-      title: Text(tr('pages.setting.models.extra_settings.text_3f4cd53b')),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const SizedBox(height: 6),
-          TextFormField(
-            initialValue: systemProxyHost,
-            decoration: InputDecoration(
-              isDense: true,
-              labelText: tr(
-                'pages.setting.models.extra_settings.labeltext_7e75c645',
-              ),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.all(Radius.circular(6)),
-              ),
-            ),
-            onChanged: (e) => systemProxyHost = e,
-          ),
-          const SizedBox(height: 10),
-          TextFormField(
-            initialValue: systemProxyPort,
-            keyboardType: TextInputType.number,
-            decoration: InputDecoration(
-              isDense: true,
-              labelText: tr(
-                'pages.setting.models.extra_settings.labeltext_ad8824c8',
-              ),
-              border: OutlineInputBorder(borderRadius: .all(.circular(6))),
-            ),
-            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-            onChanged: (e) => systemProxyPort = e,
-          ),
-        ],
-      ),
-      actions: [
-        TextButton(
-          onPressed: Get.back,
-          child: Text(
-            tr('pages.setting.models.extra_settings.text_2cd0f3be'),
-            style: TextStyle(color: ColorScheme.of(context).outline),
-          ),
-        ),
-        TextButton(
-          onPressed: () {
-            Get.back();
-            prefs.write(K.systemProxyHost.to(systemProxyHost));
-            prefs.write(K.systemProxyPort.to(systemProxyPort));
-          },
-          child: Text(tr('pages.setting.models.extra_settings.text_36f33ada')),
-        ),
-      ],
-    ),
-  );
 }
 
 void _showCacheDialog(BuildContext context, VoidCallback setState) {

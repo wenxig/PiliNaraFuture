@@ -152,7 +152,7 @@ class _LoginPageState extends State<LoginPage> {
           return GestureDetector(
             onTap: () => Utils.copyText(
               url,
-              toastText: '已复制到剪贴板，可粘贴至已登录的app私信处发送，然后点击已发送的链接打开',
+              toastText: tr('login.clipboard'),
             ),
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
@@ -353,7 +353,7 @@ class _LoginPageState extends State<LoginPage> {
                             parameters: {
                               'url': 'https://passport.bilibili.com/h5-app/passport/login/findPassword',
                               'type': 'url',
-                              'pageTitle': '忘记密码',
+                              'pageTitle': tr('login.forgot'),
                             },
                           );
                         },
@@ -370,7 +370,7 @@ class _LoginPageState extends State<LoginPage> {
                             parameters: {
                               'url': 'https://passport.bilibili.com/pc/passport/findPassword',
                               'type': 'url',
-                              'pageTitle': '忘记密码',
+                              'pageTitle': tr('login.forgot'),
                               'uaType': 'pc',
                             },
                           );

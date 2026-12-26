@@ -389,7 +389,7 @@ class _LiveRoomPageState extends State<LiveRoomPage>
       videoPlayerServiceHandler?.onVideoDetailDispose(heroTag);
     }
     removeObserverMobile(this);
-    if (PlatformUtils.isAndroid && !plPlayerController.setSystemBrightness) {
+    if (PlatformUtils.isAndroid) {
       ScreenBrightnessPlatform.instance.resetApplicationScreenBrightness();
     }
     if (!isInLivePip && !_isEnteringPipMode) {
@@ -817,7 +817,7 @@ class _LiveRoomPageState extends State<LiveRoomPage>
     // 注销实例是空操作，弹幕流与计时器需在此显式关闭
     liveController.disposeAfterPip();
     videoPlayerServiceHandler?.onVideoDetailDispose(heroTag);
-    if (PlatformUtils.isAndroid && !plPlayerController.setSystemBrightness) {
+    if (PlatformUtils.isAndroid) {
       ScreenBrightnessPlatform.instance.resetApplicationScreenBrightness();
     }
     PlPlayerController.setPlayCallBack(null);

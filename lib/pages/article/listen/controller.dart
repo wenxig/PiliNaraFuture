@@ -75,7 +75,7 @@ class ArticleListeningController extends ChangeNotifier {
   bool loading = true;
   bool playing = false;
   String? error;
-  String status = '正在初始化播放器';
+  String status = tr('speech.init');
   int index = 0;
   int _generation = 0;
   Duration position = Duration.zero;
@@ -176,18 +176,18 @@ class ArticleListeningController extends ChangeNotifier {
 
   Future<void> _initialize() async {
     try {
-      status = '正在初始化播放器';
+      status = tr('speech.init');
       _publish();
       if (!_hasPlayer) {
         _player = await _playerFuture.timeout(const Duration(seconds: 15));
         _hasPlayer = true;
       }
-      status = '正在读取语音设置';
+      status = tr('speech.read');
       _publish();
       await ensureSettings();
       if (_closed) return;
       _directory = await Directory(tmpDirPath).createTemp('article-tts-');
-      status = '正在连接系统音频服务';
+      status = tr('speech.connect');
       _publish();
       _session = await AudioSession.instance.timeout(
         const Duration(seconds: 10),
@@ -231,7 +231,7 @@ class ArticleListeningController extends ChangeNotifier {
         _player.stream.error.listen((_) {
           _mediaLoaded = false;
           loading = false;
-          error = '音频播放失败，请重试当前片段';
+          error = tr('speech.playFailed');
           _wanted = false;
           unawaited(_player.pause());
           _publish();
@@ -259,18 +259,18 @@ class ArticleListeningController extends ChangeNotifier {
         await select(0);
       } else {
         loading = false;
-        status = '可开始听书';
+        status = tr('speech.ready');
         _publish();
       }
     } catch (failure) {
       if (!_closed) {
         loading = false;
         final reason = failure is TimeoutException
-            ? '超时'
+            ? tr('speech.timeout')
             : failure is PlatformException
             ? failure.code
             : failure.runtimeType.toString();
-        error = '$status失败（$reason），可重试或打开语音设置';
+        error = tr('speech.statusError', [status, reason]);
         _publish();
       }
     }
@@ -329,7 +329,7 @@ class ArticleListeningController extends ChangeNotifier {
     shutdownTimerService.completeAudioHandoff();
     loading = true;
     _mediaLoaded = false;
-    status = '正在准备第 ${_paragraphOf(target) + 1} 段';
+    status = tr('speech.prepare', [_paragraphOf(target) + 1]);
     error = null;
     index = target;
     position = Duration.zero;
@@ -344,8 +344,10 @@ class ArticleListeningController extends ChangeNotifier {
       try {
         await _player.pause().timeout(const Duration(seconds: 5));
         if (_closed || generation != _generation) return;
-        status =
-            '正在调用${settings.provider.label}合成第 ${_paragraphOf(target) + 1} 段';
+        status = tr('speech.synthesize', [
+          settings.provider.label,
+          _paragraphOf(target) + 1,
+        ]);
         _publish();
         final extension = settings.provider == SpeechProvider.microsoftDemo
             ? 'mp3'
@@ -367,7 +369,7 @@ class ArticleListeningController extends ChangeNotifier {
         if (_closed || generation != _generation) return;
         _cache[target] = file;
         await _player.setRate(settings.rate);
-        status = '正在打开合成音频';
+        status = tr('speech.open');
         _publish();
         _openingIndex = target;
         await _player
@@ -395,7 +397,7 @@ class ArticleListeningController extends ChangeNotifier {
         _wanted = false;
         error = failure is StateError
             ? failure.message.toString()
-            : '语音合成失败，请检查网络和语音服务设置后重试';
+            : tr('speech.failed');
         _publish();
       }
     });
@@ -572,7 +574,7 @@ class ArticleListeningController extends ChangeNotifier {
             tr('pages.article.listen.controller.error_cd2846ba'),
           );
         if (cached != null) {
-          onStatus?.call('正在使用本地语音缓存');
+          onStatus?.call(tr('speech.local'));
           return cached;
         }
       } on FileSystemException {
@@ -784,8 +786,10 @@ class ArticleListeningController extends ChangeNotifier {
             id: _tag,
             title: title,
             artist: author,
-            album:
-                '专栏听书 · ${_paragraphOf(index) + 1}/${_paragraphOf(chunks.length - 1) + 1}',
+            album: tr('speech.position', [
+              _paragraphOf(index) + 1,
+              _paragraphOf(chunks.length - 1) + 1,
+            ]),
             artUri: Uri.tryParse(cover ?? ''),
             duration: totalDuration,
           ),

@@ -510,13 +510,9 @@ class AuthorPanel extends StatelessWidget {
                     minLeadingWidth: 0,
                     leading: const Icon(Icons.vertical_align_top, size: 19),
                     title: Text(
-                      tr('pages.dynamics.widgets.author_panel.text_f33fa88e', [
-                        moduleAuthor.isTop == true
-                            ? tr(
-                                'pages.dynamics.widgets.author_panel.argument_2cd0f3be',
-                              )
-                            : '',
-                      ]),
+                      moduleAuthor.isTop == true
+                          ? tr('action.unpin')
+                          : tr('action.pin'),
                       style: theme.textTheme.titleSmall!,
                     ),
                   ),

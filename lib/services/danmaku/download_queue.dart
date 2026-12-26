@@ -104,7 +104,7 @@ class DanmakuDownloadQueue extends ChangeNotifier {
     archiveRevision.value = cid;
   }
 
-  static final _cdn = createBiliClient(
+  static final _cdn = createResourceClient(
     BaseOptions(
       connectTimeout: const Duration(seconds: 15),
       receiveTimeout: const Duration(seconds: 30),

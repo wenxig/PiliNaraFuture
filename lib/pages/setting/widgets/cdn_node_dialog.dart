@@ -76,7 +76,7 @@ class _CdnNodeDialogState extends State<CdnNodeDialog> {
       final url = VideoUtils.getCdnUrl(sample.playUrls, customHost: host);
       result = await tester.measure(url);
     } catch (e) {
-      result = '测速失败';
+      result = tr('cdn.failed');
     }
     if (mounted) {
       notifier.value = result;

@@ -384,6 +384,7 @@ final class DanmakuMaskController {
   ) async {
     final response = await Request().get<List<int>>(
       url,
+      resource: true,
       options: Options(
         responseType: ResponseType.bytes,
         headers: {

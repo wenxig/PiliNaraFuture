@@ -536,7 +536,7 @@ SettingsModel getVideoFilterSelectModel({
                     ),
                   )
                   .toList()
-                ..add((-1, '自定义')),
+                ..add((-1, tr('settings.customValue'))),
         ),
       );
       if (result != null) {

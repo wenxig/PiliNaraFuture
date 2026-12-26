@@ -20,7 +20,7 @@ class AiSettingController extends GetxController {
     'max',
   ];
 
-  static const defaultReasoningEffortLabel = '默认';
+  static String get defaultReasoningEffortLabel => tr('ai.defaultEffort');
 
   static String reasoningEffortLabel(String value) =>
       value == 'default' ? defaultReasoningEffortLabel : value;
@@ -124,7 +124,7 @@ class AiSettingController extends GetxController {
       try {
         await Codex.instance.logout();
       } catch (_) {
-        SmartDialog.showToast('无法清除 Codex 登录信息');
+        SmartDialog.showToast(tr('codex.clearFailed'));
         return;
       }
       if (isClosed || !isCodex) return;

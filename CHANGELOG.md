@@ -1,3 +1,27 @@
+**请谨慎更新，当前版本为预发布版本，可能包含未完成的功能或兼容性问题**
+
+# [2.5.0-next.1](https://github.com/wenxig/pilinarafuture/compare/2.4.0...2.5.0-next.1) (2026-12-26)
+
+### Bug Fixes
+
+* **player:** 修复线程撕裂者屏蔽 PCDN 后部分分 P 持续加载的问题 ([09e8487](https://github.com/wenxig/pilinarafuture/commit/09e8487da566a2255ebe2c88ec7b6ee3de975c8c))
+* **player:** 将更多设置的横向快捷操作移至顶部并添加分割线 ([98bf1dc](https://github.com/wenxig/pilinarafuture/commit/98bf1dcc47007ee4680a8e4572c1bbed5efc14df))
+* **player:** 调节系统亮度时同步更新 Android 播放窗口 ([02ec949](https://github.com/wenxig/pilinarafuture/commit/02ec949bcbb3cb4351612845da2f0fac3fbb0739))
+* **update:** 修复暗色模式下更新说明的 Markdown 配色 ([1d6d7b8](https://github.com/wenxig/pilinarafuture/commit/1d6d7b82320a785fa12280322ab2eeb07ce2e631))
+
+### Features
+
+* **i18n:** 新增英语界面并按系统语言偏好加载翻译 ([1776c58](https://github.com/wenxig/pilinarafuture/commit/1776c58b82eac5a6fde061a319f631a0ee4d75d5))
+* **network:** 支持带认证和远端域名解析的 SOCKS5 代理 ([e4fe8bc](https://github.com/wenxig/pilinarafuture/commit/e4fe8bcfff35366eb15f42cf5abe6d9679ab74ed))
+* **network:** 支持系统与自定义代理及全量资源分流 ([20e8690](https://github.com/wenxig/pilinarafuture/commit/20e86908335b944a14e4ff9b6576688f3f0ad845))
+* **player:** 优化推荐栏缓动并支持滑至开头继续右拉收起 ([36dccea](https://github.com/wenxig/pilinarafuture/commit/36dccea6e2c204b3da2a662d707906eab9c6ecac))
+* **player:** 全屏播放结束后展示互动和推荐视频并避免重复弹出 ([45858ba](https://github.com/wenxig/pilinarafuture/commit/45858ba1aff459189810011ee0d47b46ba104186))
+* **player:** 支持从全屏播放器右侧拉出相关视频并快速切换 ([1d1869d](https://github.com/wenxig/pilinarafuture/commit/1d1869da96e0671aee57bc1a3e344b53a5372331))
+* **shorts:** 接入视频弹幕并修复模糊封面背景白屏 ([a24ce9f](https://github.com/wenxig/pilinarafuture/commit/a24ce9f3ea58f6d72a8e113959bcd1806702bb63))
+* **update:** 扩大更新说明阅读区并优化排版和滚动操作 ([f5bf131](https://github.com/wenxig/pilinarafuture/commit/f5bf13114b7be1c61cdab4c3cee6021f1b3ec64b))
+* **update:** 新增预发布检查开关并隐藏安装包文件名 ([58f80ba](https://github.com/wenxig/pilinarafuture/commit/58f80bae9cc23dcb67ebba51002403e32bc6e772))
+* **web:** 支持自定义网址转发哔哩哔哩请求和媒体资源 ([9a4f1fa](https://github.com/wenxig/pilinarafuture/commit/9a4f1fa05b60a31d93edb8eedab89d24d781d62c))
+
 # [2.4.0](https://github.com/wenxig/pilinarafuture/compare/2.3.1...2.4.0) (2026-12-21)
 
 ### Bug Fixes

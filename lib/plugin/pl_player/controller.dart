@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/http/network_proxy.dart';
 import 'package:pilinarafuture/settings/settings.dart' show K, prefs;
 import 'package:pilinarafuture/i18n/strings.dart';
 
@@ -848,6 +849,37 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
     }
   }
 
+  /// Shorts 自行管理播放器和订阅，仅向弹幕层转发播放事件。
+  PlPlayerController.forShorts(Player player, int videoCid, Duration total)
+    : _videoPlayerController = player, cid = videoCid {
+    _playerCount = 1;
+    enableHeart = false;
+    updateDuration(total);
+    _playbackSpeed.value = player.state.rate;
+    playerStatus = player.state.playing ? .playing : .paused;
+  }
+
+  void syncShortsPlaying(bool playing) {
+    playerStatus = playing ? .playing : .paused;
+    for (final listener in _statusListeners) {
+      listener(playerStatus);
+    }
+  }
+
+  void syncShortsPosition(Duration value) {
+    for (final listener in _positionListeners) {
+      listener(value);
+    }
+  }
+
+  void detachShorts() {
+    _playerCount = 0;
+    _videoPlayerController = null;
+    _positionListeners.clear();
+    _statusListeners.clear();
+    danmakuMaskPath.dispose();
+  }
+
   @visibleForTesting
   PlPlayerController.forTesting(Player player)
     : _videoPlayerController = player {
@@ -1518,6 +1550,9 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
     }
 
     final Map<String, String> extras = {
+      ...NetworkProxy.mediaOptions(
+        onlyPlayAudio.value ? dataSource.audioSource ?? dataSource.videoSource : dataSource.videoSource,
+      ),
       if (dataSource is FileSource)
         'cache': 'no'
       else if (isLive)
@@ -1649,7 +1684,8 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
         url,
         start: player.current.isEmpty ? media.start : player.state.position,
         extras: {
-          ...?media.extras,
+          ...({...?media.extras}..remove('http-proxy')),
+          ...NetworkProxy.mediaOptions(onlyPlayAudio.value && audio != null ? audio : source.video),
           if (kIsWeb && !onlyPlayAudio.value && audio != null) 'audio': audio,
         },
       );
@@ -2025,8 +2061,12 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
     if (speed == _videoPlayerController?.state.rate) return;
 
     await _videoPlayerController?.setRate(speed);
-    if (!isLive) _playbackSpeed.value = speed;
+    syncDanmakuSpeed(speed);
     _updatePlaybackState();
+  }
+
+  void syncDanmakuSpeed(double speed) {
+    if (!isLive) _playbackSpeed.value = speed;
     if (danmakuController != null) {
       try {
         danmakuController?.updateOption(
@@ -3547,9 +3587,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
 
       if (PlatformUtils.isAndroid && _playerCount <= 1) {
         _disableAutoEnterPip();
-        if (!setSystemBrightness) {
-          ScreenBrightnessPlatform.instance.resetApplicationScreenBrightness();
-        }
+        ScreenBrightnessPlatform.instance.resetApplicationScreenBrightness();
       }
 
       return;

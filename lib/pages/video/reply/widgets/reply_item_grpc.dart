@@ -1563,13 +1563,9 @@ class ReplyItemGrpc extends StatelessWidget {
             minLeadingWidth: 0,
             leading: const Icon(Icons.vertical_align_top, size: 19),
             title: Text(
-              tr('pages.video.reply.widgets.reply_item_grpc.text_f33fa88e', [
-                replyItem.replyControl.isUpTop
-                    ? tr(
-                        'pages.video.reply.widgets.reply_item_grpc.argument_2cd0f3be',
-                      )
-                    : '',
-              ]),
+              replyItem.replyControl.isUpTop
+                  ? tr('action.unpin')
+                  : tr('action.pin'),
               style: style,
             ),
           ),

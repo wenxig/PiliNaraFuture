@@ -1,6 +1,7 @@
 #include "my_application.h"
 
 #include <flutter_linux/flutter_linux.h>
+#include <webkit2/webkit2.h>
 #ifdef GDK_WINDOWING_X11
 #include <gdk/gdkx.h>
 #endif
@@ -19,6 +20,61 @@ G_DEFINE_TYPE(MyApplication, my_application, GTK_TYPE_APPLICATION)
 // Called when first Flutter frame received.
 static void first_frame_cb(MyApplication *self, FlView *view) {
   gtk_widget_show(gtk_widget_get_toplevel(GTK_WIDGET(view)));
+}
+
+// Read manual GNOME settings when available. Other desktops can supply
+// http_proxy, https_proxy and no_proxy through the process environment.
+static void read_network_proxy(FlMethodChannel*, FlMethodCall* call, gpointer) {
+  if (g_str_equal(fl_method_call_get_name(call), "webView")) {
+    auto* args = fl_method_call_get_args(call);
+    auto* url = fl_value_lookup_string(args, "url");
+    auto* manager = webkit_web_context_get_website_data_manager(
+        webkit_web_context_get_default());
+    if (url) {
+      auto* rules = fl_value_lookup_string(args, "bypass");
+      g_auto(GStrv) bypass = g_new0(gchar*, fl_value_get_length(rules) + 1);
+      for (size_t i = 0; i < fl_value_get_length(rules); ++i) {
+        bypass[i] = g_strdup(fl_value_get_string(fl_value_get_list_value(rules, i)));
+      }
+      auto* proxy = webkit_network_proxy_settings_new(fl_value_get_string(url),
+          const_cast<const gchar**>(bypass));
+      webkit_website_data_manager_set_network_proxy_settings(
+          manager, WEBKIT_NETWORK_PROXY_MODE_CUSTOM, proxy);
+      webkit_network_proxy_settings_free(proxy);
+    } else {
+      auto mode = fl_value_get_bool(fl_value_lookup_string(args, "system"))
+          ? WEBKIT_NETWORK_PROXY_MODE_DEFAULT : WEBKIT_NETWORK_PROXY_MODE_NO_PROXY;
+      webkit_website_data_manager_set_network_proxy_settings(manager, mode, nullptr);
+    }
+    fl_method_call_respond_success(call, nullptr, nullptr);
+    return;
+  }
+  g_autoptr(FlValue) values = fl_value_new_map();
+  auto* source = g_settings_schema_source_get_default();
+  g_autoptr(GSettingsSchema) schema = source ? g_settings_schema_source_lookup(
+      source, "org.gnome.system.proxy", TRUE) : nullptr;
+  if (schema) {
+    g_autoptr(GSettings) settings = g_settings_new_full(schema, nullptr, nullptr);
+    g_autofree gchar* mode = g_settings_get_string(settings, "mode");
+    if (g_str_equal(mode, "manual")) {
+      const char* schemes[] = {"http", "https"};
+      for (auto scheme : schemes) {
+        g_autoptr(GSettings) child = g_settings_get_child(settings, scheme);
+        g_autofree gchar* host = g_settings_get_string(child, "host");
+        gint port = g_settings_get_int(child, "port");
+        if (*host && port > 0) {
+          g_autofree gchar* address = g_strdup_printf(
+              g_hostname_is_ip_address(host) && g_strrstr(host, ":")
+                  ? "[%s]:%d" : "%s:%d", host, port);
+          fl_value_set_string_take(values, scheme, fl_value_new_string(address));
+        }
+      }
+      g_auto(GStrv) ignored = g_settings_get_strv(settings, "ignore-hosts");
+      g_autofree gchar* bypass = g_strjoinv(",", ignored);
+      fl_value_set_string_take(values, "bypass", fl_value_new_string(bypass));
+    }
+  }
+  fl_method_call_respond_success(call, values, nullptr);
 }
 
 // Implements GApplication::activate.
@@ -99,6 +155,12 @@ static void my_application_activate(GApplication *application) {
 
   fl_register_plugins(FL_PLUGIN_REGISTRY(view));
   RegisterLinuxContextMenu(view);
+  g_autoptr(FlStandardMethodCodec) codec = fl_standard_method_codec_new();
+  g_autoptr(FlMethodChannel) proxy_channel = fl_method_channel_new(
+      fl_engine_get_binary_messenger(fl_view_get_engine(view)),
+      "PiliNaraFuture/networkProxy", FL_METHOD_CODEC(codec));
+  fl_method_channel_set_method_call_handler(
+      proxy_channel, read_network_proxy, nullptr, nullptr);
 
   gtk_widget_grab_focus(GTK_WIDGET(view));
 }

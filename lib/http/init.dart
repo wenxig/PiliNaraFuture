@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/http/network_proxy.dart';
+
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -32,9 +34,11 @@ class Request {
   static late AccountManager accountManager;
   static final _enableHttp2 = !kIsWeb && Pref.enableHttp2;
   static late final Dio dio;
-  static Dio? _http11Dio;
-  static Dio get http11Dio =>
-      _http11Dio ??= _enableHttp2 ? _cloneHttp11Dio() : dio;
+  static Dio? _resourceDio;
+  static bool _initialized = false;
+
+  /// Dedicated resource pool, including arbitrary user-selected CDN hosts.
+  static Dio get resourceDio => _resourceDio ??= _cloneResourceDio();
   factory Request() => _instance;
 
   /// 设置cookie
@@ -121,10 +125,13 @@ class Request {
     }
   }
 
-  static Dio _cloneHttp11Dio() {
+  static Dio _cloneResourceDio() {
     final h11 = dio.clone(
-      httpClientAdapter:
-          (dio.httpClientAdapter as Http2Adapter).fallbackAdapter,
+      httpClientAdapter: kIsWeb
+          ? createResourceClient().httpClientAdapter
+          : IOHttpClientAdapter(
+              createHttpClient: () => HttpClient()..autoUncompress = false,
+            ),
     );
     final interceptors = h11.interceptors;
     for (var i = 0; i < interceptors.length; i++) {
@@ -146,7 +153,7 @@ class Request {
     _networkChangeDebounce?.cancel();
     _networkChangeDebounce = Timer(
       const Duration(milliseconds: 500),
-      _resetAdaptersForNetworkChange,
+      () => refreshProxy(networkChanged: true),
     );
   }
 
@@ -155,47 +162,25 @@ class Request {
   }
 
   static (IOHttpClientAdapter, ConnectionManager?) _createPool() {
-    Uri? proxy;
-    String? proxyError;
-    if (Pref.enableSystemProxy) {
-      final host = Pref.systemProxyHost.trim();
-      final port = int.tryParse(Pref.systemProxyPort.trim());
-      if (host.isEmpty ||
-          RegExp(r'[\s/?#@]').hasMatch(host) ||
-          port == null || port < 1 || port > 65535) {
-        proxyError = '系统代理地址或端口无效';
-      } else {
-        try {
-          proxy = Uri(scheme: 'http', host: host, port: port);
-        } on FormatException {
-          proxyError = '系统代理地址或端口无效';
-        }
-      }
-    }
     final allowBadCertificates = Pref.badCertificateCallback;
 
     final http11Adapter = IOHttpClientAdapter(
       createHttpClient: () {
-        if (proxyError case final error?) throw StateError(error);
-        final client = HttpClient()
+        return NetworkProxy.apiClient()
           ..idleTimeout = const Duration(seconds: 15)
-          ..autoUncompress = false;
-        if (proxy case final address?) {
-          client.findProxy = (_) => 'PROXY ${address.host}:${address.port}';
-        }
-        client.badCertificateCallback =
-            allowBadCertificates ? (cert, host, port) => true : null;
-        return client;
+          ..autoUncompress = false
+          ..badCertificateCallback = allowBadCertificates
+              ? (cert, host, port) => true
+              : null;
       },
     );
 
     final connectionManager = _enableHttp2
         ? ConnectionManager(
             idleTimeout: const Duration(seconds: 15),
-            onClientCreate: (_, config) {
-              if (proxyError case final error?) throw StateError(error);
+            onClientCreate: (uri, config) {
               config
-                ..proxy = proxy
+                ..proxy = NetworkProxy.current.tunnel(uri)
                 ..onBadCertificate = allowBadCertificates ? (_) => true : null;
             },
           )
@@ -203,23 +188,33 @@ class Request {
     return (http11Adapter, connectionManager);
   }
 
-  @pragma('vm:notify-debugger-on-exception')
-  static void _resetAdaptersForNetworkChange() {
-    try {
-      final (h11, connectionManager) = _createPool();
-      if (connectionManager != null) {
-        (dio.httpClientAdapter as Http2Adapter)
-          ..connectionManager.close(force: true)
-          ..connectionManager = connectionManager
-          ..fallbackAdapter.close(force: true)
-          ..fallbackAdapter = h11;
-        _http11Dio?.httpClientAdapter = h11;
-      } else {
-        dio
-          ..httpClientAdapter.close(force: true)
-          ..httpClientAdapter = h11;
-      }
-    } catch (_) {}
+  static Future<void> refreshProxy({bool networkChanged = false}) async {
+    if (kIsWeb) return;
+    final before = NetworkProxy.current;
+    await NetworkProxy.refresh();
+    if (!_initialized) return;
+    final after = NetworkProxy.current;
+    if (!networkChanged &&
+        before.mode == after.mode &&
+        before.all == after.all &&
+        before.http == after.http &&
+        before.https == after.https &&
+        listEquals(before.bypass, after.bypass)) {
+      return;
+    }
+    final force = networkChanged && PlatformUtils.isIOS;
+    final (h11, connectionManager) = _createPool();
+    if (connectionManager != null) {
+      (dio.httpClientAdapter as Http2Adapter)
+        ..connectionManager.close(force: force)
+        ..connectionManager = connectionManager
+        ..fallbackAdapter.close(force: force)
+        ..fallbackAdapter = h11;
+    } else {
+      dio
+        ..httpClientAdapter.close(force: force)
+        ..httpClientAdapter = h11;
+    }
   }
 
   /*
@@ -287,7 +282,8 @@ class Request {
         return status != null && status >= 200 && status < 300;
       };
 
-    if (PlatformUtils.isIOS) _watchConnectivity();
+    _initialized = true;
+    if (!kIsWeb) _watchConnectivity();
   }
 
   /*
@@ -298,9 +294,10 @@ class Request {
     Map<String, dynamic>? queryParameters,
     Options? options,
     CancelToken? cancelToken,
+    bool resource = false,
   }) async {
     try {
-      return await dio.get<T>(
+      return await (resource ? resourceDio : dio).get<T>(
         url,
         queryParameters: queryParameters,
         options: options,
@@ -383,7 +380,7 @@ class Request {
     CancelToken? cancelToken,
   }) async {
     try {
-      return await dio.download(
+      return await resourceDio.download(
         urlPath,
         savePath,
         cancelToken: cancelToken,

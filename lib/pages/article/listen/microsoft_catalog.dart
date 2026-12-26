@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/http/network_proxy.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/pages/article/listen/voice.dart';
@@ -15,7 +16,7 @@ class MicrosoftDemoCatalog {
   }
 
   static Future<List<SpeechVoice>> fetch() async {
-    final http = Dio(
+    final http = createApiClient(
       BaseOptions(
         connectTimeout: const Duration(seconds: 10),
         receiveTimeout: const Duration(seconds: 15),

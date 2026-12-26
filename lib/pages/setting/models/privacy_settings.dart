@@ -21,10 +21,10 @@ List<SettingsModel> get privacySettings => [
       leading: const Icon(Icons.person_outline),
       onTap: (context, setState) => nav.open(RouteId.spaceSetting),
     ),
-    for (final (title, type) in const [
-      ('回复我的通知设置', IMSettingType.SETTING_TYPE_OLD_REPLY_ME),
-      ('@ 我的通知设置', IMSettingType.SETTING_TYPE_OLD_AT_ME),
-      ('收到的赞通知设置', IMSettingType.SETTING_TYPE_OLD_RECEIVE_LIKE),
+    for (final (title, type) in [
+      (tr('notifications.replies'), IMSettingType.SETTING_TYPE_OLD_REPLY_ME),
+      (tr('notifications.mentions'), IMSettingType.SETTING_TYPE_OLD_AT_ME),
+      (tr('notifications.likes'), IMSettingType.SETTING_TYPE_OLD_RECEIVE_LIKE),
     ])
       NormalModel(
         title: title,

@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/http/network_proxy.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 
@@ -24,7 +25,7 @@ class QwenVoiceCatalog {
   }
 
   static Future<List<SpeechVoice>> fetch() async {
-    final http = Dio(
+    final http = createApiClient(
       BaseOptions(
         connectTimeout: const Duration(seconds: 10),
         receiveTimeout: const Duration(seconds: 15),
@@ -96,7 +97,7 @@ class QwenVoiceCatalog {
             infoCell.querySelector('code')?.text.trim() ??
             attribute(
               info,
-              tr('pages.article.listen.qwen_catalog.attribute_605566af'),
+              r'voice\s*参数',
             );
         if (id.isEmpty || !RegExp(r'^[a-zA-Z0-9_.-]+$').hasMatch(id)) continue;
         String column(String pattern) {
@@ -108,16 +109,16 @@ class QwenVoiceCatalog {
 
         final name = attribute(
           info,
-          tr('pages.article.listen.qwen_catalog.attribute_c62b0ff0'),
+          r'音色名称|名称',
         );
         final gender = column(
-          tr('pages.article.listen.qwen_catalog.column_a752a7d8'),
+          r'性别',
         );
         final style = column(
-          tr('pages.article.listen.qwen_catalog.column_022269cb'),
+          r'特点|风格|特征|特质',
         );
         final age = column(
-          tr('pages.article.listen.qwen_catalog.column_9ee831fc'),
+          r'年龄',
         );
         final voice = SpeechVoice(
           model: model,
@@ -126,19 +127,19 @@ class QwenVoiceCatalog {
           gender: gender.isEmpty
               ? attribute(
                   info,
-                  tr('pages.article.listen.qwen_catalog.attribute_a752a7d8'),
+                  r'性别',
                 )
               : gender,
           style: style.isEmpty
               ? attribute(
                   info,
-                  tr('pages.article.listen.qwen_catalog.attribute_022269cb'),
+                  r'特点|风格|特征|特质',
                 )
               : style,
           age: age.isEmpty
               ? attribute(
                   info,
-                  tr('pages.article.listen.qwen_catalog.attribute_9ee831fc'),
+                  r'年龄',
                 )
               : age,
         );

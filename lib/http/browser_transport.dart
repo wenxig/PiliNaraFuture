@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/http/browser_relay.dart';
+
 import 'dart:js_interop';
 import 'dart:typed_data';
 
@@ -10,6 +12,7 @@ external _Request _start(
   JSObject headers,
   JSUint8Array? body,
   int timeout,
+  bool relayed,
 );
 
 extension type _Request(JSObject _) implements JSObject {
@@ -24,6 +27,8 @@ extension type _Response(JSObject _) implements JSObject {
 }
 
 class BrowserTransport implements HttpClientAdapter {
+  BrowserTransport({required this.resource});
+  final bool resource;
   final _requests = <_Request>{};
   bool _closed = false;
 
@@ -48,12 +53,15 @@ class BrowserTransport implements HttpClientAdapter {
               : entry.value.toString(),
     };
     final timeout = options.receiveTimeout?.inMilliseconds ?? 0;
+    final original = options.uri.toString();
+    final url = BrowserRelay.current.route(original, resource: resource);
     final request = _start(
       options.method,
-      options.uri.toString(),
+      url,
       headers.jsify() as JSObject,
       body?.toJS,
       timeout > 0 ? timeout : 60000,
+      url != original,
     );
     _requests.add(request);
     cancelFuture?.then((_) {
@@ -90,4 +98,5 @@ class BrowserTransport implements HttpClientAdapter {
   }
 }
 
-HttpClientAdapter createWebTransport() => BrowserTransport();
+HttpClientAdapter createWebTransport({bool resource = false}) =>
+    BrowserTransport(resource: resource);

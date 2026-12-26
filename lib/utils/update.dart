@@ -111,26 +111,44 @@ abstract final class Update {
         : null;
   }
 
+  static Map? selectRelease(
+    Object? response, {
+    required bool includePreRelease,
+  }) {
+    if (response is Map && response['tag_name'] is String) {
+      response = [response];
+    }
+    if (response is! List) return null;
+    return response.whereType<Map>().firstWhereOrNull(
+      (release) =>
+          release['draft'] != true &&
+          (includePreRelease || release['prerelease'] != true),
+    );
+  }
+
   // 检查更新
   static Future<void> checkUpdate([bool isAuto = true]) async {
     if (kDebugMode) return;
     SmartDialog.dismiss();
     try {
+      final includePreRelease = prefs.read(K.preReleaseUpdate);
       final res = await Request().get(
-        Api.latestApp,
+        includePreRelease ? Api.latestApp : '${Api.latestApp}/latest',
         options: Options(
           headers: {'user-agent': BrowserUa.mob},
           extra: {'account': const NoAccount()},
         ),
       );
-      if (res.data is Map || res.data.isEmpty) {
+      final data = selectRelease(
+        res.data,
+        includePreRelease: includePreRelease,
+      );
+      if (data == null) {
         if (!isAuto) {
           SmartDialog.showToast(tr('utils.update.showtoast_7dd7e6df'));
         }
         return;
       }
-      // 恒取列表第一个 release，作为唯一的默认判定，不做预发布筛选
-      final Map data = (res.data as List).first;
 
       // 同一 release 且本地版本未变时，直接复用上次比较结果，避免每次启动都下载 manifest
       final String? remoteTag = data['tag_name']?.toString();
@@ -181,48 +199,13 @@ abstract final class Update {
           builder: (context) {
             final colorScheme = ColorScheme.of(context);
             Widget downloadBtn(String text, {String? ext, String? url}) =>
-                TextButton(
+                FilledButton(
                   onPressed: () => onDownload(data, ext: ext, url: url),
                   child: Text(text),
                 );
-            return AlertDialog(
-              title: Text(tr('utils.update.text_61580acf')),
-              content: SizedBox(
-                height: 280,
-                child: SingleChildScrollView(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        '${data['tag_name']}',
-                        style: const TextStyle(fontSize: 20),
-                      ),
-                      const SizedBox(height: 8),
-                      MarkdownBody(
-                        data: data['body'] as String? ?? '',
-                        onTapLink: (_, href, _) {
-                          if (href == null) return;
-                          final uri = Uri.tryParse(href);
-                          if (uri != null &&
-                              uri.host.isNotEmpty &&
-                              (uri.scheme == 'https' || uri.scheme == 'http')) {
-                            PageUtils.launchURL(href);
-                          }
-                        },
-                      ),
-                      TextButton(
-                        onPressed: () => PageUtils.launchURL(
-                          '${Constants.sourceCodeUrl}/commits/main',
-                        ),
-                        child: Text(
-                          tr('utils.update.text_a1aed89d'),
-                          style: TextStyle(color: colorScheme.primary),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
+            return UpdateDialog(
+              version: data['tag_name'] as String,
+              body: data['body'] as String? ?? '',
               actions: [
                 if (isAuto)
                   TextButton(
@@ -234,14 +217,14 @@ abstract final class Update {
                     },
                     child: Text(
                       tr('utils.update.text_c944c392'),
-                      style: TextStyle(color: colorScheme.outline),
+                      style: TextStyle(color: colorScheme.onSurfaceVariant),
                     ),
                   ),
                 TextButton(
                   onPressed: SmartDialog.dismiss,
                   child: Text(
                     tr('utils.update.text_2cd0f3be'),
-                    style: TextStyle(color: colorScheme.outline),
+                    style: TextStyle(color: colorScheme.onSurfaceVariant),
                   ),
                 ),
                 if (PlatformUtils.isWindows) ...[
@@ -254,7 +237,7 @@ abstract final class Update {
                 ] else if (PlatformUtils.isAndroid) ...[
                   if (bestAsset != null)
                     downloadBtn(
-                      '下载 APK (${bestAsset['name']})',
+                      tr('utils.update.downloadApk'),
                       url: bestAsset['browser_download_url'],
                     )
                   else
@@ -303,7 +286,9 @@ abstract final class Update {
       }
     } catch (e) {
       if (kDebugMode) debugPrint('download error: $e');
-      PageUtils.launchURL('${Constants.sourceCodeUrl}/releases/latest');
+      PageUtils.launchURL(
+        data['html_url'] ?? '${Constants.sourceCodeUrl}/releases',
+      );
     }
   }
 
@@ -327,5 +312,163 @@ abstract final class Update {
       );
     }
     return null;
+  }
+}
+
+class UpdateDialog extends StatelessWidget {
+  const UpdateDialog({
+    required this.version,
+    required this.body,
+    required this.actions,
+    super.key,
+  });
+
+  final String version;
+  final String body;
+  final List<Widget> actions;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = ColorScheme.of(context);
+    final compact = MediaQuery.sizeOf(context).height < 500;
+    return SafeArea(
+      child: Dialog(
+        insetPadding: EdgeInsets.symmetric(
+          horizontal: 12,
+          vertical: compact ? 8 : 24,
+        ),
+        constraints: const BoxConstraints(maxWidth: 680, maxHeight: 840),
+        backgroundColor: colors.surface,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        clipBehavior: Clip.antiAlias,
+        child: LayoutBuilder(
+          builder: (context, bounds) {
+            final gutter = bounds.maxWidth < 480 ? 20.0 : 32.0;
+            return Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Flexible(
+                  child: SingleChildScrollView(
+                    primary: false,
+                    padding: EdgeInsets.fromLTRB(
+                      gutter,
+                      compact ? 12 : 24,
+                      gutter,
+                      12,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          tr('utils.update.text_61580acf'),
+                          style: TextStyle(
+                            fontSize: 22,
+                            fontWeight: FontWeight.bold,
+                            color: colors.onSurface,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          version,
+                          style: TextStyle(
+                            fontSize: 15,
+                            color: colors.primary,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const SizedBox(height: 20),
+                        SizedBox(
+                          width: double.infinity,
+                          child: UpdateNotes(body),
+                        ),
+                        const SizedBox(height: 12),
+                        TextButton.icon(
+                          onPressed: () => PageUtils.launchURL(
+                            '${Constants.sourceCodeUrl}/commits/main',
+                          ),
+                          icon: const Icon(Icons.open_in_new, size: 16),
+                          label: Text(tr('utils.update.text_a1aed89d')),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                Divider(height: 1, color: colors.outlineVariant),
+                ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxHeight: bounds.maxHeight * 0.4,
+                  ),
+                  child: SingleChildScrollView(
+                    primary: false,
+                    padding: EdgeInsets.symmetric(
+                      horizontal: gutter - 8,
+                      vertical: compact ? 4 : 10,
+                    ),
+                    child: Wrap(
+                      alignment: WrapAlignment.end,
+                      spacing: 6,
+                      runSpacing: 4,
+                      children: actions,
+                    ),
+                  ),
+                ),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
+class UpdateNotes extends StatelessWidget {
+  const UpdateNotes(this.body, {super.key});
+
+  final String body;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = ColorScheme.of(context);
+    final text = TextStyle(color: colors.onSurface, fontSize: 16, height: 1.6);
+    final heading = text.copyWith(fontWeight: FontWeight.bold, height: 1.35);
+    final accent = TextStyle(color: colors.primary);
+    final panel = BoxDecoration(
+      color: colors.surfaceContainerHigh,
+      borderRadius: BorderRadius.circular(6),
+    );
+    return MarkdownBody(
+      data: body,
+      styleSheet: MarkdownStyleSheet(
+        blockSpacing: 12,
+        listIndent: 22,
+        p: text,
+        h1: heading.copyWith(fontSize: 22),
+        h2: heading.copyWith(fontSize: 20),
+        h3: heading.copyWith(fontSize: 18),
+        h4: heading.copyWith(fontSize: 16),
+        h5: heading.copyWith(fontSize: 16),
+        h6: heading.copyWith(fontSize: 16),
+        a: accent,
+        listBullet: text,
+        checkbox: accent,
+        blockquote: text,
+        blockquoteDecoration: panel,
+        code: text.copyWith(backgroundColor: colors.surfaceContainerHigh),
+        codeblockDecoration: panel,
+        tableHead: text,
+        tableBody: text,
+        tableBorder: TableBorder.all(color: colors.outlineVariant),
+      ),
+      onTapLink: (_, href, _) {
+        if (href == null) return;
+        final uri = Uri.tryParse(href);
+        if (uri != null &&
+            uri.host.isNotEmpty &&
+            (uri.scheme == 'https' || uri.scheme == 'http')) {
+          PageUtils.launchURL(href);
+        }
+      },
+    );
   }
 }

@@ -502,7 +502,7 @@ List<SettingsModel> get styleSettings => [
       arguments: {
         'key': SettingBoxKey.tabBarSort,
         'defaultBars': HomeTabType.values,
-        'title': '首页标签页',
+        'title': tr('navigation.tabs'),
       },
     ),
     title: tr('pages.setting.models.style_settings.title_cd59bfa1'),

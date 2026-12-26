@@ -487,7 +487,7 @@ class UgcIntroController extends CommonIntroController with ReloadMixin {
           try {
             Get.find<RelatedController>(tag: heroTag)
               ..bvid = bvid
-              ..queryData();
+              ..replaceQuery();
           } catch (_) {}
         }
 
