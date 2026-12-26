@@ -43,6 +43,28 @@ void main() {
   }
 
   testWidgets(
+    'brief overscroll rebounds, continuing right past the start closes',
+    (tester) async {
+      await mount(tester);
+      await tester.tap(arrow);
+      await tester.pumpAndSettle();
+      final list = find.byType(ListView);
+      await tester.drag(list, const Offset(45, 0));
+      await tester.pumpAndSettle();
+      expect(close, findsOneWidget);
+      await tester.drag(list, const Offset(-240, 0));
+      await tester.pumpAndSettle();
+      await tester.drag(list, const Offset(140, 0));
+      await tester.pumpAndSettle();
+      expect(close, findsOneWidget);
+      await tester.drag(list, const Offset(350, 0));
+      await tester.pumpAndSettle();
+      expect(list, findsNothing);
+      expect(selected, isNull);
+    },
+  );
+
+  testWidgets(
     'preview follows control visibility and strip slides from the right',
     (tester) async {
       await mount(tester);
@@ -58,6 +80,11 @@ void main() {
       final entering = tester.getTopLeft(first).dx;
       await tester.pumpAndSettle();
       expect(entering, greaterThan(tester.getTopLeft(first).dx));
+      // At 80 of 260 ms, easing has already covered more than half the width.
+      expect(
+        entering,
+        lessThan(tester.getSize(find.byType(RelatedPicker)).width / 2),
+      );
       await tester.tap(close);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 120));

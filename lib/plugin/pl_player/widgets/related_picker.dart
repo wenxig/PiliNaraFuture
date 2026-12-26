@@ -51,11 +51,23 @@ class RelatedPickerState extends State<RelatedPicker>
 
   void _open() {
     _pull.reset();
-    _slide.forward();
+    _slide.animateTo(1, curve: Curves.easeOutQuart);
     widget.onOpen();
   }
 
-  void _close() => _slide.reverse();
+  void _close() => _slide.animateBack(0, curve: Curves.easeInOutCubic);
+
+  bool _onScroll(ScrollUpdateNotification event) {
+    // 只响应手指继续右拉，避免惯性越界或回弹误关。
+    final metrics = event.metrics;
+    if (event.depth == 0 &&
+        (event.dragDetails?.delta.dx ?? 0) > 0 &&
+        metrics.minScrollExtent - metrics.pixels >= 56 &&
+        _slide.status != AnimationStatus.reverse) {
+      _close();
+    }
+    return false;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -73,23 +85,28 @@ class RelatedPickerState extends State<RelatedPicker>
           animation: _slide,
           child: SizedBox(
             height: cardHeight,
-            child: ListView.separated(
-              primary: false,
-              physics: const BouncingScrollPhysics(),
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 8),
-              itemCount: widget.items.length,
-              separatorBuilder: (_, _) => const SizedBox(width: 8),
-              itemBuilder: (_, index) {
-                final item = widget.items[index];
-                return GestureDetector(
-                  onTap: () {
-                    _close();
-                    widget.onSelect(item);
-                  },
-                  child: _RelatedCard(item: item, height: cardHeight),
-                );
-              },
+            child: NotificationListener<ScrollUpdateNotification>(
+              onNotification: _onScroll,
+              child: ListView.separated(
+                primary: false,
+                physics: const BouncingScrollPhysics(
+                  parent: AlwaysScrollableScrollPhysics(),
+                ),
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                itemCount: widget.items.length,
+                separatorBuilder: (_, _) => const SizedBox(width: 8),
+                itemBuilder: (_, index) {
+                  final item = widget.items[index];
+                  return GestureDetector(
+                    onTap: () {
+                      _close();
+                      widget.onSelect(item);
+                    },
+                    child: _RelatedCard(item: item, height: cardHeight),
+                  );
+                },
+              ),
             ),
           ),
           builder: (context, list) {
@@ -107,14 +124,14 @@ class RelatedPickerState extends State<RelatedPicker>
                       _pull.value -= details.delta.dx / travel;
                     },
                     onHorizontalDragCancel: () =>
-                        _pull.animateBack(0, curve: Curves.easeOutCubic),
+                        _pull.animateBack(0, curve: Curves.easeOutQuart),
                     onHorizontalDragEnd: (details) {
                       final velocity = details.primaryVelocity ?? 0;
                       if (velocity < -350 ||
                           (velocity < 350 && _pull.value >= .32)) {
                         _open();
                       } else {
-                        _pull.animateBack(0, curve: Curves.easeOutCubic);
+                        _pull.animateBack(0, curve: Curves.easeOutQuart);
                       }
                     },
                     child: Row(
@@ -150,7 +167,7 @@ class RelatedPickerState extends State<RelatedPicker>
                 },
               );
             }
-            final progress = Curves.easeOutCubic.transform(_slide.value);
+            final progress = _slide.value;
             return MouseRegion(
               cursor: SystemMouseCursors.basic,
               child: Stack(
