@@ -67,7 +67,7 @@ class _M3ELoadingIndicatorState extends State<M3ELoadingIndicator>
   );
 
   void _statusListener(AnimationStatus status) {
-    if (status == AnimationStatus.completed) {
+    if (!_reduced && status == AnimationStatus.completed) {
       _startAnimation();
     }
   }
@@ -83,13 +83,24 @@ class _M3ELoadingIndicatorState extends State<M3ELoadingIndicator>
   void initState() {
     super.initState();
     _morphs = widget.morphs ?? Morphs.loadingMorphs;
-    _controller =
-        AnimationController(
-            vsync: this,
-            duration: const Duration(milliseconds: _morphIntervalMs),
-          )
-          ..addStatusListener(_statusListener)
-          ..animateWith(_morphAnimationSpec);
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: _morphIntervalMs),
+    )..addStatusListener(_statusListener);
+  }
+
+  bool _reduced = false;
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _reduced = MediaQuery.disableAnimationsOf(context);
+    if (_reduced) {
+      _controller.stop();
+      _morphIndex = 1;
+      _morphRotationTarget = _quarterRotation;
+    } else if (!_controller.isAnimating) {
+      _controller.animateWith(_morphAnimationSpec);
+    }
   }
 
   @override
@@ -115,6 +126,14 @@ class _M3ELoadingIndicatorState extends State<M3ELoadingIndicator>
   @override
   Widget build(BuildContext context) {
     final color = widget.color ?? ColorScheme.of(context).secondaryFixedDim;
+    if (_reduced)
+      return RawM3ELoadingIndicator(
+        morph: _morphs.first,
+        progress: 0,
+        angle: 0,
+        color: color,
+        size: widget.size,
+      );
     return AnimatedBuilder(
       animation: _controller,
       builder: (context, child) {
