@@ -391,6 +391,8 @@ class SearchPanelController<R extends SearchNumData<T>, T>
     return super.onReload();
   }
 
+  Future<void> loadMoreManually() => super.onLoadMore();
+
   int _lastLoadMoreTime = 0;
 
   bool get hasKeywordFilter =>

@@ -145,9 +145,8 @@ class SSearchController extends GetxController
   void onChange(String value) {
     validateUid();
     if (searchSuggestion) {
-      if (value.isEmpty) {
-        searchSuggestList.clear();
-      } else {
+      searchSuggestList.clear();
+      if (value.isNotEmpty) {
         ctr!.add(value);
       }
     }
