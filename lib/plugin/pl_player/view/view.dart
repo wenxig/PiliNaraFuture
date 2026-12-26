@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/common/widgets/entry_fade.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 
@@ -2582,11 +2583,7 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
                       children: [
                         if (mountSeekBackwardButton)
                           Expanded(
-                            child: TweenAnimationBuilder<double>(
-                              tween: Tween<double>(begin: 0.0, end: 1.0),
-                              duration: const Duration(milliseconds: 500),
-                              builder: (context, value, child) =>
-                                  Opacity(opacity: value, child: child),
+                            child: EntryFade(
                               child: BackwardSeekIndicator(
                                 key: _backwardSeekIndicatorKey,
                                 duration:
@@ -2602,11 +2599,7 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
                         const Spacer(flex: 2),
                         if (mountSeekForwardButton)
                           Expanded(
-                            child: TweenAnimationBuilder<double>(
-                              tween: Tween<double>(begin: 0.0, end: 1.0),
-                              duration: const Duration(milliseconds: 500),
-                              builder: (context, value, child) =>
-                                  Opacity(opacity: value, child: child),
+                            child: EntryFade(
                               child: ForwardSeekIndicator(
                                 key: _forwardSeekIndicatorKey,
                                 duration:
