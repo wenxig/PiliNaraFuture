@@ -29,7 +29,6 @@ void main() {
     );
     await show(false);
     void go(double x) => scrollToEpisode(
-      t.element(find.byType(ListView)),
       c.position,
       x,
       animate: true,

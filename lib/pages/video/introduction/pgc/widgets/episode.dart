@@ -90,7 +90,7 @@ class _EpisodePanelState extends State<EpisodePanel> {
       itemCount: _episodes.length,
       viewportDimension: position.viewportDimension,
     );
-    scrollToEpisode(context, position, scrollOffset, animate: anim);
+    scrollToEpisode(position, scrollOffset, animate: anim);
   }
 
   (bool seasonChanged, bool dispose) _initIfNeeded() {

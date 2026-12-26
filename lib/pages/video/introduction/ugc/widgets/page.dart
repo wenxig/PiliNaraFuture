@@ -92,7 +92,7 @@ class _PagePanelState extends State<PagePanel> {
       itemCount: _parts.length,
       viewportDimension: position.viewportDimension,
     );
-    scrollToEpisode(context, position, scrollOffset, animate: anim);
+    scrollToEpisode(position, scrollOffset, animate: anim);
   }
 
   void _reset() {

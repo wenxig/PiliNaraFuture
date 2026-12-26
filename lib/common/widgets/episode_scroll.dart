@@ -11,14 +11,14 @@ Duration episodeScrollDuration(double distance, double viewportDimension) {
 }
 
 void scrollToEpisode(
-  BuildContext context,
   ScrollPosition position,
   double target, {
   required bool animate,
 }) {
   final distance = target - position.pixels;
   if (distance == 0) return;
-  if (!animate || MediaQuery.disableAnimationsOf(context)) {
+  if (!animate ||
+      MediaQuery.disableAnimationsOf(position.context.storageContext)) {
     position.jumpTo(target);
     return;
   }

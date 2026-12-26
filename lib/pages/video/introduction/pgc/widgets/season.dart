@@ -32,7 +32,7 @@ class SeasonPanel extends StatelessWidget {
       itemCount: pgcController.pgcItem.seasons!.length,
       viewportDimension: position.viewportDimension,
     );
-    scrollToEpisode(context, position, scrollOffset, animate: anim);
+    scrollToEpisode(position, scrollOffset, animate: anim);
   }
 
   @override
