@@ -1370,7 +1370,17 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
     }
   }
 
+  void _cancelHorizontalSeek() {
+    if (_gestureType != .horizontal) return;
+    _gestureType = null;
+    plPlayerController
+      ..seekToPos = null
+      ..seekPosition.value = plPlayerController.position.value
+      ..onSeekEnd();
+  }
+
   void _onPanEnd(ScaleEndDetails details) {
+    if (details.pointerCount != 0) _cancelHorizontalSeek();
     if (details.pointerCount != 0) {
       _pendingTouchFullScreenToggle = null;
     }
@@ -1686,6 +1696,7 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
   }
 
   void _onPointerCancel(PointerCancelEvent event) {
+    _cancelHorizontalSeek();
     _onPointerCancelImpl(event);
     _activeTouchPointers.remove(event.pointer);
     _pendingTouchFullScreenToggle = null;
