@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/common/app_motion.dart';
 /*
  * This file is part of PiliPlus
  *
@@ -116,7 +117,7 @@ class _ViewerState extends State<Viewer> with SingleTickerProviderStateMixin {
   late Offset _positionFrom, _positionTo;
 
   void _listener() {
-    final t = Curves.easeOut.transform(_animationController.value);
+    final t = AppMotion.out.transform(_animationController.value);
     _scale = t.lerp(_scaleFrom, _scaleTo);
     _position = Offset.lerp(_positionFrom, _positionTo, t)!;
     setState(() {});
@@ -152,7 +153,7 @@ class _ViewerState extends State<Viewer> with SingleTickerProviderStateMixin {
 
     _animationController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 300),
+      duration: AppMotion.layout,
     )..addListener(_listener);
 
     _doubleTapGestureRecognizer = widget.doubleTapGestureRecognizer;
@@ -226,12 +227,15 @@ class _ViewerState extends State<Viewer> with SingleTickerProviderStateMixin {
 
   void _onDoubleTap() {
     if (!mounted) return;
-    if (_animationController.isAnimating) return;
+    final zoomIn =
+        (_animationController.isAnimating ? _scaleTo : _scale) ==
+        widget.minScale;
+    _animationController.stop();
     _scaleFrom = _scale;
     _positionFrom = _position;
 
     double endScale;
-    if (_scale == widget.minScale) {
+    if (zoomIn) {
       endScale = widget.maxScale * 0.6;
       if (endScale <= widget.minScale) {
         endScale = widget.maxScale;
@@ -247,9 +251,11 @@ class _ViewerState extends State<Viewer> with SingleTickerProviderStateMixin {
     _scaleTo = endScale;
     _positionTo = position;
 
-    _animationController
-      ..duration = const Duration(milliseconds: 300)
-      ..forward(from: 0);
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _animationController.value = 1;
+    } else {
+      _animationController.forward(from: 0);
+    }
   }
 
   static bool _calc(Offset initialPosition, Offset lastPosition) {
