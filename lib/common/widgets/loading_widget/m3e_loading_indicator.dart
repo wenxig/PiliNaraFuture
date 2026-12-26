@@ -126,7 +126,7 @@ class _M3ELoadingIndicatorState extends State<M3ELoadingIndicator>
   @override
   Widget build(BuildContext context) {
     final color = widget.color ?? ColorScheme.of(context).secondaryFixedDim;
-    if (_reduced)
+    if (_reduced) {
       return RawM3ELoadingIndicator(
         morph: _morphs.first,
         progress: 0,
@@ -134,6 +134,7 @@ class _M3ELoadingIndicatorState extends State<M3ELoadingIndicator>
         color: color,
         size: widget.size,
       );
+    }
     return AnimatedBuilder(
       animation: _controller,
       builder: (context, child) {
