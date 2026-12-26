@@ -26,10 +26,12 @@ class _DiscardGuardState extends State<DiscardGuard> {
           !await showConfirmDialog(
             context: context,
             title: Text(tr('publish.discard')),
-          ))
+          )) {
         return;
-      if (mounted && ModalRoute.of(context)?.isCurrent == true)
+      }
+      if (mounted && ModalRoute.of(context)?.isCurrent == true) {
         Navigator.pop(context);
+      }
     } finally {
       pending = false;
     }

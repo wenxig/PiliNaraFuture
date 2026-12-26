@@ -47,6 +47,13 @@ class WhisperDetailPage extends CommonRichTextPubPage {
 
 class _WhisperDetailPageState
     extends CommonRichTextPubPageState<WhisperDetailPage> {
+  int _revision = 0;
+  @override
+  void onChanged(String value) {
+    _revision++;
+    super.onChanged(value);
+  }
+
   final _whisperDetailController = Get.put(
     WhisperDetailController(),
     tag: Utils.makeHeroTag(Get.parameters['talkerId']),
@@ -318,7 +325,7 @@ class _WhisperDetailPageState
             ),
           ),
           Obx(() {
-            if (_whisperDetailController.sending.value)
+            if (_whisperDetailController.sending.value) {
               return const SizedBox.square(
                 dimension: 48,
                 child: Padding(
@@ -326,15 +333,21 @@ class _WhisperDetailPageState
                   child: CircularProgressIndicator(strokeWidth: 2),
                 ),
               );
+            }
             final enablePublish = this.enablePublish.value;
             return IconButton(
               onPressed: () async {
                 if (enablePublish) {
                   final sent = editController.rawText;
+                  final revision = _revision;
                   _whisperDetailController.sendMsg(
                     message: sent,
                     onClearText: () {
-                      if (!mounted || editController.rawText != sent) return;
+                      if (!mounted ||
+                          revision != _revision ||
+                          editController.rawText != sent) {
+                        return;
+                      }
                       editController.clear();
                       this.enablePublish.value = false;
                     },

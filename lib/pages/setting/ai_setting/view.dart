@@ -776,8 +776,9 @@ class AiSettingPage extends StatelessWidget {
               onPressed: () async {
                 if (await _confirmDeleteTemplate(context, existing!.name) !=
                         true ||
-                    !context.mounted)
+                    !context.mounted) {
                   return;
+                }
                 controller.deleteTemplate(index);
                 Navigator.pop(context);
               },
