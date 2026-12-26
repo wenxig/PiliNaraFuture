@@ -1,4 +1,5 @@
 import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/common/widgets/dialog/dialog.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 
 import 'package:pilinarafuture/pages/ai_chat/controller.dart';
@@ -361,13 +362,21 @@ class _AiChatPageState extends State<AiChatPage>
                   Obx(() {
                     if (chatCtl.messages.isNotEmpty) {
                       return TextButton.icon(
-                        onPressed: chatCtl.clearMessages,
+                        onPressed: () async {
+                          if (await showConfirmDialog(
+                                context: context,
+                                title: Text(tr('aiChat.confirmClear')),
+                              ) &&
+                              mounted) {
+                            chatCtl.clearMessages();
+                          }
+                        },
                         style: _isCompact
                             ? TextButton.styleFrom(
                                 visualDensity: VisualDensity.compact,
                               )
                             : null,
-                        icon: const Icon(Icons.refresh, size: 18),
+                        icon: const Icon(Icons.delete_outline, size: 18),
                         label: Text(tr('pages.ai_chat.view.text_cb5d682b')),
                       );
                     }

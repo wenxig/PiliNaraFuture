@@ -1,4 +1,5 @@
 {
+  "aiChat.confirmClear": "Clear the conversation and its video context?",
   "publish.discard": "Discard unpublished changes?",
   "article.background.ff000000": "OLED black",
   "article.background.ff18251f": "Forest green",
@@ -945,7 +946,7 @@
   "pages.ai_chat.view.text_a2514ada": "Ask a question to get started",
   "pages.ai_chat.view.text_bdeac850": "This video has a long transcript. The first response may take a few seconds.",
   "pages.ai_chat.view.text_c5836bd5": "Choose a prompt, then select “Analyze” or “Load context”.",
-  "pages.ai_chat.view.text_cb5d682b": "Reset",
+  "pages.ai_chat.view.text_cb5d682b": "Clear chat",
   "pages.ai_chat.view.text_eff514b8": "Switch",
   "pages.ai_chat.view.text_fd514172": "Video context loaded. What would you like to know?",
   "pages.ai_chat.view.title_ef7436e9": "Thought for {0} s",

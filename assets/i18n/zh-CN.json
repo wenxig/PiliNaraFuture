@@ -1,4 +1,5 @@
 {
+  "aiChat.confirmClear": "清空对话并移除视频上下文？",
   "publish.discard": "放弃未发布的修改？",
   "article.background.ff000000": "OLED 纯黑",
   "article.background.ff18251f": "墨绿",
@@ -945,7 +946,7 @@
   "pages.ai_chat.view.text_a2514ada": "输入问题开始对话",
   "pages.ai_chat.view.text_bdeac850": "提示：当前视频文本较长，AI 首次阅读需要几秒钟，请耐心等待",
   "pages.ai_chat.view.text_c5836bd5": "选择提示词后点击「分析」或「载入上下文」",
-  "pages.ai_chat.view.text_cb5d682b": "重置",
+  "pages.ai_chat.view.text_cb5d682b": "清空对话",
   "pages.ai_chat.view.text_eff514b8": "切换",
   "pages.ai_chat.view.text_fd514172": "视频上下文已载入，请输入你的问题",
   "pages.ai_chat.view.title_ef7436e9": "思考了 {0} 秒",
