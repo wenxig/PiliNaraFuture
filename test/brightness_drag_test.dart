@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pilinarafuture/plugin/pl_player/utils/brightness.dart';
+import 'package:pilinarafuture/plugin/pl_player/utils/drag_level.dart';
 import 'package:screen_brightness_platform_interface/screen_brightness_platform_interface.dart';
 
 class _Brightness extends ScreenBrightnessPlatform {
@@ -20,6 +21,20 @@ class _Brightness extends ScreenBrightnessPlatform {
 }
 
 void main() {
+  test('音量低段细调、高段加速，增强区连续且可逆', () {
+    expect(dragVolume(0, 0.01), inExclusiveRange(0, 0.02));
+    expect(dragVolume(0.8, 0.01), greaterThan(0.82));
+    expect(dragVolume(0, 0.4), 1);
+    expect(dragVolume(1, -0.4), 0);
+    final boosted = dragVolume(1, 0.05);
+    expect(boosted, inExclusiveRange(1, 2));
+    expect(dragVolume(boosted, -0.05), closeTo(1, 1e-12));
+    expect(
+      dragVolume(dragVolume(0, 0.01), 0.01),
+      closeTo(dragVolume(0, 0.02), 1e-12),
+    );
+  });
+
   test('Android 系统模式同时更新窗口，系统写入失败仍能调整', () async {
     final platform = _Brightness();
     await applyPlayerBrightness(platform, 0.3, android: true, system: true);

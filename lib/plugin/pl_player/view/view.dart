@@ -55,6 +55,7 @@ import 'package:pilinarafuture/plugin/pl_player/models/speed_lock_hint.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/two_finger_tap_detector.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/video_fit_type.dart';
 import 'package:pilinarafuture/plugin/pl_player/utils/brightness.dart';
+import 'package:pilinarafuture/plugin/pl_player/utils/drag_level.dart';
 import 'package:pilinarafuture/plugin/pl_player/widgets/app_bar_ani.dart';
 import 'package:pilinarafuture/plugin/pl_player/widgets/backward_seek.dart';
 import 'package:pilinarafuture/plugin/pl_player/widgets/bottom_control.dart';
@@ -82,7 +83,6 @@ import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 import 'package:canvas_danmaku/canvas_danmaku.dart';
 import 'package:collection/collection.dart';
-import 'package:easy_debounce/easy_throttle.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
@@ -1348,26 +1348,24 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
       }
     } else if (_gestureType == .right) {
       // 右边区域
-      EasyThrottle.throttle('setVolume', const Duration(milliseconds: 20), () {
-        final double volumeRaw =
-            plPlayerController.volume.value - delta.dy / (maxHeight * 0.5);
-        final double volume = clampDouble(
-          volumeRaw,
-          0.0,
-          plPlayerController.gestureVolumeMax,
-        );
-        // 音量增强：触达 1.0 时提示再次滑动才能突破
-        if (volumeRaw > 1.0 &&
-            !plPlayerController.volumeBoostUnlocked &&
-            Pref.enableAppVolume &&
-            Pref.enableVolumeBoost) {
-          SmartDialog.showToast(
-            tr('plugin.pl_player.view.view.showtoast_b13f8916'),
-          );
-        }
-        plPlayerController.setVolume(volume);
-      });
+      _dragVolume(delta.dy);
     }
+  }
+
+  void _dragVolume(double dy) {
+    final current = plPlayerController.volume.value;
+    final raw = dragVolume(current, -dy / maxHeight);
+    final limit = plPlayerController.gestureVolumeMax;
+    if (raw > 1 &&
+        current < 1 &&
+        !plPlayerController.volumeBoostUnlocked &&
+        Pref.enableAppVolume &&
+        Pref.enableVolumeBoost) {
+      SmartDialog.showToast(
+        tr('plugin.pl_player.view.view.showtoast_b13f8916'),
+      );
+    }
+    plPlayerController.setVolume(clampDouble(raw, 0, limit));
   }
 
   void _cancelHorizontalSeek() {
@@ -1728,26 +1726,7 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
         return;
       }
 
-      EasyThrottle.throttle('setVolume', const Duration(milliseconds: 20), () {
-        final double volumeRaw =
-            plPlayerController.volume.value -
-            event.localPanDelta.dy / (maxHeight * 0.5);
-        final double volume = clampDouble(
-          volumeRaw,
-          0.0,
-          plPlayerController.gestureVolumeMax,
-        );
-        // 音量增强：触达 1.0 时提示再次滑动才能突破
-        if (volumeRaw > 1.0 &&
-            !plPlayerController.volumeBoostUnlocked &&
-            Pref.enableAppVolume &&
-            Pref.enableVolumeBoost) {
-          SmartDialog.showToast(
-            tr('plugin.pl_player.view.view.showtoast_b13f8916'),
-          );
-        }
-        plPlayerController.setVolume(volume);
-      });
+      _dragVolume(event.localPanDelta.dy);
     }
   }
 
