@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/common/app_motion.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 
@@ -903,9 +904,11 @@ class LoginPageController extends GetxController
           actionsPadding: const .only(left: 16, right: 16, bottom: 10),
           content: SingleChildScrollView(
             child: AnimatedSize(
-              curve: Curves.easeIn,
+              curve: AppMotion.out,
               alignment: .topCenter,
-              duration: const Duration(milliseconds: 200),
+              duration: MediaQuery.disableAnimationsOf(context)
+                  ? Duration.zero
+                  : AppMotion.standard,
               child: quickSelect
                   ? Builder(
                       builder: (context) => RadioGroup<Account>(

@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/common/app_motion.dart';
 /*
  * This file is part of PiliPlus
  *
@@ -117,8 +118,8 @@ class _SliverAppBarDelegate extends SliverPersistentHeaderDelegate {
         (shrinkOffset > maxExtent - minExtent);
     final effectiveTitle = AnimatedOpacity(
       opacity: isScrolledUnder ? 1 : 0,
-      duration: const Duration(milliseconds: 500),
-      curve: const Cubic(0.2, 0.0, 0.0, 1.0),
+      duration: AppMotion.title,
+      curve: AppMotion.out,
       child: title,
     );
 
