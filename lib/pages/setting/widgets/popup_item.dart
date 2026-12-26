@@ -52,23 +52,19 @@ class PopupListTile<T> extends StatefulWidget {
 }
 
 class _PopupListTileState<T> extends State<PopupListTile<T>> {
-  final _key = PlatformUtils.isDesktop ? null : GlobalKey();
-
-  void _showButtonMenu(
-    BuildContext menuContext,
-    TapUpDetails details,
-    T value,
-  ) {
-    final thisOffset = details.globalPosition - details.localPosition;
-    final double dx;
-    if (PlatformUtils.isDesktop) {
-      dx = details.globalPosition.dx + 1;
-    } else {
-      final thisBox = context.findRenderObject();
-      final titleBox = _key!.currentContext!.findRenderObject() as RenderBox;
-      final titleOffset = titleBox.localToGlobal(.zero, ancestor: thisBox);
-      dx = thisOffset.dx + titleOffset.dx;
-    }
+  final _key = GlobalKey();
+  TapUpDetails? _tap;
+  void _showButtonMenu(BuildContext menuContext, T value) {
+    final tap = _tap;
+    _tap = null;
+    final box = _key.currentContext!.findRenderObject() as RenderBox;
+    final origin = box.localToGlobal(Offset.zero);
+    final dx = PlatformUtils.isDesktop && tap != null
+        ? tap.globalPosition.dx + 1
+        : origin.dx;
+    final thisOffset = (context.findRenderObject() as RenderBox).localToGlobal(
+      Offset.zero,
+    );
     final items = widget.itemBuilder(context).map((item) {
       if (item is CustomPopupMenuItem<T>) {
         return CustomPopupMenuItem<T>(
@@ -108,7 +104,7 @@ class _PopupListTileState<T> extends State<PopupListTile<T>> {
       position: RelativeRect.fromLTRB(dx, thisOffset.dy + 5, dx, 0),
       items: items,
       initialValue: value,
-      requestFocus: false,
+      requestFocus: tap == null,
     ).then<void>((newValue) {
       if (!mounted) return;
       if (newValue == null || newValue == value) return;
@@ -159,11 +155,8 @@ class _PopupListTileState<T> extends State<PopupListTile<T>> {
             dense: widget.dense,
             safeArea: widget.safeArea,
             enabled: widget.enabled,
-            onTapUp: (details) => _showButtonMenu(
-              menuContext,
-              details,
-              value,
-            ),
+            onTapUp: (details) => _tap = details,
+            onTap: () => _showButtonMenu(menuContext, value),
             leading: widget.leading,
             title: title,
             titleTextStyle: widget.titleStyle ?? theme.textTheme.titleMedium,

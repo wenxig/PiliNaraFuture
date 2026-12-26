@@ -377,7 +377,10 @@ class MyApp extends StatelessWidget {
   static Widget _builder(BuildContext context, Widget? child) {
     final uiScale = Pref.uiScale;
     var mediaQuery = MediaQuery.of(context);
-    final textScaler = TextScaler.linear(Pref.defaultTextScale);
+    final scale = Pref.defaultTextScale;
+    final textScaler = scale == 1
+        ? mediaQuery.textScaler
+        : TextScaler.linear(scale);
 
     // 修复 HyperOS 小窗/自由窗口模式下 MediaQuery 异常上报接近整个窗口
     // 高度的安全区 padding，导致内容被顶出屏幕只剩底栏的问题。
