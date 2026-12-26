@@ -36,6 +36,7 @@ class _FollowTagSortPageState extends State<FollowTagSortPage>
     }
   }
 
+  bool _saving = false;
   @override
   Widget build(BuildContext context) {
     return SimpleScaffold(
@@ -44,37 +45,54 @@ class _FollowTagSortPageState extends State<FollowTagSortPage>
         actions: _customTags.isNotEmpty
             ? [
                 TextButton(
-                  onPressed: () async {
-                    final res = await FollowHttp.sortFollowTag(
-                      tagids: _customTags.map((e) => e.tagid).join(','),
-                    );
-                    if (res.isSuccess) {
-                      SmartDialog.showToast(
-                        tr('pages.follow_tag_sort.view.showtoast_3082ee02'),
-                      );
-                      final tabs = _defTags + _customTags;
-                      widget.controller
-                        ..tabs.value = tabs
-                        ..onInitTab()
-                        ..followState.value = Success(tabs.hashCode);
-                      if (mounted) {
-                        Get.back();
-                      }
-                    } else {
-                      res.toast();
-                    }
-                  },
+                  onPressed: _saving
+                      ? null
+                      : () async {
+                          setState(() => _saving = true);
+                          try {
+                            final res = await FollowHttp.sortFollowTag(
+                              tagids: _customTags.map((e) => e.tagid).join(','),
+                            );
+                            if (res.isSuccess) {
+                              SmartDialog.showToast(
+                                tr(
+                                  'pages.follow_tag_sort.view.showtoast_3082ee02',
+                                ),
+                              );
+                              final tabs = _defTags + _customTags;
+                              widget.controller
+                                ..tabs.value = tabs
+                                ..onInitTab()
+                                ..followState.value = Success(tabs.hashCode);
+                              if (mounted) {
+                                Get.back();
+                              }
+                            } else {
+                              res.toast();
+                            }
+                          } finally {
+                            if (mounted) setState(() => _saving = false);
+                          }
+                        },
                   child: Text(tr('pages.follow_tag_sort.view.text_c0b3fbff')),
                 ),
                 const SizedBox(width: 16),
               ]
             : null,
       ),
-      body: _buildBody,
+      body: Stack(
+        children: [
+          Positioned.fill(
+            child: AbsorbPointer(absorbing: _saving, child: _buildBody),
+          ),
+          if (_saving) const LinearProgressIndicator(),
+        ],
+      ),
     );
   }
 
   void onReorderItem(int oldIndex, int newIndex) {
+    if (_saving) return;
     _customTags.insert(newIndex, _customTags.removeAt(oldIndex));
     setState(() {});
   }

@@ -46,6 +46,7 @@ class _FavSortPageState extends State<FavSortPage> with ReorderMixin {
     });
   }
 
+  bool _saving = false;
   @override
   Widget build(BuildContext context) {
     return SimpleScaffold(
@@ -57,38 +58,54 @@ class _FavSortPageState extends State<FavSortPage> with ReorderMixin {
         ),
         actions: [
           TextButton(
-            onPressed: () {
-              if (sort.isEmpty) {
-                Get.back();
-                return;
-              }
-              FavHttp.sortFav(
-                mediaId: _favDetailController.mediaId,
-                sort: sort.join(','),
-              ).then((res) {
-                if (res.isSuccess) {
-                  SmartDialog.showToast(
-                    tr('pages.fav_sort.view.showtoast_3082ee02'),
-                  );
-                  _favDetailController.loadingState.value = Success(sortList);
-                  if (mounted) {
-                    Get.back();
-                  }
-                } else {
-                  res.toast();
-                }
-              });
-            },
+            onPressed: _saving
+                ? null
+                : () async {
+                    if (sort.isEmpty) {
+                      Get.back();
+                      return;
+                    }
+                    setState(() => _saving = true);
+                    try {
+                      final res = await FavHttp.sortFav(
+                        mediaId: _favDetailController.mediaId,
+                        sort: sort.join(','),
+                      );
+                      if (res.isSuccess) {
+                        SmartDialog.showToast(
+                          tr('pages.fav_sort.view.showtoast_3082ee02'),
+                        );
+                        _favDetailController.loadingState.value = Success(
+                          sortList,
+                        );
+                        if (mounted) {
+                          Get.back();
+                        }
+                      } else {
+                        res.toast();
+                      }
+                    } finally {
+                      if (mounted) setState(() => _saving = false);
+                    }
+                  },
             child: Text(tr('pages.fav_sort.view.text_c0b3fbff')),
           ),
           const SizedBox(width: 16),
         ],
       ),
-      body: _buildBody,
+      body: Stack(
+        children: [
+          Positioned.fill(
+            child: AbsorbPointer(absorbing: _saving, child: _buildBody),
+          ),
+          if (_saving) const LinearProgressIndicator(),
+        ],
+      ),
     );
   }
 
   void onReorderItem(int oldIndex, int newIndex) {
+    if (_saving) return;
     final oldItem = sortList[oldIndex];
     final newItem = sortList.getOrNull(
       oldIndex > newIndex ? newIndex - 1 : newIndex, // might be Negative
