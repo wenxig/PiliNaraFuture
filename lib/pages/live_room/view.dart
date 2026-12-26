@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/common/widgets/count_transition.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 
@@ -1495,14 +1496,7 @@ class _LiveRoomPageState extends State<LiveRoomPage>
                               if (likeClickTime == 0) {
                                 return const SizedBox.shrink();
                               }
-                              return AnimatedSwitcher(
-                                duration: const Duration(milliseconds: 160),
-                                transitionBuilder: (child, animation) {
-                                  return ScaleTransition(
-                                    scale: animation,
-                                    child: child,
-                                  );
-                                },
+                              return CountTransition(
                                 child: Text(
                                   key: ValueKey(likeClickTime),
                                   tr('pages.live_room.view.text_9d58d099', [

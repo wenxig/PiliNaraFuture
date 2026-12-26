@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/common/widgets/count_transition.dart';
 import 'package:pilinarafuture/common/widgets/custom_arc.dart';
 import 'package:pilinarafuture/utils/extension/theme_ext.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
@@ -109,10 +110,7 @@ class ActionItem extends StatelessWidget {
             ),
     );
     if (hasText) {
-      return AnimatedSwitcher(
-        duration: const Duration(milliseconds: 300),
-        transitionBuilder: (child, animation) =>
-            ScaleTransition(scale: animation, child: child),
+      return CountTransition(
         child: child,
       );
     }
