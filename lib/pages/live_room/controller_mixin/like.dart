@@ -15,7 +15,12 @@ mixin _LiveLikeMixin on GetxController, _LiveDataMixin {
     _likeClickTimer = Timer(const Duration(milliseconds: 800), onLike);
   }
 
-  Future<void> onLike() async {
+  void _flushLikes() {
+    _stopLiveLikeTimer();
+    if (likeClickTime.value > 0) onLike(silent: true);
+  }
+
+  Future<void> onLike({bool silent = false}) async {
     final count = likeClickTime.value;
     likeClickTime.value = 0;
     if (!isMainLogin || count == 0) return;
@@ -25,6 +30,7 @@ mixin _LiveLikeMixin on GetxController, _LiveDataMixin {
       uid: mid,
       anchorId: roomInfoH5.value?.roomInfo?.uid,
     );
+    if (silent || isClosed) return;
     if (res.isSuccess) {
       SmartDialog.showToast(
         tr('pages.live_room.controller_mixin.like.showtoast_1b3f994b'),
@@ -37,7 +43,7 @@ mixin _LiveLikeMixin on GetxController, _LiveDataMixin {
   @override
   void onClose() {
     if (!isInPipMode.value) {
-      _stopLiveLikeTimer();
+      _flushLikes();
     }
     super.onClose();
   }

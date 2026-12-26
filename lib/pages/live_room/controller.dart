@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/common/app_motion.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
@@ -122,7 +123,7 @@ class LiveRoomController extends GetxController
   void disposeAfterPip() {
     isInPipMode.value = false;
     stopService();
-    _stopLiveLikeTimer();
+    _flushLikes();
     danmakuController = null;
     Get.delete<FansMedalController>(tag: heroTag);
   }
