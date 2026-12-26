@@ -1,3 +1,11 @@
+**请谨慎更新，当前版本为预发布版本，可能包含未完成的功能或兼容性问题**
+
+# [2.5.0-next.3](https://github.com/wenxig/pilinarafuture/compare/2.5.0-next.2...2.5.0-next.3) (2026-12-26)
+
+### Features
+
+* **member:** 重构空间收藏集并支持下拉浏览收藏馆 ([9cc5a2d](https://github.com/wenxig/pilinarafuture/commit/9cc5a2d6a90e9a77f43f06a8050a038707f3c8ea))
+
 # [2.4.0](https://github.com/wenxig/pilinarafuture/compare/2.3.1...2.4.0) (2026-12-21)
 
 ### Bug Fixes
