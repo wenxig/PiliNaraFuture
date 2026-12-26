@@ -605,15 +605,12 @@ class _SelectableAnimatedBuilder extends StatefulWidget {
   const _SelectableAnimatedBuilder({
     required this.isSelected,
     this.duration = const Duration(milliseconds: 200),
-    this.alwaysDoFullAnimation = false,
     required this.builder,
   });
 
   final bool isSelected;
 
   final Duration duration;
-
-  final bool alwaysDoFullAnimation;
 
   final Widget Function(BuildContext, Animation<double>) builder;
 
@@ -645,9 +642,9 @@ class _SelectableAnimatedBuilderState extends State<_SelectableAnimatedBuilder>
     }
     if (oldWidget.isSelected != widget.isSelected) {
       if (widget.isSelected) {
-        _controller.forward(from: widget.alwaysDoFullAnimation ? 0 : null);
+        _controller.forward();
       } else {
-        _controller.reverse(from: widget.alwaysDoFullAnimation ? 1 : null);
+        _controller.reverse();
       }
     }
   }
