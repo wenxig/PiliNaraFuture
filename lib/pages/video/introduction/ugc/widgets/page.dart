@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/common/widgets/episode_scroll.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/assets.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/episode.dart';
@@ -91,15 +92,7 @@ class _PagePanelState extends State<PagePanel> {
       itemCount: _parts.length,
       viewportDimension: position.viewportDimension,
     );
-    if (anim) {
-      position.animateTo(
-        scrollOffset,
-        duration: const Duration(milliseconds: 500),
-        curve: Curves.easeInOut,
-      );
-    } else {
-      position.jumpTo(scrollOffset);
-    }
+    scrollToEpisode(position, scrollOffset, animate: anim);
   }
 
   void _reset() {

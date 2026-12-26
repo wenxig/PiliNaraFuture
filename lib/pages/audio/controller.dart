@@ -427,7 +427,10 @@ class AudioController extends GetxController
       // mpv cannot clear referer option
       headers: {'Referer': ?referer},
     );
-    await activePlayer.open(Media(url, start: _start, extras: NetworkProxy.mediaOptions(url)), play: false);
+    await activePlayer.open(
+      Media(url, start: _start, extras: NetworkProxy.mediaOptions(url)),
+      play: false,
+    );
     applyAudioNormalization();
     await onPlay();
     _start = null;
@@ -743,6 +746,7 @@ class AudioController extends GetxController
                     context: context,
                     isScrollControlled: true,
                     useSafeArea: true,
+                    enableDrag: false,
                     builder: (context) => RepostPanel(
                       rid: oid.toInt(),
                       dynType: isUgc ? 8 : 256,

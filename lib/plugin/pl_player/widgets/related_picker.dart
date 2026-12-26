@@ -1,3 +1,5 @@
+import 'package:flutter/physics.dart' show SpringSimulation;
+
 import 'dart:math' as math;
 
 import 'package:flutter/gestures.dart' show DragStartBehavior;
@@ -31,32 +33,50 @@ class RelatedPicker extends StatefulWidget {
 }
 
 class RelatedPickerState extends State<RelatedPicker>
-    with TickerProviderStateMixin {
-  late final _pull = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 180),
-  );
-  late final _slide = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 260),
-    reverseDuration: const Duration(milliseconds: 180),
-  );
-  bool get isOpen => !_slide.isDismissed;
+    with SingleTickerProviderStateMixin {
+  late final _slide = AnimationController(vsync: this);
+  bool _opening = false;
+  bool _dragging = false;
+  void _startDrag(DragStartDetails _) {
+    _slide.stop();
+    _dragging = true;
+  }
+
+  void _cancelDrag() {
+    if (!_dragging) return;
+    _dragging = false;
+    _settle(_opening);
+  }
+
+  bool get isOpen => _opening || _slide.value > 0;
 
   @override
   void dispose() {
-    _pull.dispose();
     _slide.dispose();
     super.dispose();
   }
 
-  void _open() {
-    _pull.reset();
-    _slide.animateTo(1, curve: Curves.easeOutQuart);
-    widget.onOpen();
+  void _settle(bool open, [double? velocity]) {
+    final notify = open && !_opening;
+    _opening = open;
+    final target = open ? 1.0 : 0.0;
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _slide.value = target;
+    } else {
+      _slide.animateWith(
+        SpringSimulation(
+          const SpringDescription(mass: 1, stiffness: 900, damping: 60),
+          _slide.value,
+          target,
+          velocity ?? _slide.velocity,
+          snapToEnd: true,
+        ),
+      );
+    }
+    if (notify) widget.onOpen();
   }
 
-  void _close() => _slide.animateBack(0, curve: Curves.easeInOutCubic);
+  void _close() => _settle(false);
 
   @override
   Widget build(BuildContext context) {
@@ -76,7 +96,7 @@ class RelatedPickerState extends State<RelatedPicker>
             height: cardHeight,
             items: widget.items,
             onDismiss: () {
-              if (_slide.status != AnimationStatus.reverse) _close();
+              if (_opening) _close();
             },
             onSelect: (item) {
               _close();
@@ -84,97 +104,96 @@ class RelatedPickerState extends State<RelatedPicker>
             },
           ),
           builder: (context, list) {
-            if (!isOpen) {
-              return AnimatedBuilder(
-                animation: _pull,
-                child: Semantics(
-                  label: tr('video.tab.related'),
-                  button: true,
-                  child: GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: _open,
-                    dragStartBehavior: DragStartBehavior.down,
-                    onHorizontalDragUpdate: (details) {
-                      _pull.value -= details.delta.dx / travel;
-                    },
-                    onHorizontalDragCancel: () =>
-                        _pull.animateBack(0, curve: Curves.easeOutQuart),
-                    onHorizontalDragEnd: (details) {
-                      final velocity = details.primaryVelocity ?? 0;
-                      if (velocity < -350 ||
-                          (velocity < 350 && _pull.value >= .32)) {
-                        _open();
-                      } else {
-                        _pull.animateBack(0, curve: Curves.easeOutQuart);
-                      }
-                    },
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(
-                          Icons.chevron_left,
-                          color: Colors.white70,
-                          size: 18,
-                        ),
-                        NetworkImgLayer(
-                          src: widget.items.first.cover,
-                          width: previewWidth,
-                          height: previewHeight,
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                builder: (_, child) {
-                  if (!widget.controlsVisible && _pull.isDismissed) {
-                    return const SizedBox.shrink();
-                  }
-                  return Stack(
-                    children: [
-                      Positioned(
-                        bottom: math.max(84.0, height * .205),
-                        right: peek - previewWidth + travel * _pull.value,
-                        child: child!,
-                      ),
-                    ],
-                  );
-                },
+            final progress = _slide.value;
+            final width = constraints.maxWidth;
+            void drag(DragUpdateDetails d) {
+              _slide.value -= d.delta.dx / width;
+            }
+
+            void release(DragEndDetails d) {
+              if (!_dragging) return;
+              _dragging = false;
+              final speed = -(d.primaryVelocity ?? 0);
+              final threshold = _opening ? width * .5 : travel * .32;
+              _settle(
+                _slide.value * width + speed * .12 >= threshold,
+                speed / width,
               );
             }
-            final progress = _slide.value;
-            return MouseRegion(
-              cursor: SystemMouseCursors.basic,
+
+            return Listener(
+              onPointerCancel: (_) => _cancelDrag(),
               child: Stack(
                 children: [
-                  Positioned.fill(
-                    child: GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onTap: _close,
-                    ),
-                  ),
-                  Positioned(
-                    right: 12,
-                    bottom: bottom + cardHeight + 4,
-                    child: Opacity(
-                      opacity: progress,
-                      child: IconButton(
-                        tooltip: MaterialLocalizations.of(context)
-                            .closeButtonTooltip,
-                        color: Colors.white,
-                        icon: const Icon(Icons.keyboard_double_arrow_right),
-                        onPressed: _close,
+                  if (progress > 0 || _opening) ...[
+                    Positioned.fill(
+                      child: GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: _close,
+                        onHorizontalDragStart: _startDrag,
+                        onHorizontalDragUpdate: drag,
+                        onHorizontalDragEnd: release,
+                        onHorizontalDragCancel: _cancelDrag,
                       ),
                     ),
-                  ),
-                  Positioned(
-                    left: 0,
-                    right: 0,
-                    bottom: bottom,
-                    child: FractionalTranslation(
-                      translation: Offset(1 - progress, 0),
-                      child: list,
+                    Positioned(
+                      right: 12,
+                      bottom: bottom + cardHeight + 4,
+                      child: Opacity(
+                        opacity: progress,
+                        child: IconButton(
+                          tooltip: MaterialLocalizations.of(context)
+                              .closeButtonTooltip,
+                          color: Colors.white,
+                          icon: const Icon(Icons.keyboard_double_arrow_right),
+                          onPressed: _close,
+                        ),
+                      ),
                     ),
-                  ),
+                    Positioned(
+                      left: 0,
+                      right: 0,
+                      bottom: bottom,
+                      child: FractionalTranslation(
+                        translation: Offset(1 - progress, 0),
+                        child: list,
+                      ),
+                    ),
+                  ],
+                  if (!_opening && (widget.controlsVisible || _dragging))
+                    Positioned(
+                      key: const ValueKey('relatedPreview'),
+                      bottom: math.max(84.0, height * .205),
+                      right: peek - previewWidth + width * progress,
+                      child: Semantics(
+                        label: tr('video.tab.related'),
+                        button: true,
+                        child: GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: () => _settle(true),
+                          dragStartBehavior: DragStartBehavior.down,
+                          onHorizontalDragStart: _startDrag,
+                          onHorizontalDragUpdate: drag,
+                          onHorizontalDragCancel: _cancelDrag,
+                          onHorizontalDragEnd: release,
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(
+                                Icons.chevron_left,
+                                color: Colors.white70,
+                                size: 18,
+                              ),
+                              NetworkImgLayer(
+                                src: widget.items.first.cover,
+                                width: previewWidth,
+                                height: previewHeight,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
                 ],
               ),
             );

@@ -1,9 +1,10 @@
+import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/model_hot_video_item.dart';
 import 'package:pilinarafuture/pages/video/introduction/ugc/controller.dart';
+import 'package:pilinarafuture/pages/video/introduction/ugc/widgets/ugc_action.dart';
 import 'package:pilinarafuture/plugin/pl_player/widgets/related_picker.dart';
 
 class VideoEndScreen extends StatelessWidget {
@@ -43,11 +44,10 @@ class VideoEndScreen extends StatelessWidget {
                 final attr = intro.followStatus.value.attribute ?? 0;
                 return Row(
                   children: [
-                    NetworkImgLayer(
-                      src: owner?.face,
-                      type: .avatar,
-                      width: 58,
-                      height: 58,
+                    PendantAvatar(
+                      owner?.face,
+                      size: 58,
+                      mid: owner?.mid,
                     ),
                     const SizedBox(width: 14),
                     Expanded(
@@ -88,51 +88,30 @@ class VideoEndScreen extends StatelessWidget {
                   ],
                 );
               }),
-              actions: Obx(
-                () => Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    _action(Icons.replay_rounded, tr('player.replay'), () {
-                      detail.endScreen.dismiss();
-                      player.play(repeat: true, userInitiated: true);
-                    }),
-                    const SizedBox(
-                      height: 40,
-                      child: VerticalDivider(color: Colors.white24),
+              actions: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _action(Icons.replay_rounded, tr('player.replay'), () {
+                    detail.endScreen.dismiss();
+                    player.play(repeat: true, userInitiated: true);
+                  }),
+                  const SizedBox(
+                    height: 40,
+                    child: VerticalDivider(color: Colors.white24),
+                  ),
+                  for (final type in UgcActionType.values)
+                    SizedBox(
+                      width: 68,
+                      child: UgcAction(type: type, intro: intro, overlay: true),
                     ),
-                    _action(
-                      Icons.thumb_up_outlined,
-                      tr(
-                        'pages.video.widgets.header_control.semanticslabel_aced5d7f',
-                      ),
-                      intro.actionLikeVideo,
-                      intro.hasLike.value,
+                  _action(
+                    Icons.share_outlined,
+                    tr(
+                      'pages.video.widgets.header_control.semanticslabel_7e564575',
                     ),
-                    _action(
-                      Icons.monetization_on_outlined,
-                      tr(
-                        'pages.video.widgets.header_control.semanticslabel_9e7e005e',
-                      ),
-                      intro.actionCoinVideo,
-                      intro.hasCoin,
-                    ),
-                    _action(
-                      Icons.star_outline_rounded,
-                      tr(
-                        'pages.video.widgets.header_control.semanticslabel_60a53514',
-                      ),
-                      () => intro.showFavBottomSheet(context),
-                      intro.hasFav.value,
-                    ),
-                    _action(
-                      Icons.share_outlined,
-                      tr(
-                        'pages.video.widgets.header_control.semanticslabel_7e564575',
-                      ),
-                      () => intro.actionShareVideo(context),
-                    ),
-                  ],
-                ),
+                    () => intro.actionShareVideo(context),
+                  ),
+                ],
               ),
               items: items,
               onSelect: onSelect,
@@ -146,18 +125,19 @@ class VideoEndScreen extends StatelessWidget {
   Widget _action(
     IconData icon,
     String label,
-    VoidCallback onTap, [
-    bool active = false,
-  ]) {
-    final color = active ? const Color(0xffff80a5) : Colors.white;
+    VoidCallback onTap,
+  ) {
     return TextButton(
       onPressed: onTap,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         spacing: 6,
         children: [
-          Icon(icon, size: 26, color: color),
-          Text(label, style: TextStyle(color: color, fontSize: 13)),
+          Icon(icon, size: 26, color: Colors.white),
+          Text(
+            label,
+            style: const TextStyle(color: Colors.white, fontSize: 13),
+          ),
         ],
       ),
     );

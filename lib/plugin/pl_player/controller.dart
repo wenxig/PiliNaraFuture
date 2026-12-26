@@ -2229,6 +2229,24 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
   }
 
   Future<void> setVolume(double volume, {bool showIndicator = true}) async {
+    if (showIndicator) {
+      volumeIndicator.value = true;
+    }
+    volumeInterceptEventStream = true;
+    volumeTimer?.cancel();
+    volumeTimer = Timer(const Duration(milliseconds: 200), () {
+      volumeIndicator.value = false;
+      volumeInterceptEventStream = false;
+      if (PlatformUtils.isDesktop) {
+        prefs.write(K.desktopVolume.to(volume.toPrecision(3)));
+      } else if (Pref.enableAppVolume) {
+        // 移动平台应用内音量模式：保存音量到持久化存储
+        // duck 期间不保存，避免保存临时的减半音量
+        if (!_isDucked) {
+          Pref.appVolume = volume;
+        }
+      }
+    });
     if (this.volume.value != volume) {
       this.volume.value = volume;
       try {
@@ -2257,24 +2275,6 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
         if (kDebugMode) debugPrint(err.toString());
       }
     }
-    if (showIndicator) {
-      volumeIndicator.value = true;
-    }
-    volumeInterceptEventStream = true;
-    volumeTimer?.cancel();
-    volumeTimer = Timer(const Duration(milliseconds: 200), () {
-      volumeIndicator.value = false;
-      volumeInterceptEventStream = false;
-      if (PlatformUtils.isDesktop) {
-        prefs.write(K.desktopVolume.to(volume.toPrecision(3)));
-      } else if (Pref.enableAppVolume) {
-        // 移动平台应用内音量模式：保存音量到持久化存储
-        // duck 期间不保存，避免保存临时的减半音量
-        if (!_isDucked) {
-          Pref.appVolume = volume;
-        }
-      }
-    });
   }
 
   /// 处理应用内音量设置变更

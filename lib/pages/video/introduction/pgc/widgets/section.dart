@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/common/widgets/episode_scroll.dart';
+import 'package:pilinarafuture/common/app_motion.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 
 import 'dart:async' show StreamSubscription;
@@ -108,15 +110,7 @@ class _SectionPanelState extends State<SectionPanel> {
       itemCount: _episodes.length,
       viewportDimension: position.viewportDimension,
     );
-    if (anim) {
-      position.animateTo(
-        scrollOffset,
-        duration: const Duration(milliseconds: 500),
-        curve: Curves.easeInOut,
-      );
-    } else {
-      position.jumpTo(scrollOffset);
-    }
+    scrollToEpisode(position, scrollOffset, animate: anim);
   }
 
   (bool seasonChanged, bool dispose) _initIfNeeded() {
@@ -151,12 +145,23 @@ class _SectionPanelState extends State<SectionPanel> {
     } else {
       _scrollController.jumpToTop();
     }
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _sectionListController.jumpToItem(
+        alignment: .25,
+        index: _sectionIndex,
+        scrollController: _sectionScrollController,
+      );
+      return;
+    }
     _sectionListController.animateToItem(
       alignment: 0.25,
       index: () => _sectionIndex,
       scrollController: _sectionScrollController,
-      duration: (_) => const Duration(milliseconds: 500),
-      curve: (_) => Curves.easeInOut,
+      duration: (distance) => episodeScrollDuration(
+        distance,
+        _sectionScrollController.position.viewportDimension,
+      ),
+      curve: (_) => AppMotion.move,
     );
   }
 

@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 
@@ -336,11 +337,10 @@ class _MusicDetailPageState extends CommonDynPageState<MusicDetailPage> {
         spacing: 2,
         mainAxisSize: MainAxisSize.min,
         children: [
-          NetworkImgLayer(
-            src: artist.face,
-            width: 15,
-            height: 15,
-            type: ImageType.avatar,
+          PendantAvatar(
+            artist.face,
+            size: 15,
+            mid: artist.mid,
           ),
           child,
         ],

@@ -1,7 +1,6 @@
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/assets.dart';
-import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/models_new/live/live_medal_wall/data.dart';
 import 'package:pilinarafuture/pages/member/widget/medal_widget.dart';
@@ -11,8 +10,9 @@ import 'package:pilinarafuture/utils/extension/theme_ext.dart';
 import 'package:material_ui/material_ui.dart';
 
 class MedalWall extends StatelessWidget {
-  const MedalWall({super.key, required this.response});
+  const MedalWall({super.key, required this.mid, required this.response});
 
+  final int mid;
   final MedalWallData response;
 
   @override
@@ -28,12 +28,7 @@ class MedalWall extends StatelessWidget {
         slivers: [
           SliverToBoxAdapter(
             child: Center(
-              child: NetworkImgLayer(
-                src: response.icon,
-                width: 50,
-                height: 50,
-                type: .avatar,
-              ),
+              child: PendantAvatar(response.icon, size: 50, mid: mid),
             ),
           ),
           SliverToBoxAdapter(
@@ -89,6 +84,7 @@ class MedalWall extends StatelessWidget {
                 },
                 visualDensity: .comfortable,
                 leading: PendantAvatar(
+                  mid: uinfoMedal.ruid,
                   item.targetIcon,
                   size: 38,
                   officialType: switch (item.official) {

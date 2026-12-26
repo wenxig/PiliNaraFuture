@@ -1,8 +1,8 @@
+import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/widgets/flutter/list_tile.dart';
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
-import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/common/widgets/keep_alive_wrapper.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart';
@@ -10,7 +10,6 @@ import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show tabBarView;
 import 'package:pilinarafuture/http/loading_state.dart';
-import 'package:pilinarafuture/models/common/image_type.dart';
 import 'package:pilinarafuture/models_new/upower_rank/rank_info.dart';
 import 'package:pilinarafuture/pages/member_upower_rank/controller.dart';
 import 'package:pilinarafuture/utils/extension/widget_ext.dart';
@@ -210,11 +209,10 @@ class _UpowerRankPageState extends State<UpowerRankPage>
                       title: Row(
                         spacing: 12,
                         children: [
-                          NetworkImgLayer(
-                            width: 38,
-                            height: 38,
-                            src: item.avatar,
-                            type: ImageType.avatar,
+                          PendantAvatar(
+                            item.avatar,
+                            size: 38,
+                            mid: item.mid,
                           ),
                           Text(
                             item.nickname!,

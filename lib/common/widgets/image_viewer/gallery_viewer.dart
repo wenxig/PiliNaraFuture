@@ -56,6 +56,14 @@ import 'package:pilinarafuture/plugin/pl_player/platform/video.dart';
 /// created by dom on 2026/02/14
 ///
 
+Offset galleryDragOffset(Offset direction, double progress, double height) =>
+    direction * (progress * height);
+bool shouldDismissGallery(
+  double progress,
+  double velocityY,
+  double directionY,
+) => progress > 0 && (progress > .2 || velocityY * directionY > 110);
+
 class GalleryViewer extends StatefulWidget {
   const GalleryViewer({
     super.key,
@@ -129,7 +137,12 @@ class _GalleryViewerState extends State<GalleryViewer>
     _player = player;
     final currItem = widget.sources[_currIndex.value];
     if (currItem.sourceType == .livePhoto) {
-      player.open(Media(currItem.liveUrl!, extras: NetworkProxy.mediaOptions(currItem.liveUrl!)));
+      player.open(
+        Media(
+          currItem.liveUrl!,
+          extras: NetworkProxy.mediaOptions(currItem.liveUrl!),
+        ),
+      );
       _currIndex.refresh();
     }
   }
@@ -205,6 +218,10 @@ class _GalleryViewerState extends State<GalleryViewer>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context) &&
+        _animateController.isAnimating) {
+      _animateController.reset();
+    }
     if (_padding == null) {
       final padding = MediaQuery.viewPaddingOf(context);
       _padding = padding;
@@ -250,7 +267,13 @@ class _GalleryViewerState extends State<GalleryViewer>
     _dragging = true;
 
     if (_animateController.isAnimating) {
+      final progress = _animateController.value;
       _animateController.stop();
+      _offset = galleryDragOffset(
+        Offset(dx, dy),
+        progress,
+        _containerSize.height,
+      );
     } else {
       _offset = Offset.zero;
       _animateController.value = 0.0;
@@ -279,8 +302,14 @@ class _GalleryViewerState extends State<GalleryViewer>
     _dragging = false;
 
     if (!_animateController.isDismissed) {
-      if (_animateController.value > 0.2) {
+      if (shouldDismissGallery(
+        _animateController.value,
+        details.velocity.pixelsPerSecond.dy,
+        dy,
+      )) {
         Get.back();
+      } else if (MediaQuery.disableAnimationsOf(context)) {
+        _animateController.reset();
       } else {
         _animateController.reverse();
       }
@@ -386,7 +415,12 @@ class _GalleryViewerState extends State<GalleryViewer>
   void _playIfNeeded(SourceModel item) {
     if (item.sourceType == .livePhoto) {
       if (_player != null) {
-        _player!.open(Media(item.liveUrl!, extras: NetworkProxy.mediaOptions(item.liveUrl!)));
+        _player!.open(
+          Media(
+            item.liveUrl!,
+            extras: NetworkProxy.mediaOptions(item.liveUrl!),
+          ),
+        );
       } else if (!_hasInit) {
         _hasInit = true;
         _initPlayer();
@@ -410,6 +444,10 @@ class _GalleryViewerState extends State<GalleryViewer>
             widget.sources.length - 1,
           );
           if (nextPage != currPage) {
+            if (MediaQuery.disableAnimationsOf(context)) {
+              _pageController.jumpToPage(nextPage);
+              return;
+            }
             _pageController.animateToPage(
               nextPage,
               duration: const Duration(milliseconds: 200),

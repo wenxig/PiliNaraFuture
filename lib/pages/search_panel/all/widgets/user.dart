@@ -44,6 +44,7 @@ class SearchAllUserItem extends StatelessWidget {
                 spacing: 10,
                 children: [
                   PendantAvatar(
+                    mid: item.mid,
                     item.upic,
                     size: 50,
                     liveBottom: -3,

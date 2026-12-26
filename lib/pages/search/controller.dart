@@ -145,9 +145,8 @@ class SSearchController extends GetxController
   void onChange(String value) {
     validateUid();
     if (searchSuggestion) {
-      if (value.isEmpty) {
-        searchSuggestList.clear();
-      } else {
+      searchSuggestList.clear();
+      if (value.isNotEmpty) {
         ctr!.add(value);
       }
     }
@@ -201,11 +200,11 @@ class SSearchController extends GetxController
     recommendData.value = await SearchHttp.searchRecommend();
   }
 
-  void onClickKeyword(String keyword, {bool clearSuggest = true}) {
+  void onClickKeyword(String keyword) {
     controller.text = keyword;
     validateUid();
 
-    if (searchSuggestion && clearSuggest) searchSuggestList.clear();
+    if (searchSuggestion) searchSuggestList.clear();
     submit();
   }
 

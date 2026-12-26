@@ -46,6 +46,7 @@ class _DualSliderDialogState extends State<DualSliderDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
+      scrollable: true,
       title: widget.title,
       contentPadding: const EdgeInsets.only(
         top: 20,

@@ -773,7 +773,12 @@ class AiSettingPage extends StatelessWidget {
           // 破坏性操作靠左，与确认操作拉开距离
           if (isEdit)
             TextButton(
-              onPressed: () {
+              onPressed: () async {
+                if (await _confirmDeleteTemplate(context, existing!.name) !=
+                        true ||
+                    !context.mounted) {
+                  return;
+                }
                 controller.deleteTemplate(index);
                 Navigator.pop(context);
               },

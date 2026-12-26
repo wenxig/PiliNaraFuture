@@ -1,7 +1,9 @@
+import 'package:pilinarafuture/common/app_motion.dart';
 // Copyright 2014 The Flutter Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
+import 'package:pilinarafuture/common/widgets/press_feedback.dart';
 import 'package:pilinarafuture/models/common/floating_nav_bar_style.dart';
 import 'package:pilinarafuture/utils/extension/theme_ext.dart';
 import 'package:material_ui/material_ui.dart';
@@ -23,7 +25,7 @@ class FloatingNavigationBar extends StatelessWidget {
   // ignore: prefer_const_constructors_in_immutables
   FloatingNavigationBar({
     super.key,
-    this.animationDuration = const Duration(milliseconds: 500),
+    this.animationDuration = AppMotion.standard,
     this.selectedIndex = 0,
     this.style = FloatingNavBarStyle.iconAndLabel,
     required this.destinations,
@@ -59,10 +61,10 @@ class FloatingNavigationBar extends StatelessWidget {
   final EdgeInsetsGeometry? labelPadding;
   final double bottomPadding;
 
-  VoidCallback _handleTap(int index) {
+  VoidCallback? _handleTap(int index) {
     return onDestinationSelected != null
         ? () => onDestinationSelected!(index)
-        : () {};
+        : null;
   }
 
   @override
@@ -119,7 +121,9 @@ class FloatingNavigationBar extends StatelessWidget {
                 for (int i = 0; i < destinations.length; i++)
                   Expanded(
                     child: _SelectableAnimatedBuilder(
-                      duration: animationDuration,
+                      duration: MediaQuery.disableAnimationsOf(context)
+                          ? Duration.zero
+                          : animationDuration,
                       isSelected: i == selectedIndex,
                       builder: (context, animation) {
                         return _NavigationDestinationInfo(
@@ -293,19 +297,32 @@ class _NavigationDestinationBuilderState
   Widget build(BuildContext context) {
     final info = _NavigationDestinationInfo.of(context);
 
-    final child = GestureDetector(
-      behavior: .opaque,
-      onTap: widget.enabled ? info.onTap : null,
-      child: info.style == FloatingNavBarStyle.labelOnly
-          // 仅文字：不构建图标，文字在 destination 内居中且恒显。
-          ? SizedBox.expand(
-              child: Center(child: widget.buildLabel(context)),
-            )
-          : _NavigationBarDestinationLayout(
-              icon: widget.buildIcon(context),
-              iconKey: iconKey,
-              label: widget.buildLabel(context),
-            ),
+    final enabled = widget.enabled && info.onTap != null;
+    final child = Semantics(
+      selected: info.index == info.selectedIndex,
+      button: true,
+      enabled: enabled,
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          customBorder: _kNavigationShape,
+          overlayColor: info.overlayColor,
+          onTap: enabled ? info.onTap : null,
+          child: PressFeedback(
+            enabled: enabled,
+            child: info.style == FloatingNavBarStyle.labelOnly
+                // 仅文字：不构建图标，文字在 destination 内居中且恒显。
+                ? SizedBox.expand(
+                    child: Center(child: widget.buildLabel(context)),
+                  )
+                : _NavigationBarDestinationLayout(
+                    icon: widget.buildIcon(context),
+                    iconKey: iconKey,
+                    label: widget.buildLabel(context),
+                  ),
+          ),
+        ),
+      ),
     );
     if (info.labelBehavior == .alwaysShow) {
       return child;
@@ -352,7 +369,7 @@ class _NavigationDestinationInfo extends InheritedWidget {
 
   final WidgetStateProperty<Color?>? overlayColor;
 
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
 
   final WidgetStateProperty<TextStyle?>? labelTextStyle;
 
@@ -407,7 +424,9 @@ class NavigationIndicator extends StatelessWidget {
     return AnimatedBuilder(
       animation: animation,
       builder: (context, child) {
-        final double scale = animation.isDismissed
+        final double scale = MediaQuery.disableAnimationsOf(context)
+            ? 1
+            : animation.isDismissed
             ? 0.0
             : _anim.evaluate(animation);
 
@@ -423,8 +442,9 @@ class NavigationIndicator extends StatelessWidget {
         builder: (context, child) {
           return _SelectableAnimatedBuilder(
             isSelected: animation.isForwardOrCompleted,
-            duration: const Duration(milliseconds: 100),
-            alwaysDoFullAnimation: true,
+            duration: MediaQuery.disableAnimationsOf(context)
+                ? Duration.zero
+                : AppMotion.instant,
             builder: (context, fadeAnimation) {
               return FadeTransition(
                 opacity: fadeAnimation,
@@ -601,15 +621,12 @@ class _SelectableAnimatedBuilder extends StatefulWidget {
   const _SelectableAnimatedBuilder({
     required this.isSelected,
     this.duration = const Duration(milliseconds: 200),
-    this.alwaysDoFullAnimation = false,
     required this.builder,
   });
 
   final bool isSelected;
 
   final Duration duration;
-
-  final bool alwaysDoFullAnimation;
 
   final Widget Function(BuildContext, Animation<double>) builder;
 
@@ -635,12 +652,15 @@ class _SelectableAnimatedBuilderState extends State<_SelectableAnimatedBuilder>
     super.didUpdateWidget(oldWidget);
     if (oldWidget.duration != widget.duration) {
       _controller.duration = widget.duration;
+      if (widget.duration == Duration.zero) {
+        _controller.value = widget.isSelected ? 1 : 0;
+      }
     }
     if (oldWidget.isSelected != widget.isSelected) {
       if (widget.isSelected) {
-        _controller.forward(from: widget.alwaysDoFullAnimation ? 0 : null);
+        _controller.forward();
       } else {
-        _controller.reverse(from: widget.alwaysDoFullAnimation ? 1 : null);
+        _controller.reverse();
       }
     }
   }

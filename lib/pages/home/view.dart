@@ -1,9 +1,10 @@
+import 'package:pilinarafuture/common/app_motion.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/utils/extension/size_ext.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/custom_height_widget.dart';
-import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
+import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show tabBarView;
 import 'package:pilinarafuture/pages/common/common_page.dart';
@@ -147,14 +148,18 @@ class _HomePageState extends CommonPageState<HomePage>
         });
       }
       if (_homeController.showTopBar case final showTopBar?) {
+        final duration = MediaQuery.disableAnimationsOf(context)
+            ? Duration.zero
+            : AppMotion.layout;
         return Obx(() {
           final showSearchBar = showTopBar.value;
           return AnimatedOpacity(
             opacity: showSearchBar ? 1 : 0,
-            duration: const Duration(milliseconds: 300),
+            duration: duration,
+            curve: AppMotion.move,
             child: AnimatedContainer(
-              curve: Curves.easeInOutCubicEmphasized,
-              duration: const Duration(milliseconds: 500),
+              curve: AppMotion.move,
+              duration: duration,
               height: showSearchBar ? Style.topBarHeight : 0,
               padding: padding,
               child: child,
@@ -299,11 +304,11 @@ Widget userAvatar({
         return Stack(
           clipBehavior: .none,
           children: [
-            NetworkImgLayer(
-              type: .avatar,
-              width: 34,
-              height: 34,
-              src: mainController.accountService.face.value,
+            PendantAvatar(
+              mainController.accountService.face.value,
+              size: 34,
+              pendantImage:
+                  mainController.accountService.userInfo.value.pendantImage,
             ),
             Positioned.fill(
               child: Material(

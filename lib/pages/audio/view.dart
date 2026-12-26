@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
@@ -19,7 +20,6 @@ import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
 import 'package:pilinarafuture/common/widgets/selection_text.dart';
 import 'package:pilinarafuture/grpc/bilibili/app/listener/v1.pb.dart';
 import 'package:pilinarafuture/models/common/image_preview_type.dart';
-import 'package:pilinarafuture/models/common/image_type.dart';
 import 'package:pilinarafuture/pages/audio/controller.dart';
 import 'package:pilinarafuture/pages/audio/widgets/transport_controls.dart';
 import 'package:pilinarafuture/pages/audio/volume_button.dart';
@@ -947,11 +947,10 @@ class _AudioPageState extends State<AudioPage> {
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             if (audioItem.owner.hasAvatar())
-                              NetworkImgLayer(
-                                src: audioItem.owner.avatar,
-                                width: 22,
-                                height: 22,
-                                type: ImageType.avatar,
+                              PendantAvatar(
+                                audioItem.owner.avatar,
+                                size: 22,
+                                mid: audioItem.owner.mid,
                               ),
                             Text(
                               remarkedName(

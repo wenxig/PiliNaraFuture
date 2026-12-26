@@ -198,11 +198,18 @@ class LiveRoomChatPanel extends StatelessWidget {
                 child: GestureDetector(
                   onTap: isEmpty
                       ? null
-                      : () => liveRoomController.pageController?.animateToPage(
-                          1,
-                          duration: const Duration(milliseconds: 200),
-                          curve: Curves.easeInOut,
-                        ),
+                      : () {
+                          final pages = liveRoomController.pageController;
+                          if (MediaQuery.disableAnimationsOf(context)) {
+                            pages?.jumpToPage(1);
+                            return;
+                          }
+                          pages?.animateToPage(
+                            1,
+                            duration: const Duration(milliseconds: 200),
+                            curve: Curves.easeInOut,
+                          );
+                        },
                   child: Container(
                     decoration: BoxDecoration(
                       borderRadius: const BorderRadius.all(Radius.circular(8)),

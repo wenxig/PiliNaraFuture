@@ -1,5 +1,5 @@
+import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/models_new/dynamic/dyn_mention/item.dart';
 import 'package:pilinarafuture/utils/num_utils.dart';
 import 'package:material_ui/material_ui.dart';
@@ -24,13 +24,15 @@ class DynMentionItem extends StatelessWidget {
         dense: true,
         onTap: onTap,
         visualDensity: .standard,
-        leading: NetworkImgLayer(
-          src: item.face,
-          width: 42,
-          height: 42,
-          type: .avatar,
+        leading: PendantAvatar(
+          item.face,
+          size: 42,
+          mid: item.uid,
         ),
-        title: Text(item.name!, style: const TextStyle(fontSize: 14)),
+        title: Text(
+          item.name ?? item.uid ?? '—',
+          style: const TextStyle(fontSize: 14),
+        ),
         subtitle: item.fans == null
             ? null
             : Text(

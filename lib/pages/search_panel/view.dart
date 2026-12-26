@@ -127,12 +127,11 @@ abstract class CommonSearchPanelState<
     );
   }
 
-  Future<void> _onLoadMoreWithCooldown() async {
-    if (_isLoadingMore || controller.isEnd) return;
+  Future<void> _loadMoreManually() async {
+    if (_isLoadingMore || controller.isLoading || controller.isEnd) return;
     setState(() => _isLoadingMore = true);
     try {
-      await controller.onLoadMore();
-      await Future.delayed(const Duration(milliseconds: 600));
+      await controller.loadMoreManually();
     } finally {
       if (mounted) setState(() => _isLoadingMore = false);
     }
@@ -168,7 +167,7 @@ abstract class CommonSearchPanelState<
               if (!controller.isEnd) ...[
                 const SizedBox(height: 16),
                 FilledButton.tonalIcon(
-                  onPressed: _isLoadingMore ? null : _onLoadMoreWithCooldown,
+                  onPressed: _isLoadingMore ? null : _loadMoreManually,
                   icon: _isLoadingMore
                       ? const SizedBox(
                           width: 18,
@@ -204,7 +203,7 @@ abstract class CommonSearchPanelState<
         padding: const EdgeInsets.symmetric(vertical: 16),
         child: Center(
           child: FilledButton.tonalIcon(
-            onPressed: _isLoadingMore ? null : _onLoadMoreWithCooldown,
+            onPressed: _isLoadingMore ? null : _loadMoreManually,
             icon: _isLoadingMore
                 ? const SizedBox(
                     width: 18,

@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/common/widgets/count_transition.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/dynamics/result.dart';
 import 'package:pilinarafuture/pages/dynamics_repost/view.dart';
@@ -36,6 +37,7 @@ class ActionPanel extends StatelessWidget {
                   context: context,
                   isScrollControlled: true,
                   useSafeArea: true,
+                  enableDrag: false,
                   builder: (_) => RepostPanel(
                     item: item,
                     onSuccess: () {
@@ -120,10 +122,7 @@ class ActionPanel extends StatelessWidget {
                 ),
                 icon: likeIcon,
                 style: btnStyle,
-                label: AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 400),
-                  transitionBuilder: (child, animation) =>
-                      ScaleTransition(scale: animation, child: child),
+                label: CountTransition(
                   child: Text(
                     like.count != null
                         ? NumUtils.numFormat(like.count)

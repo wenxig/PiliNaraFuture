@@ -51,6 +51,11 @@ mixin _LiveDMMixin
 
   void _scrollToBottom([_]) {
     if (scrollController.hasClients) {
+      if (disableAutoScroll.value) return;
+      if (AppMotion.reduced) {
+        _jumpToBottom();
+        return;
+      }
       scrollController.animateTo(
         scrollController.position.maxScrollExtent,
         duration: const Duration(milliseconds: 500),

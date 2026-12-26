@@ -1,8 +1,8 @@
+import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/assets.dart';
-import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/models/common/dynamic/up_panel_position.dart';
 import 'package:pilinarafuture/models/dynamics/up.dart';
 import 'package:pilinarafuture/pages/dynamics/controller.dart';
@@ -179,11 +179,11 @@ class _UpPanelState extends State<UpPanel> {
     } else {
       avatar = Padding(
         padding: const .symmetric(horizontal: 4),
-        child: NetworkImgLayer(
-          width: 38,
-          height: 38,
-          src: item.face,
-          type: .avatar,
+        child: PendantAvatar(
+          pendantImage: item.pendantImage,
+          item.face,
+          size: 38,
+          mid: item.mid,
         ),
       );
       if (isLive) {

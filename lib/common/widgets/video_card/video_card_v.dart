@@ -234,7 +234,7 @@ class VideoCardV extends StatelessWidget {
                   child: Text(
                     remarkedName(
                       videoItem.owner.mid,
-                      videoItem.owner.name.toString(),
+                      videoItem.owner.name ?? '—',
                     ),
                     maxLines: 1,
                     overflow: .ellipsis,
@@ -243,7 +243,7 @@ class VideoCardV extends StatelessWidget {
                       [
                         remarkedName(
                           videoItem.owner.mid,
-                          videoItem.owner.name.toString(),
+                          videoItem.owner.name ?? '—',
                         ),
                       ],
                     ),
@@ -267,33 +267,38 @@ class VideoCardV extends StatelessWidget {
   static final longFormat = DateFormat('yy-M-d');
 
   Widget videoStat(ThemeData theme) {
-    return Row(
-      children: [
-        StatWidget(type: .play, value: videoItem.stat.view),
-        if (videoItem.goto != 'picture') ...[
-          const SizedBox(width: 4),
-          StatWidget(type: .danmaku, value: videoItem.stat.danmu),
-        ],
-        if (videoItem is RcmdVideoItemModel) ...[
-          const Spacer(),
-          Text.rich(
-            maxLines: 1,
-            TextSpan(
-              style: TextStyle(
-                fontSize: theme.textTheme.labelSmall!.fontSize,
-                color: theme.colorScheme.outline.withValues(alpha: 0.8),
-              ),
-              text: DateFormatUtils.dateFormat(
-                videoItem.pubdate,
-                short: shortFormat,
-                long: longFormat,
-                showYesterdayTime: false,
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: AlignmentDirectional.centerStart,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          StatWidget(type: .play, value: videoItem.stat.view),
+          if (videoItem.goto != 'picture') ...[
+            const SizedBox(width: 4),
+            StatWidget(type: .danmaku, value: videoItem.stat.danmu),
+          ],
+          if (videoItem is RcmdVideoItemModel) ...[
+            const SizedBox(width: 6),
+            Text.rich(
+              maxLines: 1,
+              TextSpan(
+                style: TextStyle(
+                  fontSize: theme.textTheme.labelSmall!.fontSize,
+                  color: theme.colorScheme.outline.withValues(alpha: 0.8),
+                ),
+                text: DateFormatUtils.dateFormat(
+                  videoItem.pubdate,
+                  short: shortFormat,
+                  long: longFormat,
+                  showYesterdayTime: false,
+                ),
               ),
             ),
-          ),
-          const SizedBox(width: 2),
+            const SizedBox(width: 2),
+          ],
         ],
-      ],
+      ),
     );
   }
 }

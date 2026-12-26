@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/common/widgets/video_card/card_title.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/badge.dart';
@@ -23,24 +24,33 @@ class MemberCheeseItem extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(item.title!, maxLines: 2, overflow: TextOverflow.ellipsis),
+        ExpandedCardTitle(
+          child: Text(
+            item.title ?? '—',
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
         if (item.status != null) ...[
           const SizedBox(height: 6),
           Text(
             item.status!,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
             style: TextStyle(
               fontSize: 13,
               color: theme.colorScheme.onSurfaceVariant,
             ),
           ),
         ],
-        if (item.ctime != null) ...[
-          const Spacer(),
-          Text(
-            tr('pages.member_cheese.widgets.item.text_ad0d0b89', [
-              DateFormatUtils.dateFormat(int.parse(item.ctime!)),
-            ]),
-            style: TextStyle(fontSize: 12, color: theme.colorScheme.outline),
+        if (int.tryParse(item.ctime ?? '') case final timestamp?) ...[
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              tr('pages.member_cheese.widgets.item.text_ad0d0b89', [
+                DateFormatUtils.dateFormat(timestamp),
+              ]),
+              style: TextStyle(fontSize: 12, color: theme.colorScheme.outline),
+            ),
           ),
         ],
       ],

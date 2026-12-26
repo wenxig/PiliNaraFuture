@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/i18n/strings.dart';
+
 import 'dart:async' show Timer;
 import 'dart:math' as math;
 
@@ -23,6 +25,7 @@ class VolumeButton extends StatefulWidget {
 class _VolumeButtonState extends State<VolumeButton> {
   final _controller = OverlayPortalController();
   Timer? _timer;
+  bool _mouseTap = false;
   late CardThemeData cardTheme;
   late ColorScheme theme;
 
@@ -71,7 +74,8 @@ class _VolumeButtonState extends State<VolumeButton> {
         child: Obx(() {
           final volume = widget.controller.desktopVolume.value;
           return InkWell(
-            onTapUp: _onTapUp,
+            onTapUp: (details) => _mouseTap = details.kind == .mouse,
+            onTap: _activate,
             customBorder: const CircleBorder(),
             child: Padding(
               padding: const .all(10.0),
@@ -82,6 +86,9 @@ class _VolumeButtonState extends State<VolumeButton> {
                     ? Icons.volume_down
                     : Icons.volume_up,
                 color: theme.onSurfaceVariant,
+                semanticLabel: tr(
+                  'pages.setting.models.play_settings.title_c82f4236',
+                ),
                 size: 22.0,
               ),
             ),
@@ -155,12 +162,12 @@ class _VolumeButtonState extends State<VolumeButton> {
     );
   }
 
-  void _onTapUp(TapUpDetails details) {
-    switch (details.kind) {
-      case .mouse:
-        widget.controller.toggleVolume();
-      case _:
-        _showVolumeDialog();
+  void _activate() {
+    if (_mouseTap) {
+      _mouseTap = false;
+      widget.controller.toggleVolume();
+    } else {
+      _showVolumeDialog();
     }
   }
 

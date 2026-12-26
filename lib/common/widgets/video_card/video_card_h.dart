@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/common/widgets/video_card/card_title.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/route_link.dart';
 import 'package:pilinarafuture/routes/video/[bvid]/params.dart';
@@ -175,14 +176,13 @@ class VideoCardH extends StatelessWidget {
         crossAxisAlignment: .start,
         children: [
           if (videoItem.titleList?.isNotEmpty == true)
-            Expanded(
+            ExpandedCardTitle(
               child: Obx(() {
                 final key = videoItem.bvid ?? videoItem.aid?.toString();
                 final isClicked =
                     key != null && VideoCardH.clickedBvids.contains(key);
                 return Text.rich(
                   overflow: .ellipsis,
-                  maxLines: 2,
                   TextSpan(
                     children: videoItem.titleList!
                         .map(
@@ -206,7 +206,7 @@ class VideoCardH extends StatelessWidget {
               }),
             )
           else
-            Expanded(
+            ExpandedCardTitle(
               child: Obx(() {
                 final key = videoItem.bvid ?? videoItem.aid?.toString();
                 final isClicked =
@@ -220,7 +220,6 @@ class VideoCardH extends StatelessWidget {
                     letterSpacing: 0.3,
                     color: isClicked ? theme.colorScheme.outline : null,
                   ),
-                  maxLines: 2,
                   overflow: .ellipsis,
                 );
               }),
@@ -240,12 +239,20 @@ class VideoCardH extends StatelessWidget {
             ),
             if (videoItem.isLive != true) ...[
               const SizedBox(height: 3),
-              Row(
-                spacing: 8,
-                children: [
-                  StatWidget(type: .play, value: videoItem.stat.view),
-                  StatWidget(type: .danmaku, value: videoItem.stat.danmu),
-                ],
+              Padding(
+                padding: const EdgeInsets.only(right: _menuSize),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    spacing: 8,
+                    children: [
+                      StatWidget(type: .play, value: videoItem.stat.view),
+                      StatWidget(type: .danmaku, value: videoItem.stat.danmu),
+                    ],
+                  ),
+                ),
               ),
             ],
           ],

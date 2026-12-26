@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/common/widgets/video_card/card_title.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/style.dart';
@@ -91,39 +92,51 @@ class MemberFavItem extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      item.title ?? '',
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
+                    ExpandedCardTitle(
+                      child: Text(
+                        item.title ?? '',
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
-                    const Spacer(),
                     Text(
-                      item.type == 0
+                      item.type == 21 &&
+                              (item.upper?.name == null ||
+                                  MediaQuery.textScalerOf(context).scale(12) >
+                                      17)
+                          ? tr(
+                              'pages.member_favorite.widget.item.text_b45db88a',
+                              [item.mediaCount ?? '—'],
+                            )
+                          : item.type == 0
                           ? tr(
                               'pages.member_favorite.widget.item.text_5d4b6ba1',
                               [
-                                item.mediaCount,
+                                item.mediaCount ?? '—',
                                 BiliUtils.isPublicFavText(item.attr),
                               ],
                             )
                           : item.type == 11
                           ? tr(
                               'pages.member_favorite.widget.item.text_5d4b6ba1',
-                              [item.mediaCount, item.upper?.name],
+                              [item.mediaCount ?? '—', item.upper?.name ?? '—'],
                             )
                           : item.type == 21
                           ? tr(
                               'pages.member_favorite.widget.item.text_a7b0e064',
                               [
-                                item.upper?.name,
-                                item.mediaCount,
+                                item.upper?.name ?? '—',
+                                item.mediaCount ?? '—',
                                 NumUtils.numFormat(item.viewCount),
                               ],
                             )
                           : tr(
                               'pages.member_favorite.widget.item.text_b45db88a',
-                              [item.mediaCount],
+                              [item.mediaCount ?? '—'],
                             ),
+                      maxLines: MediaQuery.textScalerOf(context).scale(12) > 17
+                          ? 1
+                          : 2,
+                      overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 12,
                         color: theme.colorScheme.outline,

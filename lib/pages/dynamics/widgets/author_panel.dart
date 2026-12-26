@@ -103,6 +103,7 @@ class AuthorPanel extends StatelessWidget {
     }
     final children = [
       PendantAvatar(
+        mid: moduleAuthor.mid,
         size: 40,
         moduleAuthor.face,
         pendantImage: moduleAuthor.pendant?.image,

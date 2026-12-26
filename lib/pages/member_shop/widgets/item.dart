@@ -61,8 +61,10 @@ class MemberShopItem extends StatelessWidget {
                         ),
                       ),
                     ),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    spacing: 4,
+                    runSpacing: 2,
                     children: [
                       if (item.netPrice case final netPrice?)
                         Text.rich(
@@ -76,7 +78,7 @@ class MemberShopItem extends StatelessWidget {
                                 ),
                               TextSpan(
                                 text:
-                                    '${netPrice.priceSymbol}${netPrice.netPrice}',
+                                    '${netPrice.priceSymbol ?? ''}${netPrice.netPrice ?? '—'}',
                                 style: const TextStyle(
                                   fontWeight: FontWeight.w500,
                                 ),

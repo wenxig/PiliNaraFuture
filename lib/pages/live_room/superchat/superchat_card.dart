@@ -1,10 +1,10 @@
+import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 
 import 'dart:async' show Timer;
 
 import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
-import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/common/widgets/selection_text.dart';
 import 'package:pilinarafuture/models/common/super_chat_time_type.dart';
 import 'package:pilinarafuture/models_new/live/live_superchat/item.dart';
@@ -249,7 +249,7 @@ Widget _build({
     child: Row(
       spacing: 12,
       children: [
-        _avatar(item.userInfo.face, item.userInfo.faceFrame),
+        _avatar(item.userInfo.face, item.userInfo.faceFrame, item.uid),
         Expanded(
           child: Column(
             mainAxisSize: .min,
@@ -330,37 +330,16 @@ Widget _build({
   );
 }
 
-Widget _avatar(String face, String? faceFrame) {
-  const size = 45.0;
-  final avatar = NetworkImgLayer(
-    src: face,
-    width: size,
-    height: size,
-    type: .avatar,
+Widget _avatar(String face, String? faceFrame, Object? mid) {
+  final hasFrame = faceFrame?.isNotEmpty == true;
+  return PendantAvatar(
+    face,
+    size: 45,
+    mid: mid,
+    pendantImage: faceFrame,
+    frameScale: hasFrame ? 1.16 : 1.75,
+    pendentOffset: hasFrame ? 0 : 6,
   );
-  if (faceFrame != null && faceFrame.isNotEmpty) {
-    const ratio = 1.16;
-    const pendantSize = size * ratio;
-    const offset = ((1 - ratio) * size) / 2;
-    return Stack(
-      clipBehavior: .none,
-      alignment: .center,
-      children: [
-        avatar,
-        Positioned(
-          top: offset,
-          child: NetworkImgLayer(
-            type: .emote,
-            width: pendantSize,
-            height: pendantSize,
-            src: faceFrame,
-            getPlaceHolder: () => const SizedBox.shrink(),
-          ),
-        ),
-      ],
-    );
-  }
-  return avatar;
 }
 
 Future<void> _screenShot(

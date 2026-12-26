@@ -1,0 +1,90 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
+import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:pilinarafuture/pages/video/introduction/ugc/controller.dart';
+import 'package:pilinarafuture/pages/video/introduction/ugc/widgets/action_item.dart';
+import 'package:pilinarafuture/pages/video/introduction/ugc/widgets/ugc_action.dart';
+
+class _Intro extends Fake implements UgcIntroController {
+  @override
+  final hasLike = false.obs;
+  @override
+  final hasFav = false.obs;
+  final coin = false.obs;
+  @override
+  bool get hasCoin => coin.value;
+  @override
+  Animation<double> get tripleAnimation => const AlwaysStoppedAnimation(0);
+  final events = <String>[];
+  @override
+  void onStartTriple() => events.add('start');
+  @override
+  void onCancelTriple([bool isTapUp = false]) => events.add('up=$isTapUp');
+  @override
+  void actionCoinVideo() => events.add('coin');
+  @override
+  void showFavBottomSheet(BuildContext context, {bool isLongPress = false}) =>
+      events.add('favorite=$isLongPress');
+}
+
+void main() {
+  for (final overlay in [false, true]) {
+    testWidgets(
+      'UGC actions share icons, selection and gestures (overlay=$overlay)',
+      (tester) async {
+        final intro = _Intro();
+        var count = 10;
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: Row(
+                children: [
+                  for (final type in UgcActionType.values)
+                    UgcAction(
+                      type: type,
+                      intro: intro,
+                      overlay: overlay,
+                      count: () => count.toString(),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        );
+        expect(find.byIcon(FontAwesomeIcons.thumbsUp), findsOneWidget);
+        expect(find.byIcon(FontAwesomeIcons.star), findsOneWidget);
+        await tester.tap(find.byIcon(FontAwesomeIcons.thumbsUp));
+        await tester.tap(find.byIcon(FontAwesomeIcons.b));
+        await tester.tap(find.byIcon(FontAwesomeIcons.star));
+        await tester.longPress(find.byIcon(FontAwesomeIcons.star));
+        expect(intro.events, [
+          'start',
+          'up=true',
+          'coin',
+          'favorite=false',
+          'favorite=true',
+        ]);
+        final hold = await tester.startGesture(
+          tester.getCenter(find.byIcon(FontAwesomeIcons.thumbsUp)),
+        );
+        await tester.pump(const Duration(milliseconds: 600));
+        expect(intro.events.last, 'start');
+        await hold.cancel();
+        expect(intro.events.last, 'up=false');
+        count++;
+        intro.hasLike.value = intro.coin.value = intro.hasFav.value = true;
+        await tester.pumpAndSettle();
+        expect(find.byIcon(FontAwesomeIcons.solidThumbsUp), findsOneWidget);
+        expect(find.byIcon(FontAwesomeIcons.solidStar), findsOneWidget);
+        for (final action in tester.widgetList<ActionItem>(
+          find.byType(ActionItem),
+        )) {
+          expect(action.selectStatus, isTrue);
+          expect(action.animation, same(intro.tripleAnimation));
+          expect(action.text, overlay ? action.semanticsLabel : '11');
+        }
+      },
+    );
+  }
+}

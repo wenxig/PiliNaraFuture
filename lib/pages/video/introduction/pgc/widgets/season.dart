@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/common/widgets/episode_scroll.dart';
 import 'package:pilinarafuture/pages/video/introduction/pgc/controller.dart';
 import 'package:pilinarafuture/utils/scroll_offset_helper.dart';
 import 'package:material_ui/material_ui.dart';
@@ -31,15 +32,7 @@ class SeasonPanel extends StatelessWidget {
       itemCount: pgcController.pgcItem.seasons!.length,
       viewportDimension: position.viewportDimension,
     );
-    if (anim) {
-      position.animateTo(
-        scrollOffset,
-        duration: const Duration(milliseconds: 500),
-        curve: Curves.easeInOut,
-      );
-    } else {
-      position.jumpTo(scrollOffset);
-    }
+    scrollToEpisode(position, scrollOffset, animate: anim);
   }
 
   @override

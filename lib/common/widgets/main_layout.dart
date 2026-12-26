@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/common/app_motion.dart';
+
 import 'dart:math' as math;
 
 import 'package:pilinarafuture/common/widgets/slotted_layout_helper.dart';
@@ -21,8 +23,10 @@ class BottomNavHideTransition extends StatelessWidget {
   @override
   Widget build(BuildContext context) => TweenAnimationBuilder<double>(
     tween: Tween(end: shown ? 0.0 : 1.0),
-    duration: const Duration(milliseconds: 500),
-    curve: Curves.easeInOutCubicEmphasized,
+    duration: MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : AppMotion.layout,
+    curve: AppMotion.move,
     builder: builder,
   );
 }

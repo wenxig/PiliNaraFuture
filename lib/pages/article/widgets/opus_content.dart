@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 
@@ -973,11 +974,10 @@ class OpusContent extends StatelessWidget {
                   child = Row(
                     spacing: 10,
                     children: [
-                      NetworkImgLayer(
-                        width: 48,
-                        height: 48,
-                        type: .avatar,
-                        src: user.face,
+                      PendantAvatar(
+                        user.face,
+                        size: 48,
+                        mid: user.mid,
                       ),
                       Expanded(
                         child: Column(

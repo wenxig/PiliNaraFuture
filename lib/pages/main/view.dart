@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/common/app_motion.dart';
 import 'package:pilinarafuture/http/network_proxy.dart';
 import 'package:pilinarafuture/http/init.dart';
 import 'package:pilinarafuture/utils/write_buffer.dart';
@@ -182,6 +183,9 @@ class _MainAppState extends PopScopeState<MainApp>
       } else if (_mainController.enableMYBar) {
         bottomNav = Obx(
           () => NavigationBar(
+            animationDuration: MediaQuery.disableAnimationsOf(context)
+                ? Duration.zero
+                : AppMotion.standard,
             maintainBottomViewPadding: true,
             onDestinationSelected: _mainController.setIndex,
             selectedIndex: _mainController.selectedIndex.value,

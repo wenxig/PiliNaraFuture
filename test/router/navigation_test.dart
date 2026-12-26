@@ -21,6 +21,38 @@ int visitNumber(AppNavigation router) {
 }
 
 void main() {
+  testWidgets('routes recheck reduced motion on push and pop', (t) async {
+    final router = AppNavigation(
+      builder: (input) => Scaffold(body: Text(input.id.name)),
+    );
+    configureNavigation(router);
+    await t.pumpWidget(
+      GetMaterialApp.router(
+        routerDelegate: router,
+        routeInformationParser: const AddressParser(),
+      ),
+    );
+    await t.pumpAndSettle();
+    final dispatcher = t.binding.platformDispatcher;
+    addTearDown(dispatcher.clearAccessibilityFeaturesTestValue);
+    dispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(
+      disableAnimations: true,
+    );
+    router.space(42);
+    await t.pump();
+    final route = ModalRoute.of(t.element(find.text('member')))!;
+    expect(route.animation!.isCompleted, isTrue);
+    dispatcher.clearAccessibilityFeaturesTestValue();
+    expect(route.reverseTransitionDuration, greaterThan(Duration.zero));
+    dispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(
+      disableAnimations: true,
+    );
+    Get.back();
+    await t.pump();
+    expect(find.text('member', skipOffstage: false), findsNothing);
+    await t.pumpAndSettle();
+  });
+
   test('every page is registered and every public address round trips', () {
     expect(pageFactories.keys, unorderedEquals(RouteId.values));
     for (final id in RouteId.values) {

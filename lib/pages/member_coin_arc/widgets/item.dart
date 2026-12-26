@@ -104,30 +104,35 @@ class MemberCoinLikeItem extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
-                    '${item.title}\n',
+                    '${item.title ?? '—'}\n',
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                   ),
                   const SizedBox(height: 4),
-                  Row(
-                    children: [
-                      StatWidget(type: StatType.play, value: item.play),
-                      const SizedBox(width: 8),
-                      StatWidget(type: StatType.danmaku, value: item.danmaku),
-                      const Spacer(),
-                      Text(
-                        DateFormatUtils.dateFormat(
-                          item.ctime,
-                          short: VideoCardV.shortFormat,
-                          long: VideoCardV.longFormat,
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: AlignmentDirectional.centerStart,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        StatWidget(type: StatType.play, value: item.play),
+                        const SizedBox(width: 8),
+                        StatWidget(type: StatType.danmaku, value: item.danmaku),
+                        const SizedBox(width: 6),
+                        Text(
+                          DateFormatUtils.dateFormat(
+                            item.ctime,
+                            short: VideoCardV.shortFormat,
+                            long: VideoCardV.longFormat,
+                          ),
+                          style: TextStyle(
+                            fontSize: 11,
+                            color: Theme.of(context).colorScheme.outline,
+                          ),
                         ),
-                        style: TextStyle(
-                          fontSize: 11,
-                          color: Theme.of(context).colorScheme.outline,
-                        ),
-                      ),
-                      const SizedBox(width: 6),
-                    ],
+                        const SizedBox(width: 6),
+                      ],
+                    ),
                   ),
                 ],
               ),

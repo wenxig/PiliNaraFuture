@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/common/widgets/pendant_lookup.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/assets.dart';
 import 'package:pilinarafuture/common/style.dart';
@@ -19,6 +20,9 @@ class PendantAvatar extends StatelessWidget {
     int? vipStatus,
     int? officialType,
     this.pendantImage,
+    this.mid,
+    this.guardFrame,
+    this.frameScale = 1.75,
     this.pendentOffset = 6,
     this.roomId,
     this.liveBottom,
@@ -43,6 +47,9 @@ class PendantAvatar extends StatelessWidget {
   final double preferredSize;
   final double badgeSize;
   final String? pendantImage;
+  final Object? mid;
+  final String? guardFrame;
+  final double frameScale;
   final double pendentOffset;
   final int? roomId;
   final double? liveBottom;
@@ -51,21 +58,43 @@ class PendantAvatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final id = int.tryParse('$mid');
+    if (showDecorate &&
+        id != null &&
+        id > 0 &&
+        pendantImage?.isNotEmpty != true) {
+      return FutureBuilder<String?>(
+        key: ValueKey(id),
+        future: pendantLookup.resolve(
+          id,
+          active: () =>
+              showDecorate &&
+              context.mounted &&
+              identical(context.widget, this),
+        ),
+        builder: (context, snapshot) => _buildAvatar(context, snapshot.data),
+      );
+    }
+    return _buildAvatar(context, pendantImage);
+  }
+
+  Widget _buildAvatar(BuildContext context, String? pendantImage) {
     final colorScheme = Theme.of(context).colorScheme;
     final showPendant = showDecorate && pendantImage?.isNotEmpty == true;
+    final frame = showPendant ? pendantImage : guardFrame;
     final size = showPendant ? preferredSize - pendentOffset : preferredSize;
     Widget? pendant;
-    if (showPendant) {
-      final pendantSize = size * 1.75;
+    if (frame != null && frame.isNotEmpty) {
+      final pendantSize = size * (showPendant ? frameScale : 1.35);
       pendant = Positioned(
-        // -(size * 1.75 - size) / 2
-        top: -0.375 * size + pendentOffset / 2,
+        top: (preferredSize - pendantSize) / 2,
         child: IgnorePointer(
           child: NetworkImgLayer(
             type: .emote,
+            quality: 100,
             width: pendantSize,
             height: pendantSize,
-            src: pendantImage,
+            src: frame,
             getPlaceHolder: () => const SizedBox.shrink(),
           ),
         ),

@@ -1,9 +1,8 @@
+import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/widgets/button/icon_button.dart';
-import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/common/widgets/self_sized_horizontal_list.dart';
 import 'package:pilinarafuture/common/widgets/view_insets_safe_area.dart';
-import 'package:pilinarafuture/models/common/image_type.dart';
 import 'package:pilinarafuture/pages/contact/view.dart';
 import 'package:pilinarafuture/utils/extension/scroll_controller_ext.dart';
 import 'package:pilinarafuture/utils/request_utils.dart';
@@ -124,11 +123,10 @@ class _SharePanelState extends State<SharePanel> {
                                     children: [
                                       Padding(
                                         padding: const EdgeInsets.all(5),
-                                        child: NetworkImgLayer(
-                                          width: 40,
-                                          height: 40,
-                                          src: item.avatar,
-                                          type: ImageType.avatar,
+                                        child: PendantAvatar(
+                                          item.avatar,
+                                          size: 40,
+                                          mid: item.mid,
                                         ),
                                       ),
                                       const SizedBox(height: 2),

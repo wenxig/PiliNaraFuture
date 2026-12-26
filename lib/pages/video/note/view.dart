@@ -1,13 +1,12 @@
+import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/skeleton/video_reply.dart';
 import 'package:pilinarafuture/common/sliver_single_child_delegate.dart';
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
-import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/mini_scaffold.dart';
 import 'package:pilinarafuture/http/loading_state.dart';
-import 'package:pilinarafuture/models/common/image_type.dart';
 import 'package:pilinarafuture/models_new/video/video_note_list/list.dart';
 import 'package:pilinarafuture/pages/common/slide/common_slide_page.dart';
 import 'package:pilinarafuture/pages/video/note/controller.dart';
@@ -214,11 +213,11 @@ class _NoteListPageState extends State<NoteListPage>
             children: [
               GestureDetector(
                 onTap: () => nav.space(item.author!.mid),
-                child: NetworkImgLayer(
-                  height: 34,
-                  width: 34,
-                  src: item.author!.face,
-                  type: ImageType.avatar,
+                child: PendantAvatar(
+                  item.author!.face,
+                  size: 34,
+                  mid: item.author!.mid,
+                  pendantImage: item.author!.pendant?.image,
                 ),
               ),
               const SizedBox(width: 12),
