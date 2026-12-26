@@ -1,4 +1,5 @@
 import 'package:flutter/services.dart';
+import 'package:pilinarafuture/common/widgets/draggable_sheet/dyn.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
@@ -54,7 +55,18 @@ void main() {
                 builder: (_) => DiscardGuard(
                   sheet: sheet,
                   changed: () => dirty,
-                  child: const Text('draft'),
+                  child: DynDraggableScrollableSheet(
+                    controller: sheet,
+                    expand: false,
+                    snap: true,
+                    initialChildSize: 1,
+                    minChildSize: .15,
+                    shouldCloseOnMinExtent: false,
+                    builder: (_, scroll) => ListView(
+                      controller: scroll,
+                      children: const [Text('draft')],
+                    ),
+                  ),
                 ),
               ),
               child: const Text('open'),
@@ -70,7 +82,13 @@ void main() {
 
     await t.tap(find.text('open'));
     await t.pumpAndSettle();
+    sheet.jumpTo(.15);
+    await t.pumpAndSettle();
+    expect(sheet.size, 1);
+    expect(find.text(tr('publish.discard')), findsOneWidget);
     await back();
+    await t.tapAt(const Offset(10, 10));
+    await t.pumpAndSettle();
     expect(find.text(tr('publish.discard')), findsOneWidget);
     await back();
     expect(find.text('draft'), findsOneWidget);
