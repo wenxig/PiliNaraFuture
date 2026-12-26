@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/common/app_motion.dart';
+
 import 'dart:async';
 import 'dart:math' show max, min;
 
@@ -562,60 +564,71 @@ class _PipWindowState extends State<PipWindow>
                                   ),
                                 ),
                               ),
-                              if (interactive && _showControls) ...[
-                                Positioned.fill(
-                                  child: IgnorePointer(
-                                    child: Container(
-                                      color: Colors.black.withValues(
-                                        alpha: 0.4,
+                              Positioned.fill(
+                                child: PipControlsOverlay(
+                                  visible: interactive && _showControls,
+                                  child: Stack(
+                                    children: [
+                                      Positioned.fill(
+                                        child: IgnorePointer(
+                                          child: Container(
+                                            color: Colors.black.withValues(
+                                              alpha: 0.4,
+                                            ),
+                                          ),
+                                        ),
                                       ),
-                                    ),
+                                      // 左上角关闭：先播缩小淡出再 stopPip。
+                                      // 次要按钮触控目标仅比图标大一圈,
+                                      // 同系统 PiP 顶部按钮,降低误触
+                                      Positioned(
+                                        top: 2,
+                                        left: 4,
+                                        child: PipControlButton(
+                                          targetSize: topControl,
+                                          onTap: _beginClose,
+                                          icon: const Icon(
+                                            Icons.close,
+                                            color: Colors.white,
+                                            size: 21,
+                                          ),
+                                        ),
+                                      ),
+                                      // 右上角还原：归位动画启动，窗口保持显示飞向页面。
+                                      // 次要按钮,触控目标仅比图标大一圈
+                                      Positioned(
+                                        top: 2,
+                                        right: 4,
+                                        child: PipControlButton(
+                                          targetSize: topControl,
+                                          onTap: () {
+                                            _hideTimer?.cancel();
+                                            widget.onTapToReturn();
+                                          },
+                                          icon: Icon(
+                                            Icons.open_in_full,
+                                            color: Colors.white,
+                                            size: widget.onRefresh == null
+                                                ? 19
+                                                : 18,
+                                          ),
+                                        ),
+                                      ),
+                                      // 底部控制栏:主操作按钮触控目标自适应(正常档 48,
+                                      // 同系统 PiP 的 pip_action_size,图标居中四周留白;
+                                      // 窄窗收缩见 bottomControl),间距 8dp
+                                      Positioned(
+                                        left: 0,
+                                        right: 0,
+                                        bottom: 4,
+                                        child: _buildPlaybackControls(
+                                          bottomControl,
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                 ),
-                                // 左上角关闭：先播缩小淡出再 stopPip。
-                                // 次要按钮触控目标仅比图标大一圈,
-                                // 同系统 PiP 顶部按钮,降低误触
-                                Positioned(
-                                  top: 2,
-                                  left: 4,
-                                  child: PipControlButton(
-                                    targetSize: topControl,
-                                    onTap: _beginClose,
-                                    icon: const Icon(
-                                      Icons.close,
-                                      color: Colors.white,
-                                      size: 21,
-                                    ),
-                                  ),
-                                ),
-                                // 右上角还原：归位动画启动，窗口保持显示飞向页面。
-                                // 次要按钮,触控目标仅比图标大一圈
-                                Positioned(
-                                  top: 2,
-                                  right: 4,
-                                  child: PipControlButton(
-                                    targetSize: topControl,
-                                    onTap: () {
-                                      _hideTimer?.cancel();
-                                      widget.onTapToReturn();
-                                    },
-                                    icon: Icon(
-                                      Icons.open_in_full,
-                                      color: Colors.white,
-                                      size: widget.onRefresh == null ? 19 : 18,
-                                    ),
-                                  ),
-                                ),
-                                // 底部控制栏:主操作按钮触控目标自适应(正常档 48,
-                                // 同系统 PiP 的 pip_action_size,图标居中四周留白;
-                                // 窄窗收缩见 bottomControl),间距 8dp
-                                Positioned(
-                                  left: 0,
-                                  right: 0,
-                                  bottom: 4,
-                                  child: _buildPlaybackControls(bottomControl),
-                                ),
-                              ],
+                              ),
                             ],
                           ),
                         ),
@@ -630,4 +643,27 @@ class _PipWindowState extends State<PipWindow>
       );
     });
   }
+}
+
+class PipControlsOverlay extends StatelessWidget {
+  const PipControlsOverlay({
+    super.key,
+    required this.visible,
+    required this.child,
+  });
+  final bool visible;
+  final Widget child;
+  @override
+  Widget build(BuildContext context) => IgnorePointer(
+    ignoring: !visible,
+    child: ExcludeSemantics(
+      excluding: !visible,
+      child: AnimatedOpacity(
+        opacity: visible ? 1 : 0,
+        duration: const Duration(milliseconds: 120),
+        curve: AppMotion.out,
+        child: child,
+      ),
+    ),
+  );
 }
