@@ -574,6 +574,111 @@ class HeaderControlState extends State<HeaderControl>
           child: ListView(
             padding: const EdgeInsets.symmetric(vertical: 14),
             children: [
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Row(
+                  spacing: 10,
+                  children: [
+                    if (PlatformUtils.isDesktop) ...[
+                      ActionIconItem(
+                        tooltip: tr(
+                          'pages.video.widgets.header_control.tooltip_20290c83',
+                        ),
+                        onTap: () => videoDetailCtr.rotate = videoDetailCtr
+                            .calcRotate(-90),
+                        iconData: Icons.rotate_left,
+                      ),
+                      ActionIconItem(
+                        tooltip: tr(
+                          'pages.video.widgets.header_control.tooltip_55d9d968',
+                        ),
+                        onTap: () => videoDetailCtr.rotate = videoDetailCtr
+                            .calcRotate(90),
+                        iconData: Icons.rotate_right,
+                      ),
+                    ],
+                    Obx(
+                      () => ActionRowLineItem(
+                        text: tr(
+                          'pages.video.widgets.header_control.text_7e83e944',
+                        ),
+                        iconData: Icons.flip,
+                        onTap: plPlayerController.flipX.toggle,
+                        selectStatus: plPlayerController.flipX.value,
+                      ),
+                    ),
+                    Obx(
+                      () => ActionRowLineItem(
+                        text: tr(
+                          'pages.video.widgets.header_control.text_6be1a125',
+                        ),
+                        iconData: CustomIcons.flip_rotate_90,
+                        onTap: plPlayerController.flipY.toggle,
+                        selectStatus: plPlayerController.flipY.value,
+                      ),
+                    ),
+                    if ((isFileSource &&
+                            !(plPlayerController.dataSource as FileSource)
+                                .isMp4) ||
+                        (!isFileSource &&
+                            videoDetailCtr.audioUrl?.isNotEmpty == true))
+                      Obx(() {
+                        final onlyPlayAudio =
+                            plPlayerController.onlyPlayAudio.value;
+                        return ActionRowLineItem(
+                          iconData: Icons.headphones,
+                          onTap: () {
+                            plPlayerController.onlyPlayAudio.value =
+                                !onlyPlayAudio;
+                            plPlayerController.markManualOnlyPlayAudio(
+                              !onlyPlayAudio,
+                            );
+                            final player =
+                                plPlayerController.videoPlayerController!;
+                            if (onlyPlayAudio &&
+                                player.state.tracks.video.length <= 2) {
+                              videoDetailCtr.playerInit();
+                            } else {
+                              player.setProperty(
+                                'file-local-options/vid',
+                                onlyPlayAudio ? 'auto' : 'no',
+                              );
+                            }
+                          },
+                          text: tr(
+                            'pages.video.widgets.header_control.text_cd46a0d6',
+                          ),
+                          selectStatus: onlyPlayAudio,
+                        );
+                      }),
+                    if (PlatformUtils.isMobile)
+                      Obx(
+                        () => ActionRowLineItem(
+                          iconData: Icons.play_circle_outline,
+                          onTap: plPlayerController.setContinuePlayInBackground,
+                          text: tr(
+                            'pages.video.widgets.header_control.text_2ec4cc0c',
+                          ),
+                          selectStatus:
+                              plPlayerController.continuePlayInBackground.value,
+                        ),
+                      ),
+                    Obx(
+                      () => ActionRowLineItem(
+                        iconData: Icons.graphic_eq,
+                        onTap: plPlayerController.toggleLoudnessBalance,
+                        text: tr(
+                          'pages.video.widgets.header_control.text_a4ed5fb3',
+                        ),
+                        selectStatus:
+                            plPlayerController.enableAudioNormalization,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const Divider(height: 24, indent: 16, endIndent: 16),
               if (widget.canAdjustPageRatio?.call() ?? false)
                 ListTile(
                   dense: true,
@@ -872,110 +977,6 @@ class HeaderControlState extends State<HeaderControl>
                     }
                   },
                 ),
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: Row(
-                  spacing: 10,
-                  children: [
-                    if (PlatformUtils.isDesktop) ...[
-                      ActionIconItem(
-                        tooltip: tr(
-                          'pages.video.widgets.header_control.tooltip_20290c83',
-                        ),
-                        onTap: () => videoDetailCtr.rotate = videoDetailCtr
-                            .calcRotate(-90),
-                        iconData: Icons.rotate_left,
-                      ),
-                      ActionIconItem(
-                        tooltip: tr(
-                          'pages.video.widgets.header_control.tooltip_55d9d968',
-                        ),
-                        onTap: () => videoDetailCtr.rotate = videoDetailCtr
-                            .calcRotate(90),
-                        iconData: Icons.rotate_right,
-                      ),
-                    ],
-                    Obx(
-                      () => ActionRowLineItem(
-                        text: tr(
-                          'pages.video.widgets.header_control.text_7e83e944',
-                        ),
-                        iconData: Icons.flip,
-                        onTap: plPlayerController.flipX.toggle,
-                        selectStatus: plPlayerController.flipX.value,
-                      ),
-                    ),
-                    Obx(
-                      () => ActionRowLineItem(
-                        text: tr(
-                          'pages.video.widgets.header_control.text_6be1a125',
-                        ),
-                        iconData: CustomIcons.flip_rotate_90,
-                        onTap: plPlayerController.flipY.toggle,
-                        selectStatus: plPlayerController.flipY.value,
-                      ),
-                    ),
-                    if ((isFileSource &&
-                            !(plPlayerController.dataSource as FileSource)
-                                .isMp4) ||
-                        (!isFileSource &&
-                            videoDetailCtr.audioUrl?.isNotEmpty == true))
-                      Obx(() {
-                        final onlyPlayAudio =
-                            plPlayerController.onlyPlayAudio.value;
-                        return ActionRowLineItem(
-                          iconData: Icons.headphones,
-                          onTap: () {
-                            plPlayerController.onlyPlayAudio.value =
-                                !onlyPlayAudio;
-                            plPlayerController.markManualOnlyPlayAudio(
-                              !onlyPlayAudio,
-                            );
-                            final player =
-                                plPlayerController.videoPlayerController!;
-                            if (onlyPlayAudio &&
-                                player.state.tracks.video.length <= 2) {
-                              videoDetailCtr.playerInit();
-                            } else {
-                              player.setProperty(
-                                'file-local-options/vid',
-                                onlyPlayAudio ? 'auto' : 'no',
-                              );
-                            }
-                          },
-                          text: tr(
-                            'pages.video.widgets.header_control.text_cd46a0d6',
-                          ),
-                          selectStatus: onlyPlayAudio,
-                        );
-                      }),
-                    if (PlatformUtils.isMobile)
-                      Obx(
-                        () => ActionRowLineItem(
-                          iconData: Icons.play_circle_outline,
-                          onTap: plPlayerController.setContinuePlayInBackground,
-                          text: tr(
-                            'pages.video.widgets.header_control.text_2ec4cc0c',
-                          ),
-                          selectStatus:
-                              plPlayerController.continuePlayInBackground.value,
-                        ),
-                      ),
-                    Obx(
-                      () => ActionRowLineItem(
-                        iconData: Icons.graphic_eq,
-                        onTap: plPlayerController.toggleLoudnessBalance,
-                        text: tr(
-                          'pages.video.widgets.header_control.text_a4ed5fb3',
-                        ),
-                        selectStatus:
-                            plPlayerController.enableAudioNormalization,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
               if (!isFileSource) ...[
                 ListTile(
                   dense: true,
