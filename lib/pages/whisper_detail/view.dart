@@ -204,7 +204,7 @@ class _WhisperDetailPageState
             height: 42,
             onTap: () => _whisperDetailController.sendMsg(
               message: '${item.msgKey}',
-              onClearText: editController.clear,
+
               msgType: .EN_MSG_TYPE_DRAW_BACK,
               index: index,
             ),
@@ -251,7 +251,7 @@ class _WhisperDetailPageState
                   Get.back();
                   _whisperDetailController.sendMsg(
                     message: '${item.msgKey}',
-                    onClearText: editController.clear,
+
                     msgType: .EN_MSG_TYPE_DRAW_BACK,
                     index: index,
                   );
@@ -318,13 +318,23 @@ class _WhisperDetailPageState
             ),
           ),
           Obx(() {
+            if (_whisperDetailController.sending.value)
+              return const SizedBox.square(
+                dimension: 48,
+                child: Padding(
+                  padding: EdgeInsets.all(14),
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                ),
+              );
             final enablePublish = this.enablePublish.value;
             return IconButton(
               onPressed: () async {
                 if (enablePublish) {
+                  final sent = editController.rawText;
                   _whisperDetailController.sendMsg(
-                    message: editController.rawText,
+                    message: sent,
                     onClearText: () {
+                      if (!mounted || editController.rawText != sent) return;
                       editController.clear();
                       this.enablePublish.value = false;
                     },
@@ -365,7 +375,6 @@ class _WhisperDetailPageState
                         await _whisperDetailController
                             .sendMsg(
                               picMsg: picMsg,
-                              onClearText: editController.clear,
                             )
                             .whenComplete(() {
                               if (PlatformUtils.isMobile) {

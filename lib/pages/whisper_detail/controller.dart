@@ -74,78 +74,57 @@ class WhisperDetailController extends CommonListController<RspSessionMsg, Msg> {
     }
   }
 
-  late bool _isSending = false;
+  final sending = false.obs;
   Future<void> sendMsg({
     String? message,
     Map? picMsg,
-    required VoidCallback onClearText,
+    VoidCallback? onClearText,
     MsgType? msgType,
     int? index,
   }) async {
-    // debug
-    // if (loadingState.value case Success(:final response)) {
-    //   final list = List.of(response ?? <Msg>[])
-    //     ..insert(
-    //       0,
-    //       Msg.create()..mergeFromProto3Json({
-    //         "senderUid": "${account.mid}",
-    //         "receiverType": 1,
-    //         "receiverId": "$mid",
-    //         "msgType": msgType,
-    //         "content": jsonEncode({"content": message}),
-    //         "msgSeqno": "1",
-    //         "timestamp": "${DateTime.now().millisecondsSinceEpoch ~/ 1000}",
-    //         "atUids": ["0"],
-    //         "msgKey": "2",
-    //         "msgSource": msgType,
-    //       }),
-    //     );
-    //   loadingState.value = Success(list);
-    // }
-    // onClearText();
-    // scrollController.jumpToTop();
-    // SmartDialog.showToast('发送成功');
-    // return;
     assert((message != null) ^ (picMsg != null));
-    if (_isSending) return;
-    _isSending = true;
-    feedBack();
-    SmartDialog.dismiss();
-    if (!account.isLogin) {
-      SmartDialog.showToast(
-        tr('pages.whisper_detail.controller.showtoast_48144f96'),
-      );
-      return;
-    }
-    final res = await ImGrpc.sendMsg(
-      senderUid: account.mid,
-      receiverId: mid!,
-      content: msgType == .EN_MSG_TYPE_DRAW_BACK
-          ? message!
-          : jsonEncode(picMsg ?? {"content": message!}),
-      msgType:
-          msgType ?? (picMsg != null ? .EN_MSG_TYPE_PIC : .EN_MSG_TYPE_TEXT),
-    );
-    SmartDialog.dismiss();
-    if (res.isSuccess) {
-      if (msgType == .EN_MSG_TYPE_DRAW_BACK) {
-        loadingState
-          ..value.data![index!].msgStatus = 1
-          ..refresh();
+    if (sending.value) return;
+    sending.value = true;
+    try {
+      feedBack();
+      SmartDialog.dismiss();
+      if (!account.isLogin) {
         SmartDialog.showToast(
-          tr('pages.whisper_detail.controller.showtoast_80784c04'),
+          tr('pages.whisper_detail.controller.showtoast_48144f96'),
         );
-      } else {
-        onRefresh();
-        onClearText();
-        SmartDialog.showToast(
-          tr('pages.whisper_detail.controller.showtoast_34c680fe'),
-        );
+        return;
       }
-    } else {
-      res.toast();
+      final res = await ImGrpc.sendMsg(
+        senderUid: account.mid,
+        receiverId: mid!,
+        content: msgType == .EN_MSG_TYPE_DRAW_BACK
+            ? message!
+            : jsonEncode(picMsg ?? {"content": message!}),
+        msgType:
+            msgType ?? (picMsg != null ? .EN_MSG_TYPE_PIC : .EN_MSG_TYPE_TEXT),
+      );
+      SmartDialog.dismiss();
+      if (res.isSuccess) {
+        if (msgType == .EN_MSG_TYPE_DRAW_BACK) {
+          loadingState
+            ..value.data![index!].msgStatus = 1
+            ..refresh();
+          SmartDialog.showToast(
+            tr('pages.whisper_detail.controller.showtoast_80784c04'),
+          );
+        } else {
+          onRefresh();
+          onClearText?.call();
+          SmartDialog.showToast(
+            tr('pages.whisper_detail.controller.showtoast_34c680fe'),
+          );
+        }
+      } else {
+        res.toast();
+      }
+    } finally {
+      sending.value = false;
     }
-    _isSending = false;
   }
 
   @override
