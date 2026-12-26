@@ -28,6 +28,7 @@ import 'package:pilinarafuture/pages/search/widgets/search_text.dart';
 import 'package:pilinarafuture/pages/video/controller.dart';
 import 'package:pilinarafuture/pages/video/introduction/ugc/controller.dart';
 import 'package:pilinarafuture/pages/video/introduction/ugc/widgets/action_item.dart';
+import 'package:pilinarafuture/pages/video/introduction/ugc/widgets/ugc_action.dart';
 import 'package:pilinarafuture/pages/video/introduction/ugc/widgets/page.dart';
 import 'package:pilinarafuture/pages/video/introduction/ugc/widgets/season.dart';
 import 'package:pilinarafuture/utils/app_scheme.dart';
@@ -485,19 +486,10 @@ class _UgcIntroPanelState extends State<UgcIntroPanel> {
       child: Row(
         crossAxisAlignment: .start,
         children: [
-          Obx(
-            () => ActionItem(
-              animation: introController.tripleAnimation,
-              icon: const Icon(FontAwesomeIcons.thumbsUp),
-              selectIcon: const Icon(FontAwesomeIcons.solidThumbsUp),
-              selectStatus: introController.hasLike.value,
-              semanticsLabel: tr(
-                'pages.video.introduction.ugc.view.semanticslabel_aced5d7f',
-              ),
-              text: !isLoading ? NumUtils.numFormat(stat!.like) : null,
-              onStartTriple: introController.onStartTriple,
-              onCancelTriple: introController.onCancelTriple,
-            ),
+          UgcAction(
+            type: .like,
+            intro: introController,
+            count: () => !isLoading ? NumUtils.numFormat(stat!.like) : null,
           ),
           Obx(
             () => ActionItem(
@@ -513,35 +505,15 @@ class _UgcIntroPanelState extends State<UgcIntroPanel> {
               text: tr('pages.video.introduction.ugc.view.text_85b73b13'),
             ),
           ),
-          Obx(
-            () => ActionItem(
-              animation: introController.tripleAnimation,
-              icon: const Icon(FontAwesomeIcons.b),
-              selectIcon: const Icon(FontAwesomeIcons.b),
-              onTap: introController.actionCoinVideo,
-              selectStatus: introController.hasCoin,
-              semanticsLabel: tr(
-                'pages.video.introduction.ugc.view.semanticslabel_9e7e005e',
-              ),
-              text: !isLoading ? NumUtils.numFormat(stat!.coin) : null,
-            ),
+          UgcAction(
+            type: .coin,
+            intro: introController,
+            count: () => !isLoading ? NumUtils.numFormat(stat!.coin) : null,
           ),
-          Obx(
-            () => ActionItem(
-              animation: introController.tripleAnimation,
-              icon: const Icon(FontAwesomeIcons.star),
-              selectIcon: const Icon(FontAwesomeIcons.solidStar),
-              onTap: () => introController.showFavBottomSheet(context),
-              onLongPress: () => introController.showFavBottomSheet(
-                context,
-                isLongPress: true,
-              ),
-              selectStatus: introController.hasFav.value,
-              semanticsLabel: tr(
-                'pages.video.introduction.ugc.view.semanticslabel_60a53514',
-              ),
-              text: !isLoading ? NumUtils.numFormat(stat!.favorite) : null,
-            ),
+          UgcAction(
+            type: .favorite,
+            intro: introController,
+            count: () => !isLoading ? NumUtils.numFormat(stat!.favorite) : null,
           ),
           if (Pref.showCacheBtn)
             ActionItem(
