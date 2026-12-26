@@ -1,17 +1,21 @@
 import 'package:pilinarafuture/models_new/space/space/top.dart';
 
 class CollectionTopSimple {
-  Top? top;
+  final List<TopImage> images;
+  final bool isPublic;
+  final int orderType;
 
-  CollectionTopSimple({
-    this.top,
-  });
-
-  factory CollectionTopSimple.fromJson(Map<String, dynamic> json) {
-    return CollectionTopSimple(
-      top: json['top'] == null
-          ? null
-          : Top.fromJson(json['top'] as Map<String, dynamic>),
-    );
-  }
+  CollectionTopSimple.fromJson(Map json)
+    : images = TopImage.parseList(switch (json['top']) {
+        {'result': final result} => result,
+        _ => null,
+      }),
+      isPublic = switch (json['preference']) {
+        {'collection_public': true} => true,
+        _ => false,
+      },
+      orderType = switch (json['preference']) {
+        {'order_type': int order} => order,
+        _ => 0,
+      };
 }

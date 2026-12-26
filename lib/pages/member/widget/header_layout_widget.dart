@@ -24,11 +24,9 @@ const double kHeaderHeight = 135.0;
 
 const double kAvatarSize = 80.0;
 const double _kAvatarLeftPadding = 20.0;
-const double _kAvatarTopPadding = 115.0;
-const double _kAvatarEffectiveHeight =
-    kAvatarSize - (kHeaderHeight - _kAvatarTopPadding);
+const double _avatarOverlap = 20.0;
+const double _kAvatarEffectiveHeight = kAvatarSize - _avatarOverlap;
 
-const double _kActionsTopPadding = 140.0;
 const double _kActionsLeftPadding = 160.0;
 const double _kActionsRightPadding = 15.0;
 
@@ -76,17 +74,15 @@ class RenderHeaderWidget extends RenderBox
 
   @override
   void performLayout() {
-    double height = kHeaderHeight;
+    header.layout(constraints, parentUsesSize: true);
+    final height = header.size.height;
     final maxWidth = constraints.maxWidth;
 
-    setOffset(
-      header..layout(constraints),
-      Offset.zero,
-    );
+    setOffset(header, Offset.zero);
 
     setOffset(
       avatar..layout(constraints),
-      const Offset(_kAvatarLeftPadding, _kAvatarTopPadding),
+      Offset(_kAvatarLeftPadding, height - _avatarOverlap),
     );
 
     final actions = this.actions;
@@ -101,16 +97,17 @@ class RenderHeaderWidget extends RenderBox
               parentUsesSize: true,
             ))
             .size;
-    height += (math.max(_kAvatarEffectiveHeight, childSize.height)) + 5.0;
+    final extent =
+        height + math.max(_kAvatarEffectiveHeight, childSize.height) + 5.0;
     setOffset(
       actions,
       Offset(
         maxWidth - childSize.width - _kActionsRightPadding,
-        _kActionsTopPadding,
+        height + 5,
       ),
     );
 
-    size = constraints.constrainDimensions(maxWidth, height);
+    size = constraints.constrainDimensions(maxWidth, extent);
   }
 
   @override

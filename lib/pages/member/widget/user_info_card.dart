@@ -1,12 +1,9 @@
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
-import 'package:pilinarafuture/common/assets.dart';
 import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/avatars.dart';
 import 'package:pilinarafuture/common/widgets/image_viewer/hero.dart';
 import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
-import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
-    show tabBarScrollPhysics;
 import 'package:pilinarafuture/common/widgets/selection_text.dart';
 import 'package:pilinarafuture/common/widgets/view_safe_area.dart';
 import 'package:pilinarafuture/http/live.dart';
@@ -20,10 +17,10 @@ import 'package:pilinarafuture/models_new/space/space/followings_followed_upper.
 import 'package:pilinarafuture/models_new/space/space/images.dart';
 import 'package:pilinarafuture/models_new/space/space/live.dart';
 import 'package:pilinarafuture/models_new/space/space/pr_info.dart';
-import 'package:pilinarafuture/models_new/space/space/top.dart';
 import 'package:pilinarafuture/pages/fan/view.dart';
 import 'package:pilinarafuture/pages/follow/view.dart';
 import 'package:pilinarafuture/pages/follow_type/followed/view.dart';
+import 'package:pilinarafuture/pages/member/collection/header.dart';
 import 'package:pilinarafuture/pages/member/widget/header_layout_widget.dart';
 import 'package:pilinarafuture/pages/member/widget/medal_widget.dart';
 import 'package:pilinarafuture/pages/member_guard/view.dart';
@@ -59,6 +56,7 @@ class UserInfoCard extends StatelessWidget {
     this.live,
     this.silence,
     required this.headerControllerBuilder,
+    required this.onCollection,
     required this.showLiveMedalWall,
     required this.charges,
     required this.chargeCount,
@@ -77,6 +75,7 @@ class UserInfoCard extends StatelessWidget {
   final Live? live;
   final int? silence;
   final ValueGetter<PageController> headerControllerBuilder;
+  final VoidCallback? onCollection;
   final VoidCallback showLiveMedalWall;
   final List<ElecItem>? charges;
   final Object? chargeCount;
@@ -163,6 +162,16 @@ class UserInfoCard extends StatelessWidget {
       if (card.followingsFollowedUpper?.items?.isNotEmpty ?? false)
         _buildFollowedUp(colorScheme, card.followingsFollowedUpper!),
       _buildExtraInfo(colorScheme),
+      if (onCollection != null &&
+          (!isPortrait || images.collectionTopSimple!.images.isEmpty))
+        Padding(
+          padding: const EdgeInsets.only(left: 12),
+          child: TextButton.icon(
+            onPressed: onCollection,
+            icon: const Icon(Icons.collections_outlined, size: 18),
+            label: Text(tr('collection.hall')),
+          ),
+        ),
       if (silence == 1) _buildBanWidget(colorScheme, isLight),
     ];
   }
@@ -623,14 +632,19 @@ class UserInfoCard extends StatelessWidget {
     bool isLight,
     double width,
   ) {
-    final imgUrls = images.collectionTopSimple?.top?.imgUrls;
+    final imgUrls = images.collectionTopSimple?.images;
     return Column(
       mainAxisSize: .min,
       crossAxisAlignment: .start,
       children: [
         HeaderLayoutWidget(
           header: imgUrls != null && imgUrls.isNotEmpty
-              ? _buildCollectionHeader(context, scheme, isLight, imgUrls, width)
+              ? CollectionHeader(
+                  images: imgUrls,
+                  height: collectionHeight(width),
+                  controller: headerControllerBuilder(),
+                  onOpen: onCollection,
+                )
               : _buildHeader(
                   context,
                   isLight,
@@ -654,119 +668,19 @@ class UserInfoCard extends StatelessWidget {
     );
   }
 
-  Widget _buildCollectionHeader(
-    BuildContext context,
-    ColorScheme scheme,
-    bool isLight,
-    List<TopImage> imgUrls,
-    double width,
-  ) {
-    if (imgUrls.length == 1) {
-      final img = imgUrls.first;
-      final title = img.title;
-      Widget child = _buildHeader(
-        context,
-        isLight,
-        width,
-        img.header,
-        filter: false,
-        fullCover: img.fullCover,
-        alignment: Alignment(0.0, img.dy),
-      );
-      if (title != null) {
-        return Stack(
-          clipBehavior: .none,
-          children: [
-            child,
-            Positioned(
-              right: 0,
-              bottom: 0,
-              child: _headerWrapper(_headerTitle(title)),
-            ),
-          ],
-        );
-      }
-      return child;
-    }
-    final controller = headerControllerBuilder();
-    final memCacheWidth = width.cacheSize(context);
-    return GestureDetector(
-      behavior: .opaque,
-      onTap: () => PageUtils.imageView(
-        initialPage: controller.page?.round() ?? 0,
-        imgList: imgUrls.map((e) => SourceModel(url: e.fullCover)).toList(),
-        onPageChanged: controller.jumpToPage,
-      ),
-      child: Stack(
-        clipBehavior: .none,
-        children: [
-          SizedBox(
-            width: .infinity,
-            height: kHeaderHeight,
-            child: PageView.builder(
-              controller: controller,
-              itemCount: imgUrls.length,
-              physics: tabBarScrollPhysics,
-              itemBuilder: (context, index) {
-                final img = imgUrls[index];
-                return fromHero(
-                  tag: img.fullCover,
-                  child: CachedNetworkImage(
-                    fit: .cover,
-                    gaplessPlayback: true,
-                    alignment: Alignment(0.0, img.dy),
-                    height: kHeaderHeight,
-                    width: width,
-                    memCacheWidth: memCacheWidth,
-                    imageUrl: ImageUtils.thumbnailUrl(img.header),
-                    fadeInDuration: const Duration(milliseconds: 120),
-                    fadeOutDuration: const Duration(milliseconds: 120),
-                    placeholder: (_, _) =>
-                        const SizedBox(width: .infinity, height: kHeaderHeight),
-                  ),
-                );
-              },
-            ),
-          ),
-          Positioned(
-            right: 0,
-            bottom: 3.5,
-            child: _headerWrapper(
-              HeaderTitle(images: imgUrls, pageController: controller),
-            ),
-          ),
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 0,
-            child: HeaderIndicator(
-              length: imgUrls.length,
-              pageController: controller,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   Widget _buildHeader(
     BuildContext context,
     bool isLight,
     double width,
-    String imgUrl, {
-    bool filter = true,
-    String? fullCover,
-    Alignment alignment = .center,
-  }) {
-    final img = fullCover ?? imgUrl;
+    String imgUrl,
+  ) {
     return GestureDetector(
       behavior: .opaque,
-      onTap: () => PageUtils.imageView(imgList: [SourceModel(url: img)]),
+      onTap: () => PageUtils.imageView(imgList: [SourceModel(url: imgUrl)]),
       child: fromHero(
-        tag: img,
+        tag: imgUrl,
         child: CachedNetworkImage(
           fit: .cover,
-          alignment: alignment,
           height: kHeaderHeight,
           gaplessPlayback: true,
           width: width,
@@ -774,16 +688,8 @@ class UserInfoCard extends StatelessWidget {
           imageUrl: ImageUtils.thumbnailUrl(imgUrl),
           placeholder: (_, _) =>
               const SizedBox(width: .infinity, height: kHeaderHeight),
-          color: filter
-              ? isLight
-                    ? const Color(0x5DFFFFFF)
-                    : const Color(0x8D000000)
-              : null,
-          colorBlendMode: filter
-              ? isLight
-                    ? .lighten
-                    : .darken
-              : null,
+          color: isLight ? const Color(0x5DFFFFFF) : const Color(0x8D000000),
+          colorBlendMode: isLight ? .lighten : .darken,
           fadeInDuration: const Duration(milliseconds: 120),
           fadeOutDuration: const Duration(milliseconds: 120),
         ),
@@ -852,7 +758,6 @@ class UserInfoCard extends StatelessWidget {
         mainAxisSize: .min,
         crossAxisAlignment: .start,
         children: [
-          // _buildHeader(context),
           const SizedBox(height: kToolbarHeight),
           Row(
             children: [
@@ -1019,162 +924,4 @@ class UserInfoCard extends StatelessWidget {
       child: child,
     );
   }
-}
-
-class HeaderIndicator extends StatefulWidget {
-  const HeaderIndicator({
-    super.key,
-    required this.length,
-    required this.pageController,
-  });
-
-  final int length;
-  final PageController pageController;
-
-  @override
-  State<HeaderIndicator> createState() => _HeaderIndicatorState();
-}
-
-class _HeaderIndicatorState extends State<HeaderIndicator> {
-  late double _progress;
-
-  @override
-  void initState() {
-    super.initState();
-    _updateProgress();
-    widget.pageController.addListener(_listener);
-  }
-
-  void _listener() {
-    _updateProgress();
-    setState(() {});
-  }
-
-  void _updateProgress() {
-    _progress = ((widget.pageController.page ?? 0) + 1) / widget.length;
-  }
-
-  @override
-  void dispose() {
-    widget.pageController.removeListener(_listener);
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return LinearProgressIndicator(
-      // ignore: deprecated_member_use
-      year2023: true,
-      minHeight: 3.5,
-      backgroundColor: const Color(0xA09E9E9E),
-      value: _progress,
-    );
-  }
-}
-
-class HeaderTitle extends StatefulWidget {
-  const HeaderTitle({
-    super.key,
-    required this.images,
-    required this.pageController,
-  });
-
-  final List<TopImage> images;
-  final PageController pageController;
-
-  @override
-  State<HeaderTitle> createState() => _HeaderTitleState();
-}
-
-class _HeaderTitleState extends State<HeaderTitle> {
-  late int _index;
-
-  @override
-  void initState() {
-    super.initState();
-    _updateIndex();
-    widget.pageController.addListener(_listener);
-  }
-
-  void _listener() {
-    _updateIndex();
-    setState(() {});
-  }
-
-  void _updateIndex() {
-    _index = widget.pageController.page?.round() ?? 0;
-  }
-
-  @override
-  void dispose() {
-    widget.pageController.removeListener(_listener);
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final title = widget.images[_index].title;
-    if (title == null) return const SizedBox.shrink();
-    return _headerTitle(title);
-  }
-}
-
-Widget _headerTitle(TopTitle title) {
-  try {
-    return Column(
-      crossAxisAlignment: .end,
-      children: [
-        Text(
-          title.title!,
-          maxLines: 1,
-          overflow: .ellipsis,
-          style: const TextStyle(fontSize: 12, color: Colors.white),
-        ),
-        if (title.subTitle?.isNotEmpty ?? false)
-          Text(
-            title.subTitle!,
-            style: TextStyle(
-              fontSize: 12,
-              fontFamily: Assets.digitalNum,
-              color: title.subTitleColorFormat?.colors?.isNotEmpty == true
-                  ? ColourUtils.parseMedalColor(
-                      title.subTitleColorFormat!.colors!.last,
-                    )
-                  : Colors.white,
-            ),
-          ),
-      ],
-    );
-  } catch (e, s) {
-    if (kDebugMode) {
-      Utils.reportError(e, s);
-    }
-    return const SizedBox.shrink();
-  }
-}
-
-Widget _headerWrapper(Widget child) {
-  return IgnorePointer(
-    child: ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: 125),
-      child: DecoratedBox(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: .centerLeft,
-            end: .centerRight,
-            colors: [
-              Colors.transparent,
-              Colors.black12,
-              Colors.black38,
-              Colors.black45,
-            ],
-          ),
-        ),
-        child: Padding(
-          padding: const .only(left: 15, right: 5, bottom: 2),
-          child: child,
-        ),
-      ),
-    ),
-  );
 }

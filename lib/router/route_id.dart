@@ -13,6 +13,7 @@ enum RouteId {
   laterSearch('/_session/later-search'),
   liveDmBlockPage('/_session/live-dm-block-page'),
   mainReply('/_session/main-reply'),
+  memberCollection('/_session/member-collection'),
   memberGuard('/_session/member-guard'),
   msgLikeDetail('/_session/msg-like-detail'),
   sameFollowing('/_session/same-following'),

@@ -344,6 +344,8 @@ abstract final class Api {
 
   static const String space = '${HttpString.appBaseUrl}/x/v2/space';
 
+  static const String spaceCollection = '/x/garb/right/collection/simple_list';
+
   static const String spaceArchive =
       '${HttpString.appBaseUrl}/x/v2/space/archive/cursor';
 

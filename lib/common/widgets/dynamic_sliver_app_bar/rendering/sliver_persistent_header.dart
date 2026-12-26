@@ -128,10 +128,12 @@ class SliverPinnedHeader extends RenderObjectWidget {
   const SliverPinnedHeader({
     super.key,
     required this.delegate,
+    this.stretch = 0,
     this.onPerformLayout,
   });
 
   final SliverPersistentHeaderDelegate delegate;
+  final double stretch;
   final LayoutCallback? onPerformLayout;
 
   @override
@@ -140,7 +142,10 @@ class SliverPinnedHeader extends RenderObjectWidget {
 
   @override
   RenderSliverPinnedHeader createRenderObject(BuildContext context) {
-    return RenderSliverPinnedHeader(onPerformLayout: onPerformLayout);
+    return RenderSliverPinnedHeader(
+      onPerformLayout: onPerformLayout,
+      stretch: stretch,
+    );
   }
 
   @override
@@ -148,7 +153,9 @@ class SliverPinnedHeader extends RenderObjectWidget {
     BuildContext context,
     RenderSliverPinnedHeader renderObject,
   ) {
-    renderObject.onPerformLayout = onPerformLayout;
+    renderObject
+      ..onPerformLayout = onPerformLayout
+      ..stretch = stretch;
   }
 }
 
@@ -156,18 +163,28 @@ class RenderSliverPinnedHeader extends RenderSliverPersistentHeader {
   RenderSliverPinnedHeader({
     super.child,
     this.onPerformLayout,
+    this._stretch = 0,
   });
+
+  double _stretch;
+  set stretch(double value) {
+    if (_stretch == value) return;
+    _stretch = value;
+    markNeedsLayout();
+  }
 
   LayoutCallback? onPerformLayout;
 
   ({double crossAxisExtent, double maxExtent})? _maxExtent;
-  double? get maxExtent => _maxExtent?.maxExtent;
+  // Store the resting height even if a resize occurs during a drag.
+  double? get maxExtent =>
+      _maxExtent == null ? null : _maxExtent!.maxExtent + _stretch;
 
   void _rawLayout() {
     child!.layout(constraints.asBoxConstraints(), parentUsesSize: true);
     _maxExtent = (
       crossAxisExtent: constraints.crossAxisExtent,
-      maxExtent: child!.size.height,
+      maxExtent: child!.size.height - _stretch,
     );
     onPerformLayout?.call(child!.size);
   }
@@ -175,11 +192,11 @@ class RenderSliverPinnedHeader extends RenderSliverPersistentHeader {
   void _layout() {
     final double shrinkOffset = math.min(
       constraints.scrollOffset,
-      _maxExtent!.maxExtent,
+      maxExtent!,
     );
     child!.layout(
       constraints.asBoxConstraints(
-        maxExtent: math.max(minExtent, _maxExtent!.maxExtent - shrinkOffset),
+        maxExtent: math.max(minExtent, maxExtent! - shrinkOffset),
       ),
       parentUsesSize: true,
     );
@@ -193,7 +210,7 @@ class RenderSliverPinnedHeader extends RenderSliverPersistentHeader {
     if (_maxExtent == null) {
       updateChildIfNeeded(
         constraints.scrollOffset,
-        _maxExtent?.maxExtent,
+        this.maxExtent,
         overlapsContent: overlapsContent,
       );
       _rawLayout();
@@ -201,7 +218,7 @@ class RenderSliverPinnedHeader extends RenderSliverPersistentHeader {
       if (_maxExtent!.crossAxisExtent == constraints.crossAxisExtent) {
         updateChildIfNeeded(
           constraints.scrollOffset,
-          _maxExtent?.maxExtent,
+          this.maxExtent,
           overlapsContent: overlapsContent,
         );
         _layout();
@@ -217,7 +234,7 @@ class RenderSliverPinnedHeader extends RenderSliverPersistentHeader {
           _needsUpdateChild = true;
           updateChildIfNeeded(
             constraints.scrollOffset,
-            _maxExtent?.maxExtent,
+            this.maxExtent,
             overlapsContent: overlapsContent,
           );
           _layout();
@@ -225,7 +242,7 @@ class RenderSliverPinnedHeader extends RenderSliverPersistentHeader {
       }
     }
     final childExtent = child!.size.height;
-    final maxExtent = _maxExtent!.maxExtent;
+    final maxExtent = this.maxExtent!;
     final double effectiveRemainingPaintExtent = math.max(
       0,
       constraints.remainingPaintExtent - constraints.overlap,

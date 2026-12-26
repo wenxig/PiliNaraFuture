@@ -1,0 +1,343 @@
+import 'package:flutter/gestures.dart' show VelocityTracker, kPrimaryButton;
+import 'package:flutter/physics.dart' show SpringSimulation;
+import 'package:material_ui/material_ui.dart';
+import 'package:pilinarafuture/common/assets.dart';
+import 'package:pilinarafuture/common/widgets/dynamic_sliver_app_bar/dynamic_sliver_app_bar.dart';
+import 'package:pilinarafuture/common/widgets/image_viewer/hero.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/models/common/image_preview_type.dart';
+import 'package:pilinarafuture/models_new/space/space/top.dart';
+import 'package:pilinarafuture/pages/member/collection/pager.dart';
+import 'package:pilinarafuture/utils/page_utils.dart';
+
+double collectionHeight(double width) => (width * .70).clamp(196.0, 300.0);
+
+class CollectionHeader extends StatelessWidget {
+  const CollectionHeader({
+    super.key,
+    required this.images,
+    required this.controller,
+    required this.onOpen,
+    required this.height,
+  });
+  final List<TopImage> images;
+  final PageController controller;
+  final VoidCallback? onOpen;
+  final double height;
+
+  void _preview(int index) => PageUtils.imageView(
+    initialPage: index,
+    imgList: images.map((e) => SourceModel(url: e.fullCover)).toList(),
+    onPageChanged: (page) {
+      if (controller.hasClients) controller.jumpToPage(page);
+    },
+  );
+
+  @override
+  Widget build(BuildContext context) => CollectionPager(
+    images: images,
+    controller: controller,
+    height: height + HeaderStretch.of(context),
+    header: true,
+    builder: (context, index, art) {
+      final image = images[index];
+      return Stack(
+        fit: .expand,
+        children: [
+          GestureDetector(
+            behavior: .opaque,
+            onTap: () => _preview(index),
+            child: fromHero(tag: image.fullCover, child: art),
+          ),
+          IgnorePointer(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: .topCenter,
+                  end: .bottomCenter,
+                  colors: [
+                    ColorScheme.of(context).surface.withValues(alpha: .72),
+                    Colors.transparent,
+                    Colors.transparent,
+                    Colors.black87,
+                  ],
+                  stops: const [0, .4, .65, 1],
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            bottom: 4,
+            left: 110,
+            right: 8,
+            child: Material(
+              type: .transparency,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(14),
+                onTap: onOpen ?? () => _preview(index),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 48),
+                  child: Row(
+                    mainAxisAlignment: .end,
+                    children: [
+                      Flexible(
+                        child: Column(
+                          mainAxisSize: .min,
+                          crossAxisAlignment: .end,
+                          children: [
+                            Text(
+                              image.title,
+                              maxLines: 1,
+                              overflow: .ellipsis,
+                              style: const TextStyle(
+                                fontWeight: .w600,
+                                color: Colors.white,
+                                fontSize: 13,
+                              ),
+                            ),
+                            Row(
+                              mainAxisSize: .min,
+                              children: [
+                                if (image.number.isNotEmpty)
+                                  Flexible(
+                                    flex: 3,
+                                    child: Text(
+                                      image.number,
+                                      overflow: .ellipsis,
+                                      maxLines: 1,
+                                      style: const TextStyle(
+                                        color: Color(0xffffdf9b),
+                                        fontFamily: Assets.digitalNum,
+                                        fontSize: 13,
+                                      ),
+                                    ),
+                                  ),
+                                if (onOpen != null)
+                                  Flexible(
+                                    flex: 2,
+                                    child: Padding(
+                                      padding: const EdgeInsets.only(left: 8),
+                                      child: Text(
+                                        tr('collection.hall'),
+                                        maxLines: 1,
+                                        overflow: .ellipsis,
+                                        style: const TextStyle(
+                                          fontSize: 12,
+                                          color: Colors.white,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                      if (onOpen != null)
+                        const Icon(
+                          Icons.chevron_right_rounded,
+                          color: Colors.white,
+                          size: 20,
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          if (images.length > 1)
+            Positioned(
+              left: 16,
+              bottom: 32,
+              child: IgnorePointer(
+                child: Text(
+                  '${index + 1} / ${images.length}',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 12,
+                    fontWeight: .w600,
+                  ),
+                ),
+              ),
+            ),
+        ],
+      );
+    },
+  );
+}
+
+/// Observe the header without claiming the drag from the nested scroll view.
+/// Only a downward gesture that started on an already expanded cover can open it.
+class CollectionPull extends StatefulWidget {
+  const CollectionPull({
+    super.key,
+    required this.child,
+    required this.height,
+    required this.atTop,
+    required this.onOpen,
+  });
+  final Widget child;
+  final double height;
+  final bool Function() atTop;
+  final VoidCallback onOpen;
+
+  @override
+  State<CollectionPull> createState() => _CollectionPullState();
+}
+
+class _CollectionPullState extends State<CollectionPull>
+    with SingleTickerProviderStateMixin {
+  static const _trigger = 88.0;
+  static const _spring = SpringDescription(
+    mass: 1,
+    stiffness: 625,
+    damping: 50,
+  );
+  late final _pull = AnimationController.unbounded(vsync: this);
+  int? _pointer;
+  late Offset _start;
+  late VelocityTracker _velocity;
+  double _initial = 0;
+  bool _vertical = false;
+
+  void _down(PointerDownEvent event) {
+    if (_pointer != null ||
+        event.buttons != kPrimaryButton ||
+        event.localPosition.dy > widget.height ||
+        !widget.atTop()) {
+      return;
+    }
+    _pointer = event.pointer;
+    _start = event.position;
+    _velocity = VelocityTracker.withKind(event.kind)
+      ..addPosition(event.timeStamp, event.position);
+    _vertical = false;
+    _initial = _pull.value;
+    _pull.stop();
+  }
+
+  void _move(PointerMoveEvent event) {
+    if (_pointer != event.pointer) return;
+    _velocity.addPosition(event.timeStamp, event.position);
+    final delta = event.position - _start;
+    if (!_vertical) {
+      if (delta.distance < 10) return;
+      if (delta.dy <= delta.dx.abs()) {
+        _finish(event, cancel: true);
+        return;
+      }
+      _vertical = true;
+    }
+    final distance = (_initial + delta.dy).clamp(0.0, double.infinity);
+    final over = distance - _trigger;
+    _pull.value = over <= 0 ? distance : _trigger + 68 * over / (68 + over);
+  }
+
+  void _finish(PointerEvent event, {bool cancel = false}) {
+    if (event.pointer != _pointer) return;
+    _pointer = null;
+    final value = _pull.value;
+    if (value <= 0) return;
+    _velocity.addPosition(event.timeStamp, event.position);
+    final speed = cancel ? 0.0 : _velocity.getVelocity().pixelsPerSecond.dy;
+    final open =
+        !cancel &&
+        _vertical &&
+        widget.atTop() &&
+        (value >= _trigger || (value >= 48 && speed > 900));
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _pull.value = 0;
+    } else {
+      _pull.animateWith(
+        SpringSimulation(
+          _spring,
+          value,
+          0,
+          speed.clamp(-2200.0, 1200.0),
+          snapToEnd: true,
+        ),
+      );
+    }
+    if (open) widget.onOpen();
+  }
+
+  @override
+  void dispose() {
+    _pull.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final reduced = MediaQuery.disableAnimationsOf(context);
+    final scheme = ColorScheme.of(context);
+    return Listener(
+      onPointerDown: _down,
+      onPointerMove: _move,
+      onPointerUp: _finish,
+      onPointerCancel: (event) => _finish(event, cancel: true),
+      child: AnimatedBuilder(
+        animation: _pull,
+        child: widget.child,
+        builder: (_, child) {
+          final distance = _pull.value.clamp(0.0, 160.0);
+          final armed = distance >= _trigger;
+          return Stack(
+            fit: .expand,
+            children: [
+              HeaderStretch(extent: reduced ? 0 : distance, child: child!),
+              if (distance > 0)
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  top: widget.height - 110 + (reduced ? 0 : distance),
+                  child: IgnorePointer(
+                    child: Opacity(
+                      opacity: (distance / 64).clamp(0.0, 1.0),
+                      child: Center(
+                        child: Material(
+                          color: armed
+                              ? scheme.primaryContainer
+                              : scheme.surface,
+                          borderRadius: BorderRadius.circular(24),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 8,
+                            ),
+                            child: Row(
+                              mainAxisSize: .min,
+                              children: [
+                                Icon(
+                                  armed
+                                      ? Icons.collections_rounded
+                                      : Icons.arrow_downward_rounded,
+                                  size: 18,
+                                ),
+                                const SizedBox(width: 6),
+                                Flexible(
+                                  child: Text(
+                                    armed
+                                        ? tr('collection.release')
+                                        : tr('collection.pull'),
+                                    style: const TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: .w600,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}

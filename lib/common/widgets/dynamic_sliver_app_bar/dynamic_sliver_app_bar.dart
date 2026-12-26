@@ -203,6 +203,21 @@ class _SliverAppBarDelegate extends SliverPersistentHeaderDelegate {
   }
 }
 
+/// Extra height shared by a stretching cover and its enclosing pinned sliver.
+/// The rest of the scroll view keeps its original layout while idle.
+class HeaderStretch extends InheritedWidget {
+  const HeaderStretch({super.key, required this.extent, required super.child});
+
+  final double extent;
+
+  static double of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<HeaderStretch>()?.extent ?? 0;
+
+  @override
+  bool updateShouldNotify(HeaderStretch oldWidget) =>
+      oldWidget.extent != extent;
+}
+
 class DynamicSliverAppBar extends StatelessWidget {
   const DynamicSliverAppBar.medium({
     super.key,
@@ -308,6 +323,7 @@ class DynamicSliverAppBar extends StatelessWidget {
         topPadding + kToolbarHeight + bottomHeight + 1;
 
     return SliverPinnedHeader(
+      stretch: HeaderStretch.of(context),
       onPerformLayout: onPerformLayout,
       delegate: _SliverAppBarDelegate(
         leading: leading,
