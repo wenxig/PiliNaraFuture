@@ -1,3 +1,4 @@
+import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pilinarafuture/pages/login/view.dart';
@@ -36,6 +37,10 @@ void main() {
       await t.pump(const Duration(milliseconds: 75));
       expect(find.byType(PrettyQrView), findsOneWidget);
       expect(t.getSize(find.byKey(key)), const Size.square(200));
+      final boundary = t.renderObject<RenderRepaintBoundary>(find.byKey(key));
+      final image = boundary.toImageSync(pixelRatio: 3);
+      expect((image.width, image.height), (600, 600));
+      image.dispose();
       await t.pump(const Duration(milliseconds: 75));
       await show(loading);
       expect(find.byType(PrettyQrView), findsNothing);

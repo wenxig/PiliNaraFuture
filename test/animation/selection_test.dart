@@ -33,7 +33,7 @@ void main() {
     expect(scale(), .94);
     expect(t.getSize(find.byType(AnimatedScale)), size);
     await show(false, true);
-    await t.pump(const Duration(milliseconds: 140));
+    await t.pump();
     expect(scale(), 1);
   });
 }

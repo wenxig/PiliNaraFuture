@@ -45,6 +45,18 @@ void main() {
         expect(opacity(), 1);
         await t.pump(const Duration(milliseconds: 100));
         await t.tap(find.byType(InkWell));
+        await t.pump();
+        expect(
+          t
+              .widget<Text>(
+                find.descendant(
+                  of: find.byType(EntryFade),
+                  matching: find.byType(Text),
+                ),
+              )
+              .data,
+          contains('10'),
+        );
         await t.pump(const Duration(milliseconds: 399));
         expect(values, isEmpty);
         await t.pump(const Duration(milliseconds: 1));
