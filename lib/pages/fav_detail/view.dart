@@ -271,6 +271,7 @@ class _FavDetailPageState extends State<FavDetailPage>
                     context: context,
                     isScrollControlled: true,
                     useSafeArea: true,
+                    enableDrag: false,
                     builder: (context) => RepostPanel(
                       rid: controller.mediaId,
                       dynType: 4300,

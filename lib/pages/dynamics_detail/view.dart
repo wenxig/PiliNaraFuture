@@ -550,6 +550,7 @@ class _DynamicDetailPageState extends CommonDynPageMultiState<DynamicDetailPage>
                           context: context,
                           isScrollControlled: true,
                           useSafeArea: true,
+                          enableDrag: false,
                           builder: (context) => RepostPanel(
                             item: dynItem,
                             onSuccess: () {

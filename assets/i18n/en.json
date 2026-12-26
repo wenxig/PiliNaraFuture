@@ -1,4 +1,5 @@
 {
+  "publish.discard": "Discard unpublished changes?",
   "article.background.ff000000": "OLED black",
   "article.background.ff18251f": "Forest green",
   "article.background.ff202124": "Midnight gray",

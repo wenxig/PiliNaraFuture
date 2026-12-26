@@ -37,6 +37,7 @@ class ActionPanel extends StatelessWidget {
                   context: context,
                   isScrollControlled: true,
                   useSafeArea: true,
+                  enableDrag: false,
                   builder: (_) => RepostPanel(
                     item: item,
                     onSuccess: () {

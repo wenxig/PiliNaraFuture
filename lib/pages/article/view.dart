@@ -690,6 +690,7 @@ class _ArticlePageState extends CommonDynPageState<ArticlePage>
                               context: context,
                               isScrollControlled: true,
                               useSafeArea: true,
+                              enableDrag: false,
                               builder: (context) => RepostPanel(
                                 item: controller.opusData,
                                 dynIdStr: controller.articleData?.dynIdStr,

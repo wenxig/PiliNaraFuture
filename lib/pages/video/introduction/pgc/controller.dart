@@ -224,6 +224,7 @@ class PgcIntroController extends CommonIntroController {
                   context: context,
                   isScrollControlled: true,
                   useSafeArea: true,
+                  enableDrag: false,
                   builder: (context) => RepostPanel(
                     rid: epId,
                     /*
