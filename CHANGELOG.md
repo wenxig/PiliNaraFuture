@@ -1,3 +1,48 @@
+**请谨慎更新，当前版本为预发布版本，可能包含未完成的功能或兼容性问题**
+
+# [2.5.0-next.2](https://github.com/wenxig/pilinarafuture/compare/2.5.0-next.1...2.5.0-next.2) (2026-12-26)
+
+### Bug Fixes
+
+* **a11y:** 支持键盘激活菜单和音量并默认跟随系统字号 ([e9ba679](https://github.com/wenxig/pilinarafuture/commit/e9ba6790feae044fe7c45819ff94c47152ddb357))
+* **ai:** 清空对话与删除自定义模板前统一确认 ([454e700](https://github.com/wenxig/pilinarafuture/commit/454e7002dcd84456536a75f0326a0db6aa32b743))
+* **live:** 离开房间时提交待发点赞并适配减弱动态 ([3944244](https://github.com/wenxig/pilinarafuture/commit/394424449df7cc9230469a2d051dea6dacacb3b2))
+* **player:** 取消横拖时撤销预览并保持小窗捏合焦点 ([d9d04da](https://github.com/wenxig/pilinarafuture/commit/d9d04dab67e6e20acf480f0296d1fbb00fc3d283))
+* **player:** 统一结束页与详情页的三连图标及交互逻辑 ([d2ffd70](https://github.com/wenxig/pilinarafuture/commit/d2ffd70599cbf4a5180fe8afd8b0ea9bc96bedb0))
+* **publish:** 退出动态编辑和转发前确认放弃修改 ([f5053c9](https://github.com/wenxig/pilinarafuture/commit/f5053c9937d36cafa9c34689f12a483b8c818a91))
+* **search:** 清理旧词建议并让手动加载绕过自动节流 ([c283edb](https://github.com/wenxig/pilinarafuture/commit/c283edb61af59d01394128e7fbb5142b4e598914))
+* **search:** 选择建议后返回时清除原查询列表 ([1aaf7a0](https://github.com/wenxig/pilinarafuture/commit/1aaf7a0bf6457550f4d5ce9f9759d2b827d78c55))
+* **shorts:** 分离关注热区并补齐进度语义与连击反馈 ([cf02279](https://github.com/wenxig/pilinarafuture/commit/cf0227919b6aa3394502502fa94058ee4ee03fc9))
+* **sort:** 保存期间阻止重复提交和继续重排 ([a61368c](https://github.com/wenxig/pilinarafuture/commit/a61368c018dc465b8d748f792c3078de53189a96))
+* **ui:** 从选集滚动位置读取系统动画偏好 ([3e0e065](https://github.com/wenxig/pilinarafuture/commit/3e0e065ae51e7ebd3d77f70e295b43bc456b329d))
+* **ui:** 修复交互审查中的误提交、进度定位与手势衔接问题并移除报告 ([a794227](https://github.com/wenxig/pilinarafuture/commit/a794227dd065168260dbb2c4c37dc31a1e3f7ec9))
+* **ui:** 修复窄屏和大字号布局、缺失数据异常并按需创建编辑控制器 ([8014b02](https://github.com/wenxig/pilinarafuture/commit/8014b026d7f0b483e0593aa1a88b916721211b5e))
+* **ui:** 运行中开启减少动态效果时结束图库动画和勾选缩放 ([0c83cea](https://github.com/wenxig/pilinarafuture/commit/0c83cea65bb9a83c53bc20eaec6303312125c0d5))
+* **whisper:** 保护发送期间的新输入并显示发送状态 ([f4e5735](https://github.com/wenxig/pilinarafuture/commit/f4e5735ac65c91512dcfea61501ada89db554e85))
+* **whisper:** 用编辑版本保护重新输入的相同消息 ([9df043a](https://github.com/wenxig/pilinarafuture/commit/9df043a1a8a91099a10bd8a116b50311c2ee149e))
+
+### Features
+
+* **player:** 音量滑动采用指数曲线并保留连续微调位移 ([625e07d](https://github.com/wenxig/pilinarafuture/commit/625e07da5cecc2e1cd053041e2e0ee77d49cdd83))
+* **reply:** 统一评论排序入口并优化楼中楼阅读和操作反馈 ([d7b2d9c](https://github.com/wenxig/pilinarafuture/commit/d7b2d9c939263058d24741e57acf03ed7321453d))
+* **ui:** 为加载指示器和倍速引导提供静态状态 ([31902a8](https://github.com/wenxig/pilinarafuture/commit/31902a8b0604d89b6859cade8445071e27736660))
+* **ui:** 为评论动态等全站圆形用户头像接入头像框并按需补查 ([8d69d52](https://github.com/wenxig/pilinarafuture/commit/8d69d52e109f66722c70da719fd70fca8b8837d7))
+* **ui:** 从图库回弹当前位置接管拖动并识别同向快甩 ([0f96f25](https://github.com/wenxig/pilinarafuture/commit/0f96f2519d4891b3967be6025fad5832e0922952))
+* **ui:** 优化全局按钮按压反馈与主导航交互并适配减少动态效果 ([24d849c](https://github.com/wenxig/pilinarafuture/commit/24d849c4f82d8e0554b6a0f80958d22cb312e8dc))
+* **ui:** 允许悬浮导航选中淡变中途反向 ([f1ca7f7](https://github.com/wenxig/pilinarafuture/commit/f1ca7f77361f0a86f47302088a6b68aa390b47b8))
+* **ui:** 共享推荐页骨架屏动画并支持静态占位 ([14d1b0e](https://github.com/wenxig/pilinarafuture/commit/14d1b0e725bf10d40ab815b3a76f0e1398d46c02))
+* **ui:** 加快折叠标题与账号面板反馈 ([cbe095a](https://github.com/wenxig/pilinarafuture/commit/cbe095a83317969ce97e7d60bd5d9976ec7bd87e))
+* **ui:** 加快播放器快进和快退提示 ([6d56d11](https://github.com/wenxig/pilinarafuture/commit/6d56d1113cde254f8fd8ada48979c6c296ed4ec7))
+* **ui:** 同步首页顶栏与底栏收放 ([bb6b662](https://github.com/wenxig/pilinarafuture/commit/bb6b662735681dbc80e4d008b965ccce17d0c912))
+* **ui:** 固定扫码登录展示区域并单层淡入新状态 ([03e07b7](https://github.com/wenxig/pilinarafuture/commit/03e07b7fb58edeb53a77617ee41c97acd80e6a19))
+* **ui:** 定义通用交互动效时长与曲线 ([25c34dc](https://github.com/wenxig/pilinarafuture/commit/25c34dcf54109e424cf84424b6db7f5c01c26661))
+* **ui:** 按视口距离调整季度章节剧集和分集定位时长 ([8fa721e](https://github.com/wenxig/pilinarafuture/commit/8fa721ebe0f5c7e7d4b96d1937f3af92c701adea))
+* **ui:** 支持双击中途反转图片缩放 ([8a39980](https://github.com/wenxig/pilinarafuture/commit/8a39980e06b5f6e5fb2cab0f1063d2e96a4a6503))
+* **ui:** 淡入淡出小窗控制层并同步禁用隐藏按钮 ([670a122](https://github.com/wenxig/pilinarafuture/commit/670a122ff67345a114226e10e29db4222a792acf))
+* **ui:** 统一视频动态和直播计数切换 ([33ee401](https://github.com/wenxig/pilinarafuture/commit/33ee4012d8f34a85b2986390b9c7413c886bbb5e))
+* **ui:** 缩短批量勾选反馈并减小缩放幅度 ([64102c2](https://github.com/wenxig/pilinarafuture/commit/64102c28f95899aedb16b898af4fe8921082256c))
+* **ui:** 补全用户头像框展示并支持动态挂件 ([63197db](https://github.com/wenxig/pilinarafuture/commit/63197dbcc268a65a3dacbba8bfccac0c1a8d1c49))
+
 # [2.4.0](https://github.com/wenxig/pilinarafuture/compare/2.3.1...2.4.0) (2026-12-21)
 
 ### Bug Fixes
