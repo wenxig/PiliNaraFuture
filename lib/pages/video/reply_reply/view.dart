@@ -1,7 +1,6 @@
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/skeleton/video_reply.dart';
 import 'package:pilinarafuture/common/sliver_single_child_delegate.dart';
-import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/dialog/dialog.dart';
 import 'package:pilinarafuture/common/widgets/filtered_replies.dart';
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
@@ -17,6 +16,7 @@ import 'package:pilinarafuture/http/loading_state.dart';
 import 'package:pilinarafuture/pages/common/reply/reply_footer_mixin.dart';
 import 'package:pilinarafuture/pages/common/slide/common_slide_page.dart';
 import 'package:pilinarafuture/pages/video/reply/widgets/reply_item_grpc.dart';
+import 'package:pilinarafuture/pages/video/reply/widgets/reply_sort_button.dart';
 import 'package:pilinarafuture/pages/video/reply_reply/controller.dart';
 import 'package:pilinarafuture/utils/app_scheme.dart';
 import 'package:pilinarafuture/utils/extension/widget_ext.dart';
@@ -272,89 +272,98 @@ class _VideoReplyReplyPanelState extends State<VideoReplyReplyPanel>
       backgroundColor: colorScheme.surface,
       child: Padding(
         padding: const .fromLTRB(12, 2.5, 6, 2.5),
-        child: Row(
-          spacing: 6,
-          children: [
-            Obx(() {
-              final count = controller.count.value;
-              return count != -1
-                  ? Text(
-                      tr('pages.video.reply_reply.view.text_eb421855', [
-                        NumUtils.numFormat(count),
-                      ]),
-                      style: const TextStyle(fontSize: 13),
-                    )
-                  : const SizedBox.shrink();
-            }),
-            IconButton(
-              visualDensity: .compact,
-              onPressed: () {
-                if (controller.replyTree.rawValue != null) {
-                  controller
-                    ..showReplyTree = !controller.showReplyTree
-                    ..replyTree.refresh();
-                  return;
-                }
-
-                if (controller.isEnd && controller.foldCard == null) {
-                  controller.buildTree();
-                } else if (controller.inFetchReply) {
-                  SmartDialog.showToast(
-                    tr('pages.video.reply_reply.view.showtoast_75dcccba'),
-                  );
-                } else {
-                  if (controller.foldCard != null) {
-                    controller.nextReplyRound();
-                    return;
-                  }
-                  final count = controller.count.rawValue;
-                  if (count != -1) {
-                    final total = (count / 20).ceil();
-                    final remain = total - (controller.page - 1);
-                    if (remain < 5) {
-                      controller.nextReplyRound();
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final limit = BoxConstraints(maxWidth: constraints.maxWidth * .38);
+            return Row(
+              spacing: 6,
+              children: [
+                ConstrainedBox(
+                  constraints: limit,
+                  child: Obx(() {
+                    final count = controller.count.value;
+                    return count != -1
+                        ? Text(
+                            tr('pages.video.reply_reply.view.text_eb421855', [
+                              NumUtils.numFormat(count),
+                            ]),
+                            style: const TextStyle(
+                              fontSize: 14,
+                              fontWeight: .w600,
+                            ),
+                          )
+                        : const SizedBox.shrink();
+                  }),
+                ),
+                IconButton(
+                  visualDensity: .compact,
+                  onPressed: () {
+                    if (controller.replyTree.rawValue != null) {
+                      controller
+                        ..showReplyTree = !controller.showReplyTree
+                        ..replyTree.refresh();
                       return;
                     }
-                  }
-                  showConfirmDialog(
-                    context: context,
-                    title: Text(
-                      tr('pages.video.reply_reply.view.text_512bad90'),
-                    ),
-                    content: Text(
-                      tr('pages.video.reply_reply.view.text_5b34e868'),
-                    ),
-                    onConfirm: controller.nextReplyRound,
-                  );
-                }
-              },
-              icon: const Icon(Icons.view_comfortable_outlined, size: 22),
-              color: colorScheme.outline,
-              tooltip: tr('pages.video.reply_reply.view.tooltip_9ee93365'),
-            ),
-            Expanded(
-              child: Obx(
-                () => LinearProgressIndicator(
-                  // ignore: deprecated_member_use
-                  year2023: true,
-                  borderRadius: const .all(.circular(4)),
-                  value: controller.progress.value,
-                  stopIndicatorColor: Colors.transparent,
+
+                    if (controller.isEnd && controller.foldCard == null) {
+                      controller.buildTree();
+                    } else if (controller.inFetchReply) {
+                      SmartDialog.showToast(
+                        tr('pages.video.reply_reply.view.showtoast_75dcccba'),
+                      );
+                    } else {
+                      if (controller.foldCard != null) {
+                        controller.nextReplyRound();
+                        return;
+                      }
+                      final count = controller.count.rawValue;
+                      if (count != -1) {
+                        final total = (count / 20).ceil();
+                        final remain = total - (controller.page - 1);
+                        if (remain < 5) {
+                          controller.nextReplyRound();
+                          return;
+                        }
+                      }
+                      showConfirmDialog(
+                        context: context,
+                        title: Text(
+                          tr('pages.video.reply_reply.view.text_512bad90'),
+                        ),
+                        content: Text(
+                          tr('pages.video.reply_reply.view.text_5b34e868'),
+                        ),
+                        onConfirm: controller.nextReplyRound,
+                      );
+                    }
+                  },
+                  icon: const Icon(Icons.view_comfortable_outlined, size: 22),
+                  color: colorScheme.outline,
+                  tooltip: tr('pages.video.reply_reply.view.tooltip_9ee93365'),
                 ),
-              ),
-            ),
-            TextButton.icon(
-              style: Style.buttonStyle,
-              onPressed: controller.queryBySort,
-              icon: Icon(Icons.sort, size: 16, color: colorScheme.secondary),
-              label: Obx(
-                () => Text(
-                  controller.sortType.value.label,
-                  style: TextStyle(fontSize: 13, color: colorScheme.secondary),
+                Expanded(
+                  child: Obx(
+                    () => LinearProgressIndicator(
+                      // ignore: deprecated_member_use
+                      year2023: true,
+                      borderRadius: const .all(.circular(4)),
+                      value: controller.progress.value,
+                      stopIndicatorColor: Colors.transparent,
+                    ),
+                  ),
                 ),
-              ),
-            ),
-          ],
+                ConstrainedBox(
+                  constraints: limit,
+                  child: Obx(
+                    () => ReplySortButton(
+                      label: controller.sortType.value.label,
+                      onPressed: controller.queryBySort,
+                    ),
+                  ),
+                ),
+              ],
+            );
+          },
         ),
       ),
     );

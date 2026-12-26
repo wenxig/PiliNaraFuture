@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/common/widgets/press_feedback.dart';
 import 'package:pilinarafuture/models/avatar_layers.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
@@ -275,8 +276,8 @@ Widget _replyTextButton({
   required VoidCallback? onPressed,
   Widget? icon,
 }) {
-  return SizedBox(
-    height: 32,
+  return ConstrainedBox(
+    constraints: const BoxConstraints(minHeight: 36),
     child: TextButton(
       style: _replyTextButtonStyle,
       onPressed: onPressed,
@@ -287,32 +288,9 @@ Widget _replyTextButton({
               mainAxisSize: .min,
               children: [
                 icon,
-                Text(label, style: textStyle),
+                Flexible(child: Text(label, style: textStyle)),
               ],
             ),
-    ),
-  );
-}
-
-Widget _replyTranslateButton({
-  required String label,
-  required Color color,
-  required TextStyle textStyle,
-  required VoidCallback onPressed,
-}) {
-  return SizedBox(
-    height: 32,
-    child: TextButton(
-      style: _replyTextButtonStyle,
-      onPressed: onPressed,
-      child: Row(
-        spacing: 3,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(Icons.translate, size: 16, color: color),
-          Text(label, style: textStyle.copyWith(color: color)),
-        ],
-      ),
     ),
   );
 }
@@ -323,11 +301,11 @@ Widget _replySubReplyListLayout({
 }) {
   final colorScheme = ColorScheme.of(context);
   return Padding(
-    padding: const EdgeInsets.only(left: 42, right: 4),
+    padding: const EdgeInsets.only(left: 45, right: 4),
     child: Material(
       animationDuration: Duration.zero,
-      color: colorScheme.onInverseSurface,
-      borderRadius: const BorderRadius.all(Radius.circular(6)),
+      color: colorScheme.surfaceContainerLow,
+      borderRadius: const BorderRadius.all(Radius.circular(10)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: items,
@@ -338,13 +316,13 @@ Widget _replySubReplyListLayout({
 
 (EdgeInsets, BorderRadius?) _subReplyDecoration(int index, int length) {
   if (length == 1) {
-    return const (.fromLTRB(8, 5, 8, 5), .all(.circular(6)));
+    return const (.fromLTRB(8, 5, 8, 5), .all(.circular(10)));
   }
   if (index == 0) {
-    return const (.fromLTRB(8, 8, 8, 4), .vertical(top: .circular(6)));
+    return const (.fromLTRB(8, 8, 8, 4), .vertical(top: .circular(10)));
   }
   if (index == length - 1) {
-    return const (.fromLTRB(8, 4, 8, 8), .vertical(bottom: .circular(6)));
+    return const (.fromLTRB(8, 4, 8, 8), .vertical(bottom: .circular(10)));
   }
   return const (.fromLTRB(8, 4, 8, 4), null);
 }
@@ -731,13 +709,13 @@ class ReplyItemGrpc extends StatelessWidget {
     late bool isProcessing = false;
     final color = replyControl.showTranslation
         ? colorScheme.primary
-        : colorScheme.outline.withValues(alpha: 0.8);
-    return _replyTranslateButton(
+        : colorScheme.onSurfaceVariant;
+    return _replyTextButton(
       label: replyControl.showTranslation
           ? tr('pages.video.reply.widgets.reply_item_grpc.label_354b28c8')
           : tr('pages.video.reply.widgets.reply_item_grpc.label_a52a0833'),
-      color: color,
-      textStyle: textStyle,
+      icon: Icon(Icons.translate, size: 16, color: color),
+      textStyle: textStyle.copyWith(color: color),
       onPressed: () async {
         if (replyControl.showTranslation) {
           replyControl.showTranslation = false;
@@ -788,7 +766,7 @@ class ReplyItemGrpc extends StatelessWidget {
     height: 1,
     fontSize: 12,
     fontWeight: .normal,
-    color: colorScheme.outline,
+    color: colorScheme.onSurfaceVariant,
   );
 
   Widget _buttonAction(
@@ -837,7 +815,7 @@ class ReplyItemGrpc extends StatelessWidget {
             icon: Icon(
               Icons.reply,
               size: 18,
-              color: colorScheme.outline.withValues(alpha: 0.8),
+              color: textStyle.color,
             ),
             onPressed: () {
               feedBack();
@@ -987,33 +965,38 @@ class ReplyItemGrpc extends StatelessWidget {
     return InkWell(
       onTap: () => replyReply?.call(replyItem, null),
       borderRadius: isSingle
-          ? const .all(.circular(6))
-          : const .vertical(bottom: .circular(6)),
-      child: Padding(
-        padding: isSingle
-            ? const .fromLTRB(8, 6, 8, 6)
-            : const .fromLTRB(8, 5, 8, 8),
-        child: Text.rich(
-          TextSpan(
-            style: const TextStyle(fontSize: 12),
-            children: [
-              if (replyItem.replyControl.upReply)
+          ? const .all(.circular(10))
+          : const .vertical(bottom: .circular(10)),
+      child: PressFeedback(
+        enabled: replyReply != null,
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 40),
+          alignment: AlignmentDirectional.centerStart,
+          padding: isSingle
+              ? const .fromLTRB(8, 6, 8, 6)
+              : const .fromLTRB(8, 5, 8, 8),
+          child: Text.rich(
+            TextSpan(
+              style: const TextStyle(fontSize: 13, fontWeight: .w600),
+              children: [
+                if (replyItem.replyControl.upReply)
+                  TextSpan(
+                    text: tr(
+                      'pages.video.reply.widgets.reply_item_grpc.text_68e9bb0c',
+                    ),
+                    style: TextStyle(
+                      color: colorScheme.onSurface.withValues(alpha: 0.85),
+                    ),
+                  ),
                 TextSpan(
                   text: tr(
-                    'pages.video.reply.widgets.reply_item_grpc.text_68e9bb0c',
+                    'pages.video.reply.widgets.reply_item_grpc.text_edd560f4',
+                    [replyItem.count],
                   ),
-                  style: TextStyle(
-                    color: colorScheme.onSurface.withValues(alpha: 0.85),
-                  ),
+                  style: TextStyle(color: colorScheme.primary),
                 ),
-              TextSpan(
-                text: tr(
-                  'pages.video.reply.widgets.reply_item_grpc.text_edd560f4',
-                  [replyItem.count],
-                ),
-                style: TextStyle(color: colorScheme.primary),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
