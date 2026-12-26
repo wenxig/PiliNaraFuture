@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/common/widgets/episode_scroll.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 
 import 'dart:async' show StreamSubscription;
@@ -89,15 +90,7 @@ class _EpisodePanelState extends State<EpisodePanel> {
       itemCount: _episodes.length,
       viewportDimension: position.viewportDimension,
     );
-    if (anim) {
-      position.animateTo(
-        scrollOffset,
-        duration: const Duration(milliseconds: 500),
-        curve: Curves.easeInOut,
-      );
-    } else {
-      position.jumpTo(scrollOffset);
-    }
+    scrollToEpisode(context, position, scrollOffset, animate: anim);
   }
 
   (bool seasonChanged, bool dispose) _initIfNeeded() {
