@@ -19,38 +19,44 @@ void main() {
       await t.pumpWidget(
         MediaQuery(
           data: MediaQueryData(disableAnimations: reduced),
-          child: Viewer(
-            minScale: 1,
-            maxScale: 5,
-            containerSize: const Size(800, 600),
-            childSize: const Size(800, 600),
-            onDragStart: null,
-            onDragUpdate: null,
-            onDragEnd: null,
-            doubleTapGestureRecognizer: tap,
-            horizontalDragGestureRecognizer: drag,
-            onChangePage: null,
-            child: const SizedBox.expand(),
+          child: Listener(
+            onPointerDown: tap.addPointer,
+            child: Viewer(
+              minScale: 1,
+              maxScale: 5,
+              containerSize: const Size(800, 600),
+              childSize: const Size(800, 600),
+              onDragStart: null,
+              onDragUpdate: null,
+              onDragEnd: null,
+              doubleTapGestureRecognizer: tap,
+              horizontalDragGestureRecognizer: drag,
+              onChangePage: null,
+              child: const SizedBox.expand(),
+            ),
           ),
         ),
       );
-      await t.tapAt(const Offset(10, 10));
       double scale() =>
           t.widget<Transform>(find.byType(Transform)).transform[0];
-      tap.onDoubleTap!();
-      await t.pump();
-      await t.pump(const Duration(milliseconds: 60));
-      final up = scale();
-      expect(up, reduced ? 3 : inExclusiveRange(1, 3));
-      tap.onDoubleTap!();
-      await t.pump();
-      expect(scale(), reduced ? 1 : up);
-      await t.pump(const Duration(milliseconds: 60));
-      final down = scale();
-      expect(down, lessThan(up));
-      tap.onDoubleTap!();
-      await t.pump();
-      expect(scale(), reduced ? 3 : down);
+      Future<double> doubleTap() async {
+        const corner = Offset(10, 10);
+        await t.tapAt(corner);
+        await t.pump(const Duration(milliseconds: 50));
+        final before = scale();
+        await t.tapAt(corner);
+        await t.pump();
+        if (!reduced) expect(scale(), before);
+        return before;
+      }
+
+      await doubleTap();
+      await t.pump(const Duration(milliseconds: 30));
+      expect(scale(), reduced ? 3 : inExclusiveRange(1, 3));
+      final up = await doubleTap();
+      await t.pump(const Duration(milliseconds: 30));
+      expect(scale(), lessThan(up));
+      await doubleTap();
       await t.pump(const Duration(milliseconds: 240));
       expect(scale(), 3);
     });
