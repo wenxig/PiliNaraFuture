@@ -200,11 +200,11 @@ class SSearchController extends GetxController
     recommendData.value = await SearchHttp.searchRecommend();
   }
 
-  void onClickKeyword(String keyword, {bool clearSuggest = true}) {
+  void onClickKeyword(String keyword) {
     controller.text = keyword;
     validateUid();
 
-    if (searchSuggestion && clearSuggest) searchSuggestList.clear();
+    if (searchSuggestion) searchSuggestList.clear();
     submit();
   }
 
