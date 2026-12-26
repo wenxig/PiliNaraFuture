@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/http/network_proxy.dart';
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
@@ -8,7 +9,7 @@ class Codex {
   Codex({Dio? client})
     : _client =
           client ??
-          Dio(
+          createApiClient(
             BaseOptions(
               connectTimeout: const Duration(seconds: 20),
               receiveTimeout: const Duration(seconds: 30),

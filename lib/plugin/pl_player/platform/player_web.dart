@@ -1,5 +1,6 @@
 // The pinned mpv fork exposes its platform-independent state and events separately.
 // ignore_for_file: implementation_imports
+import 'package:pilinarafuture/http/browser_relay.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:js_interop';
@@ -116,8 +117,8 @@ class Player extends PlatformPlayer {
     playlistController.add(state.playlist = Playlist([media]));
     final separateAudio = media.extras?['audio'];
     _split = separateAudio != null;
-    if (separateAudio != null) audio.src = separateAudio;
-    video.src = media.uri;
+    if (separateAudio != null) audio.src = BrowserRelay.media(separateAudio);
+    video.src = BrowserRelay.media(media.uri);
     if (media.start case final start?) await seek(start);
     if (play) await this.play();
   }
@@ -196,7 +197,7 @@ class Player extends PlatformPlayer {
               encoding: utf8,
               base64: true,
             ).toString()
-          : track.id;
+          : BrowserRelay.media(track.id);
     video.appendChild(element);
     _tracks[secondary] = element;
     element.track.mode = 'hidden';

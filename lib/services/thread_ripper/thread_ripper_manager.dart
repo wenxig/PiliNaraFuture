@@ -76,24 +76,33 @@ class ThreadRipperManager {
         requiredRateOf: (d) => d.bandWidth?.toDouble() ?? 0,
         indexEndOf: (d) => d.indexEnd ?? -1,
       );
-      var effectiveFallback = fallback;
-      var effectiveCandidates = candidateUrls.toList();
-      if (Pref.threadRipperBlockPcdn) {
-        effectiveCandidates = filterPcdnCandidates(effectiveCandidates);
-        if (!effectiveCandidates.contains(effectiveFallback)) {
-          // 兜底地址是 P2P 直连变体被排除：取首个幸存候选（官方镜像换签）
-          effectiveFallback =
-              effectiveCandidates.isNotEmpty ? effectiveCandidates.first : fallback;
+      final urls = {fallback, ...candidateUrls}.toList();
+      final effective = Pref.threadRipperBlockPcdn
+          ? filterPcdnCandidates(urls)
+          : urls;
+      if (effective.isEmpty) return null;
+      final effectiveFallback = effective.first;
+      // 同一个源地址展开出的多个镜像可能一起 403。让前两次探测和透传
+      // 回退优先覆盖不同主机、不同原始查询串，剩余地址仍参与分片竞速。
+      final candidates = <MediaCandidate>[];
+      final remaining = <MediaCandidate>[];
+      final hosts = <String>{};
+      final queries = <String>{};
+      for (final url in effective) {
+        final uri = Uri.parse(url);
+        final candidate = MediaCandidate(
+          url: url,
+          host: uri.host,
+          fromPlayInfo: listedUrls?.contains(url) ?? true,
+        );
+        if (!hosts.contains(uri.host) && queries.add(uri.query)) {
+          hosts.add(uri.host);
+          candidates.add(candidate);
+        } else {
+          remaining.add(candidate);
         }
       }
-      final candidates = [
-        for (final url in {effectiveFallback, ...effectiveCandidates})
-          MediaCandidate(
-            url: url,
-            host: Uri.parse(url).host,
-            fromPlayInfo: listedUrls?.contains(url) ?? true,
-          ),
-      ];
+      candidates.addAll(remaining);
       final descriptor = MediaDescriptor(
         originalUrl: effectiveFallback,
         candidates: candidates,
@@ -117,8 +126,8 @@ class ThreadRipperManager {
 
   static const _pcdnProxyHost = 'proxy-tf-all-ws.bilivideo.com';
 
-  /// 屏蔽 PCDN：upgcxcode 形态的 PCDN 地址丢弃（其签名全镜像通用，换签
-  /// 候选已覆盖）；mcdn 私有传输改写 proxy-tf 代理；szbdyd 改回 xy_usource
+  /// 屏蔽 PCDN：upgcxcode 形态的边缘地址由镜像候选替代；
+  /// mcdn 私有传输改写 proxy-tf 代理；szbdyd 改回 xy_usource
   /// 真实主机。非 P2P 地址原样保留。
   @visibleForTesting
   static List<String> filterPcdnCandidates(List<String> urls) {
@@ -129,14 +138,13 @@ class ThreadRipperManager {
       if (uri == null) {
         continue;
       }
-      final cls = classifyCdnUrl(uri);
-      if (!isP2PCdnDomain(uri.host)) {
+      if (!isPcdnEdge(uri)) {
         if (seen.add(uri.toString())) {
           out.add(url);
         }
         continue;
       }
-      switch (cls) {
+      switch (classifyCdnUrl(uri)) {
         case CdnUrlClass.mcdnTf:
           final rewritten = Uri(
             scheme: 'https',
@@ -210,11 +218,11 @@ class ThreadRipperManager {
       if (indexEnd == null) {
         continue;
       }
-      final candidates = <MediaCandidate>[
-        MediaCandidate(url: fileKey, host: Uri.parse(fileKey).host),
-        for (final candidate in stream.playUrls)
-          if (candidate.isNotEmpty && candidate != fileKey)
-            MediaCandidate(url: candidate, host: Uri.parse(candidate).host),
+      final urls = {fileKey, ...stream.playUrls.where((url) => url.isNotEmpty)}.toList();
+      final effective = Pref.threadRipperBlockPcdn ? filterPcdnCandidates(urls) : urls;
+      if (effective.isEmpty) continue;
+      final candidates = [
+        for (final url in effective) MediaCandidate(url: url, host: Uri.parse(url).host),
       ];
       specs.add(PreloadSpec(
         key: fileKey,

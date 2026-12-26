@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/http/network_proxy.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 
@@ -426,7 +427,7 @@ class AudioController extends GetxController
       // mpv cannot clear referer option
       headers: {'Referer': ?referer},
     );
-    await activePlayer.open(Media(url, start: _start), play: false);
+    await activePlayer.open(Media(url, start: _start, extras: NetworkProxy.mediaOptions(url)), play: false);
     applyAudioNormalization();
     await onPlay();
     _start = null;

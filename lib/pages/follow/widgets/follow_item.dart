@@ -43,11 +43,7 @@ class FollowItem extends StatelessWidget {
           backgroundColor: isFollow ? colorScheme.onInverseSurface : null,
         ),
         child: Text(
-          tr('pages.follow.widgets.follow_item.text_e694ea86', [
-            isFollow
-                ? tr('pages.follow.widgets.follow_item.argument_a3b445ef')
-                : '',
-          ]),
+          isFollow ? tr('profile.followingState') : tr('profile.follow'),
           style: const TextStyle(fontSize: 12),
         ),
       );

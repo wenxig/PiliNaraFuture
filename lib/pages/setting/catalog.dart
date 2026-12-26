@@ -1,3 +1,6 @@
+import 'package:pilinarafuture/pages/setting/widgets/browser_relay_dialog.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:pilinarafuture/pages/setting/widgets/network_proxy_dialog.dart';
 import 'package:pilinarafuture/pages/setting/models/style_settings.dart'
     show showReadingSettings;
 import 'package:pilinarafuture/pages/article/listen/settings_view.dart';
@@ -11,7 +14,8 @@ import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/utils/cache_manager.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 
-bool _visible(Node node) => !node.mobileOnly || PlatformUtils.isMobile;
+bool _visible(Node node) =>
+    !node.mobileOnly || PlatformUtils.isMobile;
 
 Node? findSettingNode(String id, [List<Node> roots = categories]) {
   final stack = roots.toList();
@@ -223,6 +227,13 @@ class _CatalogTileState extends State<CatalogTile> {
 
   Future<void> execute(Node n) async {
     if (n.action != SettingAction.clearCache) {
+      if (n.action == SettingAction.networkProxy) {
+        await showDialog<bool>(
+          context: context,
+          builder: (_) => kIsWeb ? const BrowserRelayDialog() : const NetworkProxyDialog(),
+        );
+        return;
+      }
       if (n.action == SettingAction.reading) {
         showReadingSettings(context, () {});
         return;
@@ -240,6 +251,7 @@ class _CatalogTileState extends State<CatalogTile> {
       final route = switch (n.action!) {
         SettingAction.playSpeedSet => RouteId.playSpeedSet,
         SettingAction.extraSetting => RouteId.extraSetting,
+        SettingAction.networkProxy ||
         SettingAction.reading ||
         SettingAction.speech ||
         SettingAction.aiReplies => throw StateError(n.id),

@@ -26,6 +26,7 @@ import 'package:pilinarafuture/models/common/sponsor_block/post_segment_model.da
 import 'package:pilinarafuture/models/common/sponsor_block/segment_type.dart';
 import 'package:pilinarafuture/models/common/super_resolution_type.dart';
 import 'package:pilinarafuture/models/common/video/base_quality.dart';
+import 'package:pilinarafuture/models/model_hot_video_item.dart';
 import 'package:pilinarafuture/models/video/play/url.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/episode.dart'
     as ugc;
@@ -40,6 +41,7 @@ import 'package:pilinarafuture/pages/video/introduction/pgc/controller.dart';
 import 'package:pilinarafuture/pages/video/introduction/ugc/controller.dart';
 import 'package:pilinarafuture/pages/video/post_panel/popup_menu_text.dart';
 import 'package:pilinarafuture/pages/video/post_panel/view.dart';
+import 'package:pilinarafuture/pages/video/related/controller.dart';
 import 'package:pilinarafuture/pages/video/widgets/header_control.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/bottom_control_type.dart';
@@ -59,6 +61,8 @@ import 'package:pilinarafuture/plugin/pl_player/widgets/common_btn.dart';
 import 'package:pilinarafuture/plugin/pl_player/widgets/forward_seek.dart';
 import 'package:pilinarafuture/plugin/pl_player/widgets/mpv_convert_webp.dart';
 import 'package:pilinarafuture/plugin/pl_player/widgets/play_pause_btn.dart';
+import 'package:pilinarafuture/plugin/pl_player/widgets/related_picker.dart';
+import 'package:pilinarafuture/plugin/pl_player/widgets/video_end_screen.dart';
 import 'package:pilinarafuture/plugin/pl_player/widgets/speed_lock_arrows.dart';
 import 'package:pilinarafuture/utils/android/android_helper.dart';
 import 'package:pilinarafuture/utils/cache_manager.dart';
@@ -71,6 +75,7 @@ import 'package:pilinarafuture/utils/image_utils.dart';
 import 'package:pilinarafuture/utils/ios/pip_helper.dart';
 import 'package:pilinarafuture/utils/mobile_observer.dart';
 import 'package:pilinarafuture/utils/path_utils.dart';
+import 'package:pilinarafuture/utils/extension/get_ext.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/utils.dart';
@@ -176,8 +181,17 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
   bool _pauseDueToPauseUponEnteringBackgroundMode = false;
 
   StreamSubscription? _brightnessListener;
+  int _brightnessRequest = 0;
   void _onBrightnessChanged(double value) {
     if (mounted && _gestureType != .left) {
+      // 忽略系统写入的整数舍入误差，手动拉动系统亮度条时恢复跟随系统。
+      if (PlatformUtils.isAndroid &&
+          plPlayerController.setSystemBrightness &&
+          plPlayerController.brightness.value >= 0 &&
+          (value - _brightnessValue.value).abs() > 1 / 255) {
+        plPlayerController.brightness.value = -1;
+        ScreenBrightnessPlatform.instance.resetApplicationScreenBrightness();
+      }
       _brightnessValue.value = value;
     }
   }
@@ -424,18 +438,20 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
   }
 
   Future<void> setBrightness(double value) async {
+    final request = ++_brightnessRequest;
+    final previous = _brightnessValue.value;
     _brightnessValue.value = value;
-    try {
-      if (PlatformUtils.isIOS || plPlayerController.setSystemBrightness) {
-        await ScreenBrightnessPlatform.instance.setSystemScreenBrightness(
-          value,
-        );
-      } else {
-        await ScreenBrightnessPlatform.instance.setApplicationScreenBrightness(
-          value,
-        );
-      }
-    } catch (_) {}
+    final applied = await applyPlayerBrightness(
+      ScreenBrightnessPlatform.instance,
+      value,
+      android: PlatformUtils.isAndroid,
+      system: PlatformUtils.isIOS || plPlayerController.setSystemBrightness,
+    );
+    if (!mounted || request != _brightnessRequest) return;
+    if (!applied) {
+      _brightnessValue.value = previous;
+      return;
+    }
     _brightnessIndicator.value = true;
     _brightnessTimer?.cancel();
     _brightnessTimer = Timer(const Duration(milliseconds: 200), () {
@@ -1792,6 +1808,67 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
     );
   }
 
+  final _relatedKey = GlobalKey<RelatedPickerState>();
+
+  bool get _hasRelatedPicker =>
+      plPlayerController.usesFullscreenLayout &&
+      !widget.isPipMode &&
+      !widget.isInAppPip &&
+      !plPlayerController.isDesktopPip &&
+      widget.introController is UgcIntroController &&
+      videoDetailController.showRelatedVideo;
+
+  Widget _buildRelatedPicker() {
+    final detail = videoDetailController;
+    final related = Get.putOrFind(
+      () => RelatedController(bvid: detail.bvid),
+      tag: detail.heroTag,
+    );
+    return Obx(() {
+      if (plPlayerController.controlsLock.value ||
+          detail.showSteinEdgeInfo.value) {
+        return const SizedBox.shrink();
+      }
+      final items = related.loadingState.value.dataOrNull;
+      void select(HotVideoItemModel item) {
+        detail.endScreen.dismiss();
+        ugcController.onChangeEpisode(
+          ugc.BaseEpisodeItem(
+            aid: item.aid,
+            bvid: item.bvid,
+            cid: item.cid,
+            cover: item.cover,
+            title: item.title,
+          ),
+          manual: true,
+        );
+      }
+
+      if (detail.endScreen.visible.value) {
+        return VideoEndScreen(
+          intro: ugcController,
+          items: items ?? const [],
+          onSelect: select,
+        );
+      }
+      if (items == null || items.isEmpty) return const SizedBox.shrink();
+      return RelatedPicker(
+        key: _relatedKey,
+        items: items,
+        controlsVisible: plPlayerController.showControls.value,
+        onOpen: () => plPlayerController.controls = false,
+        onSelect: select,
+      );
+    });
+  }
+
+  void _showDesktopControls() {
+    if (_relatedKey.currentState?.isOpen != true &&
+        widget.videoDetailController?.endScreen.visible.value != true) {
+      plPlayerController.controls = true;
+    }
+  }
+
   Widget _buildLayoutSide(PlayerLayoutRegion region) {
     final isLeft = region == PlayerLayoutRegion.left;
     return ViewSafeArea(
@@ -1800,7 +1877,11 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
       child: Align(
         alignment: isLeft ? Alignment.centerLeft : Alignment.centerRight,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 34),
+          padding: EdgeInsets.symmetric(
+            horizontal: !isLeft && _hasRelatedPicker
+                ? RelatedPicker.handleWidth(maxHeight)
+                : 34,
+          ),
           child: Obx(() {
             final layout = plPlayerController.fullscreenLayout.value;
             final locked = plPlayerController.controlsLock.value;
@@ -2543,6 +2624,7 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
                   )
                 : const SizedBox.shrink();
           }),
+        if (_hasRelatedPicker) Positioned.fill(child: _buildRelatedPicker()),
       ],
     );
     if (PlatformUtils.isDesktop) {
@@ -2551,8 +2633,8 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
           cursor: !plPlayerController.showControls.value && isFullScreen
               ? SystemMouseCursors.none
               : MouseCursor.defer,
-          onEnter: (_) => plPlayerController.controls = true,
-          onHover: (_) => plPlayerController.controls = true,
+          onEnter: (_) => _showDesktopControls(),
+          onHover: (_) => _showDesktopControls(),
           onExit: (_) => plPlayerController.controls =
               widget.videoDetailController?.showSteinEdgeInfo.value ?? false,
           child: child,

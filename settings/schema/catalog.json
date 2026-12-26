@@ -3375,6 +3375,76 @@
         "title": "settings.group10_1",
         "children": [
           {
+            "action": "networkProxy",
+            "title": "proxy.title",
+            "description": "proxy.help",
+            "icon": "tune"
+          },
+          {
+            "key": "browserRelayEnabled",
+            "type": "bool",
+            "default": false,
+            "address": "browserRelayEnabled",
+            "backup": "device",
+            "legacy": true
+          },
+          {
+            "key": "browserRelayResources",
+            "type": "bool",
+            "default": false,
+            "address": "browserRelayResources",
+            "backup": "device",
+            "legacy": true
+          },
+          {
+            "key": "browserRelayUrl",
+            "type": "String",
+            "default": "",
+            "address": "browserRelayUrl",
+            "backup": "device",
+            "legacy": true
+          },
+          {
+            "key": "proxyProtocol",
+            "type": "String",
+            "default": "http",
+            "address": "proxyProtocol",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "key": "proxyBypass",
+            "type": "String",
+            "default": "",
+            "address": "proxyBypass",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "key": "proxyUsername",
+            "type": "String",
+            "default": "",
+            "address": "proxyUsername",
+            "backup": "secret",
+            "legacy": true
+          },
+          {
+            "key": "proxyAll",
+            "type": "bool",
+            "default": false,
+            "address": "proxyAll",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "key": "networkProxyMode",
+            "type": "String",
+            "default": "system",
+            "address": "networkProxyMode",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
             "key": "enableSystemProxy",
             "type": "bool",
             "default": false,
@@ -3818,6 +3888,14 @@
             "type": "bool",
             "default": true,
             "address": "autoUpdate",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "key": "preReleaseUpdate",
+            "type": "bool",
+            "default": false,
+            "address": "preReleaseUpdate",
             "backup": "standard",
             "legacy": true
           },

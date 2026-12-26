@@ -249,11 +249,7 @@ class PlayerFocus extends StatelessWidget {
             );
             plPlayerController.isMuted = isMuted;
             SmartDialog.showToast(
-              tr('pages.video.widgets.player_focus.showtoast_4e748128', [
-                isMuted
-                    ? ''
-                    : tr('pages.video.widgets.player_focus.argument_2cd0f3be'),
-              ]),
+              isMuted ? tr('player.muted') : tr('player.unmuted'),
             );
           }
           return true;

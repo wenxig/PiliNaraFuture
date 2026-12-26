@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/http/browser_relay.dart';
+import 'package:pilinarafuture/http/network_proxy.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 
 import 'dart:async';
@@ -117,7 +119,7 @@ void configureNavigation(AppNavigation nav) {
 
 void main() async {
   ScaledWidgetsFlutterBinding.ensureInitialized();
-  await loadChineseStrings();
+  await loadAppStrings(WidgetsBinding.instance.platformDispatcher.locales);
   initializeMediaPlayback();
   await _initAppPath();
   try {
@@ -131,6 +133,20 @@ void main() async {
     DeviceUtils.exitApp();
     return;
   }
+  if (kIsWeb) {
+    final address = prefs.read(K.browserRelayUrl);
+    if (prefs.read(K.browserRelayEnabled) && BrowserRelay.valid(address)) {
+      BrowserRelay.current = BrowserRelay(
+        address: address,
+        resources: prefs.read(K.browserRelayResources),
+      );
+    }
+  } else {
+    await NetworkProxy.refresh();
+    HttpOverrides.global = ResourceHttpOverrides(
+      allowBadCertificates: kDebugMode || Pref.badCertificateCallback,
+    );
+  }
   ScaledWidgetsFlutterBinding.instance.scaleFactor = Pref.uiScale;
   await Future.wait([
     _initDownPath(),
@@ -143,7 +159,6 @@ void main() async {
     ..lazyPut(DownloadService.new)
     ..put(DownloadFolderService())
     ..put(DownloadLibraryService());
-  if (!kIsWeb) HttpOverrides.global = _CustomHttpOverrides();
 
   if (PlatformUtils.isMobile) {
     if (PlatformUtils.isAndroid) MaxScreenSize.init();
@@ -156,6 +171,7 @@ void main() async {
     if (await WebViewEnvironment.getAvailableVersion() != null) {
       webViewEnvironment = await WebViewEnvironment.create(
         settings: WebViewEnvironmentSettings(
+          additionalBrowserArguments: NetworkProxy.windowsBrowserArguments,
           userDataFolder: path.join(appSupportDirPath, 'flutter_inappwebview'),
         ),
       );
@@ -337,9 +353,9 @@ class MyApp extends StatelessWidget {
       darkTheme: dark,
       themeMode: ThemeUtils.themeMode = Pref.themeMode,
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      locale: const Locale('zh', 'CN'),
-      fallbackLocale: const Locale('zh', 'CN'),
-      supportedLocales: const [Locale('zh', 'CN')],
+      locale: appLocale,
+      fallbackLocale: chineseLocale,
+      supportedLocales: appLocales,
       routerDelegate: nav,
       routeInformationParser: const AddressParser(),
       defaultTransition: Pref.pageTransition,
@@ -460,19 +476,5 @@ class MyApp extends StatelessWidget {
     }
     prefs.write(K.dynamicColor.to(false));
     return false;
-  }
-}
-
-class _CustomHttpOverrides extends HttpOverrides {
-  @override
-  HttpClient createHttpClient(SecurityContext? context) {
-    final client = super.createHttpClient(context);
-    // ..maxConnectionsPerHost = 32
-    /// The default value is 15 seconds.
-    //   ..idleTimeout = const Duration(seconds: 15);
-    if (kDebugMode || Pref.badCertificateCallback) {
-      client.badCertificateCallback = (cert, host, port) => true;
-    }
-    return client;
   }
 }

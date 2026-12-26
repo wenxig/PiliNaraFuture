@@ -1,6 +1,6 @@
 /// Thread Ripper 的媒体直连 HTTP 客户端。
 ///
-/// 复用 `Request.http11Dio` 的配置形态（HTTP/1.1、PC UA、bilibili
+/// 复用 `Request.resourceDio` 的配置形态（HTTP/1.1、PC UA、bilibili
 /// Referer），但不挂 RetryInterceptor / Cookie 等账户拦截器：媒体请求不
 /// 重试整个请求、不携带登录态。底层用 dart:io HttpClient（本身即
 /// HTTP/1.1、响应纯流式），供代理透传与多 CDN 调度器共用同一客户端形态。
@@ -76,7 +76,14 @@ class MediaHttpClient {
     if (range != null) {
       request.headers.set(HttpHeaders.rangeHeader, range);
     }
-    final response = await request.close();
+    // connectionTimeout 只覆盖连接阶段，已连接但不回响应头也必须能换源。
+    final response = await request.close().timeout(
+      const Duration(seconds: 5),
+      onTimeout: () {
+        request.abort();
+        throw TimeoutException('Media response headers timed out');
+      },
+    );
     final collected = <String, List<String>>{};
     response.headers.forEach((name, values) => collected[name] = values);
     return MediaHttpResponse(

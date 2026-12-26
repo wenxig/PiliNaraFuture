@@ -24,7 +24,7 @@ List<SettingsModel> get recommendSettings => [
   ),
   getVideoFilterSelectModel(
     title: tr('pages.setting.models.recommend_settings.title_a21981c4'),
-    suffix: '条',
+    suffix: tr('recommend.unit'),
     key: K.rcmdLoadLimit,
     values: [0, 10, 20, 30],
     isFilter: false,
@@ -243,7 +243,7 @@ List<SettingsModel> get recommendSettings => [
     searchTitle: tr(
       'pages.setting.models.recommend_settings.searchtitle_bcb9b03d',
     ),
-    searchSubtitle: '手动搜索、链接跳转不受过滤器影响',
+    searchSubtitle: tr('recommend.hint'),
     child: Builder(
       builder: (context) {
         final theme = Theme.of(context);

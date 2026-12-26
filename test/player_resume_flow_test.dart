@@ -284,6 +284,30 @@ void main() {
     }
   }
 
+  test('Shorts forwards playback and loop events until detached', () {
+    final player = _Player();
+    final positions = <Duration>[];
+    final playing = <bool>[];
+    final dm = PlPlayerController.forShorts(player, 42, history)
+      ..addPositionListener(positions.add)
+      ..addStatusLister((status) => playing.add(status.isPlaying))
+      ..syncShortsPlaying(true)
+      ..syncShortsPosition(history)
+      ..syncShortsPosition(Duration.zero)
+      ..syncShortsPlaying(false)
+      ..syncDanmakuSpeed(2);
+    expect(dm.cid, 42);
+    expect(dm.duration.value, history.inSeconds);
+    expect(dm.playbackSpeed, 2);
+    dm
+      ..detachShorts()
+      ..syncShortsPlaying(true)
+      ..syncShortsPosition(history);
+    expect(positions, [history, Duration.zero]);
+    expect(playing, [true, false]);
+    expect(dm.videoPlayerController, isNull);
+  });
+
   test('ordinary entry requests both APIs in parallel and uses the recording progress', () async {
     final page = videoPage(VideoType.ugc);
     final query = page.queryVideoUrl(reinitializePlayer: false);

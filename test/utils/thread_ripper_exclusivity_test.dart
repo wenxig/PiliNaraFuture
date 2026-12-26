@@ -52,15 +52,13 @@ void main() {
       expect(result, mirror);
     });
 
-    test('包装/PCDN 地址返回剥离后的原始地址（P2P 直连变体）', () {
+    test('边缘直连地址保留传输包装，仅换到官方镜像时剥离', () {
       final result = VideoUtils.pickCdnUrl(
         [wrapped],
         defaultCDNService: CDNService.ali,
         bypassCdnPreference: true,
       );
-      expect(result, contains('/upgcxcode/'));
-      expect(result.contains('/v1/resource/'), isFalse);
-      expect(result.startsWith('https://xy220x202x9x135xy.mcdn.bilivideo.cn'), isTrue);
+      expect(result, wrapped);
     });
   });
 

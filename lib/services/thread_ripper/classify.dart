@@ -232,10 +232,15 @@ SignatureFamily signatureFamilyOf(Uri url) {
 
 final RegExp _v1ResourceWrapperPrefix = RegExp(r'^\/v\d\/resource(?=\/upgcxcode\/)');
 
+/// 边缘节点也可能是 IP 或尚未收录的域名。镜像上的 os=mcdn 只是签名参数。
+bool isPcdnEdge(Uri url) =>
+    isP2PCdnDomain(url.host) ||
+    _v1ResourceWrapperPrefix.hasMatch(url.path) ||
+    _mCdnTfRegex.hasMatch(url.toString());
+
 /// Strips the `/v1/resource` transport wrapper from a PCDN edge URL so the
-/// bare `/upgcxcode/` path can be host-swapped: the signature rides on the
-/// query parameters only (an `os=mcdn` signature answers 206 on official
-/// mirrors), while keeping the wrapper makes every mirror answer 404.
+/// bare `/upgcxcode/` path can be tried on mirrors. Removing the wrapper
+/// avoids a 404 but does not guarantee that the mirror accepts the query.
 /// URLs without the wrapper are returned unchanged.
 Uri normalizeUpgcxcodeUri(Uri url) {
   if (!_v1ResourceWrapperPrefix.hasMatch(url.path)) {

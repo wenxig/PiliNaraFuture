@@ -1,6 +1,6 @@
 /// The production [MediaTransport]: ranged GETs over a dedicated dio instance.
 ///
-/// Kept separate from `Request.http11Dio` on purpose (deviation note):
+/// Kept separate from `Request.resourceDio` on purpose (deviation note):
 /// - the shared instance carries a retry interceptor and the account/cookie
 ///   interceptor; media chunks need neither, and the scheduler runs its own
 ///   per-piece retry policy (MAX_TRIES), so double retries would distort it;

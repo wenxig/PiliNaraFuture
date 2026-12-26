@@ -114,6 +114,12 @@ class ContentRange {
   final int? total;
 }
 
+/// Different sources returned conflicting bytes. A partially delivered
+/// response cannot safely be continued on another host.
+class MediaIntegrityError extends StateError {
+  MediaIntegrityError() : super('thread-ripper: conflicting media bytes');
+}
+
 /// What an accelerator hands back to the proxy for one range request.
 class AcceleratedResponse {
   const AcceleratedResponse({

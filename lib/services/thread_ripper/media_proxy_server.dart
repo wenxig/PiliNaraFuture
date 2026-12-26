@@ -2,8 +2,8 @@
 ///
 /// 拦截播放器的媒体 Range 请求：路径 `/tr/<base64urlNoPad(originalUrl)>/<token>`
 /// 先经 [SessionRegistry] 反查 [MediaDescriptor]，注入了 [MediaAccelerator]
-/// 且命中时按 [AcceleratedResponse] 输出 206；registry miss、无 Range、HEAD
-/// 或加速器不接手时一律退化为对路径内原始 URL 的直接透传（[MediaHttpClient]）。
+/// 且命中时按 [AcceleratedResponse] 输出 206。加速失败时尝试候选地址续传；
+/// registry miss、无 Range、HEAD 直接透传路径内的原始 URL。
 ///
 /// 优雅降级是硬约束（spec：playback never fails because of Thread Ripper）：
 /// 绑定失败置 [ThreadRipperProxy.disabled] 并让调用方保持 URL 直连；请求处理
@@ -62,7 +62,7 @@ class ThreadRipperProxy {
   /// token → descriptor 注册表；由视频会话在换片/销毁时 [SessionRegistry.clear]。
   final SessionRegistry registry;
 
-  /// 每视频注入的加速器；null、serve 返回 null 或抛异常时一律透传。
+  /// 没有加速器或加速器未接手时，依次尝试已登记的候选地址。
   MediaAccelerator? accelerator;
 
   /// 仅测试可覆盖的绑定端口；生产恒为 0（临时端口）。
@@ -165,122 +165,183 @@ class ThreadRipperProxy {
         return true;
       }
       final accelerator = this.accelerator;
+      AcceleratedResponse? accelerated;
       if (accelerator != null) {
-        AcceleratedResponse? accelerated;
         try {
           accelerated = await accelerator.serve(descriptor, range);
         } catch (_) {
-          accelerated = null; // 加速器内部错误一律降级透传
-        }
-        if (accelerated != null &&
-            accelerated.last >= accelerated.first &&
-            accelerated.total > 0) {
-          await _serveAccelerated(
-            request,
-            accelerated,
-            descriptor.contentType,
-            parsed.url,
-            rawRange,
-          );
-          return true;
+          // 仍可从已过滤的候选节点取回播放器请求的区间。
         }
       }
+      await _serveRange(
+        request,
+        parsed.token,
+        descriptor,
+        range,
+        rawRange!,
+        accelerated,
+      );
+      return true;
     }
     return _passthrough(request, parsed.url, rawRange: rawRange);
   }
 
-  /// 按 [AcceleratedResponse] 输出 206；流式回传，播放器 seek 断开属常态。
-  /// Content-Type 用 descriptor 携带的播放信息 MIME（缺失回退通用二进制），
-  /// 与直连响应保持一致，播放器无法据此区分。
-  ///
-  /// 响应头延迟到首个数据块到达时才写：dart:io 在 addStream 调用后即冻结
-  /// 响应头，因此"加速流在首字节前失败 → 同请求内回退透传"（spec 的
-  /// Stalled acceleration 场景）必须以手动订阅实现。首字节写出后失败则
-  /// 连接按原样结束，由 mpv 按 Range 重连（上游同语义）。
-  Future<void> _serveAccelerated(
+  /// 首块到达才提交 206。加速失败或直连中断时，保持播放器的同一个响应，
+  /// 从已写出的下一字节继续；不能把整文件、错误区间或其他版本拼进来。
+  Future<void> _serveRange(
     HttpRequest request,
-    AcceleratedResponse accelerated,
-    String? contentType,
-    String originUrl,
-    String? rawRange,
+    String token,
+    MediaDescriptor descriptor,
+    RangeRequest range,
+    String rawRange,
+    AcceleratedResponse? accelerated,
   ) async {
     final response = request.response;
-    var committed = false;
-    var delivered = accelerated.first;
-    var pending = 0;
-    var lastFlushAt = DateTime.now().millisecondsSinceEpoch;
-    final chunks = StreamIterator(accelerated.stream);
+    var total = descriptor.totalSize;
+    int? delivered;
+    late int last;
+    var forwarded = false;
     var disconnected = false;
-    // A seek can close the client socket while the current CDN sends nothing.
+    StreamIterator<List<int>>? reader;
     void cancelReader() {
       disconnected = true;
-      unawaited(chunks.cancel());
+      unawaited(reader?.cancel());
     }
-    unawaited(response.done.then<void>((_) => cancelReader(), onError: (Object _) => cancelReader()));
-    try {
-      while (await chunks.moveNext()) {
-        final chunk = chunks.current;
-        if (!committed) {
-          committed = true;
-          response
-            ..statusCode = HttpStatus.partialContent
-            ..headers.set(
-              HttpHeaders.contentRangeHeader,
-              contentRangeHeader(
-                accelerated.first,
-                accelerated.last,
-                accelerated.total,
-              ),
-            )
-            ..headers.set(HttpHeaders.acceptRangesHeader, 'bytes')
-            ..headers.set(
-              HttpHeaders.contentTypeHeader,
-              contentType ?? 'application/octet-stream',
-            )
-            ..contentLength = accelerated.last - accelerated.first + 1;
-        }
-        response.add(chunk);
-        delivered += chunk.length;
-        pending += chunk.length;
-        // flush 提供背压：慢速播放器不会无限积压内存；flush 完成即把消费
-        // 水位上报给调度器，驱动下一棒按需预取。
-        // 批量化（spec: 发射与 flush 批量化）：累计 ≥256KB 才 flush 一次，
-        // 全速下载时保护 UI isolate 不被 syscall 淹没。但必须有时间下界：
-        // 只有字节量条件时，慢速播放器永远攒不满 256KB，数据全卡在缓冲区
-        // → 起播/seek 后长时间无输出（移动端卡顿的直接成因）
-        final now = DateTime.now().millisecondsSinceEpoch;
-        if (pending >= 256 * 1024 || now - lastFlushAt >= 16) {
-          await response.flush();
-          accelerated.onConsumed?.call(delivered);
-          pending = 0;
-          lastFlushAt = now;
-        }
+
+    unawaited(
+      response.done.then<void>(
+        (_) => cancelReader(),
+        onError: (Object _) => cancelReader(),
+      ),
+    );
+
+    Future<bool> relay(AcceleratedResponse source, String? contentType) async {
+      final expected = range.resolve(source.total);
+      if (expected == null ||
+          (total != null && total != source.total) ||
+          source.first != (delivered ?? expected.first) ||
+          source.last != expected.last) {
+        await source.stream.listen(null, onError: (Object _) {}).cancel();
+        return false;
       }
-      if (committed) {
-        accelerated.onConsumed?.call(delivered);
-        await response.flush();
-        await response.close();
+      // StreamIterator 等待下一个块时才计时，播放器暂停导致的 flush 背压不计入。
+      final chunks = reader = StreamIterator(
+        source.stream.timeout(const Duration(seconds: 5)),
+      );
+      var pending = 0;
+      var lastFlushAt = 0;
+      try {
+        while (!disconnected && await chunks.moveNext()) {
+          final chunk = chunks.current;
+          if (chunk.isEmpty) continue;
+          final start = delivered ?? source.first;
+          if (chunk.length > source.last - start + 1) return false;
+          if (delivered == null) {
+            total = source.total;
+            last = source.last;
+            response
+              ..statusCode = HttpStatus.partialContent
+              ..headers.set(
+                HttpHeaders.contentRangeHeader,
+                contentRangeHeader(source.first, source.last, source.total),
+              )
+              ..headers.set(HttpHeaders.acceptRangesHeader, 'bytes')
+              ..headers.set(
+                HttpHeaders.contentTypeHeader,
+                contentType ?? 'application/octet-stream',
+              )
+              ..contentLength = source.last - source.first + 1;
+          }
+          response.add(chunk);
+          delivered = start + chunk.length;
+          pending += chunk.length;
+          // 首块立即发给播放器。随后批量 flush，按实际交付量推进预取。
+          final now = DateTime.now().millisecondsSinceEpoch;
+          final complete = delivered == source.last + 1;
+          if (complete || pending >= 256 * 1024 || now - lastFlushAt >= 16) {
+            await response.flush();
+            source.onConsumed?.call(delivered!);
+            pending = 0;
+            lastFlushAt = now;
+          }
+          if (complete) return true;
+        }
+      } on MediaIntegrityError {
+        // 已知两个节点的内容不一致，已提交的响应不能拼接。
+        return delivered != null;
+      } catch (_) {
+        // 上游断开或超时，下面尝试下一地址。
+      } finally {
+        await chunks.cancel();
+        reader = null;
+      }
+      return false;
+    }
+
+    try {
+      if (accelerated != null &&
+          await relay(accelerated, descriptor.contentType)) {
         return;
       }
-      // 零字节正常结束（不该发生）：同样按失败回退透传
-    } catch (_) {
-      // 首字节后失败：连接按已交付内容结束，mpv 按 Range 重连
+      // 镜像池可能有几十条地址。限制串行重试次数，避免失效签名拖住播放器。
+      final urls = {
+        descriptor.originalUrl,
+        for (final c in descriptor.candidates) c.url,
+      };
+      for (final url in urls.take(4)) {
+        if (disconnected || registry.lookup(token) == null) break;
+        final next = delivered;
+        final MediaHttpResponse upstream;
+        try {
+          upstream = await httpClient.fetch(
+            url,
+            rangeHeader: next == null ? rawRange : 'bytes=$next-$last',
+          );
+        } catch (_) {
+          continue;
+        }
+        final status = upstream.statusCode;
+        final part = parseContentRange(
+          upstream.header(HttpHeaders.contentRangeHeader),
+        );
+        // 未写出任何数据时保留上游的合法 HTTP 语义。续传时绝不能追加 200 整文件。
+        if (!disconnected &&
+            next == null &&
+            ((status == HttpStatus.requestedRangeNotSatisfiable && total == null) ||
+                (status == HttpStatus.ok &&
+                    range.first == 0 &&
+                    range.last == null))) {
+          forwarded = true;
+          await _forward(request, upstream);
+          return;
+        }
+        if (disconnected ||
+            status != HttpStatus.partialContent ||
+            part?.total == null) {
+          await upstream.stream.listen(null, onError: (Object _) {}).cancel();
+          continue;
+        }
+        final source = AcceleratedResponse(
+          first: part!.start,
+          last: part.end,
+          total: part.total!,
+          stream: upstream.stream,
+        );
+        if (await relay(source, upstream.header(HttpHeaders.contentTypeHeader))) {
+          return;
+        }
+      }
+    } finally {
+      if (!disconnected && !forwarded) {
+        if (delivered == null) {
+          await _sendStatus(request, HttpStatus.badGateway);
+        } else {
+          try {
+            await response.close();
+          } catch (_) {}
+        }
+      }
     }
-    await chunks.cancel();
-    if (disconnected) return;
-    if (committed) {
-      try {
-        await response.close();
-      } catch (_) {}
-      return;
-    }
-    try {
-      await _passthrough(request, originUrl, rawRange: rawRange);
-      return;
-    } catch (_) {}
-    try {
-      await _sendStatus(request, HttpStatus.badGateway);
-    } catch (_) {}
   }
 
   /// 对原始 URL 的直接透传；返回前上游已取到响应头（响应已开始输出）。
@@ -294,6 +355,10 @@ class ThreadRipperProxy {
       method: request.method,
       rangeHeader: rawRange,
     );
+    return _forward(request, upstream);
+  }
+
+  Future<bool> _forward(HttpRequest request, MediaHttpResponse upstream) async {
     final response = request.response..statusCode = upstream.statusCode;
     for (final name in _passthroughHeaderNames) {
       for (final value in upstream.headerValues(name)) {

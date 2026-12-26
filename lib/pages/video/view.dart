@@ -714,6 +714,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
   // 播放器状态监听
   Future<void> playerListener(PlayerStatus status) async {
     final isPlaying = status.isPlaying;
+    if (isPlaying) videoDetailController.endScreen.reset();
     try {
       if (videoDetailController.scrollCtr.hasClients) {
         if (isPlaying) {
@@ -756,7 +757,8 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
       bool exitFlag = true;
 
       /// 顺序播放 列表循环
-      if (shutdownTimerService.isWaiting) {
+      final shuttingDown = shutdownTimerService.isWaiting;
+      if (shuttingDown) {
         shutdownTimerService.handleWaiting();
       } else {
         switch (plPlayerController!.playRepeat) {
@@ -793,6 +795,26 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
             plPlayerController!.onLockControl(false);
           }
         }
+      }
+
+      final player = plPlayerController!;
+      videoDetailController.endScreen.complete(
+        fullscreen: player.isFullScreen,
+        repeat: player.playRepeat,
+        stayedPaused:
+            exitFlag &&
+            !shuttingDown &&
+            !autoExitFullscreen &&
+            _isPageOwner &&
+            player.usesFullscreenLayout &&
+            !player.isDesktopPip &&
+            !PipOverlayService.isInPipMode &&
+            (!PlatformUtils.isAndroid || !PiliAndroidHelper.isPipMode) &&
+            introController is UgcIntroController &&
+            videoDetailController.showRelatedVideo,
+      );
+      if (videoDetailController.endScreen.visible.value) {
+        player.controls = false;
       }
     }
   }
@@ -910,7 +932,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
 
     removeObserverMobile(this);
 
-    if (PlatformUtils.isAndroid && !videoDetailController.setSystemBrightness) {
+    if (PlatformUtils.isAndroid) {
       ScreenBrightnessPlatform.instance.resetApplicationScreenBrightness();
     }
 
@@ -1355,13 +1377,13 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
     final String playStat;
     if (videoDetailController.playedTime == null) {
       icon = Icons.play_arrow_rounded;
-      playStat = '立即';
+      playStat = tr('player.start');
     } else if (plPlayerController!.isCompleted) {
       icon = CustomIcons.replay_rounded;
-      playStat = '重新';
+      playStat = tr('player.replay');
     } else {
       icon = Icons.play_arrow_rounded;
-      playStat = '继续';
+      playStat = tr('player.resume');
     }
     final playBtn = Row(
       spacing: 2,
@@ -1369,7 +1391,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
       children: [
         Icon(icon, color: colorScheme.primary),
         Text(
-          tr('pages.video.view.text_8bff9f22', [playStat]),
+          playStat,
           style: TextStyle(color: colorScheme.primary),
         ),
       ],
@@ -3101,7 +3123,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
     if (videoDetailController.plPlayerController.isCloseAll) {
       return;
     }
-    if (PlatformUtils.isAndroid && !videoDetailController.setSystemBrightness) {
+    if (PlatformUtils.isAndroid) {
       ScreenBrightnessPlatform.instance.resetApplicationScreenBrightness();
     }
     PlPlayerController.setPlayCallBack(null);

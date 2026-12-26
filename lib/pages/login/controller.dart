@@ -96,7 +96,7 @@ class LoginPageController extends GetxController
         final left = 180 - t.tick;
         if (left <= 0) {
           t.cancel();
-          statusQRCode.value = '二维码已过期，请刷新';
+          statusQRCode.value = tr('login.qrExpired');
           qrCodeLeftTime.value = 0;
           return;
         }
@@ -108,7 +108,7 @@ class LoginPageController extends GetxController
           _isReq = false;
           if (value['status']) {
             t.cancel();
-            statusQRCode.value = '扫码成功';
+            statusQRCode.value = tr('login.scanned');
             await setAccount(
               value['data'],
               value['data']['cookie_info']['cookies'],

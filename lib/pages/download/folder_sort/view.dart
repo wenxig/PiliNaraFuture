@@ -48,9 +48,9 @@ class _DownloadFolderSortPageState extends State<DownloadFolderSortPage> {
 
   String _subtitleOf(ResolvedFolderItem resolved) =>
       switch (resolved.item.kind) {
-        DownloadFolderItemKind.season => '合集',
-        DownloadFolderItemKind.page => '视频页',
-        DownloadFolderItemKind.entry => '单个视频',
+        DownloadFolderItemKind.season => tr('downloads.collection'),
+        DownloadFolderItemKind.page => tr('downloads.page'),
+        DownloadFolderItemKind.entry => tr('downloads.single'),
       };
 
   @override

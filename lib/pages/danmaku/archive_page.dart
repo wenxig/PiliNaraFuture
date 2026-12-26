@@ -97,15 +97,15 @@ class _ArchiveState extends State<_ArchiveContent> {
               ),
             );
             outcome = switch (result.status) {
-              ShareResultStatus.dismissed => '已取消',
-              ShareResultStatus.success => '已分享',
-              _ => '已交给系统',
+              ShareResultStatus.dismissed => tr('archive.canceled'),
+              ShareResultStatus.success => tr('archive.shared'),
+              _ => tr('archive.system'),
             };
           } else {
             final folder = await FilePicker.pickDirectory(
-              dialogTitle: '选择导出目录',
+              dialogTitle: tr('archive.directory'),
             );
-            outcome = '已取消';
+            outcome = tr('archive.canceled');
             if (folder != null) {
               final dest = File(p.join(folder.toFilePath(), name));
               await dest.create(exclusive: true);
@@ -115,7 +115,7 @@ class _ArchiveState extends State<_ArchiveContent> {
                 await dest.delete();
                 rethrow;
               }
-              outcome = '已保存';
+              outcome = tr('archive.saved');
             }
           }
           results.add('$cid · $count 条 · $outcome');

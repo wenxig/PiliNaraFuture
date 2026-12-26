@@ -1,6 +1,11 @@
 #include "flutter_window.h"
 
 #include <optional>
+#include <sstream>
+#include <winhttp.h>
+#include <flutter/method_channel.h>
+#include <flutter/standard_method_codec.h>
+#include "utils.h"
 
 #include "flutter/generated_plugin_registrant.h"
 
@@ -25,6 +30,40 @@ bool FlutterWindow::OnCreate() {
     return false;
   }
   RegisterPlugins(flutter_controller_->engine());
+
+  flutter::MethodChannel<flutter::EncodableValue> proxy_channel(
+      flutter_controller_->engine()->messenger(), "PiliNaraFuture/networkProxy",
+      &flutter::StandardMethodCodec::GetInstance());
+  proxy_channel.SetMethodCallHandler([](const auto& call, auto result) {
+    if (call.method_name() != "read") {
+      result->NotImplemented();
+      return;
+    }
+    using Value = flutter::EncodableValue;
+    flutter::EncodableMap values;
+    WINHTTP_CURRENT_USER_IE_PROXY_CONFIG config{};
+    if (WinHttpGetIEProxyConfigForCurrentUser(&config)) {
+      if (config.lpszProxy) {
+        std::istringstream proxies(Utf8FromUtf16(config.lpszProxy));
+        std::string entry;
+        while (std::getline(proxies, entry, ';')) {
+          auto pos = entry.find('=');
+          if (pos == std::string::npos) {
+            values[Value("http")] = values[Value("https")] = Value(entry);
+          } else {
+            values[Value(entry.substr(0, pos))] = Value(entry.substr(pos + 1));
+          }
+        }
+        if (config.lpszProxyBypass) {
+          values[Value("bypass")] = Value(Utf8FromUtf16(config.lpszProxyBypass));
+        }
+      }
+      GlobalFree(config.lpszAutoConfigUrl);
+      GlobalFree(config.lpszProxy);
+      GlobalFree(config.lpszProxyBypass);
+    }
+    result->Success(Value(values));
+  });
 
   SetChildContent(flutter_controller_->view()->GetNativeWindow());
 

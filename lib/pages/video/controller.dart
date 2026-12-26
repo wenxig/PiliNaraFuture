@@ -55,6 +55,7 @@ import 'package:pilinarafuture/pages/search/widgets/search_text.dart';
 import 'package:pilinarafuture/pages/sponsor_block/block_mixin.dart';
 import 'package:pilinarafuture/pages/video/download_panel/view.dart';
 import 'package:pilinarafuture/pages/video/introduction/pgc/controller.dart';
+import 'package:pilinarafuture/pages/video/end_screen_state.dart';
 import 'package:pilinarafuture/pages/video/introduction/ugc/controller.dart';
 import 'package:pilinarafuture/pages/video/medialist/view.dart';
 import 'package:pilinarafuture/pages/video/note/view.dart';
@@ -242,6 +243,8 @@ class VideoDetailController extends GetxController
       : isUgc
       ? plPlayerController.showVideoReply
       : plPlayerController.showBangumiReply;
+
+  final endScreen = EndScreenState();
 
   bool get showRelatedVideo =>
       isFileSource ? false : plPlayerController.showRelatedVideo;
@@ -2117,6 +2120,7 @@ class VideoDetailController extends GetxController
 
   @override
   void onClose() {
+    endScreen.dismiss();
     plPlayerController.onNeedsPlayerInit = null;
     if (isEnteringPip) {
       // 正在进入小窗，保留资源
@@ -2153,6 +2157,7 @@ class VideoDetailController extends GetxController
   }
 
   void onReset({bool isStein = false}) {
+    endScreen.reset();
     if (isFileSource) {
       cacheLocalProgress();
     }

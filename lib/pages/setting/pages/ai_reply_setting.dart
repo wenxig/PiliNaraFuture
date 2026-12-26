@@ -158,9 +158,9 @@ class _AiReplySettingState extends State<AiReplySetting> {
                           key: ValueKey(key),
                           title: Text(
                             {
-                              'text': '正文判定',
-                              'username': '用户名判定',
-                              'image': '头像判定',
+                              'text': tr('reply.checkText'),
+                              'username': tr('reply.checkUsername'),
+                              'image': tr('reply.checkAvatar'),
                             }[key]!,
                           ),
                           trailing: const Icon(Icons.drag_handle),

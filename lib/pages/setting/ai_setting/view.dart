@@ -211,7 +211,7 @@ class AiSettingPage extends StatelessWidget {
                           TextButton.icon(
                             onPressed: controller.selectCodex,
                             icon: const Icon(Icons.account_circle_outlined),
-                            label: const Text('使用 Codex（ChatGPT 登录）'),
+                            label: Text(tr('codex.use')),
                           ),
                       ],
                     );
@@ -961,30 +961,35 @@ class _CodexAccountState extends State<_CodexAccount> {
       await Codex.instance.logout();
       if (mounted) setState(() => signedIn = Codex.instance.signedIn());
     } catch (_) {
-      SmartDialog.showToast('无法清除 Codex 登录信息');
+      SmartDialog.showToast(tr('codex.clearFailed'));
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    if (kIsWeb) return const Text('请在客户端登录 Codex');
+    if (kIsWeb) return Text(tr('codex.appOnly'));
     return FutureBuilder<bool>(
       future: signedIn,
       builder: (context, state) {
-        if (state.hasError) return const Text('无法读取系统安全存储');
+        if (state.hasError) return Text(tr('codex.storageFailed'));
         if (!state.hasData) return const LinearProgressIndicator();
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(state.data! ? 'Codex 已登录' : '登录后，视频上下文和提问将发送给 OpenAI。'),
+            Text(state.data! ? tr('codex.connected') : tr('codex.disclosure')),
             Wrap(
               children: [
                 TextButton(
                   onPressed: _login,
-                  child: Text(state.data! ? '重新登录' : '使用 ChatGPT 登录'),
+                  child: Text(
+                    state.data! ? tr('codex.again') : tr('codex.signIn'),
+                  ),
                 ),
                 if (state.data!)
-                  TextButton(onPressed: _logout, child: const Text('退出登录')),
+                  TextButton(
+                    onPressed: _logout,
+                    child: Text(tr('codex.signOut')),
+                  ),
               ],
             ),
           ],
@@ -1022,7 +1027,7 @@ class _CodexLoginState extends State<_CodexLogin> {
       setState(
         () => error = e is DioException
             ? 'Codex 授权失败，请检查网络及账号的设备码登录设置。'
-            : '登录失败，请检查设备码是否过期及系统安全存储是否可用。',
+            : tr('codex.failed'),
       );
     }
   }
@@ -1042,12 +1047,12 @@ class _CodexLoginState extends State<_CodexLogin> {
         return;
       }
     } catch (_) {}
-    SmartDialog.showToast('请手动在浏览器打开上方网址');
+    SmartDialog.showToast(tr('codex.manual'));
   }
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: const Text('登录 Codex'),
+    title: Text(tr('codex.title')),
     scrollable: true,
     content: error != null
         ? Text(error!)
@@ -1056,7 +1061,7 @@ class _CodexLoginState extends State<_CodexLogin> {
         : Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Text('请在下方网址输入设备码，完成授权后返回。请勿向他人分享设备码。'),
+              Text(tr('codex.instructions')),
               const SelectableText('https://auth.openai.com/codex/device'),
               const SizedBox(height: 12),
               SelectableText(
@@ -1064,7 +1069,7 @@ class _CodexLoginState extends State<_CodexLogin> {
                 style: Theme.of(context).textTheme.headlineSmall,
               ),
               const SizedBox(height: 12),
-              const Text('等待授权，设备码 15 分钟内有效'),
+              Text(tr('codex.wait')),
             ],
           ),
     actions: [
@@ -1073,10 +1078,10 @@ class _CodexLoginState extends State<_CodexLogin> {
           cancel.cancel();
           Navigator.pop(context);
         },
-        child: Text(error == null ? '取消' : '关闭'),
+        child: Text(error == null ? tr('codex.cancel') : tr('codex.close')),
       ),
       if (code != null && error == null)
-        FilledButton(onPressed: _open, child: const Text('打开浏览器')),
+        FilledButton(onPressed: _open, child: Text(tr('codex.browser'))),
     ],
   );
 }

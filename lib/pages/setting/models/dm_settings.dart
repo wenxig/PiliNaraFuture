@@ -300,7 +300,13 @@ Future<void> _showBlockTypes(
     builder: (_) => MultiSelectDialog<int>(
       initValues: DanmakuOptions.blockTypes,
       title: tr('pages.setting.models.dm_settings.title_0f19adad'),
-      values: const {2: '滚动', 5: '顶部', 4: '底部', 6: '彩色', 7: '高级'},
+      values: {
+        2: tr('danmaku.scroll'),
+        5: tr('danmaku.top'),
+        4: tr('danmaku.bottom'),
+        6: tr('danmaku.color'),
+        7: tr('danmaku.advanced'),
+      },
     ),
   );
   if (types == null) return;

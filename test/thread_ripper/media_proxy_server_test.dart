@@ -232,6 +232,131 @@ void main() {
       expect(seenUpstream.single.headers.value('range'), 'bytes=100-199');
     });
 
+    test('探测失败后跳过拒绝访问和 Range 错误的节点，保留播放器请求', () async {
+      final proxy = await startProxy(FakeAccelerator((_, _) => null));
+      addTearDown(proxy.close);
+      upstreamHandler = (req) {
+        if (req.uri.path == '/primary') {
+          req.response.statusCode = 403;
+          return;
+        }
+        req.response
+          ..statusCode = 206
+          ..headers.set(
+            'content-range',
+            req.uri.path == '/bad' ? 'bytes 0-3/104' : 'bytes 100-103/104',
+          )
+          ..add(req.uri.path == '/bad' ? [0, 0, 0, 0] : [1, 2, 3, 4]);
+      };
+      final descriptor = MediaDescriptor(
+        originalUrl: '$originBase/primary',
+        candidates: [
+          for (final path in ['primary', 'bad', 'backup'])
+            MediaCandidate(url: '$originBase/$path', host: '127.0.0.1'),
+        ],
+        isAudio: true,
+      );
+      final token = proxy.registry.register(descriptor);
+      final url = buildProxyUrl(proxy.port!, descriptor, token);
+      final r = await request(url, range: 'bytes=100-');
+      expect(r.status, 206);
+      expect(r.contentRange, 'bytes 100-103/104');
+      expect(r.body, [1, 2, 3, 4]);
+      expect(seenUpstream.map((e) => e.headers.value('range')), [
+        'bytes=100-',
+        'bytes=100-',
+        'bytes=100-',
+      ]);
+    });
+
+    test('起播短暂传输后静默，取消卡住的分片并按水位续传', () async {
+      final stalled = StreamController<List<int>>()..add([1, 2]);
+      addTearDown(stalled.close);
+      final proxy = await startProxy(
+        FakeAccelerator(
+          (_, _) => AcceleratedResponse(
+            first: 0,
+            last: 3,
+            total: 4,
+            stream: stalled.stream,
+          ),
+        ),
+      );
+      addTearDown(proxy.close);
+      upstreamHandler = (req) {
+        req.response
+          ..statusCode = 206
+          ..headers.set('content-range', 'bytes 2-3/4')
+          ..add([3, 4]);
+      };
+      final descriptor = descriptorOf('$originBase/video.m4s', totalSize: 4);
+      final token = proxy.registry.register(descriptor);
+      final url = buildProxyUrl(proxy.port!, descriptor, token);
+      final r = await request(url, range: 'bytes=0-');
+      expect(r.contentRange, 'bytes 0-3/4');
+      expect(r.body, [1, 2, 3, 4]);
+      expect(seenUpstream.single.headers.value('range'), 'bytes=2-3');
+      expect(stalled.hasListener, isFalse);
+    });
+
+    test('加速未接管且源站忽略从头开始的开放 Range 时仍可播放整文件', () async {
+      final proxy = await startProxy(FakeAccelerator((_, _) => null));
+      addTearDown(proxy.close);
+      upstreamHandler = (req) => req.response.add([3, 4]);
+      final descriptor = descriptorOf('$originBase/video.m4s');
+      final token = proxy.registry.register(descriptor);
+      final url = buildProxyUrl(proxy.port!, descriptor, token);
+      final r = await request(url, range: 'bytes=0-');
+      expect(r.status, 200);
+      expect(r.body, [3, 4]);
+    });
+
+    for (final throwsError in [false, true]) {
+      test('加速流中断后只补缺失范围，跳过大小不符的文件 (error=$throwsError)', () async {
+        Stream<List<int>> partial() async* {
+          yield [1, 2];
+          if (throwsError) throw StateError('CDN reset');
+        }
+
+        final proxy = await startProxy(
+          FakeAccelerator(
+            (_, _) => AcceleratedResponse(
+              first: 100,
+              last: 103,
+              total: 120,
+              stream: partial(),
+            ),
+          ),
+        );
+        addTearDown(proxy.close);
+        upstreamHandler = (req) {
+          final stale = req.uri.path == '/stale';
+          req.response
+            ..statusCode = 206
+            ..headers.set('content-range', 'bytes 102-103/${stale ? 121 : 120}')
+            ..add(stale ? [9, 9] : [3, 4]);
+        };
+        final descriptor = MediaDescriptor(
+          originalUrl: '$originBase/stale',
+          candidates: [
+            MediaCandidate(url: '$originBase/backup', host: '127.0.0.1'),
+          ],
+          isAudio: false,
+          totalSize: 120,
+        );
+        final token = proxy.registry.register(descriptor);
+        final url = buildProxyUrl(proxy.port!, descriptor, token);
+        final r = await request(url, range: 'bytes=100-103');
+        expect(r.status, 206);
+        expect(r.contentRange, 'bytes 100-103/120');
+        expect(r.body, [1, 2, 3, 4]);
+        expect(seenUpstream.map((e) => e.headers.value('range')), [
+          'bytes=102-103',
+          'bytes=102-103',
+        ]);
+      });
+    }
+
     test('accelerator 命中时按 AcceleratedResponse 回 206，不请求上游', () async {
       final accelerator = FakeAccelerator(
         (_, _) => AcceleratedResponse(

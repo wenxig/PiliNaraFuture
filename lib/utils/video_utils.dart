@@ -10,6 +10,7 @@ import 'package:pilinarafuture/utils/cdn_node_store.dart';
 import 'package:pilinarafuture/services/thread_ripper/classify.dart'
     show
         isAkamaiHost,
+        isPcdnEdge,
         normalizeUpgcxcodeUri,
         signatureFamilyOf,
         SignatureFamily;
@@ -144,48 +145,49 @@ abstract final class VideoUtils {
         result;
   }
 
-  /// Thread Ripper 候选 URL：播放信息给出的全部原始地址（PCDN 包装/直连
-  /// 形态原样保留）+ [fallback] + 对每个含 `/upgcxcode/` 路径地址的节点池
-  /// 换签。签名只绑定查询参数（`os=mcdn` 签名在官方镜像同样 206），换签前
-  /// 剥离 `/v1/resource` 传输包装并清掉源端口（PCDN 边缘的 4483/8082 不适用
-  /// 于官方镜像）；Akamai 主机不接受 upos 签名，两侧都不参与换签。
+  /// 保留播放信息原始地址。生成镜像时优先用裸 /upgcxcode/ 地址：
+  /// /v1/resource 可能带边缘专用参数，同一份查询串换到多个镜像都会 403。
+  /// 仅有包装地址时仍尝试去掉包装和边缘端口，查询串原样保留。
   static List<String> threadRipperCandidates(
     Iterable<String> urls,
     String fallback,
   ) {
-    final list = <String>{...urls, fallback}.toList();
-    for (final url in list.toList()) {
+    final list = <String>{...urls, fallback};
+    final bare = <Uri>[];
+    final wrapped = <Uri>[];
+    for (final url in list) {
       final uri = Uri.tryParse(url);
       if (uri == null ||
           !uri.path.contains('/upgcxcode/') ||
           isAkamaiHost(uri.host) ||
           signatureFamilyOf(uri) != SignatureFamily.upos ||
-          !_isReplaceableMediaHost(uri.host) ||
+          (!_isReplaceableMediaHost(uri.host) && !isPcdnEdge(uri)) ||
           _blockedHostPrefix.hasMatch(uri.host)) {
         continue;
       }
       final stripped = normalizeUpgcxcodeUri(uri);
+      (stripped.path == uri.path ? bare : wrapped).add(stripped);
+    }
+    for (final source in bare.isNotEmpty ? bare : wrapped) {
       for (final svc in CDNService.values) {
         final host = svc.host;
         if (host == null ||
             host.isEmpty ||
             isAkamaiHost(host) ||
-            host == uri.host ||
+            host == source.host ||
             _blockedHostPrefix.hasMatch(host)) {
           continue;
         }
         final candidate = Uri(
           scheme: 'https',
           host: host,
-          path: stripped.path,
-          query: stripped.hasQuery ? stripped.query : null,
+          path: source.path,
+          query: source.hasQuery ? source.query : null,
         ).toString();
-        if (!list.contains(candidate)) {
-          list.add(candidate);
-        }
+        list.add(candidate);
       }
     }
-    return list;
+    return list.toList();
   }
 
   @visibleForTesting
@@ -205,12 +207,13 @@ abstract final class VideoUtils {
       customHost = null;
     }
 
-    // PCDN 边缘地址的 /v1/resource 传输包装先剥离：官方镜像没有该前缀路径，
-    // 带着 它换 host 会得到必 404 的地址
-    final preparedUrls = urls.map((u) {
-      final uri = Uri.tryParse(u);
-      return uri == null ? u : normalizeUpgcxcodeUri(uri).toString();
-    }).toList();
+    // 竞速模式保留原始地址，生成镜像候选时才剥离 /v1/resource。
+    final preparedUrls = bypassCdnPreference
+        ? urls
+        : urls.map((u) {
+            final uri = Uri.tryParse(u);
+            return uri == null ? u : normalizeUpgcxcodeUri(uri).toString();
+          }).toList();
 
     if (!bypassCdnPreference &&
         customHost == null &&
@@ -258,7 +261,7 @@ abstract final class VideoUtils {
         }
       }
 
-      if (_mCdnTfRegex.hasMatch(url)) {
+      if (_mCdnTfRegex.hasMatch(url) && !url.contains('/upgcxcode/')) {
         mcdnTf = url;
         continue;
       }
@@ -292,7 +295,7 @@ abstract final class VideoUtils {
 
     if (mcdnUpgcxcode != null) {
       if (bypassCdnPreference) {
-        // 线程撕裂者竞速接管：返回剥离包装后的兜底地址，原始签名 URL 另作候选
+        // 仅在换到镜像时剥离传输包装。原边缘主机不能直接请求裸路径。
         return mcdnUpgcxcode;
       }
       final uri = Uri.parse(mcdnUpgcxcode);

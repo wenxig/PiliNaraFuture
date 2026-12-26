@@ -85,7 +85,7 @@ class _LoudnessSettingPageState extends State<LoudnessSettingPage> {
           current != AudioNormalization.dynaudnormCode &&
           current != AudioNormalization.loudnormCode &&
           current != AudioNormalization.customCode)
-        (current, '自定义: $current'),
+        (current, tr('loudness.custom', [current])),
       (AudioNormalization.customCode, AudioNormalization.custom.title),
     ];
 

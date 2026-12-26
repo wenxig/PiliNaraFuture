@@ -234,6 +234,14 @@ abstract final class K {
   static const retryCount = IntKey._('retryCount', 2, null, null);
   static const retryDelay = IntKey._('retryDelay', 500, null, null);
   static const badCertificateCallback = BoolKey._('badCertificateCallback', false);
+  static const browserRelayEnabled = BoolKey._('browserRelayEnabled', false);
+  static const browserRelayResources = BoolKey._('browserRelayResources', false);
+  static const browserRelayUrl = TextKey._('browserRelayUrl', "");
+  static const proxyProtocol = TextKey._('proxyProtocol', "http");
+  static const proxyBypass = TextKey._('proxyBypass', "");
+  static const proxyUsername = TextKey._('proxyUsername', "");
+  static const proxyAll = BoolKey._('proxyAll', false);
+  static const networkProxyMode = TextKey._('networkProxyMode', "system");
   static const enableSystemProxy = BoolKey._('enableSystemProxy', false);
   static const systemProxyHost = TextKey._('systemProxyHost', "");
   static const systemProxyPort = TextKey._('systemProxyPort', "");
@@ -265,6 +273,7 @@ abstract final class K {
   static const keyboardControl = BoolKey._('keyboardControl', true);
   static const openInBrowser = BoolKey._('openInBrowser', false);
   static const autoUpdate = BoolKey._('autoUpdate', true);
+  static const preReleaseUpdate = BoolKey._('preReleaseUpdate', false);
   static const enableLog = BoolKey._('enableLog', true);
   static const isWindowMaximized = BoolKey._('isWindowMaximized', false);
   static const skipVersion = TextKey._('skipVersion', "");
@@ -801,6 +810,14 @@ const registeredFields = <String, ReadKey<Object>>{
   'retryCount': K.retryCount,
   'retryDelay': K.retryDelay,
   'badCertificateCallback': K.badCertificateCallback,
+  'browserRelayEnabled': K.browserRelayEnabled,
+  'browserRelayResources': K.browserRelayResources,
+  'browserRelayUrl': K.browserRelayUrl,
+  'proxyProtocol': K.proxyProtocol,
+  'proxyBypass': K.proxyBypass,
+  'proxyUsername': K.proxyUsername,
+  'proxyAll': K.proxyAll,
+  'networkProxyMode': K.networkProxyMode,
   'enableSystemProxy': K.enableSystemProxy,
   'systemProxyHost': K.systemProxyHost,
   'systemProxyPort': K.systemProxyPort,
@@ -832,6 +849,7 @@ const registeredFields = <String, ReadKey<Object>>{
   'keyboardControl': K.keyboardControl,
   'openInBrowser': K.openInBrowser,
   'autoUpdate': K.autoUpdate,
+  'preReleaseUpdate': K.preReleaseUpdate,
   'enableLog': K.enableLog,
   'isWindowMaximized': K.isWindowMaximized,
   'skipVersion': K.skipVersion,
@@ -1193,6 +1211,14 @@ const policies = <String, BackupPolicy>{
   'retryCount': BackupPolicy.standard,
   'retryDelay': BackupPolicy.standard,
   'badCertificateCallback': BackupPolicy.device,
+  'browserRelayEnabled': BackupPolicy.device,
+  'browserRelayResources': BackupPolicy.device,
+  'browserRelayUrl': BackupPolicy.device,
+  'proxyProtocol': BackupPolicy.standard,
+  'proxyBypass': BackupPolicy.standard,
+  'proxyUsername': BackupPolicy.secret,
+  'proxyAll': BackupPolicy.standard,
+  'networkProxyMode': BackupPolicy.standard,
   'enableSystemProxy': BackupPolicy.standard,
   'systemProxyHost': BackupPolicy.standard,
   'systemProxyPort': BackupPolicy.standard,
@@ -1237,6 +1263,7 @@ const policies = <String, BackupPolicy>{
   'keyboardControl': BackupPolicy.standard,
   'openInBrowser': BackupPolicy.standard,
   'autoUpdate': BackupPolicy.standard,
+  'preReleaseUpdate': BackupPolicy.standard,
   'enableLog': BackupPolicy.standard,
   'windowSize': BackupPolicy.device,
   'windowPosition': BackupPolicy.device,
@@ -1450,43 +1477,47 @@ Node('speech', 'settings.open.speech', description: 'settings.open.speech.help',
 const _group34 = Node('category8', 'settings.category8', icon: Icons.privacy_tip_outlined, children: [
 Node('privacySetting', 'settings.open.privacySetting', description: 'settings.open.privacySetting.help', icon: Icons.privacy_tip_outlined, action: SettingAction.privacySetting)
 ]);
-const _group35 = Node('group10_2', 'settings.group10_2', children: [
+const _group35 = Node('group10_1', 'settings.group10_1', children: [
+Node('networkProxy', 'proxy.title', description: 'proxy.help', icon: Icons.tune, action: SettingAction.networkProxy)
+]);
+const _group36 = Node('group10_2', 'settings.group10_2', children: [
 Node('enableThreadRipper', 'pages.setting.models.video_settings.title_f4af27ba', description: 'pages.setting.models.video_settings.subtitle_c0de6ea3', icon: Icons.radar, field: K.enableThreadRipper),
 Node('threadRipperBlockPcdn', 'pages.setting.models.video_settings.title_9d9f4948', enabledBy: K.enableThreadRipper, description: 'pages.setting.models.video_settings.subtitle_45ebb654', icon: Icons.block, field: K.threadRipperBlockPcdn)
 ]);
-const _group36 = Node('group10_3', 'settings.group10_3', children: [
+const _group37 = Node('group10_3', 'settings.group10_3', children: [
 Node('bangumiUposForAll', 'pages.setting.models.roaming_settings.title_3bb0ab9e', description: 'pages.setting.models.roaming_settings.subtitle_cb7c4ef9', icon: Icons.video_settings_outlined, field: K.bangumiUposForAll)
 ]);
-const _group37 = Node('category9', 'settings.category9', icon: Icons.public, children: [
+const _group38 = Node('category9', 'settings.category9', icon: Icons.public, children: [
 _group35,
 _group36,
+_group37,
 Node('roamingSetting', 'settings.open.roamingSetting', description: 'settings.open.roamingSetting.help', icon: Icons.public, action: SettingAction.roamingSetting),
 Node('open.customRules', 'settings.open.customRules', description: 'settings.open.customRules.help', icon: Icons.rule, action: SettingAction.customRules)
 ]);
-const _group38 = Node('group11_1', 'settings.group11_1', children: [
+const _group39 = Node('group11_1', 'settings.group11_1', children: [
 Node('clearCache', 'settings.clear', description: 'settings.clearHelp', confirm: 'settings.confirmClear', icon: Icons.delete_outline, action: SettingAction.clearCache)
 ]);
-const _group39 = Node('group11_2', 'settings.group11_2', children: [
+const _group40 = Node('group11_2', 'settings.group11_2', children: [
 Node('webdavDirectory', 'settings.webdavDirectory', description: 'settings.webdavDirectory.help', icon: Icons.folder_outlined, field: K.webdavDirectory)
 ]);
-const _group40 = Node('category10', 'settings.category10', icon: Icons.cloud_outlined, children: [
-_group38,
+const _group41 = Node('category10', 'settings.category10', icon: Icons.cloud_outlined, children: [
 _group39,
+_group40,
 Node('webdavSetting', 'settings.open.webdavSetting', description: 'settings.open.webdavSetting.help', icon: Icons.cloud_outlined, action: SettingAction.webdavSetting)
 ]);
-const _group41 = Node('group12_0', 'settings.group12_0', children: [
+const _group42 = Node('group12_0', 'settings.group12_0', children: [
 Node('removeSafeArea', 'pages.setting.models.style_settings.title_74ef13da', description: 'settings.removeSafeArea.help', icon: Icons.fit_screen_outlined, field: K.removeSafeArea)
 ]);
-const _group42 = Node('group12_1', 'settings.group12_1', children: [
+const _group43 = Node('group12_1', 'settings.group12_1', children: [
 Node('keyboardControl', 'pages.setting.models.play_settings.title_730ff3cf', description: 'settings.keyboardControl.help', icon: Icons.keyboard_alt_outlined, field: K.keyboardControl)
 ]);
-const _group43 = Node('group12_2', 'settings.group12_2', children: [
+const _group44 = Node('group12_2', 'settings.group12_2', children: [
 Node('openInBrowser', 'pages.setting.models.extra_settings.title_864c8572', description: 'settings.openInBrowser.help', icon: Icons.open_in_browser, field: K.openInBrowser)
 ]);
-const _group44 = Node('category11', 'settings.category11', icon: Icons.tune, children: [
-_group41,
+const _group45 = Node('category11', 'settings.category11', icon: Icons.tune, children: [
 _group42,
 _group43,
+_group44,
 Node('about', 'settings.open.about', description: 'settings.open.about.help', icon: Icons.info_outline, action: SettingAction.about),
 Node('playbackDiagnostics', 'settings.open.playbackDiagnostics', description: 'settings.open.playbackDiagnostics.help', icon: Icons.troubleshoot, action: SettingAction.playbackDiagnostics),
 Node('extraSetting', 'settings.open.extraSetting', description: 'settings.open.extraSetting.help', icon: Icons.settings_outlined, action: SettingAction.extraSetting)
@@ -1502,7 +1533,7 @@ _group24,
 _group29,
 _group33,
 _group34,
-_group37,
-_group40,
-_group44
+_group38,
+_group41,
+_group45
 ];

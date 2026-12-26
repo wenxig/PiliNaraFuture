@@ -329,6 +329,14 @@ abstract final class SettingBoxKey {
   static const String retryCount = 'retryCount';
   static const String retryDelay = 'retryDelay';
   static const String badCertificateCallback = 'badCertificateCallback';
+  static const String browserRelayEnabled = 'browserRelayEnabled';
+  static const String browserRelayResources = 'browserRelayResources';
+  static const String browserRelayUrl = 'browserRelayUrl';
+  static const String proxyProtocol = 'proxyProtocol';
+  static const String proxyBypass = 'proxyBypass';
+  static const String proxyUsername = 'proxyUsername';
+  static const String proxyAll = 'proxyAll';
+  static const String networkProxyMode = 'networkProxyMode';
   static const String enableSystemProxy = 'enableSystemProxy';
   static const String systemProxyHost = 'systemProxyHost';
   static const String systemProxyPort = 'systemProxyPort';
@@ -370,6 +378,7 @@ abstract final class SettingBoxKey {
   static const String keyboardControl = 'keyboardControl';
   static const String openInBrowser = 'openInBrowser';
   static const String autoUpdate = 'autoUpdate';
+  static const String preReleaseUpdate = 'preReleaseUpdate';
   static const String enableLog = 'enableLog';
   static const String windowSize = 'windowSize';
   static const String windowPosition = 'windowPosition';

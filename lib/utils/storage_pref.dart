@@ -404,10 +404,6 @@ abstract final class Pref {
   static Future<void> setRcmdLoadLimit(int value) =>
       prefs.write(K.rcmdLoadLimit.to(value > 0 ? value : 0));
 
-  static String get systemProxyHost => prefs.read(K.systemProxyHost);
-
-  static String get systemProxyPort => prefs.read(K.systemProxyPort);
-
   static DynamicsTabType get defaultDynamicType =>
       DynamicsTabType.values[defaultDynamicTypeIndex];
 
@@ -1036,8 +1032,6 @@ abstract final class Pref {
 
   static bool get dynamicColor =>
       !PlatformUtils.isIOS && (prefs.stored(K.dynamicColor) ?? true);
-
-  static bool get enableSystemProxy => prefs.read(K.enableSystemProxy);
 
   static bool get enableHttp2 => prefs.read(K.enableHttp2);
 

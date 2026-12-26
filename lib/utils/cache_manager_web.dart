@@ -17,7 +17,7 @@ abstract final class CacheManager {
 /// HTTP caching belongs to the browser. Callers that need a File (e.g. SVG
 /// decoding) receive an in-memory copy scoped to that download.
 class _BrowserCache {
-  final _client = createBiliClient();
+  final _client = createResourceClient();
   Future<({File file})?> getFileFromCache(String url) async => null;
   Future<File> getSingleFile(
     String url, {
