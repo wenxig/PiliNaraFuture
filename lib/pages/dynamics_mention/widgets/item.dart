@@ -30,7 +30,10 @@ class DynMentionItem extends StatelessWidget {
           height: 42,
           type: .avatar,
         ),
-        title: Text(item.name!, style: const TextStyle(fontSize: 14)),
+        title: Text(
+          item.name ?? item.uid ?? '—',
+          style: const TextStyle(fontSize: 14),
+        ),
         subtitle: item.fans == null
             ? null
             : Text(

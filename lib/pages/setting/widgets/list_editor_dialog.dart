@@ -39,7 +39,7 @@ class ListEditorDialog extends StatefulWidget {
 
 class _ListEditorDialogState extends State<ListEditorDialog> {
   late List<String> _items;
-  late List<TextEditingController> _controllers;
+  late final List<TextEditingController?> _controllers;
   final TextEditingController _addController = TextEditingController();
   final FocusNode _addFocusNode = FocusNode();
   final Set<int> _invalidEditIndexes = {};
@@ -50,7 +50,7 @@ class _ListEditorDialogState extends State<ListEditorDialog> {
   void initState() {
     super.initState();
     _items = List<String>.from(widget.initialItems);
-    _controllers = _items.map((e) => TextEditingController(text: e)).toList();
+    _controllers = List.filled(_items.length, null, growable: true);
     _revalidatePatterns();
   }
 
@@ -67,7 +67,7 @@ class _ListEditorDialogState extends State<ListEditorDialog> {
   @override
   void dispose() {
     for (final c in _controllers) {
-      c.dispose();
+      c?.dispose();
     }
     _addController.dispose();
     _addFocusNode.dispose();
@@ -89,7 +89,7 @@ class _ListEditorDialogState extends State<ListEditorDialog> {
     if (!_items.contains(value)) {
       setState(() {
         _items.add(value);
-        _controllers.add(TextEditingController(text: value));
+        _controllers.add(null);
         _addController.clear();
         _addError = null;
         _revalidatePatterns();
@@ -102,9 +102,11 @@ class _ListEditorDialogState extends State<ListEditorDialog> {
   }
 
   bool _commitEdit(int index) {
-    final value = _controllers[index].text.trim();
+    final controller = _controllers[index];
+    if (controller == null) return true;
+    final value = controller.text.trim();
     if (value.isEmpty) {
-      _controllers[index].text = _items[index];
+      controller.text = _items[index];
       _clearSlot(index);
       return true;
     }
@@ -162,7 +164,7 @@ class _ListEditorDialogState extends State<ListEditorDialog> {
   }
 
   void _removeItem(int index) {
-    _controllers[index].dispose();
+    _controllers[index]?.dispose();
     _invalidEditIndexes.clear();
     setState(() {
       _items.removeAt(index);
@@ -172,14 +174,16 @@ class _ListEditorDialogState extends State<ListEditorDialog> {
   }
 
   String? _errorTextOf(int index) {
-    if (_invalidPatternIndexes.contains(index))
+    if (_invalidPatternIndexes.contains(index)) {
       return tr(
         'pages.setting.widgets.list_editor_dialog.errortextof_4c888103',
       );
-    if (_invalidEditIndexes.contains(index))
+    }
+    if (_invalidEditIndexes.contains(index)) {
       return tr(
         'pages.setting.widgets.list_editor_dialog.errortextof_acaf3e25',
       );
+    }
     return null;
   }
 
@@ -266,7 +270,10 @@ class _ListEditorDialogState extends State<ListEditorDialog> {
                           ),
                           title: widget.allowEdit
                               ? TextField(
-                                  controller: _controllers[index],
+                                  controller: _controllers[index] ??=
+                                      TextEditingController(
+                                        text: _items[index],
+                                      ),
                                   keyboardType: widget.keyboardType,
                                   inputFormatters: widget.inputFormatters,
                                   style: theme.textTheme.bodyMedium,

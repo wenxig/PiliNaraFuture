@@ -39,53 +39,73 @@ class SearchUserItem extends StatelessWidget {
                 roomId: item.isLive == 1 ? item.roomId : null,
               ),
               const SizedBox(width: 10),
-              Column(
-                mainAxisSize: MainAxisSize.max,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Row(
+              Expanded(
+                child: MediaQuery.withClampedTextScaling(
+                  maxScaleFactor: 1.45,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.max,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Flexible(
-                        child: Text.rich(
+                      Row(
+                        children: [
+                          Flexible(
+                            child: Text.rich(
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              TextSpan(
+                                children: [
+                                  TextSpan(
+                                    text:
+                                        item.uname ??
+                                        item.mid?.toString() ??
+                                        '—',
+                                    style: const TextStyle(fontSize: 14),
+                                  ),
+                                  if (remarkOf(item.mid) case final remark?)
+                                    TextSpan(
+                                      text: '（$remark）',
+                                      style: TextStyle(
+                                        fontSize: 13,
+                                        color: ColorScheme.of(context).primary,
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          if (item.level != null)
+                            BiliUtils.levelPicture(
+                              item.level!,
+                              isSeniorMember: item.isSeniorMember == 1,
+                              height: 11,
+                            ),
+                        ],
+                      ),
+                      Text(
+                        tr(
+                          'pages.search_panel.user.widgets.item.text_fa380225',
+                          [
+                            NumUtils.numFormat(item.fans),
+                            NumUtils.numFormat(item.videos),
+                          ],
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: style,
+                      ),
+                      if (MediaQuery.textScalerOf(context).scale(14) <= 16 &&
+                          item.officialVerify?.desc?.isNotEmpty == true)
+                        Text(
+                          item.officialVerify!.desc!,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          TextSpan(
-                            children: [
-                              TextSpan(
-                                text: item.uname!,
-                                style: const TextStyle(fontSize: 14),
-                              ),
-                              if (remarkOf(item.mid) case final remark?)
-                                TextSpan(
-                                  text: '（$remark）',
-                                  style: TextStyle(
-                                    fontSize: 13,
-                                    color: ColorScheme.of(context).primary,
-                                  ),
-                                ),
-                            ],
-                          ),
+                          style: style,
                         ),
-                      ),
-                      const SizedBox(width: 6),
-                      BiliUtils.levelPicture(
-                        item.level!,
-                        isSeniorMember: item.isSeniorMember == 1,
-                        height: 11,
-                      ),
                     ],
                   ),
-                  Text(
-                    tr('pages.search_panel.user.widgets.item.text_fa380225', [
-                      NumUtils.numFormat(item.fans),
-                      NumUtils.numFormat(item.videos),
-                    ]),
-                    style: style,
-                  ),
-                  if (item.officialVerify?.desc?.isNotEmpty == true)
-                    Text(item.officialVerify!.desc!, style: style),
-                ],
+                ),
               ),
             ],
           ),

@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/common/widgets/video_card/card_title.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/button/icon_button.dart';
@@ -42,16 +43,21 @@ class FavArticleItem extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   if (item.cover != null) ...[
-                    AspectRatio(
-                      aspectRatio: Style.aspectRatio,
-                      child: LayoutBuilder(
-                        builder: (context, boxConstraints) {
-                          return NetworkImgLayer(
-                            src: item.cover!.url,
-                            width: boxConstraints.maxWidth,
-                            height: boxConstraints.maxHeight,
-                          );
-                        },
+                    ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxWidth: MediaQuery.sizeOf(context).width * 0.4,
+                      ),
+                      child: AspectRatio(
+                        aspectRatio: Style.aspectRatio,
+                        child: LayoutBuilder(
+                          builder: (context, boxConstraints) {
+                            return NetworkImgLayer(
+                              src: item.cover!.url,
+                              width: boxConstraints.maxWidth,
+                              height: boxConstraints.maxHeight,
+                            );
+                          },
+                        ),
                       ),
                     ),
                     const SizedBox(width: 10),
@@ -61,20 +67,19 @@ class FavArticleItem extends StatelessWidget {
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Expanded(
+                        ExpandedCardTitle(
                           child: Text(
-                            item.content!,
+                            item.content ?? '—',
                             style: TextStyle(
                               fontSize: theme.textTheme.bodyMedium!.fontSize,
                               height: 1.42,
                               letterSpacing: 0.3,
                             ),
-                            maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
                         Text(
-                          item.author!.name!,
+                          item.author?.name ?? '—',
                           maxLines: 1,
                           style: TextStyle(
                             fontSize: 13,
@@ -83,23 +88,32 @@ class FavArticleItem extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(height: 3),
-                        Row(
-                          children: [
-                            StatWidget(
-                              type: StatType.like,
-                              value: item.stat!.like,
-                              color: theme.colorScheme.outline,
+                        Padding(
+                          padding: const EdgeInsets.only(right: 36),
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: AlignmentDirectional.centerStart,
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                StatWidget(
+                                  type: StatType.like,
+                                  value: item.stat?.like,
+                                  color: theme.colorScheme.outline,
+                                ),
+                                if (item.pubTime != null)
+                                  Text(
+                                    '  ·  ${item.pubTime}',
+                                    maxLines: 1,
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      height: 1,
+                                      color: theme.colorScheme.outline,
+                                    ),
+                                  ),
+                              ],
                             ),
-                            Text(
-                              '  ·  ${item.pubTime}',
-                              maxLines: 1,
-                              style: TextStyle(
-                                fontSize: 13,
-                                height: 1,
-                                color: theme.colorScheme.outline,
-                              ),
-                            ),
-                          ],
+                          ),
                         ),
                       ],
                     ),

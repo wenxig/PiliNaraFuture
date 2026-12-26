@@ -174,14 +174,14 @@ class LiveCardVApp extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Text(
-              item.title.toString(),
+              item.title ?? '—',
               textAlign: TextAlign.start,
               style: const TextStyle(letterSpacing: 0.3),
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
             ),
             Text(
-              item.uname.toString(),
+              item.uname ?? '—',
               textAlign: TextAlign.start,
               style: TextStyle(
                 fontSize: theme.textTheme.labelMedium!.fontSize,
@@ -208,19 +208,24 @@ class LiveCardVApp extends StatelessWidget {
           tileMode: TileMode.mirror,
         ),
       ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Text(
-            item.areaName.toString(),
-            style: const TextStyle(fontSize: 11, color: Colors.white),
-          ),
-          if (item.watchedShow?.textLarge case final textLarge?)
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: AlignmentDirectional.centerStart,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          spacing: 6,
+          children: [
             Text(
-              textLarge,
+              item.areaName ?? '—',
               style: const TextStyle(fontSize: 11, color: Colors.white),
             ),
-        ],
+            if (item.watchedShow?.textLarge case final textLarge?)
+              Text(
+                textLarge,
+                style: const TextStyle(fontSize: 11, color: Colors.white),
+              ),
+          ],
+        ),
       ),
     );
   }

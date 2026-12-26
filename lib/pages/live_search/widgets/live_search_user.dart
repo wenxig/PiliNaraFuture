@@ -31,36 +31,50 @@ class LiveSearchUserItem extends StatelessWidget {
               type: ImageType.avatar,
             ),
             const SizedBox(width: 10),
-            Column(
-              mainAxisSize: MainAxisSize.max,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Row(
+            Expanded(
+              child: MediaQuery.withClampedTextScaling(
+                maxScaleFactor: 1.45,
+                child: Column(
+                  mainAxisSize: MainAxisSize.max,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Text(item.name!, style: const TextStyle(fontSize: 14)),
-                    if (item.liveStatus == 1) ...[
-                      const SizedBox(width: 10),
-                      Image.asset(
-                        height: 14,
-                        cacheHeight: 14.cacheSize(context),
-                        Assets.livingRect,
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            item.name ?? item.roomid?.toString() ?? '—',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontSize: 14),
+                          ),
+                        ),
+                        if (item.liveStatus == 1) ...[
+                          const SizedBox(width: 10),
+                          Image.asset(
+                            height: 14,
+                            cacheHeight: 14.cacheSize(context),
+                            Assets.livingRect,
+                          ),
+                        ],
+                      ],
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      tr(
+                        'pages.live_search.widgets.live_search_user.text_e85f45cb',
+                        [
+                          item.areaName ?? '',
+                          NumUtils.numFormat(item.fansNum ?? 0),
+                        ],
                       ),
-                    ],
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: style,
+                    ),
                   ],
                 ),
-                const SizedBox(height: 2),
-                Text(
-                  tr(
-                    'pages.live_search.widgets.live_search_user.text_e85f45cb',
-                    [
-                      item.areaName ?? '',
-                      NumUtils.numFormat(item.fansNum ?? 0),
-                    ],
-                  ),
-                  style: style,
-                ),
-              ],
+              ),
             ),
           ],
         ),

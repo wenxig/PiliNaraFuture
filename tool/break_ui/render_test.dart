@@ -768,6 +768,11 @@ void main() {
         data,
         hasLength(profiles.length * modes.length * cases(0, 1).length),
       );
+      expect(
+        data.where((row) => (row['issues'] as List).isNotEmpty),
+        isEmpty,
+        reason: '检查 build/break-ui/results.json 中的异常和缺失文本',
+      );
     } finally {
       FlutterError.onError = original;
       await tester.pumpWidget(const SizedBox());

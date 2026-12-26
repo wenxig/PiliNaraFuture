@@ -91,7 +91,7 @@ class HistoryItem extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 10),
-                  content(theme),
+                  content(context, theme),
                 ],
               ),
             ),
@@ -138,11 +138,11 @@ class HistoryItem extends StatelessWidget {
                       height: 38,
                       child: Row(
                         children: [
-                          Icon(Icons.watch_later_outlined, size: 16),
-                          SizedBox(width: 6),
+                          const Icon(Icons.watch_later_outlined, size: 16),
+                          const SizedBox(width: 6),
                           Text(
                             tr('pages.history.widgets.item.text_5d2cb017'),
-                            style: TextStyle(fontSize: 13),
+                            style: const TextStyle(fontSize: 13),
                           ),
                         ],
                       ),
@@ -152,11 +152,11 @@ class HistoryItem extends StatelessWidget {
                     height: 38,
                     child: Row(
                       children: [
-                        Icon(Icons.close_outlined, size: 16),
-                        SizedBox(width: 6),
+                        const Icon(Icons.close_outlined, size: 16),
+                        const SizedBox(width: 6),
                         Text(
                           tr('pages.history.widgets.item.text_f2cf9101'),
-                          style: TextStyle(fontSize: 13),
+                          style: const TextStyle(fontSize: 13),
                         ),
                       ],
                     ),
@@ -170,32 +170,41 @@ class HistoryItem extends StatelessWidget {
     );
   }
 
-  Widget content(ThemeData theme) {
+  Widget content(BuildContext context, ThemeData theme) {
+    final large = MediaQuery.textScalerOf(context).scale(14) > 17;
+    final episode =
+        item.history.business == 'pgc' && item.showTitle?.isNotEmpty == true;
+
     return Expanded(
       child: Column(
         spacing: 2,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            item.title!,
-            style: TextStyle(
-              fontSize: theme.textTheme.bodyMedium!.fontSize,
-              height: 1.42,
-              letterSpacing: 0.3,
-            ),
-            maxLines: item.videos! > 1 ? 1 : 2,
-            overflow: TextOverflow.ellipsis,
-          ),
-          if (item.history.business == 'pgc' &&
-              item.showTitle?.isNotEmpty == true)
-            Text(
-              item.showTitle!,
-              style: TextStyle(fontSize: 13, color: theme.colorScheme.outline),
-              maxLines: 2,
+          Expanded(
+            child: Text(
+              item.title ?? '—',
+              style: TextStyle(
+                fontSize: theme.textTheme.bodyMedium!.fontSize,
+                height: 1.42,
+                letterSpacing: 0.3,
+              ),
+              maxLines: large || episode || (item.videos ?? 1) > 1 ? 1 : 2,
               overflow: TextOverflow.ellipsis,
             ),
-          const Spacer(),
-          if (item.authorName?.isNotEmpty == true)
+          ),
+          if (episode)
+            Expanded(
+              child: Text(
+                item.showTitle!,
+                style: TextStyle(
+                  fontSize: 13,
+                  color: theme.colorScheme.outline,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          if ((!episode || !large) && item.authorName?.isNotEmpty == true)
             Text(
               item.authorName!,
               maxLines: 1,
@@ -205,13 +214,22 @@ class HistoryItem extends StatelessWidget {
                 color: theme.colorScheme.outline,
               ),
             ),
-          Text(
-            DateFormatUtils.chatFormat(item.viewAt!, isHistory: true),
-            style: TextStyle(
-              fontSize: theme.textTheme.labelMedium!.fontSize,
-              color: theme.colorScheme.outline,
+          if (item.viewAt != null)
+            Padding(
+              padding: const EdgeInsets.only(right: 29),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  DateFormatUtils.chatFormat(item.viewAt!, isHistory: true),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: theme.textTheme.labelMedium!.fontSize,
+                    color: theme.colorScheme.outline,
+                  ),
+                ),
+              ),
             ),
-          ),
         ],
       ),
     );
@@ -228,7 +246,7 @@ Future<void> onPushHistory(HistoryItemModel item) async {
             ? '${item.history.cid}'
             : '${item.history.oid}',
         'type': 'read',
-        if (item.title?.isNotEmpty == true) 'title': item.title!,
+        if (item.title?.isNotEmpty == true) 'title': item.title ?? '—',
         if (item.cover?.isNotEmpty == true) 'cover': item.cover!,
       },
     );

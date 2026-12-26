@@ -68,8 +68,10 @@ class WhisperSessionItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final resource =
-        item.sessionInfo.avatar.fallbackLayers.layers.first.resource;
-    final avatar = resource.hasResImage()
+        item.sessionInfo.avatar.fallbackLayers.layers.firstOrNull?.resource;
+    final avatar = resource == null
+        ? null
+        : resource.hasResImage()
         ? resource.resImage.imageSrc.remote.url
         : resource.hasResAnimation()
         ? resource.resAnimation.webpSrc.remote.url
