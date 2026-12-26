@@ -142,7 +142,9 @@ class _ShortsItemState extends State<ShortsItem> with TickerProviderStateMixin {
     super.dispose();
   }
 
+  bool _scrubbing = false;
   void _teardown() {
+    _scrubbing = false;
     for (final s in _subs) {
       try {
         s.cancel();
@@ -250,7 +252,7 @@ class _ShortsItemState extends State<ShortsItem> with TickerProviderStateMixin {
       _subs.add(player.stream.playing.listen(dm.syncShortsPlaying));
       _subs.add(
         player.stream.position.listen((d) {
-          _position.value = d;
+          if (!_scrubbing) _position.value = d;
           dm.syncShortsPosition(d);
         }),
       );
@@ -395,6 +397,7 @@ class _ShortsItemState extends State<ShortsItem> with TickerProviderStateMixin {
     if (total.inMilliseconds <= 0) return;
     final ms = (total.inMilliseconds * factor.clamp(0.0, 1.0)).toInt();
     _position.value = Duration(milliseconds: ms);
+    if (_scrubbing) return;
     try {
       player.seek(Duration(milliseconds: ms));
     } catch (_) {}
@@ -879,49 +882,72 @@ class _ShortsItemState extends State<ShortsItem> with TickerProviderStateMixin {
     );
   }
 
+  void _cancelScrub() {
+    if (!_scrubbing) return;
+    _scrubbing = false;
+    _position.value = _player?.state.position ?? Duration.zero;
+  }
+
   Widget _progressBar() {
     return LayoutBuilder(
       builder: (context, box) {
         final width = box.maxWidth;
-        return GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onHorizontalDragUpdate: (d) =>
-              _seekTo(d.localPosition.dx / width, width),
-          onTapDown: (d) => _seekTo(d.localPosition.dx / width, width),
-          child: SizedBox(
-            height: 14,
-            width: double.infinity,
-            child: ValueListenableBuilder<Duration>(
-              valueListenable: _position,
-              builder: (context, pos, _) {
-                final totalMs = _total.value.inMilliseconds;
-                final double ratio = totalMs > 0
-                    ? (pos.inMilliseconds / totalMs).clamp(0.0, 1.0).toDouble()
-                    : 0.0;
-                return Stack(
-                  alignment: Alignment.centerLeft,
-                  children: <Widget>[
-                    Container(height: 2, color: Colors.white24),
-                    FractionallySizedBox(
-                      widthFactor: ratio,
-                      child: Container(height: 2, color: Colors.white),
-                    ),
-                    Positioned(
-                      left: (width * ratio - 4)
-                          .clamp(0.0, width - 8)
-                          .toDouble(),
-                      child: Container(
-                        width: 8,
-                        height: 8,
-                        decoration: const BoxDecoration(
-                          color: Colors.white,
-                          shape: BoxShape.circle,
+        return Listener(
+          onPointerCancel: (_) => _cancelScrub(),
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onHorizontalDragStart: (d) {
+              if (_player == null || _total.value <= Duration.zero) return;
+              _scrubbing = true;
+              _seekTo(d.localPosition.dx / width, width);
+            },
+            onHorizontalDragCancel: _cancelScrub,
+            onHorizontalDragEnd: (_) {
+              if (!_scrubbing) return;
+              _scrubbing = false;
+              _player?.seek(_position.value);
+            },
+            onHorizontalDragUpdate: (d) {
+              if (_scrubbing) _seekTo(d.localPosition.dx / width, width);
+            },
+            onTapUp: (d) => _seekTo(d.localPosition.dx / width, width),
+            child: SizedBox(
+              height: 32,
+              width: double.infinity,
+              child: ValueListenableBuilder<Duration>(
+                valueListenable: _position,
+                builder: (context, pos, _) {
+                  final totalMs = _total.value.inMilliseconds;
+                  final double ratio = totalMs > 0
+                      ? (pos.inMilliseconds / totalMs)
+                            .clamp(0.0, 1.0)
+                            .toDouble()
+                      : 0.0;
+                  return Stack(
+                    alignment: Alignment.centerLeft,
+                    children: <Widget>[
+                      Container(height: 2, color: Colors.white24),
+                      FractionallySizedBox(
+                        widthFactor: ratio,
+                        child: Container(height: 2, color: Colors.white),
+                      ),
+                      Positioned(
+                        left: (width * ratio - 4)
+                            .clamp(0.0, width < 8 ? 0.0 : width - 8)
+                            .toDouble(),
+                        child: Container(
+                          width: 8,
+                          height: 8,
+                          decoration: const BoxDecoration(
+                            color: Colors.white,
+                            shape: BoxShape.circle,
+                          ),
                         ),
                       ),
-                    ),
-                  ],
-                );
-              },
+                    ],
+                  );
+                },
+              ),
             ),
           ),
         );

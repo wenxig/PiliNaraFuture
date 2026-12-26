@@ -42,6 +42,40 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  testWidgets('a cancelled pull restores the preview without opening', (
+    tester,
+  ) async {
+    await mount(tester);
+    final start = tester.getCenter(arrow);
+    final drag = await tester.startGesture(start);
+    await drag.moveBy(const Offset(-100, 0));
+    await drag.moveBy(const Offset(-40, 0));
+    await tester.pump();
+    expect(tester.getCenter(arrow).dx, lessThan(start.dx));
+    await drag.cancel();
+    await tester.pumpAndSettle();
+    expect(visible, isTrue);
+    expect(tester.getCenter(arrow), start);
+    expect(close, findsNothing);
+  });
+
+  testWidgets('reduced motion opens and closes without a slide', (
+    tester,
+  ) async {
+    final dispatcher = tester.binding.platformDispatcher;
+    addTearDown(dispatcher.clearAccessibilityFeaturesTestValue);
+    dispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(
+      disableAnimations: true,
+    );
+    await mount(tester);
+    await tester.tap(arrow);
+    await tester.pump();
+    expect(tester.getTopLeft(find.text('视频 0')).dx, lessThan(50));
+    await tester.tap(close);
+    await tester.pump();
+    expect(close, findsNothing);
+  });
+
   testWidgets(
     'brief overscroll rebounds, continuing right past the start closes',
     (tester) async {
@@ -80,7 +114,7 @@ void main() {
       final entering = tester.getTopLeft(first).dx;
       await tester.pumpAndSettle();
       expect(entering, greaterThan(tester.getTopLeft(first).dx));
-      // At 80 of 260 ms, easing has already covered more than half the width.
+      // The spring covers more than half the width within 80 ms.
       expect(
         entering,
         lessThan(tester.getSize(find.byType(RelatedPicker)).width / 2),

@@ -9,22 +9,18 @@ mixin _LiveLikeMixin on GetxController, _LiveDataMixin {
     _likeClickTimer = null;
   }
 
-  void onLikeTapDown(_) {
+  void onLikeTap() {
     _stopLiveLikeTimer();
     likeClickTime.value++;
-  }
-
-  void onLikeTapUp([_]) {
-    _likeClickTimer ??= Timer(const Duration(milliseconds: 800), onLike);
+    _likeClickTimer = Timer(const Duration(milliseconds: 800), onLike);
   }
 
   Future<void> onLike() async {
-    if (!isMainLogin) {
-      likeClickTime.value = 0;
-      return;
-    }
+    final count = likeClickTime.value;
+    likeClickTime.value = 0;
+    if (!isMainLogin || count == 0) return;
     final res = await LiveHttp.liveLikeReport(
-      clickTime: likeClickTime.value,
+      clickTime: count,
       roomId: roomId,
       uid: mid,
       anchorId: roomInfoH5.value?.roomInfo?.uid,
@@ -36,7 +32,6 @@ mixin _LiveLikeMixin on GetxController, _LiveDataMixin {
     } else {
       res.toast();
     }
-    likeClickTime.value = 0;
   }
 
   @override

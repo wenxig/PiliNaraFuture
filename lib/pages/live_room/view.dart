@@ -561,7 +561,10 @@ class _LiveRoomPageState extends State<LiveRoomPage>
           Positioned(
             left: padding.left + 25,
             bottom: 25,
-            width: fullScreenSCWidth,
+            width: min(
+              fullScreenSCWidth,
+              max(0.0, width - padding.horizontal - 42),
+            ),
             child: Obx(() {
               final item = liveController.fsSC.value;
               if (item == null) {
@@ -1467,17 +1470,8 @@ class _LiveRoomPageState extends State<LiveRoomPage>
                             overlayColor: _overlayColor(colorScheme),
                             customBorder: const CircleBorder(),
                             onTap: isLogin
-                                ? null
+                                ? liveController.onLikeTap
                                 : liveController.toastNotLogin,
-                            onTapDown: isLogin
-                                ? liveController.onLikeTapDown
-                                : null,
-                            onTapUp: isLogin
-                                ? liveController.onLikeTapUp
-                                : null,
-                            onTapCancel: isLogin
-                                ? liveController.onLikeTapUp
-                                : null,
                             child: const SizedBox.square(
                               dimension: 34,
                               child: Icon(

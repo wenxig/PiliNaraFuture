@@ -444,6 +444,10 @@ class _GalleryViewerState extends State<GalleryViewer>
             widget.sources.length - 1,
           );
           if (nextPage != currPage) {
+            if (MediaQuery.disableAnimationsOf(context)) {
+              _pageController.jumpToPage(nextPage);
+              return;
+            }
             _pageController.animateToPage(
               nextPage,
               duration: const Duration(milliseconds: 200),

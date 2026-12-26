@@ -445,7 +445,10 @@ class _PipWindowState extends State<PipWindow>
           // inTransition(收起/归位)与 _instantResize(捏合/滚轮)期间归零,
           // 与 AnimatedContainer 行为一致。
           return AnimatedPositioned(
-            duration: inTransition || _instantResize
+            duration:
+                inTransition ||
+                    _instantResize ||
+                    MediaQuery.disableAnimationsOf(context)
                 ? Duration.zero
                 : const Duration(milliseconds: 250),
             curve: Curves.easeOutCubic,
@@ -493,7 +496,10 @@ class _PipWindowState extends State<PipWindow>
                         // 过渡中矩形逐帧由协调器插值给出;捏合/滚轮中尺寸须与
                         // 位置同帧生效(见 _instantResize)。两者时长归零,
                         // 仅双击档位切换保留 250ms 尺寸过渡
-                        duration: inTransition || _instantResize
+                        duration:
+                            inTransition ||
+                                _instantResize ||
+                                MediaQuery.disableAnimationsOf(context)
                             ? Duration.zero
                             : const Duration(milliseconds: 250),
                         curve: Curves.easeOutCubic,
@@ -523,6 +529,7 @@ class _PipWindowState extends State<PipWindow>
                                   onDoubleTap: _onDoubleTap,
                                   // 仅视频区域处理小窗移动/缩放，避免与控制按钮竞争手势。
                                   onScaleStart: (_) {
+                                    _wheelResizeTimer?.cancel();
                                     _hideTimer?.cancel();
                                     _scaleStart = _scale;
                                     _instantResize = true;
