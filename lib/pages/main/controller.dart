@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/common/app_motion.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 
@@ -28,6 +29,19 @@ import 'package:collection/collection.dart';
 import 'package:easy_debounce/easy_throttle.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
+
+// TabBarView reads animationDuration separately when moving its PageView.
+class _MainTabController extends TabController {
+  _MainTabController({
+    required super.vsync,
+    required super.initialIndex,
+    required super.length,
+  });
+
+  @override
+  Duration get animationDuration =>
+      AppMotion.reduced ? Duration.zero : AppMotion.layout;
+}
 
 class MainController extends GetxController
     with GetSingleTickerProviderStateMixin, AccountMixin {
@@ -95,7 +109,7 @@ class MainController extends GetxController
     if (restoredIndex >= 0) selectedIndex.value = restoredIndex;
 
     controller = mainTabBarView
-        ? TabController(
+        ? _MainTabController(
             vsync: this,
             initialIndex: selectedIndex.value,
             length: navigationBars.length,
@@ -334,7 +348,8 @@ class MainController extends GetxController
               : null,
         );
       if (mainTabBarView) {
-        controller.animateTo(value);
+        final tabs = controller as TabController;
+        tabs.animateTo(value, duration: tabs.animationDuration);
       } else {
         controller.jumpToPage(value);
       }

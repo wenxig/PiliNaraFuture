@@ -1,6 +1,14 @@
+import 'package:flutter/widgets.dart' show WidgetsBinding;
 import 'package:material_ui/material_ui.dart' show Cubic;
 
 abstract final class AppMotion {
+  // Routes and tab controllers run outside a widget build. Recheck on each action.
+  static bool get reduced => WidgetsBinding
+      .instance
+      .platformDispatcher
+      .accessibilityFeatures
+      .disableAnimations;
+
   static const out = Cubic(0.23, 1, 0.32, 1);
   static const move = Cubic(0.77, 0, 0.175, 1);
   static const drawer = Cubic(0.32, 0.72, 0, 1);

@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/common/app_motion.dart';
 import 'package:pilinarafuture/routes/space/[mid]/params.dart'
     show memberTarget;
 import 'package:pilinarafuture/router/route_contract.dart';
@@ -54,6 +55,14 @@ class _Visit {
   final result = Completer<dynamic>();
 }
 
+class _AppPageRoute extends GetPageRoute<dynamic> {
+  _AppPageRoute({super.settings, super.parameter, super.routeName, super.page});
+
+  @override
+  Duration get transitionDuration =>
+      AppMotion.reduced ? Duration.zero : super.transitionDuration;
+}
+
 class _Entry extends Page<dynamic> {
   _Entry(
     this.input,
@@ -88,7 +97,7 @@ class _Entry extends Page<dynamic> {
   @override
   Route<dynamic> createRoute(BuildContext context) {
     visit.installed = true;
-    final route = GetPageRoute<dynamic>(
+    final route = _AppPageRoute(
       settings: this,
       parameter: input.params,
       routeName: name,

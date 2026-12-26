@@ -3,6 +3,7 @@ import 'package:pilinarafuture/common/app_motion.dart';
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
+import 'package:pilinarafuture/common/widgets/press_feedback.dart';
 import 'package:pilinarafuture/models/common/floating_nav_bar_style.dart';
 import 'package:pilinarafuture/utils/extension/theme_ext.dart';
 import 'package:material_ui/material_ui.dart';
@@ -60,10 +61,10 @@ class FloatingNavigationBar extends StatelessWidget {
   final EdgeInsetsGeometry? labelPadding;
   final double bottomPadding;
 
-  VoidCallback _handleTap(int index) {
+  VoidCallback? _handleTap(int index) {
     return onDestinationSelected != null
         ? () => onDestinationSelected!(index)
-        : () {};
+        : null;
   }
 
   @override
@@ -296,19 +297,32 @@ class _NavigationDestinationBuilderState
   Widget build(BuildContext context) {
     final info = _NavigationDestinationInfo.of(context);
 
-    final child = GestureDetector(
-      behavior: .opaque,
-      onTap: widget.enabled ? info.onTap : null,
-      child: info.style == FloatingNavBarStyle.labelOnly
-          // 仅文字：不构建图标，文字在 destination 内居中且恒显。
-          ? SizedBox.expand(
-              child: Center(child: widget.buildLabel(context)),
-            )
-          : _NavigationBarDestinationLayout(
-              icon: widget.buildIcon(context),
-              iconKey: iconKey,
-              label: widget.buildLabel(context),
-            ),
+    final enabled = widget.enabled && info.onTap != null;
+    final child = Semantics(
+      selected: info.index == info.selectedIndex,
+      button: true,
+      enabled: enabled,
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          customBorder: _kNavigationShape,
+          overlayColor: info.overlayColor,
+          onTap: enabled ? info.onTap : null,
+          child: PressFeedback(
+            enabled: enabled,
+            child: info.style == FloatingNavBarStyle.labelOnly
+                // 仅文字：不构建图标，文字在 destination 内居中且恒显。
+                ? SizedBox.expand(
+                    child: Center(child: widget.buildLabel(context)),
+                  )
+                : _NavigationBarDestinationLayout(
+                    icon: widget.buildIcon(context),
+                    iconKey: iconKey,
+                    label: widget.buildLabel(context),
+                  ),
+          ),
+        ),
+      ),
     );
     if (info.labelBehavior == .alwaysShow) {
       return child;
@@ -355,7 +369,7 @@ class _NavigationDestinationInfo extends InheritedWidget {
 
   final WidgetStateProperty<Color?>? overlayColor;
 
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
 
   final WidgetStateProperty<TextStyle?>? labelTextStyle;
 
@@ -428,7 +442,9 @@ class NavigationIndicator extends StatelessWidget {
         builder: (context, child) {
           return _SelectableAnimatedBuilder(
             isSelected: animation.isForwardOrCompleted,
-            duration: const Duration(milliseconds: 100),
+            duration: MediaQuery.disableAnimationsOf(context)
+                ? Duration.zero
+                : AppMotion.instant,
             builder: (context, fadeAnimation) {
               return FadeTransition(
                 opacity: fadeAnimation,
