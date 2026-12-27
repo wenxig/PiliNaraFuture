@@ -131,7 +131,7 @@ class LiveRoomController extends GetxController
   @override
   void onInit() {
     super.onInit();
-    plPlayerController.onNeedsPlayerInit = () => queryLiveUrl();
+    plPlayerController.onNeedsPlayerInit = queryLiveUrl;
 
     // 直接透传构造函数传入的 fromPip 标志，因为它在 view.dart 中已经经过了校验
     isReturningFromPip = fromPip;

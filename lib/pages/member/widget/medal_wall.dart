@@ -132,12 +132,12 @@ class MedalWall extends StatelessWidget {
                         ),
                         child: Text(
                           tr('pages.member.widget.medal_wall.text_c8f7ce4b'),
-                          style: TextStyle(
+                          style: const TextStyle(
                             height: 1,
                             fontSize: 10,
                             color: Colors.white,
                           ),
-                          strutStyle: StrutStyle(
+                          strutStyle: const StrutStyle(
                             height: 1,
                             leading: 0,
                             fontSize: 10,

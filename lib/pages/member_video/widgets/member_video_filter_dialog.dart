@@ -82,7 +82,7 @@ abstract final class MemberVideoFilterDialog {
                     tr(
                       'pages.member_video.widgets.member_video_filter_dialog.text_502baf7d',
                     ),
-                    style: TextStyle(fontSize: 16),
+                    style: const TextStyle(fontSize: 16),
                   ),
                   const SizedBox(height: 4),
                   Text(
@@ -125,7 +125,7 @@ abstract final class MemberVideoFilterDialog {
                     tr(
                       'pages.member_video.widgets.member_video_filter_dialog.text_2861440e',
                     ),
-                    style: TextStyle(fontSize: 16),
+                    style: const TextStyle(fontSize: 16),
                   ),
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
@@ -133,7 +133,7 @@ abstract final class MemberVideoFilterDialog {
                       tr(
                         'pages.member_video.widgets.member_video_filter_dialog.text_ba9fb204',
                       ),
-                      style: TextStyle(fontSize: 14),
+                      style: const TextStyle(fontSize: 14),
                     ),
                     value: hideCompleted,
                     onChanged: (v) => setState(() => hideCompleted = v),
@@ -144,7 +144,7 @@ abstract final class MemberVideoFilterDialog {
                       tr(
                         'pages.member_video.widgets.member_video_filter_dialog.text_5de04d1b',
                       ),
-                      style: TextStyle(fontSize: 14),
+                      style: const TextStyle(fontSize: 14),
                     ),
                     value: hideInProgress,
                     onChanged: (v) => setState(() => hideInProgress = v),

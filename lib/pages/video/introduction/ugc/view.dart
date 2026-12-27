@@ -1084,7 +1084,7 @@ class _UgcIntroPanelState extends State<UgcIntroPanel> {
                     RouteId.dynTopic,
                     parameters: {'id': item.tagId!.toString()},
                   ),
-                  _ => (tagName) => nav.results(tagName),
+                  _ => nav.results,
                 },
                 onLongPress: Utils.copyText,
               ),

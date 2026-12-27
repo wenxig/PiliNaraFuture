@@ -26,16 +26,18 @@ final _publicRoutes =
 RouteInput parseLocation(Uri uri) {
   if (uri.hasScheme ||
       uri.hasAuthority ||
-      uri.queryParametersAll.values.any((v) => v.length != 1))
+      uri.queryParametersAll.values.any((v) => v.length != 1)) {
     throw const FormatException('地址无效');
+  }
   final q = uri.queryParameters;
   final parts = uri.pathSegments.toList();
   if (parts.isNotEmpty && parts.last.isEmpty) parts.removeLast();
   if (parts.isEmpty) return const RouteInput(RouteId.root);
   final path = '/${parts.join('/')}';
 
-  if (parts.any((part) => part.contains('/')))
+  if (parts.any((part) => part.contains('/'))) {
     throw const FormatException('地址无效');
+  }
   for (final contract in contracts.values) {
     final match = contract.alias?.call(path, q);
     if (match != null) return match;

@@ -787,7 +787,7 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
                 value: '',
                 child: Text(
                   tr('plugin.pl_player.view.view.text_68860e6b'),
-                  style: TextStyle(color: Colors.white, fontSize: 13),
+                  style: const TextStyle(color: Colors.white, fontSize: 13),
                 ),
               ),
               ...list.map(
@@ -834,7 +834,7 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
                     onTap: () => videoDetailController.setSubtitle(0),
                     child: Text(
                       tr('plugin.pl_player.view.view.text_b479f4bb'),
-                      style: TextStyle(color: Colors.white, fontSize: 13),
+                      style: const TextStyle(color: Colors.white, fontSize: 13),
                     ),
                   ),
                   ...videoDetailController.subtitles.mapIndexed((i, e) {
@@ -2558,7 +2558,7 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
                           if (buffered == 0) {
                             return Text(
                               tr('plugin.pl_player.view.view.text_9dc0825f'),
-                              style: TextStyle(
+                              style: const TextStyle(
                                 color: Colors.white,
                                 fontSize: 12,
                               ),

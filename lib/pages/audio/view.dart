@@ -643,7 +643,7 @@ class _AudioPageState extends State<AudioPage> {
                 leading: const Icon(Icons.warning_amber_rounded, size: 20),
                 title: Text(
                   tr('pages.audio.view.text_d2433b5a'),
-                  style: TextStyle(fontSize: 14),
+                  style: const TextStyle(fontSize: 14),
                 ),
                 onTap: () {
                   Get.back();
@@ -656,7 +656,7 @@ class _AudioPageState extends State<AudioPage> {
                   leading: const Icon(Icons.info_outline, size: 20),
                   title: Text(
                     tr('pages.audio.view.text_e3c4de28'),
-                    style: TextStyle(fontSize: 14),
+                    style: const TextStyle(fontSize: 14),
                   ),
                   onTap: () {
                     Get.back();
@@ -668,7 +668,7 @@ class _AudioPageState extends State<AudioPage> {
                   leading: const Icon(Icons.graphic_eq, size: 20),
                   title: Text(
                     tr('pages.audio.view.text_5431dc7b'),
-                    style: TextStyle(fontSize: 14),
+                    style: const TextStyle(fontSize: 14),
                   ),
                   onTap: () {
                     Get.back();

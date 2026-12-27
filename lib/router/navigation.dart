@@ -156,8 +156,9 @@ class AppNavigation extends RouterDelegate<RouteInformation>
         owner.address == null ||
         !pixels.isFinite ||
         pixels < 0 ||
-        owner.visit.offsets[tab] == pixels)
+        owner.visit.offsets[tab] == pixels) {
       return;
+    }
     owner.visit.offsets[tab] = pixels;
     // Scroll events must not invalidate an in-flight browser navigation.
     final context = navigatorKey.currentContext;
@@ -195,8 +196,9 @@ class AppNavigation extends RouterDelegate<RouteInformation>
 
   void _truncate(int length) {
     for (final page in _pages.skip(length)) {
-      if (!page.visit.installed && !page.result.isCompleted)
+      if (!page.visit.installed && !page.result.isCompleted) {
         page.result.complete(null);
+      }
     }
     _pages.removeRange(length, _pages.length);
   }
@@ -264,19 +266,22 @@ class AppNavigation extends RouterDelegate<RouteInformation>
     }
     final entry = _Entry(input, ++_serial, builder: builder);
     if ((id == RouteId.member || id == RouteId.searchResult) &&
-        entry.address == null)
+        entry.address == null) {
       return null;
+    }
     if (preventDuplicates &&
         _pages.last.input.id == id &&
         entry.address == _pages.last.address &&
-        (arguments == null || arguments == _pages.last.arguments))
+        (arguments == null || arguments == _pages.last.arguments)) {
       return null;
+    }
     final previous = _pages.last;
     if (off && _pages.length > 1) {
       _truncate(_pages.length - 1);
     }
-    if (entry.address != null && (!off || previous.visit.pushed))
+    if (entry.address != null && (!off || previous.visit.pushed)) {
       entry.visit.pushed = true;
+    }
     _pages.add(entry);
     if (entry.address == null) {
       _revision++;
@@ -313,8 +318,9 @@ class AppNavigation extends RouterDelegate<RouteInformation>
     final owner = _pages.last;
     if (owner.input.id != RouteId.videoV ||
         owner.instanceId != visitId ||
-        owner.address == null)
+        owner.address == null) {
       return;
+    }
     final next = locationOf(
       RouteInput(
         RouteId.videoV,
@@ -333,8 +339,9 @@ class AppNavigation extends RouterDelegate<RouteInformation>
             args['cid'] == cid &&
             owner.address?.path == next.path &&
             (owner.address!.queryParameters['cid'] == null ||
-                owner.address!.queryParameters['cid'] == '$cid')))
+                owner.address!.queryParameters['cid'] == '$cid'))) {
       return;
+    }
     updateAddress(owner, next);
   }
 

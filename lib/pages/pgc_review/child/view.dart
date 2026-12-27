@@ -135,7 +135,7 @@ class _PgcReviewChildPageState extends State<PgcReviewChildPage>
             DialogOption(
               child: Text(
                 tr('pages.pgc_review.child.view.text_05183656'),
-                style: TextStyle(fontSize: 14),
+                style: const TextStyle(fontSize: 14),
               ),
               onPressed: () {
                 Get.back();
@@ -158,7 +158,7 @@ class _PgcReviewChildPageState extends State<PgcReviewChildPage>
             DialogOption(
               child: Text(
                 tr('pages.pgc_review.child.view.text_2f9daa82'),
-                style: TextStyle(fontSize: 14),
+                style: const TextStyle(fontSize: 14),
               ),
               onPressed: () {
                 Get.back();
@@ -173,7 +173,7 @@ class _PgcReviewChildPageState extends State<PgcReviewChildPage>
           DialogOption(
             child: Text(
               tr('pages.pgc_review.child.view.text_d2433b5a'),
-              style: TextStyle(fontSize: 14),
+              style: const TextStyle(fontSize: 14),
             ),
             onPressed: () {
               Get.back();

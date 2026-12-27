@@ -145,7 +145,7 @@ class _BlackListPageState extends State<BlackListPage>
         inputFormatters: [FilteringTextInputFormatter.digitsOnly],
         decoration: InputDecoration(
           labelText: tr('pages.blacklist.view.labeltext_f77523a8'),
-          border: OutlineInputBorder(),
+          border: const OutlineInputBorder(),
         ),
       ),
       onConfirm: () => _onAddMid(text),
@@ -211,7 +211,7 @@ class _BlackListPageState extends State<BlackListPage>
                     final mid = _blackListController.blackMids.elementAt(index);
                     return SearchText(
                       text: mid.toString(),
-                      onTap: (mid) => nav.space(mid),
+                      onTap: nav.space,
                       onLongPress: (_) => showConfirmDialog(
                         context: context,
                         title: Text(tr('pages.blacklist.view.text_571deb26')),

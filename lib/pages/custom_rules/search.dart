@@ -98,7 +98,7 @@ class _RuleSearchPageState extends State<RuleSearchPage> {
                       hintText: tr(
                         'pages.custom_rules.search.hinttext_1f7f0db9',
                       ),
-                      border: OutlineInputBorder(),
+                      border: const OutlineInputBorder(),
                       isDense: true,
                     ),
                     onSubmitted: (_) => _search(),
@@ -138,7 +138,7 @@ class _RuleSearchPageState extends State<RuleSearchPage> {
                   )
                 : ListView.separated(
                     itemCount: _items.length,
-                    separatorBuilder: (_, __) => const Divider(height: 1),
+                    separatorBuilder: (_, _) => const Divider(height: 1),
                     itemBuilder: (context, i) {
                       final it = _items[i];
                       return ListTile(

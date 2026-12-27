@@ -10,9 +10,9 @@ const contract = RouteContract<void>(
 
 RouteInput _decode(Fields params, Fields query) => RouteInput(
   contract.id,
-  params: {if (query['node'] case final id?) 'node': id},
+  params: {'node': ?query['node']},
 );
 
 Uri? _encode(RouteInput input) => buildAddress(input.id.pattern, const {}, {
-  if (input.params['node'] case final id?) 'node': id,
+  'node': ?input.params['node'],
 });

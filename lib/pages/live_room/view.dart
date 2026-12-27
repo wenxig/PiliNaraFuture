@@ -1253,7 +1253,7 @@ class _LiveRoomPageState extends State<LiveRoomPage>
                     spacing: 10,
                     mainAxisSize: .min,
                     children: [
-                      Icon(Icons.favorite_border, size: 19),
+                      const Icon(Icons.favorite_border, size: 19),
                       Text(tr('pages.live_room.view.text_287805ab')),
                     ],
                   ),
@@ -1264,7 +1264,7 @@ class _LiveRoomPageState extends State<LiveRoomPage>
                   spacing: 10,
                   mainAxisSize: .min,
                   children: [
-                    Icon(Icons.copy, size: 19),
+                    const Icon(Icons.copy, size: 19),
                     Text(tr('pages.live_room.view.text_8e86f9b1')),
                   ],
                 ),
@@ -1276,7 +1276,7 @@ class _LiveRoomPageState extends State<LiveRoomPage>
                     spacing: 10,
                     mainAxisSize: .min,
                     children: [
-                      Icon(Icons.share, size: 19),
+                      const Icon(Icons.share, size: 19),
                       Text(tr('pages.live_room.view.text_0941a27c')),
                     ],
                   ),
@@ -1287,7 +1287,7 @@ class _LiveRoomPageState extends State<LiveRoomPage>
                   spacing: 10,
                   mainAxisSize: .min,
                   children: [
-                    Icon(Icons.open_in_browser, size: 19),
+                    const Icon(Icons.open_in_browser, size: 19),
                     Text(tr('pages.live_room.view.text_b2315878')),
                   ],
                 ),
@@ -1319,7 +1319,7 @@ class _LiveRoomPageState extends State<LiveRoomPage>
                     spacing: 10,
                     mainAxisSize: .min,
                     children: [
-                      Icon(Icons.forward_to_inbox, size: 19),
+                      const Icon(Icons.forward_to_inbox, size: 19),
                       Text(tr('pages.live_room.view.text_49a4223a')),
                     ],
                   ),
@@ -1454,7 +1454,7 @@ class _LiveRoomPageState extends State<LiveRoomPage>
                 Expanded(
                   child: Text(
                     tr('pages.live_room.view.text_3ac43997'),
-                    style: TextStyle(color: baseWhite),
+                    style: const TextStyle(color: baseWhite),
                   ),
                 ),
                 Builder(

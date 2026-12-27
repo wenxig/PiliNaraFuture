@@ -612,10 +612,10 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
         // 同样刷新 ReplyController
         if (videoDetailController.showReply) {
           try {
-            final replyController = Get.find<VideoReplyController>(
+            Get.find<VideoReplyController>(
               tag: heroTag,
-            );
-            replyController.update();
+            ).update();
+
             _logSponsorBlock('Forced UI refresh for VideoReplyController');
           } catch (e) {
             _logSponsorBlock('Failed to refresh VideoReplyController: $e');
@@ -990,7 +990,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
 
   @override
   // 返回当前页面时
-  void didPopNext() async {
+  Future<void> didPopNext() async {
     super.didPopNext();
 
     // 收回 controller 级 GlobalKey 的挂载权：上层（可能复用同一 controller 的）
@@ -3028,27 +3028,27 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
     final additionalControllers = <String, dynamic>{};
     if (videoDetailController.showReply) {
       try {
-        final replyController = Get.find<VideoReplyController>(tag: heroTag);
-        replyController.isEnteringPip = true;
+        final replyController = Get.find<VideoReplyController>(tag: heroTag)
+          ..isEnteringPip = true;
         additionalControllers['reply'] = replyController;
       } catch (_) {}
     }
     if (videoDetailController.isFileSource) {
       try {
-        final intro = Get.find<LocalIntroController>(tag: heroTag);
-        intro.isEnteringPip = true;
+        final intro = Get.find<LocalIntroController>(tag: heroTag)
+          ..isEnteringPip = true;
         additionalControllers['intro'] = intro;
       } catch (_) {}
     } else if (videoDetailController.isUgc) {
       try {
-        final intro = Get.find<UgcIntroController>(tag: heroTag);
-        intro.isEnteringPip = true;
+        final intro = Get.find<UgcIntroController>(tag: heroTag)
+          ..isEnteringPip = true;
         additionalControllers['intro'] = intro;
       } catch (_) {}
     } else {
       try {
-        final intro = Get.find<PgcIntroController>(tag: heroTag);
-        intro.isEnteringPip = true;
+        final intro = Get.find<PgcIntroController>(tag: heroTag)
+          ..isEnteringPip = true;
         additionalControllers['intro'] = intro;
       } catch (_) {}
     }

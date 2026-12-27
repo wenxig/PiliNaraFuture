@@ -13,8 +13,9 @@ Future<void> main(List<String> args) async {
   final cid = int.parse(rawCid);
   DateTime parse(String day) {
     final date = DateTime.parse('${day}T00:00:00Z');
-    if (date.toIso8601String().substring(0, 10) != day)
+    if (date.toIso8601String().substring(0, 10) != day) {
       throw FormatException('无效日期', day);
+    }
     return date;
   }
 
@@ -29,16 +30,18 @@ Future<void> main(List<String> args) async {
     if (transfers++ > 0) await Future<void>.delayed(const Duration(seconds: 2));
     final req = await client.getUrl(uri);
     req.headers.set('referer', 'https://www.bilibili.com/');
-    if (Platform.environment['BILI_COOKIE'] case final cookie?)
+    if (Platform.environment['BILI_COOKIE'] case final cookie?) {
       req.headers.set('cookie', cookie);
+    }
     final res = await req.close();
     final bytes = await res.fold(<int>[], (all, b) => all..addAll(b));
     if (res.statusCode != 200) throw HttpException('HTTP ${res.statusCode}');
     if (file.endsWith('.pb')) {
-      if (res.headers.contentType?.mimeType != 'application/octet-stream')
+      if (res.headers.contentType?.mimeType != 'application/octet-stream') {
         throw FormatException(
           '历史接口响应 ${utf8.decode(bytes, allowMalformed: true).split('').take(80).join()}',
         );
+      }
       decodeSnapshot(bytes);
     } else if (jsonDecode(utf8.decode(bytes))['code'] != 0) {
       throw StateError('历史索引失败 ${jsonDecode(utf8.decode(bytes))['code']}');

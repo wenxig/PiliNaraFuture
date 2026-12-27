@@ -180,7 +180,7 @@ class PgcIntroController extends CommonIntroController {
           DialogOption(
             child: Text(
               tr('pages.video.introduction.pgc.controller.text_8e86f9b1'),
-              style: TextStyle(fontSize: 14),
+              style: const TextStyle(fontSize: 14),
             ),
             onPressed: () {
               Get.back();
@@ -190,7 +190,7 @@ class PgcIntroController extends CommonIntroController {
           DialogOption(
             child: Text(
               tr('pages.video.introduction.pgc.controller.text_be06288e'),
-              style: TextStyle(fontSize: 14),
+              style: const TextStyle(fontSize: 14),
             ),
             onPressed: () {
               Get.back();
@@ -200,7 +200,7 @@ class PgcIntroController extends CommonIntroController {
           DialogOption(
             child: Text(
               tr('pages.video.introduction.pgc.controller.text_1a24caba'),
-              style: TextStyle(fontSize: 14),
+              style: const TextStyle(fontSize: 14),
             ),
             onPressed: () {
               final item = findEpisode(cid.value);
@@ -215,7 +215,7 @@ class PgcIntroController extends CommonIntroController {
             DialogOption(
               child: Text(
                 tr('pages.video.introduction.pgc.controller.text_d8216c17'),
-                style: TextStyle(fontSize: 14),
+                style: const TextStyle(fontSize: 14),
               ),
               onPressed: () {
                 Get.back();
@@ -259,7 +259,7 @@ class PgcIntroController extends CommonIntroController {
             DialogOption(
               child: Text(
                 tr('pages.video.introduction.pgc.controller.text_49a4223a'),
-                style: TextStyle(fontSize: 14),
+                style: const TextStyle(fontSize: 14),
               ),
               onPressed: () {
                 Get.back();

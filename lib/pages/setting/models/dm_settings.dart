@@ -30,7 +30,7 @@ List<SettingsModel> get dmSettings => [
   ),
   NormalModel(
     title: tr('pages.setting.models.dm_settings.title_0f19adad'),
-    leading: Icon(Icons.filter_list),
+    leading: const Icon(Icons.filter_list),
     onTap: _showBlockTypes,
   ),
   SwitchModel(
@@ -57,13 +57,13 @@ List<SettingsModel> get dmSettings => [
 
   SwitchModel(
     title: tr('pages.setting.models.dm_settings.title_3cee5be3'),
-    leading: Icon(Icons.live_tv),
+    leading: const Icon(Icons.live_tv),
     setKey: SettingBoxKey.enableShowLiveDanmaku,
     defaultVal: true,
   ),
   SwitchModel(
     title: tr('pages.setting.models.dm_settings.title_24dd5d06'),
-    leading: Icon(CustomIcons.dm_settings),
+    leading: const Icon(CustomIcons.dm_settings),
     setKey: SettingBoxKey.fullDanmaku,
     defaultVal: false,
   ),
@@ -150,14 +150,14 @@ List<SettingsModel> get dmSettings => [
   SwitchModel(
     title: tr('pages.setting.models.dm_settings.title_ecb5e756'),
     subtitle: tr('pages.setting.models.dm_settings.subtitle_16f5dfa1'),
-    leading: Icon(CustomIcons.dm_settings),
+    leading: const Icon(CustomIcons.dm_settings),
     setKey: SettingBoxKey.enableShowDanmaku,
     defaultVal: true,
   ),
   SwitchModel(
     title: tr('pages.setting.models.dm_settings.title_6a8913d2'),
     subtitle: tr('pages.setting.models.dm_settings.subtitle_cb22cb3d'),
-    leading: Icon(Icons.person_off_outlined),
+    leading: const Icon(Icons.person_off_outlined),
     setKey: SettingBoxKey.enableDanmakuMask,
     defaultVal: false,
   ),
@@ -165,7 +165,7 @@ List<SettingsModel> get dmSettings => [
     SwitchModel(
       title: tr('pages.setting.models.dm_settings.title_9bbd8f6e'),
       subtitle: tr('pages.setting.models.dm_settings.subtitle_391cbae5'),
-      leading: Icon(Icons.touch_app_outlined),
+      leading: const Icon(Icons.touch_app_outlined),
       setKey: SettingBoxKey.enableTapDm,
       defaultVal: true,
     ),
@@ -181,7 +181,7 @@ List<SettingsModel> get dmSettings => [
   ),
   SwitchModel(
     title: tr('pages.setting.models.dm_settings.title_1fe4c1a1'),
-    leading: Icon(MdiIcons.gradientHorizontal),
+    leading: const Icon(MdiIcons.gradientHorizontal),
     setKey: SettingBoxKey.showVipDanmaku,
     defaultVal: true,
   ),
@@ -189,8 +189,9 @@ List<SettingsModel> get dmSettings => [
     title: tr('pages.setting.models.dm_settings.title_19549363'),
     getSubtitle: () {
       final enabled = Pref.mergeDanmaku;
-      if (!enabled)
+      if (!enabled) {
         return tr('pages.setting.models.dm_settings.getsubtitle_6744b4c6');
+      }
       final window = Pref.mergeDanmakuWindowSeconds;
       final crossMode = Pref.mergeDanmakuCrossMode
           ? tr('pages.setting.models.dm_settings.crossmode_a19af5dc')

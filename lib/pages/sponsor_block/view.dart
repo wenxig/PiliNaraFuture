@@ -449,7 +449,7 @@ class _SponsorBlockPageState extends State<SponsorBlockPage> {
             children: [
               TextSpan(
                 text: tr('pages.sponsor_block.view.text_c5d0588a'),
-                style: TextStyle(fontSize: 15),
+                style: const TextStyle(fontSize: 15),
               ),
               WidgetSpan(
                 alignment: PlaceholderAlignment.middle,

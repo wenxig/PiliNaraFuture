@@ -345,7 +345,7 @@ Widget? addWidget(
                                       text: tr(
                                         'pages.dynamics.widgets.additional_panel.text_7c6024e4',
                                       ),
-                                      style: TextStyle(fontSize: 12),
+                                      style: const TextStyle(fontSize: 12),
                                     ),
                                   ],
                                 ),

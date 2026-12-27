@@ -851,7 +851,8 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
 
   /// Shorts 自行管理播放器和订阅，仅向弹幕层转发播放事件。
   PlPlayerController.forShorts(Player player, int videoCid, Duration total)
-    : _videoPlayerController = player, cid = videoCid {
+    : _videoPlayerController = player,
+      cid = videoCid {
     _playerCount = 1;
     enableHeart = false;
     updateDuration(total);
@@ -1551,7 +1552,9 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
 
     final Map<String, String> extras = {
       ...NetworkProxy.mediaOptions(
-        onlyPlayAudio.value ? dataSource.audioSource ?? dataSource.videoSource : dataSource.videoSource,
+        onlyPlayAudio.value
+            ? dataSource.audioSource ?? dataSource.videoSource
+            : dataSource.videoSource,
       ),
       if (dataSource is FileSource)
         'cache': 'no'
@@ -1685,7 +1688,9 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
         start: player.current.isEmpty ? media.start : player.state.position,
         extras: {
           ...({...?media.extras}..remove('http-proxy')),
-          ...NetworkProxy.mediaOptions(onlyPlayAudio.value && audio != null ? audio : source.video),
+          ...NetworkProxy.mediaOptions(
+            onlyPlayAudio.value && audio != null ? audio : source.video,
+          ),
           if (kIsWeb && !onlyPlayAudio.value && audio != null) 'audio': audio,
         },
       );
@@ -2046,10 +2051,11 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
     final userSelected = resume.hasUserTarget;
     if (resume.confirm(position)) {
       _heartDuration = position.inSeconds;
-      if (!userSelected)
+      if (!userSelected) {
         SmartDialog.showToast(
           tr('plugin.pl_player.controller.showtoast_761d1bcd'),
         );
+      }
     }
     return null;
   }
@@ -3028,14 +3034,13 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
     }
 
     final completer = _autoAudioRestoreCompleter = Completer<bool>();
-    final subscription = player.stream.videoParams.listen((_) {
+    _autoAudioRestoreSubscription = player.stream.videoParams.listen((_) {
       if (!_isAutoAudioRestoreCurrent(restoreGeneration)) {
         _finishAutoAudioRestoreWait(false);
       } else if (_hasVideoOutput(player)) {
         _finishAutoAudioRestoreWait(true);
       }
     });
-    _autoAudioRestoreSubscription = subscription;
     _autoAudioRestoreTimer = Timer(
       const Duration(seconds: 4),
       () => _finishAutoAudioRestoreWait(false),

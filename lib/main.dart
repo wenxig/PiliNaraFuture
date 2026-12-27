@@ -106,15 +106,16 @@ Future<void> _initAppPath() async {
 }
 
 void configureNavigation(AppNavigation nav) {
-  nav.onAddressChanged = RouteRestoreService.instance.addressChanged;
-  nav.observers = [
-    GetObserver(null, Get.routing),
-    RouteParametersObserver(),
-    routeObserver,
-    routeStackObserver,
-    RouteRestoreService.instance,
-    FlutterSmartDialog.observer,
-  ];
+  nav
+    ..onAddressChanged = RouteRestoreService.instance.addressChanged
+    ..observers = [
+      GetObserver(null, Get.routing),
+      RouteParametersObserver(),
+      routeObserver,
+      routeStackObserver,
+      RouteRestoreService.instance,
+      FlutterSmartDialog.observer,
+    ];
 }
 
 void main() async {

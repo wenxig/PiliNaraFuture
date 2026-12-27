@@ -194,7 +194,7 @@ class _ArchiveState extends State<_ArchiveContent> {
         .toList();
     final focus = entries.indexWhere((r) => r['cid'] == widget.cid);
     if (focus > 0) entries.insert(0, entries.removeAt(focus));
-    if (entries.isEmpty)
+    if (entries.isEmpty) {
       return Center(
         child: Text(
           downloaded
@@ -202,6 +202,7 @@ class _ArchiveState extends State<_ArchiveContent> {
               : tr('pages.danmaku.archive_page.text_a760b56a'),
         ),
       );
+    }
     return ListView.builder(
       itemCount: entries.length,
       itemBuilder: (context, index) {

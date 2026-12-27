@@ -34,7 +34,7 @@ mixin MedalSettingMixin<T extends StatefulWidget> on State<T> {
               controlAffinity: .trailing,
               title: Text(
                 tr('pages.fans_medal.medal_setting_mixin.text_69ec46cd'),
-                style: TextStyle(fontSize: 14),
+                style: const TextStyle(fontSize: 14),
               ),
               value: !config.closeSpaceMedal,
               onChanged: (value) =>
@@ -45,7 +45,7 @@ mixin MedalSettingMixin<T extends StatefulWidget> on State<T> {
               controlAffinity: .trailing,
               title: Text(
                 tr('pages.fans_medal.medal_setting_mixin.text_fe0b21ce'),
-                style: TextStyle(fontSize: 14),
+                style: const TextStyle(fontSize: 14),
               ),
               subtitle: Text(
                 tr('pages.fans_medal.medal_setting_mixin.text_d0dc6522'),

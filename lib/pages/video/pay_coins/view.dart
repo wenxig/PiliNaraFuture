@@ -502,7 +502,7 @@ class _PayCoinsPageState extends State<PayCoinsPage>
                           ),
                           Text(
                             tr('pages.video.pay_coins.view.text_84f2ec30'),
-                            style: TextStyle(color: Colors.white),
+                            style: const TextStyle(color: Colors.white),
                           ),
                         ],
                       ),

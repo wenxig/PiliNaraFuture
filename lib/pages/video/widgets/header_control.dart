@@ -500,15 +500,18 @@ class HeaderControlState extends State<HeaderControl>
 
   @override
   void dispose() {
-    if (!introController.isClosed)
+    if (!introController.isClosed) {
       introController.setFullscreenOnlineTotal(false);
+    }
     super.dispose();
   }
 
   Future<void> _editFullscreenLayout() async {
     final controller = plPlayerController;
-    if (!controller.usesFullscreenLayout || controller.editingFullscreenLayout)
+    if (!controller.usesFullscreenLayout ||
+        controller.editingFullscreenLayout) {
       return;
+    }
     final player = controller.videoPlayerController;
     final source = controller.dataSource;
     final resume = controller.playerStatus.isPlaying;
@@ -1768,7 +1771,7 @@ class HeaderControlState extends State<HeaderControl>
               ),
               Text(
                 tr('pages.video.widgets.header_control.text_1c9a1950'),
-                style: TextStyle(fontSize: 14),
+                style: const TextStyle(fontSize: 14),
               ),
               Builder(
                 builder: (context) => PopupMenuButton<SubtitleFormat>(
@@ -2833,7 +2836,7 @@ class HeaderControlState extends State<HeaderControl>
               child: Text(
                 tr('pages.video.widgets.header_control.text_ca9fa1f9'),
                 maxLines: 1,
-                style: TextStyle(color: Colors.white, fontSize: 11),
+                style: const TextStyle(color: Colors.white, fontSize: 11),
               ),
             ),
         ],

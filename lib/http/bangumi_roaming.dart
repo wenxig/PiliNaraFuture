@@ -164,7 +164,7 @@ abstract final class BangumiRoaming {
       path: '$prefix/pgc/view/web/season',
       queryParameters: {
         ...playback.queryParameters,
-        if (area != null) 'area': area,
+        'area': ?area,
         if (seasonId != null) 'season_id': '$seasonId',
         if (epId != null) 'ep_id': '$epId',
       },
@@ -273,8 +273,8 @@ abstract final class BangumiRoaming {
         'fnver': '0',
         'fourk': '1',
         if (avid != null) 'avid': '$avid',
-        if (bvid != null) 'bvid': bvid,
-        if (area != null) 'area': area,
+        'bvid': ?bvid,
+        'area': ?area,
         if (useApp) ...{
           'access_key': accessKey!,
           'build': area == 'th' ? '1001310' : '2001100',
@@ -346,9 +346,9 @@ abstract final class BangumiRoaming {
       PlaybackDiagnostics.record(
         status == null ? '解析网络错误 · ${error.type.name}' : '解析 HTTP 错误 · $status',
       );
-      return Error('无法从番剧漫游解析服务获取视频，请检查地址或线路');
+      return const Error('无法从番剧漫游解析服务获取视频，请检查地址或线路');
     } on Object {
-      return Error('番剧漫游解析服务返回了不兼容的数据');
+      return const Error('番剧漫游解析服务返回了不兼容的数据');
     } finally {
       client.close();
     }

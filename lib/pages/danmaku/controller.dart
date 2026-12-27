@@ -230,11 +230,12 @@ class PlDanmakuController {
       if (response.state == 1) {
         _plPlayerController.dmState.add(_cid);
       }
-      if (!_disposed)
+      if (!_disposed) {
         await handleDanmaku(segmentIndex, [
           for (final e in response.elems)
             DanmakuElem.fromBuffer(e.writeToBuffer()),
         ]);
+      }
     } else {
       if (kDebugMode) {
         debugPrint(

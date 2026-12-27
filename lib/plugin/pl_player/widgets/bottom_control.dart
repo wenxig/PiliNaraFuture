@@ -133,12 +133,8 @@ class BottomControl extends StatelessWidget {
                         onDragStart: onDragStart,
                         onDragUpdate: onDragUpdate,
                         onSeek: onSeek,
-                        onHoverStart: isDesktop
-                            ? _onHoverStart
-                            : null,
-                        onHoverUpdate: isDesktop
-                            ? _onHoverUpdate
-                            : null,
+                        onHoverStart: isDesktop ? _onHoverStart : null,
+                        onHoverUpdate: isDesktop ? _onHoverUpdate : null,
                         onHoverEnd: isDesktop
                             ? controller.onDesktopProgressHoverEnd
                             : null,
@@ -170,7 +166,7 @@ class BottomControl extends StatelessWidget {
                               : 0.0,
                         ),
                       ),
-                      if (!isPipMode &&
+                    if (!isPipMode &&
                         controller.showViewPoints &&
                         videoDetailController.viewPointList.isNotEmpty &&
                         videoDetailController.showVP.value)
@@ -181,8 +177,7 @@ class BottomControl extends StatelessWidget {
                           bottom: desktopProgressBarTopInset,
                           child: ViewPointSegmentProgressBar(
                             segments: videoDetailController.viewPointList,
-                            onSeek: (position) =>
-                                controller.seekTo(position),
+                            onSeek: controller.seekTo,
                           ),
                         )
                       else
@@ -294,7 +289,6 @@ class _DesktopProgressHoverPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _DesktopProgressHoverPainter oldDelegate) {
-    return oldDelegate.hoverValue != hoverValue ||
-        oldDelegate.color != color;
+    return oldDelegate.hoverValue != hoverValue || oldDelegate.color != color;
   }
 }

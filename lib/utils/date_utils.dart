@@ -25,12 +25,14 @@ abstract final class DateFormatUtils {
 
     final diffInMins = diff.inMinutes;
     if (diffInMins < 1) return tr('utils.date_utils.dateformat_de6785d9');
-    if (diffInMins < 60)
+    if (diffInMins < 60) {
       return tr('utils.date_utils.dateformat_02ee880f', [diffInMins]);
+    }
 
     final diffInHours = diff.inHours;
-    if (diffInHours < 24)
+    if (diffInHours < 24) {
       return tr('utils.date_utils.dateformat_66e1a20d', [diffInHours]);
+    }
 
     final today = DateTime(now.year, now.month, now.day);
     final dateDay = DateTime(date.year, date.month, date.day);

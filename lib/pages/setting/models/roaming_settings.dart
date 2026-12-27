@@ -43,7 +43,7 @@ List<SettingsModel> get roamingSettings => [
   SwitchModel(
     title: tr('pages.setting.models.roaming_settings.title_3bb0ab9e'),
     subtitle: tr('pages.setting.models.roaming_settings.subtitle_cb7c4ef9'),
-    leading: Icon(Icons.video_settings_outlined),
+    leading: const Icon(Icons.video_settings_outlined),
     setKey: SettingBoxKey.bangumiUposForAll,
   ),
   WidgetModel(

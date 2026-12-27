@@ -8,8 +8,9 @@ import 'package:pilinarafuture/router/route_id.dart';
 import 'package:pilinarafuture/router/route_input.dart';
 
 Future<RouteInput> resolveLocation(RouteInput input) async {
-  if (input.id != RouteId.videoV && input.id != RouteId.dynamicDetail)
+  if (input.id != RouteId.videoV && input.id != RouteId.dynamicDetail) {
     return input;
+  }
   final args = Map<String, dynamic>.from(input.arguments as Map);
   if (input.id == RouteId.dynamicDetail) {
     final result = await DynamicsHttp.dynamicDetail(id: input.params['id']);
@@ -44,7 +45,7 @@ Future<RouteInput> resolveLocation(RouteInput input) async {
           final item = response.episodes?.firstWhere(
             (e) => ep == null || e.id == ep,
           );
-          if (item != null)
+          if (item != null) {
             args.addAll({
               'pgcItem': response,
               'seasonId': response.seasonId,
@@ -53,6 +54,7 @@ Future<RouteInput> resolveLocation(RouteInput input) async {
               'aid': item.aid,
               'bvid': IdUtils.av2bv(item.aid!),
             });
+          }
         }
       default:
         final part = int.tryParse(input.params['p'] ?? '');

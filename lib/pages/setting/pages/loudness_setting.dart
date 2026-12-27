@@ -66,8 +66,9 @@ class _LoudnessSettingPageState extends State<LoudnessSettingPage> {
         _mode = AudioNormalization.disableCode;
       }
     });
-    prefs.write(K.audioNormalization.to(_mode));
-    prefs.write(K.lastEnabledAudioNormalization.to(_lastEnabledMode));
+    prefs
+      ..write(K.audioNormalization.to(_mode))
+      ..write(K.lastEnabledAudioNormalization.to(_lastEnabledMode));
     _syncPlayers();
   }
 
@@ -199,9 +200,10 @@ class _LoudnessSettingPageState extends State<LoudnessSettingPage> {
 
   void _onTargetChangeEnd(double value) {
     final rounded = value.round();
-    prefs.write(K.audioNormalization.to(_mode));
-    prefs.write(K.lastEnabledAudioNormalization.to(_lastEnabledMode));
-    prefs.write(K.loudnessTarget.to(rounded));
+    prefs
+      ..write(K.audioNormalization.to(_mode))
+      ..write(K.lastEnabledAudioNormalization.to(_lastEnabledMode))
+      ..write(K.loudnessTarget.to(rounded));
     _syncPlayers();
   }
 
@@ -219,9 +221,10 @@ class _LoudnessSettingPageState extends State<LoudnessSettingPage> {
 
   void _onStrengthChangeEnd(double value) {
     final rounded = value.round();
-    prefs.write(K.audioNormalization.to(_mode));
-    prefs.write(K.lastEnabledAudioNormalization.to(_lastEnabledMode));
-    prefs.write(K.loudnessStrength.to(rounded));
+    prefs
+      ..write(K.audioNormalization.to(_mode))
+      ..write(K.lastEnabledAudioNormalization.to(_lastEnabledMode))
+      ..write(K.loudnessStrength.to(rounded));
     _syncPlayers();
   }
 

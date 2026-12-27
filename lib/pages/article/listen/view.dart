@@ -187,8 +187,9 @@ class _ArticleListeningPageState extends State<ArticleListeningPage>
           author ??= response.modules.moduleAuthor?.name;
         }
       }
-      if (chunks.isEmpty)
+      if (chunks.isEmpty) {
         throw StateError(tr('pages.article.listen.view.error_cd0d3652'));
+      }
       await SmartDialog.dismiss(status: SmartStatus.loading);
       if (!mounted) return;
       _handingOffTimer = shutdownTimerService.beginAudioHandoff(
@@ -266,7 +267,7 @@ class _ArticleListeningPageState extends State<ArticleListeningPage>
             return Column(
               children: [
                 Padding(
-                  padding: EdgeInsets.all(16),
+                  padding: const EdgeInsets.all(16),
                   child: Text(tr('pages.article.listen.view.text_d5b4e42f')),
                 ),
                 Expanded(

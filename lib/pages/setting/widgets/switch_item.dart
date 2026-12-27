@@ -108,10 +108,11 @@ class _SetSwitchItemState extends State<SetSwitchItem> {
       }
       if (mounted && widget.setKey == address) setState(() => val = next);
       changed?.call(next);
-      if (reboot)
+      if (reboot) {
         SmartDialog.showToast(
           tr('pages.setting.widgets.switch_item.showtoast_c58314ff'),
         );
+      }
     } catch (_) {
       SmartDialog.showToast(tr('settings.error'));
     } finally {

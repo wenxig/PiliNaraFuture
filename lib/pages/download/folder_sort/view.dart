@@ -32,9 +32,6 @@ class _DownloadFolderSortPageState extends State<DownloadFolderSortPage> {
   );
 
   void _onReorder(int oldIndex, int newIndex) {
-    if (newIndex > oldIndex) {
-      newIndex -= 1;
-    }
     final item = _items.removeAt(oldIndex);
     _items.insert(newIndex, item);
     setState(() {});
@@ -78,7 +75,7 @@ class _DownloadFolderSortPageState extends State<DownloadFolderSortPage> {
       ),
       body: ReorderableListView.builder(
         itemCount: _items.length,
-        onReorder: _onReorder,
+        onReorderItem: _onReorder,
         physics: const AlwaysScrollableScrollPhysics(),
         padding:
             MediaQuery.viewPaddingOf(context).copyWith(top: 0) +

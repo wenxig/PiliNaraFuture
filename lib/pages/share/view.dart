@@ -204,7 +204,7 @@ class _SharePanelState extends State<SharePanel> {
                         const SizedBox(height: 2),
                         Text(
                           tr('pages.share.view.text_38844b13'),
-                          style: TextStyle(fontSize: 12),
+                          style: const TextStyle(fontSize: 12),
                         ),
                       ],
                     ),

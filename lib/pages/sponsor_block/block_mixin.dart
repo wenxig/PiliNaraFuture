@@ -308,7 +308,7 @@ mixin BlockMixin on GetxController {
           DialogOption(
             child: Text(
               tr('pages.sponsor_block.block_mixin.text_927eae6c'),
-              style: TextStyle(fontSize: 14),
+              style: const TextStyle(fontSize: 14),
             ),
             onPressed: () {
               Get.back();
@@ -318,7 +318,7 @@ mixin BlockMixin on GetxController {
           DialogOption(
             child: Text(
               tr('pages.sponsor_block.block_mixin.text_d5f9f38f'),
-              style: TextStyle(fontSize: 14),
+              style: const TextStyle(fontSize: 14),
             ),
             onPressed: () {
               Get.back();
@@ -328,7 +328,7 @@ mixin BlockMixin on GetxController {
           DialogOption(
             child: Text(
               tr('pages.sponsor_block.block_mixin.text_8db0d974'),
-              style: TextStyle(fontSize: 14),
+              style: const TextStyle(fontSize: 14),
             ),
             onPressed: () {
               Get.back();

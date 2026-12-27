@@ -533,7 +533,7 @@ class _ArticlePageState extends CommonDynPageState<ArticlePage>
               spacing: 10,
               mainAxisSize: .min,
               children: [
-                Icon(Icons.share_outlined, size: 19),
+                const Icon(Icons.share_outlined, size: 19),
                 Text(tr('pages.article.view.text_7e564575')),
               ],
             ),
@@ -544,7 +544,7 @@ class _ArticlePageState extends CommonDynPageState<ArticlePage>
               spacing: 10,
               mainAxisSize: .min,
               children: [
-                Icon(Icons.copy_rounded, size: 19),
+                const Icon(Icons.copy_rounded, size: 19),
                 Text(tr('pages.article.view.text_8e86f9b1')),
               ],
             ),
@@ -583,7 +583,7 @@ class _ArticlePageState extends CommonDynPageState<ArticlePage>
                 spacing: 10,
                 mainAxisSize: .min,
                 children: [
-                  Icon(Icons.forward_to_inbox, size: 19),
+                  const Icon(Icons.forward_to_inbox, size: 19),
                   Text(tr('pages.article.view.text_49a4223a')),
                 ],
               ),

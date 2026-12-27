@@ -168,7 +168,8 @@ class _PlDanmakuState extends State<_InteractiveDanmaku> {
       final blockColorful = DanmakuOptions.blockColorful;
       final danmakuWeight = DanmakuOptions.danmakuWeight;
       final filters = playerController.filters;
-      final filterEnabled = DanmakuOptions.danmakuFilterEnabled && !filters.isEmpty;
+      final filterEnabled =
+          DanmakuOptions.danmakuFilterEnabled && !filters.isEmpty;
       for (DanmakuElem e in currentDanmakuList) {
         if (e.weight < danmakuWeight) continue;
         if (filterEnabled && !e.isSelf && filters.remove(e)) continue;
@@ -243,8 +244,9 @@ class _PlDanmakuState extends State<_InteractiveDanmaku> {
       ..removePositionListener(videoPositionListen)
       ..removeStatusLister(playerListener);
     _plDanmakuController.dispose();
-    if (identical(playerController.danmakuController, _controller))
+    if (identical(playerController.danmakuController, _controller)) {
       playerController.danmakuController = null;
+    }
     _controller = null;
     super.dispose();
   }

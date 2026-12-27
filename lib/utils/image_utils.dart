@@ -210,7 +210,7 @@ abstract final class ImageUtils {
         }
         await SaverGallery.saveFiles(saveList, skipIfExists: false);
       } else {
-        final dst = await FilePicker.getDirectoryPath();
+        final dst = (await FilePicker.pickDirectory())?.toFilePath();
         if (dst == null) {
           SmartDialog.showToast(tr('utils.image_utils.showtoast_fa316ddb'));
           return false;

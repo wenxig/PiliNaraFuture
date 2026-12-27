@@ -54,7 +54,7 @@ class _WebDavSettingPageState extends State<WebDavSettingPage> {
               controller: _uriCtr,
               decoration: InputDecoration(
                 labelText: tr('pages.webdav.view.labeltext_37aac5b4'),
-                border: OutlineInputBorder(),
+                border: const OutlineInputBorder(),
               ),
             ),
             const SizedBox(height: 20),
@@ -62,7 +62,7 @@ class _WebDavSettingPageState extends State<WebDavSettingPage> {
               controller: _usernameCtr,
               decoration: InputDecoration(
                 labelText: tr('pages.webdav.view.labeltext_0d0e1a86'),
-                border: OutlineInputBorder(),
+                border: const OutlineInputBorder(),
               ),
             ),
             const SizedBox(height: 20),
@@ -86,7 +86,7 @@ class _WebDavSettingPageState extends State<WebDavSettingPage> {
               controller: _directoryCtr,
               decoration: InputDecoration(
                 labelText: tr('pages.webdav.view.labeltext_77e1ea5c'),
-                border: OutlineInputBorder(),
+                border: const OutlineInputBorder(),
               ),
             ),
             const SizedBox(height: 20),

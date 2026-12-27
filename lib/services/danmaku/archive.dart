@@ -37,8 +37,9 @@ String nextHistoryDay(String day, Iterable<DanmakuElem> items) {
     if ((item.attr & 1) == 0 &&
         seconds >= 1230768000 &&
         seconds < 253402214400 &&
-        (earliest == null || seconds < earliest))
+        (earliest == null || seconds < earliest)) {
       earliest = seconds;
+    }
   }
   if (earliest != null) {
     final next = beijingDate(
@@ -60,10 +61,11 @@ List<DanmakuElem> decodeSnapshot(List<int> bytes) {
 
 class DanmakuArchive {
   DanmakuArchive(this.path) : db = openArchiveDatabase(path) {
-    db.execute('PRAGMA auto_vacuum=FULL');
-    db.execute('PRAGMA journal_mode=WAL');
-    db.execute('PRAGMA foreign_keys=ON');
-    db.execute('''
+    db
+      ..execute('PRAGMA auto_vacuum=FULL')
+      ..execute('PRAGMA journal_mode=WAL')
+      ..execute('PRAGMA foreign_keys=ON')
+      ..execute('''
       CREATE TABLE IF NOT EXISTS tasks(
         cid INTEGER PRIMARY KEY, title TEXT NOT NULL, part TEXT NOT NULL,
         state TEXT NOT NULL, cursor TEXT NOT NULL, floor TEXT NOT NULL,
@@ -102,14 +104,15 @@ class DanmakuArchive {
   }
 
   void enqueue(int cid, String title, String part, String today) {
-    db.execute(
-      "INSERT OR IGNORE INTO tasks(cid,title,part,state,cursor,floor,started) VALUES(?,?,?,'queued',?,'2009-01-01',?)",
-      [cid, title, part, today, today],
-    );
-    db.execute(
-      "UPDATE tasks SET state='queued',error='',failures=0 WHERE cid=? AND state='cancelled'",
-      [cid],
-    );
+    db
+      ..execute(
+        "INSERT OR IGNORE INTO tasks(cid,title,part,state,cursor,floor,started) VALUES(?,?,?,'queued',?,'2009-01-01',?)",
+        [cid, title, part, today, today],
+      )
+      ..execute(
+        "UPDATE tasks SET state='queued',error='',failures=0 WHERE cid=? AND state='cancelled'",
+        [cid],
+      );
   }
 
   void update(int cid, String today) {
@@ -138,12 +141,13 @@ class DanmakuArchive {
           final blob = e.writeToBuffer();
           insert.execute([cid, id, e.progress, blob]);
           final added = db.updatedRows != 0;
-          if (pack != null)
+          if (pack != null) {
             db.execute('INSERT OR IGNORE INTO pack_items VALUES(?,?,?)', [
               cid,
               pack,
               id,
             ]);
+          }
           if (added && e.mode == 7) {
             try {
               final args = jsonDecode(e.content);
@@ -181,11 +185,12 @@ class DanmakuArchive {
       if (day != null || pack != null) {
         db.execute("UPDATE tasks SET failures=0,error='' WHERE cid=?", [cid]);
       }
-      if (pack != null)
+      if (pack != null) {
         db.execute('UPDATE packs SET done=1 WHERE cid=? AND url=?', [
           cid,
           pack,
         ]);
+      }
       if (day != null) {
         final next = nextHistoryDay(day, items);
         final floor =
@@ -245,8 +250,9 @@ Future<int> _writeXml(String path, int cid, String target) async {
   var count = 0;
   try {
     db.execute('BEGIN');
-    if (db.select('SELECT 1 FROM tasks WHERE cid=?', [cid]).isEmpty)
+    if (db.select('SELECT 1 FROM tasks WHERE cid=?', [cid]).isEmpty) {
       throw StateError('归档已删除');
+    }
     output = await File(target).open(mode: FileMode.write);
     final stmt = db.prepare(
       'SELECT id,data FROM items WHERE cid=? ORDER BY progress,id',

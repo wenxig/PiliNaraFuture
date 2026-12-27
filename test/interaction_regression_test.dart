@@ -24,8 +24,7 @@ void main() {
         ),
       ),
     );
-    final bar = t.renderObject<RenderProgressBar>(find.byType(ProgressBar));
-    bar
+    final bar = t.renderObject<RenderProgressBar>(find.byType(ProgressBar))
       ..increaseAction()
       ..decreaseAction();
     expect(positions, [330000, 300000]);

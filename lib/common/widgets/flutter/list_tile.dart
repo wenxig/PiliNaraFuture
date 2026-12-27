@@ -19,6 +19,7 @@
 library;
 
 import 'package:pilinarafuture/common/app_motion.dart';
+
 import 'dart:math' as math;
 
 import 'package:flutter/rendering.dart';
@@ -758,10 +759,7 @@ class ListTile extends StatelessWidget {
         ? _LisTileDefaultsM3(context)
         : _LisTileDefaultsM2(context, listTileStyle);
     final ShapeBorder? effectiveShape =
-        shape ??
-        tileTheme.shape ??
-        theme.listTileTheme.shape ??
-        defaults.shape;
+        shape ?? tileTheme.shape ?? theme.listTileTheme.shape ?? defaults.shape;
 
     final Color backgroundColor =
         tileColor ??
@@ -777,7 +775,7 @@ class ListTile extends StatelessWidget {
         ? selectedBackgroundColor
         : backgroundColor;
     final bool hasOpaqueBackground =
-        backgroundColor.alpha > 0 || selectedBackgroundColor.alpha > 0;
+        backgroundColor.a > 0 || selectedBackgroundColor.a > 0;
     if (onTap != null || onLongPress != null || hasOpaqueBackground) {
       assert(_debugCheckBackgroundIsHidden(context));
     }
@@ -1620,8 +1618,7 @@ class _RenderListTile extends RenderBox
   );
 
   static void _positionBox(RenderBox box, Offset offset) {
-    final BoxParentData parentData = box.parentData! as BoxParentData;
-    parentData.offset = offset;
+    (box.parentData! as BoxParentData).offset = offset;
   }
 
   // Implements _RenderListTile's layout algorithm. If `positionChild` is not null,

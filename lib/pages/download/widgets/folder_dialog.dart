@@ -71,7 +71,7 @@ Future<List<String>?> showDownloadFolderPickerDialog({
               final folders = folderService.folders;
               if (folders.isEmpty) {
                 return Padding(
-                  padding: EdgeInsets.symmetric(vertical: 20),
+                  padding: const EdgeInsets.symmetric(vertical: 20),
                   child: Text(
                     tr('pages.download.widgets.folder_dialog.text_f538b5eb'),
                   ),

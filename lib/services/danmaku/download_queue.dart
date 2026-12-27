@@ -53,8 +53,9 @@ List<int> archivePayload(Response response) {
       json['message']?.toString() ?? '历史弹幕请求失败',
     );
   }
-  if (!type.contains('octet-stream') && !type.contains('protobuf'))
+  if (!type.contains('octet-stream') && !type.contains('protobuf')) {
     throw const FormatException('需要 protobuf 弹幕响应');
+  }
   return data;
 }
 
@@ -131,8 +132,9 @@ class DanmakuDownloadQueue extends ChangeNotifier {
         archive.db.select(
           "SELECT 1 FROM tasks WHERE cid=? AND state IN ('queued','login')",
           [cid],
-        ).isEmpty)
+        ).isEmpty) {
       return;
+    }
     if (archive.ingest(cid, items) > 0) {
       _refreshArchive(cid);
       notifyListeners();
@@ -228,8 +230,9 @@ class DanmakuDownloadQueue extends ChangeNotifier {
                   raw.startsWith('//') ? 'https:$raw' : raw,
                 );
                 if (!url.host.endsWith('.hdslb.com') ||
-                    !{'http', 'https'}.contains(url.scheme))
+                    !{'http', 'https'}.contains(url.scheme)) {
                   throw const FormatException('无效的专包地址');
+                }
                 archive.db.execute(
                   'INSERT OR IGNORE INTO packs(cid,url) VALUES(?,?)',
                   [cid, url.replace(scheme: 'https').toString()],

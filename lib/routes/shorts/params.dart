@@ -19,7 +19,8 @@ Uri? _encode(RouteInput input) {
   final fields = {...input.params};
   final query = <String, String>{};
   final pattern = input.id.pattern;
-  if (fields['bvid'] case final bv? when validField('bvid', bv))
+  if (fields['bvid'] case final bv? when validField('bvid', bv)) {
     query['bvid'] = bv;
+  }
   return buildAddress(pattern, fields, query);
 }

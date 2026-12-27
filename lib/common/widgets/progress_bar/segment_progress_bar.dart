@@ -387,7 +387,7 @@ class ViewPointDividerBar extends LeafRenderObjectWidget {
 
   @override
   RenderObject createRenderObject(BuildContext context) {
-    return _RenderViewPointDividerBar(
+    return RenderViewPointDividerBar(
       segments: segments,
       progress: progress,
       dotRadius: dotRadius,
@@ -397,7 +397,7 @@ class ViewPointDividerBar extends LeafRenderObjectWidget {
   @override
   void updateRenderObject(
     BuildContext context,
-    _RenderViewPointDividerBar renderObject,
+    RenderViewPointDividerBar renderObject,
   ) {
     renderObject
       ..segments = segments
@@ -406,14 +406,12 @@ class ViewPointDividerBar extends LeafRenderObjectWidget {
   }
 }
 
-class _RenderViewPointDividerBar extends RenderBox {
-  _RenderViewPointDividerBar({
-    required List<ViewPointSegment> segments,
-    required double progress,
-    required double dotRadius,
-  }) : _segments = segments,
-       _progress = progress,
-       _dotRadius = dotRadius;
+class RenderViewPointDividerBar extends RenderBox {
+  RenderViewPointDividerBar({
+    required this._segments,
+    required this._progress,
+    required this._dotRadius,
+  });
 
   List<ViewPointSegment> _segments;
   set segments(List<ViewPointSegment> value) {

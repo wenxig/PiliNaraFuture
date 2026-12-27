@@ -199,7 +199,7 @@ class SearchVideoController
                 const SizedBox(height: 10),
                 Text(
                   tr('pages.search_panel.video.controller.text_e8ff4d33'),
-                  style: TextStyle(fontSize: 16),
+                  style: const TextStyle(fontSize: 16),
                 ),
                 const SizedBox(height: 10),
                 Wrap(
@@ -260,7 +260,7 @@ class SearchVideoController
                     Expanded(child: dateWidget()),
                     Text(
                       tr('pages.search_panel.video.controller.text_65edbf9f'),
-                      style: TextStyle(fontSize: 13),
+                      style: const TextStyle(fontSize: 13),
                     ),
                     Expanded(child: dateWidget(false)),
                   ],
@@ -268,7 +268,7 @@ class SearchVideoController
                 const SizedBox(height: 20),
                 Text(
                   tr('pages.search_panel.video.controller.text_541b7c68'),
-                  style: TextStyle(fontSize: 16),
+                  style: const TextStyle(fontSize: 16),
                 ),
                 const SizedBox(height: 10),
                 Wrap(
@@ -294,7 +294,7 @@ class SearchVideoController
                 const SizedBox(height: 20),
                 Text(
                   tr('pages.search_panel.video.controller.text_c61e3c70'),
-                  style: TextStyle(fontSize: 16),
+                  style: const TextStyle(fontSize: 16),
                 ),
                 const SizedBox(height: 10),
                 Wrap(

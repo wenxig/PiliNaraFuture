@@ -192,7 +192,7 @@ mixin HeaderMixin<T extends StatefulWidget> on State<T> {
                     child: Center(
                       child: Text(
                         tr('pages.video.widgets.header_mixin.text_316cf8c1'),
-                        style: TextStyle(fontSize: 14),
+                        style: const TextStyle(fontSize: 14),
                       ),
                     ),
                   ),
@@ -800,7 +800,7 @@ mixin HeaderMixin<T extends StatefulWidget> on State<T> {
                               tr(
                                 'pages.video.widgets.header_mixin.text_9f1e237d',
                               ),
-                              style: TextStyle(fontSize: 14),
+                              style: const TextStyle(fontSize: 14),
                             ),
                           ),
                         ),
@@ -833,17 +833,17 @@ mixin HeaderMixin<T extends StatefulWidget> on State<T> {
                   ),
                   buildAudioDelay(plPlayerController.audioDelayMs.value),
                   Padding(
-                    padding: EdgeInsets.only(top: 4),
+                    padding: const EdgeInsets.only(top: 4),
                     child: Text(
                       tr('pages.video.widgets.header_mixin.text_ca615436'),
-                      style: TextStyle(fontSize: 12),
+                      style: const TextStyle(fontSize: 12),
                     ),
                   ),
                   Padding(
-                    padding: EdgeInsets.only(top: 4, bottom: 14),
+                    padding: const EdgeInsets.only(top: 4, bottom: 14),
                     child: Text(
                       tr('pages.video.widgets.header_mixin.text_8fc169f9'),
-                      style: TextStyle(fontSize: 12),
+                      style: const TextStyle(fontSize: 12),
                     ),
                   ),
                 ],
@@ -919,7 +919,7 @@ mixin HeaderMixin<T extends StatefulWidget> on State<T> {
                                 tr(
                                   'pages.video.widgets.header_mixin.text_5431dc7b',
                                 ),
-                                style: TextStyle(fontSize: 14),
+                                style: const TextStyle(fontSize: 14),
                               ),
                             ),
                           ),
@@ -946,7 +946,7 @@ mixin HeaderMixin<T extends StatefulWidget> on State<T> {
                       contentPadding: EdgeInsets.zero,
                       title: Text(
                         tr('pages.video.widgets.header_mixin.text_8f7179f4'),
-                        style: TextStyle(fontSize: 14),
+                        style: const TextStyle(fontSize: 14),
                       ),
                       subtitle: Text(
                         summary.shortStatusText,

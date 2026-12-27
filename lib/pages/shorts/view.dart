@@ -105,7 +105,7 @@ class _ShortsPageState extends State<ShortsPage> with WidgetsBindingObserver {
                             const SizedBox(height: 14),
                             Text(
                               tr('pages.shorts.view.text_5925013f'),
-                              style: TextStyle(
+                              style: const TextStyle(
                                 color: Colors.white54,
                                 fontSize: 12,
                               ),
@@ -124,7 +124,7 @@ class _ShortsPageState extends State<ShortsPage> with WidgetsBindingObserver {
                             const SizedBox(height: 12),
                             Text(
                               tr('pages.shorts.view.text_3c784a16'),
-                              style: TextStyle(color: Colors.white70),
+                              style: const TextStyle(color: Colors.white70),
                             ),
                             const SizedBox(height: 8),
                             Text(

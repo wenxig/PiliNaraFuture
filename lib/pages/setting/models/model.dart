@@ -254,8 +254,9 @@ SettingsModel getListBanWordModel({
     leading: const Icon(Icons.filter_alt_outlined),
     title: title,
     getSubtitle: () {
-      if (banWord.isEmpty)
+      if (banWord.isEmpty) {
         return tr('pages.setting.models.model.getsubtitle_934984ed');
+      }
       final items = Pref.parseBanWordItems(banWord);
       final subtitle = items.isEmpty
           ? tr('pages.setting.models.model.subtitle_934984ed')
@@ -316,8 +317,9 @@ SettingsModel getListUidWithNameModel({
     title: title,
     getSubtitle: () {
       final uidsMap = getUidsMap();
-      if (uidsMap.isEmpty)
+      if (uidsMap.isEmpty) {
         return emptySubtitle ?? tr('setting.list_editor.empty');
+      }
       return countSubtitleBuilder?.call(uidsMap.length) ??
           tr('pages.setting.models.model.getsubtitle_cec0ac89', [
             uidsMap.length,
@@ -342,13 +344,16 @@ SettingsModel getListUidWithNameModel({
             inputFormatters: [FilteringTextInputFormatter.digitsOnly],
             allowEdit: false,
             validator: (value) {
-              if (value.isEmpty)
+              if (value.isEmpty) {
                 return tr('pages.setting.models.model.validator_c8b1622a');
+              }
               final uid = int.tryParse(value);
-              if (uid == null)
+              if (uid == null) {
                 return tr('pages.setting.models.model.validator_23ab6757');
-              if (uid <= 0)
+              }
+              if (uid <= 0) {
                 return tr('pages.setting.models.model.validator_932c58e2');
+              }
               return null;
             },
           );
@@ -402,8 +407,9 @@ SettingsModel getListUidModel({
     title: title,
     getSubtitle: () {
       final uids = getUids();
-      if (uids.isEmpty)
+      if (uids.isEmpty) {
         return tr('pages.setting.models.model.getsubtitle_934984ed');
+      }
       return tr('pages.setting.models.model.getsubtitle_cec0ac89', [
         uids.length,
       ]);
@@ -424,13 +430,16 @@ SettingsModel getListUidModel({
             inputFormatters: [FilteringTextInputFormatter.digitsOnly],
             allowEdit: false,
             validator: (value) {
-              if (value.isEmpty)
+              if (value.isEmpty) {
                 return tr('pages.setting.models.model.validator_c8b1622a');
+              }
               final uid = int.tryParse(value);
-              if (uid == null)
+              if (uid == null) {
                 return tr('pages.setting.models.model.validator_23ab6757');
-              if (uid <= 0)
+              }
+              if (uid <= 0) {
                 return tr('pages.setting.models.model.validator_932c58e2');
+              }
               return null;
             },
           );
@@ -439,7 +448,7 @@ SettingsModel getListUidModel({
 
       if (result != null) {
         final newUids = result
-            .map((e) => int.tryParse(e))
+            .map(int.tryParse)
             .where((e) => e != null)
             .cast<int>()
             .toSet();

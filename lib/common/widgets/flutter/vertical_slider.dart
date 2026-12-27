@@ -21,12 +21,14 @@ class VerticalSlider extends StatelessWidget {
       quarterTurns: 3,
       child: SliderTheme(
         data: SliderTheme.of(context).copyWith(
+          trackHeight: 4,
+          trackShape: const RoundedRectSliderTrackShape(),
+          thumbShape: const RoundSliderThumbShape(),
           overlayShape: const RoundSliderOverlayShape(overlayRadius: 10),
         ),
         child: Slider(
           value: value,
           max: max,
-          year2023: true,
           showValueIndicator: ShowValueIndicator.never,
           onChanged: onChanged,
           onChangeEnd: onChangeEnd,

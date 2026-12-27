@@ -44,8 +44,9 @@ void generate(bool check, {String root = '.'}) {
       }
     }
     final shape = path.replaceAll(RegExp(r'\[\w+\]'), '[]');
-    if (paths.containsKey(shape))
+    if (paths.containsKey(shape)) {
       throw FormatException('路径冲突 ${paths[shape]} 与 ${f.path}');
+    }
     paths[shape] = f.path;
     final source = f.readAsStringSync();
     final codec = File('${f.parent.path}/params.dart');
@@ -72,13 +73,15 @@ void generate(bool check, {String root = '.'}) {
     final id = RegExp(r'\b(\w+)\(RouteInput\s+\w+\)')
         .firstMatch(source)
         ?.group(1);
-    if (id == null || !ids.add(id))
+    if (id == null || !ids.add(id)) {
       throw FormatException('缺失或重复的入口 $id，${f.path}');
+    }
     if (!path.startsWith('/_session/') && params.isNotEmpty) {
       final keys = params.map((p) => p.substring(1, p.length - 1)).toList();
       final signature = keys
           .map(
-            (k) => "required ${k == 'id' || k == 'bvid' || k == 'musicId' ? 'String' : 'int'} $k",
+            (k) =>
+                "required ${k == 'id' || k == 'bvid' || k == 'musicId' ? 'String' : 'int'} $k",
           )
           .join(', ');
       final fields = keys.map((k) => "'$k': $k.toString()").join(', ');
@@ -90,8 +93,9 @@ void generate(bool check, {String root = '.'}) {
     imports.writeln(
       "import 'package:pilinarafuture/${parts.skip(1).join('/')}' as $prefix;",
     );
-    if (!path.startsWith('/_session/') && id != 'root')
+    if (!path.startsWith('/_session/') && id != 'root') {
       aliases['/$id'] = f.path;
+    }
     if (codec.existsSync()) {
       if (!codecSource.contains(RegExp('RouteId\\.$id\\b'))) {
         throw FormatException('路由参数声明与 $id 不匹配，${codec.path}');

@@ -1,4 +1,5 @@
-import 'exit_app_native.dart' if (dart.library.js_interop) 'exit_app_web.dart';
+import 'package:pilinarafuture/utils/exit_app_native.dart'
+    if (dart.library.js_interop) 'exit_app_web.dart';
 
 import 'package:pilinarafuture/utils/android/android_helper.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';

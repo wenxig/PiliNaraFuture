@@ -97,7 +97,7 @@ class LiveRoomChatPanel extends StatelessWidget {
                               if (item.extra.mid == liveRoomController.ruid)
                                 WidgetSpan(
                                   child: Padding(
-                                    padding: .only(right: 4),
+                                    padding: const .only(right: 4),
                                     child: PBadge(
                                       text: tr(
                                         'pages.live_room.widgets.chat_panel.text_a41fab00',
@@ -364,7 +364,7 @@ class LiveRoomChatPanel extends StatelessWidget {
           onTap: () => Utils.copyText(Utils.jsonEncoder.convert(item.toJson())),
           child: Text(
             tr('pages.live_room.widgets.chat_panel.text_f6ca0e5f'),
-            style: TextStyle(fontSize: 13),
+            style: const TextStyle(fontSize: 13),
           ),
         ),
         CustomPopupMenuItem(
@@ -372,7 +372,7 @@ class LiveRoomChatPanel extends StatelessWidget {
           onTap: () => nav.space(item.extra.mid),
           child: Text(
             tr('pages.live_room.widgets.chat_panel.text_a756193f'),
-            style: TextStyle(fontSize: 13),
+            style: const TextStyle(fontSize: 13),
           ),
         ),
         if (liveRoomController.isMainLogin) ...[
@@ -381,7 +381,7 @@ class LiveRoomChatPanel extends StatelessWidget {
             onTap: () => liveRoomController.onAtUser(item),
             child: Text(
               tr('pages.live_room.widgets.chat_panel.text_a327ea2f'),
-              style: TextStyle(fontSize: 13),
+              style: const TextStyle(fontSize: 13),
             ),
           ),
           CustomPopupMenuItem(
@@ -402,7 +402,7 @@ class LiveRoomChatPanel extends StatelessWidget {
             },
             child: Text(
               tr('pages.live_room.widgets.chat_panel.text_acd50c21'),
-              style: TextStyle(fontSize: 13),
+              style: const TextStyle(fontSize: 13),
             ),
           ),
           CustomPopupMenuItem(
@@ -415,7 +415,7 @@ class LiveRoomChatPanel extends StatelessWidget {
             ),
             child: Text(
               tr('pages.live_room.widgets.chat_panel.text_c312e331'),
-              style: TextStyle(fontSize: 13),
+              style: const TextStyle(fontSize: 13),
             ),
           ),
         ],

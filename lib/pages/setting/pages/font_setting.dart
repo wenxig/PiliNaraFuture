@@ -80,8 +80,9 @@ class _FontSettingPageState extends State<FontSettingPage> {
   /// 应用字体菜单显示名：已导入字体显示族名，系统字体显示字体名
   String get _fontLabel {
     final font = _selectedFont;
-    if (font == null)
+    if (font == null) {
       return tr('pages.setting.pages.font_setting.fontlabel_04b77083');
+    }
     return FontUtils.isCustomFont(font) ? FontUtils.displayName(font) : font;
   }
 
@@ -258,7 +259,7 @@ class _FontSettingPageState extends State<FontSettingPage> {
                 children: [
                   Text(
                     tr('pages.setting.pages.font_setting.text_db2347de'),
-                    style: TextStyle(fontWeight: .bold),
+                    style: const TextStyle(fontWeight: .bold),
                   ),
                   const SizedBox(width: 8),
                   Expanded(
@@ -323,13 +324,13 @@ class _FontSettingPageState extends State<FontSettingPage> {
                 children: [
                   Text(
                     tr('pages.setting.pages.font_setting.text_1c095b58'),
-                    style: TextStyle(fontWeight: .bold),
+                    style: const TextStyle(fontWeight: .bold),
                   ),
                   SizedBox(
                     width: 40,
                     child: Text(
                       tr('pages.setting.pages.font_setting.text_074e2c2d'),
-                      style: TextStyle(fontWeight: .w100),
+                      style: const TextStyle(fontWeight: .w100),
                     ),
                   ),
                   Expanded(
@@ -352,7 +353,7 @@ class _FontSettingPageState extends State<FontSettingPage> {
                       alignment: .centerRight,
                       child: Text(
                         tr('pages.setting.pages.font_setting.text_eae5afc8'),
-                        style: TextStyle(fontWeight: .w900),
+                        style: const TextStyle(fontWeight: .w900),
                       ),
                     ),
                   ),
@@ -364,13 +365,13 @@ class _FontSettingPageState extends State<FontSettingPage> {
                 children: [
                   Text(
                     tr('pages.setting.pages.font_setting.text_9258abb7'),
-                    style: TextStyle(fontWeight: .bold),
+                    style: const TextStyle(fontWeight: .bold),
                   ),
                   SizedBox(
                     width: 40,
                     child: Text(
                       tr('pages.setting.pages.font_setting.text_6a7339bb'),
-                      style: TextStyle(fontSize: 11.9),
+                      style: const TextStyle(fontSize: 11.9),
                     ),
                   ),
                   Expanded(
@@ -396,7 +397,7 @@ class _FontSettingPageState extends State<FontSettingPage> {
                       alignment: .centerRight,
                       child: Text(
                         tr('pages.setting.pages.font_setting.text_7d4ca7f4'),
-                        style: TextStyle(fontSize: 22.4),
+                        style: const TextStyle(fontSize: 22.4),
                       ),
                     ),
                   ),
@@ -433,7 +434,7 @@ class _FontSettingPageState extends State<FontSettingPage> {
                 children: [
                   Text(
                     tr('pages.setting.pages.font_setting.text_99dac431'),
-                    style: TextStyle(fontWeight: .bold),
+                    style: const TextStyle(fontWeight: .bold),
                   ),
                   const SizedBox(width: 8),
                   Expanded(

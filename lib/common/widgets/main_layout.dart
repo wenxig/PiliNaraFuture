@@ -79,7 +79,7 @@ class MainLayout
   SlottedContainerRenderObjectMixin<MainType, RenderBox> createRenderObject(
     BuildContext context,
   ) {
-    return _RenderMainLayout(
+    return RenderMainLayout(
       reserveForBottomNav: reserveForBottomNav,
       bottomNavGap: bottomNavGap,
       bottomNavHiddenFraction: bottomNavHiddenFraction,
@@ -90,7 +90,7 @@ class MainLayout
   @override
   void updateRenderObject(
     BuildContext context,
-    covariant _RenderMainLayout renderObject,
+    covariant RenderMainLayout renderObject,
   ) {
     super.updateRenderObject(context, renderObject);
     renderObject
@@ -101,19 +101,16 @@ class MainLayout
   }
 }
 
-class _RenderMainLayout extends RenderBox
+class RenderMainLayout extends RenderBox
     with
         SlottedContainerRenderObjectMixin<MainType, RenderBox>,
         SlottedLayoutMixin {
-  _RenderMainLayout({
-    bool reserveForBottomNav = false,
-    double bottomNavGap = 0,
+  RenderMainLayout({
+    this._reserveForBottomNav = false,
+    this._bottomNavGap = 0,
     double bottomNavHiddenFraction = 0,
-    double bottomSafeArea = 0,
-  }) : _reserveForBottomNav = reserveForBottomNav,
-       _bottomNavGap = bottomNavGap,
-       _bottomNavHiddenFraction = bottomNavHiddenFraction.clamp(0.0, 1.0),
-       _bottomSafeArea = bottomSafeArea;
+    this._bottomSafeArea = 0,
+  }) : _bottomNavHiddenFraction = bottomNavHiddenFraction.clamp(0.0, 1.0);
 
   bool _reserveForBottomNav;
   bool get reserveForBottomNav => _reserveForBottomNav;

@@ -34,10 +34,11 @@ class MicrosoftDemoCatalog {
         ),
       );
       final voices = parse(response.data ?? []);
-      if (voices.isEmpty)
+      if (voices.isEmpty) {
         throw StateError(
           tr('pages.article.listen.microsoft_catalog.error_b57fc515'),
         );
+      }
       await prefs.write(
         K.articleSpeechMicrosoftDemoCatalog.to(
           voices.map((e) => e.toJson()).toList(),

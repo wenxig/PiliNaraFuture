@@ -179,8 +179,9 @@ void main() {
             }
             Object data = const {'b_3': 'test', 'b_4': 'test'};
             if (options.path == Api.playInfo) {
-              if (playInfoRequested?.isCompleted == false)
+              if (playInfoRequested?.isCompleted == false) {
                 playInfoRequested!.complete();
+              }
               data = await playInfoResponse!.future;
             } else if (VideoType.values.any(
               (type) => type.api == options.path,

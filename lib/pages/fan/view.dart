@@ -59,8 +59,9 @@ class _FansPageState extends FollowTypePageState<FansPage> {
               ? Text(tr('pages.fan.view.text_71ad3252'))
               : Obx(() {
                   final name = controller.name.value;
-                  if (name != null)
+                  if (name != null) {
                     return Text(tr('pages.fan.view.text_e2d674fe', [name]));
+                  }
                   return const SizedBox.shrink();
                 }),
         )

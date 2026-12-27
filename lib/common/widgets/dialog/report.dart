@@ -91,7 +91,7 @@ Future<void> autoWrapReportDialog(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Padding(
-                        padding: .only(left: 22, right: 22, bottom: 5),
+                        padding: const .only(left: 22, right: 22, bottom: 5),
                         child: Text(
                           tr('common.widgets.dialog.report.text_75863ecc'),
                         ),
@@ -125,10 +125,10 @@ Future<void> autoWrapReportDialog(
                               labelText: tr(
                                 'common.widgets.dialog.report.labeltext_3a9bc44b',
                               ),
-                              border: OutlineInputBorder(),
-                              contentPadding: .all(10),
-                              labelStyle: TextStyle(fontSize: 14),
-                              floatingLabelStyle: TextStyle(fontSize: 14),
+                              border: const OutlineInputBorder(),
+                              contentPadding: const .all(10),
+                              labelStyle: const TextStyle(fontSize: 14),
+                              floatingLabelStyle: const TextStyle(fontSize: 14),
                             ),
                             onChanged: (value) => reasonDesc = value,
                             validator: (value) =>

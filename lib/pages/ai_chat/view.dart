@@ -1482,11 +1482,13 @@ class _AiModelDialogState extends State<_AiModelDialog> {
       final models = await AiChatService.fetchModels(profile: _profile);
       if (!mounted) return;
       setState(() => _models = models.toSet().toList());
-      if (models.isEmpty)
+      if (models.isEmpty) {
         SmartDialog.showToast(tr('pages.ai_chat.view.showtoast_5b7a9a29'));
+      }
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         SmartDialog.showToast(tr('pages.ai_chat.view.showtoast_39188067'));
+      }
     } finally {
       if (mounted) setState(() => _loading = false);
     }

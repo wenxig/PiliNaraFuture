@@ -93,10 +93,11 @@ class ArticleSynthesizer {
             ]);
             _macSpeech = process;
             try {
-              if (generation != _generation)
+              if (generation != _generation) {
                 throw StateError(
                   tr('pages.article.listen.synthesizer.error_cd2846ba'),
                 );
+              }
               process.stdin.writeln(text);
               await process.stdin.close();
               final status = await _systemCall(
@@ -104,10 +105,11 @@ class ArticleSynthesizer {
                 cancelled.future,
                 seconds: 60,
               );
-              if (status != 0)
+              if (status != 0) {
                 throw StateError(
                   tr('pages.article.listen.synthesizer.error_9d8d2cfa'),
                 );
+              }
             } finally {
               process.kill();
               if (identical(_macSpeech, process)) _macSpeech = null;
@@ -169,10 +171,11 @@ class ArticleSynthesizer {
               system.synthesizeToFile(text, path, true),
               cancelled.future,
             );
-            if (result != 1)
+            if (result != 1) {
               throw StateError(
                 tr('pages.article.listen.synthesizer.error_e52160eb'),
               );
+            }
             await finished;
           } finally {
             if (!completion.isCompleted) completion.complete();
@@ -245,8 +248,9 @@ class ArticleSynthesizer {
             await file.writeAsBytes(bytes.data!);
           }
       }
-      if (generation != _generation)
+      if (generation != _generation) {
         throw StateError(tr('pages.article.listen.synthesizer.error_cd2846ba'));
+      }
       if (!file.existsSync() || await file.length() == 0) {
         throw StateError(tr('pages.article.listen.synthesizer.error_1ca2b64d'));
       }
@@ -333,18 +337,20 @@ class ArticleSynthesizer {
       system.speak('你好，这是系统文字转语音试听。欢迎使用专栏听书。', focus: true),
       signal.future,
     );
-    if (result != 1)
+    if (result != 1) {
       throw StateError(tr('pages.article.listen.synthesizer.error_cf9f0f1b'));
+    }
   }
 
   String _credential(ArticleSpeechSettings settings, String key) {
     final value = settings.credentials[key]?.trim() ?? '';
-    if (value.isEmpty)
+    if (value.isEmpty) {
       throw StateError(
         tr('pages.article.listen.synthesizer.error_69012649', [
           settings.provider.label,
         ]),
       );
+    }
     return value;
   }
 
@@ -452,19 +458,22 @@ class ArticleSynthesizer {
       caseSensitive: false,
     );
     await for (final frame in socket.timeout(const Duration(seconds: 45))) {
-      if (generation != _generation)
+      if (generation != _generation) {
         throw StateError(tr('pages.article.listen.synthesizer.error_cd2846ba'));
+      }
       if (frame is List<int>) {
-        if (frame.length < 2)
+        if (frame.length < 2) {
           throw StateError(
             tr('pages.article.listen.synthesizer.error_22dce5d2'),
           );
+        }
         final headerLength = (frame[0] << 8) | frame[1];
         final offset = 2 + headerLength;
-        if (offset > frame.length)
+        if (offset > frame.length) {
           throw StateError(
             tr('pages.article.listen.synthesizer.error_191bab85'),
           );
+        }
         final header = utf8.decode(frame.sublist(2, offset));
         if (pathHeader.firstMatch(header)?.group(1)?.trim().toLowerCase() ==
             'audio') {
@@ -541,8 +550,9 @@ class ArticleSynthesizer {
     final audio = BytesBuilder(copy: false);
     var started = false;
     await for (final frame in socket.timeout(const Duration(seconds: 45))) {
-      if (generation != _generation)
+      if (generation != _generation) {
         throw StateError(tr('pages.article.listen.synthesizer.error_cd2846ba'));
+      }
       if (frame is List<int>) {
         audio.add(frame);
         continue;

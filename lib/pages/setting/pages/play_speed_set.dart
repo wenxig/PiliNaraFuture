@@ -53,7 +53,6 @@ class _PlaySpeedPageState extends State<PlaySpeedPage> {
     ),
   ];
 
-
   void _persistAuthorSpeeds(Map<int, AuthorPlaySpeed> next) {
     Pref.authorPlaySpeeds = next;
     setState(() => authorPlaySpeeds = next);
@@ -244,7 +243,7 @@ class _PlaySpeedPageState extends State<PlaySpeedPage> {
                           labelText: tr(
                             'pages.setting.pages.play_speed_set.labeltext_1cd0ce34',
                           ),
-                          border: OutlineInputBorder(
+                          border: const OutlineInputBorder(
                             borderRadius: BorderRadius.all(Radius.circular(6)),
                           ),
                         ),
@@ -304,7 +303,7 @@ class _PlaySpeedPageState extends State<PlaySpeedPage> {
                           labelText: tr(
                             'pages.setting.pages.play_speed_set.labeltext_d88249f5',
                           ),
-                          border: OutlineInputBorder(
+                          border: const OutlineInputBorder(
                             borderRadius: BorderRadius.all(Radius.circular(6)),
                           ),
                         ),
@@ -358,7 +357,9 @@ class _PlaySpeedPageState extends State<PlaySpeedPage> {
                 labelText: tr(
                   'pages.setting.pages.play_speed_set.labeltext_314c39b8',
                 ),
-                border: OutlineInputBorder(borderRadius: .all(.circular(6))),
+                border: const OutlineInputBorder(
+                  borderRadius: .all(.circular(6)),
+                ),
               ),
               onChanged: (value) => initialValue = value,
               inputFormatters: FilteringText.decimal,

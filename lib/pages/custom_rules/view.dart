@@ -200,7 +200,7 @@ class _CustomRulesPageState extends State<CustomRulesPage> {
             title: Text(tr('pages.custom_rules.view.text_e44830cf')),
             subtitle: Text(
               tr('pages.custom_rules.view.text_04e83aec'),
-              style: TextStyle(fontSize: 12),
+              style: const TextStyle(fontSize: 12),
             ),
             onTap: _syncBuiltin,
           ),
@@ -209,7 +209,7 @@ class _CustomRulesPageState extends State<CustomRulesPage> {
             title: Text(tr('pages.custom_rules.view.text_0ef30786')),
             subtitle: Text(
               tr('pages.custom_rules.view.text_a227bf48'),
-              style: TextStyle(fontSize: 12),
+              style: const TextStyle(fontSize: 12),
             ),
             onTap: () => nav.open(RouteId.ruleSearch),
           ),

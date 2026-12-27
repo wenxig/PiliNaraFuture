@@ -19,9 +19,9 @@ class FullscreenLayoutEditor extends StatefulWidget {
     required this.isMobile,
     required this.supportsPip,
     required this.onSave,
-    String? title,
+    this._title,
     this.removeSafeArea = false,
-  }) : _title = title;
+  });
 
   final FullscreenLayout initial;
   final bool isMobile;
@@ -385,7 +385,11 @@ class _FullscreenLayoutEditorState extends State<FullscreenLayoutEditor> {
               'plugin.pl_player.widgets.fullscreen_layout_editor.text_c73ee0db',
             ),
             textAlign: TextAlign.center,
-            style: TextStyle(color: Colors.white70, fontSize: 12, height: 1.6),
+            style: const TextStyle(
+              color: Colors.white70,
+              fontSize: 12,
+              height: 1.6,
+            ),
           ),
           const SizedBox(height: 8),
           Text(
@@ -393,7 +397,7 @@ class _FullscreenLayoutEditorState extends State<FullscreenLayoutEditor> {
               'plugin.pl_player.widgets.fullscreen_layout_editor.text_79faa715',
             ),
             textAlign: TextAlign.center,
-            style: TextStyle(color: Colors.white54, fontSize: 12),
+            style: const TextStyle(color: Colors.white54, fontSize: 12),
           ),
           const SizedBox(height: 18),
           if (_error != null) ...[

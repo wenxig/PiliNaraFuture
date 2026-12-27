@@ -82,7 +82,7 @@ class SeasonInfoItem<T extends MultiSelectData> extends StatelessWidget {
               },
               child: Text(
                 tr('pages.download.download.widgets.season.text_2f9daa82'),
-                style: TextStyle(fontSize: 14),
+                style: const TextStyle(fontSize: 14),
               ),
             ),
             DialogOption(
@@ -92,7 +92,7 @@ class SeasonInfoItem<T extends MultiSelectData> extends StatelessWidget {
               },
               child: Text(
                 tr('pages.download.download.widgets.season.text_58d9f3e2'),
-                style: TextStyle(fontSize: 14),
+                style: const TextStyle(fontSize: 14),
               ),
             ),
             DialogOption(

@@ -110,7 +110,11 @@ class _FavPgcChildPageState extends State<FavPgcChildPage>
                     disableSelect: false,
                   ),
                   child: Padding(
-                    padding: EdgeInsets.only(top: 14, bottom: 14, right: 12),
+                    padding: const EdgeInsets.only(
+                      top: 14,
+                      bottom: 14,
+                      right: 12,
+                    ),
                     child: Text(tr('pages.fav.pgc.child_view.text_3a5040b6')),
                   ),
                 ),

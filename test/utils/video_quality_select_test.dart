@@ -92,7 +92,7 @@ void main() {
   });
 
   /// 接口 accept_quality 含实际 dash.video 里没有的档位（真实接口会出现这种不一致）
-  PlayUrlModel _playUrlWithAccepts({
+  PlayUrlModel playUrlWithAccepts({
     required List<VideoQuality> streamed,
     required List<VideoQuality> accepted,
   }) => PlayUrlModel.fromJson({
@@ -112,12 +112,12 @@ void main() {
     ],
   });
 
-  const _streamed = [
+  const streamed = [
     VideoQuality.high1080plus,
     VideoQuality.high720,
     VideoQuality.clear480,
   ];
-  const _accepted = [
+  const accepted = [
     VideoQuality.super4K,
     VideoQuality.high1080plus,
     VideoQuality.high1080,
@@ -126,9 +126,9 @@ void main() {
   ];
 
   test('选定档位没有对应流时退回实际存在的最高档，不抛异常', () {
-    final playUrl = _playUrlWithAccepts(
-      streamed: _streamed,
-      accepted: _accepted,
+    final playUrl = playUrlWithAccepts(
+      streamed: streamed,
+      accepted: accepted,
     );
     final (
       int targetQuality,
@@ -147,9 +147,9 @@ void main() {
   });
 
   test('退回档位被屏蔽时继续退到未屏蔽档', () {
-    final playUrl = _playUrlWithAccepts(
-      streamed: _streamed,
-      accepted: _accepted,
+    final playUrl = playUrlWithAccepts(
+      streamed: streamed,
+      accepted: accepted,
     );
     final (
       int targetQuality,

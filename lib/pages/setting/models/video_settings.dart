@@ -39,7 +39,7 @@ NormalModel get videoCdnSetting => NormalModel(
 
 final cdnSpeedTestSetting = SwitchModel(
   title: tr('pages.setting.models.video_settings.title_e79933a0'),
-  leading: Icon(Icons.speed),
+  leading: const Icon(Icons.speed),
   subtitle: tr('pages.setting.models.video_settings.subtitle_8ca12374'),
   setKey: SettingBoxKey.cdnSpeedTest,
   defaultVal: true,
@@ -49,14 +49,14 @@ List<SettingsModel> get videoSettings => [
   SwitchModel(
     title: tr('pages.setting.models.video_settings.title_f80c7980'),
     subtitle: tr('pages.setting.models.video_settings.subtitle_26a059d6'),
-    leading: Icon(Icons.flash_on_outlined),
+    leading: const Icon(Icons.flash_on_outlined),
     setKey: SettingBoxKey.enableHA,
     defaultVal: true,
   ),
   SwitchModel(
     title: tr('pages.setting.models.video_settings.title_ec3f4049'),
     subtitle: tr('pages.setting.models.video_settings.subtitle_2f3e9b7d'),
-    leading: Icon(Icons.hd_outlined),
+    leading: const Icon(Icons.hd_outlined),
     setKey: SettingBoxKey.p1080,
     defaultVal: true,
   ),
@@ -100,14 +100,14 @@ List<SettingsModel> get videoSettings => [
   ),
   SwitchModel(
     title: tr('pages.setting.models.video_settings.title_f4af27ba'),
-    leading: Icon(Icons.radar),
+    leading: const Icon(Icons.radar),
     subtitle: tr('pages.setting.models.video_settings.subtitle_c0de6ea3'),
     setKey: SettingBoxKey.enableThreadRipper,
     defaultVal: true,
   ),
   SwitchModel(
     title: tr('pages.setting.models.video_settings.title_9d9f4948'),
-    leading: Icon(Icons.block),
+    leading: const Icon(Icons.block),
     subtitle: tr('pages.setting.models.video_settings.subtitle_45ebb654'),
     setKey: SettingBoxKey.threadRipperBlockPcdn,
     defaultVal: true,
@@ -173,8 +173,9 @@ List<SettingsModel> get videoSettings => [
     leading: const Icon(MdiIcons.eyeOffOutline),
     getSubtitle: () {
       final blocked = Pref.blockedVideoQualities;
-      if (blocked.isEmpty)
+      if (blocked.isEmpty) {
         return tr('pages.setting.models.video_settings.getsubtitle_f82ce5da');
+      }
       final desc = VideoQuality.values
           .where((e) => blocked.contains(e.code))
           .map((e) => e.desc)

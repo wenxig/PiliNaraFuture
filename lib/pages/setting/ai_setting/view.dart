@@ -344,7 +344,7 @@ class AiSettingPage extends StatelessWidget {
                       // 自备拖拽把柄，避免桌面端再叠一个默认把柄
                       buildDefaultDragHandles: false,
                       itemCount: controller.templates.length,
-                      onReorder: controller.reorderTemplate,
+                      onReorderItem: controller.reorderTemplate,
                       itemBuilder: (context, index) {
                         final t = controller.templates[index];
                         return Padding(

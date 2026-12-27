@@ -214,7 +214,7 @@ class _CreateFavPageState extends State<CreateFavPage> {
               },
               child: Text(
                 tr('pages.fav_create.view.text_033f84f7'),
-                style: TextStyle(fontSize: 14),
+                style: const TextStyle(fontSize: 14),
               ),
             ),
             DialogOption(
@@ -225,7 +225,7 @@ class _CreateFavPageState extends State<CreateFavPage> {
               },
               child: Text(
                 tr('pages.fav_create.view.text_de2e34c3'),
-                style: TextStyle(fontSize: 14),
+                style: const TextStyle(fontSize: 14),
               ),
             ),
           ],
@@ -302,7 +302,7 @@ class _CreateFavPageState extends State<CreateFavPage> {
                         ),
                         TextSpan(
                           text: tr('pages.fav_create.view.text_d44e9b3d'),
-                          style: TextStyle(fontSize: 14),
+                          style: const TextStyle(fontSize: 14),
                         ),
                       ],
                     ),

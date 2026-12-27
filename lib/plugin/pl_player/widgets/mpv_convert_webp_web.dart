@@ -1,7 +1,7 @@
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:get/get_rx/get_rx.dart';
 
-import 'webp_preset.dart';
+import 'package:pilinarafuture/plugin/pl_player/widgets/webp_preset.dart';
 
 class MpvConvertWebp {
   MpvConvertWebp(

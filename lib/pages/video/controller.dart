@@ -1782,8 +1782,9 @@ class VideoDetailController extends GetxController
     if (validSubs.isEmpty ||
         isClosed ||
         entry != localEntry ||
-        cid.value != localCid)
+        cid.value != localCid) {
       return;
+    }
 
     validSubs.sort();
     vttSubtitles.clear();
@@ -1906,10 +1907,11 @@ class VideoDetailController extends GetxController
       vttSubtitles[subIdx] = subtitle;
       return subtitle.isData ? 'memory://${subtitle.id}' : subtitle.id;
     } catch (e) {
-      if (!isClosed)
+      if (!isClosed) {
         SmartDialog.showToast(
           tr('pages.video.controller.showtoast_a961b880', [e]),
         );
+      }
       return null;
     }
   }

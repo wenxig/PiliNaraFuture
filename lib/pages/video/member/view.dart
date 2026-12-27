@@ -381,7 +381,7 @@ class _HorizontalMemberPageState extends State<HorizontalMemberPage> {
               child: Text(
                 tr('pages.video.member.view.text_186d0afe'),
                 maxLines: 1,
-                style: TextStyle(fontSize: 14),
+                style: const TextStyle(fontSize: 14),
               ),
             ),
           ),

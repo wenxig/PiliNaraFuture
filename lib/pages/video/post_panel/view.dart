@@ -274,7 +274,7 @@ class _PostPanelState extends State<PostPanel>
             Expanded(
               child: Text(
                 tr('pages.video.post_panel.view.text_c015543e'),
-                style: TextStyle(fontSize: 16),
+                style: const TextStyle(fontSize: 16),
               ),
             ),
             iconButton(

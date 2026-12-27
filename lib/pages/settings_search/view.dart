@@ -34,8 +34,9 @@ class _SettingsSearchPageState
     final ids = {for (final (n, _) in generated) n.id};
     final models = <SettingsModel>[];
     for (final type in SettingType.values) {
-      if (type == SettingType.about || type == SettingType.webdavSetting)
+      if (type == SettingType.about || type == SettingType.webdavSetting) {
         continue;
+      }
       for (final item in type.settings) {
         if (item is SwitchModel && ids.contains(item.setKey)) continue;
         if (item is PopupModel<ShortsBackgroundMode>) continue;
