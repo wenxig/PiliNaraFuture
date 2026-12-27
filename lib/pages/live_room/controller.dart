@@ -165,6 +165,7 @@ class LiveRoomController extends GetxController
     final Future<void> urlFuture;
     if (isReturningFromPip) {
       isPortrait.value = plPlayerController.isVertical;
+      _startSizeSub();
       isLoaded.value = true;
       // 播放器无需重建，但 stream/ruid/liveTime 等元数据随旧 controller 丢失，
       // 必须重新拉取；playerInit 会因 isReturningFromPip 跳过数据源初始化

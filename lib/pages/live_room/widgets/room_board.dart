@@ -14,11 +14,13 @@ class RoomBoardPanel extends StatefulWidget {
     required this.room,
     required this.roomId,
     required this.views,
+    required this.onSelected,
   });
   final RoomBoard board;
   final RoomInfo room;
   final int roomId;
   final List<RoomEntry> views;
+  final ValueChanged<RoomEntry> onSelected;
 
   @override
   State<RoomBoardPanel> createState() => _RoomBoardPanelState();
@@ -116,9 +118,7 @@ class _RoomBoardPanelState extends State<RoomBoardPanel> {
                 if (index < offset) return _previous(previous);
                 final item = rows[index - offset];
                 return ListTile(
-                  onTap: item.roomId > 0
-                      ? () => Navigator.pop(context, item)
-                      : null,
+                  onTap: item.roomId > 0 ? () => widget.onSelected(item) : null,
                   leading: Row(
                     mainAxisSize: MainAxisSize.min,
                     spacing: 10,
@@ -187,9 +187,7 @@ class _RoomBoardPanelState extends State<RoomBoardPanel> {
             itemBuilder: (context, index) {
               final item = previous[index];
               return InkWell(
-                onTap: item.roomId > 0
-                    ? () => Navigator.pop(context, item)
-                    : null,
+                onTap: item.roomId > 0 ? () => widget.onSelected(item) : null,
                 child: Column(
                   spacing: 6,
                   children: [

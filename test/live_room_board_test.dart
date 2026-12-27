@@ -99,11 +99,12 @@ void main() {
               onPressed: () async {
                 selected = await showModalBottomSheet<RoomEntry>(
                   context: context,
-                  builder: (_) => SizedBox(
+                  builder: (sheet) => SizedBox(
                     width: 280,
                     height: 250,
                     child: RoomBoardPanel(
                       board: RoomBoard.views,
+                      onSelected: (entry) => Navigator.pop(sheet, entry),
                       room: RoomInfo.fromJson({'uid': 1}),
                       roomId: 1,
                       views: [
