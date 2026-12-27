@@ -277,11 +277,13 @@ class _CollectionPullState extends State<CollectionPull>
     final speed = cancel ? 0.0 : _velocity.getVelocity().pixelsPerSecond.dy;
     final resistance = 1 - ((value - _trigger) / _limit).clamp(0.0, 1.0);
     final velocity = speed * resistance * resistance;
+    // Project a deliberate upward flick through the same resistance as the cover.
+    final projected = speed < -100 ? value + velocity * .1 : value;
     final open =
         !cancel &&
         _vertical &&
         widget.atTop() &&
-        (value >= _trigger || (value >= 48 && speed > 900));
+        (projected >= _trigger || (value >= 48 && speed > 900));
     _settle(velocity, open: open);
   }
 

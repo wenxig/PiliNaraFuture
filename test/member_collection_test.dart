@@ -136,6 +136,23 @@ void main() {
         await drag.up();
         await t.pumpAndSettle();
         expect(opens, 0);
+        final reverse = await t.startGesture(start);
+        await reverse.moveBy(
+          const Offset(0, 130),
+          timeStamp: const Duration(milliseconds: 150),
+        );
+        for (var i = 1; i <= 3; i++) {
+          await reverse.moveBy(
+            const Offset(0, -10),
+            timeStamp: Duration(milliseconds: 150 + 10 * i),
+          );
+        }
+        await t.pump();
+        expect(find.text('松手或继续下拉进入收藏馆'), findsOneWidget);
+        await reverse.up(timeStamp: const Duration(milliseconds: 181));
+        await t.pumpAndSettle();
+        expect(opens, 0);
+        expect(t.getSize(find.byType(PageView)).height, 240);
         final cancel = await t.startGesture(start);
         await cancel.moveBy(const Offset(0, 115));
         await t.pump();
