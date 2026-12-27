@@ -4,7 +4,7 @@ PiliNaraFuture 是一款跨平台 B 站客户端。你可以重温视频发布�
 
 **[下载稳定版](https://github.com/wenxig/PiliNaraFuture/releases/latest)** · [所有版本与更新记录](https://github.com/wenxig/PiliNaraFuture/releases) · [iOS 订阅安装](.docs/ios-altstore.md) · [反馈问题](https://github.com/wenxig/PiliNaraFuture/issues)
 
-支持 Android、iOS、Windows、macOS、Linux 和网页端。发布页也提供 Chrome、Firefox 扩展和油猴脚本。应用默认只检查稳定版更新。
+支持 Android、iOS、Windows、macOS、Linux 和网页端。发布页也提供 Chrome、Firefox 扩展和油猴脚本。油猴脚本内置完整网页应用，安装后直接在 B 站主站原网址运行，无需另行部署。应用默认只检查稳定版更新。
 
 ## 用户可见差异
 
