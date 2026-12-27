@@ -1025,7 +1025,10 @@ class _UgcIntroPanelState extends State<UgcIntroPanel> {
             ),
           ),
         if (!videoDetailCtr.isFileSource)
-          PlaybackDownloadSpeed(controller: videoDetailCtr.plPlayerController),
+          PlaybackDownloadSpeed(
+            controller: videoDetailCtr.plPlayerController,
+            inlineColor: colorScheme.outline,
+          ),
       ],
     );
   }

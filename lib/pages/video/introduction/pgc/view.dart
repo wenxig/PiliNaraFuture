@@ -300,6 +300,7 @@ class _PgcIntroPageState extends State<PgcIntroPage> {
         ),
       ];
       Widget stat() => Wrap(
+        crossAxisAlignment: WrapCrossAlignment.center,
         spacing: 6,
         runSpacing: 2,
         children: [
@@ -307,6 +308,7 @@ class _PgcIntroPageState extends State<PgcIntroPage> {
           StatWidget(type: .danmaku, value: item.stat!.danmaku),
           if (!videoDetailCtr.isFileSource)
             PlaybackDownloadSpeed(
+              inlineColor: colorScheme.outline.withValues(alpha: 0.8),
               controller: videoDetailCtr.plPlayerController,
             ),
           if (!isPortrait) ...desc(),

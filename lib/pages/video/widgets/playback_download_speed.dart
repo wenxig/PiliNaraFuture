@@ -17,10 +17,12 @@ class PlaybackDownloadSpeed extends StatefulWidget {
     super.key,
     required this.controller,
     this.alwaysVisible = false,
+    this.inlineColor,
   });
 
   final PlPlayerController controller;
   final bool alwaysVisible;
+  final Color? inlineColor;
 
   @override
   State<PlaybackDownloadSpeed> createState() => _PlaybackDownloadSpeedState();
@@ -126,23 +128,45 @@ class _PlaybackDownloadSpeedState extends State<PlaybackDownloadSpeed> {
 
   @override
   Widget build(BuildContext context) {
+    final title = _appRate
+        ? tr('pages.video.widgets.playback_download_speed.text_7d76cc21')
+        : tr('pages.video.widgets.playback_download_speed.text_de43684d');
+    final value = _label ?? '—';
+    final color = widget.inlineColor;
     return Tooltip(
       message: _appRate
           ? tr('pages.video.widgets.playback_download_speed.message_56719b1c')
           : tr('pages.video.widgets.playback_download_speed.message_05756d92'),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: Colors.black.withValues(alpha: 0.55),
-          borderRadius: const BorderRadius.all(Radius.circular(16)),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
-          child: Text(
-            '${_appRate ? tr('pages.video.widgets.playback_download_speed.text_7d76cc21') : tr('pages.video.widgets.playback_download_speed.text_de43684d')} ${_label ?? '—'}',
-            style: const TextStyle(fontSize: 12, color: Colors.white),
-          ),
-        ),
-      ),
+      child: color != null
+          ? Row(
+              mainAxisSize: MainAxisSize.min,
+              spacing: 2,
+              children: [
+                Icon(
+                  Icons.speed_outlined,
+                  size: 13,
+                  color: color,
+                  semanticLabel: title,
+                ),
+                Text(
+                  _appRate ? 'App $value' : value,
+                  style: TextStyle(fontSize: 12, color: color),
+                ),
+              ],
+            )
+          : DecoratedBox(
+              decoration: BoxDecoration(
+                color: Colors.black.withValues(alpha: 0.55),
+                borderRadius: const BorderRadius.all(Radius.circular(16)),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+                child: Text(
+                  '$title $value',
+                  style: const TextStyle(fontSize: 12, color: Colors.white),
+                ),
+              ),
+            ),
     );
   }
 }
