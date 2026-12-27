@@ -2,12 +2,12 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { join, relative } from 'node:path'
 import { encode91, decode91, alphabet } from './base91.mts'
-import { brotliCompressSync, constants, gzipSync } from 'node:zlib'
+import { brotliCompressSync, constants } from 'node:zlib'
 import monkey from 'vite-plugin-monkey'
 import { defineConfig } from 'vite-plus'
 import packageJson from './package.json' with { type: 'json' }
 
-function bundleWeb(brotli: boolean) {
+function bundleWeb() {
   const root = fileURLToPath(new URL('../../build/web/', import.meta.url))
   const files = [
     'main.dart.js', 'transport.js', 'flutter_bootstrap.js', 'sqlite3.wasm',
@@ -30,11 +30,8 @@ function bundleWeb(brotli: boolean) {
       throw new Error('请先运行 vp run build:web 更新 Flutter 启动脚本')
     }
     if (!data.length) throw new Error(`Empty Web asset: ${path}`)
-    if (brotli) {
-      const compressed = brotliCompressSync(data, { params: { [constants.BROTLI_PARAM_QUALITY]: 9 } })
-      return [path, encode91(compressed)]
-    }
-    return [path, gzipSync(data).toString('base64')]
+    const compressed = brotliCompressSync(data, { params: { [constants.BROTLI_PARAM_QUALITY]: 9 } })
+    return [path, encode91(compressed)]
   }))
 }
 
@@ -44,16 +41,18 @@ export default defineConfig({
   plugins: [{
     name: 'embed-flutter-web',
     apply: 'build',
-    config(_, { mode }) {
-      const brotli = mode === 'brotli'
-      let payload = JSON.stringify(bundleWeb(brotli))
-      if (brotli) {
-        const root = new URL('./', import.meta.resolve('brotli-dec-wasm'))
-        const js = readFileSync(new URL('pkg/brotli_dec_wasm.js', root), 'utf8')
-        const license = readFileSync(new URL('LICENSE-MIT.txt', root), 'utf8')
-        const wasm = readFileSync(new URL('pkg/brotli_dec_wasm_bg.wasm', root))
-        payload += ',' + JSON.stringify({ js, license, wasm: encode91(wasm), alphabet }) + ',url=>import(url),' + decode91.toString()
-      }
+    config() {
+      const root = new URL('./', import.meta.resolve('brotli-dec-wasm'))
+      const js = readFileSync(new URL('pkg/brotli_dec_wasm.js', root), 'utf8')
+      const license = readFileSync(new URL('LICENSE-MIT.txt', root), 'utf8')
+      const wasm = readFileSync(new URL('pkg/brotli_dec_wasm_bg.wasm', root))
+      // Keep native import() in the frame, outside the userscript bundler.
+      const payload = [
+        JSON.stringify(bundleWeb()),
+        JSON.stringify({ js, license, wasm: encode91(wasm), alphabet }),
+        'url=>import(url)',
+        decode91.toString(),
+      ].join(',')
       return { define: { __WEB_FILES__: JSON.stringify(payload) } }
     },
   }, monkey({
@@ -67,8 +66,5 @@ export default defineConfig({
       noframes: true,
     },
   })],
-  run: { tasks: {
-    build: { command: 'vp build', cache: false },
-    'build:brotli': { command: 'vp build --mode brotli --outDir dist/brotli', cache: false },
-  } },
+  run: { tasks: { build: { command: 'vp build', cache: false } } },
 })
