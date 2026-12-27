@@ -6,18 +6,17 @@ allowBuilds:
   spawn-sync: true
 catalog:
   '@types/webextension-polyfill': ^0.12.6
-  '@semantic-release/changelog': ^8.0.0-beta.1
-  '@semantic-release/release-notes-generator': ^15.0.0-beta.4
-  semantic-release: ^26.0.2-beta.1
+  '@semantic-release/changelog': ^8.0.0
+  '@semantic-release/release-notes-generator': ^15.0.1
+  semantic-release: ^26.0.3
   '@commitlint/cli': ^21.3.0
   '@commitlint/config-conventional': ^21.3.0
   '@types/node': 26.6.11
   commitlint-plugin-cspell: ^0.9.5
   cspell: ^10.7.0
-  tsrs: 7.1.0-rc.2
-  typescript: npm:typescript-native-bridge@6.0.3-bridge.22.tsgo.7.0.2
-  vite: npm:@voidzero-dev/vite-plus-core@8.4.0
-  vite-plus: ^1.9.0
+  tsrs: 7.1.0
+  vite: npm:@voidzero-dev/vite-plus-core@8.4.5000
+  vite-plus: 1.12.0
   commander: ^15.1.0
   semver: ^7.8.6
   '@types/semver': ^7.8.0
@@ -26,5 +25,4 @@ catalog:
   vite-plugin-monkey: ^8.1.1
 
 overrides:
-  typescript: 'catalog:'
   vite@*: 'catalog:'
