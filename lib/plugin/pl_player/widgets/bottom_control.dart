@@ -4,6 +4,7 @@ import 'package:pilinarafuture/pages/video/controller.dart';
 import 'package:pilinarafuture/pages/video/widgets/playback_download_speed.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
 import 'package:pilinarafuture/plugin/pl_player/view/view.dart';
+import 'package:pilinarafuture/plugin/pl_player/widgets/common_btn.dart';
 import 'package:pilinarafuture/utils/extension/theme_ext.dart';
 import 'package:pilinarafuture/utils/feed_back.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
@@ -19,9 +20,11 @@ class BottomControl extends StatelessWidget {
     required this.buildBottomControl,
     required this.videoDetailController,
     this.isPipMode = false,
+    this.rightControlInset = 34,
   });
 
   final double maxWidth;
+  final double rightControlInset;
   final AnimationController animCtr;
   final PlPlayerController controller;
   final ValueGetter<Widget> buildBottomControl;
@@ -80,14 +83,23 @@ class BottomControl extends StatelessWidget {
               if (!controller.usesFullscreenLayout) {
                 return const SizedBox.shrink();
               }
+              final layout = controller.fullscreenLayout.value;
+              final hasButtons = layout.items(.right).any(layout.shows);
+              // 外层已有 10 像素边距，网速与最靠内的按钮再间隔 8 像素。
+              final right = hasButtons
+                  ? rightControlInset + ComBtn.defaultSize + 8 - 10
+                  : 10.0;
               return Align(
                 alignment: Alignment.centerRight,
                 child: Padding(
-                  padding: const EdgeInsets.only(right: 10, bottom: 4),
+                  padding: EdgeInsets.only(right: right, bottom: 4),
                   child: IgnorePointer(
-                    child: PlaybackDownloadSpeed(
-                      controller: controller,
-                      alwaysVisible: true,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: PlaybackDownloadSpeed(
+                        controller: controller,
+                        alwaysVisible: true,
+                      ),
                     ),
                   ),
                 ),

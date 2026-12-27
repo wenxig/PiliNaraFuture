@@ -1879,6 +1879,9 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
     }
   }
 
+  double get _rightControlInset =>
+      _hasRelatedPicker ? RelatedPicker.handleWidth(maxHeight) : 34;
+
   Widget _buildLayoutSide(PlayerLayoutRegion region) {
     final isLeft = region == PlayerLayoutRegion.left;
     return ViewSafeArea(
@@ -1888,9 +1891,7 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
         alignment: isLeft ? Alignment.centerLeft : Alignment.centerRight,
         child: Padding(
           padding: EdgeInsets.symmetric(
-            horizontal: !isLeft && _hasRelatedPicker
-                ? RelatedPicker.handleWidth(maxHeight)
-                : 34,
+            horizontal: isLeft ? 34 : _rightControlInset,
           ),
           child: Obx(() {
             final layout = plPlayerController.fullscreenLayout.value;
@@ -2273,6 +2274,7 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
                           maxWidth: maxWidth,
                           isPipMode: widget.isPipMode,
                           animCtr: _animationController,
+                          rightControlInset: _rightControlInset,
                           controller: plPlayerController,
                           videoDetailController: videoDetailController,
                           buildBottomControl: () => buildBottomControl(

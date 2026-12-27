@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
 class ComBtn extends StatelessWidget {
+  static const defaultSize = 34.0;
+
   final Widget icon;
   final VoidCallback? onTap;
   final VoidCallback? onLongPress;
@@ -15,8 +17,8 @@ class ComBtn extends StatelessWidget {
     this.onTap,
     this.onLongPress,
     this.onSecondaryTap,
-    this.width = 34,
-    this.height = 34,
+    this.width = defaultSize,
+    this.height = defaultSize,
     this.tooltip,
   });
 
