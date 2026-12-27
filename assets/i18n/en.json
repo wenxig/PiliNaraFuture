@@ -2629,6 +2629,7 @@
   "pages.setting.models.dm_settings.title_6cb98144": "Scrolling duration (seconds)",
   "pages.setting.models.dm_settings.title_774b9d0b": "Make fixed danmaku scroll",
   "pages.setting.models.dm_settings.title_7a23b5ec": "Danmaku filters",
+  "pages.setting.models.dm_settings.featured_scale": "Interactive danmaku size (polls and ratings)",
   "pages.setting.models.dm_settings.title_88a72d5d": "Full-screen danmaku size",
   "pages.setting.models.dm_settings.title_96221278": "Fixed duration (seconds)",
   "pages.setting.models.dm_settings.title_9bbd8f6e": "Tap to interact",

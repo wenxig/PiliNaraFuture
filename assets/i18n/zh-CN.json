@@ -2629,6 +2629,7 @@
   "pages.setting.models.dm_settings.title_6cb98144": "滚动弹幕时长（秒）",
   "pages.setting.models.dm_settings.title_774b9d0b": "固定弹幕转滚动",
   "pages.setting.models.dm_settings.title_7a23b5ec": "弹幕屏蔽规则",
+  "pages.setting.models.dm_settings.featured_scale": "互动弹幕大小倍率（投票、打分）",
   "pages.setting.models.dm_settings.title_88a72d5d": "全屏弹幕字号",
   "pages.setting.models.dm_settings.title_96221278": "静态弹幕时长（秒）",
   "pages.setting.models.dm_settings.title_9bbd8f6e": "启用点击弹幕",

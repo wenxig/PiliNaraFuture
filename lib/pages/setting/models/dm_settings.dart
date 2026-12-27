@@ -108,6 +108,13 @@ List<SettingsModel> get dmSettings => [
     onSaved: (value) => DanmakuOptions.danmakuFontScaleFS = value.toDouble(),
   ),
   sliderSetting(
+    title: tr('pages.setting.models.dm_settings.featured_scale'),
+    key: K.featuredDanmakuScale,
+    read: () => prefs.read(K.featuredDanmakuScale),
+    min: 0.5,
+    max: 2.5,
+  ),
+  sliderSetting(
     title: tr('pages.setting.models.dm_settings.title_bcaae0a9'),
     key: K.danmakuFontWeight,
     read: () => Pref.danmakuFontWeight,
