@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart' show listEquals;
+import 'package:pilinarafuture/pages/setting/pages/danmaku_merge_setting.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
@@ -198,59 +200,6 @@ mixin HeaderMixin<T extends StatefulWidget> on State<T> {
                   ),
                   const SizedBox(height: 10),
                   if (!isLive) ...[
-                    Obx(
-                      () => SwitchListTile(
-                        title: Text(
-                          tr('pages.video.widgets.header_mixin.text_24dd5d06'),
-                        ),
-                        value: plPlayerController.fullDanmaku.value,
-                        onChanged: (value) {
-                          plPlayerController.fullDanmaku.value = value;
-                          prefs.write(K.fullDanmaku.to(value));
-                        },
-                      ),
-                    ),
-                    SwitchListTile(
-                      title: Text(tr('pages.setting.models.dm_settings.small')),
-                      subtitle: Text(
-                        tr('pages.setting.models.dm_settings.small_hint'),
-                      ),
-                      value: DanmakuOptions.enableSmallDanmaku,
-                      onChanged: (value) {
-                        setState(() {
-                          DanmakuOptions.enableSmallDanmaku = value;
-                        });
-                        setOptions();
-                      },
-                    ),
-                    if (plPlayerController.cid case final cid?)
-                      ListTile(
-                        leading: const Icon(Icons.download_outlined),
-                        title: Text(
-                          tr('pages.video.widgets.header_mixin.text_e176ef9d'),
-                        ),
-                        onTap: () {
-                          final queue = DanmakuDownloadQueue.instance;
-                          if (queue == null) {
-                            SmartDialog.showToast(
-                              tr(
-                                'pages.video.widgets.header_mixin.showtoast_fc47879a',
-                              ),
-                            );
-                            return;
-                          }
-                          queue.enqueue(cid, title ?? 'CID $cid', part ?? '');
-                          collectCachedSegments(
-                            plPlayerController,
-                            cid,
-                          ).catchError(Utils.reportError);
-                          Get.back();
-                          nav.open(
-                            RouteId.danmakuArchive,
-                            parameters: {'cid': '$cid'},
-                          );
-                        },
-                      ),
                     Text(
                       tr('pages.video.widgets.header_mixin.text_41bc821a', [
                         DanmakuOptions.danmakuWeight,
@@ -272,6 +221,40 @@ mixin HeaderMixin<T extends StatefulWidget> on State<T> {
                       (value) => setState(() {
                         DanmakuOptions.danmakuFilterEnabled = value;
                       }),
+                    ),
+                    _danmakuSettingRow(
+                      theme,
+                      title: tr(
+                        'pages.setting.models.dm_settings.title_19549363',
+                      ),
+                      subtitle: tr(
+                        'pages.setting.pages.danmaku_merge_setting.text_ae696ac7',
+                      ),
+                      switchLabel: tr(
+                        'pages.setting.pages.danmaku_merge_setting.text_abf66676',
+                      ),
+                      enabled: prefs.read(K.mergeDanmaku),
+                      onChanged: (value) {
+                        prefs.write(K.mergeDanmaku.to(value));
+                        plPlayerController.danmakuMergeRevision.value++;
+                        setState(() {});
+                      },
+                      onTap: () async {
+                        final before = DanmakuMergeSettingPage.snapshot();
+                        await Navigator.of(context).push<void>(
+                          MaterialPageRoute(
+                            builder: (_) => const DanmakuMergeSettingPage(),
+                          ),
+                        );
+                        if (context.mounted &&
+                            !listEquals(
+                              before,
+                              DanmakuMergeSettingPage.snapshot(),
+                            )) {
+                          plPlayerController.danmakuMergeRevision.value++;
+                          setState(() {});
+                        }
+                      },
                     ),
                   ],
                   Text(tr('pages.video.widgets.header_mixin.text_a0630813')),
@@ -337,6 +320,19 @@ mixin HeaderMixin<T extends StatefulWidget> on State<T> {
                             'pages.video.widgets.header_mixin.text_0da530fe',
                           ),
                         ),
+                        if (!isLive)
+                          ActionRowLineItem(
+                            selectStatus: !DanmakuOptions.enableSmallDanmaku,
+                            onTap: () {
+                              DanmakuOptions.enableSmallDanmaku =
+                                  !DanmakuOptions.enableSmallDanmaku;
+                              setState(() {});
+                              setOptions();
+                            },
+                            text: tr(
+                              'pages.video.widgets.header_mixin.small_to_large',
+                            ),
+                          ),
                         ActionRowLineItem(
                           selectStatus: DanmakuOptions.danmakuFixedV,
                           onTap: () {
@@ -555,6 +551,48 @@ mixin HeaderMixin<T extends StatefulWidget> on State<T> {
                       onChanged: updateLineHeight,
                     ),
                   ),
+                  if (!isLive) ...[
+                    Obx(
+                      () => SwitchListTile(
+                        title: Text(
+                          tr('pages.video.widgets.header_mixin.text_24dd5d06'),
+                        ),
+                        value: plPlayerController.fullDanmaku.value,
+                        onChanged: (value) {
+                          plPlayerController.fullDanmaku.value = value;
+                          prefs.write(K.fullDanmaku.to(value));
+                        },
+                      ),
+                    ),
+                    if (plPlayerController.cid case final cid?)
+                      ListTile(
+                        leading: const Icon(Icons.download_outlined),
+                        title: Text(
+                          tr('pages.video.widgets.header_mixin.text_e176ef9d'),
+                        ),
+                        onTap: () {
+                          final queue = DanmakuDownloadQueue.instance;
+                          if (queue == null) {
+                            SmartDialog.showToast(
+                              tr(
+                                'pages.video.widgets.header_mixin.showtoast_fc47879a',
+                              ),
+                            );
+                            return;
+                          }
+                          queue.enqueue(cid, title ?? 'CID $cid', part ?? '');
+                          collectCachedSegments(
+                            plPlayerController,
+                            cid,
+                          ).catchError(Utils.reportError);
+                          Get.back();
+                          nav.open(
+                            RouteId.danmakuArchive,
+                            parameters: {'cid': '$cid'},
+                          );
+                        },
+                      ),
+                  ],
                 ],
               ),
             ),
@@ -580,6 +618,29 @@ mixin HeaderMixin<T extends StatefulWidget> on State<T> {
                 : tr('pages.video.widgets.header_mixin.argument_eb0c326b'),
             count,
           ]);
+    return _danmakuSettingRow(
+      theme,
+      title: tr('pages.video.widgets.header_mixin.text_574ee4fb'),
+      subtitle: subtitle,
+      switchLabel: tr('pages.video.widgets.header_mixin.label_a1f7f01a'),
+      enabled: enabled,
+      onChanged: onChanged,
+      onTap: () {
+        Get.back();
+        nav.open(RouteId.danmakuBlock, arguments: plPlayerController);
+      },
+    );
+  }
+
+  Widget _danmakuSettingRow(
+    ThemeData theme, {
+    required String title,
+    required String subtitle,
+    required String switchLabel,
+    required bool enabled,
+    required ValueChanged<bool> onChanged,
+    required VoidCallback onTap,
+  }) {
     final colors = theme.colorScheme;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 12),
@@ -587,10 +648,7 @@ mixin HeaderMixin<T extends StatefulWidget> on State<T> {
         children: [
           Expanded(
             child: InkWell(
-              onTap: () {
-                Get.back();
-                nav.open(RouteId.danmakuBlock, arguments: plPlayerController);
-              },
+              onTap: onTap,
               child: ConstrainedBox(
                 constraints: const BoxConstraints(minHeight: 72),
                 child: Padding(
@@ -602,11 +660,7 @@ mixin HeaderMixin<T extends StatefulWidget> on State<T> {
                           mainAxisSize: MainAxisSize.min,
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(
-                              tr(
-                                'pages.video.widgets.header_mixin.text_574ee4fb',
-                              ),
-                            ),
+                            Text(title),
                             Text(
                               subtitle,
                               style: theme.textTheme.bodyMedium?.copyWith(
@@ -638,7 +692,7 @@ mixin HeaderMixin<T extends StatefulWidget> on State<T> {
           Padding(
             padding: const EdgeInsets.only(left: 12),
             child: Semantics(
-              label: tr('pages.video.widgets.header_mixin.label_a1f7f01a'),
+              label: switchLabel,
               child: Switch(
                 value: enabled,
                 materialTapTargetSize: MaterialTapTargetSize.padded,

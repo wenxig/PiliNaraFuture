@@ -93,7 +93,7 @@ class PlDanmakuController {
     this._cid,
     this._plPlayerController,
     this._isFileSource,
-  ) : _mergeDanmaku = _plPlayerController.mergeDanmaku {
+  ) : _mergeDanmaku = Pref.mergeDanmaku {
     if (kDebugMode) {
       debugPrint(
         '[PlDanmakuController] create instance=${identityHashCode(this)} '

@@ -51,14 +51,17 @@ class PlDanmaku extends StatelessWidget {
                   ),
                 )
               : const SizedBox.shrink())
-        : _InteractiveDanmaku(this),
+        : _InteractiveDanmaku(
+            this,
+            key: ValueKey(playerController.danmakuMergeRevision.value),
+          ),
   );
 
   bool get notFullscreen => !isFullScreen || isPipMode;
 }
 
 class _InteractiveDanmaku extends StatefulWidget {
-  const _InteractiveDanmaku(this.config);
+  const _InteractiveDanmaku(this.config, {super.key});
   final PlDanmaku config;
   @override
   State<_InteractiveDanmaku> createState() => _PlDanmakuState();

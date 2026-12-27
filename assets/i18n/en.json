@@ -4137,6 +4137,7 @@
   "pages.video.widgets.header_mixin.text_14a73f42": "Switch to smart volume leveling",
   "pages.video.widgets.header_mixin.text_18772150": "Fixed duration: {0} s",
   "pages.video.widgets.header_mixin.text_1cc0d46b": "Full-screen size: {0}%",
+  "pages.video.widgets.header_mixin.small_to_large": "Enlarge small danmaku",
   "pages.video.widgets.header_mixin.text_24dd5d06": "Play all danmaku",
   "pages.video.widgets.header_mixin.text_2ea1777a": "Font size: {0}%",
   "pages.video.widgets.header_mixin.text_304f1135": "Mode: {0}",
