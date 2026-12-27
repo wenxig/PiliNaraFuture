@@ -1,10 +1,24 @@
 // Serialized into the frame's JS realm. Keep this function free of outer bindings.
-export async function startFlutter(files: Record<string, string>) {
+export async function startFlutter(
+  files: Record<string, string>,
+  decoder?: { js: string, wasm: string, alphabet: string },
+  load?: (url: string) => Promise<typeof import('brotli-dec-wasm/web')>,
+  decode?: (input: string, alphabet: string) => Uint8Array<ArrayBuffer>,
+) {
+  let decompress: ((input: string) => Uint8Array<ArrayBuffer>) | undefined
+  if (decoder && decode && load) {
+    const url = URL.createObjectURL(new Blob([decoder.js], { type: 'text/javascript' }))
+    const module = await load(url)
+    URL.revokeObjectURL(url)
+    await module.default({ module_or_path: decode(decoder.wasm, decoder.alphabet) })
+    decompress = input => module.decompress(decode(input, decoder.alphabet)) as Uint8Array<ArrayBuffer>
+  }
+
   async function unpack(path: string) {
-    const bytes = Uint8Array.fromBase64
+    const bytes = decompress ? decompress(files[path]!) : Uint8Array.fromBase64
       ? Uint8Array.fromBase64(files[path]!)
       : Uint8Array.from(atob(files[path]!), c => c.charCodeAt(0))
-    const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))
+    const stream = decompress ? bytes : new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))
     return new Response(stream, {
       headers: { 'Content-Type': path.endsWith('.wasm') ? 'application/wasm' : 'application/octet-stream' },
     })

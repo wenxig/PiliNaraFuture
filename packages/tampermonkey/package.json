@@ -3,6 +3,7 @@
   "version": "2.4.0",
   "type": "module",
   "devDependencies": {
+    "brotli-dec-wasm": "2.3.2",
     "vite-plugin-monkey": "catalog:"
   }
 }
