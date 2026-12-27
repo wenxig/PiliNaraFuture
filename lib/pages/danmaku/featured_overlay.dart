@@ -1,5 +1,6 @@
 import 'package:pilinarafuture/common/app_motion.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/pages/danmaku/entrance.dart';
 
 import 'dart:convert';
 
@@ -101,19 +102,22 @@ class _FeaturedDanmakuOverlayState extends State<FeaturedDanmakuOverlay> {
     const scale = 4 / 3;
     return Align(
       alignment: cue.alignment,
-      child: FittedBox(
-        fit: BoxFit.scaleDown,
-        child: Align(
-          widthFactor: scale,
-          heightFactor: scale,
-          child: Transform.scale(
-            scale: scale,
-            child: cue.build(() {
-              cue.dismissed = true;
-              update(
-                Duration(milliseconds: widget.player.positionInMilliseconds),
-              );
-            }),
+      child: DanmakuEntrance(
+        key: ObjectKey(cue),
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Align(
+            widthFactor: scale,
+            heightFactor: scale,
+            child: Transform.scale(
+              scale: scale,
+              child: cue.build(() {
+                cue.dismissed = true;
+                update(
+                  Duration(milliseconds: widget.player.positionInMilliseconds),
+                );
+              }),
+            ),
           ),
         ),
       ),

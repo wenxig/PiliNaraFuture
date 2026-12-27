@@ -11,6 +11,7 @@ import 'package:pilinarafuture/grpc/bilibili/community/service/dm/v1.pb.dart'
 import 'package:pilinarafuture/http/init.dart';
 import 'package:pilinarafuture/http/loading_state.dart';
 import 'package:pilinarafuture/pages/danmaku/featured_overlay.dart';
+import 'package:pilinarafuture/pages/danmaku/entrance.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
 import 'package:pilinarafuture/utils/storage.dart';
 
@@ -141,6 +142,19 @@ void main() {
         player.positionListener(Duration(milliseconds: position));
         await tester.pump();
         expect(find.text(title), findsOneWidget);
+        final fade = find
+            .descendant(
+              of: find.byType(DanmakuEntrance),
+              matching: find.byType(Opacity),
+            )
+            .first;
+        if (width == 360 && position == 5000) {
+          expect(tester.widget<Opacity>(fade).opacity, 0);
+          await tester.pump(const Duration(milliseconds: 48));
+          expect(tester.widget<Opacity>(fade).opacity, inExclusiveRange(0, 1));
+        }
+        await tester.pumpAndSettle();
+        expect(tester.widget<Opacity>(fade).opacity, 1);
         final transform = find
             .descendant(of: card, matching: find.byType(Transform))
             .first;

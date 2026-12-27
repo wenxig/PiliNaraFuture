@@ -603,6 +603,13 @@ class _VideoShotImageState extends State<VideoShotImage> {
 
 const double _triangleHeight = 5.6;
 
+const _triangleBase = _triangleHeight * 2 / 3;
+
+double _tipCenter(double width, double height, double offset) {
+  final inset = height / 2 + _triangleBase;
+  return (width / 2 + offset).clamp(inset, width - inset);
+}
+
 class _DanmakuTip extends SingleChildRenderObjectWidget {
   const _DanmakuTip({this.offset = 0, super.child});
 
@@ -642,17 +649,12 @@ class _RenderDanmakuTip extends RenderProxyBox {
       ..style = .fill;
 
     final radius = size.height / 2;
-    const triangleBase = _triangleHeight * 2 / 3;
-
-    final triangleCenterX = (size.width / 2 + _offset).clamp(
-      radius + triangleBase,
-      size.width - radius - triangleBase,
-    );
+    final triangleCenterX = _tipCenter(size.width, size.height, _offset);
     final path = Path()
       // triangle (exceed)
-      ..moveTo(triangleCenterX - triangleBase, 0)
+      ..moveTo(triangleCenterX - _triangleBase, 0)
       ..lineTo(triangleCenterX, -_triangleHeight)
-      ..lineTo(triangleCenterX + triangleBase, 0)
+      ..lineTo(triangleCenterX + _triangleBase, 0)
       // top
       ..lineTo(size.width - radius, 0)
       // right
