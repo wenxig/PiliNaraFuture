@@ -359,6 +359,15 @@ class LiveRoomChatPanel extends StatelessWidget {
           child: Text(item.name, style: const TextStyle(fontSize: 13)),
         ),
         const CustomPopupMenuDivider(height: 1),
+        if (item.text.isNotEmpty)
+          CustomPopupMenuItem(
+            height: 38,
+            onTap: () => Utils.copyText(item.text),
+            child: Text(
+              tr('sync.copyDm'),
+              style: const TextStyle(fontSize: 13),
+            ),
+          ),
         CustomPopupMenuItem(
           height: 38,
           onTap: () => Utils.copyText(Utils.jsonEncoder.convert(item.toJson())),

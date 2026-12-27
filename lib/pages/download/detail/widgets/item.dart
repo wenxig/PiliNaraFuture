@@ -79,7 +79,7 @@ class DetailItem extends StatelessWidget {
           .map(
             (item) => ListTile(
               dense: true,
-              title: Text(SegmentType.values.byName(item.category).title),
+              title: Text(SegmentType.displayTitleOf(item.category)),
               contentPadding: const .only(left: 16, right: 8),
               subtitle: Text(
                 tr('pages.download.detail.widgets.item.text_d884d6af', [

@@ -12,13 +12,13 @@ import 'package:pilinarafuture/common/widgets/image/cached_network_svg_image.dar
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/common/widgets/image_grid/image_grid_view.dart';
 import 'package:pilinarafuture/common/widgets/image_viewer/hero.dart';
+import 'package:pilinarafuture/common/widgets/sliver/sliver_reverse.dart';
 import 'package:pilinarafuture/http/constants.dart';
 import 'package:pilinarafuture/models/common/image_preview_type.dart';
 import 'package:pilinarafuture/models/dynamics/article_content_model.dart'
     show ArticleContentModel, Rich, Style, Word, Node;
 import 'package:pilinarafuture/models/dynamics/result.dart';
 import 'package:pilinarafuture/pages/article/widgets/reading_settings.dart';
-import 'package:pilinarafuture/common/widgets/sliver/sliver_reverse.dart';
 import 'package:pilinarafuture/pages/dynamics/widgets/vote.dart';
 import 'package:pilinarafuture/utils/app_scheme.dart';
 import 'package:pilinarafuture/utils/extension/num_ext.dart';
@@ -219,8 +219,21 @@ class OpusContent extends StatelessWidget {
           ),
         );
       default:
+        if (item.link case final link?) {
+          return TextSpan(
+            text: link.showText,
+            style: _getStyle(
+              link.style,
+              color: colorScheme.primary,
+              fontSize: link.effectiveFontSize,
+            ),
+            recognizer: NoDeadlineTapGestureRecognizer()
+              ..onTap = () => PiliScheme.routePushFromUrl(link.link!),
+          );
+        }
         return _getSpan(
           item.word,
+          brightness: colorScheme.brightness,
           surfaceLuminance: surfaceLuminance,
           defaultColor: isQuote ? colorScheme.onSurfaceVariant : null,
         );
@@ -245,10 +258,11 @@ class OpusContent extends StatelessWidget {
   TextSpan _getSpan(
     Word? word, {
     Color? defaultColor,
+    required Brightness brightness,
     required ValueGetter<double> surfaceLuminance,
   }) {
     Color? color;
-    if (word?.color case final c?) {
+    if (word?.adaptiveColor(brightness) case final c?) {
       final tmpColor = Color(c);
       double max = tmpColor.computeLuminance();
       double min = surfaceLuminance();
@@ -454,6 +468,7 @@ class OpusContent extends StatelessWidget {
                           if (item.word != null) {
                             return _getSpan(
                               item.word,
+                              brightness: colorScheme.brightness,
                               surfaceLuminance: getSurfaceLuminance,
                             );
                           }
@@ -920,16 +935,16 @@ class OpusContent extends StatelessWidget {
                                 overflow: .ellipsis,
                               ),
                             ),
-                            if (info.content?.isNotEmpty ?? false)
-                              Text(
-                                info.content!,
-                                maxLines: 1,
-                                overflow: .ellipsis,
-                                style: TextStyle(
-                                  fontSize: 13,
-                                  color: colorScheme.outline,
-                                ),
-                              ),
+                            // if (info.content?.isNotEmpty ?? false)
+                            //   Text(
+                            //     info.content!,
+                            //     maxLines: 1,
+                            //     overflow: .ellipsis,
+                            //     style: TextStyle(
+                            //       fontSize: 13,
+                            //       color: colorScheme.outline,
+                            //     ),
+                            //   ),
                             Text.rich(
                               TextSpan(
                                 children:
@@ -1217,6 +1232,7 @@ class OpusContent extends StatelessWidget {
                         .map<TextSpan>(
                           (item) => _getSpan(
                             item.word,
+                            brightness: colorScheme.brightness,
                             surfaceLuminance: getSurfaceLuminance,
                           ),
                         )

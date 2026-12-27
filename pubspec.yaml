@@ -47,7 +47,7 @@ dependencies:
   audio_service_win:
     git:
       url: https://github.com/Starfallan/audio_service_win.git
-      ref: main
+      ref: upstream
   audio_service_mpris: 1.0.0-beta.4
   audio_session:
     git:
@@ -299,6 +299,7 @@ flutter:
     - assets/i18n/zh-CN.json
     - assets/i18n/en.json
     - assets/cdn_nodes.json
+    - assets/sponsor_block_servers.json
     - assets/fonts/LxgwNeoZhiSong-LICENSE.md
     - assets/fonts/LxgwNeoXiHei-LICENSE.md
     - assets/fonts/IPA-REPLACEMENT.txt

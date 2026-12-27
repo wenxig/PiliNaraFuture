@@ -1119,6 +1119,28 @@
             "legacy": true
           },
           {
+            "key": "enableTwoFingerDoubleTapDm",
+            "type": "bool",
+            "default": false,
+            "title": "enableTwoFingerDoubleTapDm.title",
+            "icon": "touch_app",
+            "description": "enableTwoFingerDoubleTapDm.desc",
+            "address": "enableTwoFingerDoubleTapDm",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
+            "key": "videoPaneShowDragHandle",
+            "type": "bool",
+            "default": false,
+            "title": "videoPaneShowDragHandle.title",
+            "icon": "touch_app",
+            "description": "videoPaneShowDragHandle.desc",
+            "address": "videoPaneShowDragHandle",
+            "backup": "standard",
+            "legacy": true
+          },
+          {
             "key": "enableSlideVolumeBrightness",
             "type": "bool",
             "default": true,
@@ -4043,6 +4065,16 @@
           },
           {
             "address": "localCache.timeStamp",
+            "backup": "cache",
+            "legacy": true
+          },
+          {
+            "address": "localCache.sponsorBlockServerList",
+            "backup": "cache",
+            "legacy": true
+          },
+          {
+            "address": "localCache.sponsorBlockServerListTime",
             "backup": "cache",
             "legacy": true
           },

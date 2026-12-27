@@ -327,8 +327,11 @@ class AudioController extends GetxController
         final index = response.list.indexWhere((e) => e.item.oid == oid);
         if (index != -1) {
           this.index = index;
-          _updateCurrItem(response.list[index]);
           playlist = response.list;
+          _updateCurrItem(response.list[index]);
+          if (response.list.length > 1) {
+            _updatePlaybackState();
+          }
         }
       } else if (isLoadPrev) {
         _prev = response.reachStart ? null : response.paginationReply.prev;
@@ -541,13 +544,13 @@ class AudioController extends GetxController
               case PlayRepeat.pause:
                 break;
               case PlayRepeat.listOrder:
-                playNext(nextPart: true);
+                playNext();
                 break;
               case PlayRepeat.singleCycle:
                 onPlay();
                 break;
               case PlayRepeat.listCycle:
-                if (!playNext(nextPart: true)) {
+                if (!playNext()) {
                   if (index != null && index != 0 && playlist != null) {
                     playIndex(0);
                   } else {
@@ -802,23 +805,21 @@ class AudioController extends GetxController
     return false;
   }
 
-  bool playNext({bool nextPart = false}) {
-    if (nextPart) {
-      if (audioItem.value case DetailItem(:final parts)) {
-        if (parts.length > 1) {
-          final subId = this.subId.firstOrNull;
-          final nextIndex = parts.indexWhere((e) => e.subId == subId) + 1;
-          if (nextIndex != 0 && nextIndex < parts.length) {
-            final nextPart = parts[nextIndex];
-            oid = nextPart.oid;
-            this.subId = [nextPart.subId];
-            _queryPlayUrl().then((res) {
-              if (res) {
-                _videoDetailController = null;
-              }
-            });
-            return true;
-          }
+  bool playNext() {
+    if (audioItem.rawValue case DetailItem(:final parts)) {
+      if (parts.length > 1) {
+        final subId = this.subId.firstOrNull;
+        final nextIndex = parts.indexWhere((e) => e.subId == subId) + 1;
+        if (nextIndex != 0 && nextIndex < parts.length) {
+          final nextPart = parts[nextIndex];
+          oid = nextPart.oid;
+          this.subId = [nextPart.subId];
+          _queryPlayUrl().then((res) {
+            if (res) {
+              _videoDetailController = null;
+            }
+          });
+          return true;
         }
       }
     }

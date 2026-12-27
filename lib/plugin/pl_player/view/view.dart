@@ -18,6 +18,7 @@ import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
 import 'package:pilinarafuture/common/widgets/gesture/immediate_tap_gesture_recognizer.dart';
 import 'package:pilinarafuture/common/widgets/gesture/mouse_interactive_viewer.dart';
 import 'package:pilinarafuture/common/widgets/gesture/player_gesture_recognizer.dart';
+import 'package:pilinarafuture/common/widgets/gesture/two_finger_double_tap_gesture_recognizer.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget.dart';
 import 'package:pilinarafuture/common/widgets/pair.dart';
 import 'package:pilinarafuture/common/widgets/player_bar.dart';
@@ -54,6 +55,7 @@ import 'package:pilinarafuture/plugin/pl_player/models/fullscreen_mode.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/fullscreen_layout.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/gesture_type.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/speed_lock_hint.dart';
+import 'package:pilinarafuture/plugin/pl_player/models/two_finger_tap_arbiter.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/two_finger_tap_detector.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/video_fit_type.dart';
 import 'package:pilinarafuture/plugin/pl_player/utils/brightness.dart';
@@ -179,7 +181,13 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
   late final RxBool showRestoreScaleBtn = false.obs;
 
   GestureType? _gestureType;
+  static const _kTwoFingerDoubleTapWindow = Duration(milliseconds: 400);
   final TwoFingerTapDetector _twoFingerTapDetector = TwoFingerTapDetector();
+  late final TwoFingerTapArbiter _twoFingerTapArbiter = TwoFingerTapArbiter(
+    doubleTapWindow: _kTwoFingerDoubleTapWindow,
+    onSingleTapPause: () => unawaited(plPlayerController.onDoubleTapCenter()),
+  );
+  final Set<int> _twoFingerTouchPointers = <int>{};
   DateTime? _ignoreTapUpBefore;
   Offset? _initialFocalPoint;
 
@@ -402,6 +410,14 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
     }
 
     _tapGestureRecognizer.onPendingTapUp = _revealPendingControls;
+    if (plPlayerController.enableTwoFingerDoubleTapDm) {
+      _twoFingerDoubleTapRecognizer = TwoFingerDoubleTapGestureRecognizer(
+        debugOwner: this,
+        doubleTapTimeout: _kTwoFingerDoubleTapWindow,
+        onTwoFingerDoubleTap: _onTwoFingerDoubleTap,
+      );
+    }
+
     _doubleTapGestureRecognizer = DoubleTapGestureRecognizer()
       ..onDoubleTapDown = _onDoubleTapDown
       ..onDoubleTap = _onDoubleTap
@@ -474,6 +490,8 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
     removeObserverMobile(this);
     _danmakuListener?.cancel();
     _tapGestureRecognizer.dispose();
+    _twoFingerDoubleTapRecognizer?.dispose();
+    _twoFingerTapArbiter.dispose();
     _longPressRecognizer?.dispose();
     _doubleTapGestureRecognizer.dispose();
     _scaleGestureRecognizer.dispose();
@@ -1513,6 +1531,12 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
     });
   }
 
+  void _onTwoFingerDoubleTap() {
+    if (plPlayerController.controlsLock.value) return;
+    _twoFingerTapArbiter.cancelPendingPause();
+    plPlayerController.toggleDanmaku(showToast: true);
+  }
+
   /// 淡出动画期间冻结的锁定提示内容（图标 + 文案）
   (Widget?, String) _speedLockToastContent = (null, '');
 
@@ -1531,6 +1555,7 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
         ..onLongPressCancel = (() =>
             plPlayerController.setLongPressStatus(false, isCancel: true));
   late final ImmediateTapGestureRecognizer _tapGestureRecognizer;
+  TwoFingerDoubleTapGestureRecognizer? _twoFingerDoubleTapRecognizer;
   late final DoubleTapGestureRecognizer _doubleTapGestureRecognizer;
   late final PlayerScaleGestureRecognizer _scaleGestureRecognizer;
 
@@ -1570,7 +1595,9 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
     }
 
     _ignoreTapUpFor(const Duration(milliseconds: 300));
-    unawaited(plPlayerController.onDoubleTapCenter());
+    _twoFingerTapArbiter.onTwoFingerTap(
+      doubleTapDanmakuEnabled: plPlayerController.enableTwoFingerDoubleTapDm,
+    );
     return true;
   }
 
@@ -1584,6 +1611,8 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
       return;
     }
 
+    _twoFingerTouchPointers.add(event.pointer);
+    _twoFingerTapArbiter.onTouchDown();
     _twoFingerTapDetector.onPointerDown(
       pointer: event.pointer,
       position: event.localPosition,
@@ -1613,6 +1642,10 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
     if (_twoFingerTapDetector.onPointerUp(pointer: event.pointer)) {
       _handleTwoFingerTapIfNeeded();
     }
+    _twoFingerTouchPointers.remove(event.pointer);
+    if (_twoFingerTouchPointers.isEmpty) {
+      _twoFingerTapArbiter.onTouchesReleased();
+    }
   }
 
   void _onPointerCancelImpl(PointerCancelEvent event) {
@@ -1621,6 +1654,10 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
     }
 
     _twoFingerTapDetector.onPointerCancel(event.pointer);
+    _twoFingerTouchPointers.remove(event.pointer);
+    if (_twoFingerTouchPointers.isEmpty) {
+      _twoFingerTapArbiter.onTouchesReleased();
+    }
   }
 
   static const _kOffsetThreshold = 25.0;
@@ -1662,6 +1699,9 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
 
     final controlsUnlock = !plPlayerController.controlsLock.value;
     if (PlatformUtils.isMobile) {
+      if (controlsUnlock) {
+        _twoFingerDoubleTapRecognizer?.addPointer(event);
+      }
       _tapGestureRecognizer.addPointer(event);
       if (controlsUnlock) {
         if (!plPlayerController.isLive) {

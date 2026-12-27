@@ -3,7 +3,7 @@ import 'package:pilinarafuture/common/app_motion.dart';
 import 'dart:async' show StreamSubscription;
 
 import 'package:material_ui/material_ui.dart';
-import 'package:media_kit/media_kit.dart' show Subtitle;
+import 'package:media_kit/src/models/subtitle.dart' show Subtitle;
 import 'package:web/web.dart' as web;
 
 import 'package:pilinarafuture/plugin/pl_player/platform/player_web.dart';

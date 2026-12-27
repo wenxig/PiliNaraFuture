@@ -109,19 +109,41 @@ class LiveRoomController extends GetxController
       !plPlayerController.isFullScreen.value &&
       !plPlayerController.isDesktopPip;
 
-  void startService({bool startDM = true}) {
+  void startService({bool startTrace = true, bool startDM = true}) {
+    if (startTrace) _startRoomHeartbeat();
     _startLiveTimeTimer();
     if (startDM) startLiveMsgStream();
   }
 
-  void stopService({bool stopDM = true}) {
+  void stopService({bool stopTrace = true, bool stopDM = true}) {
+    if (stopTrace) LiveHttp.cancelLiveHeartbeat(owner: _heartbeatOwner);
     _stopLiveTimeTimer();
     if (stopDM) stopLiveMsgStream();
+  }
+
+  late final PlayerInitCallback _needsPlayerInitCallback =
+      _handleNeedsPlayerInit;
+
+  Future<void> _handleNeedsPlayerInit() => queryLiveUrl();
+
+  /// 绑定或恢复播放器单例的重初始化兜底回调（供自动只听与直播恢复使用）。
+  void bindNeedsPlayerInit() {
+    plPlayerController.onNeedsPlayerInit = _needsPlayerInitCallback;
+  }
+
+  void _unbindNeedsPlayerInitIfOwned() {
+    if (identical(
+      plPlayerController.onNeedsPlayerInit,
+      _needsPlayerInitCallback,
+    )) {
+      plPlayerController.onNeedsPlayerInit = null;
+    }
   }
 
   /// 退休小窗保活的旧直播 controller：清理定时器、弹幕流、点赞防抖与粉丝牌 controller
   void disposeAfterPip() {
     isInPipMode.value = false;
+    _unbindNeedsPlayerInitIfOwned();
     stopService();
     _flushLikes();
     danmakuController = null;
@@ -131,7 +153,7 @@ class LiveRoomController extends GetxController
   @override
   void onInit() {
     super.onInit();
-    plPlayerController.onNeedsPlayerInit = queryLiveUrl;
+    bindNeedsPlayerInit();
 
     // 直接透传构造函数传入的 fromPip 标志，因为它在 view.dart 中已经经过了校验
     isReturningFromPip = fromPip;
@@ -464,18 +486,19 @@ class LiveRoomController extends GetxController
     );
   }
 
+  final _heartbeatOwner = Object();
+
   void _startRoomHeartbeat() {
     final upId = ruid;
     if (!isClosed && heartbeat.isLogin && upId != null) {
-      LiveHttp.startLiveHeartbeat(roomId, upId);
+      LiveHttp.startLiveHeartbeat(roomId, upId, owner: _heartbeatOwner);
     }
   }
 
   @override
   void onClose() {
-    LiveHttp.cancelLiveHeartbeat();
-    plPlayerController.onNeedsPlayerInit = null;
     if (!isInPipMode.value) {
+      _unbindNeedsPlayerInitIfOwned();
       stopService();
     }
     super.onClose();

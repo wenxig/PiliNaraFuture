@@ -293,6 +293,13 @@ List<SettingsModel> get playSettings => [
     defaultVal: false,
   ),
   SwitchModel(
+    title: tr('enableTwoFingerDoubleTapDm.title'),
+    subtitle: tr('enableTwoFingerDoubleTapDm.desc'),
+    leading: const Icon(Icons.touch_app),
+    setKey: SettingBoxKey.enableTwoFingerDoubleTapDm,
+    defaultVal: false,
+  ),
+  SwitchModel(
     title: tr('pages.setting.models.play_settings.title_ea92c9ea'),
     leading: const Icon(MdiIcons.tuneVerticalVariant),
     setKey: SettingBoxKey.enableSlideVolumeBrightness,

@@ -23,6 +23,7 @@ import 'package:pilinarafuture/models_new/video/video_detail/episode.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/page.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/staff.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/stat_detail.dart';
+import 'package:pilinarafuture/pages/ai_chat/controller.dart';
 import 'package:pilinarafuture/pages/common/common_intro_controller.dart';
 import 'package:pilinarafuture/pages/video/related/controller.dart';
 import 'package:pilinarafuture/pages/video/reply/controller.dart';
@@ -56,9 +57,6 @@ class UgcIntroController extends CommonIntroController with ReloadMixin {
   late final Rx<RelationData> followStatus = Rx(RelationData());
   late final RxMap staffRelations = {}.obs;
 
-  // 是否正在进入应用内小窗
-  bool isEnteringPip = false;
-
   // 是否点踩
   final RxBool hasDislike = false.obs;
 
@@ -81,6 +79,14 @@ class UgcIntroController extends CommonIntroController with ReloadMixin {
   final indexNotifier = ValueNotifier(null);
 
   @override
+  bool get hasEpisodes {
+    if (videoDetailCtr.isPlayAll) {
+      return videoDetailCtr.mediaList.length > 1;
+    }
+    return videoDetail.rawValue.hasSeasonOrParts;
+  }
+
+  @override
   void onInit() {
     super.onInit();
     final alwaysExpandIntroPanel = Pref.alwaysExpandIntroPanel;
@@ -100,13 +106,12 @@ class UgcIntroController extends CommonIntroController with ReloadMixin {
   Future<void> queryVideoIntro() async {
     queryVideoTags();
     final res = await VideoHttp.videoIntro(bvid: bvid);
+    if (isClosed) return;
     if (res case Success(:final response)) {
       if (response.redirectUrl != null &&
           videoDetailCtr.epId == null &&
           videoDetailCtr.seasonId == null) {
-        if (!isClosed) {
-          PageUtils.viewPgcFromUri(response.redirectUrl!, off: true);
-        }
+        PageUtils.viewPgcFromUri(response.redirectUrl!, off: true);
         return;
       }
       videoPlayerServiceHandler?.onVideoDetailChange(
@@ -363,14 +368,17 @@ class UgcIntroController extends CommonIntroController with ReloadMixin {
 
   // 查询关注状态
   Future<void> queryFollowStatus() async {
+    if (isClosed) return;
     final videoDetail = this.videoDetail.value;
     if (videoDetail.owner == null || videoDetail.staff?.isNotEmpty == true) {
       return;
     }
     final res = await UserHttp.userRelation(videoDetail.owner!.mid!);
-    if (res case Success(:final response)) {
-      if (response.special == 1) response.attribute = -10;
-      followStatus.value = response;
+    if (!isClosed) {
+      if (res case Success(:final response)) {
+        if (response.special == 1) response.attribute = -10;
+        followStatus.value = response;
+      }
     }
   }
 
@@ -421,6 +429,7 @@ class UgcIntroController extends CommonIntroController with ReloadMixin {
     BaseEpisodeItem episode, {
     bool isStein = false,
     bool manual = false,
+    Duration? seekTo,
   }) async {
     try {
       final String bvid = episode.bvid ?? this.bvid;
@@ -471,12 +480,18 @@ class UgcIntroController extends CommonIntroController with ReloadMixin {
         ..onReset(isStein: isStein)
         ..bvid = bvid
         ..aid = aid
-        ..cid.value = cid
-        ..queryVideoUrl();
+        ..cid.value = cid;
+      if (seekTo != null) {
+        videoDetailCtr.defaultST = seekTo;
+      }
+      videoDetailCtr.queryVideoUrl();
 
       if (lastBvid != bvid) {
         reload = true;
         aiConclusionResult = null;
+        if (Get.isRegistered<AiChatController>(tag: heroTag)) {
+          Get.find<AiChatController>(tag: heroTag).clearMessages();
+        }
 
         if (cover != null && cover.isNotEmpty) {
           videoDetailCtr.cover.value = cover;
@@ -526,14 +541,17 @@ class UgcIntroController extends CommonIntroController with ReloadMixin {
   }
 
   @override
+  void disposeIntroResources() {
+    indexNotifier.dispose();
+  }
+
+  @override
   void onClose() {
     if (kDebugMode) {
       logger.i(
         '[UgcIntroController] onClose() called, isEnteringPip: $isEnteringPip',
       );
     }
-    if (isEnteringPip) return;
-    indexNotifier.dispose();
     super.onClose();
   }
 

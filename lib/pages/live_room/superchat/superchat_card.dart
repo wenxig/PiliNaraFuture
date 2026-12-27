@@ -125,6 +125,15 @@ class _SuperChatCardState extends State<SuperChatCard> {
             style: const TextStyle(fontSize: 13),
           ),
         ),
+        if (item.message.isNotEmpty)
+          CustomPopupMenuItem<void>(
+            height: 38,
+            onTap: () => Utils.copyText(item.message),
+            child: Text(
+              tr('sync.copySc'),
+              style: const TextStyle(fontSize: 13),
+            ),
+          ),
         CustomPopupMenuItem<void>(
           height: 38,
           onTap: () => Utils.copyText(Utils.jsonEncoder.convert(item.toJson())),

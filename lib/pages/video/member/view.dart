@@ -26,6 +26,7 @@ import 'package:pilinarafuture/pages/video/introduction/ugc/controller.dart';
 import 'package:pilinarafuture/pages/video/member/controller.dart';
 import 'package:pilinarafuture/utils/accounts.dart';
 import 'package:pilinarafuture/utils/bili_utils.dart';
+import 'package:pilinarafuture/utils/extension/get_ext.dart';
 import 'package:pilinarafuture/utils/extension/theme_ext.dart';
 import 'package:pilinarafuture/utils/num_utils.dart';
 import 'package:pilinarafuture/utils/page_utils.dart';
@@ -43,7 +44,7 @@ class HorizontalMemberPage extends StatefulWidget {
     required this.ugcIntroController,
   });
 
-  final dynamic mid;
+  final int mid;
   final VideoDetailController videoDetailController;
   final UgcIntroController ugcIntroController;
 
@@ -61,21 +62,27 @@ class _HorizontalMemberPageState extends State<HorizontalMemberPage> {
   @override
   void initState() {
     super.initState();
-    _controller = Get.put(
-      HorizontalMemberPageController(
+    _controller = Get.putOrFind(
+      () => HorizontalMemberPageController(
         mid: widget.mid,
         currAid: widget.videoDetailController.aid.toString(),
       ),
       tag: widget.videoDetailController.heroTag,
     );
     _bvid = widget.videoDetailController.bvid;
-    if (_controller.loadingState.value
-        case Success<List<SpaceArchiveItem>?> res) {
-      final index = res.response?.indexWhere((e) => e.bvid == _bvid) ?? -1;
-      if (index != -1) {
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          _controller.scrollController.jumpTo(112.0 * index);
-        });
+    if (_controller.mid != widget.mid) {
+      _controller
+        ..mid = widget.mid
+        ..currAid = widget.videoDetailController.aid.toString()
+        ..onReload();
+    } else {
+      if (_controller.loadingState.value case Success(:final response?)) {
+        final index = response.indexWhere((e) => e.bvid == _bvid);
+        if (index > 0) {
+          WidgetsBinding.instance.addPostFrameCallback(
+            (_) => _controller.scrollController.jumpTo(112.0 * index),
+          );
+        }
       }
     }
   }

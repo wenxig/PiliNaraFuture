@@ -469,6 +469,7 @@ enum AudioNormalization {
 mixin AudioNormalizationMixin {
   Player? _afPlayer;
   String? _lastBoostAf;
+  bool _filterWriteFailed = false;
   double _volumeFactor = 1.0;
   Future<void> _volumeUpdate = Future.value();
 
@@ -497,7 +498,11 @@ mixin AudioNormalizationMixin {
     );
     try {
       player.setProperty('af', nextAf);
-    } catch (_) {}
+      _filterWriteFailed = false;
+    } catch (_) {
+      // 保留完整的均衡链。下一次调音量时即便增益相同也要重新下发。
+      _filterWriteFailed = true;
+    }
   }
 
   /// 上游防削波音量控制（[volume] 为线性倍数，1.0 即 100%）：
@@ -520,12 +525,9 @@ mixin AudioNormalizationMixin {
       }
       _volumeFactor = volume;
       final nextBoostAf = AudioNormalization.buildVolumeBoostFilter(volume);
-      final boostChanged = _lastBoostAf != nextBoostAf;
+      final boostChanged = _filterWriteFailed || _lastBoostAf != nextBoostAf;
       await player.setVolume(volume <= 1 ? volume * 100 : 100);
-      if (boostChanged) {
-        _lastBoostAf = nextBoostAf;
-        reapplyFilters();
-      }
+      if (boostChanged) reapplyFilters();
     }();
   }
 }
