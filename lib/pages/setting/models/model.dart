@@ -188,6 +188,7 @@ class NormalModel extends SettingsModel {
 }
 
 class SwitchModel extends SettingsModel {
+  final bool inverted;
   @override
   final String? title;
   final String setKey;
@@ -203,6 +204,7 @@ class SwitchModel extends SettingsModel {
     super.titleStyle,
     required String this.title,
     required this.setKey,
+    this.inverted = false,
     this.defaultVal = false,
     this.onChanged,
     this.needReboot = false,
@@ -215,7 +217,8 @@ class SwitchModel extends SettingsModel {
     this.needReboot = false,
     this.onChanged,
     this.onTap,
-  }) : title = null;
+  }) : inverted = false,
+       title = null;
 
   @override
   String get effectiveTitle => title!;
@@ -224,6 +227,7 @@ class SwitchModel extends SettingsModel {
 
   @override
   Widget get widget => SetSwitchItem(
+    inverted: inverted,
     title: title!,
     subtitle: subtitle,
     setKey: setKey,

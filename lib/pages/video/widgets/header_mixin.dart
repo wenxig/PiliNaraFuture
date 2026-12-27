@@ -330,7 +330,7 @@ mixin HeaderMixin<T extends StatefulWidget> on State<T> {
                               setOptions();
                             },
                             text: tr(
-                              'pages.video.widgets.header_mixin.small_to_large',
+                              'pages.setting.models.dm_settings.small',
                             ),
                           ),
                         ActionRowLineItem(

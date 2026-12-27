@@ -87,6 +87,7 @@ List<SettingsModel> get dmSettings => [
     subtitle: tr('pages.setting.models.dm_settings.small_hint'),
     leading: const Icon(Icons.format_size),
     setKey: SettingBoxKey.enableSmallDanmaku,
+    inverted: true,
     defaultVal: true,
     onChanged: (value) => DanmakuOptions.enableSmallDanmaku = value,
   ),
