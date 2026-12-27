@@ -59,10 +59,15 @@ Future<LoadingState<DmSegMobileReply>> originalSegment(
   return request;
 }
 
+List<DanmakuElem> _decodeLocalDanmaku(Uint8List bytes) =>
+    DmSegMobileReply.fromBuffer(bytes).elems;
+
 Future<List<DanmakuElem>> readLocalDanmaku(FileSource source) async {
   final file = File(path.join(source.dir, PathUtils.danmakuName));
   if (!file.existsSync()) return [];
-  return DmSegMobileReply.fromBuffer(await file.readAsBytes()).elems;
+  final bytes = await file.readAsBytes();
+  if (bytes.length > 64 * 1024) return compute(_decodeLocalDanmaku, bytes);
+  return _decodeLocalDanmaku(bytes);
 }
 
 Future<void> collectCachedSegments(PlPlayerController player, int cid) async {
@@ -748,11 +753,42 @@ class PlDanmakuController {
   @pragma('vm:notify-debugger-on-exception')
   Future<void> _initFileDm() async {
     try {
-      final elem = await readLocalDanmaku(
+      final elems = await readLocalDanmaku(
         _plPlayerController.dataSource as FileSource,
       );
-      if (_disposed) return;
-      await handleDanmaku(0, elem);
+      if (_disposed || elems.isEmpty) return;
+      if (_isLogin) {
+        final midHash = _plPlayerController.midHash;
+        for (final element in elems) {
+          element.isSelf = element.midHash == midHash;
+        }
+      }
+
+      if (!_mergeDanmaku) {
+        _storeDanmaku(elems);
+        return;
+      }
+
+      // Partition offline danmaku into 6-minute segments and merge the current
+      // playback segment first instead of blocking on the whole video.
+      var maxSeg = 0;
+      for (final element in elems) {
+        final seg = element.progress > 0 ? calcSegment(element.progress) : 0;
+        if (seg > maxSeg) {
+          maxSeg = seg;
+        }
+        (_rawDmSegMap[seg] ??= <DanmakuElem>[]).add(element);
+      }
+      for (var s = 0; s <= maxSeg; s++) {
+        _rawDmSegMap.putIfAbsent(s, () => const <DanmakuElem>[]);
+        _receivedSeg.add(s);
+      }
+      _fileMaxSegment = maxSeg;
+
+      final currentSeg = calcSegment(
+        _plPlayerController.positionInMilliseconds.clamp(0, 0x7FFFFFFF),
+      ).clamp(0, maxSeg);
+      await _mergeSegment(currentSeg);
     } catch (e, s) {
       if (!_disposed) {
         Utils.reportError(e, s);
