@@ -52,6 +52,13 @@ void main() {
             ),
           ),
         );
+        void checkSizes() {
+          for (final icon in tester.widgetList<Icon>(find.byType(Icon))) {
+            expect(icon.size, overlay ? 26 : 18);
+          }
+        }
+
+        checkSizes();
         expect(find.byIcon(FontAwesomeIcons.thumbsUp), findsOneWidget);
         expect(find.byIcon(FontAwesomeIcons.star), findsOneWidget);
         await tester.tap(find.byIcon(FontAwesomeIcons.thumbsUp));
@@ -75,6 +82,7 @@ void main() {
         count++;
         intro.hasLike.value = intro.coin.value = intro.hasFav.value = true;
         await tester.pumpAndSettle();
+        checkSizes();
         expect(find.byIcon(FontAwesomeIcons.solidThumbsUp), findsOneWidget);
         expect(find.byIcon(FontAwesomeIcons.solidStar), findsOneWidget);
         for (final action in tester.widgetList<ActionItem>(
