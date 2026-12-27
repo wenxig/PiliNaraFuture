@@ -238,10 +238,13 @@ class VideoDetailController extends GetxController
   // 预设的解码格式
   late List<VideoDecodeFormatType> preferCodecs = Pref.preferCodecs;
 
+  late final bool _openComment =
+      args.containsKey(rootRpIdKey) || args.containsKey(replyPreviewKey);
+
   bool get showReply => isFileSource
       ? false
       : isUgc
-      ? plPlayerController.showVideoReply
+      ? _openComment || plPlayerController.showVideoReply
       : plPlayerController.showBangumiReply;
 
   final endScreen = EndScreenState();
@@ -603,9 +606,7 @@ class VideoDetailController extends GetxController
     tabCtr = TabController(
       length: 2,
       vsync: this,
-      initialIndex: Pref.defaultShowComment || args.containsKey(rootRpIdKey)
-          ? 1
-          : 0,
+      initialIndex: Pref.defaultShowComment || _openComment ? 1 : 0,
     );
 
     // 进入全屏时切换到全屏默认画质

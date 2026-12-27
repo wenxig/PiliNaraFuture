@@ -106,7 +106,14 @@ class DynamicPanel extends StatelessWidget {
                 :final items,
               ))
                 if (items != null && items.isNotEmpty)
-                  dynInteraction(theme: theme, items: items),
+                  dynInteraction(
+                    theme: theme,
+                    items: items,
+                    aid: item.type == 'DYNAMIC_TYPE_AV'
+                        ? item.modules.moduleDynamic?.major?.archive?.aid ??
+                              item.basic?.replyInfo?.oid
+                        : null,
+                  ),
               ActionPanel(item: item),
               if (item.modules.moduleFold case final moduleFold?) ...[
                 Divider(

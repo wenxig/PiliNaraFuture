@@ -1,3 +1,6 @@
+import 'package:pilinarafuture/models/video_reply_preview.dart';
+import 'package:pilinarafuture/utils/app_scheme.dart';
+import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/widgets/sliver/sliver_floating_header.dart';
 import 'package:pilinarafuture/common/widgets/video_card/video_card_h.dart';
@@ -130,21 +133,93 @@ mixin SearchVideoPanelMixin<S extends SearchVideoPanel>
 
   @override
   Widget buildList(List<SearchVideoItemModel> list) {
-    return SliverGrid.builder(
-      gridDelegate: gridDelegate,
-      itemBuilder: (context, index) {
-        if (index == list.length - 1) {
-          controller.onLoadMore();
-        }
-        final item = list[index];
-        return VideoCardH(
-          videoItem: item,
-          onRemove: () => controller.loadingState
-            ..value.dataOrNull?.remove(item)
-            ..refresh(),
+    return SliverLayoutBuilder(
+      builder: (context, constraints) {
+        final columns = gridDelegate.getLayout(constraints).crossAxisCount;
+        return SliverList.builder(
+          itemCount: (list.length / columns).ceil(),
+          itemBuilder: (context, row) {
+            final start = row * columns;
+            if (start + columns >= list.length) controller.onLoadMore();
+            return Row(
+              crossAxisAlignment: .start,
+              children: [
+                for (var i = start; i < start + columns; i++)
+                  Expanded(
+                    child: i < list.length
+                        ? _card(list[i], i)
+                        : const SizedBox.shrink(),
+                  ),
+              ],
+            );
+          },
         );
       },
-      itemCount: list.length,
+    );
+  }
+
+  Widget _card(SearchVideoItemModel item, int index) {
+    final aid = item.aid;
+    return Column(
+      mainAxisSize: .min,
+      children: [
+        SizedBox(
+          height: gridDelegate.mainAxisExtent,
+          child: VideoCardH(
+            videoItem: item,
+            onRemove: () => controller.loadingState
+              ..value.dataOrNull?.remove(item)
+              ..refresh(),
+          ),
+        ),
+        // 搜索接口只提供评论数，限制额外请求，避免滚动时逐条拉取评论。
+        if (index < 3 &&
+            aid != null &&
+            aid > 0 &&
+            item.isLive != true &&
+            item.isPugv != true &&
+            (item.stat as SearchStat).reply != 0)
+          FutureBuilder<VideoReplyPreview?>(
+            key: ValueKey(aid),
+            future: controller.previewFor(aid),
+            builder: (context, snapshot) {
+              final preview = snapshot.data;
+              if (preview == null) return const SizedBox.shrink();
+              return InkWell(
+                onTap: () =>
+                    PiliScheme.videoPush(aid, item.bvid, rootRpId: preview.id),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: Style.safeSpace,
+                    vertical: 6,
+                  ),
+                  child: Row(
+                    spacing: 6,
+                    children: [
+                      Icon(
+                        Icons.chat_bubble_outline,
+                        size: 14,
+                        color: colorScheme.outline,
+                      ),
+                      Expanded(
+                        child: Text(
+                          '${preview.author}：${preview.text}',
+                          maxLines: 1,
+                          overflow: .ellipsis,
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+        const SizedBox(height: 2),
+      ],
     );
   }
 

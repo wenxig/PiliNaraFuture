@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/utils/app_scheme.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/widgets/gesture/tap_gesture_recognizer.dart';
@@ -9,18 +10,34 @@ import 'package:material_ui/material_ui.dart';
 Widget dynInteraction({
   required ThemeData theme,
   required List<ModuleInteractionItem> items,
+  required int? aid,
 }) {
   try {
+    Widget row(ModuleInteractionItem item) {
+      final child = _item(theme, item);
+      final preview = item.preview;
+      if (aid == null || aid <= 0 || preview == null) return child;
+      return InkWell(
+        onTap: () => PiliScheme.videoPush(
+          aid,
+          null,
+          rootRpId: preview.id,
+          preview: preview.id == null ? preview : null,
+        ),
+        child: SizedBox(width: double.infinity, child: child),
+      );
+    }
+
     Widget child;
     if (items.length > 1) {
       child = Column(
         spacing: 3,
         mainAxisSize: .min,
         crossAxisAlignment: .start,
-        children: items.map((e) => _item(theme, e)).toList(),
+        children: items.map(row).toList(),
       );
     } else {
-      child = _item(theme, items.single);
+      child = row(items.single);
     }
     return Container(
       padding: const .only(left: 8),

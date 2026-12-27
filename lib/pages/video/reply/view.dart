@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/pages/video/reply/locate.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/skeleton/video_reply.dart';
 import 'package:pilinarafuture/common/sliver_single_child_delegate.dart';
@@ -154,6 +155,30 @@ class _VideoReplyPanelState extends State<VideoReplyPanel>
     );
   }
 
+  final _targetKey = GlobalKey();
+  bool _locating = false;
+
+  void _locate(ScrollPosition position) {
+    final id = controller.targetRootRpId;
+    if (id == null || _locating) return;
+    _locating = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      bool active() =>
+          mounted && !controller.isClosed && controller.targetRootRpId == id;
+      try {
+        if (await revealVideoReply(position, _targetKey, active) && active()) {
+          await controller.colorAnimController.forward(from: 0);
+        }
+      } finally {
+        if (active()) {
+          controller.clearTargetRootRpId();
+          controller.loadingState.refresh();
+        }
+        _locating = false;
+      }
+    });
+  }
+
   Widget _buildBody(LoadingState<List<ReplyInfo>?> loadingState) {
     switch (loadingState) {
       case Loading():
@@ -172,8 +197,15 @@ class _VideoReplyPanelState extends State<VideoReplyPanel>
           if (hasVote) {
             count++;
           }
+          final target = controller.targetRootRpId;
+          final targetIndex = target == null
+              ? -1
+              : response.indexWhere((item) => item.id == target);
           return SliverList.builder(
             itemBuilder: (context, index) {
+              if (targetIndex >= 0 && !_locating) {
+                _locate(Scrollable.of(context).position);
+              }
               if (hasVote) {
                 if (index == 0) {
                   return buildVoteCard(context, colorScheme, voteCard);
@@ -202,8 +234,12 @@ class _VideoReplyPanelState extends State<VideoReplyPanel>
                     controller.replyType,
                   ),
                 );
-                if (item.id == controller.targetRootRpId) {
-                  return controller.colorAnimWrapper(colorScheme, child);
+                if (index == targetIndex &&
+                    controller.targetRootRpId == target) {
+                  return KeyedSubtree(
+                    key: _targetKey,
+                    child: controller.colorAnimWrapper(colorScheme, child),
+                  );
                 }
                 return child;
               }

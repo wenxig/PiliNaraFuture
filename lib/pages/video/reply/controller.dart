@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/models/video_reply_preview.dart';
+import 'package:pilinarafuture/models/common/reply/reply_sort_type.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/mini_scaffold.dart';
 import 'package:pilinarafuture/models/common/video/video_type.dart';
 import 'package:fixnum/fixnum.dart' show Int64;
@@ -64,6 +66,41 @@ class VideoReplyController extends ReplyController<MainListReply>
   dynamic get sourceId => IdUtils.av2bv(aid);
 
   @override
+  ReplySortType get prefSortType => args[replyPreviewKey] is VideoReplyPreview
+      ? ReplySortType.hot
+      : super.prefSortType;
+
+  @override
+  Future<void> queryData([bool isRefresh = true]) async {
+    if (isLoading) return;
+    final preview = isRefresh ? args[replyPreviewKey] : null;
+    await super.queryData(isRefresh);
+    if (preview is! VideoReplyPreview || isClosed) return;
+    args.remove(replyPreviewKey);
+    if (preview.mid == null || preview.text.trim().isEmpty) return;
+
+    // 无评论 ID 时先展示首屏，再最多补查两页热评。
+    final video = aid;
+    for (var attempt = 0; attempt < 3; attempt++) {
+      if (isClosed || aid != video || isLoading) return;
+      final rows = loadingState.value.dataOrNull;
+      if (rows == null) return;
+      final match = preview.locate(rows);
+      if (match != null) {
+        onAnimRootReply(match);
+        loadingState.refresh();
+        return;
+      }
+      if (isEnd || attempt == 2 || nextOffset == null || foldCard != null) {
+        return;
+      }
+      final previousPage = page;
+      await super.queryData(false);
+      if (page == previousPage) return;
+    }
+  }
+
+  @override
   void onAnimRootReply(ReplyInfo rootReply) {
     if (commentId(args[secondRpIdKey]?.toString()) case final secondRpId?) {
       clearTargetRootRpId();
@@ -71,7 +108,7 @@ class VideoReplyController extends ReplyController<MainListReply>
         (_) => _openReply(rootReply, secondRpId),
       );
     } else {
-      super.onAnimRootReply(rootReply);
+      targetRootRpId = rootReply.id;
     }
   }
 

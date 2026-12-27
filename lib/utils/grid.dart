@@ -188,11 +188,11 @@ class SliverGridDelegateWithMaxCrossAxisExtent extends SliverGridDelegate {
     return true;
   }
 
-  SliverGridLayout? layoutCache;
+  SliverGridRegularTileLayout? layoutCache;
   double? crossAxisExtentCache;
 
   @override
-  SliverGridLayout getLayout(SliverConstraints constraints) {
+  SliverGridRegularTileLayout getLayout(SliverConstraints constraints) {
     assert(_debugAssertIsValid(constraints.crossAxisExtent));
     if (layoutCache != null &&
         constraints.crossAxisExtent == crossAxisExtentCache) {

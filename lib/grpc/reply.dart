@@ -14,6 +14,7 @@ abstract final class ReplyGrpc {
     required Mode mode,
     required String? offset,
     String? Function()? intro,
+    bool skipEmptyPages = true,
   }) async {
     final res = await GrpcReq.request(
       GrpcUrl.mainList,
@@ -50,7 +51,7 @@ abstract final class ReplyGrpc {
         if (row.replies.isNotEmpty) await engine.prune(row.replies, sample);
       }
 
-      if (response.replies.isEmpty && !response.hasUpTop()) {
+      if (skipEmptyPages && response.replies.isEmpty && !response.hasUpTop()) {
         final next = response.paginationReply.nextOffset;
         if (next.isNotEmpty && next != offset && !response.cursor.isEnd) {
           return mainList(

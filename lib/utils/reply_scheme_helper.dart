@@ -1,4 +1,6 @@
 import 'package:fixnum/fixnum.dart' show Int64;
+
+const replyPreviewKey = 'videoReplyPreview';
 const rootRpIdKey = 'comment_root_id';
 const secondRpIdKey = 'comment_secondary_id';
 
