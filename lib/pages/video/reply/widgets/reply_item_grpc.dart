@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/pages/video/reply/preview_order.dart';
 import 'package:pilinarafuture/common/widgets/press_feedback.dart';
 import 'package:pilinarafuture/models/avatar_layers.dart';
 import 'package:pilinarafuture/settings/settings.dart';
@@ -843,6 +844,7 @@ class ReplyItemGrpc extends StatelessWidget {
     ColorScheme colorScheme,
     List<ReplyInfo> replies,
   ) {
+    final order = previewReplyOrder(replies);
     final extraRow = replies.length < replyItem.count.toInt();
     final length = replies.length + (extraRow ? 1 : 0);
 
@@ -853,7 +855,8 @@ class ReplyItemGrpc extends StatelessWidget {
           _buildSubReplyItem(
             context: context,
             colorScheme: colorScheme,
-            childReply: replies[i],
+            childReply: replies[order[i]],
+            sourceIndex: order[i],
             index: i,
             length: length,
           ),
@@ -868,6 +871,7 @@ class ReplyItemGrpc extends StatelessWidget {
     required ColorScheme colorScheme,
     required ReplyInfo childReply,
     required int index,
+    required int sourceIndex,
     required int length,
   }) {
     final (padding, borderRadius) = _subReplyDecoration(index, length);
@@ -882,7 +886,7 @@ class ReplyItemGrpc extends StatelessWidget {
       builder: (context) => _morePanel(
         context: context,
         item: childReply,
-        onDelete: onDelete == null ? null : () => onDelete!(replyItem, index),
+        onDelete: onDelete == null ? null : () => onDelete!(replyItem, sourceIndex),
         isSubReply: true,
       ),
     );
