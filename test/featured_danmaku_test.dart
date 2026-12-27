@@ -30,6 +30,37 @@ class _Player extends Fake implements PlPlayerController {
 }
 
 void main() {
+  testWidgets('大字号和长票数不会挤掉投票标题或选项', (tester) async {
+    for (final selected in [0, 1]) {
+      final cue = FeaturedDanmakuCue.parse(
+        CommandDm(
+          command: '#VOTE#',
+          extra: jsonEncode({
+            'vote_id': 1,
+            'question': '你更喜欢哪个选项',
+            'cnt': 1234567,
+            'my_vote': selected,
+            'options': [
+              {'idx': 1, 'desc': '选项', 'cnt': 1234567},
+            ],
+          }),
+        ),
+      )!;
+      await tester.pumpWidget(
+        MediaQuery(
+          data: const MediaQueryData(textScaler: TextScaler.linear(2)),
+          child: Directionality(
+            textDirection: TextDirection.ltr,
+            child: Center(child: cue.build(() {})),
+          ),
+        ),
+      );
+      expect(tester.getSize(find.text('你更喜欢哪个选项')).width, 108);
+      expect(tester.getSize(find.text('选项')).width, greaterThan(0));
+      expect(tester.takeException(), isNull);
+    }
+  });
+
   testWidgets('投票和打分弹幕在大小窗口均放大并适配窗口，关闭按钮可点击', (tester) async {
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
       const MethodChannel('dev.fluttercommunity.plus/connectivity_status'),

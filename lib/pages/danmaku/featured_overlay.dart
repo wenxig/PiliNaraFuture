@@ -246,16 +246,6 @@ class _VoteCardState extends State<_VoteCard> {
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
-                AnimatedOpacity(
-                  curve: AppMotion.out,
-                  opacity: voted ? 1 : 0,
-                  duration: const Duration(milliseconds: 350),
-                  child: Text(
-                    tr('pages.danmaku.featured_overlay.text_68b116d4', [
-                      cue.total,
-                    ]),
-                  ),
-                ),
                 GestureDetector(
                   onTap: widget.onClose,
                   child: const Padding(
@@ -265,6 +255,15 @@ class _VoteCardState extends State<_VoteCard> {
                 ),
               ],
             ),
+            if (voted)
+              Align(
+                alignment: Alignment.centerRight,
+                child: Text(
+                  tr('pages.danmaku.featured_overlay.text_68b116d4', [
+                    cue.total,
+                  ]),
+                ),
+              ),
             for (final option in cue.options)
               _VoteRow(
                 key: ValueKey(option.optIdx),
@@ -311,62 +310,69 @@ class _VoteRow extends StatelessWidget {
               duration: const Duration(milliseconds: 750),
               builder: (context, t, _) {
                 final shrink = Curves.easeOut.transform((t / 0.65).clamp(0, 1));
-                final roll = Curves.easeOut.transform(
+                final roll = AppMotion.out.transform(
                   ((t - 0.45) / 0.55).clamp(0, 1),
                 );
-                return SizedBox(
-                  height: 30,
+                return ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 30),
                   child: Stack(
-                    fit: StackFit.expand,
+                    alignment: Alignment.centerLeft,
                     children: [
-                      FractionallySizedBox(
-                        alignment: Alignment.centerLeft,
-                        widthFactor: 1 - (1 - fraction) * shrink,
-                        child: DecoratedBox(
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              colors: selected
-                                  ? [primary, primary.withValues(alpha: 0.8)]
-                                  : const [
-                                      Color(0xff656569),
-                                      Color(0xff555558),
-                                    ],
+                      Positioned.fill(
+                        child: FractionallySizedBox(
+                          alignment: Alignment.centerLeft,
+                          widthFactor: 1 - (1 - fraction) * shrink,
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                colors: selected
+                                    ? [primary, primary.withValues(alpha: 0.8)]
+                                    : const [
+                                        Color(0xff656569),
+                                        Color(0xff555558),
+                                      ],
+                              ),
                             ),
                           ),
                         ),
                       ),
                       Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 8),
-                        child: Row(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          mainAxisSize: MainAxisSize.min,
                           children: [
-                            Expanded(
-                              child: Text(
-                                option.optDesc ?? '',
-                                overflow: TextOverflow.ellipsis,
-                              ),
+                            Text(
+                              option.optDesc ?? '',
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
                             ),
-                            if (voted) ...[
-                              Opacity(
-                                opacity: shrink,
-                                child: Text(
-                                  tr(
-                                    'pages.danmaku.featured_overlay.text_24eba3a6',
-                                    [option.cnt],
-                                  ),
-                                ),
-                              ),
-                              ClipRect(
-                                child: Align(
-                                  widthFactor: roll,
-                                  child: FractionalTranslation(
-                                    translation: Offset(0, 1 - roll),
+                            if (voted)
+                              Wrap(
+                                alignment: WrapAlignment.end,
+                                children: [
+                                  Opacity(
+                                    opacity: shrink,
                                     child: Text(
-                                      '  ${(fraction * 100).round()}%',
+                                      tr(
+                                        'pages.danmaku.featured_overlay.text_24eba3a6',
+                                        [option.cnt],
+                                      ),
                                     ),
                                   ),
-                                ),
+                                  ClipRect(
+                                    child: Opacity(
+                                      opacity: roll,
+                                      child: FractionalTranslation(
+                                        translation: Offset(0, 1 - roll),
+                                        child: Text(
+                                          '  ${(fraction * 100).round()}%',
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ],
                               ),
-                            ],
                           ],
                         ),
                       ),
