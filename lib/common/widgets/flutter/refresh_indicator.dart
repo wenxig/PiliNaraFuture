@@ -17,6 +17,35 @@ import 'package:piliplus_share/refresh_scroll_physics_mixin.dart';
 import 'package:flutter/foundation.dart' show clampDouble;
 import 'package:material_ui/material_ui.dart' hide RefreshIndicator;
 
+/// Nested scrolling can forward header drags to the inner list.
+class RefreshGestureRegion extends StatefulWidget {
+  const RefreshGestureRegion({super.key, required this.child});
+
+  final Widget child;
+
+  static bool allowsRefresh(BuildContext context) =>
+      context
+          .findAncestorStateOfType<_RefreshGestureRegionState>()
+          ?._pointers
+          .isNotEmpty ??
+      true;
+
+  @override
+  State<RefreshGestureRegion> createState() => _RefreshGestureRegionState();
+}
+
+class _RefreshGestureRegionState extends State<RefreshGestureRegion> {
+  final _pointers = <int>{};
+
+  @override
+  Widget build(BuildContext context) => Listener(
+    onPointerDown: (event) => _pointers.add(event.pointer),
+    onPointerUp: (event) => _pointers.remove(event.pointer),
+    onPointerCancel: (event) => _pointers.remove(event.pointer),
+    child: widget.child,
+  );
+}
+
 const kIndicatorSize = 49.0;
 
 /// The distance from the child's top or bottom [edgeOffset] where
@@ -320,6 +349,7 @@ class RefreshIndicatorState extends State<RefreshIndicator>
             (notification is ScrollUpdateNotification &&
                 notification.dragDetails != null &&
                 notification.dragDetails!.delta.dy > 0)) &&
+        RefreshGestureRegion.allowsRefresh(context) &&
         _start();
   }
 

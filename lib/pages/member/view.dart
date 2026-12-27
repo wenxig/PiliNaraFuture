@@ -8,6 +8,8 @@ import 'package:pilinarafuture/common/widgets/button/icon_button.dart';
 import 'package:pilinarafuture/common/widgets/dialog/report_member.dart';
 import 'package:pilinarafuture/common/widgets/dynamic_sliver_app_bar/dynamic_sliver_app_bar.dart';
 import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
+import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart'
+    show RefreshGestureRegion;
 import 'package:pilinarafuture/common/widgets/gesture/tap_gesture_recognizer.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart';
 import 'package:pilinarafuture/common/widgets/scroll_behavior.dart'
@@ -205,7 +207,7 @@ class _MemberPageState extends State<MemberPage> {
                         ),
                       ),
                     ),
-                  Expanded(child: _buildBody),
+                  Expanded(child: RefreshGestureRegion(child: _buildBody)),
                 ],
               ),
             )
