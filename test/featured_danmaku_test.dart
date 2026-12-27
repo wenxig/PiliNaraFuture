@@ -114,7 +114,7 @@ void main() {
             .descendant(of: card, matching: find.byType(Transform))
             .first;
         final base = tester.getSize(transform);
-        if (title == '投票') expect(base.width, closeTo(224 * 2 / 3, 0.001));
+        if (title == '投票') expect(base.width, closeTo(150, 0.001));
         final expected = applyBoxFit(
           BoxFit.scaleDown,
           base * (4 / 3),

@@ -227,7 +227,7 @@ class _VoteCardState extends State<_VoteCard> {
     return DefaultTextStyle(
       style: const TextStyle(color: Colors.white, fontSize: 13),
       child: Container(
-        width: 224 * 2 / 3,
+        width: 150,
         padding: const EdgeInsets.all(9),
         decoration: BoxDecoration(
           color: const Color(0xd4303033),
