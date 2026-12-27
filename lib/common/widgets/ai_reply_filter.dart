@@ -6,6 +6,8 @@ import 'dart:async';
 import 'package:flutter/rendering.dart' show RenderAbstractViewport;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:pilinarafuture/common/app_motion.dart';
+import 'package:pilinarafuture/common/widgets/reply_result_popover.dart';
 import 'package:pilinarafuture/services/ai_reply/feedback.dart';
 import 'package:pilinarafuture/services/ai_reply/filter.dart';
 
@@ -116,8 +118,8 @@ class ReplyFilterTransition extends StatelessWidget {
         tween: Tween(end: hidden ? 0.0 : 1.0),
         duration: MediaQuery.disableAnimationsOf(context)
             ? Duration.zero
-            : const Duration(milliseconds: 260),
-        curve: Curves.easeInOut,
+            : AppMotion.layout,
+        curve: AppMotion.move,
         child: SizedBox(width: double.infinity, child: child),
         builder: (context, visible, child) {
           if (visible == 0) return const SizedBox.shrink();
@@ -270,12 +272,15 @@ class _RateLabel extends StatelessWidget {
 
   static String _detail(Json progress, String stage) {
     final decision = progress['decisions']?[stage];
-    if (progress['error'] == true || decision?['error'] != null)
+    if (progress['error'] == true || decision?['error'] != null) {
       return tr('common.widgets.ai_reply_filter.detail_78fc411a');
-    if (decision == null)
+    }
+    if (decision == null) {
       return tr('common.widgets.ai_reply_filter.detail_26c8cfcb');
-    if (decision['skipped'] case final String reason)
+    }
+    if (decision['skipped'] case final String reason) {
       return replyReason(reason);
+    }
     if (stage == 'username') {
       return switch (decision['label']) {
         'avatar_match' => tr('common.widgets.ai_reply_filter.detail_fd047ccb'),
@@ -287,9 +292,10 @@ class _RateLabel extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) => MenuAnchor(
-    menuChildren: [
-      ValueListenableBuilder<Json>(
+  Widget build(BuildContext context) => Tooltip(
+    message: tr('common.widgets.ai_reply_filter.message_44c081da'),
+    child: ReplyResultPopover(
+      details: ValueListenableBuilder<Json>(
         valueListenable: review.progress,
         builder: (context, progress, _) => Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
@@ -327,36 +333,27 @@ class _RateLabel extends StatelessWidget {
           ),
         ),
       ),
-    ],
-    builder: (context, controller, child) => Tooltip(
-      message: tr('common.widgets.ai_reply_filter.message_44c081da'),
-      child: InkWell(
-        onTap: () => controller.isOpen ? controller.close() : controller.open(),
-        borderRadius: BorderRadius.circular(6),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 2),
-          child: child,
-        ),
+      trigger: ValueListenableBuilder<Json>(
+        valueListenable: review.progress,
+        builder: (context, progress, _) {
+          final percentage = _percent(progress['confidence']);
+          final retained = progress['retained'] == true;
+          return Text(
+            retained
+                ? tr('common.widgets.ai_reply_filter.text_4d61c470', [
+                    percentage,
+                  ])
+                : percentage,
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w300,
+              fontStyle: retained ? FontStyle.italic : FontStyle.normal,
+              color: ColorScheme.of(context).onSurfaceVariant
+                  .withValues(alpha: 0.6),
+            ),
+          );
+        },
       ),
-    ),
-    child: ValueListenableBuilder<Json>(
-      valueListenable: review.progress,
-      builder: (context, progress, _) {
-        final percentage = _percent(progress['confidence']);
-        final retained = progress['retained'] == true;
-        return Text(
-          retained
-              ? tr('common.widgets.ai_reply_filter.text_4d61c470', [percentage])
-              : percentage,
-          style: TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.w300,
-            fontStyle: retained ? FontStyle.italic : FontStyle.normal,
-            color: ColorScheme.of(context).onSurfaceVariant
-                .withValues(alpha: 0.6),
-          ),
-        );
-      },
     ),
   );
 }
