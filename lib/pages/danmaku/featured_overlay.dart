@@ -240,10 +240,13 @@ class _VoteCardState extends State<_VoteCard> {
             Row(
               children: [
                 Expanded(
-                  child: Text(
-                    cue.title,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
+                  child: _VoteLine(
+                    label: cue.title,
+                    count: voted
+                        ? tr('pages.danmaku.featured_overlay.text_68b116d4', [
+                            cue.total,
+                          ])
+                        : null,
                   ),
                 ),
                 GestureDetector(
@@ -255,15 +258,6 @@ class _VoteCardState extends State<_VoteCard> {
                 ),
               ],
             ),
-            if (voted)
-              Align(
-                alignment: Alignment.centerRight,
-                child: Text(
-                  tr('pages.danmaku.featured_overlay.text_68b116d4', [
-                    cue.total,
-                  ]),
-                ),
-              ),
             for (final option in cue.options)
               _VoteRow(
                 key: ValueKey(option.optIdx),
@@ -308,11 +302,20 @@ class _VoteRow extends StatelessWidget {
             child: TweenAnimationBuilder<double>(
               tween: Tween(end: voted ? 1.0 : 0.0),
               duration: const Duration(milliseconds: 750),
-              builder: (context, t, _) {
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                child: _VoteLine(
+                  label: option.optDesc ?? '',
+                  count: voted
+                      ? tr('pages.danmaku.featured_overlay.text_24eba3a6', [
+                          option.cnt,
+                        ])
+                      : null,
+                  percent: '${(fraction * 100).round()}%',
+                ),
+              ),
+              builder: (context, t, child) {
                 final shrink = Curves.easeOut.transform((t / 0.65).clamp(0, 1));
-                final roll = AppMotion.out.transform(
-                  ((t - 0.45) / 0.55).clamp(0, 1),
-                );
                 return ConstrainedBox(
                   constraints: const BoxConstraints(minHeight: 30),
                   child: Stack(
@@ -336,46 +339,7 @@ class _VoteRow extends StatelessWidget {
                           ),
                         ),
                       ),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 8),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              option.optDesc ?? '',
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            if (voted)
-                              Wrap(
-                                alignment: WrapAlignment.end,
-                                children: [
-                                  Opacity(
-                                    opacity: shrink,
-                                    child: Text(
-                                      tr(
-                                        'pages.danmaku.featured_overlay.text_24eba3a6',
-                                        [option.cnt],
-                                      ),
-                                    ),
-                                  ),
-                                  ClipRect(
-                                    child: Opacity(
-                                      opacity: roll,
-                                      child: FractionalTranslation(
-                                        translation: Offset(0, 1 - roll),
-                                        child: Text(
-                                          '  ${(fraction * 100).round()}%',
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                          ],
-                        ),
-                      ),
+                      child!,
                     ],
                   ),
                 );
@@ -384,6 +348,64 @@ class _VoteRow extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _VoteLine extends StatelessWidget {
+  const _VoteLine({required this.label, required this.count, this.percent});
+
+  final String label;
+  final String? count, percent;
+
+  @override
+  Widget build(BuildContext context) {
+    final title = Text(label, maxLines: 2, overflow: TextOverflow.ellipsis);
+    final votes = count;
+    if (votes == null) return SizedBox(width: double.infinity, child: title);
+    final style = DefaultTextStyle.of(context).style;
+    final scaler = MediaQuery.textScalerOf(context);
+    const gap = 4.0;
+    final width =
+        TextPainter.computeWidth(
+          text: TextSpan(text: votes + (percent ?? ''), style: style),
+          textDirection: Directionality.of(context),
+          textScaler: scaler,
+        ) +
+        (percent == null ? 0 : gap);
+    final stats = TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: AppMotion.standard,
+      curve: AppMotion.out,
+      builder: (_, t, child) => Opacity(opacity: t, child: child),
+      child: Wrap(
+        alignment: WrapAlignment.end,
+        spacing: gap,
+        children: [
+          Text(votes),
+          if (percent != null) Text(percent!),
+        ],
+      ),
+    );
+    return LayoutBuilder(
+      builder: (_, constraints) {
+        // Keep at least two characters visible beside the results.
+        if (width + gap + 2 * scaler.scale(style.fontSize!) <=
+            constraints.maxWidth) {
+          return Row(
+            children: [
+              Expanded(child: title),
+              const SizedBox(width: gap),
+              stats,
+            ],
+          );
+        }
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [title, stats],
+        );
+      },
     );
   }
 }

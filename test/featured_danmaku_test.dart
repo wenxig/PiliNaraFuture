@@ -244,6 +244,14 @@ void main() {
         findsOneWidget,
       );
     }
+    expect(
+      tester.getCenter(find.text('4人')).dy,
+      tester.getCenter(find.text('gpt的实力')).dy,
+    );
+    expect(
+      tester.getCenter(find.text('3票')).dy,
+      tester.getCenter(find.text('凡人')).dy,
+    );
     expect(find.text('4人'), findsOneWidget);
     expect(find.text('3票'), findsOneWidget);
     expect(find.textContaining('75%'), findsOneWidget);
