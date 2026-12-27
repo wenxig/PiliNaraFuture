@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/common/widgets/press_feedback.dart';
 import 'package:material_ui/material_ui.dart';
 
 class ComBtn extends StatelessWidget {
@@ -32,7 +33,10 @@ class ComBtn extends StatelessWidget {
         onLongPress: onLongPress,
         onSecondaryTap: onSecondaryTap,
         behavior: HitTestBehavior.opaque,
-        child: icon,
+        child: PressFeedback(
+          enabled: onTap != null || onLongPress != null,
+          child: icon,
+        ),
       ),
     );
     if (tooltip != null) {

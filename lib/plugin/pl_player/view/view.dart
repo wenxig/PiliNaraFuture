@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/common/app_motion.dart';
 import 'package:pilinarafuture/common/widgets/entry_fade.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
@@ -143,7 +144,9 @@ class PLVideoPlayer extends StatefulWidget {
 
 class _PLVideoPlayerState extends State<PLVideoPlayer>
     with WidgetsBindingObserver, TickerProviderStateMixin {
-  late AnimationController _animationController;
+  late final _animationController = AnimationController(vsync: this);
+  // 锁屏后只允许侧边控件出现。
+  late final _sideController = AnimationController(vsync: this);
   late VideoController videoController;
   late final CommonIntroController introController = widget.introController!;
   PgcIntroController get pgcController => introController as PgcIntroController;
@@ -263,11 +266,13 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
       }
     }
 
-    if (visible) {
-      _animationController.forward();
-    } else {
-      _animationController.reverse();
-    }
+    final reduced = MediaQuery.disableAnimationsOf(context);
+    PlayerControlTransition.setVisible(
+      _animationController,
+      visible,
+      reduced: reduced,
+    );
+    PlayerControlTransition.setVisible(_sideController, val, reduced: reduced);
 
     if (widget.videoDetailController case final controller?) {
       if (controller.vttSubtitlesIndex.value != 0) {
@@ -314,10 +319,6 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
     _transformationController = TransformationController()
       ..addListener(_onTransformChanged);
 
-    _animationController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 100),
-    );
     // 挂载前 showControls 可能已被置真（如小窗恢复路径在页面 initState 先行
     // controls = true，播放器随 videoState 延后挂载）——Rx.listen 只收变更
     // 事件，不同步初值的话控制栏要等下一次 showControls 变更才会入场。
@@ -480,6 +481,7 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
     _controlsListener?.cancel();
     _layoutListener?.cancel();
     _animationController.dispose();
+    _sideController.dispose();
     _disposeDanmakuMask();
     _transformationController
       ..removeListener(_onTransformChanged)
@@ -1901,8 +1903,9 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
                 .where(
                   (item) => layout.shows(item) || (item == .lock && locked),
                 );
-            return Offstage(
-              offstage: !plPlayerController.showControls.value,
+            return PlayerControlTransition(
+              controller: _sideController,
+              offset: Offset(isLeft ? -6 : 6, 0),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 spacing: 20,
@@ -2019,9 +2022,9 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
                   }
                   final (icon, text) = _speedLockToastContent;
                   return AnimatedOpacity(
-                    curve: Curves.easeInOut,
+                    curve: AppMotion.out,
                     opacity: hint.isNone ? 0.0 : 1.0,
-                    duration: const Duration(milliseconds: 150),
+                    duration: AppMotion.title,
                     child: Container(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 12,
@@ -2076,9 +2079,9 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
                     ? plPlayerController.progressPreviewSeconds.value
                     : plPlayerController.position.value;
                 Widget child = AnimatedOpacity(
-                  curve: Curves.easeInOut,
+                  curve: AppMotion.out,
                   opacity: opacity,
-                  duration: const Duration(milliseconds: 150),
+                  duration: AppMotion.title,
                   child: Container(
                     decoration: const BoxDecoration(
                       color: Color(0x88000000),
@@ -2151,9 +2154,9 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
             child: Obx(() {
               final volume = plPlayerController.volume.value;
               return AnimatedOpacity(
-                curve: Curves.easeInOut,
+                curve: AppMotion.out,
                 opacity: plPlayerController.volumeIndicator.value ? 1.0 : 0.0,
-                duration: const Duration(milliseconds: 150),
+                duration: AppMotion.title,
                 child: Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 8,
@@ -2199,9 +2202,9 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
             alignment: Alignment.center,
             child: Obx(
               () => AnimatedOpacity(
-                curve: Curves.easeInOut,
+                curve: AppMotion.out,
                 opacity: _brightnessIndicator.value ? 1.0 : 0.0,
-                duration: const Duration(milliseconds: 150),
+                duration: AppMotion.title,
                 child: Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 8,
@@ -2481,11 +2484,10 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
                 alignment: Alignment.centerLeft,
                 child: FractionalTranslation(
                   translation: const Offset(1, -0.4),
-                  child: Obx(
-                    () => Offstage(
-                      offstage: !plPlayerController.showControls.value,
-                      child: _buildLockBtn(),
-                    ),
+                  child: PlayerControlTransition(
+                    controller: _sideController,
+                    offset: const Offset(-6, 0),
+                    child: _buildLockBtn(),
                   ),
                 ),
               ),
@@ -2496,26 +2498,25 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
             ViewSafeArea(
               left: false,
               right: !plPlayerController.removeSafeArea,
-              child: Obx(
-                () => Align(
-                  alignment: Alignment.centerRight,
-                  child: FractionalTranslation(
-                    translation: Offset(-1, lockBtnOnRight ? 0 : -0.4),
-                    child: Offstage(
-                      offstage: !plPlayerController.showControls.value,
-                      child: lockBtnOnRight
-                          ? Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                if (plPlayerController.showFsScreenshotBtn) ...[
-                                  _buildScreenshotBtn(),
-                                  const SizedBox(height: 20),
-                                ],
-                                _buildLockBtn(),
+              child: Align(
+                alignment: Alignment.centerRight,
+                child: FractionalTranslation(
+                  translation: Offset(-1, lockBtnOnRight ? 0 : -0.4),
+                  child: PlayerControlTransition(
+                    controller: _sideController,
+                    offset: const Offset(6, 0),
+                    child: lockBtnOnRight
+                        ? Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              if (plPlayerController.showFsScreenshotBtn) ...[
+                                _buildScreenshotBtn(),
+                                const SizedBox(height: 20),
                               ],
-                            )
-                          : _buildScreenshotBtn(),
-                    ),
+                              _buildLockBtn(),
+                            ],
+                          )
+                        : _buildScreenshotBtn(),
                   ),
                 ),
               ),

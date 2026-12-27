@@ -54,12 +54,12 @@ class BottomControl extends StatelessWidget {
   }
 
   void _onHoverStart(ThumbDragDetails details) {
-    if (animCtr.isAnimating) return;
+    if (!animCtr.isForwardOrCompleted) return;
     controller.onDesktopProgressHoverStart(details.timeStamp);
   }
 
   void _onHoverUpdate(ThumbDragDetails details) {
-    if (animCtr.isAnimating) return;
+    if (!animCtr.isForwardOrCompleted) return;
     controller.onDesktopProgressHoverUpdate(details.timeStamp);
   }
 
@@ -108,8 +108,8 @@ class BottomControl extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.fromLTRB(10, 0, 10, 7),
             child: Obx(
-              () => Offstage(
-                offstage: !controller.showControls.value,
+              () => IgnorePointer(
+                ignoring: !controller.showControls.value,
                 child: Stack(
                   clipBehavior: Clip.none,
                   alignment: Alignment.bottomCenter,
