@@ -307,18 +307,6 @@ class _FullscreenLayoutEditorState extends State<FullscreenLayoutEditor> {
       ],
       for (final item in header.take(3).where(_supported))
         _slot(item, PlayerLayoutRegion.header),
-      _fixed(
-        const Icon(Icons.comment_outlined, size: 19, color: Colors.white),
-        tr('plugin.pl_player.widgets.fullscreen_layout_editor.fixed_cc6c505f'),
-      ),
-      _fixed(
-        const Icon(CustomIcons.dm_on, size: 20, color: Colors.white),
-        tr('plugin.pl_player.widgets.fullscreen_layout_editor.fixed_ecb5e756'),
-      ),
-      _fixed(
-        const Icon(CustomIcons.dm_settings, size: 20, color: Colors.white),
-        tr('plugin.pl_player.widgets.fullscreen_layout_editor.fixed_316cf8c1'),
-      ),
       for (final item in header.skip(3).where(_supported))
         _slot(item, PlayerLayoutRegion.header),
       _fixed(
@@ -540,6 +528,31 @@ class _FullscreenLayoutEditorState extends State<FullscreenLayoutEditor> {
         right: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
+            _fixed(
+              const Icon(Icons.comment_outlined, size: 19, color: Colors.white),
+              tr(
+                'plugin.pl_player.widgets.fullscreen_layout_editor.fixed_cc6c505f',
+              ),
+              width: _isPortrait ? 35 : 42,
+            ),
+            _fixed(
+              const Icon(CustomIcons.dm_on, size: 20, color: Colors.white),
+              tr(
+                'plugin.pl_player.widgets.fullscreen_layout_editor.fixed_ecb5e756',
+              ),
+              width: _isPortrait ? 35 : 42,
+            ),
+            _fixed(
+              const Icon(
+                CustomIcons.dm_settings,
+                size: 20,
+                color: Colors.white,
+              ),
+              tr(
+                'plugin.pl_player.widgets.fullscreen_layout_editor.fixed_316cf8c1',
+              ),
+              width: _isPortrait ? 35 : 42,
+            ),
             for (final item in controls) _slot(item, PlayerLayoutRegion.bottom),
             _fixed(
               const Icon(Icons.fullscreen_exit, size: 24, color: Colors.white),

@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/common/app_motion.dart';
 import 'package:pilinarafuture/common/widgets/entry_fade.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
@@ -1035,6 +1036,7 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
       ),
     };
 
+    const danmakuStyle = ButtonStyle(padding: WidgetStatePropertyAll(.zero));
     final isNotFileSource = !plPlayerController.isFileSource;
 
     List<BottomControlType> userSpecifyItemLeft = [
@@ -1075,7 +1077,89 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
       ),
       right: Row(
         mainAxisSize: .min,
-        children: userSpecifyItemRight.map(progressWidget).toList(),
+        children: [
+          if (isNotFileSource) ...[
+            SizedBox(
+              width: widgetWidth,
+              height: 34,
+              child: IconButton(
+                tooltip: tr(
+                  'pages.video.widgets.header_control.tooltip_cc6c505f',
+                ),
+                style: danmakuStyle,
+                onPressed: videoDetailController.showShootDanmakuSheet,
+                icon: const Icon(
+                  Icons.comment_outlined,
+                  size: 19,
+                  color: Colors.white,
+                ),
+              ),
+            ),
+            SizedBox(
+              width: widgetWidth,
+              height: 34,
+              child: Obx(() {
+                final enableShowDanmaku =
+                    plPlayerController.enableShowDanmaku.value;
+                return IconButton(
+                  tooltip: tr(
+                    'pages.video.widgets.header_control.tooltip_4d376ef0',
+                    [
+                      enableShowDanmaku
+                          ? tr(
+                              'pages.video.widgets.header_control.argument_3fd47edc',
+                            )
+                          : tr(
+                              'pages.video.widgets.header_control.argument_8da97ddd',
+                            ),
+                    ],
+                  ),
+                  style: danmakuStyle,
+                  onPressed: () {
+                    final newVal = !enableShowDanmaku;
+                    plPlayerController.enableShowDanmaku.value = newVal;
+                    if (!plPlayerController.tempPlayerConf) {
+                      prefs.write(K.enableShowDanmaku.to(newVal));
+                    }
+                  },
+                  icon: enableShowDanmaku
+                      ? const Icon(
+                          size: 20,
+                          CustomIcons.dm_on,
+                          color: Colors.white,
+                        )
+                      : const Icon(
+                          size: 20,
+                          CustomIcons.dm_off,
+                          color: Colors.white,
+                        ),
+                );
+              }),
+            ),
+          ],
+          SizedBox(
+            width: widgetWidth,
+            height: 34,
+            child: IconButton(
+              tooltip: tr(
+                'pages.video.widgets.header_control.tooltip_316cf8c1',
+              ),
+              style: danmakuStyle,
+              onPressed: () {
+                if (videoDetailController.headerCtrKey.currentState
+                    case final HeaderControlState header) {
+                  header.showSetDanmaku();
+                }
+              },
+              icon: const Icon(
+                size: 20,
+                CustomIcons.dm_settings,
+                color: Colors.white,
+              ),
+            ),
+          ),
+          ...userSpecifyItemRight.map(progressWidget),
+        ],
       ),
     );
   }
