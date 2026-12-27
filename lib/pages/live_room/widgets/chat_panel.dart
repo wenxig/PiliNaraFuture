@@ -38,9 +38,7 @@ class LiveRoomChatPanel extends StatelessWidget {
     late final bg = isPP
         ? Colors.black.withValues(alpha: 0.4)
         : const Color(0x15FFFFFF);
-    late final nameColor = isPP
-        ? Colors.white.withValues(alpha: 0.9)
-        : Colors.white.withValues(alpha: 0.6);
+    const nameColor = Color(0xFFAFE3F6);
     late final colorScheme = ColorScheme.of(context);
     late final primary = colorScheme.isDark
         ? colorScheme.primary
@@ -52,9 +50,9 @@ class LiveRoomChatPanel extends StatelessWidget {
             key: const PageStorageKey(LiveRoomChatPanel),
             // multiply by 2 to account for separators
             initialIndex: liveRoomController.trimDmIndex * 2,
-            padding: const .symmetric(horizontal: 12),
+            padding: const .symmetric(horizontal: 16),
             controller: liveRoomController.scrollController,
-            separatorBuilder: (_, _) => const SizedBox(height: 8),
+            separatorBuilder: (_, _) => const SizedBox(height: 6),
             itemCount: liveRoomController.builtLength =
                 liveRoomController.messages.length,
             physics: platformClampingPhysics,
@@ -109,9 +107,9 @@ class LiveRoomChatPanel extends StatelessWidget {
                               ?medal,
                               TextSpan(
                                 text: '${item.name}: ',
-                                style: TextStyle(
+                                style: const TextStyle(
                                   color: nameColor,
-                                  fontSize: 14,
+                                  fontSize: 15,
                                 ),
                                 recognizer: item.extra.mid == 0
                                     ? null
@@ -128,7 +126,7 @@ class LiveRoomChatPanel extends StatelessWidget {
                                   text: '@${reply.name} ',
                                   style: TextStyle(
                                     color: primary,
-                                    fontSize: 14,
+                                    fontSize: 15,
                                   ),
                                   recognizer: NoDeadlineTapGestureRecognizer()
                                     ..onTap = () => nav.space(reply.mid),
@@ -154,95 +152,6 @@ class LiveRoomChatPanel extends StatelessWidget {
             },
           ),
         ),
-        if (kDebugMode && liveRoomController.showSuperChat) ...[
-          Positioned(
-            top: 50,
-            right: 0,
-            child: TextButton(
-              onPressed: () {
-                final item = SuperChatItem.random;
-                liveRoomController
-                  ..superChatMsg.insert(0, item)
-                  ..addDm(item);
-              },
-              child: Text(
-                tr('pages.live_room.widgets.chat_panel.text_fd6be576'),
-              ),
-            ),
-          ),
-          Positioned(
-            right: 0,
-            top: 90,
-            child: TextButton(
-              onPressed: () {
-                if (liveRoomController.superChatMsg.isNotEmpty) {
-                  liveRoomController.superChatMsg.removeLast();
-                }
-              },
-              child: Text(
-                tr('pages.live_room.widgets.chat_panel.text_f38ca49b'),
-              ),
-            ),
-          ),
-        ],
-        if (liveRoomController.showSuperChat)
-          Positioned(
-            top: 12,
-            right: 12,
-            child: Obx(() {
-              final isEmpty = liveRoomController.superChatMsg.isEmpty;
-              return AnimatedOpacity(
-                opacity: isEmpty ? 0 : 1,
-                duration: const Duration(milliseconds: 120),
-                child: GestureDetector(
-                  onTap: isEmpty
-                      ? null
-                      : () {
-                          final pages = liveRoomController.pageController;
-                          if (MediaQuery.disableAnimationsOf(context)) {
-                            pages?.jumpToPage(1);
-                            return;
-                          }
-                          pages?.animateToPage(
-                            1,
-                            duration: const Duration(milliseconds: 200),
-                            curve: Curves.easeInOut,
-                          );
-                        },
-                  child: Container(
-                    decoration: BoxDecoration(
-                      borderRadius: const BorderRadius.all(Radius.circular(8)),
-                      color: const Color(0x2FFFFFFF),
-                      border: Border.all(color: Colors.white24, width: 0.7),
-                    ),
-                    padding: const EdgeInsets.fromLTRB(10, 4, 4, 4),
-                    child: Text.rich(
-                      style: const TextStyle(color: Colors.white, height: 1),
-                      strutStyle: const StrutStyle(height: 1, leading: 0),
-                      TextSpan(
-                        children: [
-                          TextSpan(
-                            text: tr(
-                              'pages.live_room.widgets.chat_panel.text_230dd6e5',
-                              [liveRoomController.superChatMsg.length],
-                            ),
-                          ),
-                          const WidgetSpan(
-                            alignment: PlaceholderAlignment.middle,
-                            child: Icon(
-                              size: 18,
-                              Icons.keyboard_arrow_right,
-                              color: Colors.white,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              );
-            }),
-          ),
         Obx(
           () => liveRoomController.disableAutoScroll.value
               ? Positioned(

@@ -910,6 +910,12 @@ abstract final class Api {
   static const String followeeVotes =
       '${HttpString.tUrl}/vote_svr/v1/vote_svr/followee_votes';
 
+  static const liveHotRank =
+      '${HttpString.liveBaseUrl}/xlive/general-interface/v1/rank/getHotRankV3';
+  static const livePopularRank =
+      '${HttpString.liveBaseUrl}/xlive/general-interface/v1/rank/getPopularAnchorRank';
+  static const liveViews =
+      '${HttpString.liveBaseUrl}/xlive/web-ucenter/v2/collaborationLive/CollaborationLiveTeamInfo';
   static const String liveContributionRank =
       '${HttpString.liveBaseUrl}/xlive/general-interface/v1/rank/queryContributionRank';
 

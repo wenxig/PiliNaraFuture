@@ -1,6 +1,9 @@
+import 'package:pilinarafuture/models_new/live/room_board.dart';
+
 import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
+
 import 'package:crypto/crypto.dart';
 import 'package:hashlib/hashlib.dart' show sha3_384, sha3_512, blake2b512;
 import 'package:pilinarafuture/common/constants.dart';
@@ -683,6 +686,36 @@ abstract final class LiveHttp {
     } else {
       return Error(res.data['message']);
     }
+  }
+
+  static Future<RoomBoardData> roomBoard(
+    RoomBoard board,
+    int roomId,
+    int ruid,
+  ) async {
+    final url = switch (board) {
+      RoomBoard.hot || RoomBoard.newcomers => Api.liveHotRank,
+      RoomBoard.popular => Api.livePopularRank,
+      RoomBoard.views => Api.liveViews,
+    };
+    final res = await Request().get(
+      url,
+      queryParameters: {
+        'ruid': ruid,
+        if (board != RoomBoard.popular) 'room_id': roomId,
+        if (board == RoomBoard.hot || board == RoomBoard.newcomers) ...{
+          'platform': 'web',
+          'sub_rank_type': board == RoomBoard.hot ? 1 : 2,
+        } else
+          'uid': Accounts.main.mid,
+        if (board == RoomBoard.popular) ...{
+          'clientType': 'web',
+          'rank_type': 1,
+        },
+      },
+    );
+    if (res.data['code'] != 0) throw Exception(res.data['message']);
+    return RoomBoardData.fromJson(res.data['data'], board, roomId);
   }
 
   static Future<LoadingState<LiveContributionRankData>> liveContributionRank({

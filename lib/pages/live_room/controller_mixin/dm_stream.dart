@@ -12,6 +12,9 @@ mixin _LiveDMStreamMixin
 
   late final headerKey = GlobalKey<TimeBatteryMixin>();
   late final RxString title = ''.obs;
+  final likes = RxnInt();
+  final views = <RoomEntry>[].obs;
+  int viewsRevision = 0;
   late final RxnString onlineCount = RxnString();
   late final RxnString watchedShow = RxnString();
   Widget get watchedWidget => Obx(() {
@@ -191,6 +194,22 @@ mixin _LiveDMStreamMixin
         //       }
         //     }
         //   }
+        case 'LIKE_INFO_V3_UPDATE':
+          likes.value = obj['data']['click_count'];
+          break;
+        case 'COLLABORATION_LIVE_INFO':
+          viewsRevision++;
+          final data = obj['data'];
+          views.assignAll(
+            RoomBoardData.fromJson(
+              data['show_multi_view'] == 1
+                  ? data['multi_view'] ?? const {}
+                  : const {},
+              RoomBoard.views,
+              roomInfoH5.value?.roomInfo?.roomId ?? roomId,
+            ).entries,
+          );
+          break;
         case 'WATCHED_CHANGE':
           watchedShow.value = obj['data']['text_large'];
           break;
