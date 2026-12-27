@@ -164,12 +164,22 @@ abstract class ReplyController<R> extends CommonListController<R, ReplyInfo> {
       }
     }
 
+    deduplicateReplies(data.replies, isRefresh: isRefresh);
     handlePagination(
       cursor: data.cursor,
       offset: data.paginationReply.nextOffset,
     );
 
     return false;
+  }
+
+  void deduplicateReplies(List<ReplyInfo> replies, {required bool isRefresh}) {
+    final seen = <Int64>{
+      if (!isRefresh)
+        for (final row in loadingState.value.dataOrNull ?? const <ReplyInfo>[])
+          row.id,
+    };
+    replies.removeWhere((row) => row.id != Int64.ZERO && !seen.add(row.id));
   }
 
   void handlePagination({required CursorReply cursor, required String offset}) {

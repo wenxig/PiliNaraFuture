@@ -29,6 +29,7 @@ mixin BaseReplyFoldMixin<R> on ReplyController<R> {
       if (isClosed) return;
       if (res case Success(:final response)) {
         foldCard = null;
+        deduplicateReplies(response.replies, isRefresh: false);
         count.value += response.replies.length;
         loadingState
           ..value.data!.addAll(response.replies)
