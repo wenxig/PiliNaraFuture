@@ -1,5 +1,5 @@
 import 'package:flutter/gestures.dart' show VelocityTracker, kPrimaryButton;
-import 'package:flutter/physics.dart' show SpringSimulation;
+import 'package:flutter/physics.dart' show SpringSimulation, Tolerance;
 import 'package:material_ui/material_ui.dart';
 import 'package:pilinarafuture/common/assets.dart';
 import 'package:pilinarafuture/common/widgets/dynamic_sliver_app_bar/dynamic_sliver_app_bar.dart';
@@ -62,7 +62,17 @@ class CollectionHeader extends StatelessWidget {
               type: .transparency,
               child: InkWell(
                 borderRadius: BorderRadius.circular(14),
-                onTap: onOpen ?? () => _preview(index),
+                onTap: onOpen == null
+                    ? () => _preview(index)
+                    : () {
+                        final pull = context
+                            .findAncestorStateOfType<_CollectionPullState>();
+                        if (pull == null) {
+                          onOpen!();
+                        } else {
+                          pull._autoPull();
+                        }
+                      },
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(minHeight: 48),
                   child: Row(
@@ -190,10 +200,37 @@ class _CollectionPullState extends State<CollectionPull>
   double _initial = 0;
   bool _vertical = false;
 
+  double _stretch(double distance) {
+    final over = distance - _trigger;
+    return over <= 0 ? distance : _trigger + _limit * over / (_limit + over);
+  }
+
+  void _autoPull() {
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _settle(0, open: true);
+      return;
+    }
+    // A new pointer stops the ticker, cancelling this completion as well.
+    _pull
+        .animateWith(
+          SpringSimulation(
+            const SpringDescription(mass: 1, stiffness: 1600, damping: 80),
+            _pull.value,
+            _stretch(_enter),
+            _pull.velocity,
+            tolerance: const Tolerance(distance: 1, velocity: 40),
+            snapToEnd: true,
+          ),
+        )
+        .then((_) {
+          if (mounted && _pointer == null) _settle(0, open: true);
+        });
+  }
+
   void _down(PointerDownEvent event) {
     if (_pointer != null ||
         event.buttons != kPrimaryButton ||
-        event.localPosition.dy > widget.height ||
+        event.localPosition.dy > widget.height + _pull.value ||
         !widget.atTop()) {
       return;
     }
@@ -216,17 +253,14 @@ class _CollectionPullState extends State<CollectionPull>
     final delta = event.position - _start;
     if (!_vertical) {
       if (delta.distance < 10) return;
-      if (delta.dy <= delta.dx.abs()) {
+      if (delta.dy.abs() <= delta.dx.abs() || (delta.dy < 0 && _initial == 0)) {
         _finish(event, cancel: true);
         return;
       }
       _vertical = true;
     }
     final distance = (_initial + delta.dy).clamp(0.0, double.infinity);
-    final over = distance - _trigger;
-    _pull.value = over <= 0
-        ? distance
-        : _trigger + _limit * over / (_limit + over);
+    _pull.value = _stretch(distance);
     if (distance >= _enter && widget.atTop()) {
       _finish(event);
     }
@@ -248,6 +282,10 @@ class _CollectionPullState extends State<CollectionPull>
         _vertical &&
         widget.atTop() &&
         (value >= _trigger || (value >= 48 && speed > 900));
+    _settle(velocity, open: open);
+  }
+
+  void _settle(double velocity, {required bool open}) {
     if (open) {
       // The first spring frame still has the stretched bounds for Hero measurement.
       widget.onOpen(velocity);
@@ -258,7 +296,7 @@ class _CollectionPullState extends State<CollectionPull>
       _pull.animateWith(
         SpringSimulation(
           _spring,
-          value,
+          _pull.value,
           0,
           velocity.clamp(-2200.0, 1200.0),
           snapToEnd: true,

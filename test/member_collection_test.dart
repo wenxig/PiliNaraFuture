@@ -152,6 +152,20 @@ void main() {
         await t.pumpAndSettle();
         expect(opens, 1);
         await t.tap(find.text('收藏馆'));
+        expect(opens, reduced ? 2 : 1);
+        if (!reduced) {
+          await t.pump();
+          await t.pump(const Duration(milliseconds: 80));
+          expect(t.getSize(find.byType(PageView)).height, greaterThan(300));
+          expect(find.text('松手或继续下拉进入收藏馆'), findsNothing);
+          final takeover = await t.startGesture(start);
+          await takeover.moveBy(const Offset(0, -120));
+          await takeover.up();
+          await t.pumpAndSettle();
+          expect(opens, 1);
+          await t.tap(find.text('收藏馆'));
+          await t.pumpAndSettle();
+        }
         expect(opens, 2);
         final deep = await t.startGesture(start);
         await deep.moveBy(const Offset(0, 150));
@@ -197,7 +211,7 @@ void main() {
                 arguments: CollectionArgs(
                   mid: args.mid,
                   isOwner: false,
-                  initialPage: 1,
+                  initialPage: pager.page!.round(),
                   collection: args.collection,
                   onSelected: args.onSelected,
                   pullVelocity: speed,
@@ -210,7 +224,7 @@ void main() {
                     height: 240,
                     controller: pager,
                     images: args.collection.images,
-                    onOpen: null,
+                    onOpen: () => fail("tap skipped pull"),
                   ),
                 ),
               ),
@@ -257,6 +271,15 @@ void main() {
       await t.pumpAndSettle();
       expect(pager.page, 2);
       expect(t.getSize(find.byType(PageView)).height, 240);
+      await t.tap(find.text('收藏馆'));
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 220));
+      await t.pump();
+      await t.pump();
+      expect(t.widget<CollectionFlight>(flight).image.title, '卡片2');
+      expect(t.getSize(flight).height, greaterThan(340));
+      await t.pumpAndSettle();
+      expect(find.byType(CollectionHall), findsOneWidget);
     },
   );
 
