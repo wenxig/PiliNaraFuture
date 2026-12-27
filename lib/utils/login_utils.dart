@@ -1,5 +1,9 @@
+import 'package:webview_platform_interface/webview_platform_interface.dart'
+    show WebViewCookie;
 import 'package:pilinarafuture/services/danmaku/download_queue.dart';
+
 import 'dart:async' show FutureOr;
+
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:pilinarafuture/utils/platform_utils.dart';
 
@@ -18,21 +22,37 @@ import 'package:get/get.dart';
 
 abstract final class LoginUtils {
   static FutureOr setWebCookie([Account? account]) {
-    if (kIsWeb || PlatformUtils.isLinux) return null;
+    // Linux initializes its cookie store on demand in the browser.
+    if (kIsWeb || (PlatformUtils.isLinux && account == null)) return null;
     final cookies = (account ?? Accounts.main).cookieJar.toList();
+    if (PlatformUtils.isLinux) {
+      final manager = LinuxCookieManager.manager;
+      return Future.wait(
+        cookies.map(
+          (cookie) => manager.setCookie(
+            WebViewCookie(
+              name: cookie.name,
+              value: cookie.value,
+              domain: '.bilibili.com',
+              path: '/',
+              isSecure: cookie.secure,
+              isHttpOnly: cookie.httpOnly,
+            ),
+          ),
+        ),
+      );
+    }
     final webManager = web.CookieManager.instance(
       webViewEnvironment: webViewEnvironment,
     );
     return Future.wait(
       cookies.map(
         (cookie) => webManager.setCookie(
-          url: web.WebUri(
-            '${PlatformUtils.isWindows ? 'https://' : ''}${cookie.domain}',
-          ),
+          url: web.WebUri('https://www.bilibili.com/'),
           name: cookie.name,
           value: cookie.value,
           path: cookie.path ?? '/',
-          domain: cookie.domain,
+          domain: '.bilibili.com',
           isSecure: cookie.secure,
           isHttpOnly: cookie.httpOnly,
         ),

@@ -1,3 +1,6 @@
+import 'package:pilinarafuture/pages/webview/session.dart';
+import 'package:pilinarafuture/utils/accounts.dart';
+import 'package:pilinarafuture/utils/accounts/account.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 
 import 'dart:async';
@@ -19,7 +22,7 @@ import 'package:pilinarafuture/utils/linux_cookie_manager.dart';
 import 'package:pilinarafuture/utils/login_utils.dart';
 import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:pilinarafuture/utils/utils.dart';
-import 'package:flutter/foundation.dart' show kDebugMode;
+import 'package:flutter/foundation.dart' show kDebugMode, kIsWeb;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
@@ -49,6 +52,47 @@ class _WebviewPageState extends State<WebviewPage> with RouteAware {
   late final String userAgent;
   late final RxString _title;
   final RxDouble _progress = 1.0.obs;
+  bool _expanded = false;
+  bool _ready = false;
+  Future<void>? _checking;
+
+  Future<void> _ensureLogin(Uri? uri) async {
+    if (kIsWeb || !isBiliPage(uri) || !Accounts.main.isLogin) return;
+    await (_checking ??= _syncLogin(uri!));
+  }
+
+  Future<void> _syncLogin(Uri uri) async {
+    try {
+      await _checkCookies(uri);
+    } catch (error) {
+      if (kDebugMode) {
+        debugPrint('WebView cookie sync failed: ${error.runtimeType}');
+      }
+    } finally {
+      _checking = null;
+    }
+  }
+
+  Future<void> _checkCookies(Uri uri) async {
+    final account = Accounts.main;
+    final page = PlatformUtils.isLinux
+        ? {
+            for (final c in await LinuxCookieManager.manager.getCookies(uri))
+              c.name: c.value,
+          }
+        : {
+            for (final c in await CookieManager.instance(
+              webViewEnvironment: webViewEnvironment,
+            ).getCookies(url: WebUri.uri(uri)))
+              c.name: c.value.toString(),
+          };
+    if (mounted &&
+        identical(account, Accounts.main) &&
+        needsLoginCookies(account.cookieJar.toJson(), page)) {
+      await LoginUtils.setWebCookie(account);
+    }
+  }
+
   bool _inApp = false;
   bool _off = false;
 
@@ -61,6 +105,9 @@ class _WebviewPageState extends State<WebviewPage> with RouteAware {
     final parameters = Get.parameters;
     _currentUrl = (widget.url ?? parameters['url']!).http2https;
     _title = _currentUrl.obs;
+    _ensureLogin(Uri.tryParse(_currentUrl)).then((_) {
+      if (mounted) setState(() => _ready = true);
+    });
     userAgent = switch (parameters['uaType']) {
       'pc' => BrowserUa.pc,
       'mob' => BrowserUa.mob,
@@ -186,13 +233,7 @@ class _WebviewPageState extends State<WebviewPage> with RouteAware {
         break;
       case WebviewMenuItem.resetCookie:
         if (PlatformUtils.isLinux) {
-          final currentUrl = _currentUrl;
-          if (LinuxCookieManager.isBiliDomain(currentUrl)) {
-            final js = LinuxCookieManager.generateCookieInjectionJs();
-            if (js.isNotEmpty) {
-              await _linuxController?.runJavaScript(js);
-            }
-          }
+          await LoginUtils.setWebCookie(Accounts.main);
           _linuxController?.reload();
           SmartDialog.showToast(
             tr('pages.webview.view.showtoast_de0f2e21'),
@@ -207,14 +248,7 @@ class _WebviewPageState extends State<WebviewPage> with RouteAware {
   }
 
   List<WebViewUserScript> _getLinuxUserScripts() {
-    final shouldInjectCookie = LinuxCookieManager.isBiliDomain(_currentUrl);
-    final cookieJs = shouldInjectCookie
-        ? LinuxCookieManager.generateCookieInjectionJs()
-        : '';
-
     return [
-      if (cookieJs.isNotEmpty)
-        WebViewUserScript(source: cookieJs, forMainFrameOnly: false),
       if (_currentUrl.startsWith('https://www.bilibili.com/h5/note-app'))
         const WebViewUserScript(
           source: """
@@ -256,87 +290,108 @@ document.addEventListener('click', function(e) {
     ];
   }
 
+  PreferredSizeWidget? _browserBar() => widget.url != null || _isPop
+      ? null
+      : AppBar(
+          toolbarHeight: _expanded ? 36 : null,
+          title: _expanded
+              ? null
+              : Obx(
+                  () => Text(
+                    _title.value.isNotEmpty ? _title.value : _currentUrl,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+          bottom: PreferredSize(
+            preferredSize: Size.zero,
+            child: Obx(
+              () => _progress.value < 1
+                  ? LinearProgressIndicator(value: _progress.value)
+                  : const SizedBox.shrink(),
+            ),
+          ),
+          actions: [
+            IconButton(
+              tooltip: tr(
+                _expanded
+                    ? 'pages.webview.view.restore'
+                    : 'pages.webview.view.expand',
+              ),
+              icon: Icon(_expanded ? Icons.fullscreen_exit : Icons.fullscreen),
+              onPressed: () => setState(() => _expanded = !_expanded),
+            ),
+            ...PlatformUtils.isLinux ? _linuxActions : _actions,
+          ],
+        );
+
   Widget _buildLinuxView(BuildContext context) {
     return Scaffold(
-      appBar: widget.url != null
+      appBar: _browserBar(),
+      body: !_ready
           ? null
-          : AppBar(
-              title: Obx(
-                () => Text(
-                  _title.value.isNotEmpty ? _title.value : _currentUrl,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-              bottom: PreferredSize(
-                preferredSize: Size.zero,
-                child: Obx(
-                  () => _progress.value < 1
-                      ? LinearProgressIndicator(value: _progress.value)
-                      : const SizedBox.shrink(),
-                ),
-              ),
-              actions: _linuxActions,
+          : LinuxWebview(
+              initialUrl: _currentUrl,
+              userAgent: userAgent,
+              userScripts: _getLinuxUserScripts(),
+              onWebViewCreated: (ctr) {
+                _linuxController = ctr;
+              },
+              onUrlChanged: (u) {
+                final previousUrl = _currentUrl;
+                _currentUrl = u;
+                unawaited(_ensureLogin(Uri.tryParse(u)));
+                if (_title.value.isEmpty || _title.value == previousUrl) {
+                  _title.value = u;
+                }
+              },
+              onTitleChanged: (t) {
+                _title.value = t;
+              },
+              onProgress: (p) {
+                _progress.value = p;
+                if (p == 1) unawaited(_ensureLogin(Uri.tryParse(_currentUrl)));
+              },
+              onWebMessageReceived: (msg) {
+                final msgStr = msg.toString();
+                if (msgStr == 'finishButtonClicked') {
+                  if (mounted) Get.back();
+                } else if (msgStr == 'infoBarClicked') {
+                  final uri = Uri.tryParse(_currentUrl);
+                  final targetOid =
+                      uri?.queryParameters['oid'] ?? widget.oid?.toString();
+                  if (targetOid != null) {
+                    PiliScheme.videoPush(int.parse(targetOid), null);
+                  }
+                }
+              },
+              onNavigationRequest: (request) async {
+                final url = request.url;
+                final uri = Uri.tryParse(url);
+                if (request.isMainFrame) await _ensureLogin(uri);
+                if (!request.isMainFrame ||
+                    uri == null ||
+                    const {
+                      'http',
+                      'https',
+                      'about',
+                      'data',
+                      'blob',
+                    }.contains(uri.scheme)) {
+                  return NavigationDecision.navigate;
+                }
+                if (!_inApp) {
+                  final handled = await PiliScheme.routePush(
+                    uri,
+                    selfHandle: true,
+                    off: _off,
+                  );
+                  if (handled) return NavigationDecision.prevent;
+                }
+                if (mounted) PageUtils.launchURL(url);
+                return NavigationDecision.prevent;
+              },
             ),
-      body: LinuxWebview(
-        initialUrl: _currentUrl,
-        userAgent: userAgent,
-        userScripts: _getLinuxUserScripts(),
-        onWebViewCreated: (ctr) {
-          _linuxController = ctr;
-        },
-        onUrlChanged: (u) {
-          final previousUrl = _currentUrl;
-          _currentUrl = u;
-          if (_title.value.isEmpty || _title.value == previousUrl) {
-            _title.value = u;
-          }
-        },
-        onTitleChanged: (t) {
-          _title.value = t;
-        },
-        onProgress: (p) {
-          _progress.value = p;
-        },
-        onWebMessageReceived: (msg) {
-          final msgStr = msg.toString();
-          if (msgStr == 'finishButtonClicked') {
-            if (mounted) Get.back();
-          } else if (msgStr == 'infoBarClicked') {
-            final uri = Uri.tryParse(_currentUrl);
-            final targetOid =
-                uri?.queryParameters['oid'] ?? widget.oid?.toString();
-            if (targetOid != null) {
-              PiliScheme.videoPush(int.parse(targetOid), null);
-            }
-          }
-        },
-        onNavigationRequest: (request) async {
-          final url = request.url;
-          final uri = Uri.tryParse(url);
-          if (!request.isMainFrame ||
-              uri == null ||
-              const {
-                'http',
-                'https',
-                'about',
-                'data',
-                'blob',
-              }.contains(uri.scheme)) {
-            return NavigationDecision.navigate;
-          }
-          if (!_inApp) {
-            final handled = await PiliScheme.routePush(
-              uri,
-              selfHandle: true,
-              off: _off,
-            );
-            if (handled) return NavigationDecision.prevent;
-          }
-          if (mounted) PageUtils.launchURL(url);
-          return NavigationDecision.prevent;
-        },
-      ),
     );
   }
 
@@ -346,27 +401,8 @@ document.addEventListener('click', function(e) {
       return _buildLinuxView(context);
     }
     return Scaffold(
-      appBar: widget.url != null
-          ? null
-          : AppBar(
-              title: Obx(
-                () => Text(
-                  _title.value.isNotEmpty ? _title.value : _currentUrl,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-              bottom: PreferredSize(
-                preferredSize: Size.zero,
-                child: Obx(
-                  () => _progress.value < 1
-                      ? LinearProgressIndicator(value: _progress.value)
-                      : const SizedBox.shrink(),
-                ),
-              ),
-              actions: _isPop ? null : _actions,
-            ),
-      body: _isPop
+      appBar: _browserBar(),
+      body: !_ready || _isPop
           ? null
           : SafeArea(
               child: InAppWebView(
@@ -412,7 +448,10 @@ document.addEventListener('click', function(e) {
                   _title.value = title ?? '';
                 },
                 onCloseWindow: (controller) => Get.back(),
+                onUpdateVisitedHistory: (_, uri, _) =>
+                    _ensureLogin(uri?.uriValue),
                 onLoadStop: (controller, uri) {
+                  unawaited(_ensureLogin(uri?.uriValue));
                   final url = uri.toString();
                   if (url.startsWith('https://www.bilibili.com/h5/note-app')) {
                     controller
@@ -552,6 +591,9 @@ document.styleSheets[0].insertRule('#app__display-area > div.control-panel {disp
                     return .CANCEL;
                   }
 
+                  if (navigationAction.isForMainFrame) {
+                    await _ensureLogin(navigationAction.request.url?.uriValue);
+                  }
                   return .ALLOW;
                 },
               ),

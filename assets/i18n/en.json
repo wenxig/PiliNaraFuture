@@ -4218,6 +4218,8 @@
   "pages.webdav.webdav.showtoast_a03cd728": "Backup failed: {0}",
   "pages.webdav.webdav.showtoast_e55f4e3b": "Restore failed: {0}",
   "pages.webdav.webdav.showtoast_e96c1f8a": "Restore failed. Check your configuration: {0}",
+  "pages.webview.view.expand": "Expand",
+  "pages.webview.view.restore": "Restore toolbar",
   "pages.webview.view.label_c771248e": "Open",
   "pages.webview.view.showtoast_99d694de": "Saved. Refresh or reopen the page.",
   "pages.webview.view.showtoast_ca7945f0": "Cache cleared and page refreshed",
