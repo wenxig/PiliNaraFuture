@@ -4,7 +4,7 @@ import 'package:pilinarafuture/common/widgets/badge.dart';
 import 'package:pilinarafuture/common/widgets/flutter/live_list_view.dart';
 import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
 import 'package:pilinarafuture/common/widgets/gesture/tap_gesture_recognizer.dart';
-import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
+import 'package:pilinarafuture/common/widgets/image/platform_image.dart';
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show platformClampingPhysics;
 import 'package:pilinarafuture/http/live.dart';
@@ -41,7 +41,6 @@ class LiveRoomChatPanel extends StatelessWidget {
     late final nameColor = isPP
         ? Colors.white.withValues(alpha: 0.9)
         : Colors.white.withValues(alpha: 0.6);
-    late final devicePixelRatio = MediaQuery.devicePixelRatioOf(context);
     late final colorScheme = ColorScheme.of(context);
     late final primary = colorScheme.isDark
         ? colorScheme.primary
@@ -134,7 +133,7 @@ class LiveRoomChatPanel extends StatelessWidget {
                                   recognizer: NoDeadlineTapGestureRecognizer()
                                     ..onTap = () => nav.space(reply.mid),
                                 ),
-                              _buildMsg(devicePixelRatio, item),
+                              _buildMsg(item),
                             ],
                           ),
                         ),
@@ -264,70 +263,39 @@ class LiveRoomChatPanel extends StatelessWidget {
     );
   }
 
-  InlineSpan _buildMsg(double devicePixelRatio, DanmakuMsg obj) {
-    final uemote = obj.uemote;
-    if (uemote != null) {
-      // "room_{{room_id}}_{{int}}", "official_{{int}}" or "upower_[{{emote}}]"
-      const upowerDefaultPx = 162.0;
-      late final double width;
-      late final double height;
-      if (uemote.isUpower) {
-        width = upowerDefaultPx / devicePixelRatio;
-        height = upowerDefaultPx / devicePixelRatio;
-      } else if (uemote.isOfficial) {
-        width = uemote.width / devicePixelRatio * 1.25;
-        height = uemote.height / devicePixelRatio * 1.25;
-      } else {
-        width = uemote.width / devicePixelRatio;
-        height = uemote.height / devicePixelRatio;
+  InlineSpan _buildMsg(DanmakuMsg message) {
+    final parts = <InlineSpan>[];
+    var start = 0;
+    for (final part in message.images) {
+      if (part.start > start) {
+        parts.add(TextSpan(text: message.text.substring(start, part.start)));
       }
-      return WidgetSpan(
-        child: NetworkImgLayer(
-          src: uemote.url,
-          type: .emote,
-          width: width,
-          height: height,
+      final height = message.uemote?.url.isNotEmpty == true ? 44.0 : 22.0;
+      final label = message.text.substring(part.start, part.end);
+      parts.add(
+        WidgetSpan(
+          alignment: PlaceholderAlignment.middle,
+          child: Image(
+            image: CachedNetworkImageProvider(part.image.url),
+            width: height * part.image.aspectRatio,
+            height: height,
+            fit: BoxFit.contain,
+            semanticLabel: label,
+            errorBuilder: (_, _, _) =>
+                Text(label, style: const TextStyle(color: Colors.white)),
+          ),
         ),
       );
+      start = part.end;
     }
-    final emots = obj.emots;
-    if (emots != null) {
-      RegExp regExp = RegExp(emots.keys.map(RegExp.escape).join('|'));
-      final List<InlineSpan> spanChildren = <InlineSpan>[];
-      obj.text.splitMapJoin(
-        regExp,
-        onMatch: (match) {
-          final key = match[0]!;
-          final emote = emots[key]!;
-          spanChildren.add(
-            WidgetSpan(
-              child: NetworkImgLayer(
-                src: emote.url,
-                type: .emote,
-                width: emote.width,
-                height: emote.height,
-              ),
-            ),
-          );
-          return '';
-        },
-        onNonMatch: (String nonMatchStr) {
-          spanChildren.add(
-            TextSpan(
-              text: nonMatchStr,
-              style: const TextStyle(color: Colors.white, fontSize: 14),
-            ),
-          );
-          return '';
-        },
-      );
-      return TextSpan(children: spanChildren);
-    } else {
-      return TextSpan(
-        text: obj.text,
-        style: const TextStyle(color: Colors.white, fontSize: 14),
-      );
-    }
+    return TextSpan(
+      style: const TextStyle(color: Colors.white, fontSize: 15, height: 1.4),
+      children: [
+        ...parts,
+        if (start < message.text.length)
+          TextSpan(text: message.text.substring(start)),
+      ],
+    );
   }
 
   void _showMsgMenu(

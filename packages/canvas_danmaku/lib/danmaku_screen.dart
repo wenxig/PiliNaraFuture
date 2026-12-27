@@ -174,6 +174,13 @@ class _DanmakuScreenState<T> extends State<DanmakuScreen<T>>
     super.dispose();
   }
 
+  double? _imageHeight(DanmakuContentItem content) => content.images.isEmpty
+      ? null
+      : max(
+          1.0,
+          _danmakuHeight * min(content.rows, _trackCount) - _option.strokeWidth,
+        );
+
   bool _handleNormalDanmaku(
     DanmakuContentItem<T> content,
     bool Function(int, double) canAdd, {
@@ -185,7 +192,11 @@ class _DanmakuScreenState<T> extends State<DanmakuScreen<T>>
       _option.fontSize,
       _option.smallFontScale,
     );
+    final rows = min(content.rows, _trackCount);
+    if (rows == 0) return false;
+    final imageHeight = _imageHeight(content);
     final paragraph = DmUtils.generateParagraph(
+      imageHeight: imageHeight,
       content: content,
       fontSize: fontSize,
       fontWeight: _option.fontWeight,
@@ -203,16 +214,19 @@ class _DanmakuScreenState<T> extends State<DanmakuScreen<T>>
         content.type != DanmakuItemType.scroll &&
         _option.static2Scroll &&
         danmakuWidth > _viewWidth) {
+      paragraph.dispose();
       return false;
     }
 
     DanmakuItem<T> getItem() => DanmakuItem<T>(
       onNeedsPaint: _repaintPrefix,
+      imageHeight: imageHeight,
       xPosition: _viewWidth,
       width: danmakuWidth,
       height: danmakuHeight,
       content: content,
       image: DmUtils.recordDanmakuImage(
+        imageHeight: imageHeight,
         contentParagraph: paragraph,
         content: content,
         fontSize: fontSize,
@@ -220,14 +234,20 @@ class _DanmakuScreenState<T> extends State<DanmakuScreen<T>>
         strokeWidth: _option.strokeWidth,
         fontFamily: _option.fontFamily,
       ),
-    );
+    )..layoutImages(paragraph, _option.strokeWidth);
 
-    for (var i = 0; i < _trackCount; i++) {
-      final index = content.type == DanmakuItemType.bottom
-          ? _trackCount - 1 - i
-          : i;
+    final starts = _trackCount - rows + 1;
+    for (var i = 0; i < starts; i++) {
+      final index = content.type == DanmakuItemType.bottom ? starts - 1 - i : i;
 
-      if (added = canAdd(index, danmakuWidth)) {
+      added = true;
+      for (var row = index; row < index + rows; row++) {
+        if (!canAdd(row, danmakuWidth)) {
+          added = false;
+          break;
+        }
+      }
+      if (added) {
         final item = getItem();
         if (content.type == DanmakuItemType.scroll || scroll) {
           _scrollDanmakuItems[index].add(item);
@@ -252,7 +272,7 @@ class _DanmakuScreenState<T> extends State<DanmakuScreen<T>>
       } else if (_trackCount > 0 &&
           (content.type == DanmakuItemType.scroll || scroll) &&
           _option.massiveMode) {
-        _scrollDanmakuItems[_random.nextInt(_trackCount)].add(getItem());
+        _scrollDanmakuItems[_random.nextInt(starts)].add(getItem());
         added = true;
       }
     }
@@ -454,8 +474,19 @@ class _DanmakuScreenState<T> extends State<DanmakuScreen<T>>
 
   /// 确定滚动弹幕是否可以添加
   bool _scrollCanAddToTrack(int index, double newDanmakuWidth) {
+    // A sticker is stored once at its first lane, even when it spans two.
+    if (index > 0) {
+      for (final above in _scrollDanmakuItems[index - 1].reversed) {
+        if (above.content.rows > 1 && !_clears(above, newDanmakuWidth)) {
+          return false;
+        }
+      }
+    }
     final item = _scrollDanmakuItems[index].lastOrNull;
-    if (item == null) return true;
+    return item == null || _clears(item, newDanmakuWidth);
+  }
+
+  bool _clears(DanmakuItem item, double newDanmakuWidth) {
     // 首先保证进入屏幕时不发生重叠
     final right = item.xPosition + item.width;
     if (_viewWidth < right) {
@@ -475,9 +506,19 @@ class _DanmakuScreenState<T> extends State<DanmakuScreen<T>>
   /// 确定静态弹幕是否可以添加
   bool _staticCanAddToTrack(int index, double _) {
     final items = _staticDanmakuItems.value;
-    if (items[index] != null) return false;
+    if (items[index] != null ||
+        (index > 0 && items[index - 1]?.content.rows == 2)) {
+      return false;
+    }
     for (var i = _trackCount; i < items.length; i++) {
-      if (items[i]?.staticTrack == index) return false;
+      final item = items[i];
+      final lane = item?.staticTrack;
+      if (item != null &&
+          lane != null &&
+          lane <= index &&
+          index < lane + item.content.rows) {
+        return false;
+      }
     }
     return true;
   }
@@ -530,6 +571,19 @@ class _DanmakuScreenState<T> extends State<DanmakuScreen<T>>
     newCount = max(1, newCount);
 
     final oldCount = _trackCount;
+    void updateImageHeight(DanmakuItem item) {
+      if (item.content.images.isEmpty) return;
+      final height = max(
+        1.0,
+        _danmakuHeight * min(item.content.rows, newCount) - _option.strokeWidth,
+      );
+      if (height != item.imageHeight) {
+        item
+          ..imageHeight = height
+          ..clearImage();
+      }
+    }
+
     int preferredTrack(int track) =>
         oldCount <= 1 ? 0 : ((track * (newCount - 1)) / (oldCount - 1)).round();
 
@@ -543,7 +597,8 @@ class _DanmakuScreenState<T> extends State<DanmakuScreen<T>>
                 0.0,
                 1.0,
               );
-        if (remeasure) {
+        updateImageHeight(item);
+        if (remeasure || item.image == null) {
           item.clearImage();
           item.drawParagraphIfNeeded(
             item.content.scaledSize(_option.fontSize, _option.smallFontScale),
@@ -566,11 +621,14 @@ class _DanmakuScreenState<T> extends State<DanmakuScreen<T>>
     scroll.sort((a, b) => a.$2.xPosition.compareTo(b.$2.xPosition));
     final rightEdges = List.filled(newCount, double.negativeInfinity);
     for (final (preferred, item) in scroll) {
-      var lane = preferred;
-      if (rightEdges[lane] > item.xPosition) {
-        for (var other = 0; other < newCount; other++) {
-          final overlap = max(0.0, rightEdges[other] - item.xPosition);
-          final bestOverlap = max(0.0, rightEdges[lane] - item.xPosition);
+      final span = min(newCount, item.content.rows);
+      double edge(int lane) =>
+          max(rightEdges[lane], rightEdges[lane + span - 1]);
+      var lane = min(preferred, newCount - span);
+      if (edge(lane) > item.xPosition) {
+        for (var other = 0; other <= newCount - span; other++) {
+          final overlap = max(0.0, edge(other) - item.xPosition);
+          final bestOverlap = max(0.0, edge(lane) - item.xPosition);
           if (overlap < bestOverlap ||
               (overlap == bestOverlap &&
                   (other - preferred).abs() < (lane - preferred).abs())) {
@@ -579,7 +637,9 @@ class _DanmakuScreenState<T> extends State<DanmakuScreen<T>>
         }
       }
       _scrollDanmakuItems[lane].add(item);
-      rightEdges[lane] = max(rightEdges[lane], item.xPosition + item.width);
+      for (var row = lane; row < lane + span; row++) {
+        rightEdges[row] = max(rightEdges[row], item.xPosition + item.width);
+      }
     }
 
     final statics = _staticDanmakuItems.value;
@@ -587,6 +647,7 @@ class _DanmakuScreenState<T> extends State<DanmakuScreen<T>>
     for (var index = 0; index < statics.length; index++) {
       final item = statics[index];
       if (item == null) continue;
+      updateImageHeight(item);
       final isBottom = item.content.type == DanmakuItemType.bottom;
       final fraction = item.staticLaneFraction ??= oldCount <= 1
           ? (isBottom ? 1.0 : 0.0)
@@ -601,17 +662,22 @@ class _DanmakuScreenState<T> extends State<DanmakuScreen<T>>
     final occupancy = List.filled(newCount, 0);
     for (final (_, item) in oldStatics) {
       final preferred = (item.staticLaneFraction! * (newCount - 1)).round();
-      var lane = preferred;
-      if (occupancy[lane] != 0) {
-        for (var other = 0; other < newCount; other++) {
-          if (occupancy[other] < occupancy[lane] ||
-              (occupancy[other] == occupancy[lane] &&
+      final span = min(item.content.rows, newCount);
+      int load(int lane) => max(occupancy[lane], occupancy[lane + span - 1]);
+      var lane = min(preferred, newCount - span);
+      if (load(lane) != 0) {
+        for (var other = 0; other <= newCount - span; other++) {
+          if (load(other) < load(lane) ||
+              (load(other) == load(lane) &&
                   (other - preferred).abs() < (lane - preferred).abs())) {
             lane = other;
           }
         }
       }
-      if (occupancy[lane]++ == 0) {
+      for (var row = lane; row < lane + span; row++) {
+        occupancy[row]++;
+      }
+      if (statics[lane] == null) {
         item.staticTrack = null;
         statics[lane] = item;
       } else {

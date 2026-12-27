@@ -86,7 +86,7 @@ mixin _LiveDMStreamMixin
     try {
       // logger.i(' 原始弹幕消息 ======> ${jsonEncode(obj)}');
       switch (obj['cmd']) {
-        case 'DANMU_MSG':
+        case String cmd when cmd == 'DANMU_MSG' || cmd.startsWith('DANMU_MSG:'):
           final info = obj['info'];
           final first = info[0];
           final content = first[15];
@@ -119,22 +119,31 @@ mixin _LiveDMStreamMixin
               name: extra['reply_uname'],
             );
           }
+          final message = DanmakuMsg(
+            name: name,
+            text: msg,
+            emots: BaseEmote.parseMap(extra['emots']),
+            uemote: uemote,
+            extra: liveExtra,
+            reply: reply,
+            medalInfo: GlobalData().showMedal
+                ? UinfoMedal.lightMedal(user['medal'])
+                : null,
+          );
           addDm(
-            DanmakuMsg(
-              name: name,
-              text: msg,
-              emots: (extra['emots'] as Map<String, dynamic>?)?.map(
-                (k, v) => MapEntry(k, BaseEmote.fromJson(v)),
-              ),
-              uemote: uemote,
-              extra: liveExtra,
-              reply: reply,
-              medalInfo: GlobalData().showMedal
-                  ? UinfoMedal.lightMedal(user['medal'])
-                  : null,
-            ),
+            message,
             DanmakuContentItem(
               msg,
+              rows: uemote?.url.isNotEmpty == true ? 2 : 1,
+              images: [
+                for (final part in message.images)
+                  (
+                    start: part.start,
+                    end: part.end,
+                    aspectRatio: part.image.aspectRatio,
+                    provider: CachedNetworkImageProvider(part.image.url),
+                  ),
+              ],
               color: DanmakuOptions.blockColorful
                   ? Colors.white
                   : DmUtils.decimalToColor(extra['color']),
