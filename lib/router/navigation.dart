@@ -1,4 +1,5 @@
 import 'package:pilinarafuture/common/app_motion.dart';
+import 'package:pilinarafuture/services/route_stack_observer.dart';
 import 'package:pilinarafuture/routes/space/[mid]/params.dart'
     show memberTarget;
 import 'package:pilinarafuture/router/route_contract.dart';
@@ -59,6 +60,24 @@ class _AppPageRoute extends GetPageRoute<dynamic> {
   _AppPageRoute({super.settings, super.parameter, super.routeName, super.page});
 
   bool get _fade => settings is _Entry && (settings as _Entry).fade;
+
+  bool get _video =>
+      settings is _Entry && (settings as _Entry).input.id == RouteId.videoV;
+
+  // GetX 原生转场只识别 MaterialRouteTransitionMixin，两个 GetPageRoute
+  // 之间底页会一直静止，视频页快速淡出后便看不到剩余的返回动画。
+  @override
+  bool canTransitionTo(TransitionRoute<dynamic> nextRoute) =>
+      (nextRoute is _AppPageRoute &&
+          nextRoute._video &&
+          !nextRoute._fade &&
+          !_fade &&
+          Get.defaultTransition == Transition.native) ||
+      super.canTransitionTo(nextRoute);
+
+  // 播放器纹理在暂停或移交小窗时仍在变化，转场期间直接绘制。
+  @override
+  bool get allowSnapshotting => !_video && super.allowSnapshotting;
 
   @override
   DelegatedTransitionBuilder? get delegatedTransition =>
@@ -227,6 +246,23 @@ class AppNavigation extends RouterDelegate<RouteInformation>
       }
     }
     _pages.removeRange(length, _pages.length);
+  }
+
+  void videoToHome() {
+    // 先让首页成为视频页的相邻路由，再 pop。一次性清栈时 Flutter
+    // 会把 didPopNext 交给中间页，首页收不到视频页的退场动画。
+    final top = routeStackObserver.topRoute;
+    if (top != null && top.isCurrent && top.settings == _pages.last) {
+      final intermediate = routeStackObserver.routesBelowWhile(
+        top,
+        (route) => !route.isFirst,
+      );
+      for (final route in intermediate) {
+        detach(route.settings);
+        navigatorKey.currentState!.removeRoute(route);
+      }
+    }
+    home();
   }
 
   void home() {

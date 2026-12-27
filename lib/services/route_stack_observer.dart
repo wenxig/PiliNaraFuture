@@ -5,6 +5,8 @@ import 'package:flutter/widgets.dart';
 class RouteStackObserver extends NavigatorObserver {
   final List<Route<dynamic>> _stack = [];
 
+  Route<dynamic>? get topRoute => _stack.lastOrNull;
+
   @override
   void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) {
     _stack.add(route);

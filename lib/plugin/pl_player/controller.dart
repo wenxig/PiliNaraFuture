@@ -38,6 +38,7 @@ import 'package:pilinarafuture/plugin/pl_player/models/speed_lock_hint.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/video_fit_type.dart';
 import 'package:pilinarafuture/plugin/pl_player/utils/danmaku_options.dart';
 import 'package:pilinarafuture/plugin/pl_player/utils/fullscreen.dart';
+import 'package:pilinarafuture/router/navigation.dart' show nav;
 import 'package:pilinarafuture/services/live_pip_overlay_service.dart';
 import 'package:pilinarafuture/services/pip_overlay_service.dart';
 import 'package:pilinarafuture/services/service_locator.dart';
@@ -943,6 +944,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
     // 如果实例尚未创建，则创建一个新实例
     return (_instance ??= PlPlayerController._())
       ..isLive = isLive
+      .._isCloseAll = false
       .._playerCount += 1;
   }
 
@@ -2854,10 +2856,11 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
   }
 
   void onCloseAll() {
+    if (_isCloseAll) return;
     _isCloseAll = true;
     if (PlatformUtils.isDesktop) exitDesktopFullScreen();
-    dispose();
-    Get.until((route) => route.isFirst);
+    // 只让顶页执行退场动画，播放器纹理留到最后一个页面卸载时释放。
+    nav.videoToHome();
   }
 
   // ──────────────────────────────────────────────
@@ -3223,7 +3226,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
     speedLocked = false;
     _speedLockArmed = false;
     speedLockHint.value = SpeedLockHint.none;
-    if (!_isCloseAll && _playerCount > 1) {
+    if (_playerCount > 1) {
       _playerCount -= 1;
       _heartDuration = 0;
       return;

@@ -903,7 +903,9 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
       showSystemBar();
     }
 
-    if (!videoDetailController.plPlayerController.isCloseAll) {
+    if (videoDetailController.plPlayerController.isCloseAll) {
+      videoDetailController.plPlayerController.dispose();
+    } else {
       if (isInAppPip || _isEnteringPipMode) {
         videoDetailController.makeHeartBeat();
       } else {
@@ -2887,7 +2889,9 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
       result,
       // 当前页被 pop 掉，但下层仍是另一个视频页时，播放器单例的 owner
       // 会在 didPopNext 中切回可见页面；这里不能再由旧页面去 pause 共享播放器。
-      pauseOnPop: !_isEnteringPipMode && !returningToVideoPage,
+      pauseOnPop:
+          videoDetailController.plPlayerController.isCloseAll ||
+          (!_isEnteringPipMode && !returningToVideoPage),
     );
   }
 
@@ -2904,6 +2908,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
     _logSponsorBlock(
       'Checking PiP: count=${VideoStackManager.getCount()}, previousRoute=${Get.previousRoute}, manual=$manual',
     );
+    if (videoDetailController.plPlayerController.isCloseAll) return false;
     if (!manual && !Pref.enableInAppPip) {
       _logSponsorBlock('Reject PiP: in-app PiP is disabled in settings');
       return false;
