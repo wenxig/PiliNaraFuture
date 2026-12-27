@@ -97,19 +97,23 @@ class _FeaturedDanmakuOverlayState extends State<FeaturedDanmakuOverlay> {
   Widget build(BuildContext context) {
     final cue = active;
     if (cue == null) return const SizedBox.shrink();
+    const scale = 4 / 3;
     return Align(
       alignment: cue.alignment,
-      child: Transform.scale(
-        scale: 2 / 3,
-        alignment: cue.alignment,
-        child: FittedBox(
-          fit: BoxFit.scaleDown,
-          child: cue.build(() {
-            cue.dismissed = true;
-            update(
-              Duration(milliseconds: widget.player.positionInMilliseconds),
-            );
-          }),
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Align(
+          widthFactor: scale,
+          heightFactor: scale,
+          child: Transform.scale(
+            scale: scale,
+            child: cue.build(() {
+              cue.dismissed = true;
+              update(
+                Duration(milliseconds: widget.player.positionInMilliseconds),
+              );
+            }),
+          ),
         ),
       ),
     );
@@ -223,7 +227,7 @@ class _VoteCardState extends State<_VoteCard> {
     return DefaultTextStyle(
       style: const TextStyle(color: Colors.white, fontSize: 13),
       child: Container(
-        width: 224,
+        width: 224 * 2 / 3,
         padding: const EdgeInsets.all(9),
         decoration: BoxDecoration(
           color: const Color(0xd4303033),

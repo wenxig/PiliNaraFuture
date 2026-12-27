@@ -30,7 +30,7 @@ class _Player extends Fake implements PlPlayerController {
 }
 
 void main() {
-  testWidgets('投票和打分弹幕在大小窗口均按原尺寸的三分之二显示，关闭按钮可点击', (tester) async {
+  testWidgets('投票和打分弹幕在大小窗口均放大并适配窗口，关闭按钮可点击', (tester) async {
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
       const MethodChannel('dev.fluttercommunity.plus/connectivity_status'),
       (_) async => null,
@@ -110,8 +110,17 @@ void main() {
         player.positionListener(Duration(milliseconds: position));
         await tester.pump();
         expect(find.text(title), findsOneWidget);
+        final transform = find
+            .descendant(of: card, matching: find.byType(Transform))
+            .first;
+        final base = tester.getSize(transform);
+        if (title == '投票') expect(base.width, closeTo(224 * 2 / 3, 0.001));
+        final expected = applyBoxFit(
+          BoxFit.scaleDown,
+          base * (4 / 3),
+          Size(width, width * 9 / 16),
+        ).destination;
         final actual = tester.getRect(card).size;
-        final expected = tester.getSize(card) * (2 / 3);
         expect(actual.width, closeTo(expected.width, 0.001));
         expect(actual.height, closeTo(expected.height, 0.001));
       }
