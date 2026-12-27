@@ -399,6 +399,7 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
       _tapGestureRecognizer = ImmediateTapGestureRecognizer(onTapUp: _onTapUp);
     }
 
+    _tapGestureRecognizer.onPendingTapUp = _revealPendingControls;
     _doubleTapGestureRecognizer = DoubleTapGestureRecognizer()
       ..onDoubleTapDown = _onDoubleTapDown
       ..onDoubleTap = _onDoubleTap
@@ -1417,6 +1418,20 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
     plPlayerController.doubleTapFuc(type);
   }
 
+  bool _revealPendingControls(PointerUpEvent event) {
+    if (event.kind != ui.PointerDeviceKind.touch ||
+        !isFullScreen ||
+        plPlayerController.showControls.value ||
+        plPlayerController.controlsLock.value ||
+        plPlayerController.isLive ||
+        _suspendedDm != null ||
+        _shouldIgnoreTapUp()) {
+      return false;
+    }
+    plPlayerController.controls = true;
+    return true;
+  }
+
   void _onTapUp(TapUpDetails details) {
     if (_shouldIgnoreTapUp()) {
       return;
@@ -1471,6 +1486,10 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
           plPlayerController.triggerFullScreen(status: !isFullScreen);
         }
       default:
+        // 第二次按下时先撤回单击反馈，再由双击动作决定最终状态。
+        if (_tapGestureRecognizer.handledEarly) {
+          plPlayerController.controls = false;
+        }
         onDoubleTapDownMobile(details);
     }
   }
