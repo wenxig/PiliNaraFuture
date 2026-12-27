@@ -410,7 +410,7 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
       _tapGestureRecognizer = ImmediateTapGestureRecognizer(onTapUp: _onTapUp);
     }
 
-    _tapGestureRecognizer.onPendingTapUp = _revealPendingControls;
+    _tapGestureRecognizer.onPendingTapUp = _togglePendingControls;
     if (plPlayerController.enableTwoFingerDoubleTapDm) {
       _twoFingerDoubleTapRecognizer = TwoFingerDoubleTapGestureRecognizer(
         debugOwner: this,
@@ -1523,17 +1523,18 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
     plPlayerController.doubleTapFuc(type);
   }
 
-  bool _revealPendingControls(PointerUpEvent event) {
+  late bool _controlsBeforeTap;
+
+  bool _togglePendingControls(PointerUpEvent event) {
     if (event.kind != ui.PointerDeviceKind.touch ||
-        !isFullScreen ||
-        plPlayerController.showControls.value ||
         plPlayerController.controlsLock.value ||
         plPlayerController.isLive ||
         _suspendedDm != null ||
         _shouldIgnoreTapUp()) {
       return false;
     }
-    plPlayerController.controls = true;
+    _controlsBeforeTap = plPlayerController.showControls.value;
+    plPlayerController.controls = !_controlsBeforeTap;
     return true;
   }
 
@@ -1594,7 +1595,7 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
       default:
         // 第二次按下时先撤回单击反馈，再由双击动作决定最终状态。
         if (_tapGestureRecognizer.handledEarly) {
-          plPlayerController.controls = false;
+          plPlayerController.controls = _controlsBeforeTap;
         }
         onDoubleTapDownMobile(details);
     }
