@@ -12,7 +12,18 @@ abstract interface class DanmakuLeadingIcon implements Listenable {
   ({IconData icon, Color color})? get leadingIcon;
 }
 
+/// A replacement for a UTF-16 range of the original, copyable text.
+typedef DanmakuImage = ({
+  int start,
+  int end,
+  double aspectRatio,
+  ImageProvider provider,
+});
+
 class DanmakuContentItem<T> {
+  final List<DanmakuImage> images;
+  final int rows;
+
   /// 弹幕文本
   final String text;
 
@@ -47,6 +58,8 @@ class DanmakuContentItem<T> {
 
   DanmakuContentItem(
     this.text, {
+    this.images = const [],
+    this.rows = 1,
     this.color = Colors.white,
     this.type = DanmakuItemType.scroll,
     this.selfSend = false,
@@ -57,7 +70,7 @@ class DanmakuContentItem<T> {
     this.fontScale = 1,
     this.fontSize,
     this.extra,
-  });
+  }) : assert(rows == 1 || rows == 2);
 
   @override
   String toString() {

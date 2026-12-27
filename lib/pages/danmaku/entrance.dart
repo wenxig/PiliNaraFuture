@@ -19,16 +19,69 @@ class DanmakuEntrance extends StatelessWidget {
       tween: Tween(begin: 0, end: 1),
       duration: reduced ? AppMotion.instant : AppMotion.standard,
       curve: AppMotion.out,
-      builder: (_, progress, child) => Opacity(
-        opacity: progress,
-        child: Transform.scale(
-          alignment: origin,
-          scale: reduced ? 1 : .94 + .06 * progress,
-          transformHitTests: false,
-          child: child,
-        ),
-      ),
+      builder: (_, progress, child) => frame(context, progress, child),
       child: child,
+    );
+  }
+
+  Widget frame(BuildContext context, double progress, Widget? child) {
+    final reduced = MediaQuery.disableAnimationsOf(context);
+    return Opacity(
+      opacity: progress,
+      child: Transform.scale(
+        alignment: origin,
+        scale: reduced ? 1 : .94 + .06 * progress,
+        transformHitTests: false,
+        child: child,
+      ),
+    );
+  }
+}
+
+/// Keep each outgoing menu at its own position until its animation finishes.
+class DanmakuMenuLayer extends StatelessWidget {
+  const DanmakuMenuLayer({super.key, required this.menu});
+
+  final Positioned? menu;
+
+  static Widget _transition(Widget widget, Animation<double> animation) {
+    final position = widget as Positioned;
+    final menu = position.child as DanmakuEntrance;
+    return Stack(
+      children: [
+        Positioned(
+          top: position.top,
+          right: position.right,
+          child: AnimatedBuilder(
+            animation: animation,
+            builder: (context, child) =>
+                menu.frame(context, animation.value, child),
+            child: menu.child,
+          ),
+        ),
+      ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final reduced = MediaQuery.disableAnimationsOf(context);
+    return AnimatedSwitcher(
+      duration: reduced ? AppMotion.instant : AppMotion.standard,
+      reverseDuration: reduced ? AppMotion.instant : AppMotion.press,
+      switchInCurve: AppMotion.out,
+      switchOutCurve: Curves.easeInOut,
+      transitionBuilder: _transition,
+      layoutBuilder: (current, previous) => Stack(
+        fit: StackFit.expand,
+        children: [
+          for (final outgoing in previous)
+            IgnorePointer(key: outgoing.key, child: outgoing),
+          if (current != null)
+            IgnorePointer(key: current.key, ignoring: false, child: current),
+        ],
+      ),
+      child: menu,
     );
   }
 }

@@ -17,6 +17,7 @@ abstract final class DmUtils {
   }
 
   static ui.Paragraph generateParagraph({
+    double? imageHeight,
     required DanmakuContentItem content,
     required double fontSize,
     required int fontWeight,
@@ -37,6 +38,7 @@ abstract final class DmUtils {
 
     _appendLeadingIcon(builder, content, effectiveFontSize);
     _appendNormalDanmakuText(
+      imageHeight: imageHeight ?? effectiveFontSize,
       builder: builder,
       content: content,
       textStyle: ui.TextStyle(
@@ -56,6 +58,7 @@ abstract final class DmUtils {
   }
 
   static ui.Image recordDanmakuImage({
+    double? imageHeight,
     required ui.Paragraph contentParagraph,
     required DanmakuContentItem content,
     required double fontSize,
@@ -109,6 +112,7 @@ abstract final class DmUtils {
         stroke: strokePaint,
       );
       _appendNormalDanmakuText(
+        imageHeight: imageHeight ?? effectiveFontSize,
         builder: builder,
         content: content,
         textStyle: ui.TextStyle(
@@ -317,6 +321,7 @@ abstract final class DmUtils {
   }
 
   static void _appendNormalDanmakuText({
+    required double imageHeight,
     required ui.ParagraphBuilder builder,
     required DanmakuContentItem content,
     required ui.TextStyle textStyle,
@@ -330,10 +335,23 @@ abstract final class DmUtils {
     }
 
     void appendText() {
-      builder
-        ..pushStyle(textStyle)
-        ..addText(content.text)
-        ..pop();
+      builder.pushStyle(textStyle);
+      var start = 0;
+      for (final image in content.images) {
+        if (image.start > start) {
+          builder.addText(content.text.substring(start, image.start));
+        }
+        builder.addPlaceholder(
+          imageHeight * image.aspectRatio,
+          imageHeight,
+          ui.PlaceholderAlignment.middle,
+        );
+        start = image.end;
+      }
+      if (start < content.text.length) {
+        builder.addText(content.text.substring(start));
+      }
+      builder.pop();
     }
 
     if (content.count case final count?) {

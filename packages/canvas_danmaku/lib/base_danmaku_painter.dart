@@ -47,6 +47,9 @@ abstract base class BaseDanmakuPainter extends CustomPainter {
       final dst = Rect.fromLTWH(dx, dy, item.width, item.height);
       canvas.drawImageRect(img, src, dst, _paint);
     }
+    if (item.content.images.isNotEmpty) {
+      item.paintImages(canvas, Offset(dx, dy));
+    }
   }
 
   @override

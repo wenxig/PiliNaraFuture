@@ -3,17 +3,20 @@ import 'package:pilinarafuture/models_new/live/live_room_info_h5/anchor_info.dar
 import 'package:pilinarafuture/models_new/live/live_room_info_h5/room_info.dart';
 
 class RoomInfoH5Data {
+  final int? likes;
   RoomInfo? roomInfo;
   AnchorInfo? anchorInfo;
   WatchedShow? watchedShow;
 
   RoomInfoH5Data({
+    this.likes,
     this.roomInfo,
     this.anchorInfo,
     this.watchedShow,
   });
 
   factory RoomInfoH5Data.fromJson(Map<String, dynamic> json) => RoomInfoH5Data(
+    likes: json['like_info_v3']?['total_likes'],
     roomInfo: json['room_info'] == null
         ? null
         : RoomInfo.fromJson(json['room_info'] as Map<String, dynamic>),

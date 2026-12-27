@@ -23,6 +23,19 @@ class DanmakuMsg {
     this.medalInfo,
   });
 
+  Iterable<({int start, int end, BaseEmote image})> get images sync* {
+    if (uemote case final image? when image.url.isNotEmpty) {
+      yield (start: 0, end: text.length, image: image);
+      return;
+    }
+    final inline = emots;
+    if (inline == null || inline.isEmpty) return;
+    final tokens = RegExp(inline.keys.map(RegExp.escape).join('|'));
+    for (final match in tokens.allMatches(text)) {
+      yield (start: match.start, end: match.end, image: inline[match[0]]!);
+    }
+  }
+
   factory DanmakuMsg.fromPrefetch(Map<String, dynamic> obj) {
     final user = obj['user'];
     BaseEmote? uemote;
@@ -43,9 +56,7 @@ class DanmakuMsg {
     return DanmakuMsg(
       name: user['base']['name'],
       text: obj['text'],
-      emots: (obj['emots'] as Map<String, dynamic>?)?.map(
-        (k, v) => MapEntry(k, BaseEmote.fromJson(v)),
-      ),
+      emots: BaseEmote.parseMap(obj['emots']),
       uemote: uemote,
       reply: reply,
       extra: LiveDanmaku(

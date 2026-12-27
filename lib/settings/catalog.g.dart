@@ -154,6 +154,7 @@ abstract final class K {
   static const danmakuShowArea = DoubleKey._('danmakuShowArea', 1.0, null, null, 2);
   static const danmakuOpacity = DoubleKey._('danmakuOpacity', 0.8, null, null, 2);
   static const enableSmallDanmaku = BoolKey._('enableSmallDanmaku', true);
+  static const featuredDanmakuScale = DoubleKey._('featuredDanmakuScale', 1.0, null, null, 1);
   static const danmakuLineHeight = DoubleKey._('danmakuLineHeight', 1.2, null, null, 1);
   static const enableCustomDanmakuFont = BoolKey._('enableCustomDanmakuFont', false);
   static const danmakuDuration = DoubleKey._('danmakuDuration', 12.0, null, null, 1);
@@ -732,6 +733,7 @@ const registeredFields = <String, ReadKey<Object>>{
   'danmakuShowArea': K.danmakuShowArea,
   'danmakuOpacity': K.danmakuOpacity,
   'enableSmallDanmaku': K.enableSmallDanmaku,
+  'featuredDanmakuScale': K.featuredDanmakuScale,
   'danmakuLineHeight': K.danmakuLineHeight,
   'enableCustomDanmakuFont': K.enableCustomDanmakuFont,
   'danmakuDuration': K.danmakuDuration,
@@ -1096,6 +1098,7 @@ const policies = <String, BackupPolicy>{
   'enableSmallDanmaku': BackupPolicy.standard,
   'danmakuFontScale': BackupPolicy.standard,
   'danmakuFontScaleFS': BackupPolicy.standard,
+  'featuredDanmakuScale': BackupPolicy.standard,
   'danmakuLineHeight': BackupPolicy.standard,
   'strokeWidth': BackupPolicy.standard,
   'fontWeight': BackupPolicy.standard,

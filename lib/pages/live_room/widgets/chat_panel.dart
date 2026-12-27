@@ -4,7 +4,7 @@ import 'package:pilinarafuture/common/widgets/badge.dart';
 import 'package:pilinarafuture/common/widgets/flutter/live_list_view.dart';
 import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
 import 'package:pilinarafuture/common/widgets/gesture/tap_gesture_recognizer.dart';
-import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
+import 'package:pilinarafuture/common/widgets/image/platform_image.dart';
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show platformClampingPhysics;
 import 'package:pilinarafuture/http/live.dart';
@@ -38,10 +38,7 @@ class LiveRoomChatPanel extends StatelessWidget {
     late final bg = isPP
         ? Colors.black.withValues(alpha: 0.4)
         : const Color(0x15FFFFFF);
-    late final nameColor = isPP
-        ? Colors.white.withValues(alpha: 0.9)
-        : Colors.white.withValues(alpha: 0.6);
-    late final devicePixelRatio = MediaQuery.devicePixelRatioOf(context);
+    const nameColor = Color(0xFFAFE3F6);
     late final colorScheme = ColorScheme.of(context);
     late final primary = colorScheme.isDark
         ? colorScheme.primary
@@ -53,9 +50,9 @@ class LiveRoomChatPanel extends StatelessWidget {
             key: const PageStorageKey(LiveRoomChatPanel),
             // multiply by 2 to account for separators
             initialIndex: liveRoomController.trimDmIndex * 2,
-            padding: const .symmetric(horizontal: 12),
+            padding: const .symmetric(horizontal: 16),
             controller: liveRoomController.scrollController,
-            separatorBuilder: (_, _) => const SizedBox(height: 8),
+            separatorBuilder: (_, _) => const SizedBox(height: 6),
             itemCount: liveRoomController.builtLength =
                 liveRoomController.messages.length,
             physics: platformClampingPhysics,
@@ -110,9 +107,9 @@ class LiveRoomChatPanel extends StatelessWidget {
                               ?medal,
                               TextSpan(
                                 text: '${item.name}: ',
-                                style: TextStyle(
+                                style: const TextStyle(
                                   color: nameColor,
-                                  fontSize: 14,
+                                  fontSize: 15,
                                 ),
                                 recognizer: item.extra.mid == 0
                                     ? null
@@ -129,12 +126,12 @@ class LiveRoomChatPanel extends StatelessWidget {
                                   text: '@${reply.name} ',
                                   style: TextStyle(
                                     color: primary,
-                                    fontSize: 14,
+                                    fontSize: 15,
                                   ),
                                   recognizer: NoDeadlineTapGestureRecognizer()
                                     ..onTap = () => nav.space(reply.mid),
                                 ),
-                              _buildMsg(devicePixelRatio, item),
+                              _buildMsg(item),
                             ],
                           ),
                         ),
@@ -155,95 +152,6 @@ class LiveRoomChatPanel extends StatelessWidget {
             },
           ),
         ),
-        if (kDebugMode && liveRoomController.showSuperChat) ...[
-          Positioned(
-            top: 50,
-            right: 0,
-            child: TextButton(
-              onPressed: () {
-                final item = SuperChatItem.random;
-                liveRoomController
-                  ..superChatMsg.insert(0, item)
-                  ..addDm(item);
-              },
-              child: Text(
-                tr('pages.live_room.widgets.chat_panel.text_fd6be576'),
-              ),
-            ),
-          ),
-          Positioned(
-            right: 0,
-            top: 90,
-            child: TextButton(
-              onPressed: () {
-                if (liveRoomController.superChatMsg.isNotEmpty) {
-                  liveRoomController.superChatMsg.removeLast();
-                }
-              },
-              child: Text(
-                tr('pages.live_room.widgets.chat_panel.text_f38ca49b'),
-              ),
-            ),
-          ),
-        ],
-        if (liveRoomController.showSuperChat)
-          Positioned(
-            top: 12,
-            right: 12,
-            child: Obx(() {
-              final isEmpty = liveRoomController.superChatMsg.isEmpty;
-              return AnimatedOpacity(
-                opacity: isEmpty ? 0 : 1,
-                duration: const Duration(milliseconds: 120),
-                child: GestureDetector(
-                  onTap: isEmpty
-                      ? null
-                      : () {
-                          final pages = liveRoomController.pageController;
-                          if (MediaQuery.disableAnimationsOf(context)) {
-                            pages?.jumpToPage(1);
-                            return;
-                          }
-                          pages?.animateToPage(
-                            1,
-                            duration: const Duration(milliseconds: 200),
-                            curve: Curves.easeInOut,
-                          );
-                        },
-                  child: Container(
-                    decoration: BoxDecoration(
-                      borderRadius: const BorderRadius.all(Radius.circular(8)),
-                      color: const Color(0x2FFFFFFF),
-                      border: Border.all(color: Colors.white24, width: 0.7),
-                    ),
-                    padding: const EdgeInsets.fromLTRB(10, 4, 4, 4),
-                    child: Text.rich(
-                      style: const TextStyle(color: Colors.white, height: 1),
-                      strutStyle: const StrutStyle(height: 1, leading: 0),
-                      TextSpan(
-                        children: [
-                          TextSpan(
-                            text: tr(
-                              'pages.live_room.widgets.chat_panel.text_230dd6e5',
-                              [liveRoomController.superChatMsg.length],
-                            ),
-                          ),
-                          const WidgetSpan(
-                            alignment: PlaceholderAlignment.middle,
-                            child: Icon(
-                              size: 18,
-                              Icons.keyboard_arrow_right,
-                              color: Colors.white,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              );
-            }),
-          ),
         Obx(
           () => liveRoomController.disableAutoScroll.value
               ? Positioned(
@@ -264,70 +172,39 @@ class LiveRoomChatPanel extends StatelessWidget {
     );
   }
 
-  InlineSpan _buildMsg(double devicePixelRatio, DanmakuMsg obj) {
-    final uemote = obj.uemote;
-    if (uemote != null) {
-      // "room_{{room_id}}_{{int}}", "official_{{int}}" or "upower_[{{emote}}]"
-      const upowerDefaultPx = 162.0;
-      late final double width;
-      late final double height;
-      if (uemote.isUpower) {
-        width = upowerDefaultPx / devicePixelRatio;
-        height = upowerDefaultPx / devicePixelRatio;
-      } else if (uemote.isOfficial) {
-        width = uemote.width / devicePixelRatio * 1.25;
-        height = uemote.height / devicePixelRatio * 1.25;
-      } else {
-        width = uemote.width / devicePixelRatio;
-        height = uemote.height / devicePixelRatio;
+  InlineSpan _buildMsg(DanmakuMsg message) {
+    final parts = <InlineSpan>[];
+    var start = 0;
+    for (final part in message.images) {
+      if (part.start > start) {
+        parts.add(TextSpan(text: message.text.substring(start, part.start)));
       }
-      return WidgetSpan(
-        child: NetworkImgLayer(
-          src: uemote.url,
-          type: .emote,
-          width: width,
-          height: height,
+      final height = message.uemote?.url.isNotEmpty == true ? 44.0 : 22.0;
+      final label = message.text.substring(part.start, part.end);
+      parts.add(
+        WidgetSpan(
+          alignment: PlaceholderAlignment.middle,
+          child: Image(
+            image: CachedNetworkImageProvider(part.image.url),
+            width: height * part.image.aspectRatio,
+            height: height,
+            fit: BoxFit.contain,
+            semanticLabel: label,
+            errorBuilder: (_, _, _) =>
+                Text(label, style: const TextStyle(color: Colors.white)),
+          ),
         ),
       );
+      start = part.end;
     }
-    final emots = obj.emots;
-    if (emots != null) {
-      RegExp regExp = RegExp(emots.keys.map(RegExp.escape).join('|'));
-      final List<InlineSpan> spanChildren = <InlineSpan>[];
-      obj.text.splitMapJoin(
-        regExp,
-        onMatch: (match) {
-          final key = match[0]!;
-          final emote = emots[key]!;
-          spanChildren.add(
-            WidgetSpan(
-              child: NetworkImgLayer(
-                src: emote.url,
-                type: .emote,
-                width: emote.width,
-                height: emote.height,
-              ),
-            ),
-          );
-          return '';
-        },
-        onNonMatch: (String nonMatchStr) {
-          spanChildren.add(
-            TextSpan(
-              text: nonMatchStr,
-              style: const TextStyle(color: Colors.white, fontSize: 14),
-            ),
-          );
-          return '';
-        },
-      );
-      return TextSpan(children: spanChildren);
-    } else {
-      return TextSpan(
-        text: obj.text,
-        style: const TextStyle(color: Colors.white, fontSize: 14),
-      );
-    }
+    return TextSpan(
+      style: const TextStyle(color: Colors.white, fontSize: 15, height: 1.4),
+      children: [
+        ...parts,
+        if (start < message.text.length)
+          TextSpan(text: message.text.substring(start)),
+      ],
+    );
   }
 
   void _showMsgMenu(

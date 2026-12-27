@@ -410,7 +410,7 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
       _tapGestureRecognizer = ImmediateTapGestureRecognizer(onTapUp: _onTapUp);
     }
 
-    _tapGestureRecognizer.onPendingTapUp = _revealPendingControls;
+    _tapGestureRecognizer.onPendingTapUp = _togglePendingControls;
     if (plPlayerController.enableTwoFingerDoubleTapDm) {
       _twoFingerDoubleTapRecognizer = TwoFingerDoubleTapGestureRecognizer(
         debugOwner: this,
@@ -1523,17 +1523,21 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
     plPlayerController.doubleTapFuc(type);
   }
 
-  bool _revealPendingControls(PointerUpEvent event) {
+  late bool _controlsBeforeTap;
+
+  // 已展开的弹幕保留菜单，重复点击交给画面手势处理。
+  bool get _dmConsumesTap => _suspendedDm != null && _dmOffset.value == null;
+
+  bool _togglePendingControls(PointerUpEvent event) {
     if (event.kind != ui.PointerDeviceKind.touch ||
-        !isFullScreen ||
-        plPlayerController.showControls.value ||
         plPlayerController.controlsLock.value ||
         plPlayerController.isLive ||
-        _suspendedDm != null ||
+        _dmConsumesTap ||
         _shouldIgnoreTapUp()) {
       return false;
     }
-    plPlayerController.controls = true;
+    _controlsBeforeTap = plPlayerController.showControls.value;
+    plPlayerController.controls = !_controlsBeforeTap;
     return true;
   }
 
@@ -1546,7 +1550,7 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
       case ui.PointerDeviceKind.mouse when PlatformUtils.isDesktop:
         plPlayerController.onDoubleTapCenter();
       default:
-        if (_suspendedDm == null) {
+        if (!_dmConsumesTap) {
           plPlayerController.controls = !plPlayerController.showControls.value;
         } else if (_suspendedDm!.suspend) {
           _dmOffset.value = details.localPosition;
@@ -1594,7 +1598,7 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
       default:
         // 第二次按下时先撤回单击反馈，再由双击动作决定最终状态。
         if (_tapGestureRecognizer.handledEarly) {
-          plPlayerController.controls = false;
+          plPlayerController.controls = _controlsBeforeTap;
         }
         onDoubleTapDownMobile(details);
     }
@@ -2090,14 +2094,16 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
 
         if (plPlayerController.enableTapDm)
           Obx(() {
-            if (!plPlayerController.enableShowDanmakuAdaptive.value) {
-              return const SizedBox.shrink();
-            }
-            final dmOffset = _dmOffset.value;
-            if (dmOffset != null && _suspendedDm != null) {
-              return _buildDmAction(_suspendedDm!, dmOffset);
-            }
-            return const SizedBox.shrink();
+            final offset = _dmOffset.value;
+            final item = _suspendedDm;
+            return DanmakuMenuLayer(
+              menu:
+                  plPlayerController.enableShowDanmakuAdaptive.value &&
+                      offset != null &&
+                      item != null
+                  ? _buildDmAction(item, offset)
+                  : null,
+            );
           }),
 
         /// 长按倍速 toast
@@ -3055,12 +3061,12 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
     return null;
   }
 
-  Widget _buildDmAction(DanmakuItem<DanmakuExtra> item, Offset offset) {
+  Positioned? _buildDmAction(DanmakuItem<DanmakuExtra> item, Offset offset) {
     final dx = offset.dx;
     // fullscreen
     if (dx > maxWidth) {
       _removeDmAction();
-      return const SizedBox.shrink();
+      return null;
     }
 
     final seekOffset = _getValidOffset(item.content.text);
@@ -3083,17 +3089,17 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
 
     if (right > (maxWidth - item.xPosition)) {
       _removeDmAction();
-      return const SizedBox.shrink();
+      return null;
     }
 
     final extra = item.content.extra;
 
     final arrow = _tipCenter(overlayWidth, _actionItemHeight, triangleOffset);
     return Positioned(
+      key: ObjectKey(item),
       right: right,
       top: top,
       child: DanmakuEntrance(
-        key: ObjectKey(item),
         origin: Alignment(
           2 * arrow / overlayWidth - 1,
           -1 - 2 * _triangleHeight / _actionItemHeight,

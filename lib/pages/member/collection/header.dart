@@ -165,17 +165,19 @@ class CollectionHeader extends StatelessWidget {
 }
 
 /// Observe the header without claiming the drag from the nested scroll view.
-/// Only a downward gesture that started on an already expanded cover can open it.
+/// The expanded profile and tabs share the cover gesture down to the list edge.
 class CollectionPull extends StatefulWidget {
   const CollectionPull({
     super.key,
     required this.child,
     required this.height,
+    this.listKey,
     required this.atTop,
     required this.onOpen,
   });
   final Widget child;
   final double height;
+  final GlobalKey? listKey;
   final bool Function() atTop;
   final ValueChanged<double> onOpen;
 
@@ -230,8 +232,13 @@ class _CollectionPullState extends State<CollectionPull>
   void _down(PointerDownEvent event) {
     if (_pointer != null ||
         event.buttons != kPrimaryButton ||
-        event.localPosition.dy > widget.height + _pull.value ||
         !widget.atTop()) {
+      return;
+    }
+    final list = widget.listKey?.currentContext?.findRenderObject();
+    if (list is RenderBox && list.hasSize) {
+      if (list.globalToLocal(event.position).dy >= 0) return;
+    } else if (event.localPosition.dy > widget.height + _pull.value) {
       return;
     }
     _pointer = event.pointer;

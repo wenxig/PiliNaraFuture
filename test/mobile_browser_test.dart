@@ -1,0 +1,79 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:pilinarafuture/pages/webview/mobile_browser.dart';
+
+void main() {
+  testWidgets('mobile browser morphs, docks, reverses and preserves its page', (
+    tester,
+  ) async {
+    final view = tester.view
+      ..devicePixelRatio = 1
+      ..physicalSize = const Size(400, 800);
+    addTearDown(view.resetPhysicalSize);
+    addTearDown(view.resetDevicePixelRatio);
+    const key = ValueKey('page');
+    Future<void> show(bool expanded, {bool reduced = false}) =>
+        tester.pumpWidget(
+          MaterialApp(
+            home: Builder(
+              builder: (context) => MediaQuery(
+                data: MediaQuery.of(context).copyWith(
+                  padding: const EdgeInsets.fromLTRB(32, 24, 16, 12),
+                  disableAnimations: reduced,
+                ),
+                child: MobileBrowser(
+                  expanded: expanded,
+                  title: const Text('Browser'),
+                  progress: const SizedBox.shrink(),
+                  actions: List.generate(
+                    3,
+                    (_) => IconButton(
+                      onPressed: () {},
+                      icon: const Icon(Icons.star),
+                    ),
+                  ),
+                  child: const ColoredBox(key: key, color: Colors.white),
+                ),
+              ),
+            ),
+          ),
+        );
+    await show(false);
+    final page = find.byKey(key);
+    final element = tester.element(page);
+    double top() => tester.getTopLeft(page).dy;
+    expect(top(), 80);
+    await show(true);
+    await tester.pumpAndSettle();
+    expect(top(), 60);
+    view.physicalSize = const Size(800, 400);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 80));
+    expect(top(), inExclusiveRange(0, 60));
+    await tester.pumpAndSettle();
+    expect(tester.getRect(page), Offset.zero & const Size(800, 400));
+    final arrow = find.byIcon(Icons.chevron_right_rounded);
+    await tester.tap(arrow);
+    await tester.pumpAndSettle();
+    expect(tester.getCenter(arrow).dx, greaterThan(760));
+    await tester.drag(arrow, const Offset(-600, 100));
+    await tester.pumpAndSettle();
+    expect(tester.getCenter(arrow).dx, lessThan(60));
+    await tester.tap(arrow);
+    await tester.pumpAndSettle();
+    expect(find.byType(BackButton).hitTestable(), findsOneWidget);
+    await show(false);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 80));
+    final before = top();
+    expect(before, inExclusiveRange(0, 80));
+    await show(true);
+    expect(top(), closeTo(before, .01));
+    await tester.pumpAndSettle();
+    expect(top(), 0);
+    view.physicalSize = const Size(400, 800);
+    await show(true, reduced: true);
+    expect(top(), 60);
+    expect(tester.element(page), same(element));
+  });
+}

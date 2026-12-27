@@ -2134,6 +2134,14 @@
             "legacy": true
           },
           {
+            "address": "featuredDanmakuScale",
+            "backup": "standard",
+            "type": "double",
+            "key": "featuredDanmakuScale",
+            "precision": 1,
+            "default": 1.0
+          },
+          {
             "address": "danmakuLineHeight",
             "backup": "standard",
             "type": "double",

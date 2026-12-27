@@ -1,58 +1,49 @@
 class BaseEmote {
-  late String url;
-  late String emoticonUnique;
-  late double width;
-  late double height;
-  late final isUpower = emoticonUnique.startsWith('upower_');
-  late final isOfficial = emoticonUnique.startsWith('official_');
-  late final isRoom = emoticonUnique.startsWith('room_');
+  final String url;
+  final String emoticonUnique;
+  final double width;
+  final double height;
 
-  BaseEmote.fromJson(Map<String, dynamic> json) {
-    url = json['url'];
-    emoticonUnique = json['emoticon_unique'];
-    width = (json['width'] as num).toDouble();
-    height = (json['height'] as num?)?.toDouble() ?? width;
+  BaseEmote.fromJson(Map<String, dynamic> json)
+    : url = _url(json['url']),
+      emoticonUnique = json['emoticon_unique'] as String? ?? '',
+      width = _dimension(json['width']),
+      height = _dimension(json['height'] ?? json['width']);
+
+  static double _dimension(dynamic value) =>
+      value is num && value.isFinite && value > 0 ? value.toDouble() : 1;
+
+  static String _url(dynamic raw) {
+    if (raw is! String) return '';
+    final uri = Uri.tryParse(raw);
+    if (uri == null ||
+        uri.host.isEmpty ||
+        !const ['', 'http', 'https'].contains(uri.scheme)) {
+      return '';
+    }
+    return uri.replace(scheme: 'https').toString();
   }
 
-  Map<String, dynamic> toJson() => <String, dynamic>{
+  double get aspectRatio => (width / height).clamp(.25, 4.0);
+
+  static Map<String, BaseEmote>? parseMap(dynamic raw) {
+    if (raw is! Map || raw.isEmpty) return null;
+    final result = <String, BaseEmote>{};
+    for (final entry in raw.entries) {
+      if (entry.key is String &&
+          entry.key.isNotEmpty == true &&
+          entry.value is Map<String, dynamic>) {
+        final image = BaseEmote.fromJson(entry.value);
+        if (image.url.isNotEmpty) result[entry.key] = image;
+      }
+    }
+    return result.isEmpty ? null : result;
+  }
+
+  Map<String, dynamic> toJson() => {
     'url': url,
     'emoticon_unique': emoticonUnique,
     'width': width,
     'height': height,
   };
 }
-
-// class Emote extends BaseEmote {
-//   late int count;
-//   late String descript;
-//   late String emoji;
-//   late int emoticonId;
-// }
-
-/*
-{
-  "bulge_display": 1,
-  "emoticon_unique": "upower_[{{emote}}]",
-  "height": {{height}},
-  "in_player_area": 1,
-  "is_dynamic": 0, // 0 or 1
-  "url": "{{url}}",
-  "width": {{width}}
-}
-
-{
-  "bulge_display": 1,
-  "emoticon_unique": "room_{{room_id}}_{{int}}",
-  "height": {{height}},
-  "in_player_area": 1,
-  "is_dynamic": 1,
-  "url": "{{url}}",
-  "width": {{width}}
-}
-
-*/
-// class Uemote extends BaseEmote {
-//   late int bulgeDisplay;
-//   late int inPlayerArea;
-//   late int isDynamic;
-// }

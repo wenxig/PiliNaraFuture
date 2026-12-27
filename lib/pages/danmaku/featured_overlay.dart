@@ -15,6 +15,7 @@ import 'package:pilinarafuture/http/loading_state.dart';
 import 'package:pilinarafuture/models/dynamics/vote_model.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
 import 'package:pilinarafuture/utils/accounts.dart';
+import 'package:pilinarafuture/settings/settings.dart';
 
 part 'grade_card.dart';
 
@@ -99,7 +100,15 @@ class _FeaturedDanmakuOverlayState extends State<FeaturedDanmakuOverlay> {
   Widget build(BuildContext context) {
     final cue = active;
     if (cue == null) return const SizedBox.shrink();
-    const scale = 4 / 3;
+    return StreamBuilder<double>(
+      stream: prefs.watch(K.featuredDanmakuScale),
+      initialData: prefs.read(K.featuredDanmakuScale),
+      builder: (context, snapshot) => _buildCard(cue, snapshot.requireData),
+    );
+  }
+
+  Widget _buildCard(FeaturedDanmakuCue cue, double multiplier) {
+    final scale = 4 / 3 * multiplier.clamp(0.5, 2.5);
     return Align(
       alignment: cue.alignment,
       child: DanmakuEntrance(

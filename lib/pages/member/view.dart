@@ -66,6 +66,7 @@ class MemberPage extends StatefulWidget {
 }
 
 class _MemberPageState extends State<MemberPage> {
+  final _listKey = GlobalKey();
   late final int _mid;
   late final String _heroTag;
   late final MemberController _userController;
@@ -209,7 +210,12 @@ class _MemberPageState extends State<MemberPage> {
                         ),
                       ),
                     ),
-                  Expanded(child: RefreshGestureRegion(child: _buildBody)),
+                  Expanded(
+                    child: RefreshGestureRegion(
+                      key: _listKey,
+                      child: _buildBody,
+                    ),
+                  ),
                 ],
               ),
             )
@@ -217,6 +223,7 @@ class _MemberPageState extends State<MemberPage> {
     );
     if (!pull) return scroll;
     return CollectionPull(
+      listKey: _listKey,
       height: collectionHeight(width),
       atTop: () {
         final outer = _userController.scrollKey.currentState?.outerController;

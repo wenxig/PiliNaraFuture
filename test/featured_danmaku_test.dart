@@ -168,6 +168,21 @@ void main() {
         final actual = tester.getRect(card).size;
         expect(actual.width, closeTo(expected.width, 0.001));
         expect(actual.height, closeTo(expected.height, 0.001));
+        if (width == 800) {
+          await tester.runAsync(
+            () => GStorage.setting.put('featuredDanmakuScale', 0.5),
+          );
+          await tester.pumpAndSettle();
+          expect(
+            tester.getSize(card).width,
+            closeTo(expected.width / 2, 0.001),
+          );
+          await tester.runAsync(
+            () => GStorage.setting.delete('featuredDanmakuScale'),
+          );
+          await tester.pumpAndSettle();
+          expect(tester.getSize(card).width, closeTo(expected.width, 0.001));
+        }
       }
 
       await tester.tap(find.byIcon(Icons.close));
