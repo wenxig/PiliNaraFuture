@@ -6,6 +6,7 @@
 
 import 'dart:async' show Completer;
 
+import 'package:pilinarafuture/common/app_motion.dart';
 import 'package:pilinarafuture/common/widgets/refresh_layout.dart';
 import 'package:pilinarafuture/common/widgets/scroll_behavior.dart';
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
@@ -419,11 +420,13 @@ class RefreshIndicatorState extends State<RefreshIndicator>
       case RefreshIndicatorStatus.done:
         await _scaleController.animateTo(
           1.0,
+          curve: AppMotion.out,
           duration: _kIndicatorScaleDuration,
         );
       case RefreshIndicatorStatus.canceled:
         await _positionController.animateTo(
           0.0,
+          curve: AppMotion.out,
           duration: _kIndicatorScaleDuration,
         );
       case RefreshIndicatorStatus.drag:
@@ -448,6 +451,7 @@ class RefreshIndicatorState extends State<RefreshIndicator>
     _positionController
         .animateTo(
           1.0 / _kDragSizeFactorLimit,
+          curve: AppMotion.out,
           duration: _kIndicatorSnapDuration,
         )
         .whenComplete(() {

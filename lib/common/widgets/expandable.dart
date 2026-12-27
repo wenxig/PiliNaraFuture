@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/common/app_motion.dart';
 import 'package:pilinarafuture/common/widgets/animated_multi_height.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -21,7 +22,7 @@ class ExpandablePanel extends StatelessWidget {
       alignment: .topLeft,
       firstChild: collapsed,
       secondChild: expanded,
-      sizeCurve: Curves.linear,
+      sizeCurve: AppMotion.move,
       crossFadeState: expand ? .showSecond : .showFirst,
       duration: const Duration(milliseconds: 300),
     );
@@ -33,7 +34,7 @@ class _AnimatedCross extends StatefulWidget {
   const _AnimatedCross({
     required this.firstChild,
     required this.secondChild,
-    this.sizeCurve = Curves.linear,
+    this.sizeCurve = AppMotion.move,
     this.alignment = Alignment.topCenter,
     required this.crossFadeState,
     required this.duration,

@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/common/app_motion.dart';
 import 'package:flutter/widgets.dart';
 
 import 'package:pilinarafuture/http/browser_relay.dart';
@@ -63,6 +64,8 @@ class CachedNetworkImage extends StatelessWidget {
           : child;
       if (fadeInDuration == Duration.zero) return content;
       return AnimatedSwitcher(
+        switchInCurve: AppMotion.out,
+        switchOutCurve: AppMotion.out.flipped,
         duration: fadeInDuration,
         reverseDuration: fadeOutDuration,
         child: content,

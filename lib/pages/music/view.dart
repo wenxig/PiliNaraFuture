@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/common/app_motion.dart';
 import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
@@ -84,6 +85,7 @@ class _MusicDetailPageState extends CommonDynPageState<MusicDetailPage> {
         if (controller.infoState.value case Success(:final response)) {
           final showTitle = controller.showTitle.value;
           return AnimatedOpacity(
+            curve: AppMotion.out,
             opacity: showTitle ? 1 : 0,
             duration: const Duration(milliseconds: 300),
             child: IgnorePointer(

@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/common/app_motion.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// 小窗控制按钮:固定触控目标 + hover 高亮。
@@ -44,6 +45,7 @@ class _PipControlButtonState extends State<PipControlButton> {
         child: SizedBox.square(
           dimension: widget.targetSize,
           child: AnimatedContainer(
+            curve: AppMotion.out,
             duration: const Duration(milliseconds: 120),
             decoration: BoxDecoration(
               color: _hovering

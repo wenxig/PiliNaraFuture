@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/common/app_motion.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 
 import 'dart:convert';
@@ -246,6 +247,7 @@ class _VoteCardState extends State<_VoteCard> {
                   ),
                 ),
                 AnimatedOpacity(
+                  curve: AppMotion.out,
                   opacity: voted ? 1 : 0,
                   duration: const Duration(milliseconds: 350),
                   child: Text(

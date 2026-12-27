@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/common/app_motion.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 
@@ -129,7 +130,10 @@ class _PayCoinsPageState extends State<PayCoinsPage>
       duration: const Duration(milliseconds: 50),
     );
     _slide22Anim = _slide22Controller.drive(
-      Tween<Offset>(begin: Offset.zero, end: const Offset(0.0, -0.2)),
+      Tween<Offset>(
+        begin: Offset.zero,
+        end: const Offset(0.0, -0.2),
+      ).chain(CurveTween(curve: AppMotion.move)),
     );
     _scale22Controller = AnimationController(
       vsync: this,
@@ -145,20 +149,27 @@ class _PayCoinsPageState extends State<PayCoinsPage>
       Tween<Offset>(
         begin: Offset.zero,
         end: const Offset(0.0, -2.0),
-      ).chain(CurveTween(curve: const Interval(0.0, 2 / 3))),
+      ).chain(
+        CurveTween(curve: const Interval(0.0, 2 / 3, curve: AppMotion.out)),
+      ),
     );
     _coinFadeAnim = _coinController.drive(
       Tween<double>(
         begin: 1.0,
         end: 0.0,
-      ).chain(CurveTween(curve: const Interval(2 / 3, 1.0))),
+      ).chain(
+        CurveTween(curve: const Interval(2 / 3, 1.0, curve: AppMotion.out)),
+      ),
     );
     _boxAnimController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 50),
     );
     _boxAnim = _boxAnimController.drive(
-      Tween<Offset>(begin: Offset.zero, end: const Offset(0.0, -0.2)),
+      Tween<Offset>(
+        begin: Offset.zero,
+        end: const Offset(0.0, -0.2),
+      ).chain(CurveTween(curve: AppMotion.move)),
     );
 
     WidgetsBinding.instance.addPostFrameCallback(_scale);
@@ -184,7 +195,17 @@ class _PayCoinsPageState extends State<PayCoinsPage>
   }
 
   void _scale([_]) {
-    _scale22Controller.forward().whenComplete(_scale22Controller.reverse);
+    if (!mounted || MediaQuery.disableAnimationsOf(context)) return;
+    _scale22Controller
+        .animateTo(_scale22Controller.upperBound, curve: AppMotion.out)
+        .then((_) {
+          if (mounted) {
+            _scale22Controller.animateBack(
+              _scale22Controller.lowerBound,
+              curve: AppMotion.out,
+            );
+          }
+        });
   }
 
   void _onScroll(int index) {

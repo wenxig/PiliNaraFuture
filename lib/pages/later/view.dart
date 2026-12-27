@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/common/app_motion.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/widgets/appbar/appbar.dart';
@@ -85,6 +86,7 @@ class _LaterPageState extends State<LaterPage>
             child: Obx(
               () => currCtr().loadingState.value.isSuccess
                   ? AnimatedSlide(
+                      curve: AppMotion.out,
                       offset: _baseCtr.isPlayAll.value
                           ? Offset.zero
                           : const Offset(0.75, 0),

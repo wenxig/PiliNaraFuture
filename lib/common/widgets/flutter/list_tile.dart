@@ -18,6 +18,7 @@
 /// @docImport 'switch_list_tile.dart';
 library;
 
+import 'package:pilinarafuture/common/app_motion.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/rendering.dart';
@@ -872,6 +873,7 @@ class ListTile extends StatelessWidget {
     Widget? leadingIcon;
     if (leading != null) {
       leadingIcon = AnimatedDefaultTextStyle(
+        curve: AppMotion.out,
         style: leadingAndTrailingStyle!,
         duration: kThemeChangeDuration,
         child: leading!,
@@ -886,6 +888,7 @@ class ListTile extends StatelessWidget {
       fontSize: _isDenseLayout(theme, tileTheme) ? 13.0 : null,
     );
     final Widget titleText = AnimatedDefaultTextStyle(
+      curve: AppMotion.out,
       style: titleStyle,
       duration: kThemeChangeDuration,
       child: title ?? const SizedBox(),
@@ -904,6 +907,7 @@ class ListTile extends StatelessWidget {
         fontSize: _isDenseLayout(theme, tileTheme) ? 12.0 : null,
       );
       subtitleText = AnimatedDefaultTextStyle(
+        curve: AppMotion.out,
         style: subtitleStyle,
         duration: kThemeChangeDuration,
         child: subtitle!,
@@ -913,6 +917,7 @@ class ListTile extends StatelessWidget {
     Widget? trailingIcon;
     if (trailing != null) {
       trailingIcon = AnimatedDefaultTextStyle(
+        curve: AppMotion.out,
         style: leadingAndTrailingStyle!,
         duration: kThemeChangeDuration,
         child: trailing!,

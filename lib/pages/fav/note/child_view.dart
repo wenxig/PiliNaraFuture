@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/common/app_motion.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/widgets/button/icon_button.dart';
 import 'package:pilinarafuture/common/widgets/dialog/dialog.dart';
@@ -57,6 +58,7 @@ class _FavNoteChildPageState extends State<FavNoteChildPage>
       ),
       toolbar: Obx(
         () => AnimatedSlide(
+          curve: AppMotion.out,
           offset: _favNoteController.enableMultiSelect.value
               ? const Offset(0, -1)
               : Offset.zero,

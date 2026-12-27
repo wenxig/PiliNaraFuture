@@ -1,4 +1,4 @@
-import 'package:pilinarafuture/utils/platform_utils.dart';
+import 'package:pilinarafuture/common/app_motion.dart';
 import 'package:material_ui/material_ui.dart';
 
 class PublishRoute<T> extends PopupRoute<T> {
@@ -10,11 +10,7 @@ class PublishRoute<T> extends PopupRoute<T> {
     Duration? transitionDuration,
     this._transitionBuilder,
     super.settings,
-  }) : transitionDuration =
-           transitionDuration ??
-           (PlatformUtils.isDesktop
-               ? const Duration(milliseconds: 400)
-               : const Duration(milliseconds: 500));
+  }) : transitionDuration = transitionDuration ?? AppMotion.layout;
 
   final RoutePageBuilder pageBuilder;
 
@@ -55,12 +51,15 @@ class PublishRoute<T> extends PopupRoute<T> {
     if (_transitionBuilder != null) {
       return _transitionBuilder(context, animation, secondaryAnimation, child);
     }
+    if (MediaQuery.disableAnimationsOf(context)) {
+      return child;
+    }
     return SlideTransition(
       position: animation.drive(
         Tween<Offset>(
           begin: const Offset(0.0, 1.0),
           end: Offset.zero,
-        ),
+        ).chain(CurveTween(curve: AppMotion.drawer)),
       ),
       child: child,
     );

@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/common/app_motion.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/widgets/button/icon_button.dart';
 import 'package:pilinarafuture/common/widgets/dialog/dialog.dart';
@@ -118,6 +119,7 @@ class _DanmakuBlockPageState extends State<DanmakuBlockPage> {
                 .toList(),
           ),
           AnimatedSize(
+            curve: AppMotion.out,
             duration: MediaQuery.disableAnimationsOf(context)
                 ? Duration.zero
                 : const Duration(milliseconds: 200),

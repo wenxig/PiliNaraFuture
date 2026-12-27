@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/common/app_motion.dart';
 import 'package:pilinarafuture/pages/danmaku/full_playback.dart';
 
 import 'dart:convert';
@@ -256,6 +257,7 @@ class _PlDanmakuState extends State<_InteractiveDanmaku> {
     );
     return Obx(
       () => AnimatedOpacity(
+        curve: AppMotion.out,
         opacity: playerController.enableShowDanmaku.value
             ? playerController.danmakuOpacity.value
             : 0,

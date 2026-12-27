@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/common/app_motion.dart';
 import 'dart:async' show StreamSubscription;
 
 import 'package:flutter/material.dart';
@@ -150,6 +151,7 @@ class _SubtitleViewState extends State<SubtitleView> {
             ],
           );
     return AnimatedContainer(
+      curve: AppMotion.out,
       margin: _padding,
       duration: const Duration(milliseconds: 100),
       alignment: Alignment.bottomCenter,

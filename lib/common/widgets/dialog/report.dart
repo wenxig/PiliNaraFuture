@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/common/app_motion.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/widgets/button/icon_button.dart';
@@ -83,6 +84,7 @@ Future<void> autoWrapReportDialog(
           Flexible(
             child: SingleChildScrollView(
               child: AnimatedSize(
+                curve: AppMotion.out,
                 duration: const Duration(milliseconds: 200),
                 child: Builder(
                   builder: (context) => Column(
