@@ -1,7 +1,23 @@
 import 'package:pilinarafuture/common/constants.dart';
+import 'package:pilinarafuture/http/browser_ua.dart';
+import 'package:pilinarafuture/pages/webview/session.dart';
 
-// WebView settings apply to the entire tab, including external redirects.
-// Keep this profile local to each Bilibili document instead.
+const biliAppUserAgent =
+    'Mozilla/5.0 (Linux; Android 15; android; wv) AppleWebKit/537.36 '
+    '(KHTML, like Gecko) Version/4.0 Chrome/131.0.0.0 Mobile Safari/537.36 '
+    'os/android model/android build/${Constants.androidBuild} osVer/15 sdkInt/35 network/2 '
+    'BiliApp/${Constants.androidBuild} mobi_app/android channel/master innerVer/${Constants.androidBuild}';
+
+// Both engines set the UA per WebView, before the first navigation.
+String browserUserAgent(Uri? initial, String? mode) {
+  if (mode == 'pc') return BrowserUa.pc;
+  if (initial?.scheme == 'https' &&
+      (isBiliPage(initial) || initial?.host == 'b23.tv')) {
+    return biliAppUserAgent;
+  }
+  return mode == 'mob' ? BrowserUa.mob : BrowserUa.platform;
+}
+
 const biliAppEnvironment =
     '''
 (() => {
@@ -10,10 +26,7 @@ const biliAppEnvironment =
 
   const build = ${Constants.androidBuild};
   const version = '${Constants.androidVersion}';
-  const ua = 'Mozilla/5.0 (Linux; Android 15; android; wv) AppleWebKit/537.36 ' +
-    '(KHTML, like Gecko) Version/4.0 Chrome/131.0.0.0 Mobile Safari/537.36 ' +
-    'os/android model/android build/' + build + ' osVer/15 sdkInt/35 network/2 ' +
-    'BiliApp/' + build + ' mobi_app/android channel/master innerVer/' + build;
+  const ua = '$biliAppUserAgent';
   for (const [name, value] of Object.entries({
     userAgent: ua, appVersion: ua.slice(8), platform: 'Linux armv8l'
   })) {

@@ -17,7 +17,6 @@ import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
 import 'package:pilinarafuture/common/widgets/route_aware_mixin.dart'
     show routeObserver;
 import 'package:pilinarafuture/common/widgets/selection_text.dart';
-import 'package:pilinarafuture/http/browser_ua.dart';
 import 'package:pilinarafuture/main.dart' show webViewEnvironment;
 import 'package:pilinarafuture/models/common/webview_menu_type.dart';
 import 'package:pilinarafuture/plugin/linux_webview.dart';
@@ -143,11 +142,10 @@ class _WebviewPageState extends State<WebviewPage> with RouteAware {
       if (mounted) setState(() => _ready = true);
     });
     _appEnvironment = parameters['uaType'] != 'pc';
-    userAgent = switch (parameters['uaType']) {
-      'pc' => BrowserUa.pc,
-      'mob' => BrowserUa.mob,
-      _ => BrowserUa.platform,
-    };
+    userAgent = browserUserAgent(
+      Uri.tryParse(_currentUrl),
+      parameters['uaType'],
+    );
     if (Get.arguments case final Map map) {
       _inApp = map['inApp'] ?? false;
       _off = map['off'] ?? false;

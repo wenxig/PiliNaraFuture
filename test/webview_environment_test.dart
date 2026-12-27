@@ -2,9 +2,26 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pilinarafuture/common/constants.dart';
+import 'package:pilinarafuture/http/browser_ua.dart';
 import 'package:pilinarafuture/pages/webview/app_environment.dart';
 
 void main() {
+  test('native WebView UA follows the initial site and desktop override', () {
+    for (final host in ['bilibili.com', 'live.bilibili.com', 'b23.tv']) {
+      final uri = Uri.https(host);
+      expect(browserUserAgent(uri, null), biliAppUserAgent);
+      expect(browserUserAgent(uri, 'mob'), biliAppUserAgent);
+      expect(browserUserAgent(uri, 'pc'), BrowserUa.pc);
+    }
+    for (final host in [
+      'bilibili.com.example.org',
+      'fakebilibili.com',
+      'notb23.tv',
+    ]) {
+      expect(browserUserAgent(Uri.https(host), 'mob'), BrowserUa.mob);
+    }
+  });
+
   test(
     'Bili H5 profile stays document-local and answers V1/V2 queries',
     () async {
@@ -29,6 +46,7 @@ function open(hostname, protocol = 'https:', frame = false) {
   }
   for (const host of ['bilibili.com','www.bilibili.com']) {
     const w = open(host);
+    assert.equal(w.navigator.userAgent, process.argv[4]);
     assert.ok(w.navigator.userAgent.includes('BiliApp/' + process.argv[2]));
     assert.ok(w.navigator.userAgent.includes('mobi_app/android'));
     for (const b of [w.biliInject, w.biliInjectV2]) {
@@ -50,6 +68,7 @@ function open(hostname, protocol = 'https:', frame = false) {
         biliAppEnvironment,
         Constants.androidBuild.toString(),
         Constants.androidVersion,
+        browserUserAgent(Uri.https('www.bilibili.com'), null),
       ]);
       expect(result.exitCode, 0, reason: result.stderr.toString());
     },
