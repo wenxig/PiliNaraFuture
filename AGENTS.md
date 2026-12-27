@@ -5,3 +5,4 @@
 - 实现的**用户可见功能**需要写入readme，不要新增分类。纯粹技术层面的不要写。
 - bilibili api文档<https://github.com/rinnein/bilibili-API-collect>, <https://bacnext.apifox.cn/>
 - 如果要用`tsc`，则使用`tsrs`代替
+- 运行 Flutter 测试时统一使用 `./tool/test.sh --no-pub`，指定测试文件或其他参数时直接追加到命令末尾，避免直接运行 `flutter test` 导致原生依赖重复编译。
