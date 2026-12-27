@@ -58,6 +58,30 @@ class _Visit {
 class _AppPageRoute extends GetPageRoute<dynamic> {
   _AppPageRoute({super.settings, super.parameter, super.routeName, super.page});
 
+  bool get _fade => settings is _Entry && (settings as _Entry).fade;
+
+  @override
+  DelegatedTransitionBuilder? get delegatedTransition =>
+      _fade ? null : super.delegatedTransition;
+
+  @override
+  Widget buildTransitions(
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) {
+    if (_fade) {
+      return FadeTransition(opacity: animation, child: child);
+    }
+    return super.buildTransitions(
+      context,
+      animation,
+      secondaryAnimation,
+      child,
+    );
+  }
+
   @override
   Duration get transitionDuration =>
       AppMotion.reduced ? Duration.zero : super.transitionDuration;
@@ -72,6 +96,7 @@ class _Entry extends Page<dynamic> {
     this.retry,
     this.home,
     this.builder,
+    this.fade = false,
   }) : instanceId = instanceId ?? number,
        visit = _Visit(locationOf(input)),
        super(
@@ -81,6 +106,7 @@ class _Entry extends Page<dynamic> {
        );
   final Widget Function(RouteInput)? builder;
   final RouteInput input;
+  final bool fade;
   bool get isPlayback =>
       input.id == RouteId.videoV || input.id == RouteId.liveRoom;
 
@@ -253,6 +279,7 @@ class AppNavigation extends RouterDelegate<RouteInformation>
     Object? arguments,
     Map<String, String>? parameters,
     bool off = false,
+    bool fade = false,
     bool preventDuplicates = true,
   }) {
     final input = RouteInput(
@@ -264,7 +291,7 @@ class AppNavigation extends RouterDelegate<RouteInformation>
       home();
       return null;
     }
-    final entry = _Entry(input, ++_serial, builder: builder);
+    final entry = _Entry(input, ++_serial, builder: builder, fade: fade);
     if ((id == RouteId.member || id == RouteId.searchResult) &&
         entry.address == null) {
       return null;

@@ -3,10 +3,10 @@ import 'package:flutter/physics.dart' show SpringSimulation;
 import 'package:material_ui/material_ui.dart';
 import 'package:pilinarafuture/common/assets.dart';
 import 'package:pilinarafuture/common/widgets/dynamic_sliver_app_bar/dynamic_sliver_app_bar.dart';
-import 'package:pilinarafuture/common/widgets/image_viewer/hero.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/image_preview_type.dart';
 import 'package:pilinarafuture/models_new/space/space/top.dart';
+import 'package:pilinarafuture/pages/member/collection/art.dart';
 import 'package:pilinarafuture/pages/member/collection/pager.dart';
 import 'package:pilinarafuture/utils/page_utils.dart';
 
@@ -47,25 +47,13 @@ class CollectionHeader extends StatelessWidget {
           GestureDetector(
             behavior: .opaque,
             onTap: () => _preview(index),
-            child: fromHero(tag: image.fullCover, child: art),
-          ),
-          IgnorePointer(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: .topCenter,
-                  end: .bottomCenter,
-                  colors: [
-                    ColorScheme.of(context).surface.withValues(alpha: .72),
-                    Colors.transparent,
-                    Colors.transparent,
-                    Colors.black87,
-                  ],
-                  stops: const [0, .4, .65, 1],
-                ),
-              ),
+            child: Hero(
+              tag: image.fullCover,
+              createRectTween: (a, b) => RectTween(begin: a, end: b),
+              child: art,
             ),
           ),
+          const IgnorePointer(child: CollectionShade()),
           Positioned(
             bottom: 4,
             left: 110,
@@ -179,7 +167,7 @@ class CollectionPull extends StatefulWidget {
   final Widget child;
   final double height;
   final bool Function() atTop;
-  final VoidCallback onOpen;
+  final ValueChanged<double> onOpen;
 
   @override
   State<CollectionPull> createState() => _CollectionPullState();
@@ -188,6 +176,8 @@ class CollectionPull extends StatefulWidget {
 class _CollectionPullState extends State<CollectionPull>
     with SingleTickerProviderStateMixin {
   static const _trigger = 88.0;
+  static const _enter = 144.0;
+  static const _limit = 68.0;
   static const _spring = SpringDescription(
     mass: 1,
     stiffness: 625,
@@ -212,7 +202,11 @@ class _CollectionPullState extends State<CollectionPull>
     _velocity = VelocityTracker.withKind(event.kind)
       ..addPosition(event.timeStamp, event.position);
     _vertical = false;
-    _initial = _pull.value;
+    final over = _pull.value - _trigger;
+    // Invert the resistance when re-grabbing a returning cover.
+    _initial = over <= 0
+        ? _pull.value
+        : _trigger + _limit * over / (_limit - over);
     _pull.stop();
   }
 
@@ -230,7 +224,12 @@ class _CollectionPullState extends State<CollectionPull>
     }
     final distance = (_initial + delta.dy).clamp(0.0, double.infinity);
     final over = distance - _trigger;
-    _pull.value = over <= 0 ? distance : _trigger + 68 * over / (68 + over);
+    _pull.value = over <= 0
+        ? distance
+        : _trigger + _limit * over / (_limit + over);
+    if (distance >= _enter && widget.atTop()) {
+      _finish(event);
+    }
   }
 
   void _finish(PointerEvent event, {bool cancel = false}) {
@@ -238,13 +237,21 @@ class _CollectionPullState extends State<CollectionPull>
     _pointer = null;
     final value = _pull.value;
     if (value <= 0) return;
-    _velocity.addPosition(event.timeStamp, event.position);
+    if (event is PointerUpEvent) {
+      _velocity.addPosition(event.timeStamp, event.position);
+    }
     final speed = cancel ? 0.0 : _velocity.getVelocity().pixelsPerSecond.dy;
+    final resistance = 1 - ((value - _trigger) / _limit).clamp(0.0, 1.0);
+    final velocity = speed * resistance * resistance;
     final open =
         !cancel &&
         _vertical &&
         widget.atTop() &&
         (value >= _trigger || (value >= 48 && speed > 900));
+    if (open) {
+      // The first spring frame still has the stretched bounds for Hero measurement.
+      widget.onOpen(velocity);
+    }
     if (MediaQuery.disableAnimationsOf(context)) {
       _pull.value = 0;
     } else {
@@ -253,12 +260,11 @@ class _CollectionPullState extends State<CollectionPull>
           _spring,
           value,
           0,
-          speed.clamp(-2200.0, 1200.0),
+          velocity.clamp(-2200.0, 1200.0),
           snapToEnd: true,
         ),
       );
     }
-    if (open) widget.onOpen();
   }
 
   @override
@@ -286,7 +292,7 @@ class _CollectionPullState extends State<CollectionPull>
             fit: .expand,
             children: [
               HeaderStretch(extent: reduced ? 0 : distance, child: child!),
-              if (distance > 0)
+              if (distance > 0 && _pointer != null)
                 Positioned(
                   left: 0,
                   right: 0,

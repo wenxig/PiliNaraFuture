@@ -118,7 +118,7 @@ class _MemberPageState extends State<MemberPage> {
     final canOpen = collection != null && (owner || collection.isPublic);
     final width = MediaQuery.widthOf(context);
     final pull = canOpen && collection.images.isNotEmpty && width < 600;
-    void open() {
+    void open([double? velocity]) {
       if (!canOpen) return;
       final controller = _headerController;
       final page = controller != null && controller.hasClients
@@ -126,11 +126,13 @@ class _MemberPageState extends State<MemberPage> {
           : null;
       nav.open(
         RouteId.memberCollection,
+        fade: velocity != null,
         arguments: CollectionArgs(
           mid: _mid,
           isOwner: owner,
           collection: collection,
           initialPage: page ?? 0,
+          pullVelocity: velocity,
           onSelected: (index) {
             if (controller != null && controller.hasClients) {
               controller.jumpToPage(index);

@@ -13,7 +13,7 @@
   "collection.owned": "已收集 {0}/{1}",
   "collection.detail": "查看详情",
   "collection.pull": "下拉进入收藏馆",
-  "collection.release": "松手进入收藏馆",
+  "collection.release": "松手或继续下拉进入收藏馆",
   "collection.unmute": "开启声音",
   "aiChat.confirmClear": "清空对话并移除视频上下文？",
   "publish.discard": "放弃未发布的修改？",

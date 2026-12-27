@@ -13,7 +13,7 @@
   "collection.owned": "Collected {0}/{1}",
   "collection.detail": "View details",
   "collection.pull": "Pull down to open collection",
-  "collection.release": "Release to open collection",
+  "collection.release": "Release or keep pulling to open collection",
   "collection.unmute": "Unmute",
   "aiChat.confirmClear": "Clear the conversation and its video context?",
   "publish.discard": "Discard unpublished changes?",

@@ -20,11 +20,13 @@ class CollectionArgs {
     required this.collection,
     required this.initialPage,
     required this.onSelected,
+    this.pullVelocity,
   });
   final int mid;
   final bool isOwner;
   final CollectionTopSimple collection;
   final int initialPage;
+  final double? pullVelocity;
   final ValueChanged<int> onSelected;
 }
 
@@ -161,6 +163,31 @@ class _CollectionHallState extends State<CollectionHall> {
     style: const TextStyle(fontWeight: .w700, fontSize: 17, height: 1.3),
   );
 
+  Widget _featuredArt(int index, Widget art, double cardWidth, bool reduced) {
+    final velocity = widget.args.pullVelocity;
+    if (reduced || velocity == null) return art;
+    final image = _images[index];
+    final headerWidth = MediaQuery.widthOf(context);
+    return ValueListenableBuilder(
+      valueListenable: _selected,
+      child: Hero(
+        tag: image.fullCover,
+        curve: _CoverSpring(velocity),
+        reverseCurve: Curves.easeInOut,
+        createRectTween: (a, b) => RectTween(begin: a, end: b),
+        flightShuttleBuilder: (_, progress, _, _, _) => CollectionFlight(
+          image: image,
+          progress: progress,
+          headerWidth: headerWidth,
+          cardWidth: cardWidth,
+        ),
+        child: art,
+      ),
+      builder: (_, selected, child) =>
+          HeroMode(enabled: selected == index, child: child!),
+    );
+  }
+
   Widget _featured(double width, double scale) {
     final scheme = ColorScheme.of(context);
     final reduced = MediaQuery.disableAnimationsOf(context);
@@ -197,7 +224,7 @@ class _CollectionHallState extends State<CollectionHall> {
               padding: const EdgeInsets.all(6),
               child: _CollectionCard(
                 image: _images[index],
-                art: art,
+                art: _featuredArt(index, art, cardWidth, reduced),
                 featured: true,
                 openDetail: widget.openDetail,
               ),
@@ -528,5 +555,18 @@ class _CollectionCard extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+// Critical damping over the route's 300 ms, with a bounded initial impulse.
+class _CoverSpring extends Curve {
+  const _CoverSpring(this.velocity);
+  final double velocity;
+
+  @override
+  double transformInternal(double t) {
+    final impulse = (velocity / 600).clamp(0.0, 5.0);
+    double position(double x) => 1 - (1 + (7 - impulse) * x) * math.exp(-7 * x);
+    return position(t) / position(1);
   }
 }
