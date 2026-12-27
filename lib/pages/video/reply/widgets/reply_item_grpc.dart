@@ -304,7 +304,7 @@ Widget _replySubReplyListLayout({
     padding: const EdgeInsets.only(left: 45, right: 4),
     child: Material(
       animationDuration: Duration.zero,
-      color: colorScheme.surfaceContainerLow,
+      color: colorScheme.onInverseSurface,
       borderRadius: const BorderRadius.all(Radius.circular(10)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
