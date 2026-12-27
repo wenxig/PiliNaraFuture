@@ -82,6 +82,40 @@ void main() {
     expect(page.next, (id: 9, type: 2));
   });
 
+  testWidgets('头像、资料和标签栏共用收藏馆下拉手势，列表除外', (t) async {
+    final listKey = GlobalKey();
+    var opens = 0;
+    await t.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: CollectionPull(
+            height: 240,
+            listKey: listKey,
+            atTop: () => true,
+            onOpen: (_) => opens++,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const SizedBox(
+                  height: 400,
+                  child: ColoredBox(color: Colors.blue),
+                ),
+                Expanded(
+                  child: ColoredBox(key: listKey, color: Colors.white),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    for (final y in [260.0, 330.0, 399.0, 400.0]) {
+      await t.dragFrom(Offset(100, y), const Offset(0, 120));
+      await t.pumpAndSettle();
+    }
+    expect(opens, 3);
+  });
+
   for (final reduced in [false, true]) {
     testWidgets(
       'horizontal paging, cancel and release only from the top, reduced=$reduced',
