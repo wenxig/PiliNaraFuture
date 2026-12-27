@@ -1,3 +1,6 @@
+import 'dart:collection' show UnmodifiableListView;
+
+import 'package:pilinarafuture/pages/webview/app_environment.dart';
 import 'package:pilinarafuture/plugin/pl_player/utils/fullscreen.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/pages/webview/mobile_browser.dart';
@@ -53,6 +56,7 @@ class WebviewPage extends StatefulWidget {
 class _WebviewPageState extends State<WebviewPage> with RouteAware {
   late String _currentUrl;
   late final String userAgent;
+  late final bool _appEnvironment;
   late final RxString _title;
   final RxDouble _progress = 1.0.obs;
   bool _expanded = false;
@@ -138,6 +142,7 @@ class _WebviewPageState extends State<WebviewPage> with RouteAware {
     _ensureLogin(Uri.tryParse(_currentUrl)).then((_) {
       if (mounted) setState(() => _ready = true);
     });
+    _appEnvironment = parameters['uaType'] != 'pc';
     userAgent = switch (parameters['uaType']) {
       'pc' => BrowserUa.pc,
       'mob' => BrowserUa.mob,
@@ -282,6 +287,7 @@ class _WebviewPageState extends State<WebviewPage> with RouteAware {
 
   List<WebViewUserScript> _getLinuxUserScripts() {
     return [
+      if (_appEnvironment) const WebViewUserScript(source: biliAppEnvironment),
       if (_currentUrl.startsWith('https://www.bilibili.com/h5/note-app'))
         const WebViewUserScript(
           source: """
@@ -437,6 +443,16 @@ document.addEventListener('click', function(e) {
         ? const SizedBox.shrink()
         : InAppWebView(
             webViewEnvironment: webViewEnvironment,
+            initialUserScripts: _appEnvironment
+                ? UnmodifiableListView([
+                    UserScript(
+                      source: biliAppEnvironment,
+                      injectionTime: UserScriptInjectionTime.AT_DOCUMENT_START,
+                      contentWorld: ContentWorld.PAGE,
+                      forMainFrameOnly: true,
+                    ),
+                  ])
+                : null,
             initialSettings: InAppWebViewSettings(
               clearCache: true,
               javaScriptEnabled: true,
