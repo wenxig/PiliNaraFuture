@@ -48,7 +48,7 @@ void main() {
     expect(message.text, '👍[大笑]好[大笑][未知]');
   });
 
-  testWidgets('动态装扮占两轨，换帧复用文字缓存，清屏解除监听', (tester) async {
+  testWidgets('动态装扮高两行且允许相邻轨道重叠，换帧复用文字缓存，清屏解除监听', (tester) async {
     late DanmakuController<String> controller;
     const size = Size(400, 360);
     await tester.pumpWidget(
@@ -93,15 +93,16 @@ void main() {
       DanmakuContentItem('底部', type: DanmakuItemType.bottom),
     );
     await tester.pump();
-    expect(controller.scrollDanmaku[1], isEmpty);
-    expect(controller.scrollDanmaku[2].single.content.text, '文字');
+    expect(controller.scrollDanmaku[1].single.content.text, '文字');
     expect(
-      controller.staticDanmaku[controller.trackCount - 3]?.content.text,
+      controller.staticDanmaku[controller.trackCount - 2]?.content.text,
       '底部',
     );
     final item = controller.scrollDanmaku[0].single;
     expect(item.width, closeTo(90, .1));
     expect(item.height, closeTo(60, .1));
+    expect(item.paintTop(330, 360), 300);
+    expect(item.paintTop(60, 360), 60);
     final raster = item.image;
     for (final color in [const Color(0xffff0000), const Color(0xff00ff00)]) {
       provider.frames.emit(color);
@@ -119,6 +120,10 @@ void main() {
       picture.dispose();
       expect(pixel, (color.toARGB32() << 8 & 0xffffffff) | 255);
     }
+    controller.updateOption(controller.option.copyWith(area: .09));
+    await tester.pump();
+    expect(controller.trackCount, 1);
+    expect(item.height, closeTo(60, .1));
     expect(provider.frames.listening, isTrue);
     controller.clear();
     expect(provider.frames.listening, isFalse);

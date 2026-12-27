@@ -75,6 +75,11 @@ class DanmakuItem<T> {
     }
   }
 
+  // Large images use normal lane scheduling. Only shift at the screen edge
+  // so adjacent messages can overlap without cropping the sticker.
+  double paintTop(double y, double viewportHeight) =>
+      content.rows == 1 ? y : (viewportHeight - height).clamp(0.0, y);
+
   void paintImages(Canvas canvas, Offset position) {
     for (var i = 0; i < _boxes.length; i++) {
       final image = content.images[i];
