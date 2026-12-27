@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/plugin/pl_player/widgets/common_btn.dart';
 import 'package:pilinarafuture/common/app_motion.dart';
 import 'package:pilinarafuture/common/widgets/press_feedback.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
@@ -51,8 +52,8 @@ class PlayOrPauseButtonState extends State<PlayOrPauseButton>
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      width: 42,
-      height: 34,
+      width: ComBtn.bottomTarget,
+      height: ComBtn.bottomTarget,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: widget.plPlayerController.onDoubleTapCenter,

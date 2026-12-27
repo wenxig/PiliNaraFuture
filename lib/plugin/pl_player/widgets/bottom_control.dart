@@ -74,7 +74,7 @@ class BottomControl extends StatelessWidget {
     final bufferedBarColor = primary.withValues(alpha: 0.4);
 
     return Padding(
-      padding: const .symmetric(horizontal: 10, vertical: 12),
+      padding: const .fromLTRB(10, 12, 10, 7),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -106,7 +106,7 @@ class BottomControl extends StatelessWidget {
               );
             }),
           Padding(
-            padding: const EdgeInsets.fromLTRB(10, 0, 10, 7),
+            padding: const EdgeInsets.fromLTRB(10, 0, 10, 2),
             child: Obx(
               () => IgnorePointer(
                 ignoring: !controller.showControls.value,

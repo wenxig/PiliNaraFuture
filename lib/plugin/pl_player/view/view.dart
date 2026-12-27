@@ -517,8 +517,8 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
 
       /// 上一集
       BottomControlType.pre => ComBtn(
-        width: widgetWidth,
-        height: 30,
+        width: ComBtn.bottomTarget,
+        height: ComBtn.bottomTarget,
         tooltip: tr('plugin.pl_player.view.view.tooltip_9af8d848'),
         icon: const Icon(Icons.skip_previous, size: 22, color: Colors.white),
         onTap: () {
@@ -532,8 +532,8 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
 
       /// 下一集
       BottomControlType.next => ComBtn(
-        width: widgetWidth,
-        height: 30,
+        width: ComBtn.bottomTarget,
+        height: ComBtn.bottomTarget,
         tooltip: tr('plugin.pl_player.view.view.tooltip_5598ae0e'),
         icon: const Icon(Icons.skip_next, size: 22, color: Colors.white),
         onTap: () {
@@ -999,8 +999,8 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
 
       /// 全屏
       BottomControlType.fullscreen => ComBtn(
-        width: widgetWidth,
-        height: 30,
+        width: ComBtn.bottomTarget,
+        height: ComBtn.bottomTarget,
         tooltip: isFullScreen
             ? tr('plugin.pl_player.view.view.tooltip_0f1505b6')
             : tr('plugin.pl_player.view.view.tooltip_22ea3f47'),

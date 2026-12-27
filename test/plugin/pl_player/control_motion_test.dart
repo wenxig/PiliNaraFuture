@@ -1,8 +1,39 @@
+import 'package:pilinarafuture/plugin/pl_player/widgets/common_btn.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pilinarafuture/plugin/pl_player/widgets/app_bar_ani.dart';
 
 void main() {
+  testWidgets('相邻底栏按钮的边缘各自响应，图标大小不变', (tester) async {
+    final taps = <int>[];
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: Row(
+          children: [
+            for (final index in [0, 1])
+              ComBtn(
+                width: ComBtn.bottomTarget,
+                height: ComBtn.bottomTarget,
+                icon: Center(
+                  child: SizedBox.square(key: ValueKey(index), dimension: 22),
+                ),
+                onTap: () => taps.add(index),
+              ),
+          ],
+        ),
+      ),
+    );
+    final center = tester.getCenter(find.byKey(const ValueKey(0)));
+    expect(
+      tester.getSize(find.byKey(const ValueKey(0))),
+      const Size.square(22),
+    );
+    await tester.tapAt(center + const Offset(21, 21));
+    await tester.tapAt(center + const Offset(23, -21));
+    expect(taps, [0, 1]);
+  });
+
   testWidgets('上下栏与侧边同步，隐藏不挡触摸，反向保留速度，减少动态效果时立即到位', (tester) async {
     final animation = AnimationController(vsync: tester);
     addTearDown(animation.dispose);

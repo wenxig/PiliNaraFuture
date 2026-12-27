@@ -2,6 +2,7 @@ import 'package:pilinarafuture/common/widgets/press_feedback.dart';
 import 'package:material_ui/material_ui.dart';
 
 class ComBtn extends StatelessWidget {
+  static const bottomTarget = 44.0;
   static const defaultSize = 34.0;
 
   final Widget icon;
