@@ -1,3 +1,47 @@
+**请谨慎更新，当前版本为预发布版本，可能包含未完成的功能或兼容性问题**
+
+# [2.5.0-next.4](https://github.com/wenxig/pilinarafuture/compare/2.5.0-next.3...2.5.0-next.4) (2026-12-27)
+
+### Bug Fixes
+
+* **ci:** 对齐 Web 图片缓存依赖并消除图库加载组件重名 ([dfaaa04](https://github.com/wenxig/pilinarafuture/commit/dfaaa04cc9ff8b1b55cb513131a00d1140b8291a))
+* **danmaku:** 分行显示投票结果以避免大字号挤掉题目和选项 ([d2df3dd](https://github.com/wenxig/pilinarafuture/commit/d2df3dd331ad3f036c41bd2df1bb892fc1997805))
+* **danmaku:** 将投票卡片基础宽度调整为 150 ([51ba261](https://github.com/wenxig/pilinarafuture/commit/51ba2610961f7fd3458b767f21c0b922713568a9))
+* **danmaku:** 放大投票和打分弹幕并收窄投票卡片 ([d32151f](https://github.com/wenxig/pilinarafuture/commit/d32151fdbbc011221b1c14b456d04c969318c908))
+* **danmaku:** 默认同行显示投票统计并仅在空间不足时分行 ([a2bcaf1](https://github.com/wenxig/pilinarafuture/commit/a2bcaf16e5c516da315f0a86da9a35764ae2eaf6))
+* **member:** 根据回拉速度取消收藏馆下拉进入 ([c040ce7](https://github.com/wenxig/pilinarafuture/commit/c040ce7b3a7841ec4b2c59255241a55b1e25e93a))
+* **member:** 限制个人空间下拉刷新手势的起始区域 ([f0dfe47](https://github.com/wenxig/pilinarafuture/commit/f0dfe47b18c9627877a25534141bd87116e0f961))
+* **motion:** 为评论交互和共用界面过渡补齐非线性缓动 ([66ea66e](https://github.com/wenxig/pilinarafuture/commit/66ea66e0c71e02475f470d7cbbd792384ead7ec4))
+* **player:** 全屏轻触抬手即显示控制栏并保留双击手势 ([7dcadd7](https://github.com/wenxig/pilinarafuture/commit/7dcadd7f3f0244609282fbf5f95bbb277ad76edb))
+* **player:** 同步桌面进度预览和底栏的高度与间距 ([0c43678](https://github.com/wenxig/pilinarafuture/commit/0c436783625a7ee7d133940d3511ef63bb721fe2))
+* **player:** 扩大播放、上下集和全屏按钮的点击区域 ([058605d](https://github.com/wenxig/pilinarafuture/commit/058605d2479cb8af7fab861bdbeebe8c62f3d023))
+* **player:** 按全屏右侧按钮和相关视频入口位置为网速留白 ([f3090da](https://github.com/wenxig/pilinarafuture/commit/f3090da4836e9185d50934a6e28f34ef6af32c64))
+* **player:** 缩小结束页三连图标并保留点击范围 ([cdf9e68](https://github.com/wenxig/pilinarafuture/commit/cdf9e68dfc3919c3ec316c55468c2199e8355cdd))
+* **reply:** 恢复楼中楼预览原有背景色 ([8c67143](https://github.com/wenxig/pilinarafuture/commit/8c671439c8e4ebddb6edae9a059f468f4760def3))
+* **reply:** 按评论 ID 去除分页加载时的重复评论 ([8bc1778](https://github.com/wenxig/pilinarafuture/commit/8bc17786b4578ebee09a3f1266b28f8d26d62a5d))
+* **settings:** 同步小号转大号的名称和开关方向 ([0517812](https://github.com/wenxig/pilinarafuture/commit/05178128fb59b7e93525797e818ee9c1e66c3bfb))
+* **video:** 修复播放页返回和退回主页时顶部闪烁及转场中断 ([33a247b](https://github.com/wenxig/pilinarafuture/commit/33a247bcaf485c1c5385d08b5b31b42afb435280))
+
+### Features
+
+* **danmaku:** 为投票、打分和弹幕操作浮层添加淡入缩放动效 ([52903ca](https://github.com/wenxig/pilinarafuture/commit/52903ca23f4af6942c61e0c7fd43f72384d5c5bc))
+* **member:** 下拉头图直接进入收藏馆并缩入精选卡片 ([ebc2ce7](https://github.com/wenxig/pilinarafuture/commit/ebc2ce7d265dc36cd8a5c07278a73fc2c8ad1607))
+* **member:** 点击收藏馆自动下拉并衔接卡片过渡 ([e01a807](https://github.com/wenxig/pilinarafuture/commit/e01a807eafdc5ffb1babe6f8c8c2ee796d9cdad1))
+* **player:** 将弹幕发送、开关和设置移至播放器底栏 ([f55fab0](https://github.com/wenxig/pilinarafuture/commit/f55fab0a61ed931d610a7c1b5f97ccbde3af328a))
+* **player:** 统一控制栏与侧边按钮的可中断阻尼动效和按压反馈 ([22e96de](https://github.com/wenxig/pilinarafuture/commit/22e96de5eea66ea0554c4b2e8b30f5c6c50c0294))
+* **player:** 补齐弹幕合并快捷设置并调整全弹幕与小号转大号入口 ([cabe83b](https://github.com/wenxig/pilinarafuture/commit/cabe83b3fd977eda033dc4452e803f99d342714f))
+* **reply:** 为 AI 检测结果增加可反向的锚点浮层动画 ([cb78786](https://github.com/wenxig/pilinarafuture/commit/cb787869de8eaa84181ae926f9e33b4c41730b6c))
+* **reply:** 点击动态和搜索视频的评论预览后定位并高亮评论 ([47a1d7d](https://github.com/wenxig/pilinarafuture/commit/47a1d7d6efb3d0ff173ed660f9d906f240b8acd7))
+* **sync:** 同步小窗与播放修复、多分P问答和缓存、空降助手及筛选交互 ([0623189](https://github.com/wenxig/pilinarafuture/commit/06231894d5ebb5fa7d3b60a30ef94d844303e882))
+* **web:** 增加 Brotli 和 Base91 单文件油猴脚本试验构建 ([2b19739](https://github.com/wenxig/pilinarafuture/commit/2b19739cdfb939e94ec9208ddf283d25556da332))
+* **web:** 将 Flutter 应用内嵌到单文件油猴脚本并保留 B 站网址 ([ad986db](https://github.com/wenxig/pilinarafuture/commit/ad986dbb1e392169d82a2db91873d05fcda4ec3b))
+
+### Performance Improvements
+
+* **danmaku:** 引入倒排索引、共享工作线程和分段提前发射并保留网页端合并 ([4e1a49c](https://github.com/wenxig/pilinarafuture/commit/4e1a49c26414b2afc76ca70d43ea8a1536941505))
+* **danmaku:** 离线弹幕分段合并并优先处理当前播放位置 ([4e099c4](https://github.com/wenxig/pilinarafuture/commit/4e099c491947927dbba95898d557b25ff97dcb39))
+* **test:** 过滤 Codex 临时路径以复用原生构建缓存 ([f288f7c](https://github.com/wenxig/pilinarafuture/commit/f288f7cbaf4fcc0e1516e81e0d2304d0037117b2))
+
 # [2.4.0](https://github.com/wenxig/pilinarafuture/compare/2.3.1...2.4.0) (2026-12-21)
 
 ### Bug Fixes
