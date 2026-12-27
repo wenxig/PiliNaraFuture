@@ -97,12 +97,13 @@ class _ArticleSpeechSettingsPageState extends State<ArticleSpeechSettingsPage> {
         });
       }
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         setState(
           () => _cacheError = tr(
             'pages.article.listen.settings_view.label_e32aab43',
           ),
         );
+      }
     }
   }
 
@@ -119,12 +120,13 @@ class _ArticleSpeechSettingsPageState extends State<ArticleSpeechSettingsPage> {
       await _speechCache.enforceLimit();
       await _refreshCacheSize();
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         setState(
           () => _cacheError = tr(
             'pages.article.listen.settings_view.label_de30defc',
           ),
         );
+      }
     }
   }
 
@@ -153,12 +155,13 @@ class _ArticleSpeechSettingsPageState extends State<ArticleSpeechSettingsPage> {
       widget.onCacheCleared?.call();
       await _refreshCacheSize();
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         setState(
           () => _cacheError = tr(
             'pages.article.listen.settings_view.label_11da51c6',
           ),
         );
+      }
     } finally {
       if (mounted) setState(() => _cacheBusy = false);
     }

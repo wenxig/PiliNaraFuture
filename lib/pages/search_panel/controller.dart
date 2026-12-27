@@ -129,7 +129,7 @@ class SearchPanelController<R extends SearchNumData<T>, T>
         const SizedBox(height: 20),
         Text(
           tr('pages.search_panel.controller.text_f42867f2'),
-          style: TextStyle(fontSize: 16),
+          style: const TextStyle(fontSize: 16),
         ),
         const SizedBox(height: 6),
         Text(
@@ -273,11 +273,13 @@ class SearchPanelController<R extends SearchNumData<T>, T>
             ? tr('pages.search_panel.controller.itemlabel_0ce17fc2')
             : tr('pages.search_panel.controller.itemlabel_584a4dca'),
         validator: (value) {
-          if (value.isEmpty)
+          if (value.isEmpty) {
             return tr('pages.search_panel.controller.validator_8225dee9');
+          }
           if (value.startsWith('#')) {
-            if (!supportsVideoTagFilter)
+            if (!supportsVideoTagFilter) {
               return tr('pages.search_panel.controller.validator_ef8eea16');
+            }
             return value.substring(1).trim().isEmpty
                 ? tr('pages.search_panel.controller.validator_46970c82')
                 : null;

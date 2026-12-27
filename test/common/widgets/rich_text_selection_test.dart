@@ -4,6 +4,50 @@ import 'package:pilinarafuture/common/widgets/flutter/text_field/controller.dart
 import 'package:pilinarafuture/common/widgets/flutter/text_field/text_field.dart';
 
 void main() {
+  testWidgets('selection menu respects read-only and obscured text', (
+    tester,
+  ) async {
+    final controller = RichTextEditingController(
+      items: [RichTextItem.fromStart('abc')],
+    );
+    final key = GlobalKey<RichTextFieldState>();
+    for (final (readOnly, obscure) in [
+      (false, false),
+      (true, false),
+      (false, true),
+      (true, true),
+    ]) {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Material(
+            child: RichTextField(
+              key: key,
+              controller: controller,
+              readOnly: readOnly,
+              obscureText: obscure,
+              maxLines: 1,
+            ),
+          ),
+        ),
+      );
+      controller.selection = const TextSelection(
+        baseOffset: 0,
+        extentOffset: 3,
+      );
+      await tester.pump();
+      final state = key.currentState!.editableTextKey.currentState!;
+      state.clipboardStatus.value = ClipboardStatus.pasteable;
+      final types = state.contextMenuButtonItems
+          .map((item) => item.type)
+          .toSet();
+      expect(types.contains(ContextMenuButtonType.copy), !obscure);
+      expect(types.contains(ContextMenuButtonType.cut), !obscure && !readOnly);
+      expect(types.contains(ContextMenuButtonType.paste), !readOnly);
+    }
+    await tester.pumpWidget(const SizedBox());
+    controller.dispose();
+  });
+
   testWidgets('tap, word and reverse drag keep a mention intact', (
     tester,
   ) async {

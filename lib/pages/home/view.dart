@@ -151,18 +151,25 @@ class _HomePageState extends CommonPageState<HomePage>
         final duration = MediaQuery.disableAnimationsOf(context)
             ? Duration.zero
             : AppMotion.layout;
+        final bar = Container(
+          height: Style.topBarHeight,
+          padding: padding,
+          child: child,
+        );
         return Obx(() {
           final showSearchBar = showTopBar.value;
           return AnimatedOpacity(
             opacity: showSearchBar ? 1 : 0,
             duration: duration,
             curve: AppMotion.move,
-            child: AnimatedContainer(
-              curve: AppMotion.move,
-              duration: duration,
-              height: showSearchBar ? Style.topBarHeight : 0,
-              padding: padding,
-              child: child,
+            child: ClipRect(
+              child: AnimatedAlign(
+                alignment: Alignment.bottomCenter,
+                curve: AppMotion.move,
+                duration: duration,
+                heightFactor: showSearchBar ? 1 : 0,
+                child: bar,
+              ),
             ),
           );
         });

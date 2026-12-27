@@ -773,8 +773,12 @@ abstract final class LiveHttp {
   static int _hbSeqId = 0;
   static Timer? _heartbeatTimer;
 
-  static void startLiveHeartbeat(int roomId, int upId) {
-    cancelLiveHeartbeat();
+  static Object? _heartbeatOwner;
+
+  static void startLiveHeartbeat(int roomId, int upId, {required Object owner}) {
+    if (identical(_heartbeatOwner, owner) && _heartbeatTimer != null) return;
+    _heartbeatTimer?.cancel();
+    _heartbeatOwner = owner;
     _hbUuid = _generateUuidV4();
     _hbClickId = _generateUuidV4();
     _hbSeqId = 0;
@@ -785,7 +789,9 @@ abstract final class LiveHttp {
     );
   }
 
-  static void cancelLiveHeartbeat() {
+  static void cancelLiveHeartbeat({required Object owner}) {
+    if (!identical(_heartbeatOwner, owner)) return;
+    _heartbeatOwner = null;
     _heartbeatTimer?.cancel();
     _heartbeatTimer = null;
     _hbUuid = null;

@@ -1,6 +1,7 @@
 // The pinned mpv fork exposes its platform-independent state and events separately.
 // ignore_for_file: implementation_imports
 import 'package:pilinarafuture/http/browser_relay.dart';
+
 import 'dart:async';
 import 'dart:convert';
 import 'dart:js_interop';
@@ -64,8 +65,9 @@ class Player extends PlatformPlayer {
     on('timeupdate', () {
       final seconds = video.currentTime;
       positionController.add(state.position = _time(seconds));
-      if (_split && (audio.currentTime - seconds).abs() > 0.3)
+      if (_split && (audio.currentTime - seconds).abs() > 0.3) {
         audio.currentTime = seconds;
+      }
     });
     on(
       'durationchange',
@@ -73,10 +75,11 @@ class Player extends PlatformPlayer {
     );
     on('progress', () {
       final ranges = video.buffered;
-      if (ranges.length > 0)
+      if (ranges.length > 0) {
         bufferController.add(
           state.buffer = _time(ranges.end(ranges.length - 1)),
         );
+      }
     });
     on('resize', () {
       final w = state.width = video.videoWidth;
@@ -101,8 +104,9 @@ class Player extends PlatformPlayer {
     try {
       await audio.play().toDart;
     } catch (error) {
-      if (!disposed && _split && !video.paused)
+      if (!disposed && _split && !video.paused) {
         errorController.add(error.toString());
+      }
     }
   }
 
@@ -141,8 +145,9 @@ class Player extends PlatformPlayer {
     _split = false;
     await pause();
     for (final element in <web.HTMLMediaElement>[video, audio]) {
-      element.removeAttribute('src');
-      element.load();
+      element
+        ..removeAttribute('src')
+        ..load();
     }
     current.clear();
     completedController.add(state.completed = false);
@@ -203,7 +208,7 @@ class Player extends PlatformPlayer {
     element.track.mode = 'hidden';
     element.track.oncuechange = ((web.Event _) {
       final cues = element.track.activeCues;
-      if (!disposed && _tracks[secondary] == element)
+      if (!disposed && _tracks[secondary] == element) {
         update(
           cues == null
               ? ''
@@ -212,6 +217,7 @@ class Player extends PlatformPlayer {
                     (cues[i] as web.VTTCue).text,
                 ].join('\n'),
         );
+      }
     }).toJS;
   }
 
@@ -247,8 +253,9 @@ class Player extends PlatformPlayer {
     _ => '',
   };
   void setProperty(String key, String value) {
-    if (key == 'video-rotate')
+    if (key == 'video-rotate') {
       video.style.transform = 'rotate(${int.tryParse(value) ?? 0}deg)';
+    }
   }
 
   Future<void> command(List<String> args) async {}

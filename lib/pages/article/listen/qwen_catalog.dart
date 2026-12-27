@@ -34,10 +34,11 @@ class QwenVoiceCatalog {
     try {
       final response = await http.get<String>(source);
       final voices = parse(response.data ?? '');
-      if (voices.isEmpty)
+      if (voices.isEmpty) {
         throw StateError(
           tr('pages.article.listen.qwen_catalog.error_2f6d1c35'),
         );
+      }
       await prefs.write(
         K.articleSpeechQwenCatalog.to({
           'voices': voices.map((e) => e.toJson()).toList(),

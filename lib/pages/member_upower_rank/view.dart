@@ -234,7 +234,7 @@ class _UpowerRankPageState extends State<UpowerRankPage>
                               text: tr(
                                 'pages.member_upower_rank.view.text_4ce3054e',
                               ),
-                              style: TextStyle(fontSize: 13),
+                              style: const TextStyle(fontSize: 13),
                             ),
                           ],
                         ),

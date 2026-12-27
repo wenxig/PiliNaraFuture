@@ -48,8 +48,9 @@ void main() {
       for (var i = 0; i < depth; i++) {
         buffer.write('{"id":"g$i","title":"test","children":[');
       }
-      buffer.write(field);
-      buffer.write(']}' * depth);
+      buffer
+        ..write(field)
+        ..write(']}' * depth);
       input.writeAsStringSync('$buffer]');
       generator.main([]);
       generator.main(['--check']);

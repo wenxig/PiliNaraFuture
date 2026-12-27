@@ -67,7 +67,7 @@ class VideoReplyReplyController extends ReplyController
   }
 
   @override
-  List<ReplyInfo>? getDataList(response) {
+  List<ReplyInfo> getDataList(response) {
     return dialog != null ? response.replies : response.root.replies;
   }
 
@@ -78,6 +78,8 @@ class VideoReplyReplyController extends ReplyController
     if (isRefresh) {
       handleSubjectControl(data.subjectControl);
     }
+
+    deduplicateReplies(getDataList(data), isRefresh: isRefresh);
 
     // reply2Reply // isDialogue.not
     if (data is DetailListReply) {

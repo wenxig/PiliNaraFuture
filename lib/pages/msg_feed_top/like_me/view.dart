@@ -220,7 +220,7 @@ class _LikeMePageState extends State<LikeMePage> {
               },
               child: Text(
                 tr('pages.msg_feed_top.like_me.view.text_2f9daa82'),
-                style: TextStyle(fontSize: 14),
+                style: const TextStyle(fontSize: 14),
               ),
             ),
             DialogOption(

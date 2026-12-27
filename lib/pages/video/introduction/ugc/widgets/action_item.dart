@@ -16,6 +16,7 @@ class ActionItem extends StatelessWidget {
     required this.semanticsLabel,
     this.expand = true,
     this.overlay = false,
+    this.iconSize,
     this.animation,
     this.onStartTriple,
     this.onCancelTriple,
@@ -31,6 +32,7 @@ class ActionItem extends StatelessWidget {
   final String semanticsLabel;
   final bool expand;
   final bool overlay;
+  final double? iconSize;
   final Animation<double>? animation;
   final VoidCallback? onStartTriple;
   final void Function([bool])? onCancelTriple;
@@ -46,7 +48,7 @@ class ActionItem extends StatelessWidget {
         : colorScheme.primary;
     Widget child = Icon(
       selectStatus ? selectIcon!.icon! : icon.icon,
-      size: overlay ? 32 : 18,
+      size: iconSize ?? (overlay ? 32 : 18),
       color: selectStatus
           ? selectIcon!.color ?? primary
           : icon.color ?? (overlay ? Colors.white : colorScheme.outline),
@@ -66,7 +68,8 @@ class ActionItem extends StatelessWidget {
           child,
         ],
       );
-    } else {
+    }
+    if (overlay || animation == null) {
       child = SizedBox.square(dimension: overlay ? 32 : 28, child: child);
     }
 

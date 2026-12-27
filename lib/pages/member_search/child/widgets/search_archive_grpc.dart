@@ -142,12 +142,12 @@ class SearchArchiveGrpc extends StatelessWidget {
                   child: Row(
                     spacing: 6,
                     children: [
-                      Icon(MdiIcons.clockTimeEightOutline, size: 16),
+                      const Icon(MdiIcons.clockTimeEightOutline, size: 16),
                       Text(
                         tr(
                           'pages.member_search.child.widgets.search_archive_grpc.text_5d2cb017',
                         ),
-                        style: TextStyle(fontSize: 13),
+                        style: const TextStyle(fontSize: 13),
                       ),
                     ],
                   ),

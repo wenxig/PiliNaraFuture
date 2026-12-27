@@ -9,8 +9,9 @@ const contract = RouteContract<void>(
 );
 RouteInput _decode(Fields params, Fields q) {
   final mid = q['mid'];
-  if (mid != null && !validField('mid', mid))
+  if (mid != null && !validField('mid', mid)) {
     throw const FormatException('用户 ID 无效');
+  }
   return RouteInput(
     contract.id,
     arguments: mid == null ? null : {'mid': int.parse(mid)},

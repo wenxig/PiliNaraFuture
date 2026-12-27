@@ -510,6 +510,28 @@ void main() {
     },
   );
 
+  for (final size in [const Size(390, 844), const Size(844, 390)]) {
+    testWidgets('danmaku stays below the single action row at $size', (
+      tester,
+    ) async {
+      await openEditor(tester, size: size, onSave: (_) async {});
+      double actionY(String name) =>
+          tester.getCenter(find.byKey(ValueKey('layout-$name'))).dy;
+      final top = actionY('like');
+      expect(actionY('coin'), closeTo(top, 0.1));
+      expect(actionY('favorite'), closeTo(top, 0.1));
+      final bottom = tester.getCenter(find.byIcon(Icons.fullscreen_exit)).dy;
+      expect(bottom, greaterThan(top));
+      for (final icon in [
+        Icons.comment_outlined,
+        CustomIcons.dm_on,
+        CustomIcons.dm_settings,
+      ]) {
+        expect(tester.getCenter(find.byIcon(icon)).dy, closeTo(bottom, 0.1));
+      }
+    });
+  }
+
   testWidgets('landscape keeps header controls and both side safe areas', (
     tester,
   ) async {

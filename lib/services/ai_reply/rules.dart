@@ -190,8 +190,9 @@ class ReplyRules {
     if (keepReplied && r.upReplied) return ReplyRule.replied;
     if (r.level != null && r.level! < minLevel) return ReplyRule.level;
     if (keywords.hasMatch(r.text) ||
-        (r.username.isNotEmpty && names.hasMatch(r.username)))
+        (r.username.isNotEmpty && names.hasMatch(r.username))) {
       return ReplyRule.keyword;
+    }
     return null;
   }
 

@@ -33,8 +33,9 @@ RouteInput _decode(Fields params, Fields q) {
     if (!validField('p', p)) throw const FormatException('分 P 无效');
     params['p'] = p;
   }
-  if (q['cid'] case final cid? when !validField('cid', cid))
+  if (q['cid'] case final cid? when !validField('cid', cid)) {
     throw const FormatException('CID 无效');
+  }
   final args = {
     'bvid': params['bvid'],
     'aid': IdUtils.bv2av(params['bvid']!),
@@ -86,8 +87,9 @@ Uri? _encode(RouteInput input) {
       query['cid'] = '$cid';
     }
   }
-  if (data['progress'] case final int ms when ms >= 0)
+  if (data['progress'] case final int ms when ms >= 0) {
     query['t'] = ms % 1000 == 0 ? '${ms ~/ 1000}' : '${ms / 1000}';
+  }
   writeComments(data, query);
   return buildAddress(pattern, fields, query);
 }

@@ -46,8 +46,12 @@ mixin LiveMedalMixin<T extends StatefulWidget>
           ),
           child: Text(
             tr('pages.live_room.medal.medal_mixin.text_61221a06'),
-            style: TextStyle(color: Colors.white70, fontSize: 12, height: 1),
-            strutStyle: StrutStyle(fontSize: 12, height: 1, leading: 0),
+            style: const TextStyle(
+              color: Colors.white70,
+              fontSize: 12,
+              height: 1,
+            ),
+            strutStyle: const StrutStyle(fontSize: 12, height: 1, leading: 0),
           ),
         ),
       );

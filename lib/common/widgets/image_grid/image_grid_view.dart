@@ -153,7 +153,7 @@ class ImageGridView extends StatelessWidget {
             onTap: () => ImageUtils.onShareImg(item.url),
             child: Text(
               tr('common.widgets.image_grid.image_grid_view.text_7e564575'),
-              style: TextStyle(fontSize: 14),
+              style: const TextStyle(fontSize: 14),
             ),
           ),
         CustomPopupMenuItem<void>(
@@ -161,7 +161,7 @@ class ImageGridView extends StatelessWidget {
           onTap: () => ImageUtils.copyImg(item.url),
           child: Text(
             tr('common.widgets.image_grid.image_grid_view.text_4c2b82e6'),
-            style: TextStyle(fontSize: 14),
+            style: const TextStyle(fontSize: 14),
           ),
         ),
         CustomPopupMenuItem<void>(
@@ -169,7 +169,7 @@ class ImageGridView extends StatelessWidget {
           onTap: () => ImageUtils.downloadImg([item.url]),
           child: Text(
             tr('common.widgets.image_grid.image_grid_view.text_850de13a'),
-            style: TextStyle(fontSize: 14),
+            style: const TextStyle(fontSize: 14),
           ),
         ),
         if (PlatformUtils.isDesktop)
@@ -178,7 +178,7 @@ class ImageGridView extends StatelessWidget {
             onTap: () => PageUtils.launchURL(item.url),
             child: Text(
               tr('common.widgets.image_grid.image_grid_view.text_46302248'),
-              style: TextStyle(fontSize: 14),
+              style: const TextStyle(fontSize: 14),
             ),
           ),
         if (picArr.length > 1)
@@ -187,7 +187,7 @@ class ImageGridView extends StatelessWidget {
                 ImageUtils.downloadImg(picArr.map((item) => item.url).toList()),
             child: Text(
               tr('common.widgets.image_grid.image_grid_view.text_10f83016'),
-              style: TextStyle(fontSize: 14),
+              style: const TextStyle(fontSize: 14),
             ),
           ),
         if (item.isLivePhoto)

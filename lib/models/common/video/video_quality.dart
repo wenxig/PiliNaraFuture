@@ -6,13 +6,12 @@ final class VideoQuality extends BaseQuality {
   String get shortDesc =>
       _localized ? tr(_shortDescription) : _shortDescription;
 
-  const VideoQuality(int code, String desc, this._shortDescription)
-    : super(code, desc);
+  const VideoQuality(super.code, super.desc, this._shortDescription);
   const VideoQuality._localized(
-    int code,
-    String descKey,
+    super.code,
+    super.descKey,
     this._shortDescription,
-  ) : super.localized(code, descKey);
+  ) : super.localized();
 
   @override
   String toString() => '${super.toString()}, shortDesc: $shortDesc';
@@ -107,9 +106,7 @@ final class VideoQuality extends BaseQuality {
 
   static final _codeMap = {for (final i in values) i.code: i};
 
-  VideoQuality.fromId(int id, String idStr)
-    : _shortDescription = idStr,
-      super(id, idStr);
+  VideoQuality.fromId(super.id, super.idStr) : _shortDescription = idStr;
 
   factory VideoQuality.fromCode(int code) =>
       _codeMap[code] ?? .fromId(code, code.toString());

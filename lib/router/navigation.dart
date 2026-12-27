@@ -1,4 +1,5 @@
 import 'package:pilinarafuture/common/app_motion.dart';
+import 'package:pilinarafuture/services/route_stack_observer.dart';
 import 'package:pilinarafuture/routes/space/[mid]/params.dart'
     show memberTarget;
 import 'package:pilinarafuture/router/route_contract.dart';
@@ -58,6 +59,48 @@ class _Visit {
 class _AppPageRoute extends GetPageRoute<dynamic> {
   _AppPageRoute({super.settings, super.parameter, super.routeName, super.page});
 
+  bool get _fade => settings is _Entry && (settings as _Entry).fade;
+
+  bool get _video =>
+      settings is _Entry && (settings as _Entry).input.id == RouteId.videoV;
+
+  // GetX 原生转场只识别 MaterialRouteTransitionMixin，两个 GetPageRoute
+  // 之间底页会一直静止，视频页快速淡出后便看不到剩余的返回动画。
+  @override
+  bool canTransitionTo(TransitionRoute<dynamic> nextRoute) =>
+      (nextRoute is _AppPageRoute &&
+          nextRoute._video &&
+          !nextRoute._fade &&
+          !_fade &&
+          Get.defaultTransition == Transition.native) ||
+      super.canTransitionTo(nextRoute);
+
+  // 播放器纹理在暂停或移交小窗时仍在变化，转场期间直接绘制。
+  @override
+  bool get allowSnapshotting => !_video && super.allowSnapshotting;
+
+  @override
+  DelegatedTransitionBuilder? get delegatedTransition =>
+      _fade ? null : super.delegatedTransition;
+
+  @override
+  Widget buildTransitions(
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) {
+    if (_fade) {
+      return FadeTransition(opacity: animation, child: child);
+    }
+    return super.buildTransitions(
+      context,
+      animation,
+      secondaryAnimation,
+      child,
+    );
+  }
+
   @override
   Duration get transitionDuration =>
       AppMotion.reduced ? Duration.zero : super.transitionDuration;
@@ -72,6 +115,7 @@ class _Entry extends Page<dynamic> {
     this.retry,
     this.home,
     this.builder,
+    this.fade = false,
   }) : instanceId = instanceId ?? number,
        visit = _Visit(locationOf(input)),
        super(
@@ -81,6 +125,7 @@ class _Entry extends Page<dynamic> {
        );
   final Widget Function(RouteInput)? builder;
   final RouteInput input;
+  final bool fade;
   bool get isPlayback =>
       input.id == RouteId.videoV || input.id == RouteId.liveRoom;
 
@@ -156,8 +201,9 @@ class AppNavigation extends RouterDelegate<RouteInformation>
         owner.address == null ||
         !pixels.isFinite ||
         pixels < 0 ||
-        owner.visit.offsets[tab] == pixels)
+        owner.visit.offsets[tab] == pixels) {
       return;
+    }
     owner.visit.offsets[tab] = pixels;
     // Scroll events must not invalidate an in-flight browser navigation.
     final context = navigatorKey.currentContext;
@@ -195,10 +241,28 @@ class AppNavigation extends RouterDelegate<RouteInformation>
 
   void _truncate(int length) {
     for (final page in _pages.skip(length)) {
-      if (!page.visit.installed && !page.result.isCompleted)
+      if (!page.visit.installed && !page.result.isCompleted) {
         page.result.complete(null);
+      }
     }
     _pages.removeRange(length, _pages.length);
+  }
+
+  void videoToHome() {
+    // 先让首页成为视频页的相邻路由，再 pop。一次性清栈时 Flutter
+    // 会把 didPopNext 交给中间页，首页收不到视频页的退场动画。
+    final top = routeStackObserver.topRoute;
+    if (top != null && top.isCurrent && top.settings == _pages.last) {
+      final intermediate = routeStackObserver.routesBelowWhile(
+        top,
+        (route) => !route.isFirst,
+      );
+      for (final route in intermediate) {
+        detach(route.settings);
+        navigatorKey.currentState!.removeRoute(route);
+      }
+    }
+    home();
   }
 
   void home() {
@@ -251,6 +315,7 @@ class AppNavigation extends RouterDelegate<RouteInformation>
     Object? arguments,
     Map<String, String>? parameters,
     bool off = false,
+    bool fade = false,
     bool preventDuplicates = true,
   }) {
     final input = RouteInput(
@@ -262,21 +327,24 @@ class AppNavigation extends RouterDelegate<RouteInformation>
       home();
       return null;
     }
-    final entry = _Entry(input, ++_serial, builder: builder);
+    final entry = _Entry(input, ++_serial, builder: builder, fade: fade);
     if ((id == RouteId.member || id == RouteId.searchResult) &&
-        entry.address == null)
+        entry.address == null) {
       return null;
+    }
     if (preventDuplicates &&
         _pages.last.input.id == id &&
         entry.address == _pages.last.address &&
-        (arguments == null || arguments == _pages.last.arguments))
+        (arguments == null || arguments == _pages.last.arguments)) {
       return null;
+    }
     final previous = _pages.last;
     if (off && _pages.length > 1) {
       _truncate(_pages.length - 1);
     }
-    if (entry.address != null && (!off || previous.visit.pushed))
+    if (entry.address != null && (!off || previous.visit.pushed)) {
       entry.visit.pushed = true;
+    }
     _pages.add(entry);
     if (entry.address == null) {
       _revision++;
@@ -313,8 +381,9 @@ class AppNavigation extends RouterDelegate<RouteInformation>
     final owner = _pages.last;
     if (owner.input.id != RouteId.videoV ||
         owner.instanceId != visitId ||
-        owner.address == null)
+        owner.address == null) {
       return;
+    }
     final next = locationOf(
       RouteInput(
         RouteId.videoV,
@@ -333,8 +402,9 @@ class AppNavigation extends RouterDelegate<RouteInformation>
             args['cid'] == cid &&
             owner.address?.path == next.path &&
             (owner.address!.queryParameters['cid'] == null ||
-                owner.address!.queryParameters['cid'] == '$cid')))
+                owner.address!.queryParameters['cid'] == '$cid'))) {
       return;
+    }
     updateAddress(owner, next);
   }
 

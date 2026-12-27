@@ -238,10 +238,13 @@ class VideoDetailController extends GetxController
   // 预设的解码格式
   late List<VideoDecodeFormatType> preferCodecs = Pref.preferCodecs;
 
+  late final bool _openComment =
+      args.containsKey(rootRpIdKey) || args.containsKey(replyPreviewKey);
+
   bool get showReply => isFileSource
       ? false
       : isUgc
-      ? plPlayerController.showVideoReply
+      ? _openComment || plPlayerController.showVideoReply
       : plPlayerController.showBangumiReply;
 
   final endScreen = EndScreenState();
@@ -460,12 +463,6 @@ class VideoDetailController extends GetxController
         }
       }
     }
-    // subtitle
-    final subtitles = entry.subtitles;
-    if (subtitles != null && subtitles.isNotEmpty) {
-      this.subtitles.assignAll(subtitles);
-      vttSubtitlesIndex.value = 0;
-    }
     // volume
     volume = entry.volume;
     firstVideo = VideoItem(
@@ -544,16 +541,36 @@ class VideoDetailController extends GetxController
     await prefs.write(key.to(quality));
   }
 
+  late final PlayerInitCallback _needsPlayerInitCallback =
+      _handleNeedsPlayerInit;
+
+  Future<void> _handleNeedsPlayerInit() async {
+    if (!_ownsPlayback) return;
+    if (plPlayerController.isCurrentVideoSource(bvid: bvid, cid: cid.value)) {
+      playedTime = plPlayerController.videoPlayerController?.state.position;
+    }
+    await playerInit();
+  }
+
+  /// 绑定或恢复播放器单例的重初始化兜底回调（供自动只听第三层恢复使用）。
+  /// PlPlayerController 为全局单例，需在 onInit、从小窗恢复及 didPopNext 时重绑。
+  void bindNeedsPlayerInit() {
+    plPlayerController.onNeedsPlayerInit = _needsPlayerInitCallback;
+  }
+
+  void _unbindNeedsPlayerInitIfOwned() {
+    if (identical(
+      plPlayerController.onNeedsPlayerInit,
+      _needsPlayerInitCallback,
+    )) {
+      plPlayerController.onNeedsPlayerInit = null;
+    }
+  }
+
   @override
   void onInit() {
     super.onInit();
-    plPlayerController.onNeedsPlayerInit = () async {
-      if (!_ownsPlayback) return;
-      if (plPlayerController.isCurrentVideoSource(bvid: bvid, cid: cid.value)) {
-        playedTime = plPlayerController.videoPlayerController?.state.position;
-      }
-      await playerInit();
-    };
+    bindNeedsPlayerInit();
 
     // 开启新视频时，如果存在前代播放器的应用内小窗，则按播放上下文决定是否重置旧状态
     // 避免不同视频/分P之间 SponsorBlock 片段状态污染，同时保留同上下文无缝恢复能力
@@ -603,9 +620,7 @@ class VideoDetailController extends GetxController
     tabCtr = TabController(
       length: 2,
       vsync: this,
-      initialIndex: Pref.defaultShowComment || args.containsKey(rootRpIdKey)
-          ? 1
-          : 0,
+      initialIndex: Pref.defaultShowComment || _openComment ? 1 : 0,
     );
 
     // 进入全屏时切换到全屏默认画质
@@ -1782,8 +1797,9 @@ class VideoDetailController extends GetxController
     if (validSubs.isEmpty ||
         isClosed ||
         entry != localEntry ||
-        cid.value != localCid)
+        cid.value != localCid) {
       return;
+    }
 
     validSubs.sort();
     vttSubtitles.clear();
@@ -1906,10 +1922,11 @@ class VideoDetailController extends GetxController
       vttSubtitles[subIdx] = subtitle;
       return subtitle.isData ? 'memory://${subtitle.id}' : subtitle.id;
     } catch (e) {
-      if (!isClosed)
+      if (!isClosed) {
         SmartDialog.showToast(
           tr('pages.video.controller.showtoast_a961b880', [e]),
         );
+      }
       return null;
     }
   }
@@ -2118,41 +2135,80 @@ class VideoDetailController extends GetxController
     }
   }
 
-  @override
-  void onClose() {
+  bool _resourcesDisposed = false;
+  int _pendingStaleRouteDeletes = 0;
+
+  /// Pop 收起动画未结束即被新页面复用时，标记即将到达的旧路由延迟删除，
+  /// 防止旧路由 dispose 误关闭已复用的活跃 controller。
+  void expectStaleRouteDelete() {
+    _pendingStaleRouteDeletes++;
+  }
+
+  void _disposeOwnedResources() {
     endScreen.dismiss();
-    plPlayerController.onNeedsPlayerInit = null;
-    if (isEnteringPip) {
-      // 正在进入小窗，保留资源
-      return;
-    }
-    // 页面 pop 后 GetX 才延迟触发 onClose，此时播放器单例可能已被下层视频页
-    // 重新接管（didPopNext -> playerInit 恢复播放）；仅当单例仍持有本页内容时
-    // 才暂停，否则会与下层页面的恢复播放竞速
-    if (plPlayerController.isCurrentVideoSource(bvid: bvid, cid: cid.value)) {
-      plPlayerController.pause();
-    }
     cancelBlockListener();
+    stopSkipTimer();
     _dmTrendTaskId++;
+    _dmFetchTaskId++;
     cid.close();
     // 退出页面（小窗保留除外）：丢弃 Thread Ripper 会话与代理登记
     ThreadRipperManager.I.endVideo();
-    if (isFileSource) {
-      cacheLocalProgress();
-    }
     introScrollCtr?.dispose();
     introScrollCtr = null;
-    tabCtr.dispose();
+    if (tabCtr.animation != null) {
+      tabCtr.dispose();
+    }
     _scrollCtr?.dispose();
+    _scrollCtr = null;
     animController
       ?..removeListener(_animListener)
       ..dispose();
+    animController = null;
     subtitles.clear();
     vttSubtitles.clear();
     _acceptingAudioSync = false;
     _pendingAudioSyncPosition = null;
     danmakuMaskController.dispose();
     Get.delete<AiChatController>(tag: heroTag);
+  }
+
+  /// 退休小窗保活的旧视频详情 controller：路由 pop 时 onClose 因 isEnteringPip
+  /// 跳过了清理，小窗关闭或被抢占后在 overlay 移除且脱离 build 阶段后调用。
+  /// 仅当单例仍绑定本实例回调时才解绑 onNeedsPlayerInit，且不 pause，避免误伤新视频。
+  void disposeAfterPip() {
+    isEnteringPip = false;
+    _pendingStaleRouteDeletes = 0;
+    _unbindNeedsPlayerInitIfOwned();
+    if (_resourcesDisposed) return;
+    _resourcesDisposed = true;
+    _disposeOwnedResources();
+    super.onClose();
+  }
+
+  @override
+  void onClose() {
+    if (_pendingStaleRouteDeletes > 0) {
+      _pendingStaleRouteDeletes--;
+      $reopenLifeCycle();
+      return;
+    }
+    if (isEnteringPip) {
+      // 正在进入小窗，保留资源与 onNeedsPlayerInit 回调
+      return;
+    }
+    _unbindNeedsPlayerInitIfOwned();
+    if (_resourcesDisposed) return;
+    _resourcesDisposed = true;
+    // 页面 pop 后 GetX 才延迟触发 onClose，此时播放器单例可能已被下层视频页
+    // 重新接管（didPopNext -> playerInit 恢复播放）；仅当单例仍持有本页内容时
+    // 才暂停，否则会与下层页面的恢复播放竞速
+    if (plPlayerController.isCurrentVideoSource(bvid: bvid, cid: cid.value)) {
+      plPlayerController.pause();
+    }
+    if (isFileSource) {
+      cacheLocalProgress();
+    }
+    _disposeOwnedResources();
     super.onClose();
   }
 
@@ -2524,7 +2580,9 @@ class VideoDetailController extends GetxController
           .followedBy(downloadService.waitDownloadQueue)
           .map((e) => e.cid)
           .toSet();
-      final targetCid = isUgc ? ugcIntroCtr.seasonCid ?? cid.value : cid.value;
+      final targetCid = isUgc && videoDetail?.hasSeason == true
+          ? ugcIntroCtr.seasonCid ?? cid.value
+          : cid.value;
       final index = episodes.indexWhere((e) => e.cid == targetCid);
 
       showModalBottomSheet(

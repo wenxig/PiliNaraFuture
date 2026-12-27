@@ -215,7 +215,7 @@ class _WhisperDetailPageState
             ),
             child: Text(
               tr('pages.whisper_detail.view.text_6b581989'),
-              style: TextStyle(fontSize: 14),
+              style: const TextStyle(fontSize: 14),
             ),
           )
         else
@@ -224,7 +224,7 @@ class _WhisperDetailPageState
             onTap: () => onReport(item),
             child: Text(
               tr('pages.whisper_detail.view.text_d2433b5a'),
-              style: TextStyle(fontSize: 14),
+              style: const TextStyle(fontSize: 14),
             ),
           ),
       ],
@@ -264,7 +264,7 @@ class _WhisperDetailPageState
                 dense: true,
                 title: Text(
                   tr('pages.whisper_detail.view.text_6b581989'),
-                  style: TextStyle(fontSize: 14),
+                  style: const TextStyle(fontSize: 14),
                 ),
               )
             : ListTile(
@@ -275,7 +275,7 @@ class _WhisperDetailPageState
                 dense: true,
                 title: Text(
                   tr('pages.whisper_detail.view.text_d2433b5a'),
-                  style: TextStyle(fontSize: 14),
+                  style: const TextStyle(fontSize: 14),
                 ),
               ),
       ),

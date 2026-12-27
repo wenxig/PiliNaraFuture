@@ -4,6 +4,7 @@
 
 // ignore_for_file: prefer_initializing_formals
 
+import 'package:pilinarafuture/common/app_motion.dart';
 import 'package:pilinarafuture/common/widgets/flutter/text_field/editable_text.dart';
 import 'package:cupertino_ui/cupertino_ui.dart'
     hide EditableText, EditableTextState;
@@ -235,6 +236,7 @@ class SpellCheckSuggestionsToolbar extends StatelessWidget {
           anchor: anchor - localAdjustment,
         ),
         child: AnimatedSize(
+          curve: AppMotion.out,
           // This duration was eyeballed on a Pixel 2 emulator running Android
           // API 28 for the Material TextSelectionToolbar.
           duration: const Duration(milliseconds: 140),

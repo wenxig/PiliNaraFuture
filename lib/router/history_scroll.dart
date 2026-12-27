@@ -55,8 +55,9 @@ class _HistoryScrollState extends State<HistoryScroll> {
         if (target <= pos.maxScrollExtent ||
             i >= 10 ||
             widget.loadMore == null ||
-            !await widget.loadMore!())
+            !await widget.loadMore!()) {
           break;
+        }
         await WidgetsBinding.instance.endOfFrame;
       }
       if (!mounted || !restoring || !widget.controller.hasClients) return;
@@ -71,10 +72,12 @@ class _HistoryScrollState extends State<HistoryScroll> {
       NotificationListener<ScrollNotification>(
         onNotification: (event) {
           if (event.depth == 0 && event.metrics.axis == Axis.vertical) {
-            if (event is ScrollStartNotification && event.dragDetails != null)
+            if (event is ScrollStartNotification && event.dragDetails != null) {
               restoring = false;
-            if (event is ScrollEndNotification && !restoring && widget.ready)
+            }
+            if (event is ScrollEndNotification && !restoring && widget.ready) {
               widget.save(event.metrics.pixels);
+            }
           }
           return false;
         },

@@ -1,6 +1,6 @@
 {
   "name": "pilinarafuture",
-  "version": "2.5.0-next.3",
+  "version": "2.4.0",
   "private": true,
   "repository": {
     "type": "git",
@@ -17,8 +17,7 @@
     "cspell": "catalog:",
     "semantic-release": "catalog:",
     "tsrs": "catalog:",
-    "typescript": "catalog:",
     "vite-plus": "catalog:"
   },
-  "packageManager": "pnpm@12.26.0"
+  "packageManager": "pnpm@12.31.0"
 }

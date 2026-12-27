@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/common/app_motion.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 
 import 'dart:async';
@@ -201,6 +202,7 @@ class _DynMentionPanelState
                 ),
                 child: ViewInsetsSafeArea(
                   child: AnimatedSlide(
+                    curve: AppMotion.out,
                     offset: _controller.showBtn.value
                         ? .zero
                         : const Offset(0, 3),

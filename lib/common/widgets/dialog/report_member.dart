@@ -84,7 +84,7 @@ Future<void> showMemberReportDialog(
             crossAxisAlignment: .start,
             children: [
               Padding(
-                padding: .only(left: 18),
+                padding: const .only(left: 18),
                 child: Text(
                   tr('common.widgets.dialog.report_member.text_9714cb4a'),
                 ),
@@ -132,7 +132,7 @@ Future<void> showMemberReportDialog(
                 ),
               ),
               Padding(
-                padding: .only(left: 18),
+                padding: const .only(left: 18),
                 child: Text(
                   tr('common.widgets.dialog.report_member.text_264258d2'),
                 ),

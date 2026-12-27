@@ -37,8 +37,9 @@ class _SettingsSliderState extends State<SettingsSlider> {
     if (widget.onPreview != null && _previewTimer == null) {
       _previewTimer = Timer(const Duration(milliseconds: 32), () {
         _previewTimer = null;
-        if (_draft != null && _preview != _draft)
+        if (_draft != null && _preview != _draft) {
           widget.onPreview!(_preview = _draft!);
+        }
       });
     }
   }

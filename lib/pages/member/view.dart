@@ -8,6 +8,8 @@ import 'package:pilinarafuture/common/widgets/button/icon_button.dart';
 import 'package:pilinarafuture/common/widgets/dialog/report_member.dart';
 import 'package:pilinarafuture/common/widgets/dynamic_sliver_app_bar/dynamic_sliver_app_bar.dart';
 import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
+import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart'
+    show RefreshGestureRegion;
 import 'package:pilinarafuture/common/widgets/gesture/tap_gesture_recognizer.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart';
 import 'package:pilinarafuture/common/widgets/scroll_behavior.dart'
@@ -116,7 +118,7 @@ class _MemberPageState extends State<MemberPage> {
     final canOpen = collection != null && (owner || collection.isPublic);
     final width = MediaQuery.widthOf(context);
     final pull = canOpen && collection.images.isNotEmpty && width < 600;
-    void open() {
+    void open([double? velocity]) {
       if (!canOpen) return;
       final controller = _headerController;
       final page = controller != null && controller.hasClients
@@ -124,11 +126,13 @@ class _MemberPageState extends State<MemberPage> {
           : null;
       nav.open(
         RouteId.memberCollection,
+        fade: velocity != null,
         arguments: CollectionArgs(
           mid: _mid,
           isOwner: owner,
           collection: collection,
           initialPage: page ?? 0,
+          pullVelocity: velocity,
           onSelected: (index) {
             if (controller != null && controller.hasClients) {
               controller.jumpToPage(index);
@@ -205,7 +209,7 @@ class _MemberPageState extends State<MemberPage> {
                         ),
                       ),
                     ),
-                  Expanded(child: _buildBody),
+                  Expanded(child: RefreshGestureRegion(child: _buildBody)),
                 ],
               ),
             )
@@ -443,8 +447,8 @@ class _MemberPageState extends State<MemberPage> {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(Icons.remove_circle_outline_outlined, size: 19),
-                  SizedBox(width: 10),
+                  const Icon(Icons.remove_circle_outline_outlined, size: 19),
+                  const SizedBox(width: 10),
                   Text(tr('pages.member.view.text_3154b4f0')),
                 ],
               ),
@@ -471,8 +475,8 @@ class _MemberPageState extends State<MemberPage> {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(Icons.add_box_outlined, size: 19),
-                SizedBox(width: 10),
+                const Icon(Icons.add_box_outlined, size: 19),
+                const SizedBox(width: 10),
                 Text(tr('pages.member.view.text_67dbec34')),
               ],
             ),
@@ -515,8 +519,8 @@ class _MemberPageState extends State<MemberPage> {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(Icons.extension_outlined, size: 19),
-                SizedBox(width: 10),
+                const Icon(Icons.extension_outlined, size: 19),
+                const SizedBox(width: 10),
                 Text(tr('pages.member.view.text_184cea2b')),
               ],
             ),
@@ -537,8 +541,8 @@ class _MemberPageState extends State<MemberPage> {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(Icons.upcoming_outlined, size: 19),
-                    SizedBox(width: 10),
+                    const Icon(Icons.upcoming_outlined, size: 19),
+                    const SizedBox(width: 10),
                     Text(tr('pages.member.view.text_61a813ea')),
                   ],
                 ),
@@ -548,8 +552,8 @@ class _MemberPageState extends State<MemberPage> {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(Icons.devices, size: 18),
-                  SizedBox(width: 10),
+                  const Icon(Icons.devices, size: 18),
+                  const SizedBox(width: 10),
                   Text(tr('pages.member.view.text_cd438f5d')),
                 ],
               ),
@@ -560,8 +564,8 @@ class _MemberPageState extends State<MemberPage> {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(Icons.login, size: 18),
-                  SizedBox(width: 10),
+                  const Icon(Icons.login, size: 18),
+                  const SizedBox(width: 10),
                   Text(tr('pages.member.view.text_fa21729e')),
                 ],
               ),
@@ -572,8 +576,8 @@ class _MemberPageState extends State<MemberPage> {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(FontAwesomeIcons.b, size: 16),
-                  SizedBox(width: 10),
+                  const Icon(FontAwesomeIcons.b, size: 16),
+                  const SizedBox(width: 10),
                   Text(tr('pages.member.view.text_378f344d')),
                 ],
               ),
@@ -584,8 +588,8 @@ class _MemberPageState extends State<MemberPage> {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(Icons.linear_scale, size: 18),
-                  SizedBox(width: 10),
+                  const Icon(Icons.linear_scale, size: 18),
+                  const SizedBox(width: 10),
                   Text(tr('pages.member.view.text_19460e45')),
                 ],
               ),
@@ -599,8 +603,8 @@ class _MemberPageState extends State<MemberPage> {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(Icons.settings_outlined, size: 19),
-                  SizedBox(width: 10),
+                  const Icon(Icons.settings_outlined, size: 19),
+                  const SizedBox(width: 10),
                   Text(tr('pages.member.view.text_731c8e5a')),
                 ],
               ),
@@ -612,8 +616,8 @@ class _MemberPageState extends State<MemberPage> {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(Icons.more_time_outlined, size: 19),
-                    SizedBox(width: 10),
+                    const Icon(Icons.more_time_outlined, size: 19),
+                    const SizedBox(width: 10),
                     Text(tr('pages.member.view.text_20fa4eab')),
                   ],
                 ),

@@ -105,8 +105,9 @@ class RcmdController
         default:
       }
     }
-    if (lists.isEmpty)
+    if (lists.isEmpty) {
       return error ?? Error(tr('pages.rcmd.controller.error_fef75faa'));
+    }
     if (sources.length == 1) {
       return Success(RcmdQuality.improve(lists.single));
     }

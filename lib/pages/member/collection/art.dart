@@ -62,6 +62,78 @@ class CollectionArt extends StatelessWidget {
   }
 }
 
+class CollectionShade extends StatelessWidget {
+  const CollectionShade({super.key});
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(
+      gradient: LinearGradient(
+        begin: .topCenter,
+        end: .bottomCenter,
+        colors: [
+          ColorScheme.of(context).surface.withValues(alpha: .72),
+          Colors.transparent,
+          Colors.transparent,
+          Colors.black87,
+        ],
+        stops: const [0, .4, .65, 1],
+      ),
+    ),
+  );
+}
+
+/// Keep both decode widths fixed throughout the flight. Resizing the cache
+/// key on every frame would repeatedly decode the same cover.
+class CollectionFlight extends StatelessWidget {
+  const CollectionFlight({
+    super.key,
+    required this.image,
+    required this.progress,
+    required this.headerWidth,
+    required this.cardWidth,
+  });
+  final TopImage image;
+  final Animation<double> progress;
+  final double headerWidth;
+  final double cardWidth;
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: progress,
+    child: FadeTransition(
+      opacity: progress,
+      child: CachedNetworkImage(
+        imageUrl: image.fullCover.http2https,
+        memCacheWidth: cardWidth.cacheSize(context),
+        fit: .cover,
+        fadeInDuration: Duration.zero,
+        placeholder: (_, _) => const SizedBox.expand(),
+        errorBuilder: (_, _, _) => const SizedBox.expand(),
+      ),
+    ),
+    builder: (context, child) => ClipRRect(
+      borderRadius: BorderRadius.circular(15 * progress.value),
+      child: Stack(
+        fit: .expand,
+        children: [
+          CachedNetworkImage(
+            imageUrl: image.header.http2https,
+            memCacheWidth: headerWidth.cacheSize(context),
+            fit: .cover,
+            alignment: Alignment(0, image.dy * (1 - progress.value)),
+            fadeInDuration: Duration.zero,
+            placeholder: (_, _) => const SizedBox.expand(),
+            errorBuilder: (_, _, _) => const SizedBox.expand(),
+          ),
+          child!,
+          Opacity(opacity: 1 - progress.value, child: const CollectionShade()),
+        ],
+      ),
+    ),
+  );
+}
+
 class _MotionCover extends StatefulWidget {
   const _MotionCover({
     super.key,

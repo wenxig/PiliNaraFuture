@@ -500,15 +500,18 @@ class HeaderControlState extends State<HeaderControl>
 
   @override
   void dispose() {
-    if (!introController.isClosed)
+    if (!introController.isClosed) {
       introController.setFullscreenOnlineTotal(false);
+    }
     super.dispose();
   }
 
   Future<void> _editFullscreenLayout() async {
     final controller = plPlayerController;
-    if (!controller.usesFullscreenLayout || controller.editingFullscreenLayout)
+    if (!controller.usesFullscreenLayout ||
+        controller.editingFullscreenLayout) {
       return;
+    }
     final player = controller.videoPlayerController;
     final source = controller.dataSource;
     final resume = controller.playerStatus.isPlaying;
@@ -1626,7 +1629,9 @@ class HeaderControlState extends State<HeaderControl>
                     },
                     contentPadding: const EdgeInsets.symmetric(horizontal: 20),
                     title: Text(item.quality),
-                    subtitle: Text(item.codecs!, style: subTitleStyle),
+                    subtitle: item.codecs == null
+                        ? null
+                        : Text(item.codecs!, style: subTitleStyle),
                     trailing: isCurr
                         ? Icon(Icons.done, color: theme.colorScheme.primary)
                         : null,
@@ -1768,7 +1773,7 @@ class HeaderControlState extends State<HeaderControl>
               ),
               Text(
                 tr('pages.video.widgets.header_control.text_1c9a1950'),
-                style: TextStyle(fontSize: 14),
+                style: const TextStyle(fontSize: 14),
               ),
               Builder(
                 builder: (context) => PopupMenuButton<SubtitleFormat>(
@@ -2712,80 +2717,7 @@ class HeaderControlState extends State<HeaderControl>
                       ),
                     );
                   }),
-                  SizedBox(
-                    width: btnWidth,
-                    height: btnHeight,
-                    child: IconButton(
-                      tooltip: tr(
-                        'pages.video.widgets.header_control.tooltip_cc6c505f',
-                      ),
-                      style: btnStyle,
-                      onPressed: videoDetailCtr.showShootDanmakuSheet,
-                      icon: const Icon(
-                        Icons.comment_outlined,
-                        size: 19,
-                        color: Colors.white,
-                      ),
-                    ),
-                  ),
-                  SizedBox(
-                    width: btnWidth,
-                    height: btnHeight,
-                    child: Obx(() {
-                      final enableShowDanmaku =
-                          plPlayerController.enableShowDanmaku.value;
-                      return IconButton(
-                        tooltip: tr(
-                          'pages.video.widgets.header_control.tooltip_4d376ef0',
-                          [
-                            enableShowDanmaku
-                                ? tr(
-                                    'pages.video.widgets.header_control.argument_3fd47edc',
-                                  )
-                                : tr(
-                                    'pages.video.widgets.header_control.argument_8da97ddd',
-                                  ),
-                          ],
-                        ),
-                        style: btnStyle,
-                        onPressed: () {
-                          final newVal = !enableShowDanmaku;
-                          plPlayerController.enableShowDanmaku.value = newVal;
-                          if (!plPlayerController.tempPlayerConf) {
-                            prefs.write(K.enableShowDanmaku.to(newVal));
-                          }
-                        },
-                        icon: enableShowDanmaku
-                            ? const Icon(
-                                size: 20,
-                                CustomIcons.dm_on,
-                                color: Colors.white,
-                              )
-                            : const Icon(
-                                size: 20,
-                                CustomIcons.dm_off,
-                                color: Colors.white,
-                              ),
-                      );
-                    }),
-                  ),
                 ],
-                SizedBox(
-                  width: btnWidth,
-                  height: btnHeight,
-                  child: IconButton(
-                    tooltip: tr(
-                      'pages.video.widgets.header_control.tooltip_316cf8c1',
-                    ),
-                    style: btnStyle,
-                    onPressed: showSetDanmaku,
-                    icon: const Icon(
-                      size: 20,
-                      CustomIcons.dm_settings,
-                      color: Colors.white,
-                    ),
-                  ),
-                ),
                 if (layout != null)
                   ...headerControls(
                     layout.items(PlayerLayoutRegion.header).skip(3),
@@ -2833,7 +2765,7 @@ class HeaderControlState extends State<HeaderControl>
               child: Text(
                 tr('pages.video.widgets.header_control.text_ca9fa1f9'),
                 maxLines: 1,
-                style: TextStyle(color: Colors.white, fontSize: 11),
+                style: const TextStyle(color: Colors.white, fontSize: 11),
               ),
             ),
         ],

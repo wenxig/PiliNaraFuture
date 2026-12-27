@@ -61,10 +61,11 @@ void main() {
         ),
     ];
     final ids = burst.map(danmakuId).toSet();
-    archive.enqueue(42, '标题', 'P1', '2026-12-10');
-    archive.enqueue(43, '标题', 'P2', '2026-12-10');
-    archive.ingest(42, burst, day: '2026-12-10');
-    archive.db.close();
+    archive
+      ..enqueue(42, '标题', 'P1', '2026-12-10')
+      ..enqueue(43, '标题', 'P2', '2026-12-10')
+      ..ingest(42, burst, day: '2026-12-10')
+      ..db.close();
     archive = DanmakuArchive(path);
     expect(
       archive.db
@@ -113,8 +114,9 @@ void main() {
       throwsFormatException,
     );
     expect(archive.window(42, 0, 2000), hasLength(100));
-    archive.ingest(42, [], day: '2021-01-01');
-    archive.update(42, '2026-12-12');
+    archive
+      ..ingest(42, [], day: '2021-01-01')
+      ..update(42, '2026-12-12');
     expect(
       archive.db.select('SELECT floor FROM tasks WHERE cid=42').first['floor'],
       '2026-12-09',
@@ -175,8 +177,9 @@ void main() {
       },
       fetch: (path, {query, cdn = false}) async {
         attempts++;
-        if (attempts == 1)
+        if (attempts == 1) {
           throw const ArchiveFailure(429, '限流', Duration(seconds: 90));
+        }
         if (attempts == 2) {
           inFlight.complete();
           return pending.future;
@@ -281,8 +284,9 @@ void main() {
     queue.addListener(() {
       if (!done.isCompleted &&
           queue.activeCid == null &&
-          queue.entries.first['state'] == 'done')
+          queue.entries.first['state'] == 'done') {
         done.complete();
+      }
     });
     queue.resumeAfterLogin();
     await done.future;

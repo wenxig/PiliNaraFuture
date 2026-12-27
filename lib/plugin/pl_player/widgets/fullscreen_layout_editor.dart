@@ -19,9 +19,9 @@ class FullscreenLayoutEditor extends StatefulWidget {
     required this.isMobile,
     required this.supportsPip,
     required this.onSave,
-    String? title,
+    this._title,
     this.removeSafeArea = false,
-  }) : _title = title;
+  });
 
   final FullscreenLayout initial;
   final bool isMobile;
@@ -307,18 +307,6 @@ class _FullscreenLayoutEditorState extends State<FullscreenLayoutEditor> {
       ],
       for (final item in header.take(3).where(_supported))
         _slot(item, PlayerLayoutRegion.header),
-      _fixed(
-        const Icon(Icons.comment_outlined, size: 19, color: Colors.white),
-        tr('plugin.pl_player.widgets.fullscreen_layout_editor.fixed_cc6c505f'),
-      ),
-      _fixed(
-        const Icon(CustomIcons.dm_on, size: 20, color: Colors.white),
-        tr('plugin.pl_player.widgets.fullscreen_layout_editor.fixed_ecb5e756'),
-      ),
-      _fixed(
-        const Icon(CustomIcons.dm_settings, size: 20, color: Colors.white),
-        tr('plugin.pl_player.widgets.fullscreen_layout_editor.fixed_316cf8c1'),
-      ),
       for (final item in header.skip(3).where(_supported))
         _slot(item, PlayerLayoutRegion.header),
       _fixed(
@@ -385,7 +373,11 @@ class _FullscreenLayoutEditorState extends State<FullscreenLayoutEditor> {
               'plugin.pl_player.widgets.fullscreen_layout_editor.text_c73ee0db',
             ),
             textAlign: TextAlign.center,
-            style: TextStyle(color: Colors.white70, fontSize: 12, height: 1.6),
+            style: const TextStyle(
+              color: Colors.white70,
+              fontSize: 12,
+              height: 1.6,
+            ),
           ),
           const SizedBox(height: 8),
           Text(
@@ -393,7 +385,7 @@ class _FullscreenLayoutEditorState extends State<FullscreenLayoutEditor> {
               'plugin.pl_player.widgets.fullscreen_layout_editor.text_79faa715',
             ),
             textAlign: TextAlign.center,
-            style: TextStyle(color: Colors.white54, fontSize: 12),
+            style: const TextStyle(color: Colors.white54, fontSize: 12),
           ),
           const SizedBox(height: 18),
           if (_error != null) ...[
@@ -536,6 +528,31 @@ class _FullscreenLayoutEditorState extends State<FullscreenLayoutEditor> {
         right: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
+            _fixed(
+              const Icon(Icons.comment_outlined, size: 19, color: Colors.white),
+              tr(
+                'plugin.pl_player.widgets.fullscreen_layout_editor.fixed_cc6c505f',
+              ),
+              width: _isPortrait ? 35 : 42,
+            ),
+            _fixed(
+              const Icon(CustomIcons.dm_on, size: 20, color: Colors.white),
+              tr(
+                'plugin.pl_player.widgets.fullscreen_layout_editor.fixed_ecb5e756',
+              ),
+              width: _isPortrait ? 35 : 42,
+            ),
+            _fixed(
+              const Icon(
+                CustomIcons.dm_settings,
+                size: 20,
+                color: Colors.white,
+              ),
+              tr(
+                'plugin.pl_player.widgets.fullscreen_layout_editor.fixed_316cf8c1',
+              ),
+              width: _isPortrait ? 35 : 42,
+            ),
             for (final item in controls) _slot(item, PlayerLayoutRegion.bottom),
             _fixed(
               const Icon(Icons.fullscreen_exit, size: 24, color: Colors.white),

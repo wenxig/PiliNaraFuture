@@ -62,8 +62,9 @@ abstract final class KazumiBuiltin {
 
       final maps = <Map<String, dynamic>>[];
       Future<Map<String, dynamic>?> fetchRule(dynamic item) async {
-        if (item is Map && item.containsKey('baseURL'))
+        if (item is Map && item.containsKey('baseURL')) {
           return Map<String, dynamic>.from(item);
+        }
         final file = item is String
             ? item
             : item is Map && item['name'] is String

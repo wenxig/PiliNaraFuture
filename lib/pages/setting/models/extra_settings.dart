@@ -73,7 +73,7 @@ List<SettingsModel> get extraSettings => [
     normalModel: NormalModel.split(
       title: tr('pages.setting.models.extra_settings.title_2432833d'),
       subtitle: tr('pages.setting.models.extra_settings.subtitle_1fa11dc3'),
-      leading: Icon(CustomIcons.shield_play_arrow),
+      leading: const Icon(CustomIcons.shield_play_arrow),
     ),
     switchModel: SwitchModel.split(
       defaultVal: true,
@@ -99,20 +99,20 @@ List<SettingsModel> get extraSettings => [
   SwitchModel(
     title: tr('pages.setting.models.extra_settings.title_eb1ec83f'),
     subtitle: tr('pages.setting.models.extra_settings.subtitle_c30efc4e'),
-    leading: Icon(Icons.security),
+    leading: const Icon(Icons.security),
     needReboot: true,
     setKey: SettingBoxKey.badCertificateCallback,
   ),
   SwitchModel(
     title: tr('pages.setting.models.extra_settings.title_864c8572'),
-    leading: Icon(Icons.open_in_browser),
+    leading: const Icon(Icons.open_in_browser),
     setKey: SettingBoxKey.openInBrowser,
     defaultVal: false,
   ),
   SwitchModel(
     title: tr('pages.setting.models.extra_settings.title_39f0abd4'),
     subtitle: tr('pages.setting.models.extra_settings.subtitle_8dba2b4a'),
-    leading: Icon(Icons.vertical_align_top),
+    leading: const Icon(Icons.vertical_align_top),
     setKey: SettingBoxKey.enableCurrentPageRefresh,
     defaultVal: false,
   ),
@@ -137,27 +137,27 @@ List<SettingsModel> get extraSettings => [
   SwitchModel(
     title: tr('pages.setting.models.extra_settings.title_0f7b2416'),
     subtitle: tr('pages.setting.models.extra_settings.subtitle_95911236'),
-    leading: Icon(Icons.local_fire_department_outlined),
+    leading: const Icon(Icons.local_fire_department_outlined),
     setKey: SettingBoxKey.showHotRcmd,
     defaultVal: true,
     needReboot: true,
   ),
   SwitchModel(
     title: tr('pages.setting.models.extra_settings.title_bef004a1'),
-    leading: Icon(Icons.search),
+    leading: const Icon(Icons.search),
     setKey: SettingBoxKey.searchSuggestion,
     defaultVal: true,
   ),
   SwitchModel(
     title: tr('pages.setting.models.extra_settings.title_d7966160'),
-    leading: Icon(Icons.history),
+    leading: const Icon(Icons.history),
     setKey: SettingBoxKey.recordSearchHistory,
     defaultVal: true,
   ),
   SwitchModel(
     title: tr('pages.setting.models.extra_settings.title_d93209fd'),
     subtitle: tr('pages.setting.models.extra_settings.subtitle_0042352e'),
-    leading: Icon(Icons.label_outline),
+    leading: const Icon(Icons.label_outline),
     setKey: SettingBoxKey.showRcmdReason,
     defaultVal: true,
   ),
@@ -178,7 +178,7 @@ List<SettingsModel> get extraSettings => [
   ),
   SwitchModel(
     title: tr('pages.setting.models.extra_settings.title_e751debf'),
-    leading: Icon(MdiIcons.chartTimelineVariantShimmer),
+    leading: const Icon(MdiIcons.chartTimelineVariantShimmer),
     setKey: SettingBoxKey.showPgcTimeline,
     defaultVal: true,
     needReboot: true,
@@ -212,14 +212,14 @@ List<SettingsModel> get extraSettings => [
   SwitchModel(
     title: tr('pages.setting.models.extra_settings.title_7596dbc8'),
     subtitle: tr('pages.setting.models.extra_settings.subtitle_f33c5cb4'),
-    leading: Icon(Icons.data_thresholding_outlined),
+    leading: const Icon(Icons.data_thresholding_outlined),
     setKey: SettingBoxKey.enableHotKey,
     defaultVal: true,
   ),
   SwitchModel(
     title: tr('pages.setting.models.extra_settings.title_b6dfe361'),
     subtitle: tr('pages.setting.models.extra_settings.subtitle_238cd7c3'),
-    leading: Icon(Icons.search_outlined),
+    leading: const Icon(Icons.search_outlined),
     setKey: SettingBoxKey.enableSearchRcmd,
     defaultVal: true,
   ),
@@ -243,7 +243,7 @@ List<SettingsModel> get extraSettings => [
   SwitchModel(
     title: tr('pages.setting.models.extra_settings.title_ffe396ff'),
     subtitle: tr('pages.setting.models.extra_settings.subtitle_6ed632f1'),
-    leading: Icon(Icons.bookmark_add_outlined),
+    leading: const Icon(Icons.bookmark_add_outlined),
     setKey: SettingBoxKey.enableQuickFav,
     onTap: _showFavDialog,
     defaultVal: true,
@@ -251,20 +251,20 @@ List<SettingsModel> get extraSettings => [
   SwitchModel(
     title: tr('pages.setting.models.extra_settings.title_bb536eda'),
     subtitle: tr('pages.setting.models.extra_settings.subtitle_f62c9cf5'),
-    leading: Icon(Icons.engineering_outlined),
+    leading: const Icon(Icons.engineering_outlined),
     setKey: SettingBoxKey.enableAi,
     defaultVal: true,
   ),
   SwitchModel(
     title: tr('pages.setting.models.extra_settings.title_8b3234a1'),
     subtitle: tr('pages.setting.models.extra_settings.subtitle_5572bfcd'),
-    leading: Icon(Icons.beach_access_outlined),
+    leading: const Icon(Icons.beach_access_outlined),
     setKey: SettingBoxKey.disableLikeMsg,
     defaultVal: false,
   ),
   SwitchModel(
     title: tr('pages.setting.models.extra_settings.title_c9638a03'),
-    leading: Icon(Icons.swap_horizontal_circle_outlined),
+    leading: const Icon(Icons.swap_horizontal_circle_outlined),
     setKey: SettingBoxKey.enableHttp2,
     defaultVal: true,
     needReboot: true,
@@ -272,20 +272,22 @@ List<SettingsModel> get extraSettings => [
   NormalModel(
     title: tr('pages.setting.models.extra_settings.title_8b942af7'),
     subtitle: tr('pages.setting.models.extra_settings.subtitle_040fcb0c'),
-    leading: Icon(Icons.repeat),
+    leading: const Icon(Icons.repeat),
     onTap: _showReplyCountDialog,
   ),
   NormalModel(
     title: tr('pages.setting.models.extra_settings.title_b7ac5df1'),
     subtitle: tr('pages.setting.models.extra_settings.subtitle_8eebdb4c'),
-    leading: Icon(Icons.more_time_outlined),
+    leading: const Icon(Icons.more_time_outlined),
     onTap: _showReplyDelayDialog,
   ),
   NormalModel(
     title: tr('proxy.title'),
     getSubtitle: () {
       if (kIsWeb) {
-        return BrowserRelay.current.address.isEmpty ? tr('proxy.webDefault') : tr('proxy.web');
+        return BrowserRelay.current.address.isEmpty
+            ? tr('proxy.webDefault')
+            : tr('proxy.web');
       }
       final mode = NetworkProxy.mode;
       final label = proxyModeLabel(mode);
@@ -295,9 +297,12 @@ List<SettingsModel> get extraSettings => [
     leading: const Icon(Icons.settings_ethernet),
     onTap: (context, refresh) async {
       if (await showDialog<bool>(
-        context: context,
-        builder: (_) => kIsWeb ? const BrowserRelayDialog() : const NetworkProxyDialog(),
-      ) == true) {
+            context: context,
+            builder: (_) => kIsWeb
+                ? const BrowserRelayDialog()
+                : const NetworkProxyDialog(),
+          ) ==
+          true) {
         refresh();
       }
     },
@@ -362,7 +367,7 @@ void _showDownPathDialog(BuildContext context, VoidCallback setState) {
           },
           child: Text(
             tr('pages.setting.models.extra_settings.text_63d90d97'),
-            style: TextStyle(fontSize: 14),
+            style: const TextStyle(fontSize: 14),
           ),
         ),
         DialogOption(
@@ -377,17 +382,18 @@ void _showDownPathDialog(BuildContext context, VoidCallback setState) {
           },
           child: Text(
             tr('pages.setting.models.extra_settings.text_cb5d682b'),
-            style: TextStyle(fontSize: 14),
+            style: const TextStyle(fontSize: 14),
           ),
         ),
         DialogOption(
           onPressed: () async {
             Get.back();
-            final path = await FilePicker.getDirectoryPath(
+            final directory = await FilePicker.pickDirectory(
               initialDirectory: Directory(downloadPath).existsSync()
                   ? downloadPath
                   : null,
             );
+            final path = directory?.toFilePath();
             if (path == null || path == downloadPath) return;
             downloadPath = path;
             setState();
@@ -396,7 +402,7 @@ void _showDownPathDialog(BuildContext context, VoidCallback setState) {
           },
           child: Text(
             tr('pages.setting.models.extra_settings.text_ccdbf516'),
-            style: TextStyle(fontSize: 14),
+            style: const TextStyle(fontSize: 14),
           ),
         ),
       ],

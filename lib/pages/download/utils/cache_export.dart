@@ -125,7 +125,8 @@ class _ExportDialog extends StatelessWidget {
                   return Column(
                     children: [
                       LinearProgressIndicator(
-                        year2023: true,
+                        trackGap: 0,
+                        stopIndicatorRadius: 0,
                         value: progress,
                         minHeight: 4,
                         borderRadius: BorderRadius.circular(2),

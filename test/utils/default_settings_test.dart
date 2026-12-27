@@ -59,6 +59,7 @@ void main() {
         3,
         2,
         3,
+        3, // AIGC 整片标记默认仅展示。
       ]);
       expect(NavigationBarType.defaultOrder.map((bar) => bar.index), [
         0,

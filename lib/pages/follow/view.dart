@@ -97,8 +97,9 @@ class _FollowPageState extends State<FollowPage>
         ? Text(tr('pages.follow.view.text_9dccba0e'))
         : Obx(() {
             final name = _followController.name.value;
-            if (name != null)
+            if (name != null) {
               return Text(tr('pages.follow.view.text_0bd6548e', [name]));
+            }
             return const SizedBox.shrink();
           }),
     actions: _followController.isOwner
@@ -138,7 +139,7 @@ class _FollowPageState extends State<FollowPage>
                     spacing: 10,
                     mainAxisSize: .min,
                     children: [
-                      Icon(Icons.block, size: 19),
+                      const Icon(Icons.block, size: 19),
                       Text(tr('pages.follow.view.text_abe022e5')),
                     ],
                   ),
@@ -257,7 +258,7 @@ class _FollowPageState extends State<FollowPage>
             },
             child: Text(
               tr('pages.follow.view.text_88f4625e'),
-              style: TextStyle(fontSize: 14),
+              style: const TextStyle(fontSize: 14),
             ),
           ),
           DialogOption(
@@ -272,7 +273,7 @@ class _FollowPageState extends State<FollowPage>
             },
             child: Text(
               tr('pages.follow.view.text_7605c1d8'),
-              style: TextStyle(fontSize: 14),
+              style: const TextStyle(fontSize: 14),
             ),
           ),
         ],

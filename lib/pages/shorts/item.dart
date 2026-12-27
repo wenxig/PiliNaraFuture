@@ -231,7 +231,7 @@ class _ShortsItemState extends State<ShortsItem> with TickerProviderStateMixin {
         kIsWeb
             ? Media(
                 source.video,
-                extras: {if (source.audio case final url?) 'audio': url},
+                extras: {'audio': ?source.audio},
               )
             : Media(
                 source.url,
@@ -264,8 +264,9 @@ class _ShortsItemState extends State<ShortsItem> with TickerProviderStateMixin {
           if (now - _lastLoopAt < 1000) return;
           _lastLoopAt = now;
           try {
-            player.seek(Duration.zero);
-            player.play();
+            player
+              ..seek(Duration.zero)
+              ..play();
           } catch (_) {}
         }),
       );
@@ -632,7 +633,7 @@ class _ShortsItemState extends State<ShortsItem> with TickerProviderStateMixin {
                     ),
                     child: Text(
                       tr('pages.shorts.item.text_1ed4ce50'),
-                      style: TextStyle(color: Colors.white, fontSize: 12),
+                      style: const TextStyle(color: Colors.white, fontSize: 12),
                     ),
                   ),
                 ),
@@ -697,15 +698,18 @@ class _ShortsItemState extends State<ShortsItem> with TickerProviderStateMixin {
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: <Widget>[
-                          Icon(
+                          const Icon(
                             Icons.smart_display_outlined,
                             size: 15,
                             color: Colors.white,
                           ),
-                          SizedBox(width: 5),
+                          const SizedBox(width: 5),
                           Text(
                             tr('pages.shorts.item.text_3c784a16'),
-                            style: TextStyle(color: Colors.white, fontSize: 12),
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 12,
+                            ),
                           ),
                         ],
                       ),

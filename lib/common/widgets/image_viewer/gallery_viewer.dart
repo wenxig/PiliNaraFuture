@@ -28,7 +28,7 @@ import 'package:pilinarafuture/common/widgets/gesture/image_double_tap_gesture_r
 import 'package:pilinarafuture/common/widgets/gesture/image_horizontal_drag_gesture_recognizer.dart';
 import 'package:pilinarafuture/common/widgets/gesture/image_tap_gesture_recognizer.dart';
 import 'package:pilinarafuture/common/widgets/image_viewer/image.dart';
-import 'package:pilinarafuture/common/widgets/image_viewer/loading_indicator.dart';
+import 'package:pilinarafuture/common/widgets/image_viewer/loading_indicator.dart' as gallery;
 import 'package:pilinarafuture/common/widgets/image_viewer/viewer.dart';
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show tabBarScrollPhysics;
@@ -592,7 +592,7 @@ class _GalleryViewerState extends State<GalleryViewer>
               },
               child: Text(
                 tr('common.widgets.image_viewer.gallery_viewer.text_7e564575'),
-                style: TextStyle(fontSize: 14),
+                style: const TextStyle(fontSize: 14),
               ),
             ),
           DialogOption(
@@ -602,7 +602,7 @@ class _GalleryViewerState extends State<GalleryViewer>
             },
             child: Text(
               tr('common.widgets.image_viewer.gallery_viewer.text_8e86f9b1'),
-              style: TextStyle(fontSize: 14),
+              style: const TextStyle(fontSize: 14),
             ),
           ),
           DialogOption(
@@ -612,7 +612,7 @@ class _GalleryViewerState extends State<GalleryViewer>
             },
             child: Text(
               tr('common.widgets.image_viewer.gallery_viewer.text_850de13a'),
-              style: TextStyle(fontSize: 14),
+              style: const TextStyle(fontSize: 14),
             ),
           ),
           if (PlatformUtils.isDesktop) ...[
@@ -623,7 +623,7 @@ class _GalleryViewerState extends State<GalleryViewer>
               },
               child: Text(
                 tr('common.widgets.image_viewer.gallery_viewer.text_4c2b82e6'),
-                style: TextStyle(fontSize: 14),
+                style: const TextStyle(fontSize: 14),
               ),
             ),
             DialogOption(
@@ -633,7 +633,7 @@ class _GalleryViewerState extends State<GalleryViewer>
               },
               child: Text(
                 tr('common.widgets.image_viewer.gallery_viewer.text_46302248'),
-                style: TextStyle(fontSize: 14),
+                style: const TextStyle(fontSize: 14),
               ),
             ),
           ],
@@ -647,7 +647,7 @@ class _GalleryViewerState extends State<GalleryViewer>
               },
               child: Text(
                 tr('common.widgets.image_viewer.gallery_viewer.text_3439118a'),
-                style: TextStyle(fontSize: 14),
+                style: const TextStyle(fontSize: 14),
               ),
             ),
           if (item.sourceType == SourceType.livePhoto)
@@ -690,7 +690,7 @@ class _GalleryViewerState extends State<GalleryViewer>
           onTap: () => ImageUtils.downloadImg([item.url]),
           child: Text(
             tr('common.widgets.image_viewer.gallery_viewer.text_850de13a'),
-            style: TextStyle(fontSize: 14),
+            style: const TextStyle(fontSize: 14),
           ),
         ),
         CustomPopupMenuItem<void>(
@@ -698,7 +698,7 @@ class _GalleryViewerState extends State<GalleryViewer>
           onTap: () => ImageUtils.copyImg(item.url),
           child: Text(
             tr('common.widgets.image_viewer.gallery_viewer.text_4c2b82e6'),
-            style: TextStyle(fontSize: 14),
+            style: const TextStyle(fontSize: 14),
           ),
         ),
         CustomPopupMenuItem<void>(
@@ -706,7 +706,7 @@ class _GalleryViewerState extends State<GalleryViewer>
           onTap: () => Utils.copyText(item.url),
           child: Text(
             tr('common.widgets.image_viewer.gallery_viewer.text_8e86f9b1'),
-            style: TextStyle(fontSize: 14),
+            style: const TextStyle(fontSize: 14),
           ),
         ),
         CustomPopupMenuItem<void>(
@@ -714,7 +714,7 @@ class _GalleryViewerState extends State<GalleryViewer>
           onTap: () => PageUtils.launchURL(item.url),
           child: Text(
             tr('common.widgets.image_viewer.gallery_viewer.text_46302248'),
-            style: TextStyle(fontSize: 14),
+            style: const TextStyle(fontSize: 14),
           ),
         ),
         if (widget.sources.length > 1)
@@ -725,7 +725,7 @@ class _GalleryViewerState extends State<GalleryViewer>
             ),
             child: Text(
               tr('common.widgets.image_viewer.gallery_viewer.text_3439118a'),
-              style: TextStyle(fontSize: 14),
+              style: const TextStyle(fontSize: 14),
             ),
           ),
         if (item.sourceType == SourceType.livePhoto)
@@ -739,7 +739,7 @@ class _GalleryViewerState extends State<GalleryViewer>
             ),
             child: Text(
               tr('common.widgets.image_viewer.gallery_viewer.text_288d8a34'),
-              style: TextStyle(fontSize: 14),
+              style: const TextStyle(fontSize: 14),
             ),
           ),
       ],
@@ -762,7 +762,7 @@ class _GalleryViewerState extends State<GalleryViewer>
             loadingProgress.cumulativeBytesLoaded !=
                 loadingProgress.expectedTotalBytes)
           Center(
-            child: LoadingIndicator(
+            child: gallery.LoadingIndicator(
               size: 39.4,
               progress:
                   loadingProgress.cumulativeBytesLoaded /

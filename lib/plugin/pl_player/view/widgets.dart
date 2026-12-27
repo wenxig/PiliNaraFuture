@@ -11,11 +11,11 @@ const double desktopProgressBarTopInset =
 const double desktopProgressDmChartOffset =
     desktopProgressBarTopInset - 4.25;
 // 底部控制栏和进度条之间的基础留白。
-const double desktopProgressBottomPadding = 12.0;
+const double desktopProgressBottomPadding = 7.0;
 // 底部控制栏本身的高度。
-const double desktopProgressControlHeight = 30.0;
+const double desktopProgressControlHeight = ComBtn.bottomTarget;
 // 控制栏和进度条之间的内层间距。
-const double desktopProgressInnerBottomPadding = 7.0;
+const double desktopProgressInnerBottomPadding = 2.0;
 // 进度条和 Hover 浮层（时间指示器和预览窗口）整体之间的额外间距。
 const double desktopProgressOverlayGap = 9.0;
 // 时间指示器距离底部的总偏移基准。
@@ -603,6 +603,13 @@ class _VideoShotImageState extends State<VideoShotImage> {
 
 const double _triangleHeight = 5.6;
 
+const _triangleBase = _triangleHeight * 2 / 3;
+
+double _tipCenter(double width, double height, double offset) {
+  final inset = height / 2 + _triangleBase;
+  return (width / 2 + offset).clamp(inset, width - inset);
+}
+
 class _DanmakuTip extends SingleChildRenderObjectWidget {
   const _DanmakuTip({this.offset = 0, super.child});
 
@@ -642,17 +649,12 @@ class _RenderDanmakuTip extends RenderProxyBox {
       ..style = .fill;
 
     final radius = size.height / 2;
-    const triangleBase = _triangleHeight * 2 / 3;
-
-    final triangleCenterX = (size.width / 2 + _offset).clamp(
-      radius + triangleBase,
-      size.width - radius - triangleBase,
-    );
+    final triangleCenterX = _tipCenter(size.width, size.height, _offset);
     final path = Path()
       // triangle (exceed)
-      ..moveTo(triangleCenterX - triangleBase, 0)
+      ..moveTo(triangleCenterX - _triangleBase, 0)
       ..lineTo(triangleCenterX, -_triangleHeight)
-      ..lineTo(triangleCenterX + triangleBase, 0)
+      ..lineTo(triangleCenterX + _triangleBase, 0)
       // top
       ..lineTo(size.width - radius, 0)
       // right

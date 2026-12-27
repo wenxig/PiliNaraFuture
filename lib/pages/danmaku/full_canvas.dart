@@ -31,7 +31,7 @@ class FullDanmakuScene {
   List<_Cue> _items = [];
   final _active = <_Cue>[];
   int _cursor = 0, _last = -1, _longest = 0;
-  final _cache = LinkedHashMap<_Style, _Layout>();
+  final _cache = <_Style, _Layout>{};
   int _bytes = 0;
   static const _budget = 8 * 1024 * 1024;
   int get activeCount => _active.length;
@@ -47,8 +47,9 @@ class FullDanmakuScene {
     final unique = <String, _Cue>{};
     for (final e in records) {
       final id = danmakuId(e);
-      if (id.isEmpty || unique.containsKey(id) || e.mode < 1 || e.mode > 7)
+      if (id.isEmpty || unique.containsKey(id) || e.mode < 1 || e.mode > 7) {
         continue;
+      }
       SpecialDanmakuContentItem<void>? special;
       ui.PathMetric? path;
       if (e.mode == 7) {
@@ -156,10 +157,12 @@ class FullDanmakuScene {
     }
     final line = math.max(1.0, options.fontSize * options.lineHeight);
     final lanes = math.max(1, (size.height * options.area / line).floor());
-    canvas.save();
-    canvas.clipRect(Offset.zero & size);
-    if (atlasScale > 0)
+    canvas
+      ..save()
+      ..clipRect(Offset.zero & size);
+    if (atlasScale > 0) {
       _atlas.prepare(_active, _layout, atlasScale, options.strokeWidth);
+    }
     _AtlasPage? page;
     final transforms = <RSTransform>[], rects = <Rect>[];
     void flush() {
@@ -193,21 +196,24 @@ class FullDanmakuScene {
         );
         final path = cue.path;
         final point = path?.getTangentForOffset(path.length * move)?.position;
-        canvas.save();
-        canvas.translate(
-          size.width * (point?.dx ?? special.translateXTween.transform(move)),
-          size.height * (point?.dy ?? special.translateYTween.transform(move)),
-        );
+        canvas
+          ..save()
+          ..translate(
+            size.width * (point?.dx ?? special.translateXTween.transform(move)),
+            size.height *
+                (point?.dy ?? special.translateYTween.transform(move)),
+          );
         if (special.matrix case final matrix?) canvas.transform(matrix.storage);
         if (special.rotateZ != 0) canvas.rotate(special.rotateZ);
         final alpha =
             special.alphaTween?.transform(fraction) ?? special.color.a;
-        if (alpha < 1)
+        if (alpha < 1) {
           canvas.saveLayer(
             null,
             Paint()
               ..color = Color.fromRGBO(255, 255, 255, alpha.clamp(0.0, 1.0)),
           );
+        }
         layout.draw(canvas, Offset.zero);
         if (alpha < 1) canvas.restore();
         canvas.restore();
@@ -296,10 +302,11 @@ class _Layout {
         ..style = PaintingStyle.stroke
         ..strokeWidth = options.strokeWidth
         ..color = Colors.black;
-      if (style.colorful)
+      if (style.colorful) {
         paint.shader = const LinearGradient(
           colors: [Color(0xfff2509e), Color(0xff308bcd)],
         ).createShader(Rect.fromLTWH(0, 0, width, height));
+      }
       stroke = build(ui.TextStyle(foreground: paint));
     }
     bytes = (512 + style.text.length * 32) * (stroke == null ? 1 : 2);
@@ -366,8 +373,9 @@ class _TextAtlas {
     if (saturated || bytes >= budget) return;
     final missing = <_Style>{};
     for (final cue in active) {
-      if (cue.special == null && !sprites.containsKey(cue.style))
+      if (cue.special == null && !sprites.containsKey(cue.style)) {
         missing.add(cue.style);
+      }
     }
     if (missing.isEmpty) return;
     final padding = stroke / 2 + 1 / scale;
@@ -381,9 +389,10 @@ class _TextAtlas {
         final recorder = ui.PictureRecorder();
         final canvas = Canvas(recorder);
         for (final (style, rect) in pending) {
-          canvas.save();
-          canvas.translate(rect.left, rect.top);
-          canvas.scale(scale);
+          canvas
+            ..save()
+            ..translate(rect.left, rect.top)
+            ..scale(scale);
           layout(style).draw(canvas, Offset(padding, padding));
           canvas.restore();
         }

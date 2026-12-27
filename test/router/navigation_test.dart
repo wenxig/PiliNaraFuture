@@ -21,6 +21,57 @@ int visitNumber(AppNavigation router) {
 }
 
 void main() {
+  testWidgets('video back and home animate the destination with the player', (
+    t,
+  ) async {
+    final router = AppNavigation(
+      builder: (input) => Scaffold(body: Text(input.id.name)),
+    );
+    configureNavigation(router);
+    await t.pumpWidget(
+      GetMaterialApp.router(
+        defaultTransition: Transition.native,
+        routerDelegate: router,
+        routeInformationParser: const AddressParser(),
+      ),
+    );
+    await t.pumpAndSettle();
+    ModalRoute<dynamic> route(String name) =>
+        ModalRoute.of(t.element(find.text(name)))!;
+    final root = route('root');
+    router.space(42);
+    await t.pumpAndSettle();
+    final member = route('member');
+    for (final home in [false, true]) {
+      router.open(
+        RouteId.videoV,
+        arguments: {'bvid': 'BV17x411w7KC', 'aid': 170001, 'cid': 1},
+      );
+      await t.pumpAndSettle();
+      final player = route('videoV');
+      expect(player.allowSnapshotting, isFalse);
+      expect(member.secondaryAnimation!.value, 1);
+      if (home) {
+        router.videoToHome();
+      } else {
+        Get.back();
+      }
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 100));
+      final destination = home ? root : member;
+      expect(player.animation!.status, AnimationStatus.reverse);
+      expect(
+        destination.secondaryAnimation!.value,
+        closeTo(player.animation!.value, 0.001),
+        reason: home ? 'return home' : 'back',
+      );
+      expect(find.text('videoV'), findsOneWidget);
+      await t.pumpAndSettle();
+      expect(destination.isCurrent, isTrue);
+      expect(find.text('videoV', skipOffstage: false), findsNothing);
+    }
+  });
+
   testWidgets('routes recheck reduced motion on push and pop', (t) async {
     final router = AppNavigation(
       builder: (input) => Scaffold(body: Text(input.id.name)),

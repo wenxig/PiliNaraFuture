@@ -1,9 +1,8 @@
 part of 'base_quality.dart';
 
 class LiveQuality extends BaseQuality {
-  const LiveQuality(int code, String desc) : super(code, desc);
-  const LiveQuality._localized(int code, String descKey)
-    : super.localized(code, descKey);
+  const LiveQuality(super.code, super.desc);
+  const LiveQuality._localized(super.code, super.descKey) : super.localized();
 
   static const LiveQuality dolby = ._localized(
     30000,

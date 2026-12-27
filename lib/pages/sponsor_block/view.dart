@@ -9,8 +9,11 @@ import 'package:pilinarafuture/models/common/sponsor_block/segment_type.dart';
 import 'package:pilinarafuture/models/common/sponsor_block/skip_type.dart';
 import 'package:pilinarafuture/models_new/sponsor_block/user_info.dart';
 import 'package:pilinarafuture/pages/setting/slide_color_picker.dart';
+import 'package:pilinarafuture/pages/sponsor_block/widgets/server_select_dialog.dart';
+import 'package:pilinarafuture/http/constants.dart';
 import 'package:pilinarafuture/utils/filtering_text.dart';
 import 'package:pilinarafuture/utils/page_utils.dart';
+import 'package:pilinarafuture/utils/sponsor_block_server_store.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 import 'package:crypto/crypto.dart';
@@ -28,7 +31,8 @@ class SponsorBlockPage extends StatefulWidget {
 }
 
 class _SponsorBlockPageState extends State<SponsorBlockPage> {
-  final _url = 'https://github.com/Sunwuyuan/BilibiliSponsorBlockNext';
+  String _blockServer = Pref.blockServer;
+  final _url = 'https://github.com/BilibiliSponsorBlock';
   final _textController = TextEditingController();
   double _blockLimit = Pref.blockLimit;
   final _blockSettings = Pref.blockSettings;
@@ -45,6 +49,11 @@ class _SponsorBlockPageState extends State<SponsorBlockPage> {
     super.initState();
     _checkServerStatus();
     _getUserInfo();
+    SponsorBlockServerStore.load().then((_) {
+      if (mounted) {
+        setState(() {});
+      }
+    });
   }
 
   @override
@@ -349,59 +358,46 @@ class _SponsorBlockPageState extends State<SponsorBlockPage> {
     TextStyle subTitleStyle,
   ) => Builder(
     builder: (context) {
+      final serverInfo = SponsorBlockServerStore.findByUrl(_blockServer);
+      final subtitleText = serverInfo == null
+          ? _blockServer
+          : '${serverInfo.title}（${serverInfo.metaSummary}）\n$_blockServer';
       return ListTile(
         dense: true,
-        onTap: () {
-          _textController.text = Pref.blockServer;
-          showDialog(
+        onTap: () async {
+          final result = await showDialog<SponsorBlockServerResult>(
             context: context,
-            builder: (_) => AlertDialog(
-              title: Text(
-                tr('pages.sponsor_block.view.text_d3716cc5'),
-                style: titleStyle,
-              ),
-              content: TextFormField(
-                keyboardType: TextInputType.url,
-                controller: _textController,
-                autofocus: true,
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () {
-                    Get.back();
-                    prefs.remove(K.blockServer);
-                    _checkServerStatus();
-                    _getUserInfo();
-                    (context as Element).markNeedsBuild();
-                  },
-                  child: Text(tr('pages.sponsor_block.view.text_cb5d682b')),
-                ),
-                TextButton(
-                  onPressed: Get.back,
-                  child: Text(
-                    tr('pages.sponsor_block.view.text_2cd0f3be'),
-                    style: TextStyle(color: theme.colorScheme.outline),
-                  ),
-                ),
-                TextButton(
-                  onPressed: () {
-                    Get.back();
-                    prefs.write(K.blockServer.to(_textController.text));
-                    _checkServerStatus();
-                    _getUserInfo();
-                    (context as Element).markNeedsBuild();
-                  },
-                  child: Text(tr('pages.sponsor_block.view.text_fac2a67a')),
-                ),
-              ],
-            ),
+            builder: (_) =>
+                SponsorBlockServerDialog(currentServer: _blockServer),
           );
+          if (result == null || !context.mounted) {
+            return;
+          }
+          switch (result) {
+            case SponsorBlockServerReset():
+              _blockServer = HttpString.sponsorBlockBaseUrl;
+              await prefs.remove(K.blockServer);
+            case SponsorBlockServerSelected(:final url):
+              _blockServer = url;
+              await prefs.write(K.blockServer.to(_blockServer));
+          }
+
+          _serverStatus.value = null;
+          _userInfo.value = LoadingState.loading();
+          _checkServerStatus();
+          _getUserInfo();
+          if (context.mounted) {
+            (context as Element).markNeedsBuild();
+          }
         },
         title: Text(
           tr('pages.sponsor_block.view.text_d3716cc5'),
           style: titleStyle,
         ),
-        subtitle: Text(Pref.blockServer, style: subTitleStyle),
+        subtitle: Text(
+          subtitleText,
+          style: subTitleStyle,
+        ),
       );
     },
   );
@@ -449,7 +445,7 @@ class _SponsorBlockPageState extends State<SponsorBlockPage> {
             children: [
               TextSpan(
                 text: tr('pages.sponsor_block.view.text_c5d0588a'),
-                style: TextStyle(fontSize: 15),
+                style: const TextStyle(fontSize: 15),
               ),
               WidgetSpan(
                 alignment: PlaceholderAlignment.middle,
@@ -622,14 +618,17 @@ class _SponsorBlockPageState extends State<SponsorBlockPage> {
                         (btnContext as Element).markNeedsBuild();
                       }
                     },
-                    itemBuilder: (context) => SkipType.values
-                        .map(
-                          (item) => PopupMenuItem<SkipType>(
-                            value: item,
-                            child: Text(item.label),
-                          ),
-                        )
-                        .toList(),
+                    itemBuilder: (context) =>
+                        (item.first.isFullVideoOnly
+                                ? const [SkipType.showOnly, SkipType.disable]
+                                : SkipType.values)
+                            .map(
+                              (item) => PopupMenuItem<SkipType>(
+                                value: item,
+                                child: Text(item.label),
+                              ),
+                            )
+                            .toList(),
                     child: Padding(
                       padding: const EdgeInsets.symmetric(vertical: 8),
                       child: Text.rich(

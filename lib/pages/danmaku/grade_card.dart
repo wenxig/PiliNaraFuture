@@ -133,7 +133,7 @@ class _GradeCardState extends State<_GradeCard>
                               children: [
                                 Text(
                                   tr('pages.danmaku.grade_card.text_acf531be'),
-                                  style: TextStyle(color: Colors.white70),
+                                  style: const TextStyle(color: Colors.white70),
                                 ),
                                 ClipRect(
                                   child: FractionalTranslation(

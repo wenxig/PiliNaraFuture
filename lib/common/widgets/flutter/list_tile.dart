@@ -18,6 +18,8 @@
 /// @docImport 'switch_list_tile.dart';
 library;
 
+import 'package:pilinarafuture/common/app_motion.dart';
+
 import 'dart:math' as math;
 
 import 'package:flutter/rendering.dart';
@@ -757,10 +759,7 @@ class ListTile extends StatelessWidget {
         ? _LisTileDefaultsM3(context)
         : _LisTileDefaultsM2(context, listTileStyle);
     final ShapeBorder? effectiveShape =
-        shape ??
-        tileTheme.shape ??
-        theme.listTileTheme.shape ??
-        defaults.shape;
+        shape ?? tileTheme.shape ?? theme.listTileTheme.shape ?? defaults.shape;
 
     final Color backgroundColor =
         tileColor ??
@@ -776,7 +775,7 @@ class ListTile extends StatelessWidget {
         ? selectedBackgroundColor
         : backgroundColor;
     final bool hasOpaqueBackground =
-        backgroundColor.alpha > 0 || selectedBackgroundColor.alpha > 0;
+        backgroundColor.a > 0 || selectedBackgroundColor.a > 0;
     if (onTap != null || onLongPress != null || hasOpaqueBackground) {
       assert(_debugCheckBackgroundIsHidden(context));
     }
@@ -872,6 +871,7 @@ class ListTile extends StatelessWidget {
     Widget? leadingIcon;
     if (leading != null) {
       leadingIcon = AnimatedDefaultTextStyle(
+        curve: AppMotion.out,
         style: leadingAndTrailingStyle!,
         duration: kThemeChangeDuration,
         child: leading!,
@@ -886,6 +886,7 @@ class ListTile extends StatelessWidget {
       fontSize: _isDenseLayout(theme, tileTheme) ? 13.0 : null,
     );
     final Widget titleText = AnimatedDefaultTextStyle(
+      curve: AppMotion.out,
       style: titleStyle,
       duration: kThemeChangeDuration,
       child: title ?? const SizedBox(),
@@ -904,6 +905,7 @@ class ListTile extends StatelessWidget {
         fontSize: _isDenseLayout(theme, tileTheme) ? 12.0 : null,
       );
       subtitleText = AnimatedDefaultTextStyle(
+        curve: AppMotion.out,
         style: subtitleStyle,
         duration: kThemeChangeDuration,
         child: subtitle!,
@@ -913,6 +915,7 @@ class ListTile extends StatelessWidget {
     Widget? trailingIcon;
     if (trailing != null) {
       trailingIcon = AnimatedDefaultTextStyle(
+        curve: AppMotion.out,
         style: leadingAndTrailingStyle!,
         duration: kThemeChangeDuration,
         child: trailing!,
@@ -1615,8 +1618,7 @@ class _RenderListTile extends RenderBox
   );
 
   static void _positionBox(RenderBox box, Offset offset) {
-    final BoxParentData parentData = box.parentData! as BoxParentData;
-    parentData.offset = offset;
+    (box.parentData! as BoxParentData).offset = offset;
   }
 
   // Implements _RenderListTile's layout algorithm. If `positionChild` is not null,

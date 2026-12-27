@@ -33,7 +33,8 @@ Uri? _encode(RouteInput input) {
   final query = <String, String>{};
   final args = input.arguments;
   final pattern = input.id.pattern;
-  if (args is int && args > 0 && args < favoriteTabs.length)
+  if (args is int && args > 0 && args < favoriteTabs.length) {
     query['tab'] = favoriteTabs[args];
+  }
   return buildAddress(pattern, fields, query);
 }

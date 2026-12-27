@@ -155,7 +155,7 @@ class _ReplyPageState extends CommonRichTextPubPageState<LiveSendDmPanel>
                 'pages.live_room.send_danmaku.view.hinttext_135e6199',
               ),
               border: InputBorder.none,
-              hintStyle: TextStyle(fontSize: 14),
+              hintStyle: const TextStyle(fontSize: 14),
             ),
             style: theme.textTheme.bodyLarge,
           ),

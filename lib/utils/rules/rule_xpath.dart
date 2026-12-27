@@ -31,6 +31,8 @@ abstract final class RuleXPath {
     final expression = node is XmlElement && path.startsWith('/')
         ? '.$path'
         : path;
+    // xml 6.6.1 marks both public XPath evaluators as experimental.
+    // ignore: experimental_member_use
     return node.xpath(expression).toList();
   }
 

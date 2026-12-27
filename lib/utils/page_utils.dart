@@ -245,7 +245,7 @@ abstract final class PageUtils {
           RouteId.dynamicDetail,
           arguments: {
             'item': item,
-            if (onUpdate != null) 'onUpdate': onUpdate,
+            'onUpdate': ?onUpdate,
             if (viewComment) 'viewComment': true,
           },
         );

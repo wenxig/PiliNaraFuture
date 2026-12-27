@@ -98,8 +98,9 @@ class _BenchState extends State<Bench> with SingleTickerProviderStateMixin {
     if (count < 1000) throw ArgumentError('同屏基线为 1000 条');
     start = 30000;
     if (sample.startsWith('real-')) {
-      if (count > sorted.length)
+      if (count > sorted.length) {
         throw StateError('真实滚动弹幕仅有 ${sorted.length} 条');
+      }
       items = [
         for (final e in sorted.take(count))
           DanmakuElem.fromBuffer(e.writeToBuffer())..progress = start,

@@ -346,7 +346,7 @@ class _MemberVideoState extends State<MemberVideo>
             const SizedBox(height: 12),
             Text(
               tr('pages.member_video.view.text_cbbea4cf'),
-              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500),
+              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500),
             ),
             const SizedBox(height: 6),
             TextButton(

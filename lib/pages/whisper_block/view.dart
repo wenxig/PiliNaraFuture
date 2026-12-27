@@ -112,7 +112,7 @@ class _WhisperBlockPageState extends State<WhisperBlockPage> {
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Icon(Icons.add, size: 22),
+                          const Icon(Icons.add, size: 22),
                           Text(tr('pages.whisper_block.view.text_3f02c260')),
                         ],
                       ),
@@ -129,7 +129,7 @@ class _WhisperBlockPageState extends State<WhisperBlockPage> {
                     SvgPicture.asset(Assets.error, height: 156),
                     Text(
                       tr('pages.whisper_block.view.text_a62c4f87'),
-                      style: TextStyle(
+                      style: const TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.bold,
                       ),
@@ -143,7 +143,7 @@ class _WhisperBlockPageState extends State<WhisperBlockPage> {
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(Icons.add, size: 22),
+                          const Icon(Icons.add, size: 22),
                           Text(tr('pages.whisper_block.view.text_7a8a11ea')),
                         ],
                       ),
@@ -181,7 +181,7 @@ class _WhisperBlockPageState extends State<WhisperBlockPage> {
                   children: [
                     Text(
                       tr('pages.whisper_block.view.text_3f02c260'),
-                      style: TextStyle(
+                      style: const TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.bold,
                       ),
@@ -229,7 +229,7 @@ class _WhisperBlockPageState extends State<WhisperBlockPage> {
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(Icons.add, size: 22),
+                      const Icon(Icons.add, size: 22),
                       Text(tr('pages.whisper_block.view.text_3f02c260')),
                     ],
                   ),

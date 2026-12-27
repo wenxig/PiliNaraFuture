@@ -2,6 +2,9 @@ import 'dart:async';
 
 import 'package:cached_network_image_ce/cached_network_image.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:get/get.dart';
+import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/pages/member/collection/art.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pilinarafuture/models_new/space/space/collection_top_simple.dart';
 import 'package:pilinarafuture/common/widgets/dynamic_sliver_app_bar/dynamic_sliver_app_bar.dart';
@@ -94,7 +97,7 @@ void main() {
               child: Scaffold(
                 body: CollectionPull(
                   atTop: () => top,
-                  onOpen: () => opens++,
+                  onOpen: (_) => opens++,
                   height: 240,
                   child: CustomScrollView(
                     physics: const ClampingScrollPhysics(),
@@ -124,7 +127,7 @@ void main() {
         final drag = await t.startGesture(start);
         await drag.moveBy(const Offset(0, 110));
         await t.pump();
-        expect(find.text('松手进入收藏馆'), findsOneWidget);
+        expect(find.text('松手或继续下拉进入收藏馆'), findsOneWidget);
         expect(
           t.getSize(find.byType(PageView)).height,
           reduced ? 240 : greaterThan(328),
@@ -133,6 +136,23 @@ void main() {
         await drag.up();
         await t.pumpAndSettle();
         expect(opens, 0);
+        final reverse = await t.startGesture(start);
+        await reverse.moveBy(
+          const Offset(0, 130),
+          timeStamp: const Duration(milliseconds: 150),
+        );
+        for (var i = 1; i <= 3; i++) {
+          await reverse.moveBy(
+            const Offset(0, -10),
+            timeStamp: Duration(milliseconds: 150 + 10 * i),
+          );
+        }
+        await t.pump();
+        expect(find.text('松手或继续下拉进入收藏馆'), findsOneWidget);
+        await reverse.up(timeStamp: const Duration(milliseconds: 181));
+        await t.pumpAndSettle();
+        expect(opens, 0);
+        expect(t.getSize(find.byType(PageView)).height, 240);
         final cancel = await t.startGesture(start);
         await cancel.moveBy(const Offset(0, 115));
         await t.pump();
@@ -149,10 +169,136 @@ void main() {
         await t.pumpAndSettle();
         expect(opens, 1);
         await t.tap(find.text('收藏馆'));
+        expect(opens, reduced ? 2 : 1);
+        if (!reduced) {
+          await t.pump();
+          await t.pump(const Duration(milliseconds: 80));
+          expect(t.getSize(find.byType(PageView)).height, greaterThan(300));
+          expect(find.text('松手或继续下拉进入收藏馆'), findsNothing);
+          final takeover = await t.startGesture(start);
+          await takeover.moveBy(const Offset(0, -120));
+          await takeover.up();
+          await t.pumpAndSettle();
+          expect(opens, 1);
+          await t.tap(find.text('收藏馆'));
+          await t.pumpAndSettle();
+        }
         expect(opens, 2);
+        final deep = await t.startGesture(start);
+        await deep.moveBy(const Offset(0, 150));
+        await t.pump();
+        expect(opens, 3);
+        await deep.moveBy(const Offset(0, 50));
+        await deep.up();
+        await t.pumpAndSettle();
+        expect(opens, 3);
       },
     );
   }
+
+  testWidgets(
+    'pull fades the hall in with one cover flying into the selected slot',
+    (t) async {
+      await t.binding.setSurfaceSize(const Size(390, 844));
+      addTearDown(() => t.binding.setSurfaceSize(null));
+      final pager = PageController(initialPage: 1);
+      addTearDown(pager.dispose);
+      final args = _args(selected: pager.jumpToPage);
+      late final AppNavigation router;
+      router = AppNavigation(
+        builder: (input) {
+          if (input.id == RouteId.memberCollection) {
+            return CollectionHall(
+              args: input.arguments as CollectionArgs,
+              load: ({
+                required mid,
+                required orderType,
+                required gifts,
+                cursor,
+              }) async => CollectionPage.fromJson({'total': 0}),
+            );
+          }
+          return Scaffold(
+            body: CollectionPull(
+              height: 240,
+              atTop: () => true,
+              onOpen: (speed) => router.open(
+                RouteId.memberCollection,
+                fade: true,
+                arguments: CollectionArgs(
+                  mid: args.mid,
+                  isOwner: false,
+                  initialPage: pager.page!.round(),
+                  collection: args.collection,
+                  onSelected: args.onSelected,
+                  pullVelocity: speed,
+                ),
+              ),
+              child: Builder(
+                builder: (context) => Align(
+                  alignment: Alignment.topCenter,
+                  child: CollectionHeader(
+                    height: 240,
+                    controller: pager,
+                    images: args.collection.images,
+                    onOpen: () => fail("tap skipped pull"),
+                  ),
+                ),
+              ),
+            ),
+          );
+        },
+      )..observers = [];
+      await t.pumpWidget(
+        GetMaterialApp.router(
+          routerDelegate: router,
+          routeInformationParser: const AddressParser(),
+        ),
+      );
+      await t.pumpAndSettle();
+      final drag = await t.startGesture(const Offset(180, 90));
+      await drag.moveBy(const Offset(0, 100));
+      await t.pump();
+      await drag.moveBy(const Offset(0, 60));
+      await t.pump();
+      await t.pump();
+      final flight = find.byType(CollectionFlight);
+      expect(flight, findsOneWidget);
+      expect(t.getSize(flight).height, greaterThan(340));
+      expect(t.widget<CollectionFlight>(flight).image.title, '卡片1');
+      await t.pump(const Duration(milliseconds: 100));
+      expect(t.getSize(flight).width, inExclusiveRange(220, 390));
+      final fade = find.ancestor(
+        of: find.byType(CollectionHall),
+        matching: find.byType(FadeTransition),
+      );
+      expect(
+        t.widget<FadeTransition>(fade.first).opacity.value,
+        inExclusiveRange(0, 1),
+      );
+      await drag.up();
+      await t.pumpAndSettle();
+      expect(flight, findsNothing);
+      await t.drag(find.byType(PageView), const Offset(-240, 0));
+      await t.pumpAndSettle();
+      router.navigatorKey.currentState!.pop();
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 100));
+      expect(t.widget<CollectionFlight>(flight).image.title, '卡片2');
+      await t.pumpAndSettle();
+      expect(pager.page, 2);
+      expect(t.getSize(find.byType(PageView)).height, 240);
+      await t.tap(find.text('收藏馆'));
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 220));
+      await t.pump();
+      await t.pump();
+      expect(t.widget<CollectionFlight>(flight).image.title, '卡片2');
+      expect(t.getSize(flight).height, greaterThan(340));
+      await t.pumpAndSettle();
+      expect(find.byType(CollectionHall), findsOneWidget);
+    },
+  );
 
   testWidgets(
     'gallery sync, late shop response, gifts empty and exact card H5 links',

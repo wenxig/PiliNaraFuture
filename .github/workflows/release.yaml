@@ -322,8 +322,6 @@ jobs:
         run: dart tool/build.dart web
 
       - name: Package Web, Tampermonkey and browser extensions
-        env:
-          PILI_WEB_URL: ${{ vars.PILI_WEB_URL || 'http://127.0.0.1:8765/index.html' }}
         run: bash tool/package-web.sh
 
       - uses: actions/upload-artifact@v7.0.2

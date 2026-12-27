@@ -56,7 +56,8 @@ Uri? _encode(RouteInput input) {
   final keyword = fields['keyword'];
   if (keyword == null || keyword.trim().isEmpty) return null;
   query['q'] = keyword;
-  if (input.tab > 0 && input.tab < searchTabs.length)
+  if (input.tab > 0 && input.tab < searchTabs.length) {
     query['tab'] = searchTabs[input.tab];
+  }
   return buildAddress(pattern, fields, query);
 }

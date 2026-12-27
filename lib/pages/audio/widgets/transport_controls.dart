@@ -12,10 +12,9 @@ class AudioTransportControls extends StatelessWidget {
     required this.onNext,
     this.previousIcon = Icons.skip_previous_rounded,
     this.nextIcon = Icons.skip_next_rounded,
-    String? previousTooltip,
-    String? nextTooltip,
-  }) : _previousTooltip = previousTooltip,
-       _nextTooltip = nextTooltip;
+    this._previousTooltip,
+    this._nextTooltip,
+  });
 
   final IconData previousIcon;
   final IconData nextIcon;

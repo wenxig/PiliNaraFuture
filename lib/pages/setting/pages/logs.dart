@@ -255,7 +255,7 @@ class _InfoCard extends StatelessWidget {
           Expanded(
             child: Text(
               tr('pages.setting.pages.logs.text_b10a4430'),
-              style: TextStyle(fontWeight: .bold, fontSize: 15),
+              style: const TextStyle(fontWeight: .bold, fontSize: 15),
               maxLines: 1,
               overflow: .ellipsis,
             ),

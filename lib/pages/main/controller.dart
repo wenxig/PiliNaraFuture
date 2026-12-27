@@ -340,13 +340,14 @@ class MainController extends GetxController
     if (value != selectedIndex.value) {
       selectedIndex.value = value;
       RouteRestoreService.instance.updateTabs(main: currentNav.name);
-      if (report)
+      if (report) {
         nav.selectTab(
           currentNav.name,
           tab: currentNav == NavigationBarType.home
               ? homeController.tabs[homeController.tabController.index].name
               : null,
         );
+      }
       if (mainTabBarView) {
         final tabs = controller as TabController;
         tabs.animateTo(value, duration: tabs.animationDuration);

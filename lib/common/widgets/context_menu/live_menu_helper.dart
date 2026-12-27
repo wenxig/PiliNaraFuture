@@ -22,7 +22,7 @@ Widget scMenuBuilder(BuildContext context, SelectableRegionState state) {
             'common.widgets.context_menu.live_menu_helper.label_44ce7ae9',
           ),
           onPressed: () {
-            state.onMenuPressed((text) => nav.results(text));
+            state.onMenuPressed(nav.results);
           },
         ),
       );

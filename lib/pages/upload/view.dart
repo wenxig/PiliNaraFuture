@@ -183,7 +183,7 @@ class _UploadPageState extends State<UploadPage> {
             enabled: !_busy,
             decoration: InputDecoration(
               labelText: tr('pages.upload.view.labeltext_9cf8e863'),
-              border: OutlineInputBorder(),
+              border: const OutlineInputBorder(),
             ),
           ),
           const SizedBox(height: 12),
@@ -232,7 +232,7 @@ class _UploadPageState extends State<UploadPage> {
               enabled: !_busy,
               decoration: InputDecoration(
                 labelText: tr('pages.upload.view.labeltext_8d5436e8'),
-                border: OutlineInputBorder(),
+                border: const OutlineInputBorder(),
               ),
             ),
           ],
@@ -242,7 +242,7 @@ class _UploadPageState extends State<UploadPage> {
             maxLines: 3,
             decoration: InputDecoration(
               labelText: tr('pages.upload.view.labeltext_8131eafd'),
-              border: OutlineInputBorder(),
+              border: const OutlineInputBorder(),
             ),
           ),
           const SizedBox(height: 12),
@@ -251,7 +251,7 @@ class _UploadPageState extends State<UploadPage> {
             enabled: !_busy,
             decoration: InputDecoration(
               labelText: tr('pages.upload.view.labeltext_34544a92'),
-              border: OutlineInputBorder(),
+              border: const OutlineInputBorder(),
             ),
           ),
           const SizedBox(height: 20),

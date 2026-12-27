@@ -8,7 +8,7 @@ import 'package:pilinarafuture/plugin/pl_player/models/double_tap_seek_layout.da
 import 'package:pilinarafuture/plugin/pl_player/utils/fullscreen.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
 
@@ -150,7 +150,7 @@ class _DoubleTapSeekZoneSettingPageState
               'pages.setting.pages.double_tap_seek_zone_setting.text_6a043ee0',
             ),
           ),
-          icon: Icon(Icons.stay_current_portrait, size: 18),
+          icon: const Icon(Icons.stay_current_portrait, size: 18),
         ),
         ButtonSegment(
           value: true,
@@ -159,7 +159,7 @@ class _DoubleTapSeekZoneSettingPageState
               'pages.setting.pages.double_tap_seek_zone_setting.text_bcfffb21',
             ),
           ),
-          icon: Icon(Icons.stay_current_landscape, size: 18),
+          icon: const Icon(Icons.stay_current_landscape, size: 18),
         ),
       ],
       selected: {_isLandscape},
@@ -225,7 +225,7 @@ class _DoubleTapSeekZoneSettingPageState
                     tr(
                       'pages.setting.pages.double_tap_seek_zone_setting.text_976691bd',
                     ),
-                    style: TextStyle(
+                    style: const TextStyle(
                       color: Colors.white,
                       fontSize: 18,
                       fontWeight: FontWeight.w600,
@@ -665,7 +665,7 @@ class _DoubleTapSeekZoneSettingPageState
             tr(
               'pages.setting.pages.double_tap_seek_zone_setting.text_cdb13536',
             ),
-            style: TextStyle(color: Colors.white70, height: 1.45),
+            style: const TextStyle(color: Colors.white70, height: 1.45),
           ),
           const SizedBox(height: 12),
           Wrap(

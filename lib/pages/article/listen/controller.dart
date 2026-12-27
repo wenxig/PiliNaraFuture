@@ -549,8 +549,9 @@ class ArticleListeningController extends ChangeNotifier {
         cacheable = false;
       }
     }
-    if (!isRelevant())
+    if (!isRelevant()) {
       throw StateError(tr('pages.article.listen.controller.error_cd2846ba'));
+    }
     final extension = settings.provider == SpeechProvider.microsoftDemo
         ? 'mp3'
         : 'wav';
@@ -569,10 +570,11 @@ class ArticleListeningController extends ChangeNotifier {
           extension,
           destination,
         );
-        if (!isRelevant())
+        if (!isRelevant()) {
           throw StateError(
             tr('pages.article.listen.controller.error_cd2846ba'),
           );
+        }
         if (cached != null) {
           onStatus?.call(tr('speech.local'));
           return cached;
@@ -581,8 +583,9 @@ class ArticleListeningController extends ChangeNotifier {
         /* Cache failures must not block playback. */
       }
     }
-    if (!isRelevant())
+    if (!isRelevant()) {
       throw StateError(tr('pages.article.listen.controller.error_cd2846ba'));
+    }
     final file = await synthesizer.synthesize(
       chunks[segment],
       settings,

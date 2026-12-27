@@ -79,7 +79,7 @@ class DetailItem extends StatelessWidget {
           .map(
             (item) => ListTile(
               dense: true,
-              title: Text(SegmentType.values.byName(item.category).title),
+              title: Text(SegmentType.displayTitleOf(item.category)),
               contentPadding: const .only(left: 16, right: 8),
               subtitle: Text(
                 tr('pages.download.detail.widgets.item.text_d884d6af', [
@@ -464,7 +464,7 @@ class DetailItem extends StatelessWidget {
                   height: 38,
                   child: Text(
                     tr('pages.download.detail.widgets.item.text_c25d74d1'),
-                    style: TextStyle(fontSize: 13),
+                    style: const TextStyle(fontSize: 13),
                   ),
                   onTap: () {
                     if (entry.ep case final ep?) {
@@ -496,7 +496,7 @@ class DetailItem extends StatelessWidget {
                     height: 38,
                     child: Text(
                       tr('pages.download.detail.widgets.item.text_51541381'),
-                      style: TextStyle(fontSize: 13),
+                      style: const TextStyle(fontSize: 13),
                     ),
                     onTap: () async {
                       try {
@@ -536,7 +536,7 @@ class DetailItem extends StatelessWidget {
                     height: 38,
                     child: Text(
                       tr('pages.download.detail.widgets.item.text_76420433'),
-                      style: TextStyle(fontSize: 13),
+                      style: const TextStyle(fontSize: 13),
                     ),
                     onTap: () => exportDownloadEntry(entry),
                   ),
@@ -547,7 +547,7 @@ class DetailItem extends StatelessWidget {
                     height: 38,
                     child: Text(
                       tr('pages.download.detail.widgets.item.text_2f9daa82'),
-                      style: TextStyle(fontSize: 13),
+                      style: const TextStyle(fontSize: 13),
                     ),
                     onTap: () async {
                       if (!await showDeleteConfirm(
@@ -571,7 +571,7 @@ class DetailItem extends StatelessWidget {
                     height: 38,
                     child: Text(
                       tr('pages.download.detail.widgets.item.text_58d9f3e2'),
-                      style: TextStyle(fontSize: 13),
+                      style: const TextStyle(fontSize: 13),
                     ),
                     onTap: () async {
                       final res = await downloadService.downloadDanmaku(
@@ -594,7 +594,7 @@ class DetailItem extends StatelessWidget {
                     height: 38,
                     child: Text(
                       tr('pages.download.detail.widgets.item.text_39d34306'),
-                      style: TextStyle(fontSize: 13),
+                      style: const TextStyle(fontSize: 13),
                     ),
                     onTap: () => showSegmentsDetail(menuContext),
                   ),
@@ -604,7 +604,7 @@ class DetailItem extends StatelessWidget {
                       height: 38,
                       child: Text(
                         tr('pages.download.detail.widgets.item.text_0ea01318'),
-                        style: TextStyle(fontSize: 13),
+                        style: const TextStyle(fontSize: 13),
                       ),
                       onTap: () async {
                         final res = await downloadService
@@ -625,7 +625,7 @@ class DetailItem extends StatelessWidget {
                       height: 38,
                       child: Text(
                         tr('pages.download.detail.widgets.item.text_b3d6f089'),
-                        style: TextStyle(fontSize: 13),
+                        style: const TextStyle(fontSize: 13),
                       ),
                       onTap: () async {
                         final res = await downloadService.updateUgcSeasonInfo(
@@ -647,7 +647,7 @@ class DetailItem extends StatelessWidget {
                       height: 38,
                       child: Text(
                         tr('pages.download.detail.widgets.item.text_1b37940a'),
-                        style: TextStyle(fontSize: 13),
+                        style: const TextStyle(fontSize: 13),
                       ),
                       onTap: () async {
                         final res = await downloadService.updateUgcSegments(
@@ -668,7 +668,7 @@ class DetailItem extends StatelessWidget {
                       height: 38,
                       child: Text(
                         tr('pages.download.detail.widgets.item.text_5fc269cf'),
-                        style: TextStyle(fontSize: 13),
+                        style: const TextStyle(fontSize: 13),
                       ),
                       onTap: () async {
                         final res = await downloadService.updateUgcVolume(
@@ -690,7 +690,7 @@ class DetailItem extends StatelessWidget {
                     height: 38,
                     child: Text(
                       tr('pages.download.detail.widgets.item.text_2686c51c'),
-                      style: TextStyle(fontSize: 13),
+                      style: const TextStyle(fontSize: 13),
                     ),
                     onTap: () async {
                       final res = await downloadService.updatePlayInfo(entry);

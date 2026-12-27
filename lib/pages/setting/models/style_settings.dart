@@ -59,7 +59,7 @@ import 'package:path/path.dart' as path;
 List<SettingsModel> get styleSettings => [
   NormalModel(
     title: tr('pages.setting.models.style_settings.title_b3659f2c'),
-    leading: Icon(Icons.article_outlined),
+    leading: const Icon(Icons.article_outlined),
     onTap: showReadingSettings,
   ),
   NormalModel(
@@ -71,14 +71,14 @@ List<SettingsModel> get styleSettings => [
   if (PlatformUtils.isDesktop) ...[
     SwitchModel(
       title: tr('pages.setting.models.style_settings.title_77cf06ba'),
-      leading: Icon(Icons.window),
+      leading: const Icon(Icons.window),
       setKey: SettingBoxKey.showWindowTitleBar,
       defaultVal: true,
       needReboot: true,
     ),
     SwitchModel(
       title: tr('pages.setting.models.style_settings.title_7cab5f0b'),
-      leading: Icon(Icons.donut_large_rounded),
+      leading: const Icon(Icons.donut_large_rounded),
       setKey: SettingBoxKey.showTrayIcon,
       defaultVal: true,
       needReboot: true,
@@ -96,7 +96,7 @@ List<SettingsModel> get styleSettings => [
   SwitchModel(
     title: tr('pages.setting.models.style_settings.title_c9ad0068'),
     subtitle: tr('pages.setting.models.style_settings.subtitle_5cbbe9c2'),
-    leading: Icon(Icons.chrome_reader_mode_outlined),
+    leading: const Icon(Icons.chrome_reader_mode_outlined),
     setKey: SettingBoxKey.useSideBar,
     defaultVal: false,
     needReboot: true,
@@ -120,7 +120,7 @@ List<SettingsModel> get styleSettings => [
   SwitchModel(
     title: tr('pages.setting.models.style_settings.title_ce5f4608'),
     subtitle: tr('pages.setting.models.style_settings.subtitle_ed47c135'),
-    leading: Icon(Icons.label_off_outlined),
+    leading: const Icon(Icons.label_off_outlined),
     setKey: SettingBoxKey.hideSideBarLabel,
     defaultVal: false,
     needReboot: true,
@@ -142,7 +142,7 @@ List<SettingsModel> get styleSettings => [
   ),
   SwitchModel(
     title: tr('pages.setting.models.style_settings.title_db392d70'),
-    leading: Icon(Icons.home_outlined),
+    leading: const Icon(Icons.home_outlined),
     setKey: SettingBoxKey.mainTabBarView,
     defaultVal: true,
     needReboot: true,
@@ -150,7 +150,7 @@ List<SettingsModel> get styleSettings => [
   if (PlatformUtils.isDesktop)
     SwitchModel(
       title: tr('pages.setting.models.style_settings.title_23cac7c4'),
-      leading: Icon(Icons.refresh),
+      leading: const Icon(Icons.refresh),
       setKey: SettingBoxKey.showRefreshFAB,
       defaultVal: true,
       needReboot: true,
@@ -177,14 +177,14 @@ List<SettingsModel> get styleSettings => [
     SwitchModel(
       title: tr('pages.setting.models.style_settings.title_f652b59e'),
       subtitle: tr('pages.setting.models.style_settings.subtitle_f50e9714'),
-      leading: Icon(Icons.swipe_left_outlined),
+      leading: const Icon(Icons.swipe_left_outlined),
       setKey: SettingBoxKey.enablePredictiveBack,
       defaultVal: true,
       needReboot: true,
     ),
   SwitchModel(
     title: tr('pages.setting.models.style_settings.title_1e10faa5'),
-    leading: Icon(Icons.auto_fix_high),
+    leading: const Icon(Icons.auto_fix_high),
     setKey: SettingBoxKey.optTabletNav,
     defaultVal: true,
     needReboot: true,
@@ -192,7 +192,7 @@ List<SettingsModel> get styleSettings => [
   SwitchModel(
     title: tr('pages.setting.models.style_settings.title_a819261c'),
     subtitle: tr('pages.setting.models.style_settings.subtitle_6e56d5d1'),
-    leading: Icon(Icons.design_services_outlined),
+    leading: const Icon(Icons.design_services_outlined),
     setKey: SettingBoxKey.enableMYBar,
     defaultVal: false,
     onChanged: _onNavLayoutChanged,
@@ -200,14 +200,14 @@ List<SettingsModel> get styleSettings => [
   SwitchModel(
     title: tr('pages.setting.models.style_settings.title_46e70756'),
     subtitle: tr('pages.setting.models.style_settings.subtitle_f58c471c'),
-    leading: Icon(Icons.gradient_outlined),
+    leading: const Icon(Icons.gradient_outlined),
     setKey: SettingBoxKey.enableGradientBg,
     defaultVal: false,
   ),
   SwitchModel(
     title: tr('pages.setting.models.style_settings.title_5d4ac4d1'),
     subtitle: tr('pages.setting.models.style_settings.subtitle_7eb73598'),
-    leading: Icon(MdiIcons.soundbar),
+    leading: const Icon(MdiIcons.soundbar),
     setKey: SettingBoxKey.floatingNavBar,
     defaultVal: false,
     onChanged: _onNavLayoutChanged,
@@ -234,7 +234,7 @@ List<SettingsModel> get styleSettings => [
   ),
   SwitchModel(
     title: tr('pages.setting.models.style_settings.title_b7781e9a'),
-    leading: Icon(Icons.download_outlined),
+    leading: const Icon(Icons.download_outlined),
     setKey: SettingBoxKey.showCacheBtn,
     defaultVal: true,
   ),
@@ -265,13 +265,13 @@ List<SettingsModel> get styleSettings => [
   ),
   SwitchModel(
     title: tr('pages.setting.models.style_settings.title_74ef13da'),
-    leading: Icon(Icons.fit_screen_outlined),
+    leading: const Icon(Icons.fit_screen_outlined),
     setKey: SettingBoxKey.removeSafeArea,
     defaultVal: false,
   ),
   SwitchModel(
     title: tr('pages.setting.models.style_settings.title_795eaf5e'),
-    leading: Icon(Icons.dark_mode_outlined),
+    leading: const Icon(Icons.dark_mode_outlined),
     setKey: SettingBoxKey.darkVideoPage,
     defaultVal: false,
   ),
@@ -298,20 +298,20 @@ List<SettingsModel> get styleSettings => [
   SwitchModel(
     title: tr('pages.setting.models.style_settings.title_d8cab1b2'),
     subtitle: tr('pages.setting.models.style_settings.subtitle_c56fa443'),
-    leading: Icon(Icons.push_pin_outlined),
+    leading: const Icon(Icons.push_pin_outlined),
     setKey: SettingBoxKey.dynamicsShowSelfUp,
     defaultVal: true,
   ),
   SwitchModel(
     title: tr('pages.setting.models.style_settings.title_6b8834c4'),
-    leading: Icon(Icons.people_alt_outlined),
+    leading: const Icon(Icons.people_alt_outlined),
     setKey: SettingBoxKey.dynamicsShowAllFollowedUp,
     defaultVal: true,
     needReboot: true,
   ),
   SwitchModel(
     title: tr('pages.setting.models.style_settings.title_b609b4b7'),
-    leading: Icon(Icons.live_tv),
+    leading: const Icon(Icons.live_tv),
     setKey: SettingBoxKey.expandDynLivePanel,
     defaultVal: false,
     needReboot: true,
@@ -493,7 +493,7 @@ List<SettingsModel> get styleSettings => [
   ),
   NormalModel(
     title: tr('pages.setting.models.style_settings.title_17e1b274'),
-    leading: Icon(Icons.chrome_reader_mode_outlined),
+    leading: const Icon(Icons.chrome_reader_mode_outlined),
     onTap: _showSpringDialog,
   ),
   NormalModel(
@@ -621,7 +621,7 @@ void _showUiScaleDialog(BuildContext context, VoidCallback setState) {
                   'pages.setting.models.style_settings.labeltext_92e83f4d',
                 ),
                 hintText: '0.50 - 2.00',
-                border: OutlineInputBorder(),
+                border: const OutlineInputBorder(),
               ),
               onChanged: (value) {
                 final parsed = double.tryParse(value);

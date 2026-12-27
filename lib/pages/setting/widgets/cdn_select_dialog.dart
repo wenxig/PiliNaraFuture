@@ -105,10 +105,11 @@ class CdnSpeedTester {
       videoType: VideoType.ugc,
     );
     final item = result.dataOrNull?.dash?.video?.first;
-    if (item == null)
+    if (item == null) {
       throw Exception(
         tr('pages.setting.widgets.cdn_select_dialog.error_4343c826'),
       );
+    }
     return sample = item;
   }
 

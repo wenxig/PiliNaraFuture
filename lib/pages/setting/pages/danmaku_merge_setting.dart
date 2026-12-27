@@ -7,6 +7,26 @@ import 'package:material_ui/material_ui.dart';
 class DanmakuMergeSettingPage extends StatefulWidget {
   const DanmakuMergeSettingPage({super.key});
 
+  static const _keys = <ReadKey<Object>>[
+    K.mergeDanmaku,
+    K.mergeDanmakuWindowSeconds,
+    K.mergeDanmakuMaxDistance,
+    K.mergeDanmakuMaxCosine,
+    K.mergeDanmakuRepresentativePercent,
+    K.mergeDanmakuUsePinyin,
+    K.mergeDanmakuCrossMode,
+    K.mergeDanmakuSkipSubtitle,
+    K.mergeDanmakuSkipAdvanced,
+    K.mergeDanmakuSkipBottom,
+    K.mergeDanmakuMarkPosition,
+    K.mergeDanmakuMarkThreshold,
+    K.danmakuEnlarge,
+    K.danmakuEnlargeThreshold,
+    K.danmakuEnlargeLogBase,
+  ];
+
+  static List<Object> snapshot() => [for (final key in _keys) prefs.read(key)];
+
   @override
   State<DanmakuMergeSettingPage> createState() =>
       _DanmakuMergeSettingPageState();
@@ -529,24 +549,7 @@ class _DanmakuMergeSettingPageState extends State<DanmakuMergeSettingPage> {
   }
 
   void _reset() {
-    final keys = <PreferenceKey<Object>>[
-      K.mergeDanmaku,
-      K.mergeDanmakuWindowSeconds,
-      K.mergeDanmakuMaxDistance,
-      K.mergeDanmakuMaxCosine,
-      K.mergeDanmakuRepresentativePercent,
-      K.mergeDanmakuUsePinyin,
-      K.mergeDanmakuCrossMode,
-      K.mergeDanmakuSkipSubtitle,
-      K.mergeDanmakuSkipAdvanced,
-      K.mergeDanmakuSkipBottom,
-      K.mergeDanmakuMarkPosition,
-      K.mergeDanmakuMarkThreshold,
-      K.danmakuEnlarge,
-      K.danmakuEnlargeThreshold,
-      K.danmakuEnlargeLogBase,
-    ];
-    prefs.resetAll(keys);
+    prefs.resetAll(DanmakuMergeSettingPage._keys);
     setState(() {
       _mergeDanmaku = Pref.mergeDanmaku;
       _windowSeconds = Pref.mergeDanmakuWindowSeconds.toDouble();

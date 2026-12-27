@@ -236,7 +236,7 @@ class _WebLoginViewState extends State<WebLoginView>
     }
     final target = uri.uriValue;
     final open = await showDialog<bool>(
-      context: this.context,
+      context: context,
       builder: (context) => AlertDialog(
         title: Text(tr('pages.login.web_login_view.text_7a44fe4d')),
         content: Text(uri.toString()),

@@ -19,6 +19,11 @@ class ImmediateTapGestureRecognizer extends OneSequenceGestureRecognizer {
 
   GestureTapUpCallback? onTapUp;
 
+  /// 双击识别器可能暂时保留仲裁。仅提前执行可撤销的反馈，确认后不重复执行。
+  bool Function(PointerUpEvent)? onPendingTapUp;
+  bool _handledEarly = false;
+  bool get handledEarly => _handledEarly;
+
   GestureTapCancelCallback? onTapCancel;
 
   GestureTapCallback? onTap;
@@ -35,6 +40,12 @@ class ImmediateTapGestureRecognizer extends OneSequenceGestureRecognizer {
   @override
   bool isPointerAllowed(PointerDownEvent event) =>
       _activePointer == null && super.isPointerAllowed(event);
+
+  @override
+  void handleNonAllowedPointer(PointerDownEvent event) {
+    // 第二次按下交给双击识别器，保留第一次抬手的状态直到仲裁结束。
+    if (!_handledEarly) super.handleNonAllowedPointer(event);
+  }
 
   @override
   void addAllowedPointer(PointerDownEvent event) {
@@ -79,7 +90,8 @@ class ImmediateTapGestureRecognizer extends OneSequenceGestureRecognizer {
   }
 
   void _handlePointerMove(PointerMoveEvent event) {
-    if ((event.position - _initialPosition!).distanceSquared > 4.0) {
+    final slop = event.kind == PointerDeviceKind.touch ? 10.0 : 2.0;
+    if ((event.position - _initialPosition!).distanceSquared > slop * slop) {
       resolve(GestureDisposition.rejected);
       stopTrackingPointer(event.pointer);
     }
@@ -88,10 +100,16 @@ class ImmediateTapGestureRecognizer extends OneSequenceGestureRecognizer {
   void _handlePointerUp(PointerUpEvent event) {
     if (_wonArena) {
       _handleTapUp(event);
+    } else {
+      _handledEarly = onPendingTapUp?.call(event) ?? false;
     }
   }
 
   void _handleTapUp(PointerUpEvent event) {
+    if (_handledEarly) {
+      _reset();
+      return;
+    }
     if (onTapUp != null) {
       final details = TapUpDetails(
         globalPosition: event.position,
@@ -116,6 +134,7 @@ class ImmediateTapGestureRecognizer extends OneSequenceGestureRecognizer {
   }
 
   void _reset([int? pointer]) {
+    _handledEarly = false;
     _activePointer = pointer;
     _up = null;
     _sentTapDown = false;

@@ -125,12 +125,21 @@ class _SuperChatCardState extends State<SuperChatCard> {
             style: const TextStyle(fontSize: 13),
           ),
         ),
+        if (item.message.isNotEmpty)
+          CustomPopupMenuItem<void>(
+            height: 38,
+            onTap: () => Utils.copyText(item.message),
+            child: Text(
+              tr('sync.copySc'),
+              style: const TextStyle(fontSize: 13),
+            ),
+          ),
         CustomPopupMenuItem<void>(
           height: 38,
           onTap: () => Utils.copyText(Utils.jsonEncoder.convert(item.toJson())),
           child: Text(
             tr('pages.live_room.superchat.superchat_card.text_9b35c56c'),
-            style: TextStyle(fontSize: 13),
+            style: const TextStyle(fontSize: 13),
           ),
         ),
         CustomPopupMenuItem<void>(
@@ -141,7 +150,7 @@ class _SuperChatCardState extends State<SuperChatCard> {
           },
           child: Text(
             tr('pages.live_room.superchat.superchat_card.text_3a61d4e1'),
-            style: TextStyle(fontSize: 13),
+            style: const TextStyle(fontSize: 13),
           ),
         ),
         CustomPopupMenuItem<void>(
@@ -149,7 +158,7 @@ class _SuperChatCardState extends State<SuperChatCard> {
           onTap: widget.onReport,
           child: Text(
             tr('pages.live_room.superchat.superchat_card.text_d2433b5a'),
-            style: TextStyle(fontSize: 13),
+            style: const TextStyle(fontSize: 13),
           ),
         ),
       ],

@@ -21,6 +21,9 @@ class SetSwitchItem extends StatefulWidget {
   final TextStyle? titleStyle;
   final bool isSplit;
 
+  /// Only invert the UI. Storage and onChanged keep the original value.
+  final bool inverted;
+
   const SetSwitchItem({
     super.key,
     required this.title,
@@ -34,6 +37,7 @@ class SetSwitchItem extends StatefulWidget {
     this.contentPadding,
     this.titleStyle,
     this.isSplit = false,
+    this.inverted = false,
   });
 
   @override
@@ -87,7 +91,7 @@ class _SetSwitchItemState extends State<SetSwitchItem> {
   Future<void> switchChange([bool? value]) async {
     if (_busy) return;
     _busy = true;
-    final next = value ?? !val;
+    final next = value == null ? !val : value != widget.inverted;
     final address = widget.setKey;
     final changed = widget.onChanged;
     final reboot = widget.needReboot;
@@ -108,10 +112,11 @@ class _SetSwitchItemState extends State<SetSwitchItem> {
       }
       if (mounted && widget.setKey == address) setState(() => val = next);
       changed?.call(next);
-      if (reboot)
+      if (reboot) {
         SmartDialog.showToast(
           tr('pages.setting.widgets.switch_item.showtoast_c58314ff'),
         );
+      }
     } catch (_) {
       SmartDialog.showToast(tr('settings.error'));
     } finally {
@@ -122,10 +127,11 @@ class _SetSwitchItemState extends State<SetSwitchItem> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final selected = val != widget.inverted;
     final titleStyle =
         widget.titleStyle ??
         theme.textTheme.titleMedium!.copyWith(
-          color: widget.onTap != null && !val
+          color: widget.onTap != null && !selected
               ? theme.colorScheme.outline
               : null,
         );
@@ -136,12 +142,12 @@ class _SetSwitchItemState extends State<SetSwitchItem> {
     final switchBtn = Transform.scale(
       scale: 0.8,
       alignment: .centerRight,
-      child: Switch(value: val, onChanged: switchChange),
+      child: Switch(value: selected, onChanged: switchChange),
     );
 
     Widget child(Widget? trailing) => ListTile(
       contentPadding: widget.contentPadding,
-      enabled: widget.onTap == null ? true : val,
+      enabled: widget.onTap == null || selected,
       onTap: widget.onTap == null ? switchChange : () => widget.onTap!(context),
       title: Text(widget.title, style: titleStyle),
       subtitle: widget.subtitle != null

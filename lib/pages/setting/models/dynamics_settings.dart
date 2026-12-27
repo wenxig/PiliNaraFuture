@@ -20,7 +20,7 @@ List<SettingsModel> get dynamicsSettings => [
     normalModel: NormalModel.split(
       title: tr('pages.setting.models.dynamics_settings.title_2195ba42'),
       subtitle: tr('pages.setting.models.dynamics_settings.subtitle_caae6c35'),
-      leading: Icon(Icons.notifications_none),
+      leading: const Icon(Icons.notifications_none),
     ),
     switchModel: SwitchModel.split(
       defaultVal: true,
@@ -32,7 +32,7 @@ List<SettingsModel> get dynamicsSettings => [
   SwitchModel(
     title: tr('pages.setting.models.dynamics_settings.title_7d4026a6'),
     subtitle: tr('pages.setting.models.dynamics_settings.subtitle_9497133a'),
-    leading: Icon(CustomIcons.shield_published),
+    leading: const Icon(CustomIcons.shield_published),
     setKey: SettingBoxKey.enableCreateDynAntifraud,
     defaultVal: true,
   ),
@@ -45,7 +45,7 @@ List<SettingsModel> get dynamicsSettings => [
   ),
   SwitchModel(
     title: tr('pages.setting.models.dynamics_settings.title_8e09adb1'),
-    leading: Icon(Icons.more_horiz),
+    leading: const Icon(Icons.more_horiz),
     setKey: SettingBoxKey.showDynActionBar,
     defaultVal: true,
   ),

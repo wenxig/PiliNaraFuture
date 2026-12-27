@@ -71,7 +71,9 @@ class Request {
     if (account.activated) return Future.value();
     return _activations.putIfAbsent(
       account,
-      () => _activateBuvid(account).whenComplete(() => _activations.remove(account)),
+      () =>
+          _activateBuvid(account)
+              .whenComplete(() => _activations.remove(account)),
     );
   }
 
@@ -177,6 +179,7 @@ class Request {
 
     final connectionManager = _enableHttp2
         ? ConnectionManager(
+            supportedProtocols: const ['h2', 'http/1.1'],
             idleTimeout: const Duration(seconds: 15),
             onClientCreate: (uri, config) {
               config
@@ -230,11 +233,13 @@ class Request {
       //响应流上前后两次接受到数据的间隔，单位为毫秒。
       receiveTimeout: const Duration(milliseconds: 10000),
       //Http请求头.
-      headers: kIsWeb ? null : {
-        'user-agent': 'Dart/3.6 (dart:io)', // Http2Adapter不会自动添加标头
-        if (!_enableHttp2) 'connection': 'keep-alive',
-        'accept-encoding': 'br,gzip',
-      },
+      headers: kIsWeb
+          ? null
+          : {
+              'user-agent': 'Dart/3.6 (dart:io)', // Http2Adapter不会自动添加标头
+              if (!_enableHttp2) 'connection': 'keep-alive',
+              'accept-encoding': 'br,gzip',
+            },
       responseDecoder: _responseDecoder, // Http2Adapter没有自动解压
       persistentConnection: true,
     );
@@ -253,17 +258,23 @@ class Request {
         RetryInterceptor(dio, Pref.retryCount, Pref.retryDelay),
       );
     }
-    dio.interceptors.add(InterceptorsWrapper(onError: (error, handler) {
-      if (error.type != DioExceptionType.cancel && Pref.enableLog) {
-        unawaited(LoggerUtils.recordDiagnostic('网络请求失败', {
-          'method': error.requestOptions.method,
-          'host': error.requestOptions.uri.host,
-          'statusCode': error.response?.statusCode,
-          'errorType': error.type.name,
-        }));
-      }
-      handler.next(error);
-    }));
+    dio.interceptors.add(
+      InterceptorsWrapper(
+        onError: (error, handler) {
+          if (error.type != DioExceptionType.cancel && Pref.enableLog) {
+            unawaited(
+              LoggerUtils.recordDiagnostic('网络请求失败', {
+                'method': error.requestOptions.method,
+                'host': error.requestOptions.uri.host,
+                'statusCode': error.response?.statusCode,
+                'errorType': error.type.name,
+              }),
+            );
+          }
+          handler.next(error);
+        },
+      ),
+    );
 
     // 日志拦截器 输出请求、响应内容
     if (kDebugMode) {

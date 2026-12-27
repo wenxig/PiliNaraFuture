@@ -48,6 +48,7 @@ class UgcAction extends StatelessWidget {
     return Obx(
       () => ActionItem(
         overlay: overlay,
+        iconSize: overlay ? 26 : null,
         animation: intro.tripleAnimation,
         icon: Icon(type.icon),
         selectIcon: Icon(type.selectedIcon),

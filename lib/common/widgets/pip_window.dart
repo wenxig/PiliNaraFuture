@@ -47,6 +47,7 @@ class _PipWindowState extends State<PipWindow>
     with WidgetsBindingObserver, TickerProviderStateMixin {
   double? _left;
   double? _top;
+  Size? _lastScreenSize;
   double _scale = PipWindowMemory.scale;
   Offset _anchor = const Offset(.5, .5);
   double _scaleStart = 1.0; // onScaleStart 时记录的起始 scale,捏合按此累乘
@@ -336,6 +337,7 @@ class _PipWindowState extends State<PipWindow>
     }
 
     final live = widget.onRefresh != null;
+    final player = widget.player();
     return Row(
       spacing: live ? 0 : 8,
       children: [
@@ -345,17 +347,18 @@ class _PipWindowState extends State<PipWindow>
               : button(Icons.replay_10, () => _seek(-10)),
         ),
         Expanded(
-          child: Obx(() {
-            final player = widget.player();
-            final playing = player?.playerStatus == PlayerStatus.playing;
-            return button(playing ? Icons.pause : Icons.play_arrow, () {
-              if (playing) {
-                player?.pause();
-              } else {
-                player?.play();
-              }
-            }, size: 30);
-          }),
+          child: player == null
+              ? const SizedBox.shrink()
+              : Obx(() {
+                  final playing = player.playerStatus == PlayerStatus.playing;
+                  return button(playing ? Icons.pause : Icons.play_arrow, () {
+                    if (playing) {
+                      player.pause();
+                    } else {
+                      player.play();
+                    }
+                  }, size: 30);
+                }),
         ),
         Expanded(
           child: live
@@ -371,6 +374,8 @@ class _PipWindowState extends State<PipWindow>
     return Obx(() {
       final isNative = widget.nativePip.value;
       final screenSize = MediaQuery.of(context).size;
+      final resized = _lastScreenSize != screenSize;
+      _lastScreenSize = screenSize;
 
       // 系统 PiP 模式下直接铺满窗口，且不执行任何自定义尺寸/位置计算：此时
       // MediaQuery 给出的是系统 PiP 窗口自身的尺寸（非整屏），若照常钳制会把
@@ -394,14 +399,12 @@ class _PipWindowState extends State<PipWindow>
       // 按当前窗口短边分档:手机维持现状,平板/桌面放大
       _baseLong = PipWindowMemory.basePipLong(screenSize);
       _baseShort = PipWindowMemory.basePipShort(screenSize);
-      // 旋转/窗口尺寸变化后按新屏幕重新钳制 scale:竖屏屏拉大后转横屏时
-      // 上限变小,超出即自动缩小;同时回写会话记忆,恢复时保持缩小后的值
+      // 窗口变化只限制显示尺寸，保留用户最近主动选择的缩放比例。
       _scale = PipWindowMemory.clampScaleContinuous(
-        _scale,
+        PipWindowMemory.scale,
         screenSize,
         isVertical: widget.isVertical,
       );
-      PipWindowMemory.scale = _scale;
       _left ??= (PipWindowMemory.position?.dx ?? screenSize.width - _width - 16)
           .clamp(0.0, max(0.0, screenSize.width - _width))
           .toDouble();
@@ -451,7 +454,8 @@ class _PipWindowState extends State<PipWindow>
           // 与 AnimatedContainer 行为一致。
           return AnimatedPositioned(
             duration:
-                inTransition ||
+                resized ||
+                    inTransition ||
                     _instantResize ||
                     MediaQuery.disableAnimationsOf(context)
                 ? Duration.zero
@@ -502,7 +506,8 @@ class _PipWindowState extends State<PipWindow>
                         // 位置同帧生效(见 _instantResize)。两者时长归零,
                         // 仅双击档位切换保留 250ms 尺寸过渡
                         duration:
-                            inTransition ||
+                            resized ||
+                                inTransition ||
                                 _instantResize ||
                                 MediaQuery.disableAnimationsOf(context)
                             ? Duration.zero

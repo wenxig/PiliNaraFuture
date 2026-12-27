@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/common/app_motion.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/skeleton/fav_pgc_item.dart';
 import 'package:pilinarafuture/common/sliver_single_child_delegate.dart';
@@ -64,6 +65,7 @@ class _FavPgcChildPageState extends State<FavPgcChildPage>
       ),
       toolbar: Obx(
         () => AnimatedSlide(
+          curve: AppMotion.out,
           offset: _favPgcController.enableMultiSelect.value
               ? const Offset(0, -1)
               : Offset.zero,
@@ -108,7 +110,11 @@ class _FavPgcChildPageState extends State<FavPgcChildPage>
                     disableSelect: false,
                   ),
                   child: Padding(
-                    padding: EdgeInsets.only(top: 14, bottom: 14, right: 12),
+                    padding: const EdgeInsets.only(
+                      top: 14,
+                      bottom: 14,
+                      right: 12,
+                    ),
                     child: Text(tr('pages.fav.pgc.child_view.text_3a5040b6')),
                   ),
                 ),
