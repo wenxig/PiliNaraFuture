@@ -623,7 +623,9 @@ class UserInfoCard extends StatelessWidget {
         child: Padding(padding: const .all(2), child: child),
       );
     }
-    return fromHero(tag: '${card.face}$hashCode', child: child);
+    return RouteAccent(
+      child: fromHero(tag: '${card.face}$hashCode', child: child),
+    );
   }
 
   Column _buildV(
