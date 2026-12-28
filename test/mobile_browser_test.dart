@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:pilinarafuture/pages/webview/mobile_browser.dart';
+import 'package:pilinarafuture/pages/webview/browser_controls.dart';
 
 void main() {
   testWidgets('only system back in landscape bubble mode needs confirmation', (
@@ -9,10 +9,11 @@ void main() {
     var hints = 0;
     await tester.pumpWidget(const MaterialApp(home: Scaffold()));
     final nav = tester.state<NavigatorState>(find.byType(Navigator));
-    Future<void> open(bool expanded) async {
+    Future<void> open(bool expanded, {bool desktop = false}) async {
       nav.push(
         MaterialPageRoute<void>(
-          builder: (_) => MobileBrowser(
+          builder: (_) => BrowserControls(
+            desktop: desktop,
             expanded: expanded,
             onBackHint: () => hints++,
             title: const Text('Browser'),
@@ -37,6 +38,13 @@ void main() {
     expect(nav.canPop(), isFalse);
     await open(true);
     await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    expect(nav.canPop(), isFalse);
+    tester.view.physicalSize = const Size(400, 800);
+    addTearDown(tester.view.resetPhysicalSize);
+    await open(true, desktop: true);
+    expect(find.byIcon(Icons.chevron_right_rounded), findsOneWidget);
+    await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect(nav.canPop(), isFalse);
     await open(false);
@@ -64,7 +72,7 @@ void main() {
                   padding: const EdgeInsets.fromLTRB(32, 24, 16, 12),
                   disableAnimations: reduced,
                 ),
-                child: MobileBrowser(
+                child: BrowserControls(
                   expanded: expanded,
                   onBackHint: () {},
                   title: const Text('Browser'),

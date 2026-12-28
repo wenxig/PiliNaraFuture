@@ -6,10 +6,12 @@ import 'package:flutter/physics.dart' show SpringSimulation;
 import 'package:material_ui/material_ui.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 
-class MobileBrowser extends StatefulWidget {
-  const MobileBrowser({
+class BrowserControls extends StatefulWidget {
+  const BrowserControls({
     super.key,
     required this.expanded,
+    this.desktop = false,
+    this.nativeOverlay = false,
     required this.onBackHint,
     required this.title,
     required this.actions,
@@ -17,16 +19,16 @@ class MobileBrowser extends StatefulWidget {
     required this.child,
   });
 
-  final bool expanded;
+  final bool expanded, desktop, nativeOverlay;
   final VoidCallback onBackHint;
   final Widget title, progress, child;
   final List<Widget> actions;
 
   @override
-  State<MobileBrowser> createState() => _MobileBrowserState();
+  State<BrowserControls> createState() => _BrowserControlsState();
 }
 
-class _MobileBrowserState extends State<MobileBrowser>
+class _BrowserControlsState extends State<BrowserControls>
     with TickerProviderStateMixin {
   AnimationController _axis([double value = 0]) =>
       AnimationController.unbounded(vsync: this, value: value);
@@ -36,9 +38,11 @@ class _MobileBrowserState extends State<MobileBrowser>
       _x = _axis(1),
       _y = _axis();
   late final _motion = Listenable.merge([_compact, _floating, _fold, _x, _y]);
-  bool _right = true, _folded = false, _reduce = false, _landscape = false;
+  bool _right = true, _folded = false, _reduce = false;
+  bool? _landscape;
   double _restY = 0;
-  bool get _float => widget.expanded && _landscape;
+  bool get _float => widget.expanded && (widget.desktop || _landscape == true);
+  bool get _confirmBack => !widget.desktop && _float;
 
   void _move(AnimationController axis, double end, [double? velocity]) {
     if (_reduce) {
@@ -81,7 +85,7 @@ class _MobileBrowserState extends State<MobileBrowser>
   }
 
   @override
-  void didUpdateWidget(MobileBrowser oldWidget) {
+  void didUpdateWidget(BrowserControls oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.expanded != widget.expanded) _sync();
   }
@@ -103,9 +107,9 @@ class _MobileBrowserState extends State<MobileBrowser>
     final theme = Theme.of(context);
     final contrast = MediaQuery.highContrastOf(context);
     return PopScope(
-      canPop: !_float,
+      canPop: !_confirmBack,
       onPopInvokedWithResult: (didPop, _) {
-        if (didPop || !_float) return;
+        if (didPop || !_confirmBack) return;
         if (_backWindow?.isActive ?? false) {
           Navigator.of(context).pop();
           return;
@@ -143,7 +147,8 @@ class _MobileBrowserState extends State<MobileBrowser>
               final dx = math.max(1.0, available - width - 2 * inset);
               final dy = math.max(1.0, bounds.maxHeight - safe.vertical - 68);
               final x = _unit(_x.value);
-              final y = _unit(_y.value);
+              // GTK composites WebKit above Flutter. Keep its controls in a free strip.
+              final y = widget.nativeOverlay ? 0.0 : _unit(_y.value);
               final height = bar + (48 - bar) * t;
 
               void settle(Offset speed) {
@@ -159,12 +164,15 @@ class _MobileBrowserState extends State<MobileBrowser>
                   Padding(
                     padding:
                         EdgeInsets.fromLTRB(
-                          safe.left,
-                          safe.top + bar,
-                          safe.right,
-                          safe.bottom,
-                        ) *
-                        (1 - t),
+                              safe.left,
+                              safe.top + bar,
+                              safe.right,
+                              safe.bottom,
+                            ) *
+                            (1 - t) +
+                        EdgeInsets.only(
+                          top: widget.nativeOverlay ? (safe.top + 60) * t : 0,
+                        ),
                     child: page,
                   ),
                   Positioned(
