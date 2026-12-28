@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/widgets/flutter/list_tile.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
@@ -190,7 +191,7 @@ class _UploadPageState extends State<UploadPage> {
           Row(
             children: [
               Expanded(
-                child: DropdownButton<int>(
+                child: MorphDropdown<int>(
                   value: _tid,
                   isExpanded: true,
                   items: <DropdownMenuItem<int>>[
@@ -204,7 +205,7 @@ class _UploadPageState extends State<UploadPage> {
               ),
               const SizedBox(width: 12),
               Expanded(
-                child: DropdownButton<int>(
+                child: MorphDropdown<int>(
                   value: _copyright,
                   isExpanded: true,
                   items: <DropdownMenuItem<int>>[

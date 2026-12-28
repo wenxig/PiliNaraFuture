@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/common/widgets/list_morph.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 
@@ -577,7 +578,7 @@ class _LiveHeaderControlState extends State<LiveHeaderControl>
   }
 }
 
-class _ExpansionTile extends ExpansionTile {
+class _ExpansionTile extends MorphExpansionTile {
   const _ExpansionTile({
     required super.title,
     super.initiallyExpanded,

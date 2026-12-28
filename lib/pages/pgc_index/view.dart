@@ -1,6 +1,6 @@
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/style.dart';
-import 'package:pilinarafuture/common/widgets/animated_height.dart';
+import 'package:pilinarafuture/common/widgets/list_morph.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
@@ -78,14 +78,7 @@ class _PgcIndexPageState extends State<PgcIndexPage>
                   const SliverToBoxAdapter(child: SizedBox(height: 12)),
                 SliverToBoxAdapter(
                   child: count > 5
-                      ? Obx(
-                          () => AnimatedHeightWidget(
-                            curve: Curves.easeInOut,
-                            expand: _ctr.isExpand.value,
-                            duration: const Duration(milliseconds: 200),
-                            child: _buildSortsWidget(theme, count, response),
-                          ),
-                        )
+                      ? Obx(() => _buildSortsWidget(theme, count, response))
                       : _buildSortsWidget(theme, count, response),
                 ),
                 SliverPadding(
@@ -157,74 +150,81 @@ class _PgcIndexPageState extends State<PgcIndexPage>
     ThemeData theme,
     int count,
     PgcIndexConditionData data,
-  ) => Column(
-    mainAxisSize: MainAxisSize.min,
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      ...List.generate(
-        count > 5
-            ? _ctr.isExpand.value
-                  ? count
-                  : count ~/ 2
-            : count,
-        (index) {
-          final isFirst = index == 0;
-          List? item = data.order?.isNotEmpty == true
-              ? isFirst
-                    ? data.order
-                    : data.filter![index - 1].values
-              : data.filter![index].values;
-          if (item != null && item.isNotEmpty) {
-            return Obx(() {
-              // ignore: invalid_use_of_protected_member
-              final indexParams = _ctr.indexParams.value;
-              return SelfSizedHorizontalList(
-                padding: isFirst
-                    ? const .symmetric(horizontal: 12)
-                    : const .fromLTRB(12, 10, 12, 0),
-                separatorBuilder: (_, _) => const SizedBox(width: 12),
-                itemBuilder: (context, childIndex) => _buildSortWidget(
-                  theme,
-                  index,
-                  data,
-                  item[childIndex],
-                  indexParams,
-                ),
-                itemCount: item.length,
-              );
-            });
-          }
-          return const SizedBox.shrink();
-        },
-      ),
-      if (count > 5) ...[
-        const SizedBox(height: 8),
-        GestureDetector(
-          behavior: .opaque,
-          onTap: _ctr.isExpand.toggle,
-          child: Center(
-            child: Row(
-              mainAxisSize: .min,
+  ) {
+    Widget row(int index) {
+      final isFirst = index == 0;
+      List? item = data.order?.isNotEmpty == true
+          ? isFirst
+                ? data.order
+                : data.filter![index - 1].values
+          : data.filter![index].values;
+      if (item != null && item.isNotEmpty) {
+        return Obx(() {
+          // ignore: invalid_use_of_protected_member
+          final indexParams = _ctr.indexParams.value;
+          return SelfSizedHorizontalList(
+            padding: isFirst
+                ? const .symmetric(horizontal: 12)
+                : const .fromLTRB(12, 10, 12, 0),
+            separatorBuilder: (_, _) => const SizedBox(width: 12),
+            itemBuilder: (context, childIndex) => _buildSortWidget(
+              theme,
+              index,
+              data,
+              item[childIndex],
+              indexParams,
+            ),
+            itemCount: item.length,
+          );
+        });
+      }
+      return const SizedBox.shrink();
+    }
+
+    final visible = count > 5 ? count ~/ 2 : count;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (var index = 0; index < visible; index++) row(index),
+        if (count > 5) ...[
+          ListMorph(
+            open: _ctr.isExpand.value,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  _ctr.isExpand.value
-                      ? tr('pages.pgc_index.view.text_afd4b783')
-                      : tr('pages.pgc_index.view.text_00bd3960'),
-                  style: TextStyle(color: theme.colorScheme.outline),
-                ),
-                Icon(
-                  _ctr.isExpand.value
-                      ? Icons.keyboard_arrow_up
-                      : Icons.keyboard_arrow_down,
-                  color: theme.colorScheme.outline,
-                ),
+                for (var index = visible; index < count; index++) row(index),
               ],
             ),
           ),
-        ),
+          const SizedBox(height: 8),
+          GestureDetector(
+            behavior: .opaque,
+            onTap: _ctr.isExpand.toggle,
+            child: Center(
+              child: Row(
+                mainAxisSize: .min,
+                children: [
+                  Text(
+                    _ctr.isExpand.value
+                        ? tr('pages.pgc_index.view.text_afd4b783')
+                        : tr('pages.pgc_index.view.text_00bd3960'),
+                    style: TextStyle(color: theme.colorScheme.outline),
+                  ),
+                  Icon(
+                    _ctr.isExpand.value
+                        ? Icons.keyboard_arrow_up
+                        : Icons.keyboard_arrow_down,
+                    color: theme.colorScheme.outline,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
       ],
-    ],
-  );
+    );
+  }
 
   late final gridDelegate = SliverGridDelegateWithExtentAndRatio(
     mainAxisSpacing: Style.cardSpace,

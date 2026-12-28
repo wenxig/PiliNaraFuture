@@ -15,6 +15,7 @@
  * along with PiliPlus.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+import 'package:pilinarafuture/common/widgets/flutter/morph_menu.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/assets.dart';
 import 'package:pilinarafuture/common/style.dart';
@@ -142,7 +143,7 @@ class ImageGridView extends StatelessWidget {
   void _showMenu(BuildContext context, int index, Offset offset) {
     HapticFeedback.mediumImpact();
     final item = picArr[index];
-    showMenu(
+    showMorphMenu(
       context: context,
       position: PageUtils.menuPosition(offset),
       clipBehavior: Clip.antiAlias,

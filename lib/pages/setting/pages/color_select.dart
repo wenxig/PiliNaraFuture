@@ -5,7 +5,7 @@ import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/common/skeleton/video_card_h.dart';
 import 'package:pilinarafuture/common/skeleton/video_card_v.dart';
 import 'package:pilinarafuture/common/style.dart';
-import 'package:pilinarafuture/common/widgets/animated_height.dart';
+import 'package:pilinarafuture/common/widgets/list_morph.dart';
 import 'package:pilinarafuture/common/widgets/color_palette.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/main.dart' show MyApp;
@@ -171,9 +171,9 @@ class _ColorSelectPageState extends State<ColorSelectPage> {
 
   Widget _buildColorPanel() {
     final currentColor = ctr.currentColor.value;
-    return AnimatedHeightWidgetExt(
-      expand: !ctr.dynamicColor.value,
-      duration: const Duration(milliseconds: 200),
+    return ListMorph(
+      open: !ctr.dynamicColor.value,
+      origin: Alignment.topLeft,
       child: Wrap(
         spacing: 22,
         runSpacing: 18,

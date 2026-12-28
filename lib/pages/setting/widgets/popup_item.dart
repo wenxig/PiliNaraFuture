@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/common/widgets/flutter/morph_menu.dart';
 import 'package:pilinarafuture/common/widgets/flutter/list_tile.dart';
 import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
 import 'package:pilinarafuture/models/common/enum_with_label.dart';
@@ -99,8 +100,9 @@ class _PopupListTileState<T> extends State<PopupListTile<T>> {
       }
       return item;
     }).toList();
-    showMenu<T?>(
+    showMorphMenu<T?>(
       context: menuContext,
+      source: origin & box.size,
       position: RelativeRect.fromLTRB(dx, thisOffset.dy + 5, dx, 0),
       items: items,
       initialValue: value,

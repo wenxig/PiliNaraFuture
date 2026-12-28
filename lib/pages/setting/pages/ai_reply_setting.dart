@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
 import 'package:pilinarafuture/i18n/reply_strings.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
@@ -118,7 +119,7 @@ class _AiReplySettingState extends State<AiReplySetting> {
                   subtitle: Text(
                     tr('pages.setting.pages.ai_reply_setting.text_129b0f5c'),
                   ),
-                  trailing: DropdownButton<String>(
+                  trailing: MorphDropdown<String>(
                     value: config['preset'] as String,
                     items: ReplyFilter.presets.keys
                         .map(

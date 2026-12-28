@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:pilinarafuture/common/app_motion.dart';
+import 'package:pilinarafuture/common/widgets/list_morph.dart';
 
 class ReplyResultPopover extends StatefulWidget {
   const ReplyResultPopover({
@@ -40,23 +41,36 @@ class _ReplyResultPopoverState extends State<ReplyResultPopover>
       controller: _menu,
       onOpenRequested: (_, show) {
         if (!_menu.isOpen) show();
-        _progress.animateTo(
-          1,
-          curve: AppMotion.out,
-          duration: reduced ? AppMotion.instant : null,
-        );
+        if (reduced) {
+          _progress.animateTo(
+            1,
+            curve: AppMotion.out,
+            duration: AppMotion.instant,
+          );
+        } else {
+          _progress.animateWith(
+            disclosureSpring(_progress.value, _progress.velocity, true),
+          );
+        }
       },
       onCloseRequested: (hide) {
         if (_progress.isAnimating &&
             _progress.status == AnimationStatus.reverse) {
           return;
         }
-        _progress
-            .animateBack(
-              0,
-              curve: AppMotion.out,
-              duration: reduced ? AppMotion.instant : null,
-            )
+        (reduced
+                ? _progress.animateBack(
+                    0,
+                    curve: AppMotion.out,
+                    duration: AppMotion.instant,
+                  )
+                : _progress.animateBackWith(
+                    disclosureSpring(
+                      _progress.value,
+                      _progress.velocity,
+                      false,
+                    ),
+                  ))
             .then((_) {
               if (mounted && _progress.isDismissed) hide();
             });
@@ -90,8 +104,14 @@ class _ReplyResultPopoverState extends State<ReplyResultPopover>
           child: TapRegion(
             groupId: info.tapRegionGroupId,
             onTapOutside: (_) => _menu.close(),
-            child: FadeTransition(
-              opacity: _progress,
+            child: AnimatedBuilder(
+              animation: _progress,
+              builder: (_, child) => MorphBody(
+                open: _progress.status != AnimationStatus.reverse,
+                progress: reduced ? 1 : _progress.value,
+                origin: origin,
+                child: FadeTransition(opacity: _progress, child: child),
+              ),
               child: ScaleTransition(
                 alignment: origin,
                 scale: _progress.drive(

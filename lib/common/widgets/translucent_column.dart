@@ -15,8 +15,6 @@
  * along with PiliPlus.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-import 'package:pilinarafuture/common/widgets/animated_height.dart'
-    show RenderAnimatedHeight;
 import 'package:flutter/rendering.dart'
     show RenderProxyBox, BoxHitTestResult, RenderFlex, FlexParentData;
 import 'package:flutter/widgets.dart';
@@ -80,7 +78,7 @@ class RenderTranslucentColumn extends RenderFlex {
               transformed.dy >= 0.0 &&
               transformed.dy < child!.size.height) {
             final hit = child.hitTest(result, position: transformed);
-            if (child is RenderAnimatedHeight) {
+            if (child is _RenderPassthroughArea) {
               return hit;
             }
             if (child is RenderNoTranslucentArea) {
@@ -110,3 +108,13 @@ class NoTranslucentArea extends SingleChildRenderObjectWidget {
 }
 
 class RenderNoTranslucentArea extends RenderProxyBox {}
+
+class PassthroughArea extends SingleChildRenderObjectWidget {
+  const PassthroughArea({super.key, required Widget super.child});
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderPassthroughArea();
+}
+
+class _RenderPassthroughArea extends RenderProxyBox {}

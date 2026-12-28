@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
 import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
@@ -208,7 +209,7 @@ class _ArticleListPageState extends State<ArticleListPage> with GridMixin {
         ),
       ),
       actions: [
-        PopupMenuButton<bool>(
+        StaticPopupMenuButton<bool>(
           icon: _reverse
               ? const Icon(MdiIcons.sortNumericDescending)
               : const Icon(MdiIcons.sortNumericAscending),

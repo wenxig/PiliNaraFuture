@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/common/widgets/sliver/sliver_morph.dart';
 import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
@@ -102,12 +103,15 @@ class _UpPanelState extends State<UpPanel> {
             ),
           ),
         ),
-        if (controller.showLiveUp && liveList != null && liveList.isNotEmpty)
-          SliverList.builder(
-            itemCount: liveList.length,
-            itemBuilder: (context, index) {
-              return upItemBuild(theme, liveList[index]);
-            },
+        if (liveList != null && liveList.isNotEmpty)
+          SliverMorph(
+            open: controller.showLiveUp,
+            sliver: SliverList.builder(
+              itemCount: liveList.length,
+              itemBuilder: (context, index) {
+                return upItemBuild(theme, liveList[index]);
+              },
+            ),
           ),
         SliverToBoxAdapter(
           child: upItemBuild(theme, UpItem(face: '', uname: '全部动态', mid: -1)),

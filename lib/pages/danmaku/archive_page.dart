@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 
 import 'dart:io';
@@ -261,7 +262,7 @@ class _ArchiveState extends State<_ArchiveContent> {
               if (r['error'] != '') r['error'],
             ].join('\n'),
           ),
-          trailing: PopupMenuButton<_ArchiveAction>(
+          trailing: StaticPopupMenuButton<_ArchiveAction>(
             onSelected: (v) => action(v, cid),
             itemBuilder: (_) => [
               for (final a in actions)

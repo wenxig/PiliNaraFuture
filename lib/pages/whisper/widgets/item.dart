@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/common/widgets/flutter/morph_menu.dart';
 import 'package:pilinarafuture/models/avatar_layers.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
@@ -146,7 +147,7 @@ class WhisperSessionItem extends StatelessWidget {
         ),
       ),
       onSecondaryTapUp: PlatformUtils.isDesktop
-          ? (details) => showMenu(
+          ? (details) => showMorphMenu(
               context: context,
               position: PageUtils.menuPosition(details.globalPosition),
               clipBehavior: Clip.antiAlias,

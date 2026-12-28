@@ -15,6 +15,7 @@
  * along with PiliPlus.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+import 'package:pilinarafuture/common/widgets/flutter/morph_menu.dart';
 import 'package:pilinarafuture/http/network_proxy.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 
@@ -28,7 +29,8 @@ import 'package:pilinarafuture/common/widgets/gesture/image_double_tap_gesture_r
 import 'package:pilinarafuture/common/widgets/gesture/image_horizontal_drag_gesture_recognizer.dart';
 import 'package:pilinarafuture/common/widgets/gesture/image_tap_gesture_recognizer.dart';
 import 'package:pilinarafuture/common/widgets/image_viewer/image.dart';
-import 'package:pilinarafuture/common/widgets/image_viewer/loading_indicator.dart' as gallery;
+import 'package:pilinarafuture/common/widgets/image_viewer/loading_indicator.dart'
+    as gallery;
 import 'package:pilinarafuture/common/widgets/image_viewer/viewer.dart';
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show tabBarScrollPhysics;
@@ -680,7 +682,7 @@ class _GalleryViewerState extends State<GalleryViewer>
   void _showDesktopMenu(TapUpDetails details) {
     final item = widget.sources[_currIndex.value];
     if (item.sourceType == .fileImage) return;
-    showMenu(
+    showMorphMenu(
       context: context,
       position: PageUtils.menuPosition(details.globalPosition),
       clipBehavior: Clip.antiAlias,

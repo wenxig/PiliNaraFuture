@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/common/widgets/list_morph.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/style.dart';
@@ -32,47 +33,44 @@ class CollectionSection extends StatelessWidget {
     final allCollections = collection.allCollections;
     final outline = ColorScheme.of(context).outline;
     final length = collection.allCollections.length;
-    return OpusGridBuilder(
-      gridDelegate: _kGridDelegate,
-      builder: (_, opusGridInfo) {
+    return LayoutBuilder(
+      builder: (_, constraints) {
+        final opusGridInfo = _kGridDelegate.calcCrossAxisCount(constraints);
         final count = opusGridInfo.crossAxisCount;
         final Widget footer;
         if (count < length) {
-          footer = LayoutId(
-            id: kFooterId,
-            child: Padding(
-              padding: const .only(bottom: 12),
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  border: Border(
-                    bottom: BorderSide(color: outline.withValues(alpha: 0.1)),
-                  ),
+          footer = Padding(
+            padding: const .only(bottom: 12),
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                border: Border(
+                  bottom: BorderSide(color: outline.withValues(alpha: 0.1)),
                 ),
-                child: GestureDetector(
-                  behavior: .translucent,
-                  onTap: () {
-                    if (collection.expand) onCollapse();
-                    collection.expand = !collection.expand;
-                    (context as Element).markNeedsBuild();
-                  },
-                  child: Padding(
-                    padding: const .symmetric(vertical: 12),
-                    child: Center(
-                      child: Text(
-                        tr(
-                          'pages.member_opus.widgets.collection_item.text_39f05fb1',
-                          [
-                            collection.expand
-                                ? tr(
-                                    'pages.member_opus.widgets.collection_item.argument_afd4b783',
-                                  )
-                                : tr(
-                                    'pages.member_opus.widgets.collection_item.argument_00bd3960',
-                                  ),
-                          ],
-                        ),
-                        style: TextStyle(fontSize: 13, color: outline),
+              ),
+              child: GestureDetector(
+                behavior: .translucent,
+                onTap: () {
+                  if (collection.expand) onCollapse();
+                  collection.expand = !collection.expand;
+                  (context as Element).markNeedsBuild();
+                },
+                child: Padding(
+                  padding: const .symmetric(vertical: 12),
+                  child: Center(
+                    child: Text(
+                      tr(
+                        'pages.member_opus.widgets.collection_item.text_39f05fb1',
+                        [
+                          collection.expand
+                              ? tr(
+                                  'pages.member_opus.widgets.collection_item.argument_afd4b783',
+                                )
+                              : tr(
+                                  'pages.member_opus.widgets.collection_item.argument_00bd3960',
+                                ),
+                        ],
                       ),
+                      style: TextStyle(fontSize: 13, color: outline),
                     ),
                   ),
                 ),
@@ -80,22 +78,30 @@ class CollectionSection extends StatelessWidget {
             ),
           );
         } else {
-          footer = LayoutId(
-            id: kFooterId,
-            child: Divider(
-              height: 24,
-              thickness: 1,
-              color: outline.withValues(alpha: 0.1),
-            ),
+          footer = Divider(
+            height: 24,
+            thickness: 1,
+            color: outline.withValues(alpha: 0.1),
           );
         }
-        if (collection.expand || count >= length) {
-          return [...allCollections.map(OpusCollectionItem.new), footer];
-        }
-        return [
-          ...allCollections.take(count).map(OpusCollectionItem.new),
-          footer,
-        ];
+        Widget grid(Iterable<OpusCollectionWithCover> items) => OpusGridBuilder(
+          gridDelegate: _kGridDelegate,
+          builder: (_, _) => items.map(OpusCollectionItem.new).toList(),
+        );
+        return Column(
+          children: [
+            grid(allCollections.take(count)),
+            if (length > count)
+              ListMorph(
+                open: collection.expand,
+                child: Padding(
+                  padding: const EdgeInsets.only(top: Style.safeSpace),
+                  child: grid(allCollections.skip(count)),
+                ),
+              ),
+            footer,
+          ],
+        );
       },
     );
   }

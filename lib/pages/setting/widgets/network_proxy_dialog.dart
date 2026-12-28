@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pilinarafuture/http/init.dart';
@@ -87,7 +88,7 @@ class _NetworkProxyDialogState extends State<NetworkProxyDialog> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                DropdownButton<ProxyMode>(
+                MorphDropdown<ProxyMode>(
                   isExpanded: true,
                   value: mode,
                   items: [
@@ -103,7 +104,7 @@ class _NetworkProxyDialogState extends State<NetworkProxyDialog> {
                   }),
                 ),
                 if (mode == .custom) ...[
-                  DropdownButton<String>(
+                  MorphDropdown<String>(
                     isExpanded: true,
                     value: protocol,
                     items: const [

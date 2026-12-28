@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/common/widgets/list_morph.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 
@@ -298,23 +299,32 @@ class _InfoCard extends StatelessWidget {
           ),
         ],
       ),
-      if (info.isExpanded) ...[
-        _buildMapSection(
-          colorScheme.primary,
-          tr('pages.setting.pages.logs.buildmapsection_6c07bb6f'),
-          info.item.$1,
+      ListMorph(
+        open: info.isExpanded,
+        origin: Alignment.topRight,
+        child: Builder(
+          builder: (_) => Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _buildMapSection(
+                colorScheme.primary,
+                tr('pages.setting.pages.logs.buildmapsection_6c07bb6f'),
+                info.item.$1,
+              ),
+              _buildMapSection(
+                colorScheme.primary,
+                tr('pages.setting.pages.logs.buildmapsection_31d713a6'),
+                info.item.$2,
+              ),
+              _buildMapSection(
+                colorScheme.primary,
+                tr('pages.setting.pages.logs.buildmapsection_ad528e04'),
+                info.item.$3,
+              ),
+            ],
+          ),
         ),
-        _buildMapSection(
-          colorScheme.primary,
-          tr('pages.setting.pages.logs.buildmapsection_31d713a6'),
-          info.item.$2,
-        ),
-        _buildMapSection(
-          colorScheme.primary,
-          tr('pages.setting.pages.logs.buildmapsection_ad528e04'),
-          info.item.$3,
-        ),
-      ],
+      ),
     ]);
   }
 }
@@ -391,72 +401,90 @@ class _ReportCard extends StatelessWidget {
           ),
         ],
       ),
-      if (report.isExpanded) ...[
-        const SizedBox(height: 16),
-        Text(
-          tr('pages.setting.pages.logs.text_4e4e753b'),
-          style: TextStyle(
-            fontWeight: FontWeight.bold,
-            color: colorScheme.error,
-            fontSize: 15,
-          ),
-        ),
-        const SizedBox(height: 8),
-        Container(
-          padding: const .all(12),
-          decoration: BoxDecoration(
-            color: colorScheme.surface,
-            borderRadius: const .all(.circular(8)),
-            border: .all(color: colorScheme.outline.withValues(alpha: 0.5)),
-          ),
-          child: SelectionText(
-            report.item.error.toString(),
-            style: TextStyle(
-              fontFamily: 'Monospace',
-              color: colorScheme.onSurfaceVariant,
-            ),
-          ),
-        ),
-        // stackTrace may be null or String("null") or blank
-        if (stackTrace != null && stackTrace.isNotEmpty) ...[
-          const SizedBox(height: 16),
-          Text(
-            tr('pages.setting.pages.logs.text_44892798'),
-            style: TextStyle(
-              fontWeight: FontWeight.bold,
-              color: colorScheme.error,
-              fontSize: 15,
-            ),
-          ),
-          const SizedBox(height: 8),
-          Container(
-            padding: const .all(12),
-            decoration: BoxDecoration(
-              color: colorScheme.surface,
-              borderRadius: const .all(.circular(8)),
-              border: .all(color: colorScheme.outline.withValues(alpha: 0.5)),
-            ),
-            child: SelectionText.rich(
-              TextSpan(
-                children: stackTrace
-                    .map(
-                      (i) => TextSpan(
-                        text: '$i\n',
-                        style: i.contains('(package:pilinarafuture/')
-                            ? TextStyle(
-                                color: colorScheme.onSurface,
-                                fontWeight: .w600,
-                              )
-                            : TextStyle(color: colorScheme.onSurfaceVariant),
-                      ),
-                    )
-                    .toList(),
+      ListMorph(
+        open: report.isExpanded,
+        origin: Alignment.topRight,
+        child: Builder(
+          builder: (_) => Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const SizedBox(height: 16),
+              Text(
+                tr('pages.setting.pages.logs.text_4e4e753b'),
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  color: colorScheme.error,
+                  fontSize: 15,
+                ),
               ),
-              style: const TextStyle(fontFamily: 'Monospace', fontSize: 13),
-            ),
+              const SizedBox(height: 8),
+              Container(
+                padding: const .all(12),
+                decoration: BoxDecoration(
+                  color: colorScheme.surface,
+                  borderRadius: const .all(.circular(8)),
+                  border: .all(
+                    color: colorScheme.outline.withValues(alpha: 0.5),
+                  ),
+                ),
+                child: SelectionText(
+                  report.item.error.toString(),
+                  style: TextStyle(
+                    fontFamily: 'Monospace',
+                    color: colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
+              // stackTrace may be null or String("null") or blank
+              if (stackTrace != null && stackTrace.isNotEmpty) ...[
+                const SizedBox(height: 16),
+                Text(
+                  tr('pages.setting.pages.logs.text_44892798'),
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    color: colorScheme.error,
+                    fontSize: 15,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Container(
+                  padding: const .all(12),
+                  decoration: BoxDecoration(
+                    color: colorScheme.surface,
+                    borderRadius: const .all(.circular(8)),
+                    border: .all(
+                      color: colorScheme.outline.withValues(alpha: 0.5),
+                    ),
+                  ),
+                  child: SelectionText.rich(
+                    TextSpan(
+                      children: stackTrace
+                          .map(
+                            (i) => TextSpan(
+                              text: '$i\n',
+                              style: i.contains('(package:pilinarafuture/')
+                                  ? TextStyle(
+                                      color: colorScheme.onSurface,
+                                      fontWeight: .w600,
+                                    )
+                                  : TextStyle(
+                                      color: colorScheme.onSurfaceVariant,
+                                    ),
+                            ),
+                          )
+                          .toList(),
+                    ),
+                    style: const TextStyle(
+                      fontFamily: 'Monospace',
+                      fontSize: 13,
+                    ),
+                  ),
+                ),
+              ],
+            ],
           ),
-        ],
-      ],
+        ),
+      ),
     ]);
   }
 }
