@@ -29,7 +29,6 @@ jobs:
     if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/next'
     runs-on: ubuntu-latest
     outputs:
-      desktop: ${{ steps.targets.outputs.desktop }}
       has-release: ${{ steps.release-plan.outputs.has-release }}
       version: ${{ steps.release-plan.outputs.version }}
     env:
@@ -62,21 +61,6 @@ jobs:
           else
             node packages/releaser/dist/cli.mjs release plan
           fi
-
-      - name: Select desktop targets
-        id: targets
-        run: |
-          targets='[
-            {"target": "linux-x64", "runner": "ubuntu-24.04", "platform": "linux"},
-            {"target": "linux-arm64", "runner": "ubuntu-24.04-arm", "platform": "linux"},
-            {"target": "macos-arm64", "runner": "macos-26", "platform": "macos", "arch": "arm64"},
-            {"target": "macos-x64", "runner": "macos-15-intel", "platform": "macos", "arch": "x86_64"},
-            {"target": "windows-x64", "runner": "windows-latest", "platform": "windows"}
-          ]'
-          if [[ "$GITHUB_REF" == refs/heads/next ]]; then
-            targets=$(jq 'map(select(.target != "macos-arm64"))' <<< "$targets")
-          fi
-          echo "desktop=$(jq -c . <<< "$targets")" >> "$GITHUB_OUTPUT"
 
       - name: No release required
         if: steps.release-plan.outputs.has-release != 'true'
@@ -220,12 +204,17 @@ jobs:
 
   desktop:
     needs: plan
-    if: needs.plan.outputs.has-release == 'true'
+    if: needs.plan.outputs.has-release == 'true' && github.ref == 'refs/heads/main'
     name: Build ${{ matrix.target }}
     strategy:
       fail-fast: false
       matrix:
-        include: ${{ fromJSON(needs.plan.outputs.desktop) }}
+        include:
+          - { target: linux-x64, runner: ubuntu-24.04, platform: linux }
+          - { target: linux-arm64, runner: ubuntu-24.04-arm, platform: linux }
+          - { target: macos-arm64, runner: macos-26, platform: macos, arch: arm64 }
+          - { target: macos-x64, runner: macos-15-intel, platform: macos, arch: x86_64 }
+          - { target: windows-x64, runner: windows-latest, platform: windows }
     runs-on: ${{ matrix.runner }}
     env:
       RELEASE_VERSION: ${{ needs.plan.outputs.version }}
@@ -302,7 +291,7 @@ jobs:
 
   web:
     needs: plan
-    if: needs.plan.outputs.has-release == 'true'
+    if: needs.plan.outputs.has-release == 'true' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     env:
       HUSKY: 0
@@ -349,9 +338,11 @@ jobs:
       pull-requests: write
     if: >-
       !cancelled() && needs.plan.outputs.has-release == 'true' && !inputs.build_only &&
-      needs.android.result == 'success' && needs.desktop.result == 'success' &&
-      needs.web.result == 'success' &&
-      (needs.ios.result == 'success' || (github.ref == 'refs/heads/next' && needs.ios.result == 'skipped'))
+      needs.android.result == 'success' &&
+      ((github.ref == 'refs/heads/next' && needs.ios.result == 'skipped' &&
+        needs.desktop.result == 'skipped' && needs.web.result == 'skipped') ||
+       (github.ref == 'refs/heads/main' && needs.ios.result == 'success' &&
+        needs.desktop.result == 'success' && needs.web.result == 'success'))
     runs-on: ubuntu-latest
     env:
       HUSKY: 0
@@ -385,18 +376,18 @@ jobs:
           code=$(git rev-list --count HEAD)
           version="$RELEASE_VERSION+$code"
           cd dist/release
-          stable_assets=()
+          assets=(PiliNaraFuture_android_"${version}"_{arm64-v8a,armeabi-v7a,x86_64}.apk)
           if [[ "$GITHUB_REF" == refs/heads/main ]]; then
-            stable_assets=("PiliNaraFuture_ios_${version}_unsigned.ipa" "PiliNaraFuture_macos_${version}_arm64.dmg")
+            assets+=(
+              "PiliNaraFuture_ios_${version}_unsigned.ipa"
+              PiliNaraFuture_macos_"${version}"_{arm64,x86_64}.dmg
+              PiliNaraFuture_windows_"${version}"_x64_{portable.zip,setup.exe}
+              "PiliNaraFuture_tampermonkey_${version}.user.js"
+              PiliNaraFuture_{web,chrome,firefox}_"$version".zip
+              PiliNaraFuture_linux_"${version}"_{amd64,arm64}.{tar.gz,deb,rpm,AppImage}
+            )
           fi
-          for file in \
-            "${stable_assets[@]}" \
-            PiliNaraFuture_android_"$version"_{arm64-v8a,armeabi-v7a,x86_64}.apk \
-            "PiliNaraFuture_macos_${version}_x86_64.dmg" \
-            PiliNaraFuture_windows_"${version}"_x64_{portable.zip,setup.exe} \
-            "PiliNaraFuture_tampermonkey_${version}.user.js" \
-            PiliNaraFuture_{web,chrome,firefox}_"$version".zip \
-            PiliNaraFuture_linux_"${version}"_{amd64,arm64}.{tar.gz,deb,rpm,AppImage}; do
+          for file in "${assets[@]}"; do
             test -s "$file" || { echo "Missing or empty: $file" >&2; exit 1; }
           done
           jq -n --arg version "$RELEASE_VERSION" --argjson code "$code" --arg sha "$GITHUB_SHA" \
