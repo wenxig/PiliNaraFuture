@@ -20,19 +20,23 @@ function resolveVersion(path: string, text: string) {
 
 export function expectedAssets(version: string, code: string, preview: boolean) {
   const v = version + '+' + code
-  const expected = [
-    ...['arm64-v8a', 'armeabi-v7a', 'x86_64'].map(a => 'android_' + v + '_' + a + '.apk'),
-    'ios_' + v + '_unsigned.ipa',
-    ...['arm64', 'x86_64'].map(a => 'macos_' + v + '_' + a + '.dmg'),
-    ...['portable.zip', 'setup.exe'].map(a => 'windows_' + v + '_x64_' + a),
-    'tampermonkey_' + v + '.user.js',
-    ...['web', 'chrome', 'firefox'].map(a => a + '_' + v + '.zip'),
-    ...['amd64', 'arm64'].flatMap(a =>
-      ['tar.gz', 'deb', 'rpm', 'AppImage'].map(ext => 'linux_' + v + '_' + a + '.' + ext),
-    ),
-  ].map(file => 'PiliNaraFuture_' + file)
-  if (!preview) expected.push('altstore.json')
-  return expected
+  const android = ['arm64-v8a', 'armeabi-v7a', 'x86_64'].map(a => 'android_' + v + '_' + a + '.apk')
+  const expected = preview
+    ? android
+    : [
+        ...android,
+        'ios_' + v + '_unsigned.ipa',
+        ...['arm64', 'x86_64'].map(a => 'macos_' + v + '_' + a + '.dmg'),
+        ...['portable.zip', 'setup.exe'].map(a => 'windows_' + v + '_x64_' + a),
+        'tampermonkey_' + v + '.user.js',
+        ...['web', 'chrome', 'firefox'].map(a => a + '_' + v + '.zip'),
+        ...['amd64', 'arm64'].flatMap(a =>
+          ['tar.gz', 'deb', 'rpm', 'AppImage'].map(ext => 'linux_' + v + '_' + a + '.' + ext),
+        ),
+      ]
+  const assets = expected.map(file => 'PiliNaraFuture_' + file)
+  if (!preview) assets.push('altstore.json')
+  return assets
 }
 
 export class StableRelease {
