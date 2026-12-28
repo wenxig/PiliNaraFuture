@@ -12,6 +12,9 @@ import 'package:pilinarafuture/i18n/strings.dart';
 import 'dart:async';
 
 import 'package:pilinarafuture/utils/platform_utils.dart';
+import 'package:pilinarafuture/utils/desktop/window_controller.dart';
+import 'package:window_manager/window_manager.dart'
+    show WindowEnteredFullScreenEvent, WindowExitedFullScreenEvent;
 
 import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
 import 'package:pilinarafuture/common/widgets/route_aware_mixin.dart'
@@ -60,6 +63,31 @@ class _WebviewPageState extends State<WebviewPage> with RouteAware {
   final RxDouble _progress = 1.0.obs;
   bool _expanded = false;
   bool _changedOrientation = false;
+  bool _fullscreen = false;
+  bool? _restoreFullscreen;
+  int? _windowListener;
+
+  void _applyFullscreen(bool enabled) {
+    if (PlatformUtils.isMobile) {
+      unawaited(enabled ? hideSystemBar() : showSystemBar());
+    } else if (PlatformUtils.isDesktop) {
+      WindowController.instance.window?.isFullScreen = enabled;
+    }
+  }
+
+  Widget get _fullscreenButton => IconButton(
+    tooltip: tr(
+      _fullscreen
+          ? 'pages.webview.view.exitFullscreen'
+          : 'pages.webview.view.fullscreen',
+    ),
+    icon: Icon(_fullscreen ? Icons.fullscreen_exit : Icons.fullscreen),
+    onPressed: () {
+      _restoreFullscreen ??= _fullscreen;
+      setState(() => _fullscreen = !_fullscreen);
+      _applyFullscreen(_fullscreen);
+    },
+  );
 
   Widget _orientationButton(BuildContext context) {
     final landscape =
@@ -135,6 +163,19 @@ class _WebviewPageState extends State<WebviewPage> with RouteAware {
   @override
   void initState() {
     super.initState();
+    if (widget.url == null && PlatformUtils.isDesktop) {
+      final window = WindowController.instance.window;
+      _fullscreen = window?.isFullScreen ?? false;
+      _windowListener = window?.addListener((event) {
+        if (!mounted) return;
+        if (event is WindowEnteredFullScreenEvent ||
+            event is WindowExitedFullScreenEvent) {
+          setState(() => _fullscreen = event is WindowEnteredFullScreenEvent);
+        }
+      });
+    } else if (PlatformUtils.isMobile) {
+      _fullscreen = !showSystemBar_;
+    }
     final parameters = Get.parameters;
     _currentUrl = (widget.url ?? parameters['url']!).http2https;
     _title = _currentUrl.obs;
@@ -163,6 +204,12 @@ class _WebviewPageState extends State<WebviewPage> with RouteAware {
 
   @override
   void dispose() {
+    if (_windowListener case final id?) {
+      WindowController.instance.window?.removeListener(id);
+    }
+    if (_restoreFullscreen case final previous? when previous != _fullscreen) {
+      _applyFullscreen(previous);
+    }
     if (_changedOrientation) {
       unawaited(Pref.horizontalScreen ? fullMode() : portraitUpMode());
     }
@@ -331,7 +378,7 @@ document.addEventListener('click', function(e) {
     tooltip: tr(
       _expanded ? 'pages.webview.view.restore' : 'pages.webview.view.expand',
     ),
-    icon: Icon(_expanded ? Icons.fullscreen_exit : Icons.fullscreen),
+    icon: Icon(_expanded ? Icons.unfold_more : Icons.unfold_less),
     onPressed: () => setState(() => _expanded = !_expanded),
   );
 
@@ -358,6 +405,7 @@ document.addEventListener('click', function(e) {
           ),
           actions: [
             _expandButton,
+            if (PlatformUtils.isDesktop) _fullscreenButton,
             ...PlatformUtils.isLinux ? _linuxActions : _actions,
           ],
         );
@@ -652,7 +700,12 @@ document.styleSheets[0].insertRule('#app__display-area > div.control-panel {disp
             overflow: TextOverflow.ellipsis,
           ),
         ),
-        actions: [_orientationButton(context), _expandButton, ..._actions],
+        actions: [
+          _orientationButton(context),
+          _expandButton,
+          _fullscreenButton,
+          ..._actions,
+        ],
         progress: Obx(
           () => _progress.value < 1
               ? LinearProgressIndicator(value: _progress.value)

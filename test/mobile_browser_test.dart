@@ -70,7 +70,7 @@ void main() {
                   title: const Text('Browser'),
                   progress: const SizedBox.shrink(),
                   actions: List.generate(
-                    3,
+                    4,
                     (_) => IconButton(
                       onPressed: () {},
                       icon: const Icon(Icons.star),

@@ -136,7 +136,9 @@ class _MobileBrowserState extends State<MobileBrowser>
                 0.0,
                 bounds.maxWidth - safe.horizontal,
               );
-              final width = math.min(available, 240.0 - 192 * fold);
+              // Back, page actions and the edge handle each occupy one slot.
+              final controls = 48.0 * (widget.actions.length + 1);
+              final width = math.min(available, 48 + controls * (1 - fold));
               final inset = 10 - 22 * fold;
               final dx = math.max(1.0, available - width - 2 * inset);
               final dy = math.max(1.0, bounds.maxHeight - safe.vertical - 68);
@@ -248,7 +250,7 @@ class _MobileBrowserState extends State<MobileBrowser>
                       if (compact < 1)
                         Positioned(
                           left: 56,
-                          right: 148,
+                          right: 48.0 * widget.actions.length + 4,
                           top: 0,
                           bottom: 0,
                           child: Align(
