@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/common/widgets/video_card/cover_flight.dart';
 import 'package:pilinarafuture/common/widgets/video_card/card_title.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/route_link.dart';
@@ -50,6 +51,7 @@ class VideoCardH extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final tag = onTap == null ? coverFlightTag(context, videoItem.cover) : null;
     return routeLink(
       () =>
           onTap == null &&
@@ -59,7 +61,7 @@ class VideoCardH extends StatelessWidget {
               (videoItem.redirectUrl?.isEmpty ?? true)
           ? videoAddress(bvid: videoItem.bvid!, cid: videoItem.cid)
           : null,
-      onTap ?? () => pushVideoH(videoItem),
+      onTap ?? () => pushVideoH(videoItem, coverTag: tag),
       (follow) => Material(
         type: .transparency,
         child: Stack(
@@ -89,10 +91,13 @@ class VideoCardH extends StatelessWidget {
                           return Stack(
                             clipBehavior: .none,
                             children: [
-                              NetworkImgLayer(
-                                src: videoItem.cover,
-                                width: maxWidth,
-                                height: maxHeight,
+                              flightCover(
+                                tag,
+                                NetworkImgLayer(
+                                  src: videoItem.cover,
+                                  width: maxWidth,
+                                  height: maxHeight,
+                                ),
                               ),
                               if (videoItem.badge case final badge?)
                                 PBadge(
@@ -346,7 +351,10 @@ class VideoCardH extends StatelessWidget {
   }
 }
 
-Future<void> pushVideoH(HorizontalVideoModel videoItem) async {
+Future<void> pushVideoH(
+  HorizontalVideoModel videoItem, {
+  String? coverTag,
+}) async {
   if (videoItem.isPugv ?? false) {
     PageUtils.viewPugv(seasonId: videoItem.seasonId);
     return;
@@ -381,6 +389,7 @@ Future<void> pushVideoH(HorizontalVideoModel videoItem) async {
       bvid: videoItem.bvid,
       cid: cid,
       cover: videoItem.cover,
+      coverTag: coverTag,
       title: videoItem.title,
       dimension: dimension,
     );

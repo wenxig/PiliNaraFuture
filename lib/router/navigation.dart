@@ -64,12 +64,10 @@ class _AppPageRoute extends GetPageRoute<dynamic> {
   bool get _video =>
       settings is _Entry && (settings as _Entry).input.id == RouteId.videoV;
 
-  // GetX 原生转场只识别 MaterialRouteTransitionMixin，两个 GetPageRoute
-  // 之间底页会一直静止，视频页快速淡出后便看不到剩余的返回动画。
+  // GetX 不会为相邻的原生 GetPageRoute 连接底页动画。
   @override
   bool canTransitionTo(TransitionRoute<dynamic> nextRoute) =>
       (nextRoute is _AppPageRoute &&
-          nextRoute._video &&
           !nextRoute._fade &&
           !_fade &&
           Get.defaultTransition == Transition.native) ||

@@ -42,6 +42,19 @@ void main() {
     router.space(42);
     await t.pumpAndSettle();
     final member = route('member');
+    expect(root.secondaryAnimation!.value, 1);
+    Get.back();
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 80));
+    expect(member.animation!.value, inExclusiveRange(0, 1));
+    expect(
+      root.secondaryAnimation!.value,
+      closeTo(member.animation!.value, .001),
+    );
+    await t.pumpAndSettle();
+    router.space(42);
+    await t.pumpAndSettle();
+    final restored = route('member');
     for (final home in [false, true]) {
       router.open(
         RouteId.videoV,
@@ -50,7 +63,7 @@ void main() {
       await t.pumpAndSettle();
       final player = route('videoV');
       expect(player.allowSnapshotting, isFalse);
-      expect(member.secondaryAnimation!.value, 1);
+      expect(restored.secondaryAnimation!.value, 1);
       if (home) {
         router.videoToHome();
       } else {
@@ -58,7 +71,7 @@ void main() {
       }
       await t.pump();
       await t.pump(const Duration(milliseconds: 100));
-      final destination = home ? root : member;
+      final destination = home ? root : restored;
       expect(player.animation!.status, AnimationStatus.reverse);
       expect(
         destination.secondaryAnimation!.value,

@@ -475,22 +475,7 @@ abstract final class PageUtils {
             ),
           );
         },
-        transitionDuration: const Duration(milliseconds: 350),
-        transitionBuilder: (context, animation, secondaryAnimation, child) {
-          final begin =
-              (MediaQuery.orientationOf(context) == Orientation.portrait)
-              ? const Offset(0.0, 1.0)
-              : const Offset(1.0, 0.0);
-          return SlideTransition(
-            position: animation.drive(
-              Tween<Offset>(
-                begin: begin,
-                end: Offset.zero,
-              ).chain(CurveTween(curve: Curves.easeInOut)),
-            ),
-            child: child,
-          );
-        },
+        motion: PublishMotion.adaptive,
         settings: RouteSettings(arguments: Get.arguments),
       ),
     );
@@ -517,6 +502,7 @@ abstract final class PageUtils {
     int? epId,
     int? pgcType,
     String? cover,
+    String? coverTag,
     String? title,
     int? progress, // milliseconds
     Map? extraArguments,
@@ -553,6 +539,7 @@ abstract final class PageUtils {
       'epId': ?epId,
       'pgcType': ?pgcType,
       'cover': ?cover,
+      'coverTag': ?coverTag,
       'title': ?title,
       'progress': ?progress,
       'videoType': videoType,

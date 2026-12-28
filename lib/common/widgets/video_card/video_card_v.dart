@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/common/widgets/video_card/cover_flight.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/route_link.dart';
 import 'package:pilinarafuture/routes/video/[bvid]/params.dart';
@@ -36,7 +37,7 @@ class VideoCardV extends StatelessWidget {
 
   const VideoCardV({super.key, required this.videoItem, this.onRemove});
 
-  Future<void> onPushDetail() async {
+  Future<void> onPushDetail(String? tag) async {
     switch (videoItem.goto) {
       case 'bangumi':
         PageUtils.viewPgc(epId: videoItem.param!);
@@ -64,6 +65,7 @@ class VideoCardV extends StatelessWidget {
             bvid: bvid,
             cid: cid,
             cover: videoItem.cover,
+            coverTag: tag,
             title: videoItem.title,
             isVertical: isVertical,
             dimension: dimension,
@@ -92,11 +94,14 @@ class VideoCardV extends StatelessWidget {
       cover: videoItem.cover,
       bvid: videoItem.bvid,
     );
+    final tag = videoItem.goto == 'av'
+        ? coverFlightTag(context, videoItem.cover)
+        : null;
     return routeLink(
       () => videoItem.goto == 'av' && videoItem.bvid != null
           ? videoAddress(bvid: videoItem.bvid!, cid: videoItem.cid)
           : null,
-      onPushDetail,
+      () => onPushDetail(tag),
       (follow) => Stack(
         clipBehavior: Clip.none,
         children: [
@@ -119,11 +124,14 @@ class VideoCardV extends StatelessWidget {
                         return Stack(
                           clipBehavior: Clip.none,
                           children: [
-                            NetworkImgLayer(
-                              src: videoItem.cover,
-                              width: maxWidth,
-                              height: maxHeight,
-                              borderRadius: coverRadius,
+                            flightCover(
+                              tag,
+                              NetworkImgLayer(
+                                src: videoItem.cover,
+                                width: maxWidth,
+                                height: maxHeight,
+                                borderRadius: coverRadius,
+                              ),
                             ),
                             if (videoItem.duration > 0)
                               PBadge(
