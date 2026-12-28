@@ -6,6 +6,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
 import 'package:pilinarafuture/http/bili_client.dart';
 import 'package:pilinarafuture/http/network_proxy.dart';
 import 'package:pilinarafuture/pages/setting/catalog.dart';
@@ -264,7 +265,7 @@ void main() {
     expect(find.text('跟随系统代理'), findsOneWidget);
     expect(find.byType(SwitchListTile), findsOneWidget);
     Future<void> select(String name) async {
-      await tester.tap(find.byType(DropdownButton<ProxyMode>));
+      await tester.tap(find.byType(MorphDropdown<ProxyMode>));
       await tester.pumpAndSettle();
       await tester.tap(find.text(name).last);
       await tester.pumpAndSettle();

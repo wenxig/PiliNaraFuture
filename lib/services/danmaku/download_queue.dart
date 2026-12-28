@@ -24,7 +24,7 @@ class ArchiveFailure implements Exception {
   String toString() => message;
 }
 
-List<int> archivePayload(Response response) {
+List<int> archivePayload(Response response, {bool cdn = false}) {
   final status = response.statusCode ?? 0;
   if (status != 200) {
     final retry = response.headers.value('retry-after');
@@ -43,9 +43,14 @@ List<int> archivePayload(Response response) {
     }
     throw ArchiveFailure(status, '请求失败（HTTP $status）', delay);
   }
-  final data = response.data;
+  final raw = response.data;
   final type = response.headers.value('content-type')?.toLowerCase() ?? '';
-  if (data is! List<int>) throw const FormatException('弹幕响应格式错误');
+  if (raw is! List<int>) throw const FormatException('弹幕响应格式错误');
+  // 主客户端关闭了自动解压，Dio 的 bytes 模式也会跳过 responseDecoder。
+  // CDN 使用默认客户端，浏览器传输层同样已经解压。
+  final data = cdn || kIsWeb
+      ? raw
+      : Request.responseBytesDecoder(raw, response.headers.map);
   if (type.contains('json') || (data.isNotEmpty && data.first == 123)) {
     final json = jsonDecode(utf8.decode(data));
     throw ArchiveFailure(
@@ -190,7 +195,7 @@ class DanmakuDownloadQueue extends ChangeNotifier {
     final response = cdn
         ? await _cdn.get(path, options: options)
         : await Request().get(path, options: options, queryParameters: query);
-    return archivePayload(response);
+    return archivePayload(response, cdn: cdn);
   }
 
   Future<void> start() async {

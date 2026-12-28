@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/common/widgets/sliver/sliver_morph.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/skeleton/video_card_h.dart';
 import 'package:pilinarafuture/common/sliver_single_child_delegate.dart';
@@ -120,9 +121,6 @@ class _MemberFavoriteState extends State<MemberFavorite>
                     _controller.setExpand(isFav);
                     (context as Element).markNeedsBuild();
                     data.refresh();
-                    if (!isEnd.value) {
-                      isEnd.refresh();
-                    }
                   },
                   child: Padding(
                     padding: const .symmetric(horizontal: 12, vertical: 10),
@@ -160,38 +158,39 @@ class _MemberFavoriteState extends State<MemberFavorite>
         ),
         Obx(() {
           final list = data.value.mediaListResponse?.list;
-          if (!_controller.isExpand(isFav)) {
-            return const SliverToBoxAdapter();
-          }
-          if (list != null && list.isNotEmpty) {
-            return SliverGrid.builder(
-              gridDelegate: gridDelegate,
-              itemCount: list.length,
-              itemBuilder: (context, index) {
-                final item = list[index];
-                return SizedBox(
-                  height: 110,
-                  child: MemberFavItem(
-                    item: item,
-                    onDelete: (isDeleted) {
-                      if (isDeleted ?? false) {
-                        _controller.favState
-                          ..value.mediaListResponse?.list?.remove(item)
-                          ..refresh();
-                      }
+          return SliverMorph(
+            open: _controller.isExpand(isFav),
+            sliver: SliverMainAxisGroup(
+              slivers: [
+                if (list != null && list.isNotEmpty)
+                  SliverGrid.builder(
+                    gridDelegate: gridDelegate,
+                    itemCount: list.length,
+                    itemBuilder: (context, index) {
+                      final item = list[index];
+                      return SizedBox(
+                        height: 110,
+                        child: MemberFavItem(
+                          item: item,
+                          onDelete: (isDeleted) {
+                            if (isDeleted ?? false) {
+                              _controller.favState
+                                ..value.mediaListResponse?.list?.remove(item)
+                                ..refresh();
+                            }
+                          },
+                        ),
+                      );
                     },
                   ),
-                );
-              },
-            );
-          }
-          return const SliverToBoxAdapter();
+                if (!isEnd.value)
+                  SliverToBoxAdapter(child: _buildLoadMoreItem(theme, isFav)),
+                if ((list == null || list.isEmpty) && isEnd.value)
+                  const SliverToBoxAdapter(),
+              ],
+            ),
+          );
         }),
-        Obx(
-          () => isEnd.value || !_controller.isExpand(isFav)
-              ? const SliverToBoxAdapter()
-              : SliverToBoxAdapter(child: _buildLoadMoreItem(theme, isFav)),
-        ),
       ],
     );
   }

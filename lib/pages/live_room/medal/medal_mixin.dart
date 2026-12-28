@@ -83,10 +83,8 @@ mixin LiveMedalMixin<T extends StatefulWidget>
             Get.key.currentState!
                 .push(
                   PublishRoute(
-                    transitionDuration: const Duration(milliseconds: 150),
+                    motion: PublishMotion.fade,
                     pageBuilder: (_, _, _) => const FansMedalPage(),
-                    transitionBuilder: (_, animation, _, child) =>
-                        FadeTransition(opacity: animation, child: child),
                   ),
                 )
                 .whenComplete(liveController.getUserMedal);

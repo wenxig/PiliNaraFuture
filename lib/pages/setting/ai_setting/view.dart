@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
 import 'package:pilinarafuture/pages/setting/widgets/settings_slider.dart';
 import 'package:pilinarafuture/services/ai_chat/codex.dart';
 import 'package:dio/dio.dart' show CancelToken, DioException;
@@ -95,7 +96,7 @@ class AiSettingPage extends StatelessWidget {
                     return Row(
                       children: [
                         Expanded(
-                          child: DropdownButton<int>(
+                          child: MorphDropdown<int>(
                             isExpanded: true,
                             value: active,
                             items: [

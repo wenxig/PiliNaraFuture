@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 import 'dart:ui';
 
@@ -317,6 +318,41 @@ void main() {
       expect(nextHistoryDay('2021-01-01', [e]), '2020-12-31');
     }
   });
+  test('主客户端先解压弹幕和业务错误，CDN 已自动解压', () {
+    Response compressed(List<int> data, String encoding, String type) =>
+        Response(
+          requestOptions: RequestOptions(),
+          statusCode: 200,
+          data: data,
+          headers: Headers.fromMap({
+            'content-type': [type],
+            'content-encoding': [encoding],
+          }),
+        );
+
+    const binary = 'application/octet-stream';
+    final snapshot = DmSegMobileReply(
+      elems: [DanmakuElem(id: Int64.ONE, content: '测试')],
+    ).writeToBuffer();
+    final response = compressed(gzip.encode(snapshot), 'gzip', binary);
+    expect(decodeSnapshot(archivePayload(response)).single.content, '测试');
+    expect(
+      archivePayload(compressed(snapshot, 'gzip', binary), cdn: true),
+      snapshot,
+    );
+
+    // Brotli 未压缩块，内容为 {"code":-101}。
+    final error = compressed(
+      [0x0b, 0x06, 0x80, ...utf8.encode('{"code":-101}'), 0x03],
+      'br',
+      'application/json',
+    );
+    expect(
+      () => archivePayload(error),
+      throwsA(isA<ArchiveFailure>().having((e) => e.code, 'code', -101)),
+    );
+  });
+
   test('空快照、业务错误与异常 protobuf 分开处理', () {
     Response response(List<int> data, int status, String type) => Response(
       requestOptions: RequestOptions(),

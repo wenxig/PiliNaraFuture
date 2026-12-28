@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 
@@ -1776,7 +1777,7 @@ class HeaderControlState extends State<HeaderControl>
                 style: const TextStyle(fontSize: 14),
               ),
               Builder(
-                builder: (context) => PopupMenuButton<SubtitleFormat>(
+                builder: (context) => StaticPopupMenuButton<SubtitleFormat>(
                   tooltip: '',
                   initialValue: format,
                   onSelected: (value) {

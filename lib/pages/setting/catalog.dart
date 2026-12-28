@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/common/widgets/list_morph.dart';
+import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
 import 'package:pilinarafuture/pages/setting/widgets/browser_relay_dialog.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:pilinarafuture/pages/setting/widgets/network_proxy_dialog.dart';
@@ -166,7 +168,7 @@ class _CatalogPageState extends State<CatalogPage> {
                             ],
                           );
                         }
-                        return ExpansionTile(
+                        return MorphExpansionTile(
                           key: PageStorageKey(n.id),
                           title: Text(tr(n.title)),
                           children: rows,
@@ -414,7 +416,7 @@ class _CatalogTileState extends State<CatalogTile> {
               overflow: TextOverflow.ellipsis,
             ),
           ),
-          BackgroundKey k => PopupMenuButton<ShortsBackgroundMode>(
+          BackgroundKey k => StaticPopupMenuButton<ShortsBackgroundMode>(
             enabled: !busy,
             onSelected: (v) => run(() => prefs.write(k.to(v))),
             itemBuilder: (_) => [

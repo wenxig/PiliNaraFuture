@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/common/app_motion.dart';
+import 'package:pilinarafuture/common/widgets/expandable.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/widgets/dialog/dialog.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
@@ -2213,13 +2215,17 @@ class _ReasoningBlockState extends State<_ReasoningBlock> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
-    return AnimatedSize(
-      duration: const Duration(milliseconds: 200),
-      curve: Curves.easeOut,
-      alignment: Alignment.topLeft,
-      child: widget.msg.isReasoningExpanded
-          ? _buildCard(theme, colorScheme)
-          : _buildCapsule(colorScheme),
+    return ExpandablePanel(
+      expand: widget.msg.isReasoningExpanded,
+      collapsed: _buildCapsule(colorScheme),
+      expanded: AnimatedSize(
+        duration: MediaQuery.disableAnimationsOf(context)
+            ? Duration.zero
+            : AppMotion.standard,
+        curve: AppMotion.out,
+        alignment: Alignment.topLeft,
+        child: _buildCard(theme, colorScheme),
+      ),
     );
   }
 
@@ -2422,7 +2428,7 @@ class _AiModelDialogState extends State<_AiModelDialog> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          DropdownButton<int>(
+          MorphDropdown<int>(
             value: _profileIndex,
             isExpanded: true,
             items: [
@@ -2462,7 +2468,7 @@ class _AiModelDialogState extends State<_AiModelDialog> {
             ),
           ),
           if (_models.isNotEmpty)
-            DropdownButton<String>(
+            MorphDropdown<String>(
               isExpanded: true,
               value: _models.contains(_model) ? _model : null,
               hint: Text(tr('pages.ai_chat.view.text_51f90c46')),

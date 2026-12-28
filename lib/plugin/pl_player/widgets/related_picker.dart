@@ -121,49 +121,73 @@ class RelatedPickerState extends State<RelatedPicker>
               );
             }
 
+            final previewBottom = math.max(84.0, height * .205);
+            final scale = previewHeight / cardHeight;
             return Listener(
               onPointerCancel: (_) => _cancelDrag(),
               child: Stack(
                 children: [
                   if (progress > 0 || _opening) ...[
-                    Positioned.fill(
-                      child: GestureDetector(
-                        behavior: HitTestBehavior.opaque,
-                        onTap: _close,
-                        onHorizontalDragStart: _startDrag,
-                        onHorizontalDragUpdate: drag,
-                        onHorizontalDragEnd: release,
-                        onHorizontalDragCancel: _cancelDrag,
-                      ),
-                    ),
-                    Positioned(
-                      right: 12,
-                      bottom: bottom + cardHeight + 4,
-                      child: Opacity(
-                        opacity: progress,
-                        child: IconButton(
-                          tooltip: MaterialLocalizations.of(context)
-                              .closeButtonTooltip,
-                          color: Colors.white,
-                          icon: const Icon(Icons.keyboard_double_arrow_right),
-                          onPressed: _close,
+                    if (_opening || _dragging)
+                      Positioned.fill(
+                        child: GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: _close,
+                          onHorizontalDragStart: _startDrag,
+                          onHorizontalDragUpdate: drag,
+                          onHorizontalDragEnd: release,
+                          onHorizontalDragCancel: _cancelDrag,
                         ),
                       ),
-                    ),
+                    if (_opening)
+                      Positioned(
+                        right: 12,
+                        bottom: bottom + cardHeight + 4,
+                        child: Opacity(
+                          opacity: progress,
+                          child: IconButton(
+                            tooltip: MaterialLocalizations.of(context)
+                                .closeButtonTooltip,
+                            color: Colors.white,
+                            icon: const Icon(Icons.keyboard_double_arrow_right),
+                            onPressed: _close,
+                          ),
+                        ),
+                      ),
                     Positioned(
+                      key: const ValueKey('relatedStrip'),
                       left: 0,
                       right: 0,
                       bottom: bottom,
-                      child: FractionalTranslation(
-                        translation: Offset(1 - progress, 0),
-                        child: list,
+                      child: IgnorePointer(
+                        ignoring: !_opening,
+                        child: Transform.translate(
+                          offset: Offset(
+                            (width - peek - 8 * scale) * (1 - progress),
+                            (bottom - previewBottom) * (1 - progress),
+                          ),
+                          child: Transform.scale(
+                            alignment: Alignment.bottomLeft,
+                            scale: scale + (1 - scale) * progress,
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(
+                                20 * (1 - progress),
+                              ),
+                              clipBehavior: progress == 1
+                                  ? Clip.none
+                                  : Clip.antiAlias,
+                              child: list,
+                            ),
+                          ),
+                        ),
                       ),
                     ),
                   ],
-                  if (!_opening && (widget.controlsVisible || _dragging))
+                  if (!_opening &&
+                      (widget.controlsVisible || _dragging || progress > 0))
                     Positioned(
                       key: const ValueKey('relatedPreview'),
-                      bottom: math.max(84.0, height * .205),
+                      bottom: previewBottom,
                       right: peek - previewWidth + width * progress,
                       child: Semantics(
                         label: tr('video.tab.related'),
@@ -184,11 +208,17 @@ class RelatedPickerState extends State<RelatedPicker>
                                 color: Colors.white70,
                                 size: 18,
                               ),
-                              NetworkImgLayer(
-                                src: widget.items.first.cover,
-                                width: previewWidth,
-                                height: previewHeight,
-                              ),
+                              if (progress == 0)
+                                NetworkImgLayer(
+                                  src: widget.items.first.cover,
+                                  width: previewWidth,
+                                  height: previewHeight,
+                                )
+                              else
+                                SizedBox(
+                                  width: previewWidth,
+                                  height: previewHeight,
+                                ),
                             ],
                           ),
                         ),

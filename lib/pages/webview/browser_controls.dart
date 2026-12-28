@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' show ImageFilter;
 
@@ -5,25 +6,29 @@ import 'package:flutter/physics.dart' show SpringSimulation;
 import 'package:material_ui/material_ui.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 
-class MobileBrowser extends StatefulWidget {
-  const MobileBrowser({
+class BrowserControls extends StatefulWidget {
+  const BrowserControls({
     super.key,
     required this.expanded,
+    this.desktop = false,
+    this.nativeOverlay = false,
+    required this.onBackHint,
     required this.title,
     required this.actions,
     required this.progress,
     required this.child,
   });
 
-  final bool expanded;
+  final bool expanded, desktop, nativeOverlay;
+  final VoidCallback onBackHint;
   final Widget title, progress, child;
   final List<Widget> actions;
 
   @override
-  State<MobileBrowser> createState() => _MobileBrowserState();
+  State<BrowserControls> createState() => _BrowserControlsState();
 }
 
-class _MobileBrowserState extends State<MobileBrowser>
+class _BrowserControlsState extends State<BrowserControls>
     with TickerProviderStateMixin {
   AnimationController _axis([double value = 0]) =>
       AnimationController.unbounded(vsync: this, value: value);
@@ -33,9 +38,11 @@ class _MobileBrowserState extends State<MobileBrowser>
       _x = _axis(1),
       _y = _axis();
   late final _motion = Listenable.merge([_compact, _floating, _fold, _x, _y]);
-  bool _right = true, _folded = false, _reduce = false, _landscape = false;
+  bool _right = true, _folded = false, _reduce = false;
+  bool? _landscape;
   double _restY = 0;
-  bool get _float => widget.expanded && _landscape;
+  bool get _float => widget.expanded && (widget.desktop || _landscape == true);
+  bool get _confirmBack => !widget.desktop && _float;
 
   void _move(AnimationController axis, double end, [double? velocity]) {
     if (_reduce) {
@@ -53,7 +60,10 @@ class _MobileBrowserState extends State<MobileBrowser>
     }
   }
 
+  Timer? _backWindow;
+
   void _sync() {
+    if (!_float) _backWindow?.cancel();
     _move(_compact, widget.expanded ? 1 : 0);
     _move(_floating, _float ? 1 : 0);
     if (!_float) _folded = false;
@@ -75,13 +85,14 @@ class _MobileBrowserState extends State<MobileBrowser>
   }
 
   @override
-  void didUpdateWidget(MobileBrowser oldWidget) {
+  void didUpdateWidget(BrowserControls oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.expanded != widget.expanded) _sync();
   }
 
   @override
   void dispose() {
+    _backWindow?.cancel();
     for (final axis in [_compact, _floating, _fold, _x, _y]) {
       axis.dispose();
     }
@@ -95,6 +106,25 @@ class _MobileBrowserState extends State<MobileBrowser>
     final safe = MediaQuery.paddingOf(context);
     final theme = Theme.of(context);
     final contrast = MediaQuery.highContrastOf(context);
+    return PopScope(
+      canPop: !_confirmBack,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop || !_confirmBack) return;
+        if (_backWindow?.isActive ?? false) {
+          Navigator.of(context).pop();
+          return;
+        }
+        _backWindow = Timer(
+          const Duration(seconds: 2),
+          () => _backWindow = null,
+        );
+        widget.onBackHint();
+      },
+      child: _scaffold(safe, theme, contrast),
+    );
+  }
+
+  Widget _scaffold(EdgeInsets safe, ThemeData theme, bool contrast) {
     return Scaffold(
       body: LayoutBuilder(
         builder: (context, bounds) {
@@ -110,12 +140,15 @@ class _MobileBrowserState extends State<MobileBrowser>
                 0.0,
                 bounds.maxWidth - safe.horizontal,
               );
-              final width = math.min(available, 240.0 - 192 * fold);
+              // Back, page actions and the edge handle each occupy one slot.
+              final controls = 48.0 * (widget.actions.length + 1);
+              final width = math.min(available, 48 + controls * (1 - fold));
               final inset = 10 - 22 * fold;
               final dx = math.max(1.0, available - width - 2 * inset);
               final dy = math.max(1.0, bounds.maxHeight - safe.vertical - 68);
               final x = _unit(_x.value);
-              final y = _unit(_y.value);
+              // GTK composites WebKit above Flutter. Keep its controls in a free strip.
+              final y = widget.nativeOverlay ? 0.0 : _unit(_y.value);
               final height = bar + (48 - bar) * t;
 
               void settle(Offset speed) {
@@ -131,12 +164,15 @@ class _MobileBrowserState extends State<MobileBrowser>
                   Padding(
                     padding:
                         EdgeInsets.fromLTRB(
-                          safe.left,
-                          safe.top + bar,
-                          safe.right,
-                          safe.bottom,
-                        ) *
-                        (1 - t),
+                              safe.left,
+                              safe.top + bar,
+                              safe.right,
+                              safe.bottom,
+                            ) *
+                            (1 - t) +
+                        EdgeInsets.only(
+                          top: widget.nativeOverlay ? (safe.top + 60) * t : 0,
+                        ),
                     child: page,
                   ),
                   Positioned(
@@ -210,17 +246,19 @@ class _MobileBrowserState extends State<MobileBrowser>
                   opacity: 1 - fold,
                   child: Stack(
                     children: [
-                      const Positioned(
+                      Positioned(
                         left: 0,
                         top: 0,
                         bottom: 0,
                         width: 48,
-                        child: BackButton(),
+                        child: BackButton(
+                          onPressed: () => Navigator.of(context).pop(),
+                        ),
                       ),
                       if (compact < 1)
                         Positioned(
                           left: 56,
-                          right: 148,
+                          right: 48.0 * widget.actions.length + 4,
                           top: 0,
                           bottom: 0,
                           child: Align(

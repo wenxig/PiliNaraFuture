@@ -3,7 +3,7 @@ import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/assets.dart';
 import 'package:pilinarafuture/common/constants.dart';
 import 'package:pilinarafuture/common/style.dart';
-import 'package:pilinarafuture/common/widgets/animated_height.dart';
+import 'package:pilinarafuture/common/widgets/list_morph.dart';
 import 'package:pilinarafuture/common/widgets/custom_icon.dart';
 import 'package:pilinarafuture/common/widgets/dialog/dialog.dart';
 import 'package:pilinarafuture/common/widgets/expandable.dart';
@@ -156,13 +156,15 @@ class _UgcIntroPanelState extends State<UgcIntroPanel> {
                   ..._infos(videoDetail)
                 else
                   Obx(
-                    () => AnimatedHeightWidgetExt(
-                      expand: introController.expand.value,
-                      duration: const Duration(milliseconds: 300),
-                      child: TranslucentColumn(
-                        mainAxisSize: .min,
-                        crossAxisAlignment: .start,
-                        children: _infos(videoDetail),
+                    () => PassthroughArea(
+                      child: ListMorph(
+                        open: introController.expand.value,
+                        origin: Alignment.topLeft,
+                        child: TranslucentColumn(
+                          mainAxisSize: .min,
+                          crossAxisAlignment: .start,
+                          children: _infos(videoDetail),
+                        ),
                       ),
                     ),
                   ),

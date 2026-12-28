@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/common/widgets/list_morph.dart';
+import 'package:pilinarafuture/pages/video/reply_reply/tree.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/skeleton/video_reply.dart';
 import 'package:pilinarafuture/common/sliver_single_child_delegate.dart';
@@ -103,7 +105,7 @@ class VideoReplyReplyPanel extends CommonSlidePage {
 }
 
 class _VideoReplyReplyPanelState extends State<VideoReplyReplyPanel>
-    with SingleTickerProviderStateMixin, CommonSlideMixin, ReplyFooterMixin {
+    with TickerProviderStateMixin, CommonSlideMixin, ReplyFooterMixin {
   @override
   late final VideoReplyReplyController controller;
   late final _tag = Utils.makeHeroTag('${widget.rpid}${widget.dialog}');
@@ -140,6 +142,7 @@ class _VideoReplyReplyPanelState extends State<VideoReplyReplyPanel>
 
   @override
   void dispose() {
+    _branchMotion.dispose();
     Get.delete<VideoReplyReplyController>(tag: _tag);
     super.dispose();
   }
@@ -369,6 +372,49 @@ class _VideoReplyReplyPanelState extends State<VideoReplyReplyPanel>
     );
   }
 
+  // The model changes immediately. Only the outgoing rows stay in the lazy
+  // builder until the spring settles, with their actions and focus excluded.
+  late final _branchMotion = AnimationController(vsync: this);
+  ReplyTreeNode? _branch;
+  int _branchIndex = -1;
+  int _branchLength = 0;
+  List<ReplyTreeNode> _outgoing = const [];
+
+  void _toggleBranch(ReplyTree tree, int index) {
+    final parent = tree[index];
+    final open = parent.collapsed != 0;
+    final reduced = MediaQuery.disableAnimationsOf(context);
+    if (!identical(_branch, parent) || reduced) {
+      _branchMotion.value = open ? 0 : 1;
+    }
+    _branch = reduced ? null : parent;
+    _branchIndex = index;
+    _outgoing = open || reduced
+        ? const []
+        : tree
+              .skip(index + 1)
+              .takeWhile((row) => row.depth > parent.depth)
+              .toList();
+    final before = tree.length;
+    controller.toggleCollapseTree(index);
+    _branchLength = (tree.length - before).abs();
+    if (reduced) return;
+    final spring = disclosureSpring(
+      _branchMotion.value,
+      _branchMotion.velocity,
+      open,
+    );
+    (open
+            ? _branchMotion.animateWith(spring)
+            : _branchMotion.animateBackWith(spring))
+        .then((_) {
+          if (!mounted) return;
+          _outgoing = const [];
+          _branch = null;
+          controller.replyTree.refresh();
+        });
+  }
+
   Widget _buildBody(LoadingState<List<ReplyInfo>?> loadingState) {
     final jumpIndex = controller.index.value;
     switch (loadingState) {
@@ -383,15 +429,25 @@ class _VideoReplyReplyPanelState extends State<VideoReplyReplyPanel>
       case Success(:final response!):
         if (controller.replyTree.value case final tree?
             when controller.showReplyTree) {
+          final active =
+              _branchIndex >= 0 &&
+              _branchIndex < tree.length &&
+              identical(tree[_branchIndex], _branch);
+          final outgoing = active ? _outgoing : const <ReplyTreeNode>[];
+          final first = _branchIndex + 1;
+          final last = active ? first + _branchLength : first;
           return SuperSliverList.builder(
             listController: controller.listController,
-            itemCount: tree.length + 1,
-            itemBuilder: (context, index) {
-              if (index == tree.length) {
+            itemCount: tree.length + outgoing.length + 1,
+            itemBuilder: (context, slot) {
+              final inBranch = slot >= first && slot < last;
+              final leaving = inBranch && outgoing.isNotEmpty;
+              final index = slot >= last ? slot - outgoing.length : slot;
+              if (!leaving && index == tree.length) {
                 return buildEndItem();
               }
 
-              final node = tree[index];
+              final node = leaving ? outgoing[slot - first] : tree[index];
               final child = ReplyItemGrpc(
                 replyItem: node.reply,
                 replyLevel: 2,
@@ -408,11 +464,23 @@ class _VideoReplyReplyPanelState extends State<VideoReplyReplyPanel>
                 collapsed: node.collapsed,
                 toggleCollapse: node.isLeaf
                     ? null
-                    : () => controller.toggleCollapseTree(index),
+                    : () => _toggleBranch(tree, index),
                 onScrollLeft: node.depth > 0
                     ? () => controller.setIndexByTreeNode(index, node.parent)
                     : null,
               );
+              if (inBranch) {
+                return AnimatedBuilder(
+                  animation: _branchMotion,
+                  child: child,
+                  builder: (_, value) => MorphBody(
+                    progress: _branchMotion.value,
+                    open: !leaving,
+                    origin: Alignment.topLeft,
+                    child: value!,
+                  ),
+                );
+              }
               if (jumpIndex == index) {
                 return controller.colorAnimWrapper(colorScheme, child);
               }

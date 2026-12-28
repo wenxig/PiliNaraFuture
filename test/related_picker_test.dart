@@ -156,6 +156,23 @@ void main() {
     },
   );
 
+  testWidgets('reopening a closing strip keeps its position', (tester) async {
+    await mount(tester);
+    await tester.tap(arrow);
+    await tester.pumpAndSettle();
+    await tester.tap(close);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 60));
+    final first = find.text('视频 0');
+    final before = tester.getTopLeft(first);
+    await tester.tap(arrow);
+    await tester.pump();
+    expect((tester.getTopLeft(first) - before).distance, lessThan(.01));
+    await tester.pumpAndSettle();
+    expect(close, findsOneWidget);
+    expect(selected, isNull);
+  });
+
   testWidgets('tap opens, arrow and outside tap dismiss without selecting', (
     tester,
   ) async {

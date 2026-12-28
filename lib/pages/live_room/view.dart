@@ -1657,22 +1657,25 @@ class _LiveRoomPageState extends State<LiveRoomPage>
       isPP: isPP,
       liveRoomController: liveController,
     );
-    return Padding(
-      padding: .only(bottom: 12, top: isPortrait ? 12 : 0),
-      child: liveController.showSuperChat
-          ? PageView(
-              key: pageKey,
-              controller: liveController.pageController,
-              physics: tabBarScrollPhysics,
-              onPageChanged: liveController.pageIndex.call,
-              horizontalDragGestureRecognizer:
-                  CustomHorizontalDragGestureRecognizer.new,
-              children: [
-                KeepAliveWrapper(child: chat()),
-                SuperChatPanel(key: scKey, controller: liveController),
-              ],
-            )
-          : chat(),
+    return RouteAccent(
+      sidePanel: !isPortrait,
+      child: Padding(
+        padding: .only(bottom: 12, top: isPortrait ? 12 : 0),
+        child: liveController.showSuperChat
+            ? PageView(
+                key: pageKey,
+                controller: liveController.pageController,
+                physics: tabBarScrollPhysics,
+                onPageChanged: liveController.pageIndex.call,
+                horizontalDragGestureRecognizer:
+                    CustomHorizontalDragGestureRecognizer.new,
+                children: [
+                  KeepAliveWrapper(child: chat()),
+                  SuperChatPanel(key: scKey, controller: liveController),
+                ],
+              )
+            : chat(),
+      ),
     );
   }
 

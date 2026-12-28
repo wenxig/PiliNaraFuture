@@ -61,23 +61,35 @@ class _AppPageRoute extends GetPageRoute<dynamic> {
 
   bool get _fade => settings is _Entry && (settings as _Entry).fade;
 
-  bool get _video =>
-      settings is _Entry && (settings as _Entry).input.id == RouteId.videoV;
+  RouteId get _id => (settings as _Entry).input.id;
 
-  // GetX 原生转场只识别 MaterialRouteTransitionMixin，两个 GetPageRoute
-  // 之间底页会一直静止，视频页快速淡出后便看不到剩余的返回动画。
+  bool get hasAccent =>
+      !_fade &&
+      Get.defaultTransition == Transition.native &&
+      switch (_id) {
+        RouteId.search ||
+        RouteId.searchResult ||
+        RouteId.member ||
+        RouteId.liveRoom => true,
+        _ => false,
+      };
+
+  // GetX 不会为相邻的原生 GetPageRoute 连接底页动画。
   @override
   bool canTransitionTo(TransitionRoute<dynamic> nextRoute) =>
       (nextRoute is _AppPageRoute &&
-          nextRoute._video &&
           !nextRoute._fade &&
           !_fade &&
           Get.defaultTransition == Transition.native) ||
       super.canTransitionTo(nextRoute);
 
-  // 播放器纹理在暂停或移交小窗时仍在变化，转场期间直接绘制。
+  // 快照会冻结播放器纹理和跟随路由进度的局部动效。
   @override
-  bool get allowSnapshotting => !_video && super.allowSnapshotting;
+  bool get allowSnapshotting =>
+      _id != RouteId.videoV &&
+      _id != RouteId.liveRoom &&
+      !hasAccent &&
+      super.allowSnapshotting;
 
   @override
   DelegatedTransitionBuilder? get delegatedTransition =>
@@ -104,6 +116,52 @@ class _AppPageRoute extends GetPageRoute<dynamic> {
   @override
   Duration get transitionDuration =>
       AppMotion.reduced ? Duration.zero : super.transitionDuration;
+}
+
+/// Keep the platform transition and gesture controller in charge of the page.
+/// Only the wrapped content moves relative to its toolbar or player.
+class RouteAccent extends StatelessWidget {
+  const RouteAccent({super.key, required this.child, this.sidePanel = false});
+
+  final bool sidePanel;
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final route = ModalRoute.of(context);
+    if (route is! _AppPageRoute) return child;
+    final progress = route.hasAccent && !MediaQuery.disableAnimationsOf(context)
+        ? route.animation!.drive(
+            CurveTween(curve: AppMotion.move),
+          )
+        : kAlwaysCompleteAnimation;
+    if (route._id == RouteId.member) {
+      return ScaleTransition(
+        scale: progress.drive(Tween(begin: .88, end: 1.0)),
+        child: child,
+      );
+    }
+    final start = switch (route._id) {
+      RouteId.search => const Offset(0, -16),
+      RouteId.searchResult => Offset(
+        Directionality.of(context) == TextDirection.rtl ? -24 : 24,
+        0,
+      ),
+      RouteId.liveRoom => sidePanel ? const Offset(28, 0) : const Offset(0, 24),
+      _ => Offset.zero,
+    };
+    return ClipRect(
+      child: AnimatedBuilder(
+        animation: progress,
+        builder: (_, child) => Transform.translate(
+          offset: start * (1 - progress.value),
+          child: child,
+        ),
+        child: child,
+      ),
+    );
+  }
 }
 
 class _Entry extends Page<dynamic> {

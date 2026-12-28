@@ -15,6 +15,7 @@
  * along with PiliPlus.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+import 'package:pilinarafuture/common/widgets/flutter/morph_menu.dart';
 import 'package:pilinarafuture/http/network_proxy.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 
@@ -28,7 +29,8 @@ import 'package:pilinarafuture/common/widgets/gesture/image_double_tap_gesture_r
 import 'package:pilinarafuture/common/widgets/gesture/image_horizontal_drag_gesture_recognizer.dart';
 import 'package:pilinarafuture/common/widgets/gesture/image_tap_gesture_recognizer.dart';
 import 'package:pilinarafuture/common/widgets/image_viewer/image.dart';
-import 'package:pilinarafuture/common/widgets/image_viewer/loading_indicator.dart' as gallery;
+import 'package:pilinarafuture/common/widgets/image_viewer/loading_indicator.dart'
+    as gallery;
 import 'package:pilinarafuture/common/widgets/image_viewer/viewer.dart';
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show tabBarScrollPhysics;
@@ -46,6 +48,7 @@ import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 import 'package:pilinarafuture/common/widgets/image/platform_image.dart';
 import 'package:flutter/gestures.dart' show LongPressGestureRecognizer;
+import 'package:flutter/physics.dart' show SpringSimulation, Tolerance;
 import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart' hide Image;
@@ -58,6 +61,17 @@ import 'package:pilinarafuture/plugin/pl_player/platform/video.dart';
 
 Offset galleryDragOffset(Offset direction, double progress, double height) =>
     direction * (progress * height);
+
+SpringSimulation galleryRebound(double progress, double velocity) =>
+    SpringSimulation(
+      SpringDescription.withDampingRatio(mass: 1, stiffness: 900),
+      progress,
+      0,
+      velocity,
+      snapToEnd: true,
+      tolerance: const Tolerance(distance: .0005, velocity: .02),
+    );
+
 bool shouldDismissGallery(
   double progress,
   double velocityY,
@@ -183,12 +197,7 @@ class _GalleryViewerState extends State<GalleryViewer>
       }
     });
 
-    _animateController = AnimationController(
-      duration: const Duration(
-        milliseconds: 750,
-      ), // reverse only if value <= 0.2
-      vsync: this,
-    );
+    _animateController = AnimationController(vsync: this);
 
     _opacityAnimation = _animateController.drive(
       ColorTween(begin: Colors.black, end: Colors.transparent),
@@ -240,16 +249,15 @@ class _GalleryViewerState extends State<GalleryViewer>
   Matrix4 _onTransform(double val) {
     final scale = val.lerp(1.0, 0.25);
 
-    // Matrix4.identity()
-    //   ..translateByDouble(size.width / 2, size.height / 2, 0, 1)
-    //   ..translateByDouble(size.width * val * dx, size.height * val * dy, 0, 1)
-    //   ..scaleByDouble(scale, scale, scale, 1)
-    //   ..translateByDouble(-size.width / 2, -size.height / 2, 0, 1);
-
+    final offset = galleryDragOffset(
+      Offset(dx, dy),
+      val,
+      _containerSize.height,
+    );
     final tmp = (1.0 - scale) / 2.0;
     return Matrix4.diagonal3Values(scale, scale, scale)..setTranslationRaw(
-      _containerSize.width * (val * dx + tmp),
-      _containerSize.height * (val * dy + tmp),
+      offset.dx + _containerSize.width * tmp,
+      offset.dy + _containerSize.height * tmp,
       0,
     );
   }
@@ -311,7 +319,12 @@ class _GalleryViewerState extends State<GalleryViewer>
       } else if (MediaQuery.disableAnimationsOf(context)) {
         _animateController.reset();
       } else {
-        _animateController.reverse();
+        _animateController.animateWith(
+          galleryRebound(
+            _animateController.value,
+            details.velocity.pixelsPerSecond.dy * dy / _containerSize.height,
+          ),
+        );
       }
     }
   }
@@ -680,7 +693,7 @@ class _GalleryViewerState extends State<GalleryViewer>
   void _showDesktopMenu(TapUpDetails details) {
     final item = widget.sources[_currIndex.value];
     if (item.sourceType == .fileImage) return;
-    showMenu(
+    showMorphMenu(
       context: context,
       position: PageUtils.menuPosition(details.globalPosition),
       clipBehavior: Clip.antiAlias,

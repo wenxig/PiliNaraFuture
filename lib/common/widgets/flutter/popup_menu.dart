@@ -4,6 +4,7 @@
 
 // ignore_for_file: prefer_initializing_formals
 
+import 'package:pilinarafuture/common/widgets/flutter/morph_menu.dart';
 import 'package:pilinarafuture/common/app_motion.dart';
 import 'package:material_ui/material_ui.dart' hide PopupMenuItem;
 import 'package:material_ui/material_ui.dart' as material show PopupMenuItem;
@@ -32,29 +33,8 @@ Future<T?> showStaticPositionMenu<T>({
   AnimationStyle? popUpAnimationStyle,
   bool? requestFocus,
 }) {
-  final button = context.findRenderObject();
-  final overlay = Overlay.maybeOf(context)?.context.findRenderObject();
-  if (button is! RenderBox ||
-      overlay is! RenderBox ||
-      !button.attached ||
-      !overlay.attached ||
-      !button.hasSize ||
-      !overlay.hasSize) {
-    return Future<T?>.value();
-  }
-  final position = RelativeRect.fromRect(
-    Rect.fromPoints(
-      button.localToGlobal(Offset.zero, ancestor: overlay),
-      button.localToGlobal(
-        button.size.bottomRight(Offset.zero),
-        ancestor: overlay,
-      ),
-    ),
-    Offset.zero & overlay.size,
-  );
-  return showMenu<T>(
+  return showMorphMenu<T>(
     context: context,
-    position: position,
     items: _wrapPopupMenuItems(
       items,
       initialValue,
@@ -319,13 +299,15 @@ class CustomPopupMenuItemState<T> extends State<CustomPopupMenuItem<T>> {
         ? selectedForegroundColor
         : customStateLayerColor ?? colors.onSurface;
 
-    final onTap = !widget.enabled || widget.value == null && widget.onTap == null
+    final onTap =
+        !widget.enabled || widget.value == null && widget.onTap == null
         ? null
         : () {
             Navigator.pop<T>(context, widget.value);
             widget.onTap?.call();
           };
-    final borderRadius = widget.borderRadius ??
+    final borderRadius =
+        widget.borderRadius ??
         (widget.selected ? _kMd3eMenuItemSelectedRadius : _kMd3eMenuItemRadius);
 
     return ListTileTheme.merge(
@@ -333,7 +315,8 @@ class CustomPopupMenuItemState<T> extends State<CustomPopupMenuItem<T>> {
       titleTextStyle: style,
       iconColor: widget.selected ? selectedForegroundColor : colors.outline,
       child: Padding(
-        padding: widget.outerPadding ?? _PopupMenuDefaultsM3.menuItemOuterPadding,
+        padding:
+            widget.outerPadding ?? _PopupMenuDefaultsM3.menuItemOuterPadding,
         child: Material(
           color: widget.selected ? selectedColor : Colors.transparent,
           borderRadius: borderRadius,
@@ -361,7 +344,8 @@ class CustomPopupMenuItemState<T> extends State<CustomPopupMenuItem<T>> {
                 child: ConstrainedBox(
                   constraints: BoxConstraints(minHeight: widget.height),
                   child: Padding(
-                    padding: widget.padding ?? _PopupMenuDefaultsM3.menuItemPadding,
+                    padding:
+                        widget.padding ?? _PopupMenuDefaultsM3.menuItemPadding,
                     child: Align(
                       alignment: AlignmentDirectional.centerStart,
                       child: widget.child,
@@ -480,3 +464,103 @@ class _PopupMenuDefaultsM3 extends PopupMenuThemeData {
 }// dart format on
 
 // END GENERATED TOKEN PROPERTIES - PopupMenu
+
+/// Keep Material's selected label, hint, underline and intrinsic sizing. The
+/// outer menu button owns both pointer and keyboard activation.
+class MorphDropdown<T> extends StatelessWidget {
+  const MorphDropdown({
+    super.key,
+    required this.items,
+    required this.value,
+    required this.onChanged,
+    this.hint,
+    this.isExpanded = false,
+    this.decoration,
+  });
+
+  final List<DropdownMenuItem<T>> items;
+  final T? value;
+  final ValueChanged<T?>? onChanged;
+  final Widget? hint;
+  final bool isExpanded;
+  final InputDecoration? decoration;
+
+  @override
+  Widget build(BuildContext context) {
+    final enabled = onChanged != null && items.isNotEmpty;
+    final theme = Theme.of(context);
+    final selected = items.indexWhere((item) => item.value == value);
+    final labels = IndexedStack(
+      index: selected < 0 ? items.length : selected,
+      alignment: AlignmentDirectional.centerStart,
+      children: [
+        for (final item in items)
+          Align(
+            alignment: item.alignment,
+            heightFactor: 1,
+            widthFactor: 1,
+            child: item.child,
+          ),
+        hint ?? const SizedBox.shrink(),
+      ],
+    );
+    final color = !enabled
+        ? theme.disabledColor
+        : selected < 0
+        ? theme.hintColor
+        : null;
+    Widget label = DefaultTextStyle(
+      style: theme.textTheme.titleMedium!.copyWith(color: color),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (isExpanded) Expanded(child: labels) else labels,
+          Icon(
+            Icons.arrow_drop_down,
+            color: enabled
+                ? theme.colorScheme.onSurfaceVariant
+                : theme.disabledColor,
+          ),
+        ],
+      ),
+    );
+    if (decoration case final decoration?) {
+      label = InputDecorator(
+        decoration: decoration.copyWith(enabled: enabled),
+        isEmpty: selected < 0 && hint == null,
+        child: label,
+      );
+    } else {
+      label = SizedBox(height: kMinInteractiveDimension, child: label);
+      if (!DropdownButtonHideUnderline.at(context)) {
+        label = Stack(
+          children: [
+            label,
+            const Positioned(
+              left: 0,
+              right: 0,
+              bottom: 8,
+              child: Divider(height: 1),
+            ),
+          ],
+        );
+      }
+    }
+    return StaticPopupMenuButton<T>(
+      enabled: enabled,
+      initialValue: value,
+      onSelected: onChanged,
+      itemBuilder: (_) => [
+        for (final item in items)
+          CustomPopupMenuItem<T>(
+            value: item.value,
+            enabled: item.enabled,
+            selected: item.value == value,
+            onTap: item.onTap,
+            child: item.child,
+          ),
+      ],
+      child: label,
+    );
+  }
+}

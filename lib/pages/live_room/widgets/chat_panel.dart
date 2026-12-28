@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/common/widgets/flutter/morph_menu.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/widgets/badge.dart';
@@ -226,7 +227,7 @@ class LiveRoomChatPanel extends StatelessWidget {
     if (autoScroll) {
       liveRoomController.autoScroll = false;
     }
-    showMenu(
+    showMorphMenu(
       context: context,
       position: RelativeRect.fromLTRB(dx, dy, dx, 0),
       clipBehavior: Clip.antiAlias,

@@ -169,47 +169,49 @@ class _SearchResultPageState extends State<SearchResultPage>
               },
             ),
             Expanded(
-              child: tabBarView(
-                controller: _tabController,
-                children: SearchType.actives
-                    .map(
-                      (item) => switch (item) {
-                        .all => SearchAllPanel(
-                          tag: _tag,
-                          searchType: item,
-                          keyword: _searchResultController.keyword,
-                        ),
-                        .video => SearchVideoPanel(
-                          tag: _tag,
-                          searchType: item,
-                          keyword: _searchResultController.keyword,
-                        ),
-                        .media_bangumi ||
-                        .media_ft ||
-                        .taiwanBangumi ||
-                        .hongKongBangumi => SearchPgcPanel(
-                          tag: _tag,
-                          searchType: item,
-                          keyword: _searchResultController.keyword,
-                        ),
-                        .live_room => SearchLivePanel(
-                          tag: _tag,
-                          searchType: item,
-                          keyword: _searchResultController.keyword,
-                        ),
-                        .bili_user => SearchUserPanel(
-                          tag: _tag,
-                          searchType: item,
-                          keyword: _searchResultController.keyword,
-                        ),
-                        .article => SearchArticlePanel(
-                          tag: _tag,
-                          searchType: item,
-                          keyword: _searchResultController.keyword,
-                        ),
-                      },
-                    )
-                    .toList(),
+              child: RouteAccent(
+                child: tabBarView(
+                  controller: _tabController,
+                  children: SearchType.actives
+                      .map(
+                        (item) => switch (item) {
+                          .all => SearchAllPanel(
+                            tag: _tag,
+                            searchType: item,
+                            keyword: _searchResultController.keyword,
+                          ),
+                          .video => SearchVideoPanel(
+                            tag: _tag,
+                            searchType: item,
+                            keyword: _searchResultController.keyword,
+                          ),
+                          .media_bangumi ||
+                          .media_ft ||
+                          .taiwanBangumi ||
+                          .hongKongBangumi => SearchPgcPanel(
+                            tag: _tag,
+                            searchType: item,
+                            keyword: _searchResultController.keyword,
+                          ),
+                          .live_room => SearchLivePanel(
+                            tag: _tag,
+                            searchType: item,
+                            keyword: _searchResultController.keyword,
+                          ),
+                          .bili_user => SearchUserPanel(
+                            tag: _tag,
+                            searchType: item,
+                            keyword: _searchResultController.keyword,
+                          ),
+                          .article => SearchArticlePanel(
+                            tag: _tag,
+                            searchType: item,
+                            keyword: _searchResultController.keyword,
+                          ),
+                        },
+                      )
+                      .toList(),
+                ),
               ),
             ),
           ],

@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/common/widgets/list_morph.dart';
 import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
@@ -264,7 +265,7 @@ class _AudioPageState extends State<AudioPage> {
                     final item = playlist[index];
                     if (item.parts.length > 1) {
                       final subId = _controller.subId.firstOrNull;
-                      return ExpansionTile(
+                      return MorphExpansionTile(
                         dense: true,
                         minTileHeight: 45,
                         initiallyExpanded: isCurr,

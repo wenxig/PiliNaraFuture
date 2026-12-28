@@ -3,7 +3,7 @@ import 'dart:collection' show UnmodifiableListView;
 import 'package:pilinarafuture/pages/webview/app_environment.dart';
 import 'package:pilinarafuture/plugin/pl_player/utils/fullscreen.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
-import 'package:pilinarafuture/pages/webview/mobile_browser.dart';
+import 'package:pilinarafuture/pages/webview/browser_controls.dart';
 import 'package:pilinarafuture/pages/webview/session.dart';
 import 'package:pilinarafuture/utils/accounts.dart';
 import 'package:pilinarafuture/utils/accounts/account.dart';
@@ -12,6 +12,9 @@ import 'package:pilinarafuture/i18n/strings.dart';
 import 'dart:async';
 
 import 'package:pilinarafuture/utils/platform_utils.dart';
+import 'package:pilinarafuture/utils/desktop/window_controller.dart';
+import 'package:window_manager/window_manager.dart'
+    show WindowEnteredFullScreenEvent, WindowExitedFullScreenEvent;
 
 import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
 import 'package:pilinarafuture/common/widgets/route_aware_mixin.dart'
@@ -59,7 +62,41 @@ class _WebviewPageState extends State<WebviewPage> with RouteAware {
   late final RxString _title;
   final RxDouble _progress = 1.0.obs;
   bool _expanded = false;
+  bool _beforeFullscreen = false;
+
+  void _updateFullscreen(bool enabled) {
+    if (enabled == _fullscreen) return;
+    if (enabled) _beforeFullscreen = _expanded;
+    _expanded = enabled || _beforeFullscreen;
+    _fullscreen = enabled;
+  }
+
   bool _changedOrientation = false;
+  bool _fullscreen = false;
+  bool? _restoreFullscreen;
+  int? _windowListener;
+
+  void _applyFullscreen(bool enabled) {
+    if (PlatformUtils.isMobile) {
+      unawaited(enabled ? hideSystemBar() : showSystemBar());
+    } else if (PlatformUtils.isDesktop) {
+      WindowController.instance.window?.isFullScreen = enabled;
+    }
+  }
+
+  Widget get _fullscreenButton => IconButton(
+    tooltip: tr(
+      _fullscreen
+          ? 'pages.webview.view.exitFullscreen'
+          : 'pages.webview.view.fullscreen',
+    ),
+    icon: Icon(_fullscreen ? Icons.fullscreen_exit : Icons.fullscreen),
+    onPressed: () {
+      _restoreFullscreen ??= _fullscreen;
+      setState(() => _updateFullscreen(!_fullscreen));
+      _applyFullscreen(_fullscreen);
+    },
+  );
 
   Widget _orientationButton(BuildContext context) {
     final landscape =
@@ -135,6 +172,21 @@ class _WebviewPageState extends State<WebviewPage> with RouteAware {
   @override
   void initState() {
     super.initState();
+    if (widget.url == null && PlatformUtils.isDesktop) {
+      final window = WindowController.instance.window;
+      _updateFullscreen(window?.isFullScreen ?? false);
+      _windowListener = window?.addListener((event) {
+        if (!mounted) return;
+        if (event is WindowEnteredFullScreenEvent ||
+            event is WindowExitedFullScreenEvent) {
+          setState(
+            () => _updateFullscreen(event is WindowEnteredFullScreenEvent),
+          );
+        }
+      });
+    } else if (PlatformUtils.isMobile) {
+      _updateFullscreen(!showSystemBar_);
+    }
     final parameters = Get.parameters;
     _currentUrl = (widget.url ?? parameters['url']!).http2https;
     _title = _currentUrl.obs;
@@ -163,6 +215,12 @@ class _WebviewPageState extends State<WebviewPage> with RouteAware {
 
   @override
   void dispose() {
+    if (_windowListener case final id?) {
+      WindowController.instance.window?.removeListener(id);
+    }
+    if (_restoreFullscreen case final previous? when previous != _fullscreen) {
+      _applyFullscreen(previous);
+    }
     if (_changedOrientation) {
       unawaited(Pref.horizontalScreen ? fullMode() : portraitUpMode());
     }
@@ -331,42 +389,15 @@ document.addEventListener('click', function(e) {
     tooltip: tr(
       _expanded ? 'pages.webview.view.restore' : 'pages.webview.view.expand',
     ),
-    icon: Icon(_expanded ? Icons.fullscreen_exit : Icons.fullscreen),
+    icon: Icon(_expanded ? Icons.unfold_more : Icons.unfold_less),
     onPressed: () => setState(() => _expanded = !_expanded),
   );
 
-  PreferredSizeWidget? _browserBar() => widget.url != null || _isPop
-      ? null
-      : AppBar(
-          toolbarHeight: _expanded ? 36 : null,
-          title: _expanded
-              ? null
-              : Obx(
-                  () => Text(
-                    _title.value.isNotEmpty ? _title.value : _currentUrl,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-          bottom: PreferredSize(
-            preferredSize: Size.zero,
-            child: Obx(
-              () => _progress.value < 1
-                  ? LinearProgressIndicator(value: _progress.value)
-                  : const SizedBox.shrink(),
-            ),
-          ),
-          actions: [
-            _expandButton,
-            ...PlatformUtils.isLinux ? _linuxActions : _actions,
-          ],
-        );
-
   Widget _buildLinuxView(BuildContext context) {
-    return Scaffold(
-      appBar: _browserBar(),
-      body: !_ready
-          ? null
+    return _withControls(
+      context,
+      !_ready
+          ? const SizedBox.shrink()
           : LinuxWebview(
               initialUrl: _currentUrl,
               userAgent: userAgent,
@@ -638,9 +669,19 @@ document.styleSheets[0].insertRule('#app__display-area > div.control-panel {disp
               return .ALLOW;
             },
           );
-    if (PlatformUtils.isMobile && widget.url == null && !_isPop) {
-      return MobileBrowser(
+    return _withControls(context, page);
+  }
+
+  Widget _withControls(BuildContext context, Widget page) {
+    if (widget.url == null && !_isPop) {
+      return BrowserControls(
         expanded: _expanded,
+        desktop: PlatformUtils.isDesktop,
+        nativeOverlay: PlatformUtils.isLinux,
+        onBackHint: () => SmartDialog.showToast(
+          tr('pages.webview.view.backAgain'),
+          displayTime: const Duration(seconds: 2),
+        ),
         title: Obx(
           () => Text(
             _title.value.isEmpty ? _currentUrl : _title.value,
@@ -648,7 +689,12 @@ document.styleSheets[0].insertRule('#app__display-area > div.control-panel {disp
             overflow: TextOverflow.ellipsis,
           ),
         ),
-        actions: [_orientationButton(context), _expandButton, ..._actions],
+        actions: [
+          if (PlatformUtils.isMobile) _orientationButton(context),
+          _expandButton,
+          if (!kIsWeb) _fullscreenButton,
+          ...PlatformUtils.isLinux ? _linuxActions : _actions,
+        ],
         progress: Obx(
           () => _progress.value < 1
               ? LinearProgressIndicator(value: _progress.value)
@@ -658,8 +704,7 @@ document.styleSheets[0].insertRule('#app__display-area > div.control-panel {disp
       );
     }
     return Scaffold(
-      appBar: _browserBar(),
-      body: SafeArea(child: page),
+      body: PlatformUtils.isLinux ? page : SafeArea(child: page),
     );
   }
 }

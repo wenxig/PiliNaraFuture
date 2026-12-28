@@ -1,8 +1,59 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:pilinarafuture/pages/webview/mobile_browser.dart';
+import 'package:pilinarafuture/pages/webview/browser_controls.dart';
 
 void main() {
+  testWidgets('only system back in landscape bubble mode needs confirmation', (
+    tester,
+  ) async {
+    var hints = 0;
+    await tester.pumpWidget(const MaterialApp(home: Scaffold()));
+    final nav = tester.state<NavigatorState>(find.byType(Navigator));
+    Future<void> open(bool expanded, {bool desktop = false}) async {
+      nav.push(
+        MaterialPageRoute<void>(
+          builder: (_) => BrowserControls(
+            desktop: desktop,
+            expanded: expanded,
+            onBackHint: () => hints++,
+            title: const Text('Browser'),
+            progress: const SizedBox.shrink(),
+            actions: const [],
+            child: const SizedBox.expand(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    await open(true);
+    await tester.binding.handlePopRoute();
+    expect(hints, 1);
+    expect(nav.canPop(), isTrue);
+    await tester.pump(const Duration(seconds: 3));
+    await tester.binding.handlePopRoute();
+    expect(hints, 2);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(nav.canPop(), isFalse);
+    await open(true);
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    expect(nav.canPop(), isFalse);
+    tester.view.physicalSize = const Size(400, 800);
+    addTearDown(tester.view.resetPhysicalSize);
+    await open(true, desktop: true);
+    expect(find.byIcon(Icons.chevron_right_rounded), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(nav.canPop(), isFalse);
+    await open(false);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(nav.canPop(), isFalse);
+    expect(hints, 2);
+  });
+
   testWidgets('mobile browser morphs, docks, reverses and preserves its page', (
     tester,
   ) async {
@@ -21,12 +72,13 @@ void main() {
                   padding: const EdgeInsets.fromLTRB(32, 24, 16, 12),
                   disableAnimations: reduced,
                 ),
-                child: MobileBrowser(
+                child: BrowserControls(
                   expanded: expanded,
+                  onBackHint: () {},
                   title: const Text('Browser'),
                   progress: const SizedBox.shrink(),
                   actions: List.generate(
-                    3,
+                    4,
                     (_) => IconButton(
                       onPressed: () {},
                       icon: const Icon(Icons.star),

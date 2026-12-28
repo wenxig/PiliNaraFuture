@@ -50,13 +50,7 @@ class SavePanel extends StatefulWidget {
         pageBuilder: (context, animation, secondaryAnimation) {
           return SavePanel(upMid: upMid, item: item);
         },
-        transitionDuration: const Duration(milliseconds: 255),
-        transitionBuilder: (context, animation, secondaryAnimation, child) {
-          return FadeTransition(
-            opacity: animation.drive(CurveTween(curve: Curves.easeInOut)),
-            child: child,
-          );
-        },
+        motion: PublishMotion.fade,
         settings: RouteSettings(arguments: Get.arguments),
       ),
     );

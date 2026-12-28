@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/common/widgets/video_card/cover_flight.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
@@ -2474,6 +2475,12 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
               return const SizedBox.shrink();
             }),
             manualPlayerWidget(height),
+            if (widget.args['coverTag'] case final String tag
+                when !isFullScreen &&
+                    !MediaQuery.disableAnimationsOf(context) &&
+                    Get.defaultTransition != Transition.noTransition &&
+                    videoDetailController.bvid == widget.args['bvid'])
+              Positioned.fill(child: playerCoverTarget(tag)),
 
             if (videoDetailController.plPlayerController.enableBlock ||
                 videoDetailController.continuePlayingPart)
