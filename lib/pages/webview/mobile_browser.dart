@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' show ImageFilter;
 
@@ -9,6 +10,7 @@ class MobileBrowser extends StatefulWidget {
   const MobileBrowser({
     super.key,
     required this.expanded,
+    required this.onBackHint,
     required this.title,
     required this.actions,
     required this.progress,
@@ -16,6 +18,7 @@ class MobileBrowser extends StatefulWidget {
   });
 
   final bool expanded;
+  final VoidCallback onBackHint;
   final Widget title, progress, child;
   final List<Widget> actions;
 
@@ -53,7 +56,10 @@ class _MobileBrowserState extends State<MobileBrowser>
     }
   }
 
+  Timer? _backWindow;
+
   void _sync() {
+    if (!_float) _backWindow?.cancel();
     _move(_compact, widget.expanded ? 1 : 0);
     _move(_floating, _float ? 1 : 0);
     if (!_float) _folded = false;
@@ -82,6 +88,7 @@ class _MobileBrowserState extends State<MobileBrowser>
 
   @override
   void dispose() {
+    _backWindow?.cancel();
     for (final axis in [_compact, _floating, _fold, _x, _y]) {
       axis.dispose();
     }
@@ -95,6 +102,25 @@ class _MobileBrowserState extends State<MobileBrowser>
     final safe = MediaQuery.paddingOf(context);
     final theme = Theme.of(context);
     final contrast = MediaQuery.highContrastOf(context);
+    return PopScope(
+      canPop: !_float,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop || !_float) return;
+        if (_backWindow?.isActive ?? false) {
+          Navigator.of(context).pop();
+          return;
+        }
+        _backWindow = Timer(
+          const Duration(seconds: 2),
+          () => _backWindow = null,
+        );
+        widget.onBackHint();
+      },
+      child: _scaffold(safe, theme, contrast),
+    );
+  }
+
+  Widget _scaffold(EdgeInsets safe, ThemeData theme, bool contrast) {
     return Scaffold(
       body: LayoutBuilder(
         builder: (context, bounds) {
@@ -210,12 +236,14 @@ class _MobileBrowserState extends State<MobileBrowser>
                   opacity: 1 - fold,
                   child: Stack(
                     children: [
-                      const Positioned(
+                      Positioned(
                         left: 0,
                         top: 0,
                         bottom: 0,
                         width: 48,
-                        child: BackButton(),
+                        child: BackButton(
+                          onPressed: () => Navigator.of(context).pop(),
+                        ),
                       ),
                       if (compact < 1)
                         Positioned(

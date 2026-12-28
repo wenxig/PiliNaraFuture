@@ -641,6 +641,10 @@ document.styleSheets[0].insertRule('#app__display-area > div.control-panel {disp
     if (PlatformUtils.isMobile && widget.url == null && !_isPop) {
       return MobileBrowser(
         expanded: _expanded,
+        onBackHint: () => SmartDialog.showToast(
+          tr('pages.webview.view.backAgain'),
+          displayTime: const Duration(seconds: 2),
+        ),
         title: Obx(
           () => Text(
             _title.value.isEmpty ? _currentUrl : _title.value,

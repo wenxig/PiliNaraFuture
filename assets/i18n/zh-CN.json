@@ -4218,6 +4218,7 @@
   "pages.webdav.webdav.showtoast_a03cd728": "备份失败: {0}",
   "pages.webdav.webdav.showtoast_e55f4e3b": "恢复失败: {0}",
   "pages.webdav.webdav.showtoast_e96c1f8a": "恢复失败，请检查配置: {0}",
+  "pages.webview.view.backAgain": "再按一次返回键退出浏览器",
   "pages.webview.view.dock": "贴边收起",
   "pages.webview.view.undock": "展开操作栏",
   "pages.webview.view.landscape": "横屏",
