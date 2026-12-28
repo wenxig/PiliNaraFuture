@@ -1,3 +1,35 @@
+**请谨慎更新，当前版本为预发布版本，可能包含未完成的功能或兼容性问题**
+
+# [2.5.0-next.5](https://github.com/wenxig/pilinarafuture/compare/2.5.0-next.4...2.5.0-next.5) (2026-12-28)
+
+### Bug Fixes
+
+* **danmaku:** 允许双行大表情与相邻轨道弹幕重叠 ([bf3ca72](https://github.com/wenxig/pilinarafuture/commit/bf3ca7260137ca831f9b80e186c0c080a796ba9b))
+* **danmaku:** 解析全弹幕下载响应前先解压 gzip 和 Brotli ([19eb325](https://github.com/wenxig/pilinarafuture/commit/19eb325c56ba799388a383a7da08db3c61a58630))
+* **dynamics:** 统一全部动态按钮与底栏的图标和选中状态 ([43c7419](https://github.com/wenxig/pilinarafuture/commit/43c74196d6631c45ed2f3662f3406215b4818308))
+* **i18n:** 精简互动弹幕大小倍率设置标题 ([5674496](https://github.com/wenxig/pilinarafuture/commit/56744968e7c18ff61c7bd3302bb890e6d731da90))
+* **member:** 支持从头像、个人资料和标签栏下拉进入收藏馆 ([d4fd075](https://github.com/wenxig/pilinarafuture/commit/d4fd075112b8da93f6be53fcfef00eb37a81234d))
+* **player:** 全屏和非全屏轻触抬手即切换控制栏显隐 ([331b0a3](https://github.com/wenxig/pilinarafuture/commit/331b0a33bba5dff88ccb8e5dc600aa197d6bd045))
+* **reply:** 楼中楼预览优先显示被回复的评论 ([39cc4f1](https://github.com/wenxig/pilinarafuture/commit/39cc4f1eb833824068d5d169f28d93d40906094c))
+* **webview:** 统一站内 HTTP 请求与网页脚本的安卓客户端标识 ([dddc2a6](https://github.com/wenxig/pilinarafuture/commit/dddc2a6e61dc4c742fbbe6743a8d1abfdd0d8ed9))
+
+### Features
+
+* **danmaku:** 支持滑动调整投票和打分弹幕大小 ([8e96e7b](https://github.com/wenxig/pilinarafuture/commit/8e96e7b917a327d47957d19b2727e903ff1fe62f))
+* **danmaku:** 支持直播图文弹幕与双轨动态装扮表情 ([f754fbb](https://github.com/wenxig/pilinarafuture/commit/f754fbbd688357806f7860a05296283af49f0bbd))
+* **live:** 宽屏直播按画面比例分栏并支持拖动收起和侧栏榜单 ([9432867](https://github.com/wenxig/pilinarafuture/commit/9432867cf35b586d88ea7606c8c6d9eeb4e27b00))
+* **live:** 重排直播间并加入原生榜单和联播视角切换 ([783f079](https://github.com/wenxig/pilinarafuture/commit/783f079d2eb3297c1b55399cf6ddf75540542803))
+* **player:** 为弹幕菜单添加退场动画并让重复点击切换播放控件 ([7d3f76f](https://github.com/wenxig/pilinarafuture/commit/7d3f76f4dfaffd0e895bc4dc5350fd2718e3755a))
+* **ui:** 为搜索、个人空间和直播间增加跟随路由的局部动效 ([d1f8ac1](https://github.com/wenxig/pilinarafuture/commit/d1f8ac1f5e19d944c0d3eae727eb641acd9029f3))
+* **ui:** 改善路由进退场、视频封面转场与图片预览回弹 ([567724b](https://github.com/wenxig/pilinarafuture/commit/567724b9dc06a7b30c5acf773cd9cf0ff67515e1))
+* **ui:** 让菜单和列表从触发元素变形展开并支持中途反向 ([0eb1a06](https://github.com/wenxig/pilinarafuture/commit/0eb1a06e3af0c35dd455fc66ec0b058f65c60365))
+* **webview:** 为站内 H5 提供安卓客户端标识和容器信息桥接 ([8569252](https://github.com/wenxig/pilinarafuture/commit/85692526759ff643407f0df589410d2d70c25875))
+* **webview:** 全屏自动扩大并在桌面端启用气泡控制栏 ([edb3dba](https://github.com/wenxig/pilinarafuture/commit/edb3dbac6494c22761a30e1abac0d3b14245f530))
+* **webview:** 在手机和桌面控制栏提供独立的全屏按钮 ([07af2d5](https://github.com/wenxig/pilinarafuture/commit/07af2d53544fe43b439b7ff5d3fa4029f5246434))
+* **webview:** 支持移动端横竖屏切换和可贴边收起的悬浮顶栏 ([4ff5fe7](https://github.com/wenxig/pilinarafuture/commit/4ff5fe7001e07c96dec84bf9297f872768d7b86f))
+* **webview:** 横屏气泡模式下再次按系统返回键才退出 ([f5482d2](https://github.com/wenxig/pilinarafuture/commit/f5482d26d1a0c0cef9834f8ab2fc1af1d71c7b5f))
+* **webview:** 自动补齐站内登录 Cookie 并支持压缩顶栏 ([2597433](https://github.com/wenxig/pilinarafuture/commit/25974336d958b5dbdfa8a04a8b647f103af7ab67))
+
 # [2.4.0](https://github.com/wenxig/pilinarafuture/compare/2.3.1...2.4.0) (2026-12-21)
 
 ### Bug Fixes
