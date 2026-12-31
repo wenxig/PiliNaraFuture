@@ -70,6 +70,7 @@ class _PagingController
 SearchVideoItemModel _video(String title, [int aid = 1, String? tag]) =>
     SearchVideoItemModel.fromJson({
       'aid': aid,
+      'review': 0, // 过滤测试不请求评论预览。
       'title': title,
       'tag': tag,
       'mid': 100,
