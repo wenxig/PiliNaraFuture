@@ -68,6 +68,24 @@ void main() {
     );
   });
 
+  test('HTTP has no access to dialogs, screens or presentation helpers', () {
+    final graph = Architecture({
+      'http/request.dart': Source('http/request.dart', '''
+        import 'package:flutter/foundation.dart';
+        import 'package:flutter/services.dart';
+        import 'package:flutter/widgets.dart';
+        import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+        export '../features/video/presentation/feedback.dart';
+      '''),
+      'features/video/presentation/feedback.dart': Source(
+        'features/video/presentation/feedback.dart',
+        '',
+      ),
+    });
+    expect(graph.violations, hasLength(3));
+    expect(graph.violations, everyElement(contains('HTTP cannot present UI')));
+  });
+
   test('only the app composes routes with pages and network lookups', () {
     final graph = Architecture({
       'main.dart': Source('main.dart', "import 'app/pages.dart';"),

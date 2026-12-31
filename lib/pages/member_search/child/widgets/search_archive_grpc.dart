@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/features/watch_later/presentation/actions.dart';
 import 'package:pilinarafuture/common/widgets/video_card/cover_flight.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/style.dart';
@@ -9,7 +10,6 @@ import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/common/widgets/stat/stat.dart';
 import 'package:pilinarafuture/grpc/bilibili/app/interfaces/v1.pb.dart'
     show Arc;
-import 'package:pilinarafuture/http/user.dart';
 import 'package:pilinarafuture/models/common/badge_type.dart';
 import 'package:pilinarafuture/design/stat_type.dart';
 import 'package:pilinarafuture/utils/date_utils.dart';
@@ -142,7 +142,7 @@ class SearchArchiveGrpc extends StatelessWidget {
                 ),
                 PopupMenuItem(
                   height: 45,
-                  onTap: () => UserHttp.toViewLater(bvid: bvid),
+                  onTap: () => addToWatchLater(bvid: bvid),
                   child: Row(
                     spacing: 6,
                     children: [

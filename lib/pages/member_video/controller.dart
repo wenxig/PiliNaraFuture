@@ -1,10 +1,10 @@
+import 'package:pilinarafuture/features/video/presentation/resolve_part.dart';
 import 'dart:math' show max;
 
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show ReloadMixin;
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/http/member.dart';
-import 'package:pilinarafuture/http/search.dart';
 import 'package:pilinarafuture/models/common/member/archive_order_type_app.dart';
 import 'package:pilinarafuture/models/common/member/archive_sort_type_app.dart';
 import 'package:pilinarafuture/models/common/member/contribute_type.dart';
@@ -439,7 +439,7 @@ class MemberVideoCtr
       String? oid = params['oid'];
       if (oid != null) {
         final bvid = IdUtils.av2bv(int.parse(oid));
-        final res = await SearchHttp.ab2cWithDimension(aid: oid, bvid: bvid);
+        final res = await resolveVideoPart(aid: oid, bvid: bvid);
         final cid = res?.cid;
         if (cid != null) {
           PageUtils.toVideoPage(

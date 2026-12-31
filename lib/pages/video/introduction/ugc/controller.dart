@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/features/video/presentation/resolve_part.dart';
 import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/pages/video/introduction/ugc/widgets/share_dialog.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
@@ -11,7 +12,6 @@ import 'package:pilinarafuture/http/api.dart';
 import 'package:pilinarafuture/http/init.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/http/member.dart';
-import 'package:pilinarafuture/http/search.dart';
 import 'package:pilinarafuture/http/user.dart';
 import 'package:pilinarafuture/http/video.dart';
 import 'package:pilinarafuture/models/common/video/source_type.dart';
@@ -439,7 +439,7 @@ class UgcIntroController extends CommonIntroController with ReloadMixin {
       int? cid = episode.cid;
       Dimension? dimension;
       if (cid == null) {
-        if (await SearchHttp.ab2cWithDimension(aid: aid, bvid: bvid)
+        if (await resolveVideoPart(aid: aid, bvid: bvid)
             case final res?) {
           cid = res.cid;
           dimension = res.dimension;

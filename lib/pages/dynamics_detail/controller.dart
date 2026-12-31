@@ -152,12 +152,15 @@ class DynamicDetailController extends CommonDynController
       type: replyType,
       action: action,
     );
-    if (res.isSuccess) {
+    if (res case Success(:final response)) {
+      if (response != null) SmartDialog.showToast(response);
       Timer(const Duration(milliseconds: 500), () {
         if (!isClosed) {
           onReload();
         }
       });
+    } else {
+      res.toast();
     }
   }
 

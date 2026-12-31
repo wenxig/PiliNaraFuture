@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/features/video/presentation/resolve_part.dart';
 import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/utils/request_utils.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
@@ -320,7 +321,7 @@ class PgcIntroController extends CommonIntroController {
       final String bvid = episode.bvid ?? this.bvid;
       final int aid = episode.aid ?? IdUtils.bv2av(bvid);
       final int? cid =
-          episode.cid ?? await SearchHttp.ab2c(aid: aid, bvid: bvid);
+          episode.cid ?? await resolveVideoCid(aid: aid, bvid: bvid);
       if (cid == null) {
         return false;
       }

@@ -1,10 +1,10 @@
+import 'package:pilinarafuture/features/video/presentation/resolve_part.dart';
 import 'package:pilinarafuture/common/widgets/video_card/cover_flight.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/badge.dart';
 import 'package:pilinarafuture/common/widgets/image/image_save.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
-import 'package:pilinarafuture/http/search.dart';
 import 'package:pilinarafuture/models/common/badge_type.dart';
 import 'package:pilinarafuture/models_new/space/space_archive/item.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/dimension.dart';
@@ -46,7 +46,7 @@ class VideoCardVMemberHome extends StatelessWidget {
         int? cid = videoItem.cid;
         Dimension? dimension;
         if (cid == null) {
-          if (await SearchHttp.ab2cWithDimension(aid: aid, bvid: bvid)
+          if (await resolveVideoPart(aid: aid, bvid: bvid)
               case final res?) {
             cid = res.cid;
             dimension = res.dimension;

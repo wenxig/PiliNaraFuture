@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/features/watch_later/presentation/actions.dart';
 import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
@@ -223,8 +224,8 @@ abstract class CommonIntroController extends GetxController
 
   Future<void> viewLater() async {
     final res = await (hasLater.value
-        ? UserHttp.toViewDel(aids: aid)
-        : UserHttp.toViewLater(bvid: bvid));
+        ? removeFromWatchLater(aids: aid)
+        : addToWatchLater(bvid: bvid));
     if (res.isSuccess) hasLater.toggle();
   }
 }

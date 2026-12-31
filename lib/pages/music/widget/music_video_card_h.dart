@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/features/video/presentation/resolve_part.dart';
 import 'package:pilinarafuture/common/widgets/video_card/cover_flight.dart';
 import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/badge.dart';
@@ -5,7 +6,6 @@ import 'package:pilinarafuture/common/widgets/image/image_save.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/common/widgets/marquee.dart';
 import 'package:pilinarafuture/common/widgets/stat/stat.dart';
-import 'package:pilinarafuture/http/search.dart';
 import 'package:pilinarafuture/models/common/badge_type.dart';
 import 'package:pilinarafuture/design/stat_type.dart';
 import 'package:pilinarafuture/models_new/music/bgm_recommend_list.dart';
@@ -38,7 +38,7 @@ class MusicVideoCardH extends StatelessWidget {
           int? cid = videoItem.cid;
           Dimension? dimension;
           if (cid == null) {
-            if (await SearchHttp.ab2cWithDimension(bvid: videoItem.bvid)
+            if (await resolveVideoPart(bvid: videoItem.bvid)
                 case final res?) {
               cid = res.cid;
               dimension = res.dimension;

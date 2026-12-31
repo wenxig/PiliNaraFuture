@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/features/video/presentation/resolve_part.dart';
 import 'package:pilinarafuture/common/widgets/video_card/later_overlays.dart';
 import 'package:pilinarafuture/common/widgets/video_card/cover_flight.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
@@ -6,7 +7,6 @@ import 'package:pilinarafuture/common/widgets/button/icon_button.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/common/widgets/select_mask.dart';
 import 'package:pilinarafuture/common/widgets/stat/stat.dart';
-import 'package:pilinarafuture/http/search.dart';
 import 'package:pilinarafuture/design/stat_type.dart';
 import 'package:pilinarafuture/models_new/later/list.dart';
 import 'package:pilinarafuture/pages/later/controller.dart';
@@ -211,7 +211,7 @@ Future<void> onPushLater(
   }
   try {
     final cid =
-        item.cid ?? await SearchHttp.ab2c(aid: item.aid, bvid: item.bvid);
+        item.cid ?? await resolveVideoCid(aid: item.aid, bvid: item.bvid);
     if (cid != null) {
       if (onViewLater != null) {
         onViewLater(cid);

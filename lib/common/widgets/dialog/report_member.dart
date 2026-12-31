@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/widgets/button/icon_button.dart';
@@ -191,17 +192,23 @@ Future<void> showMemberReportDialog(
             ),
           ),
           TextButton(
-            onPressed: () {
+            onPressed: () async {
               if (reason.isEmpty) {
                 SmartDialog.showToast(
                   tr('common.widgets.dialog.report_member.showtoast_3d81948e'),
                 );
               } else {
                 Get.back();
-                MemberHttp.reportMember(
+                final result = await MemberHttp.reportMember(
                   mid,
                   reason: reason.join(','),
                   reasonV2: reasonV2 != null ? reasonV2! + 1 : null,
+                );
+                if (result case Failure(kind: FailureKind.cancelled)) return;
+                SmartDialog.showToast(
+                  result.isSuccess
+                      ? tr('http.member.showtoast_8927af8e')
+                      : tr('http.member.showtoast_c34b8396'),
                 );
               }
             },

@@ -1,5 +1,5 @@
+import 'package:pilinarafuture/features/video/presentation/resolve_part.dart';
 import 'package:pilinarafuture/http/init.dart';
-import 'package:pilinarafuture/http/search.dart';
 import 'package:pilinarafuture/utils/accounts/account.dart';
 import 'package:pilinarafuture/utils/id_utils.dart';
 import 'package:pilinarafuture/utils/page_utils.dart';
@@ -38,7 +38,7 @@ abstract final class UrlUtils {
     if (matchRes.isNotEmpty) {
       final aid = matchRes.av;
       final bvid = matchRes.bv;
-      final res = await SearchHttp.ab2cWithDimension(aid: aid, bvid: bvid);
+      final res = await resolveVideoPart(aid: aid, bvid: bvid);
       final cid = res?.cid;
       if (cid != null) {
         PageUtils.toVideoPage(

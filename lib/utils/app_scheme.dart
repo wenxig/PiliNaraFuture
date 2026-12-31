@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/features/video/presentation/resolve_part.dart';
 import 'package:pilinarafuture/models/video_reply_preview.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:fixnum/fixnum.dart' show Int64;
@@ -12,7 +13,6 @@ import 'dart:async' show StreamSubscription;
 
 import 'package:pilinarafuture/grpc/bilibili/app/listener/v1.pbenum.dart'
     show PlaylistSource;
-import 'package:pilinarafuture/http/search.dart';
 import 'package:pilinarafuture/models/common/fav_type.dart';
 import 'package:pilinarafuture/models/common/video/source_type.dart';
 import 'package:pilinarafuture/pages/audio/view.dart';
@@ -645,7 +645,7 @@ abstract final class PiliScheme {
             IdUtils.bvRegex.firstMatch(path)?.group(0);
         if (bvid != null) {
           if (mediaId != null) {
-            final res = await SearchHttp.ab2cWithDimension(bvid: bvid);
+            final res = await resolveVideoPart(bvid: bvid);
             final cid = res?.cid;
             if (cid != null) {
               PageUtils.toVideoPage(
@@ -916,7 +916,7 @@ abstract final class PiliScheme {
       if (showDialog) {
         SmartDialog.showLoading<dynamic>(msg: '获取中...');
       }
-      final res = await SearchHttp.ab2cWithDimension(
+      final res = await resolveVideoPart(
         bvid: bvid,
         aid: aid,
         part: parseIntOrNull(part),

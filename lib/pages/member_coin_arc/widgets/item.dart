@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/features/video/presentation/resolve_part.dart';
 import 'package:pilinarafuture/common/widgets/video_card/cover_flight.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/style.dart';
@@ -6,7 +7,6 @@ import 'package:pilinarafuture/common/widgets/image/image_save.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/common/widgets/stat/stat.dart';
 import 'package:pilinarafuture/common/widgets/video_card/video_card_v.dart';
-import 'package:pilinarafuture/http/search.dart';
 import 'package:pilinarafuture/models/common/badge_type.dart';
 import 'package:pilinarafuture/design/stat_type.dart';
 import 'package:pilinarafuture/models_new/member/coin_like_arc/item.dart';
@@ -37,7 +37,7 @@ class MemberCoinLikeItem extends StatelessWidget {
           }
 
           if (item.param != null) {
-            final res = await SearchHttp.ab2cWithDimension(aid: item.param);
+            final res = await resolveVideoPart(aid: item.param);
             final cid = res?.cid;
             if (cid != null) {
               PageUtils.toVideoPage(

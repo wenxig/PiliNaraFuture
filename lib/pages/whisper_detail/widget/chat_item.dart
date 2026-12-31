@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/features/video/presentation/resolve_part.dart';
 import 'package:pilinarafuture/common/widgets/video_card/cover_flight.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
@@ -16,7 +17,6 @@ import 'package:pilinarafuture/common/widgets/selection_text.dart';
 import 'package:pilinarafuture/grpc/bilibili/im/interfaces/v1.pb.dart'
     show EmotionInfo;
 import 'package:pilinarafuture/grpc/bilibili/im/type.pb.dart' show Msg, MsgType;
-import 'package:pilinarafuture/http/search.dart';
 import 'package:pilinarafuture/models/common/image_preview_type.dart';
 import 'package:pilinarafuture/utils/app_scheme.dart';
 import 'package:pilinarafuture/utils/date_utils.dart';
@@ -330,7 +330,7 @@ class ChatItem extends StatelessWidget {
                       if (bvid != null) {
                         try {
                           SmartDialog.showLoading();
-                          final res = await SearchHttp.ab2cWithDimension(
+                          final res = await resolveVideoPart(
                             bvid: bvid,
                           );
                           final cid = res?.cid;
@@ -440,7 +440,7 @@ class ChatItem extends StatelessWidget {
                 try {
                   SmartDialog.showLoading();
                   final bvid = content["bvid"];
-                  final res = await SearchHttp.ab2cWithDimension(bvid: bvid);
+                  final res = await resolveVideoPart(bvid: bvid);
                   final cid = res?.cid;
                   SmartDialog.dismiss();
                   if (cid != null) {
@@ -554,7 +554,7 @@ class ChatItem extends StatelessWidget {
           }
           bvid ??= IdUtils.av2bv(aid);
           SmartDialog.showLoading();
-          final res = await SearchHttp.ab2cWithDimension(bvid: bvid);
+          final res = await resolveVideoPart(bvid: bvid);
           final cid = res?.cid;
           SmartDialog.dismiss();
           if (cid != null) {

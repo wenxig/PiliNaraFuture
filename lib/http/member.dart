@@ -1,7 +1,6 @@
 import 'package:pilinarafuture/http/transport/response.dart';
 import 'package:pilinarafuture/features/dynamics/application/feed_pages.dart';
 import 'package:pilinarafuture/features/dynamics/data/preferences.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
 
 import 'dart:io';
 
@@ -43,10 +42,9 @@ import 'package:pilinarafuture/utils/app_sign.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 import 'package:pilinarafuture/utils/wbi_sign.dart';
 import 'package:dio/dio.dart';
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 
 abstract final class MemberHttp {
-  static Future<void> reportMember(
+  static Future<LoadingState<void>> reportMember(
     dynamic mid, {
     String? reason,
     int? reasonV2,
@@ -61,11 +59,9 @@ abstract final class MemberHttp {
       },
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
-    if (res.data['status'] == true) {
-      SmartDialog.showToast(tr('http.member.showtoast_8927af8e'));
-    } else {
-      SmartDialog.showToast(tr('http.member.showtoast_c34b8396'));
-    }
+    if (res case TransportFailure(:final failure)) return failure;
+    if (res.data case {'status': true}) return const Success(null);
+    return const Failure(null);
   }
 
   static Future<LoadingState<SpaceArticleData>> spaceArticle({

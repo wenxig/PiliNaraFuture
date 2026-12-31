@@ -1,5 +1,4 @@
 import 'package:pilinarafuture/http/transport/response.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/http/api.dart';
 import 'package:pilinarafuture/http/init.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
@@ -21,7 +20,6 @@ import 'package:pilinarafuture/utils/accounts/account.dart';
 import 'package:pilinarafuture/utils/app_sign.dart';
 import 'package:pilinarafuture/utils/wbi_sign.dart';
 import 'package:dio/dio.dart';
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 
 abstract final class UserHttp {
   static Future<LoadingState<UserInfoData>> userInfo({
@@ -135,13 +133,7 @@ abstract final class UserHttp {
       data: {'aid': ?aid, 'bvid': ?bvid, 'csrf': Accounts.main.csrf},
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
-    if (res.data['code'] == 0) {
-      SmartDialog.showToast(tr('http.user.showtoast_9899573b'));
-      return const Success(null);
-    } else {
-      SmartDialog.showToast(res.data['message'].toString());
-      return const Failure(null);
-    }
+    return res.acknowledge();
   }
 
   // 移除已观看
@@ -155,13 +147,7 @@ abstract final class UserHttp {
       data: params,
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
-    if (res.data['code'] == 0) {
-      SmartDialog.showToast(tr('http.user.showtoast_36387706'));
-      return const Success(null);
-    } else {
-      SmartDialog.showToast(res.data['message'].toString());
-      return const Failure(null);
-    }
+    return res.acknowledge();
   }
 
   // 清空稍后再看 // clean_type: null->all, 1->invalid, 2->viewed

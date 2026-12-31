@@ -11,7 +11,6 @@ import 'package:pilinarafuture/models_new/reply_interaction/data.dart';
 import 'package:pilinarafuture/utils/accounts.dart';
 import 'package:pilinarafuture/utils/accounts/account.dart';
 import 'package:dio/dio.dart';
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 
 abstract final class ReplyHttp {
   static final Options options = Options(
@@ -203,7 +202,7 @@ abstract final class ReplyHttp {
     return res.payload(ReplyInteractData.fromJson);
   }
 
-  static Future<LoadingState<void>> replySubjectModify({
+  static Future<LoadingState<String?>> replySubjectModify({
     required int oid,
     required int type,
     required int action,
@@ -218,14 +217,11 @@ abstract final class ReplyHttp {
       },
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
-    if (res.data['code'] == 0) {
-      if (res.data['data']?['action_toast'] case final String toast) {
-        SmartDialog.showToast(toast);
-      }
-      return const Success(null);
-    } else {
-      SmartDialog.showToast(res.data['message'].toString());
-      return const Failure(null);
-    }
+    return res.mapEnvelope(
+      (body) => switch (body['data']) {
+        {'action_toast': final String toast} => toast,
+        _ => null,
+      },
+    );
   }
 }

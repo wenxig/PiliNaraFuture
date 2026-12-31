@@ -1,10 +1,10 @@
+import 'package:pilinarafuture/features/video/presentation/resolve_part.dart';
 import 'package:pilinarafuture/common/widgets/video_card/cover_flight.dart';
 import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/badge.dart';
 import 'package:pilinarafuture/common/widgets/image/image_save.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/common/widgets/stat/stat.dart';
-import 'package:pilinarafuture/http/search.dart';
 import 'package:pilinarafuture/models/common/badge_type.dart';
 import 'package:pilinarafuture/design/stat_type.dart';
 import 'package:pilinarafuture/models_new/sub/sub_detail/media.dart';
@@ -37,7 +37,7 @@ class SubVideoCardH extends StatelessWidget {
       type: MaterialType.transparency,
       child: InkWell(
         onTap: flight.tap(() async {
-          final res = await SearchHttp.ab2cWithDimension(bvid: videoItem.bvid);
+          final res = await resolveVideoPart(bvid: videoItem.bvid);
           final cid = res?.cid;
           if (cid != null) {
             PageUtils.toVideoPage(

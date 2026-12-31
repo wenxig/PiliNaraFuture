@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/features/video/presentation/resolve_part.dart';
 import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/common/widgets/video_card/cover_flight.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
@@ -292,7 +293,7 @@ abstract final class PageUtils {
         try {
           String bvid = archive.bvid!;
           String cover = archive.cover!;
-          final res = await SearchHttp.ab2cWithDimension(bvid: bvid);
+          final res = await resolveVideoPart(bvid: bvid);
           final cid = res?.cid;
           if (cid != null) {
             toVideoPage(
@@ -353,7 +354,7 @@ abstract final class PageUtils {
         int aid = ugcSeason.aid!;
         String bvid = IdUtils.av2bv(aid);
         String cover = ugcSeason.cover!;
-        final res = await SearchHttp.ab2cWithDimension(bvid: bvid);
+        final res = await resolveVideoPart(bvid: bvid);
         final cid = res?.cid;
         if (cid != null) {
           toVideoPage(

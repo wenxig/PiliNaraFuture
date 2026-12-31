@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/features/watch_later/presentation/actions.dart';
 import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/widgets/dialog/dialog.dart';
@@ -39,14 +40,13 @@ mixin BaseLaterController
       return;
     }
     SmartDialog.showLoading(msg: tr('pages.later.controller.msg_7af78bc8'));
-    final res = await UserHttp.toViewDel(aids: aids);
+    final res = await removeFromWatchLater(aids: aids);
     SmartDialog.dismiss();
     if (res.isSuccess) {
       updateCount?.call(removeList.length);
       await afterDelete(removeList);
       return;
     }
-    res.toast();
   }
 
   @override

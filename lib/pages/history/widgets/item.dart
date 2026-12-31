@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/features/video/presentation/resolve_part.dart';
+import 'package:pilinarafuture/features/watch_later/presentation/actions.dart';
 import 'package:pilinarafuture/common/widgets/video_card/watch_progress.dart';
 import 'package:pilinarafuture/common/widgets/badge.dart';
 import 'package:pilinarafuture/common/widgets/video_card/cover_flight.dart';
@@ -7,8 +9,6 @@ import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/common/widgets/select_mask.dart';
-import 'package:pilinarafuture/http/search.dart';
-import 'package:pilinarafuture/http/user.dart';
 import 'package:pilinarafuture/models_new/history/list.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/dimension.dart';
 import 'package:pilinarafuture/pages/common/multi_select/base.dart';
@@ -146,7 +146,7 @@ class HistoryItem extends StatelessWidget {
                       business?.contains('article') != true)
                     PopupMenuItem(
                       onTap: () =>
-                          UserHttp.toViewLater(bvid: item.history.bvid),
+                          addToWatchLater(bvid: item.history.bvid),
                       height: 38,
                       child: Row(
                         children: [
@@ -282,7 +282,7 @@ Future<void> onPushHistory(HistoryItemModel item) async {
     int? cid = item.history.cid;
     Dimension? dimension;
     if (cid == null) {
-      if (await SearchHttp.ab2cWithDimension(
+      if (await resolveVideoPart(
             aid: aid,
             bvid: bvid,
             part: item.history.page,

@@ -183,6 +183,24 @@ final class Architecture {
             destination == 'app' && module != 'app' && file != 'main.dart') {
           yield 'Application assembly is private: $file -> $target';
         }
+        if (module == 'http' &&
+            (const {
+                  'pages',
+                  'router',
+                  'design',
+                  'package:get',
+                  'package:flutter_smart_dialog',
+                  'package:material_ui',
+                }.contains(destination) ||
+                target.contains('/presentation/') ||
+                target.startsWith('common/widgets/') ||
+                destination == 'package:flutter' &&
+                    !const {
+                      'package:flutter/foundation.dart',
+                      'package:flutter/services.dart',
+                    }.contains(target))) {
+          yield 'HTTP cannot present UI: $file -> $target';
+        }
         if (module == 'router' &&
             const {'pages', 'http', 'grpc'}.contains(destination)) {
           yield 'Navigation needs an injected builder or resolver: $file -> $target';

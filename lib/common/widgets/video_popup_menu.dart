@@ -1,10 +1,10 @@
+import 'package:pilinarafuture/features/watch_later/presentation/actions.dart';
 import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/widgets/custom_icon.dart';
 import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
-import 'package:pilinarafuture/http/user.dart';
 import 'package:pilinarafuture/http/video.dart';
 import 'package:pilinarafuture/models/home/rcmd/result.dart';
 import 'package:pilinarafuture/models/model_hot_video_item.dart';
@@ -409,7 +409,7 @@ class VideoPopupMenu extends StatelessWidget {
           _VideoCustomAction(
             tr('common.widgets.video_popup_menu.videocustomaction_5d2cb017'),
             const Icon(MdiIcons.clockTimeEightOutline, size: 16),
-            () => UserHttp.toViewLater(bvid: videoItem.bvid),
+            () => addToWatchLater(bvid: videoItem.bvid),
           ),
         if (videoItem.cid != null && Pref.enableAi)
           _VideoCustomAction(

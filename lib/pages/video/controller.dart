@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/features/watch_later/presentation/actions.dart';
 import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/observability/performance.dart';
 import 'package:pilinarafuture/http/observe_load.dart';
@@ -801,7 +802,7 @@ class VideoDetailController extends GetxController
                 (sourceType == SourceType.fav && args['isOwner'] == true)
             ? (item, index) async {
                 if (sourceType == SourceType.watchLater) {
-                  final res = await UserHttp.toViewDel(aids: item.aid!);
+                  final res = await removeFromWatchLater(aids: item.aid!);
                   if (res.isSuccess) {
                     mediaList.removeAt(index);
                   }

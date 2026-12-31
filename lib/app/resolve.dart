@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/features/video/presentation/resolve_part.dart';
 import 'package:pilinarafuture/http/dynamics.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/http/search.dart';
@@ -58,7 +59,7 @@ Future<RouteInput> resolveLocation(RouteInput input) async {
         }
       default:
         final part = int.tryParse(input.params['p'] ?? '');
-        final item = await SearchHttp.ab2cWithDimension(
+        final item = await resolveVideoPart(
           aid: args['aid'],
           bvid: args['bvid'],
           part: part,

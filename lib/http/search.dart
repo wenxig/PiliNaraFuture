@@ -20,8 +20,6 @@ import 'package:pilinarafuture/http/bangumi_roaming.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:material_ui/material_ui.dart';
 
 abstract final class SearchHttp {
   // 获取搜索建议
@@ -64,7 +62,7 @@ abstract final class SearchHttp {
     int? pubBegin,
     int? pubEnd,
     String? gaiaVtoken,
-    required ValueChanged<String> onSuccess,
+    required void Function(String) onSuccess,
   }) async {
     final area = switch (searchType) {
       .taiwanBangumi => 'tw',
@@ -169,13 +167,9 @@ abstract final class SearchHttp {
     }
   }
 
-  static Future<int?> ab2c({dynamic aid, dynamic bvid, int? part}) async {
-    return (await ab2cWithDimension(aid: aid, bvid: bvid, part: part))?.cid;
-  }
-
-  static Future<PageItem?> ab2cWithDimension({
-    dynamic aid,
-    dynamic bvid,
+  static Future<LoadingState<PageItem?>> videoPart({
+    Object? aid,
+    Object? bvid,
     int? part,
     int? cid,
   }) async {
@@ -183,23 +177,16 @@ abstract final class SearchHttp {
       Api.ab2c,
       queryParameters: {'aid': ?aid, 'bvid': ?bvid},
     );
-    if (res.data['code'] == 0) {
-      if (res.data['data'] case List list) {
-        final target = part != null
-            ? list.getOrNull(part - 1)
-            : cid == null
-            ? list.firstOrNull
-            : list.where((e) => e['cid'] == cid).firstOrNull;
-        if (cid != null && target?['cid'] != cid) return null;
-        if (target != null) {
-          return PageItem.fromJson(target);
-        }
-      }
-      return null;
-    } else {
-      SmartDialog.showToast("ab2c error: ${res.data['message']}");
-      return null;
-    }
+    return res.payload((List? list) {
+      if (list == null) return null;
+      final target = part != null
+          ? list.getOrNull(part - 1)
+          : cid == null
+          ? list.firstOrNull
+          : list.where((e) => e['cid'] == cid).firstOrNull;
+      if (target == null || (cid != null && target['cid'] != cid)) return null;
+      return PageItem.fromJson(target);
+    });
   }
 
   static Future<LoadingState<PgcInfoModel>> pgcInfo({
