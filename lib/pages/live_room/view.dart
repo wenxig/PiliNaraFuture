@@ -34,11 +34,11 @@ import 'package:pilinarafuture/models_new/live/live_room_info_h5/data.dart';
 import 'package:pilinarafuture/models_new/live/room_board.dart';
 import 'package:pilinarafuture/pages/fans_medal/controller.dart';
 import 'package:pilinarafuture/pages/fans_medal/medal_setting_mixin.dart';
-import 'package:pilinarafuture/pages/live_emote/controller.dart';
 import 'package:pilinarafuture/pages/live_room/contribution_rank/controller.dart';
 import 'package:pilinarafuture/pages/live_room/contribution_rank/view.dart';
 import 'package:pilinarafuture/pages/live_room/controller.dart';
 import 'package:pilinarafuture/pages/live_room/medal/medal_mixin.dart';
+import 'package:pilinarafuture/pages/live_room/send_danmaku/open.dart';
 import 'package:pilinarafuture/pages/live_room/superchat/preview.dart';
 import 'package:pilinarafuture/pages/live_room/superchat/superchat_card.dart';
 import 'package:pilinarafuture/pages/live_room/superchat/superchat_panel.dart';
@@ -446,7 +446,6 @@ class _LiveRoomPageState extends State<LiveRoomPage>
     if (!_transferredPlayerRefToPip) {
       plPlayerController.dispose();
     }
-    Get.delete<LiveEmotePanelController>(tag: liveController.roomId.toString());
     for (final e in LiveContributionRankType.values) {
       Get.delete<ContributionRankController>(
         tag: '${liveController.roomId}${e.name}',
@@ -507,7 +506,7 @@ class _LiveRoomPageState extends State<LiveRoomPage>
     if (plPlayerController.keyboardControl) {
       child = PlayerFocus(
         plPlayerController: plPlayerController,
-        onSendDanmaku: liveController.onSendDanmaku,
+        onSendDanmaku: () => liveController.onSendDanmaku(context),
         onRefresh: liveController.queryLiveUrl,
         child: child,
       );
@@ -554,7 +553,7 @@ class _LiveRoomPageState extends State<LiveRoomPage>
               title: roomInfoH5?.roomInfo?.title,
               upName: roomInfoH5?.anchorInfo?.baseInfo?.uname,
               plPlayerController: plPlayerController,
-              onSendDanmaku: liveController.onSendDanmaku,
+              onSendDanmaku: () => liveController.onSendDanmaku(context),
               onPlayAudio: liveController.queryLiveUrl,
               isPortrait: isPortrait,
               liveController: liveController,
@@ -1719,7 +1718,7 @@ class _LiveRoomPageState extends State<LiveRoomPage>
         color: Color(0x30000000),
       ),
       child: GestureDetector(
-        onTap: liveController.onSendDanmaku,
+        onTap: () => liveController.onSendDanmaku(context),
         behavior: .opaque,
         child: Padding(
           padding: const .only(top: 5, bottom: 10),
@@ -1783,7 +1782,8 @@ class _LiveRoomPageState extends State<LiveRoomPage>
                             style: IconButton.styleFrom(
                               padding: EdgeInsets.zero,
                             ),
-                            onPressed: () => liveController.onSendDanmaku(true),
+                            onPressed: () =>
+                                liveController.onSendDanmaku(context, true),
                             icon: const Icon(
                               size: 22,
                               color: baseWhite,

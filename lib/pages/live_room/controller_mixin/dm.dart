@@ -3,7 +3,7 @@ part of 'package:pilinarafuture/pages/live_room/controller.dart';
 mixin _LiveDMMixin
     on GetxController, _LiveDataMixin, _LiveSCMixin, _LiveBlockMixin {
   LiveDmInfoData? dmInfo;
-  List<RichTextItem>? savedDanmaku;
+  final chatDraft = LiveChatDraft();
 
   int builtLength = 0;
   final messages = ListSignal(<dynamic>[]);
@@ -102,8 +102,7 @@ mixin _LiveDMMixin
   void onClose() {
     if (!isInPipMode.value) {
       messages.clear();
-      savedDanmaku?.clear();
-      savedDanmaku = null;
+      chatDraft.reset();
       scrollController
         ..removeListener(_scrollListener)
         ..dispose();

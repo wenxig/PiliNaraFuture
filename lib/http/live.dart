@@ -1,19 +1,19 @@
-import 'package:pilinarafuture/utils/storage_pref.dart';
-import 'package:pilinarafuture/features/people/data/directory.dart';
-import 'package:pilinarafuture/http/transport/response.dart';
-import 'package:pilinarafuture/models_new/live/room_board.dart';
-
 import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
 
 import 'package:crypto/crypto.dart';
+import 'package:dio/dio.dart';
 import 'package:hashlib/hashlib.dart' show sha3_384, sha3_512, blake2b512;
+
 import 'package:pilinarafuture/common/constants.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/features/people/data/directory.dart';
 import 'package:pilinarafuture/http/api.dart';
 import 'package:pilinarafuture/http/browser_ua.dart';
 import 'package:pilinarafuture/http/client.dart';
-import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/http/transport/response.dart';
 import 'package:pilinarafuture/models/common/account_type.dart';
 import 'package:pilinarafuture/models/common/live/live_contribution_rank_type.dart';
 import 'package:pilinarafuture/models/common/live/live_search_type.dart';
@@ -37,11 +37,11 @@ import 'package:pilinarafuture/models_new/live/live_room_play_info/data.dart';
 import 'package:pilinarafuture/models_new/live/live_search/data.dart';
 import 'package:pilinarafuture/models_new/live/live_second_list/data.dart';
 import 'package:pilinarafuture/models_new/live/live_superchat/data.dart';
-import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/models_new/live/room_board.dart';
 import 'package:pilinarafuture/utils/accounts/account.dart';
 import 'package:pilinarafuture/utils/app_sign.dart';
+import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/wbi_sign.dart';
-import 'package:dio/dio.dart';
 
 abstract final class LiveHttp {
   static Account get recommend => activeAccounts.get(AccountType.recommend);
@@ -54,9 +54,11 @@ abstract final class LiveHttp {
     int replyMid = 0,
     String replayDmid = '',
   }) async {
-    String csrf = activeAccounts.main.csrf;
+    final actor = activeAccounts.main;
+    final csrf = actor.csrf;
     final res = await biliHttp.post(
       Api.sendLiveMsg,
+      options: Options(extra: {'account': actor}),
       queryParameters: await WbiSign.makSign({'web_location': 444.8}),
       data: FormData.fromMap({
         'bubble': 0,

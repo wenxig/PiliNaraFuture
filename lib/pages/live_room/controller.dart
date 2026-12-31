@@ -4,7 +4,7 @@ import 'dart:math' as math;
 
 import 'package:canvas_danmaku/canvas_danmaku.dart';
 import 'package:easy_debounce/easy_throttle.dart';
-import 'package:flutter/foundation.dart' show kDebugMode, kReleaseMode;
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
@@ -12,7 +12,6 @@ import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
 import 'package:pilinarafuture/common/app_motion.dart';
 import 'package:pilinarafuture/common/widgets/dialog/report.dart';
-import 'package:pilinarafuture/common/widgets/flutter/text_field/controller.dart';
 import 'package:pilinarafuture/common/widgets/image/platform_image.dart';
 import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/design/route_result.dart';
@@ -20,6 +19,7 @@ import 'package:pilinarafuture/domain/danmaku/metadata.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/features/live/domain/room_rules.dart';
+import 'package:pilinarafuture/features/live/presentation/chat_draft.dart';
 import 'package:pilinarafuture/features/people/data/relationships.dart';
 import 'package:pilinarafuture/http/live.dart';
 import 'package:pilinarafuture/http/video.dart';
@@ -39,9 +39,7 @@ import 'package:pilinarafuture/models_new/live/live_room_play_info/data.dart';
 import 'package:pilinarafuture/models_new/live/live_room_play_info/stream.dart';
 import 'package:pilinarafuture/models_new/live/live_superchat/item.dart';
 import 'package:pilinarafuture/models_new/live/room_board.dart';
-import 'package:pilinarafuture/pages/common/publish/publish_route.dart';
 import 'package:pilinarafuture/pages/fans_medal/controller.dart';
-import 'package:pilinarafuture/pages/live_room/send_danmaku/view.dart';
 import 'package:pilinarafuture/pages/video/widgets/header_control.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/data_source.dart';
@@ -569,55 +567,6 @@ class LiveRoomController extends GetxController
 
   void toastNotLogin() {
     SmartDialog.showToast(tr('pages.live_room.controller.showtoast_14a2c5dc'));
-  }
-
-  void onSendDanmaku([bool fromEmote = false]) {
-    if (kReleaseMode && !isMainLogin) {
-      toastNotLogin();
-      return;
-    }
-    getUserMedal();
-    Get.key.currentState!.push(
-      PublishRoute(
-        barrierColor: Colors.transparent,
-        pageBuilder: (context, animation, secondaryAnimation) {
-          return Theme(
-            data: appTheme.darkTheme,
-            child: LiveSendDmPanel(
-              liveRoomController: this,
-              items: savedDanmaku,
-              autofocus: !fromEmote,
-              panelType: fromEmote ? .emoji : .none,
-              onSave: (msg) {
-                if (msg.isEmpty) {
-                  savedDanmaku?.clear();
-                  savedDanmaku = null;
-                } else {
-                  savedDanmaku = msg.toList();
-                }
-              },
-            ),
-          );
-        },
-        transitionDuration: fromEmote
-            ? const Duration(milliseconds: 400)
-            : PlatformUtils.isDesktop
-            ? const Duration(milliseconds: 350)
-            : const Duration(milliseconds: 400),
-      ),
-    );
-  }
-
-  void onAtUser(DanmakuMsg item) {
-    savedDanmaku = [
-      RichTextItem.fromStart(
-        '@${item.name} ',
-        rawText: item.extra.mid.toString(),
-        type: .at,
-        id: item.extra.id.toString(),
-      ),
-    ];
-    onSendDanmaku();
   }
 
   void reportSC(SuperChatItem item) {
