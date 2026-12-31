@@ -18,6 +18,7 @@ import 'package:pilinarafuture/common/widgets/simple_colored_box.dart';
 import 'package:pilinarafuture/common/widgets/sliver/sliver_pinned_header.dart';
 import 'package:pilinarafuture/common/widgets/view_safe_area.dart';
 import 'package:pilinarafuture/design/confirm_dialog.dart';
+import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/replies/domain/share.dart';
 import 'package:pilinarafuture/features/replies/presentation/playback.dart';
@@ -154,7 +155,7 @@ class _VideoReplyReplyPanelState extends State<VideoReplyReplyPanel>
     Widget child() => Stack(
       fit: StackFit.expand,
       children: [
-        enableSlide ? slideList() : buildList(),
+        buildList(),
         PositionedDirectional(
           end: 16,
           bottom: 12 + MediaQuery.paddingOf(context).bottom,
@@ -198,7 +199,7 @@ class _VideoReplyReplyPanelState extends State<VideoReplyReplyPanel>
                             'pages.video.reply_reply.view.tooltip_3fd47edc',
                           ),
                           icon: const Icon(Icons.close, size: 20),
-                          onPressed: Get.back,
+                          onPressed: () => finishRoute(context),
                         ),
                       ],
                     ),

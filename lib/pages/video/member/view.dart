@@ -16,6 +16,7 @@ import 'package:pilinarafuture/common/widgets/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show platformAlwaysClampingPhysics;
 import 'package:pilinarafuture/common/widgets/sliver/sliver_pinned_header.dart';
+import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/design/user_info_type.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
@@ -243,7 +244,7 @@ class _HorizontalMemberPageState extends State<HorizontalMemberPage> {
                           videoItem: videoItem,
                           bvid: _bvid,
                           onTap: () {
-                            Get.back();
+                            if (!finishRoute(context)) return;
                             widget.ugcIntroController.onChangeEpisode(
                               BaseEpisodeItem(
                                 bvid: videoItem.bvid,

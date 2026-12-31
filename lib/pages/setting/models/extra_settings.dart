@@ -23,7 +23,6 @@ import 'package:pilinarafuture/http/fav.dart';
 import 'package:pilinarafuture/http/network_proxy.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/sponsor_block/skip_type.dart';
-import 'package:pilinarafuture/pages/common/slide/common_slide_page.dart';
 import 'package:pilinarafuture/pages/home/controller.dart';
 import 'package:pilinarafuture/pages/setting/models/model.dart';
 import 'package:pilinarafuture/pages/setting/widgets/browser_relay_dialog.dart';
@@ -176,7 +175,6 @@ List<SettingsModel> get extraSettings => [
     leading: const Icon(CustomIcons.touch_app_rotate_270),
     setKey: SettingBoxKey.slideDismissReplyPage,
     defaultVal: PlatformUtils.isIOS,
-    onChanged: (value) => CommonSlideMixin.slideDismissReplyPage = value,
   ),
   SwitchModel(
     title: tr('pages.setting.models.extra_settings.title_e751debf'),

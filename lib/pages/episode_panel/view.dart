@@ -2,7 +2,6 @@ import 'package:collection/collection.dart';
 import 'package:easy_debounce/easy_debounce.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
 import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
@@ -19,6 +18,7 @@ import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
 import 'package:pilinarafuture/common/widgets/stat/stat.dart';
 import 'package:pilinarafuture/design/image_dimensions.dart';
 import 'package:pilinarafuture/design/load_feedback.dart';
+import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/http/fav.dart';
@@ -374,8 +374,7 @@ class EpisodePanelState extends State<EpisodePanel>
   }
 
   void _pop() {
-    _removeListener();
-    Get.back();
+    if (finishRoute(context)) _removeListener();
   }
 
   @override
@@ -392,7 +391,7 @@ class EpisodePanelState extends State<EpisodePanel>
             tabs: _sections.map((e) => Tab(text: e.title)).toList(),
             dividerColor: colorScheme.outline.withValues(alpha: 0.1),
           ),
-        Expanded(child: enableSlide ? slideList() : buildList()),
+        Expanded(child: buildList()),
       ],
     );
     if (!_isSidePanel) {
@@ -822,7 +821,7 @@ class EpisodePanelState extends State<EpisodePanel>
             iconSize: 22,
             tooltip: tr('pages.episode_panel.view.tooltip_3fd47edc'),
             icon: const Icon(Icons.close),
-            onPressed: Get.back,
+            onPressed: () => finishRoute(context),
           ),
       ],
     ),

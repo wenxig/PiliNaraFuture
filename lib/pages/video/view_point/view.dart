@@ -1,6 +1,5 @@
 import 'dart:math';
 
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
@@ -9,6 +8,7 @@ import 'package:pilinarafuture/common/widgets/button/icon_button.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/common/widgets/progress_bar/segment_progress_bar.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
+import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/pages/common/slide/common_slide_page.dart';
 import 'package:pilinarafuture/pages/video/controller.dart';
@@ -33,7 +33,7 @@ class ViewPointsPage extends CommonSlidePage {
 }
 
 class _ViewPointsPageState extends State<ViewPointsPage>
-    with SingleTickerProviderStateMixin, CommonSlideMixin, ScrollOffsetMixin {
+    with CommonSlideMixin, ScrollOffsetMixin {
   VideoDetailController get videoDetailController =>
       widget.videoDetailController;
   PlPlayerController? get plPlayerController => widget.plPlayerController;
@@ -118,13 +118,13 @@ class _ViewPointsPageState extends State<ViewPointsPage>
               size: 30,
               icon: const Icon(Icons.clear),
               tooltip: tr('pages.video.view_point.view.tooltip_3fd47edc'),
-              onPressed: Get.back,
+              onPressed: () => finishRoute(context),
             ),
             const SizedBox(width: 16),
           ],
         ),
       ),
-      body: enableSlide ? slideList() : buildList(),
+      body: buildList(),
     );
   }
 
@@ -161,7 +161,7 @@ class _ViewPointsPageState extends State<ViewPointsPage>
       child: InkWell(
         onTap: segment.from != null
             ? () {
-                Get.back();
+                if (!finishRoute(context)) return;
                 plPlayerController?.seekTo(Duration(seconds: segment.from!));
               }
             : null,

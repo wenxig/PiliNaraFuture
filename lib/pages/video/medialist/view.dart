@@ -1,7 +1,6 @@
 import 'dart:math';
 
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
 import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
@@ -13,6 +12,7 @@ import 'package:pilinarafuture/common/widgets/image/image_save.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/common/widgets/stat/stat.dart';
 import 'package:pilinarafuture/design/confirm_dialog.dart';
+import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/design/stat_type.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/badge_type.dart';
@@ -57,7 +57,7 @@ class MediaListPanel extends CommonSlidePage {
 }
 
 class _MediaListPanelState extends State<MediaListPanel>
-    with SingleTickerProviderStateMixin, CommonSlideMixin, ScrollOffsetMixin {
+    with CommonSlideMixin, ScrollOffsetMixin {
   @override
   final scrollController = ScrollController();
   @override
@@ -118,7 +118,7 @@ class _MediaListPanelState extends State<MediaListPanel>
                     _ => const Icon(MdiIcons.sortAscending),
                   },
                   onPressed: () {
-                    Get.back();
+                    if (!finishRoute(context)) return;
                     widget.onReverse();
                   },
                 ),
@@ -126,13 +126,13 @@ class _MediaListPanelState extends State<MediaListPanel>
                   iconSize: 20,
                   tooltip: tr('pages.video.medialist.view.tooltip_3fd47edc'),
                   icon: const Icon(Icons.close),
-                  onPressed: Get.back,
+                  onPressed: () => finishRoute(context),
                 ),
                 const SizedBox(width: 14),
               ],
             ),
           ),
-          Expanded(child: enableSlide ? slideList() : buildList()),
+          Expanded(child: buildList()),
         ],
       ),
     );
@@ -204,7 +204,7 @@ class _MediaListPanelState extends State<MediaListPanel>
                 );
                 return;
               }
-              Get.back();
+              if (!finishRoute(context)) return;
               widget.onChangeEpisode(item, manual: true);
             },
             onLongPress: onLongPress,

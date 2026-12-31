@@ -17,6 +17,7 @@ import 'package:pilinarafuture/common/widgets/flutter/text_field/controller.dart
 import 'package:pilinarafuture/common/widgets/flutter/text_field/text_field.dart';
 import 'package:pilinarafuture/design/confirm_dialog.dart';
 import 'package:pilinarafuture/design/motion/size.dart';
+import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/page.dart';
 import 'package:pilinarafuture/pages/ai_chat/controller.dart';
@@ -39,8 +40,7 @@ class AiChatPage extends CommonSlidePage {
   State<AiChatPage> createState() => _AiChatPageState();
 }
 
-class _AiChatPageState extends State<AiChatPage>
-    with SingleTickerProviderStateMixin, CommonSlideMixin {
+class _AiChatPageState extends State<AiChatPage> with CommonSlideMixin {
   late final AiChatController chatCtl;
   final _inputCtl = RichTextEditingController();
   final _focusNode = FocusNode(onKeyEvent: _handleKeyEvent);
@@ -368,7 +368,7 @@ class _AiChatPageState extends State<AiChatPage>
           children: [
             // Drag handle
             GestureDetector(
-              onTap: Get.back,
+              onTap: () => finishRoute(context),
               child: SizedBox(
                 height: _isCompact ? 24 : 35,
                 child: Center(
@@ -480,7 +480,7 @@ class _AiChatPageState extends State<AiChatPage>
               ),
             ),
             // Content area (slideable)
-            Expanded(child: enableSlide ? slideList() : buildList()),
+            Expanded(child: buildList()),
 
             // Input bar
             SignalBuilder(

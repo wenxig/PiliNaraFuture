@@ -251,8 +251,7 @@ class PostPanel extends CommonSlidePage {
   }
 }
 
-class _PostPanelState extends State<PostPanel>
-    with SingleTickerProviderStateMixin, CommonSlideMixin {
+class _PostPanelState extends State<PostPanel> with CommonSlideMixin {
   late final VideoDetailController videoDetailController =
       widget.videoDetailController;
   late final PlPlayerController plPlayerController = widget.plPlayerController;
@@ -301,14 +300,14 @@ class _PostPanelState extends State<PostPanel>
               size: 32,
               context: context,
               tooltip: tr('pages.video.post_panel.view.tooltip_3fd47edc'),
-              onPressed: Get.back,
+              onPressed: () => finishRoute(context),
               icon: const Icon(Icons.close),
             ),
             const SizedBox(width: 16),
           ],
         ),
       ),
-      body: enableSlide ? slideList() : buildList(),
+      body: buildList(),
       fab: list.isEmpty
           ? null
           : Padding(

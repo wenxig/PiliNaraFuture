@@ -1,4 +1,3 @@
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/common/widgets/keep_alive_wrapper.dart';
@@ -7,6 +6,7 @@ import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show tabBarScrollPhysics;
 import 'package:pilinarafuture/common/widgets/selection_text.dart';
 import 'package:pilinarafuture/common/widgets/stat/stat.dart';
+import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/design/stat_type.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/pgc/pgc_info_model/result.dart';
@@ -93,12 +93,12 @@ class _IntroDetailState extends State<PgcIntroPanel>
                   'pages.video.introduction.pgc.widgets.intro_detail.tooltip_3fd47edc',
                 ),
                 icon: const Icon(Icons.close, size: 20),
-                onPressed: Get.back,
+                onPressed: () => finishRoute(context),
               ),
               const SizedBox(width: 2),
             ],
           ),
-          Expanded(child: enableSlide ? slideList() : buildList()),
+          Expanded(child: buildList()),
         ],
       ),
     );

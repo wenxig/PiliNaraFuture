@@ -127,8 +127,7 @@ class AiConclusionPanel extends CommonSlidePage {
   }
 }
 
-class _AiDetailState extends State<AiConclusionPanel>
-    with SingleTickerProviderStateMixin, CommonSlideMixin {
+class _AiDetailState extends State<AiConclusionPanel> with CommonSlideMixin {
   @override
   Widget buildPage() {
     return Material(
@@ -154,7 +153,7 @@ class _AiDetailState extends State<AiConclusionPanel>
             ),
           ),
           Expanded(
-            child: enableSlide ? slideList() : buildList(),
+            child: buildList(),
           ),
         ],
       ),

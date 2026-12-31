@@ -8,6 +8,7 @@ import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/mini_scaffold.dart';
+import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
@@ -38,8 +39,7 @@ class NoteListPage extends CommonSlidePage {
   State<NoteListPage> createState() => _NoteListPageState();
 }
 
-class _NoteListPageState extends State<NoteListPage>
-    with SingleTickerProviderStateMixin, CommonSlideMixin {
+class _NoteListPageState extends State<NoteListPage> with CommonSlideMixin {
   late final NoteListPageCtr _controller;
 
   @override
@@ -91,13 +91,13 @@ class _NoteListPageState extends State<NoteListPage>
                   IconButton(
                     tooltip: tr('pages.video.note.view.tooltip_3fd47edc'),
                     icon: const Icon(Icons.close, size: 20),
-                    onPressed: Get.back,
+                    onPressed: () => finishRoute(context),
                   ),
                   const SizedBox(width: 2),
                 ],
               ),
             ),
-            Expanded(child: enableSlide ? slideList() : buildList()),
+            Expanded(child: buildList()),
           ],
         ),
       ),
