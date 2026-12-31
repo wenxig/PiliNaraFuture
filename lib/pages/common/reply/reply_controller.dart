@@ -29,7 +29,7 @@ import 'package:pilinarafuture/utils/feed_back.dart';
 import 'package:pilinarafuture/utils/reply_utils.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 
-mixin MainReplyLocateMixin on ReplyLocateMixin<MainListReply> {
+mixin MainReplyLocateMixin on ReplyController<MainListReply> {
   bool _located = false;
 
   Int64? targetRootRpId; // highlight
@@ -53,16 +53,7 @@ mixin MainReplyLocateMixin on ReplyLocateMixin<MainListReply> {
   }
 
   void onAnimRootReply(ReplyInfo rootReply) {
-    targetRootRpId = rootRpId;
-    WidgetsBinding.instance.addPostFrameCallback(
-      (_) {
-        if (!isClosed) {
-          colorAnimController
-              .forward(from: 0)
-              .whenComplete(clearTargetRootRpId);
-        }
-      },
-    );
+    targetRootRpId = rootReply.id;
   }
 }
 

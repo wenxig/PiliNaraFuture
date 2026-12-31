@@ -26,11 +26,7 @@ import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/url_utils.dart';
 
 class ArticleController extends CommonDynController
-    with
-        GetSingleTickerProviderStateMixin,
-        ReplyLocateMixin,
-        MainReplyLocateMixin,
-        DynReplyLocateMixin {
+    with MainReplyLocateMixin, DynReplyLocateMixin {
   late String id;
   late String type;
   String? _entryTitle;

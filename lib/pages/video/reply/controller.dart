@@ -27,8 +27,6 @@ import 'package:pilinarafuture/utils/id_utils.dart';
 class VideoReplyController extends ReplyController<MainListReply>
     with
         ReplyVoteMixin,
-        GetSingleTickerProviderStateMixin,
-        ReplyLocateMixin,
         MainReplyLocateMixin,
         BaseReplyFoldMixin<MainListReply>,
         ReplyFoldMixin {

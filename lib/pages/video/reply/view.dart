@@ -10,6 +10,7 @@ import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/sliver/sliver_floating_header.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/replies/presentation/highlight.dart';
 import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
     show ReplyInfo, MainListReply;
 import 'package:pilinarafuture/i18n/strings.dart';
@@ -68,7 +69,6 @@ class _VideoReplyPanelState extends State<VideoReplyPanel>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    controller.didChangeDependencies(context);
     colorScheme = ColorScheme.of(context);
   }
 
@@ -163,7 +163,7 @@ class _VideoReplyPanelState extends State<VideoReplyPanel>
     );
   }
 
-  final _targetKey = GlobalKey();
+  final _targetKey = GlobalKey<ReplyHighlightState>();
   bool _locating = false;
 
   void _locate(ScrollPosition position) {
@@ -175,7 +175,7 @@ class _VideoReplyPanelState extends State<VideoReplyPanel>
           mounted && !controller.isClosed && controller.targetRootRpId == id;
       try {
         if (await revealVideoReply(position, _targetKey, active) && active()) {
-          await controller.colorAnimController.forward(from: 0);
+          await _targetKey.currentState?.flash();
         }
       } finally {
         if (active()) {
@@ -239,9 +239,10 @@ class _VideoReplyPanelState extends State<VideoReplyPanel>
                 );
                 if (index == targetIndex &&
                     controller.targetRootRpId == target) {
-                  return KeyedSubtree(
+                  return ReplyHighlight(
                     key: _targetKey,
-                    child: controller.colorAnimWrapper(colorScheme, child),
+                    autoStart: false,
+                    child: child,
                   );
                 }
                 return child;

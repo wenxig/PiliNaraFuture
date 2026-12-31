@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart' show ValueChanged;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
 
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show ReloadMixin;
@@ -19,12 +18,7 @@ import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/id_utils.dart';
 
 class DynamicDetailController extends CommonDynController
-    with
-        ReloadMixin,
-        GetSingleTickerProviderStateMixin,
-        ReplyLocateMixin,
-        MainReplyLocateMixin,
-        DynReplyLocateMixin {
+    with ReloadMixin, MainReplyLocateMixin, DynReplyLocateMixin {
   static const String _kWebLinkPlaceholder = '网页链接';
   DynamicDetailController({
     required this.dynItem,

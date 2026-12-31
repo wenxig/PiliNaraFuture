@@ -16,6 +16,7 @@ import 'package:pilinarafuture/common/widgets/sliver/sliver_pinned_header.dart';
 import 'package:pilinarafuture/common/widgets/view_safe_area.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/replies/domain/share.dart';
+import 'package:pilinarafuture/features/replies/presentation/highlight.dart';
 import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
     show ReplyInfo, MainListReply;
 import 'package:pilinarafuture/i18n/strings.dart';
@@ -51,25 +52,25 @@ mixin DynReplyLocateStateMixin<T extends StatefulWidget>
       controller as DynReplyLocateMixin;
 
   @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    dynReplyLocateCtr.didChangeDependencies(context);
-  }
-
-  @override
   Widget buildReply(BuildContext context, int index, ReplyInfo item) {
     final child = super.buildReply(context, index, item);
     final controller = dynReplyLocateCtr;
     if (item.id == controller.targetRootRpId) {
       final targetSecondRpId = controller.targetSecondRpId;
       if (targetSecondRpId == null) {
-        return controller.colorAnimWrapper(theme.colorScheme, child);
+        return ReplyHighlight(
+          key: ValueKey(item.id),
+          onEnd: controller.clearTargetRootRpId,
+          child: child,
+        );
       } else {
         controller
           ..targetRootRpId = null
           ..targetSecondRpId = null;
         WidgetsBinding.instance.addPostFrameCallback(
-          (_) => replyReply(context, item, targetSecondRpId),
+          (_) {
+            if (context.mounted) replyReply(context, item, targetSecondRpId);
+          },
         );
       }
     }
