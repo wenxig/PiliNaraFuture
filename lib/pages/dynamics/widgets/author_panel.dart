@@ -1,43 +1,43 @@
-import 'package:pilinarafuture/features/people/presentation/remarks.dart';
-import 'package:pilinarafuture/features/people/data/directory.dart';
-import 'package:pilinarafuture/features/watch_later/presentation/actions.dart';
-import 'package:pilinarafuture/design/load_feedback.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/router/navigation.dart';
-
 import 'dart:math';
+
+import 'package:flutter/foundation.dart' show kDebugMode;
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/common/assets.dart';
 import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/custom_icon.dart';
 import 'package:pilinarafuture/common/widgets/dialog/report.dart';
+import 'package:pilinarafuture/common/widgets/image/platform_image.dart';
 import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/common/widgets/translucent_row.dart';
-import 'package:pilinarafuture/http/constants.dart';
+import 'package:pilinarafuture/design/image_dimensions.dart';
+import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/features/people/data/directory.dart';
+import 'package:pilinarafuture/features/people/presentation/remarks.dart';
+import 'package:pilinarafuture/features/watch_later/presentation/actions.dart';
+import 'package:pilinarafuture/http/constants.dart';
 import 'package:pilinarafuture/http/reply.dart';
 import 'package:pilinarafuture/http/user.dart';
 import 'package:pilinarafuture/http/video.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/dynamics/result.dart';
 import 'package:pilinarafuture/pages/dynamics/controller.dart';
 import 'package:pilinarafuture/pages/save_panel/view.dart';
 import 'package:pilinarafuture/pages/setting/dynamics_setting.dart';
-import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/utils/bili_utils.dart';
 import 'package:pilinarafuture/utils/color_utils.dart';
 import 'package:pilinarafuture/utils/date_utils.dart';
-import 'package:pilinarafuture/design/image_dimensions.dart';
 import 'package:pilinarafuture/utils/extension/theme_ext.dart';
 import 'package:pilinarafuture/utils/feed_back.dart';
 import 'package:pilinarafuture/utils/image_utils.dart';
 import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:pilinarafuture/utils/request_utils.dart';
 import 'package:pilinarafuture/utils/share_utils.dart';
-import 'package:pilinarafuture/common/widgets/image/platform_image.dart';
-import 'package:flutter/foundation.dart' show kDebugMode;
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
 
 class AuthorPanel extends StatelessWidget {
   final DynamicItemModel item;
@@ -324,8 +324,7 @@ class AuthorPanel extends StatelessWidget {
                 ),
               ListTile(
                 onTap: () {
-                  Get.back();
-                  SavePanel.toSavePanel(item: item);
+                  SavePanel.toSavePanel(context1, item: item);
                 },
                 minLeadingWidth: 0,
                 leading: const Icon(Icons.save_alt, size: 19),

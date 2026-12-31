@@ -22,6 +22,7 @@ import 'package:pilinarafuture/common/widgets/sliver/sliver_to_box_adapter.dart'
 import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/features/replies/domain/share.dart';
 import 'package:pilinarafuture/http/music.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/image_preview_type.dart';
@@ -60,7 +61,17 @@ class _MusicDetailPageState extends CommonDynPageState<MusicDetailPage> {
   );
 
   @override
-  dynamic get arguments => null;
+  ReplyShare shareReply() {
+    final item = controller.infoState.peek().dataOrNull;
+    final date = DateTime.tryParse(item?.musicPublish ?? '');
+    return ReplyShare(
+      enterUri: controller.shareUrl,
+      cover: item?.mvCover,
+      title: item?.musicTitle,
+      square: true,
+      publishedAt: date == null ? null : date.millisecondsSinceEpoch ~/ 1000,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {

@@ -1,47 +1,58 @@
-import 'package:pilinarafuture/features/people/presentation/remarks.dart';
-import 'package:pilinarafuture/features/people/data/directory.dart';
-import 'package:pilinarafuture/pages/video/reply/preview_order.dart';
-import 'package:pilinarafuture/common/widgets/press_feedback.dart';
-import 'package:pilinarafuture/models/avatar_layers.dart';
-import 'package:pilinarafuture/settings/settings.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/router/navigation.dart';
-import 'package:pilinarafuture/common/widgets/ai_reply_filter.dart';
-import 'package:pilinarafuture/services/ai_reply/filter.dart';
-
 import 'dart:math';
+
+import 'package:collection/collection.dart' show IterableExtension;
+import 'package:fixnum/fixnum.dart';
+import 'package:flutter/foundation.dart' show kDebugMode;
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/common/assets.dart';
 import 'package:pilinarafuture/common/constants.dart';
 import 'package:pilinarafuture/common/style.dart';
+import 'package:pilinarafuture/common/widgets/ai_reply_filter.dart';
 import 'package:pilinarafuture/common/widgets/badge.dart';
 import 'package:pilinarafuture/common/widgets/custom_icon.dart';
-import 'package:pilinarafuture/design/confirm_dialog.dart';
 import 'package:pilinarafuture/common/widgets/dialog/report.dart';
 import 'package:pilinarafuture/common/widgets/emote_tooltip.dart';
 import 'package:pilinarafuture/common/widgets/gesture/tap_gesture_recognizer.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
+import 'package:pilinarafuture/common/widgets/image/platform_image.dart';
 import 'package:pilinarafuture/common/widgets/image_grid/image_grid_view.dart';
 import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
+import 'package:pilinarafuture/common/widgets/press_feedback.dart';
 import 'package:pilinarafuture/common/widgets/text_ellipsis/text_ellipsis.dart';
 import 'package:pilinarafuture/common/widgets/text_more/text_more.dart';
 import 'package:pilinarafuture/common/widgets/translucent_row.dart';
+import 'package:pilinarafuture/design/confirm_dialog.dart';
+import 'package:pilinarafuture/design/image_dimensions.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/features/people/data/directory.dart';
+import 'package:pilinarafuture/features/people/presentation/remarks.dart';
+import 'package:pilinarafuture/features/replies/data/archive.dart';
+import 'package:pilinarafuture/features/replies/data/commands.dart';
+import 'package:pilinarafuture/features/replies/domain/share.dart';
 import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
     show ReplyInfo, ReplyControl, Content, Url, ReplyControl_VoteOption, Emote;
 import 'package:pilinarafuture/grpc/reply.dart';
-import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/http/reply.dart';
-import 'package:pilinarafuture/features/replies/data/commands.dart';
+import 'package:pilinarafuture/http/web_theme.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/models/avatar_layers.dart';
+import 'package:pilinarafuture/pages/audio/controller.dart';
 import 'package:pilinarafuture/pages/dynamics/widgets/vote.dart';
 import 'package:pilinarafuture/pages/member/widget/medal_widget.dart';
 import 'package:pilinarafuture/pages/save_panel/view.dart';
 import 'package:pilinarafuture/pages/video/controller.dart';
-import 'package:pilinarafuture/pages/audio/controller.dart';
+import 'package:pilinarafuture/pages/video/reply/preview_order.dart';
 import 'package:pilinarafuture/pages/video/reply/widgets/reply_action_bar.dart';
 import 'package:pilinarafuture/pages/video/reply/widgets/reply_threaded_indent_box.dart';
 import 'package:pilinarafuture/pages/video/reply/widgets/zan_grpc.dart';
 import 'package:pilinarafuture/pages/video/reply_reply/tree.dart';
-import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/services/ai_reply/filter.dart';
+import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/utils/app_scheme.dart';
 import 'package:pilinarafuture/utils/bili_utils.dart';
 import 'package:pilinarafuture/utils/color_utils.dart';
@@ -49,7 +60,6 @@ import 'package:pilinarafuture/utils/danmaku_utils.dart';
 import 'package:pilinarafuture/utils/date_utils.dart';
 import 'package:pilinarafuture/utils/duration_utils.dart';
 import 'package:pilinarafuture/utils/extension/iterable_ext.dart';
-import 'package:pilinarafuture/design/image_dimensions.dart';
 import 'package:pilinarafuture/utils/extension/selectable_region_ext.dart';
 import 'package:pilinarafuture/utils/extension/string_ext.dart';
 import 'package:pilinarafuture/utils/extension/theme_ext.dart';
@@ -57,18 +67,9 @@ import 'package:pilinarafuture/utils/feed_back.dart';
 import 'package:pilinarafuture/utils/image_utils.dart';
 import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
-import 'package:pilinarafuture/features/replies/data/archive.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
-import 'package:pilinarafuture/http/web_theme.dart';
 import 'package:pilinarafuture/utils/url_utils.dart';
 import 'package:pilinarafuture/utils/utils.dart';
-import 'package:pilinarafuture/common/widgets/image/platform_image.dart';
-import 'package:collection/collection.dart' show IterableExtension;
-import 'package:fixnum/fixnum.dart';
-import 'package:flutter/foundation.dart' show kDebugMode;
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
 
 part 'package:pilinarafuture/common/widgets/context_menu/reply_menu_helper.dart';
 
@@ -376,6 +377,7 @@ class ReplyItemGrpc extends StatelessWidget {
     this.dialogueCallback,
     this.getReplyChain,
     this.getTag,
+    this.share,
     this.onViewImage,
     this.onCheckReply,
     this.onToggleTop,
@@ -396,6 +398,7 @@ class ReplyItemGrpc extends StatelessWidget {
   final ValueChanged<ReplyInfo>? dialogueCallback;
   final ValueGetter<Iterable<ReplyInfo>>? getReplyChain;
   final ValueGetter<String?>? getTag;
+  final ValueGetter<ReplyShare>? share;
   final VoidCallback? onViewImage;
   final ValueChanged<ReplyInfo>? onCheckReply;
   final ValueChanged<ReplyInfo>? onToggleTop;
@@ -1568,8 +1571,12 @@ class ReplyItemGrpc extends StatelessWidget {
         ),
         ListTile(
           onTap: () {
-            Get.back();
-            SavePanel.toSavePanel(upMid: upMid, item: item);
+            SavePanel.toSavePanel(
+              context,
+              share: share?.call() ?? const ReplyShare(),
+              upMid: upMid,
+              item: item,
+            );
           },
           minLeadingWidth: 0,
           leading: const Icon(Icons.save_alt, size: 19),
@@ -1581,8 +1588,12 @@ class ReplyItemGrpc extends StatelessWidget {
         if (getReplyChain != null && item.id != item.root)
           ListTile(
             onTap: () {
-              Get.back();
-              SavePanel.toSavePanel(upMid: upMid, item: getReplyChain!());
+              SavePanel.toSavePanel(
+                context,
+                share: share?.call() ?? const ReplyShare(),
+                upMid: upMid,
+                item: getReplyChain!(),
+              );
             },
             minLeadingWidth: 0,
             leading: const Icon(Icons.save_alt, size: 19),

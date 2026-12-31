@@ -26,6 +26,7 @@ import 'package:pilinarafuture/common/widgets/sliver/sliver_reverse.dart';
 import 'package:pilinarafuture/common/widgets/sliver/sliver_to_box_adapter.dart';
 import 'package:pilinarafuture/design/image_dimensions.dart';
 import 'package:pilinarafuture/features/replies/application/start.dart';
+import 'package:pilinarafuture/features/replies/domain/share.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/image_preview_type.dart';
 import 'package:pilinarafuture/models/dynamics/article_content_model.dart'
@@ -74,7 +75,8 @@ class _ArticlePageState extends CommonDynPageState<ArticlePage>
   bool get isArticle => true;
 
   @override
-  dynamic get arguments => {'id': controller.id};
+  ReplyShare shareReply() =>
+      ReplyShare(enterUri: 'bilibili://following/detail/${controller.id}');
 
   StreamSubscription<dynamic>? _readingSettingsSubscription;
   ArticleReadingSettings readingSettings = ArticleReadingSettings.load();

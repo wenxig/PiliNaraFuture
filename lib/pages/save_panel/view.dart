@@ -1,57 +1,64 @@
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/common/assets.dart';
-import 'package:pilinarafuture/common/constants.dart';
-import 'package:pilinarafuture/common/style.dart';
-import 'package:pilinarafuture/common/widgets/button/icon_button.dart';
-import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
-import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
-    show ReplyInfo;
-import 'package:pilinarafuture/models/common/video/video_type.dart';
-import 'package:pilinarafuture/models/dynamics/result.dart';
-import 'package:pilinarafuture/pages/common/publish/publish_route.dart';
-import 'package:pilinarafuture/pages/dynamics/widgets/dynamic_panel.dart';
-import 'package:pilinarafuture/pages/music/controller.dart';
-import 'package:pilinarafuture/pages/video/introduction/pgc/controller.dart';
-import 'package:pilinarafuture/pages/video/introduction/ugc/controller.dart';
-import 'package:pilinarafuture/pages/video/reply/widgets/reply_item_grpc.dart';
-import 'package:pilinarafuture/utils/date_utils.dart';
-import 'package:pilinarafuture/design/image_dimensions.dart';
-import 'package:pilinarafuture/utils/extension/theme_ext.dart';
-import 'package:pilinarafuture/utils/image_utils.dart';
-import 'package:pilinarafuture/utils/platform_utils.dart';
-import 'package:pilinarafuture/utils/share_utils.dart';
-import 'package:pilinarafuture/utils/utils.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/rendering.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
 import 'package:intl/intl.dart' show DateFormat;
 import 'package:material_ui/material_ui.dart';
 import 'package:pretty_qr_code/pretty_qr_code.dart';
 import 'package:share_plus/share_plus.dart';
 
+import 'package:pilinarafuture/common/assets.dart';
+import 'package:pilinarafuture/common/constants.dart';
+import 'package:pilinarafuture/common/style.dart';
+import 'package:pilinarafuture/common/widgets/button/icon_button.dart';
+import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
+import 'package:pilinarafuture/design/image_dimensions.dart';
+import 'package:pilinarafuture/design/route_result.dart';
+import 'package:pilinarafuture/features/dynamics/domain/share.dart';
+import 'package:pilinarafuture/features/replies/domain/share.dart';
+import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
+    show ReplyInfo;
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/models/dynamics/result.dart';
+import 'package:pilinarafuture/pages/common/publish/publish_route.dart';
+import 'package:pilinarafuture/pages/dynamics/widgets/dynamic_panel.dart';
+import 'package:pilinarafuture/pages/video/reply/widgets/reply_item_grpc.dart';
+import 'package:pilinarafuture/utils/date_utils.dart';
+import 'package:pilinarafuture/utils/extension/theme_ext.dart';
+import 'package:pilinarafuture/utils/image_utils.dart';
+import 'package:pilinarafuture/utils/platform_utils.dart';
+import 'package:pilinarafuture/utils/share_utils.dart';
+import 'package:pilinarafuture/utils/utils.dart';
+
 class SavePanel extends StatefulWidget {
   const SavePanel({
     required this.item,
+    this.share = const ReplyShare(),
     // reply
     this.upMid,
     super.key,
   });
 
   final dynamic upMid;
-  final dynamic item;
+  final Object item;
+  final ReplyShare share;
 
   @override
   State<SavePanel> createState() => _SavePanelState();
 
-  static void toSavePanel({dynamic upMid, dynamic item}) {
-    Get.key.currentState!.push(
+  static void toSavePanel(
+    BuildContext context, {
+    dynamic upMid,
+    required Object item,
+    ReplyShare share = const ReplyShare(),
+  }) {
+    final navigator = Navigator.of(context);
+    if (!finishRoute(context)) return;
+    navigator.push(
       PublishRoute(
         pageBuilder: (context, animation, secondaryAnimation) {
-          return SavePanel(upMid: upMid, item: item);
+          return SavePanel(upMid: upMid, item: item, share: share);
         },
         motion: PublishMotion.fade,
-        settings: RouteSettings(arguments: Get.arguments),
       ),
     );
   }
@@ -83,246 +90,79 @@ class _SavePanelState extends State<SavePanel> {
     if (_item case final ReplyInfo i) {
       _parseReply(i);
     } else if (_item case final DynamicItemModel i) {
-      uri = _parseDyn(i);
-      if (kDebugMode) debugPrint(uri);
+      final target = DynamicShare.from(i);
+      uri = target.url;
+      if (target.playable) viewType = tr('share.watch');
+      itemType = target.badge ?? tr(target.label);
     } else if (_item case final Iterable<ReplyInfo> i) {
       _parseReply(i.first);
     }
   }
 
-  static String _reply2Uri(ReplyInfo reply, bool hasRoot, [String? enterUri]) {
-    var uri =
-        'bilibili://comment/detail/${reply.type}/${reply.oid}/${hasRoot ? reply.root : reply.id}/';
-    final parameters = [
-      if (hasRoot) 'anchor=${reply.id}',
-      if (enterUri != null) 'enterUri=$enterUri',
-    ];
-    if (parameters.isNotEmpty) uri += '?${parameters.join("&")}';
-    return uri;
-  }
-
   void _parseReply(ReplyInfo reply) {
     itemType = tr('share.comment');
-    final currentRoute = Get.currentRoute;
-    late final hasRoot = reply.hasRoot();
-
-    if (currentRoute == '/videoV') {
-      final rootId = hasRoot ? reply.root : reply.id;
-
-      uri =
-          'https://www.bilibili.com/video/av${reply.oid}?comment_on=1&comment_root_id=$rootId${hasRoot ? '&comment_secondary_id=${reply.id}' : ''}';
-      try {
-        final heroTag = Get.arguments['heroTag'];
-        final videoType = Get.arguments['videoType'];
-        if (videoType == VideoType.pgc || videoType == VideoType.pugv) {
-          final ctr = Get.find<PgcIntroController>(tag: heroTag);
-          final pgcItem = ctr.pgcItem;
-          final cid = ctr.cid.value;
-          final episode = ctr.findEpisode(cid);
-          cover = episode.cover;
-          title =
-              episode.shareCopy ??
-              '${pgcItem.title} ${episode.showTitle ?? episode.longTitle ?? ''}';
-          pubdate = episode.pubTime;
-          uname = pgcItem.upInfo?.uname;
-
-          uri = _reply2Uri(
-            reply,
-            hasRoot,
-            'bilibili://pgc/season/ep/${ctr.epId}',
-          );
-        } else {
-          final ctr = Get.find<UgcIntroController>(tag: heroTag);
-          final videoDetail = ctr.videoDetail.value;
-          cover = videoDetail.pic;
-          title = videoDetail.title;
-          pubdate = videoDetail.pubdate;
-          uname = videoDetail.owner?.name;
-
-          final cid = ctr.cid.value;
-          final part =
-              ctr.videoDetail.value.pages?.indexWhere((i) => i.cid == cid) ??
-              -1;
-          if (part > 0) uri += '&p=${part + 1}';
-        }
-      } catch (_) {}
-    } else if (currentRoute.startsWith('/dynamicDetail')) {
-      DynamicItemModel? dynItem;
-      try {
-        dynItem = Get.arguments['item'] as DynamicItemModel;
-        uname = dynItem.modules.moduleAuthor?.name;
-      } catch (_) {}
-      final type = reply.type;
-      if (type == .ONE) {
-        uri =
-            'https://www.bilibili.com/video/av${reply.oid}?comment_on=1&comment_root_id=${hasRoot ? reply.root : reply.id}${hasRoot ? '&comment_secondary_id=${reply.id}' : ''}';
-      } else {
-        uri = _reply2Uri(
-          reply,
-          hasRoot,
-          dynItem == null ? null : _parseDyn(dynItem),
-        );
-      }
-    } else if (currentRoute.startsWith('/Scaffold')) {
-      try {
-        final type = reply.type.toInt();
-        final oid = Get.arguments['oid'] ?? reply.oid;
-        final rootId = hasRoot ? reply.root : reply.id;
-        if (type == 1) {
-          uri =
-              'https://www.bilibili.com/video/av$oid?comment_on=1&comment_root_id=$rootId${hasRoot ? '&comment_secondary_id=${reply.id}' : ''}';
-        } else {
-          String enterUri = Get.arguments['enterUri'] ?? '';
-          if (enterUri.isNotEmpty) {
-            enterUri = 'enterUri=${Uri.encodeComponent(enterUri)}';
-          } else if (const [11, 12, 17].contains(type)) {
-            enterUri = 'enterUri=bilibili://following/detail/$oid';
-          }
-          uri =
-              'bilibili://comment/detail/$type/$oid/$rootId/?${hasRoot ? 'anchor=${reply.id}&' : ''}$enterUri';
-        }
-      } catch (_) {}
-    } else if (currentRoute.startsWith('/articlePage')) {
-      try {
-        final enterUri =
-            'bilibili://following/detail/${Get.parameters['id'] ?? Get.arguments?['id']}';
-        uri = _reply2Uri(reply, hasRoot, enterUri);
-      } catch (_) {}
-    } else if (currentRoute.startsWith('/musicDetail')) {
-      String enterUri = '';
-      try {
-        final ctr = Get.find<MusicDetailController>(
-          tag: Get.parameters['musicId'],
-        );
-        enterUri = 'enterUri=${Uri.encodeComponent(ctr.shareUrl)}'; // official client cannot parse it
-        final data = ctr.infoState.value.dataOrNull;
-        if (data != null) {
-          coverType = _CoverType.square;
-          cover = data.mvCover;
-          title = data.musicTitle;
-          if (data.musicPublish != null) {
-            final time = DateTime.tryParse(data.musicPublish!)
-                ?.millisecondsSinceEpoch;
-            if (time != null) {
-              pubdate = time ~/ 1000;
-              dateFormat = DateFormatUtils.longFormat;
-            }
-          }
-        }
-      } catch (_) {}
-      uri = _reply2Uri(reply, hasRoot, enterUri);
-    } else {
-      uri = _reply2Uri(reply, hasRoot);
+    final share = widget.share;
+    cover = share.cover;
+    title = share.title;
+    uname = share.author;
+    pubdate = share.publishedAt;
+    if (share.square) {
+      coverType = _CoverType.square;
+      dateFormat = DateFormatUtils.longFormat;
     }
-
-    if (kDebugMode) debugPrint(uri);
+    uri = share.link(
+      type: reply.type.toInt(),
+      oid: reply.oid.toString(),
+      id: reply.id.toString(),
+      root: reply.hasRoot() ? reply.root.toString() : null,
+    );
   }
 
-  String _parseDyn(DynamicItemModel item) {
-    String uri = '';
-    try {
-      switch (item.type) {
-        case 'DYNAMIC_TYPE_AV':
-          viewType = tr('share.watch');
-          itemType = tr('share.video');
-          uri = 'bilibili://video/${item.basic!.commentIdStr}';
-          break;
-
-        case 'DYNAMIC_TYPE_ARTICLE':
-          itemType = tr('share.article');
-          uri = 'bilibili://following/detail/${item.idStr}';
-          break;
-
-        case 'DYNAMIC_TYPE_LIVE_RCMD':
-          viewType = tr('share.watch');
-          itemType = tr('share.live');
-          final roomId = item.modules.moduleDynamic!.major!.liveRcmd!.roomId;
-          uri = 'bilibili://live/$roomId';
-          break;
-
-        case 'DYNAMIC_TYPE_UGC_SEASON':
-          viewType = tr('share.watch');
-          itemType = tr('share.collection');
-          final aid = item.modules.moduleDynamic!.major!.ugcSeason!.aid;
-          uri = 'bilibili://video/$aid';
-          break;
-
-        case 'DYNAMIC_TYPE_PGC':
-        case 'DYNAMIC_TYPE_PGC_UNION':
-          viewType = tr('share.watch');
-          itemType =
-              item.modules.moduleDynamic?.major?.pgc?.badge?.text ??
-              tr('share.anime');
-          final epid = item.modules.moduleDynamic!.major!.pgc!.epid;
-          uri = 'bilibili://pgc/season/ep/$epid';
-          break;
-
-        // https://www.bilibili.com/medialist/detail/ml12345678
-        case 'DYNAMIC_TYPE_MEDIALIST':
-          itemType = tr('share.folder');
-          final mediaId = item.modules.moduleDynamic!.major!.medialist!.id;
-          uri = 'bilibili://medialist/detail/$mediaId';
-          break;
-
-        // 纯文字动态查看
-        // case 'DYNAMIC_TYPE_WORD':
-        // # 装扮/剧集点评/普通分享
-        // case 'DYNAMIC_TYPE_COMMON_SQUARE':
-        // 转发的动态
-        // case 'DYNAMIC_TYPE_FORWARD':
-        // 图文动态查看
-        // case 'DYNAMIC_TYPE_DRAW':
-        default:
-          itemType = tr('share.post');
-          uri = 'bilibili://following/detail/${item.idStr}';
-          break;
-      }
-    } catch (_) {}
-    return uri;
-  }
+  bool _saving = false;
 
   Future<void> _onSaveOrSharePic([bool isShare = false]) async {
-    if (!isShare &&
-        PlatformUtils.isMobile &&
-        !await ImageUtils.checkPermissionDependOnSdkInt()) {
-      return;
-    }
-    SmartDialog.showLoading();
+    if (_saving) return;
+    _saving = true;
     try {
-      final boundary =
-          boundaryKey.currentContext!.findRenderObject()
-              as RenderRepaintBoundary;
-      final image = await boundary.toImage(pixelRatio: 3);
-      final byteData = await image.toByteData(format: .png);
-      image.dispose();
-      final pngBytes = byteData!.buffer.asUint8List();
-      final picName =
-          "${Constants.appName}_${itemType}_${DateFormatUtils.only0_9.format(DateTime.now())}";
-      if (isShare) {
-        Get.back();
-        SmartDialog.dismiss();
-        SharePlus.instance.share(
-          ShareParams(
-            files: [
-              XFile.fromData(pngBytes, name: picName, mimeType: 'image/png'),
-            ],
-            sharePositionOrigin: await ShareUtils.sharePositionOrigin,
-          ),
-        );
-      } else {
-        final result = await ImageUtils.saveByteImg(
-          bytes: pngBytes,
-          fileName: picName,
-        );
-        if (result != null) {
-          if (result.isSuccess) {
-            Get.back();
-          }
+      if (!isShare &&
+          PlatformUtils.isMobile &&
+          !await ImageUtils.checkPermissionDependOnSdkInt()) {
+        return;
+      }
+      if (!mounted) return;
+      final boundary = boundaryKey.currentContext?.findRenderObject();
+      if (boundary is! RenderRepaintBoundary || !boundary.attached) return;
+      SmartDialog.showLoading();
+      try {
+        final image = await boundary.toImage(pixelRatio: 3);
+        final data = await ImageUtils.uiImageToPngBytes(image, dispose: true);
+        if (data == null || !mounted) return;
+        final name =
+            "${Constants.appName}_${itemType}_${DateFormatUtils.only0_9.format(DateTime.now())}";
+        if (isShare) {
+          final origin = await ShareUtils.sharePositionOrigin;
+          if (!mounted || !finishRoute(context)) return;
+          await SharePlus.instance.share(
+            ShareParams(
+              files: [XFile.fromData(data, name: name, mimeType: 'image/png')],
+              sharePositionOrigin: origin,
+            ),
+          );
+        } else {
+          final result = await ImageUtils.saveByteImg(
+            bytes: data,
+            fileName: name,
+            showLoading: false,
+          );
+          if (mounted && result?.isSuccess == true) finishRoute(context);
         }
+      } finally {
+        SmartDialog.dismiss(status: SmartStatus.loading);
       }
     } catch (e) {
-      if (kDebugMode) debugPrint('on save/share reply: $e');
-      SmartDialog.dismiss();
+      if (kDebugMode) debugPrint('Share failed: ${e.runtimeType}');
+    } finally {
+      _saving = false;
     }
   }
 
@@ -570,7 +410,7 @@ class _SavePanelState extends State<SavePanel> {
                     size: 42,
                     tooltip: tr('pages.save_panel.view.tooltip_3fd47edc'),
                     icon: const Icon(Icons.clear),
-                    onPressed: Get.back,
+                    onPressed: () => finishRoute(context),
                     bgColor: colorScheme.onInverseSurface,
                     iconColor: colorScheme.onSurfaceVariant,
                   ),

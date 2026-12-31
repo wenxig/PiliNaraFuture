@@ -15,6 +15,7 @@ import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/sliver/sliver_pinned_header.dart';
 import 'package:pilinarafuture/common/widgets/view_safe_area.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/replies/domain/share.dart';
 import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
     show ReplyInfo, MainListReply;
 import 'package:pilinarafuture/i18n/strings.dart';
@@ -124,7 +125,7 @@ mixin CommonDynPageMixin<T extends StatefulWidget>
 
   bool get horizontalPreview => !isPortrait && controller.horizontalPreview;
 
-  dynamic get arguments;
+  ReplyShare shareReply();
 
   late ThemeData theme;
   @override
@@ -251,6 +252,7 @@ mixin CommonDynPageMixin<T extends StatefulWidget>
       replyLevel: 1,
       replyReply: (item, id) => throttleReplyReply(context, item, id),
       onReply: controller.onReply,
+      share: shareReply,
       onDelete: (item, subIndex) => controller.onRemove(index, item, subIndex),
       upMid: controller.upMid,
       onViewImage: hideFab,
@@ -289,7 +291,7 @@ mixin CommonDynPageMixin<T extends StatefulWidget>
           isVideoDetail: !showBackBtn,
           replyType: controller.replyType,
           firstFloor: replyItem,
-          heroTag: arguments?['heroTag'],
+          share: shareReply,
           upMid: controller.upMid,
         ),
       );
@@ -324,7 +326,6 @@ mixin CommonDynPageMixin<T extends StatefulWidget>
     Get.to(
       replyReplyPage,
       routeName: 'dynamicDetail-Copy',
-      arguments: arguments,
     );
   }
 

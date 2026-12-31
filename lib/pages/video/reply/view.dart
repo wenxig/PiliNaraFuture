@@ -233,6 +233,7 @@ class _VideoReplyPanelState extends State<VideoReplyPanel>
                       controller.onRemove(index, item, subIndex),
                   upMid: controller.upMid,
                   getTag: () => heroTag,
+                  share: controller.shareReply,
                   onCheckReply: controller.onCheckReply,
                   onToggleTop: (item) => controller.onToggleTop(
                     item,

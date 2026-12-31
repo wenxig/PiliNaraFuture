@@ -7,6 +7,7 @@ import 'package:get/get.dart';
 
 import 'package:pilinarafuture/common/widgets/scaffold/mini_scaffold.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/replies/domain/share.dart';
 import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
     show MainListReply, ReplyInfo;
 import 'package:pilinarafuture/grpc/reply.dart';
@@ -134,6 +135,38 @@ class VideoReplyController extends ReplyController<MainListReply>
     }
   }
 
+  ReplyShare shareReply() {
+    if (standalone != null || isClosed) return const ReplyShare(video: true);
+    if (videoType == VideoType.pgc || videoType == VideoType.pugv) {
+      final intro = videoCtr.pgcIntroCtr;
+      final info = intro.pgcItem;
+      final cid = intro.cid.peek();
+      final episode = intro.episodes.where((e) => e.cid == cid).firstOrNull;
+      return ReplyShare(
+        enterUri: 'bilibili://pgc/season/ep/${intro.epId}',
+        cover: episode?.cover,
+        title:
+            episode?.shareCopy ??
+            '${info.title} ${episode?.showTitle ?? episode?.longTitle ?? ''}'
+                .trimRight(),
+        publishedAt: episode?.pubTime,
+        author: info.upInfo?.uname,
+      );
+    }
+    final intro = videoCtr.ugcIntroCtr;
+    final info = intro.videoDetail.peek();
+    final cid = intro.cid.peek();
+    final index = info.pages?.indexWhere((page) => page.cid == cid) ?? -1;
+    return ReplyShare(
+      video: true,
+      part: index < 0 ? 1 : index + 1,
+      cover: info.pic,
+      title: info.title,
+      publishedAt: info.pubdate,
+      author: info.owner?.name,
+    );
+  }
+
   void replyReply(ReplyInfo replyItem, int? id) =>
       _openReply(replyItem, id == null ? null : Int64(id));
 
@@ -151,6 +184,7 @@ class VideoReplyController extends ReplyController<MainListReply>
           isNested:
               standalone == null && videoCtr.scrollKey.currentContext != null,
           heroTag: heroTag,
+          share: shareReply,
           upMid: upMid,
         ),
       );

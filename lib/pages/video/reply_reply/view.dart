@@ -8,7 +8,6 @@ import 'package:super_sliver_list/super_sliver_list.dart';
 
 import 'package:pilinarafuture/common/skeleton/video_reply.dart';
 import 'package:pilinarafuture/common/sliver_single_child_delegate.dart';
-import 'package:pilinarafuture/design/confirm_dialog.dart';
 import 'package:pilinarafuture/common/widgets/filtered_replies.dart';
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/list_morph.dart';
@@ -18,7 +17,9 @@ import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/simple_colored_box.dart';
 import 'package:pilinarafuture/common/widgets/sliver/sliver_pinned_header.dart';
 import 'package:pilinarafuture/common/widgets/view_safe_area.dart';
+import 'package:pilinarafuture/design/confirm_dialog.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/replies/domain/share.dart';
 import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
     show ReplyInfo;
 import 'package:pilinarafuture/i18n/strings.dart';
@@ -47,6 +48,7 @@ class VideoReplyReplyPanel extends CommonSlidePage {
     required this.replyType,
     this.isNested = false,
     this.heroTag,
+    this.share,
     this.upMid,
   });
   final Int64? id;
@@ -58,6 +60,7 @@ class VideoReplyReplyPanel extends CommonSlidePage {
   final int replyType;
   final bool isNested;
   final String? heroTag;
+  final ValueGetter<ReplyShare>? share;
   final Int64? upMid;
 
   static Future<void>? toReply({
@@ -68,13 +71,6 @@ class VideoReplyReplyPanel extends CommonSlidePage {
     Uri? uri,
   }) {
     return Get.to(
-      arguments: {
-        'oid': oid,
-        'rpid': rootId,
-        'id': ?rpId,
-        'type': type,
-        'enterUri': ?uri?.toString(), // save panel
-      },
       () => SimpleScaffold(
         appBar: AppBar(
           title: Text(tr('pages.video.reply_reply.view.text_f7b44156')),
@@ -92,6 +88,7 @@ class VideoReplyReplyPanel extends CommonSlidePage {
           child: VideoReplyReplyPanel(
             enableSlide: false,
             oid: oid,
+            share: () => ReplyShare(enterUri: uri?.toString()),
             rpid: rootId,
             isVideoDetail: false,
             replyType: type,
@@ -262,6 +259,7 @@ class _VideoReplyReplyPanelState extends State<VideoReplyReplyPanel>
             onReply: (replyItem) => controller.onReply(replyItem, index: -1),
             upMid: widget.upMid ?? controller.upMid,
             getTag: () => widget.heroTag,
+            share: widget.share,
             onCheckReply: (item) =>
                 controller.onCheckReply(item, isManual: true),
           ),
@@ -462,6 +460,7 @@ class _VideoReplyReplyPanelState extends State<VideoReplyReplyPanel>
                 replyLevel: 2,
                 upMid: controller.upMid,
                 getTag: () => widget.heroTag,
+                share: widget.share,
                 onCheckReply: (item) =>
                     controller.onCheckReply(item, isManual: true),
                 needDivider: false,
@@ -530,6 +529,7 @@ class _VideoReplyReplyPanelState extends State<VideoReplyReplyPanel>
           : (replyItem) => _showDialogue(context, replyItem),
       getReplyChain: () => controller.getParentChain(index, firstFloor),
       getTag: () => widget.heroTag,
+      share: widget.share,
       onCheckReply: (item) => controller.onCheckReply(item, isManual: true),
     );
   }
@@ -553,6 +553,7 @@ class _VideoReplyReplyPanelState extends State<VideoReplyReplyPanel>
         isVideoDetail: true,
         isNested: widget.isNested,
         heroTag: widget.heroTag,
+        share: widget.share,
       ),
     );
   }

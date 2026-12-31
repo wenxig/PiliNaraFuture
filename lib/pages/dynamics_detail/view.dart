@@ -26,7 +26,9 @@ import 'package:pilinarafuture/common/widgets/sliver/sliver_to_box_adapter.dart'
 import 'package:pilinarafuture/common/widgets/tap_region_surface.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/domain/tuples.dart';
+import 'package:pilinarafuture/features/dynamics/domain/share.dart';
 import 'package:pilinarafuture/features/replies/application/start.dart';
+import 'package:pilinarafuture/features/replies/domain/share.dart';
 import 'package:pilinarafuture/http/constants.dart';
 import 'package:pilinarafuture/http/dynamics.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
@@ -78,7 +80,14 @@ class _DynamicDetailPageState extends CommonDynPageMultiState<DynamicDetailPage>
   }
 
   @override
-  dynamic get arguments => {'item': controller.dynItem};
+  ReplyShare shareReply() {
+    final item = controller.dynItem;
+    return ReplyShare(
+      video: controller.replyType == 1,
+      enterUri: DynamicShare.from(item).url,
+      author: item.modules.moduleAuthor?.name,
+    );
+  }
 
   @override
   void initState() {

@@ -512,9 +512,10 @@ class PgcIntroController extends CommonIntroController {
 
   List<EpisodeItem> get episodes {
     if (episodeType == .section) {
-      return pgcItem.sections![sectionIndex].episodes!;
+      return pgcItem.sections?.elementAtOrNull(sectionIndex)?.episodes ??
+          const [];
     }
-    return pgcItem.episodes!;
+    return pgcItem.episodes ?? const [];
   }
 
   EpisodeItem findEpisode(int cid) {
