@@ -12,7 +12,6 @@ import 'package:pilinarafuture/plugin/pl_player/controller.dart';
 import 'package:pilinarafuture/router/route_input.dart';
 import 'package:pilinarafuture/services/pip_transition_coordinator.dart';
 import 'package:pilinarafuture/services/route_stack_observer.dart';
-import 'package:pilinarafuture/services/service_locator.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/device_utils.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
@@ -114,7 +113,7 @@ class LivePipOverlayService {
       return;
     }
     saved.disposeAfterPip();
-    videoPlayerServiceHandler?.onVideoDetailDispose(saved.heroTag);
+    PlPlayerController.releaseOwner(saved.mediaOwner);
   }
 
   static void startLivePip({

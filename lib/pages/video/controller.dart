@@ -82,11 +82,12 @@ import 'package:pilinarafuture/pages/video/note/view.dart';
 import 'package:pilinarafuture/pages/video/post_panel/view.dart';
 import 'package:pilinarafuture/pages/video/reply/controller.dart';
 import 'package:pilinarafuture/pages/video/widgets/header_control.dart';
+import 'package:pilinarafuture/playback/ownership.dart';
+import 'package:pilinarafuture/playback/status.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/data_source.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/fullscreen_layout.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/heart_beat_type.dart';
-import 'package:pilinarafuture/plugin/pl_player/models/play_status.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/playback_resume.dart';
 import 'package:pilinarafuture/plugin/pl_player/platform/player.dart'
     hide Subtitle;
@@ -132,6 +133,15 @@ class VideoDetailController extends GetxController
   int? seasonId;
   int? pgcType;
   late final String heroTag;
+
+  MediaOwner? _mediaOwner;
+  MediaOwner bindPlaylist(PlaylistControls controls) =>
+      _mediaOwner ??= MediaOwner.video(heroTag, playlist: controls);
+
+  void releaseMedia() {
+    if (_mediaOwner case final owner?) PlPlayerController.releaseOwner(owner);
+  }
+
   late final Signal<String> cover;
 
   // 视频类型 默认投稿视频
@@ -1277,7 +1287,8 @@ class VideoDetailController extends GetxController
 
   bool get _ownsPlayback =>
       (!isClosed || isEnteringPip) &&
-      PlPlayerController.playOwner?.tag == heroTag;
+      _mediaOwner != null &&
+      identical(PlPlayerController.playOwner, _mediaOwner);
 
   String? _lastQueryBvid;
   int? _lastQueryCid;

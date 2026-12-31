@@ -42,11 +42,13 @@ import 'package:pilinarafuture/models_new/live/live_room_play_info/stream.dart';
 import 'package:pilinarafuture/models_new/live/live_superchat/item.dart';
 import 'package:pilinarafuture/models_new/live/room_board.dart';
 import 'package:pilinarafuture/pages/video/widgets/header_control.dart';
+import 'package:pilinarafuture/playback/media_system.dart';
+import 'package:pilinarafuture/playback/metadata.dart';
+import 'package:pilinarafuture/playback/ownership.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/data_source.dart';
 import 'package:pilinarafuture/plugin/pl_player/utils/danmaku_options.dart';
 import 'package:pilinarafuture/router/navigation.dart';
-import 'package:pilinarafuture/services/service_locator.dart';
 import 'package:pilinarafuture/settings/appearance.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/state/signals.dart';
@@ -93,6 +95,13 @@ class LiveRoomController extends GetxController
   LiveRoomController(this.heroTag, this.roomId, {this.fromPip = false});
   @override
   final String heroTag;
+  late final MediaOwner mediaOwner = MediaOwner.live(
+    heroTag,
+    controls: (
+      toggleDanmaku: toggleDanmaku,
+      refresh: queryLiveUrl,
+    ),
+  );
   final bool fromPip;
 
   @override
@@ -489,7 +498,7 @@ class LiveRoomController extends GetxController
       }
       title.value = response.roomInfo?.title ?? '';
       watchedShow.value = response.watchedShow?.textLarge;
-      videoPlayerServiceHandler?.onVideoDetailChange(response, roomId, heroTag);
+      mediaSystem?.controls.publish(mediaOwner.roomTrack(response, roomId));
     } else {
       res.toast();
     }

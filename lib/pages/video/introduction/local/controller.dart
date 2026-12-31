@@ -10,9 +10,10 @@ import 'package:pilinarafuture/models_new/download/download_playback.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/episode.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/stat_detail.dart';
 import 'package:pilinarafuture/pages/common/common_intro_controller.dart';
+import 'package:pilinarafuture/playback/media_system.dart';
+import 'package:pilinarafuture/playback/metadata.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/play_repeat.dart';
 import 'package:pilinarafuture/services/download/download_library_service.dart';
-import 'package:pilinarafuture/services/service_locator.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/utils/scroll_offset_helper.dart';
@@ -177,6 +178,6 @@ class LocalIntroController extends CommonIntroController {
   }
 
   void onVideoDetailChange(BiliDownloadEntryInfo entry) {
-    videoPlayerServiceHandler?.onVideoDetailChange(entry, entry.cid, heroTag);
+    mediaSystem?.controls.publish(mediaOwner.offlineTrack(entry));
   }
 }

@@ -16,9 +16,9 @@ import 'package:pilinarafuture/models/common/video/video_type.dart';
 import 'package:pilinarafuture/models/video/play/url.dart';
 import 'package:pilinarafuture/pages/audio/controller.dart';
 import 'package:pilinarafuture/pages/video/controller.dart';
+import 'package:pilinarafuture/playback/status.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/data_source.dart';
-import 'package:pilinarafuture/plugin/pl_player/models/play_status.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/routes/_session/audio/input.dart';
 import 'package:pilinarafuture/state/signals.dart';
@@ -172,8 +172,12 @@ void main() {
         height: 720,
       );
     PlPlayerController.setPlayCallBack(
-      null,
-      playOwner: (tag: heroTag, type: null),
+      () => null,
+      playOwner: controller.bindPlaylist((
+        next: () {},
+        previous: () {},
+        hasEpisodes: () => false,
+      )),
     );
     return controller;
   }

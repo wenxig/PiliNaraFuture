@@ -44,6 +44,9 @@ import 'package:pilinarafuture/pages/audio/controller.dart'
 import 'package:pilinarafuture/pages/sponsor_block/block_mixin.dart';
 import 'package:pilinarafuture/platform/android_pip.dart';
 import 'package:pilinarafuture/playback/audio_filters.dart';
+import 'package:pilinarafuture/playback/media_system.dart';
+import 'package:pilinarafuture/playback/ownership.dart';
+import 'package:pilinarafuture/playback/status.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/auto_audio_only_state.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/data_source.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/data_status.dart';
@@ -54,7 +57,6 @@ import 'package:pilinarafuture/plugin/pl_player/models/fullscreen_layout.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/fullscreen_mode.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/heart_beat_type.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/play_repeat.dart';
-import 'package:pilinarafuture/plugin/pl_player/models/play_status.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/playback_resume.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/speed_lock_hint.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/video_fit_type.dart';
@@ -69,7 +71,6 @@ import 'package:pilinarafuture/services/live_pip_overlay_service.dart';
 import 'package:pilinarafuture/services/pip_overlay_service.dart';
 import 'package:pilinarafuture/services/playback_diagnostics.dart';
 import 'package:pilinarafuture/services/route_stack_observer.dart';
-import 'package:pilinarafuture/services/service_locator.dart';
 import 'package:pilinarafuture/settings/settings.dart' show K, prefs;
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/android/android_helper.dart';
@@ -88,7 +89,6 @@ import 'package:pilinarafuture/utils/video_utils.dart';
 
 typedef PlayCallback = Future<void>? Function();
 typedef PlayerInitCallback = Future<void> Function();
-typedef PlayOwner = ({String tag, Type? type});
 
 class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
   Player? _videoPlayerController;
@@ -762,15 +762,24 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
   }
 
   static void setPlayCallBack(
-    PlayCallback? playCallBack, {
-    PlayOwner? playOwner,
+    PlayCallback callback, {
+    required MediaOwner playOwner,
   }) {
-    _playCallBack = playCallBack;
+    _playCallBack = callback;
     _playOwner = playOwner;
+    mediaSystem?.controls.activate(playOwner);
   }
 
-  static PlayOwner? _playOwner;
-  static PlayOwner? get playOwner => _playOwner;
+  static void releaseOwner(MediaOwner owner) {
+    if (identical(_playOwner, owner)) {
+      _playCallBack = null;
+      _playOwner = null;
+    }
+    mediaSystem?.controls.release(owner);
+  }
+
+  static MediaOwner? _playOwner;
+  static MediaOwner? get playOwner => _playOwner;
   static PlayCallback? _playCallBack;
 
   static Future<void>? playIfExists() {
@@ -996,7 +1005,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
 
     enableShowDanmaku.value = Pref.enableShowDanmaku;
     enableShowLiveDanmaku.value = Pref.enableShowLiveDanmaku;
-    videoPlayerServiceHandler?.enableBackgroundPlay = Pref.enableBackgroundPlay;
+    mediaSystem?.controls.enableBackgroundPlay = Pref.enableBackgroundPlay;
     continuePlayInBackground.value = Pref.continuePlayInBackground;
     playRepeat = Pref.playRepeat;
     cacheVideoQa = PlatformUtils.isMobile ? null : Pref.defaultVideoQa;
@@ -1788,19 +1797,19 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
 
   void _stopWakeLock() {
     WakelockPlus.disable();
-    _updatePlaybackState(debugLabel: 'onVideoPaused');
+    _updatePlaybackState();
   }
 
-  void _updatePlaybackState({Duration? position, String? debugLabel}) {
+  void _updatePlaybackState({Duration? position}) {
     final player = _videoPlayerController;
     if (player == null) return;
-    videoPlayerServiceHandler?.onUpdateState(
+    mediaSystem?.controls.update(
+      _playOwner,
       playerStatus,
       isBuffering.value,
       isLive,
       position: position ?? player.state.position,
       speed: playbackSpeed,
-      debugLabel: debugLabel,
     );
     _updateIOSPip(position);
   }
@@ -2180,7 +2189,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
       PlaybackDiagnostics.record('请求开始播放');
     }
     await player?.play();
-    audioSessionHandler?.setActive(true);
+    mediaSystem?.focus.setActive(true);
     playerStatus = PlayerStatus.playing;
   }
 
@@ -2213,7 +2222,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
 
     // 主动暂停时让出音频焦点
     if (!isInterrupt) {
-      audioSessionHandler?.setActive(false);
+      mediaSystem?.focus.setActive(false);
     }
   }
 
@@ -2435,7 +2444,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
 
   /// 设置后台播放
   void setBackgroundPlay(bool val) {
-    videoPlayerServiceHandler?.enableBackgroundPlay = val;
+    mediaSystem?.controls.enableBackgroundPlay = val;
     if (!tempPlayerConf) {
       prefs.write(K.enableBackgroundPlay.to(val));
     }
@@ -3346,7 +3355,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
     danmakuMaskPath.value = null;
     _stopOrientationListener();
     _disableAutoEnterPip();
-    setPlayCallBack(null);
+    if (_playOwner case final owner?) releaseOwner(owner);
     dmState.clear();
     hideDesktopProgressPreview();
     if (showSeekPreview) {
@@ -3391,7 +3400,6 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
     _activeVideoContextKey = null;
     danmakuMaskPath.dispose();
     _instance = null;
-    videoPlayerServiceHandler?.clear();
   }
 
   static void updatePlayCount() {
@@ -3610,8 +3618,6 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
       if (pauseOnPop && playerStatus.isPlaying) {
         pause();
       }
-
-      setPlayCallBack(null);
 
       if (PlatformUtils.isAndroid && _playerCount <= 1) {
         _disableAutoEnterPip();

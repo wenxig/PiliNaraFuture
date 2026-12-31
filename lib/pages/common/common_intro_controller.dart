@@ -20,6 +20,7 @@ import 'package:pilinarafuture/models_new/video/video_detail/stat_detail.dart';
 import 'package:pilinarafuture/models_new/video/video_tag/data.dart';
 import 'package:pilinarafuture/pages/video/controller.dart';
 import 'package:pilinarafuture/pages/video/introduction/ugc/widgets/triple_mixin.dart';
+import 'package:pilinarafuture/playback/ownership.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/id_utils.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
@@ -28,6 +29,11 @@ abstract class CommonIntroController extends GetxController
     with GetSingleTickerProviderStateMixin, TripleMixin, FavMixin {
   CommonIntroController(this.videoDetailCtr);
   String get heroTag => videoDetailCtr.heroTag;
+  late final MediaOwner mediaOwner = videoDetailCtr.bindPlaylist((
+    next: nextPlay,
+    previous: prevPlay,
+    hasEpisodes: () => hasEpisodes,
+  ));
 
   int get aid => videoDetailCtr.aid;
   String get bvid => videoDetailCtr.bvid;

@@ -15,6 +15,7 @@ import 'package:window_manager/window_manager.dart';
 import 'package:pilinarafuture/app/accounts.dart';
 import 'package:pilinarafuture/app/downloads.dart';
 import 'package:pilinarafuture/app/lifetime.dart';
+import 'package:pilinarafuture/app/playback.dart';
 import 'package:pilinarafuture/app/routing.dart';
 import 'package:pilinarafuture/build_config.dart';
 import 'package:pilinarafuture/common/constants.dart';
@@ -37,7 +38,6 @@ import 'package:pilinarafuture/services/danmaku/session.dart';
 import 'package:pilinarafuture/services/error_reporting.dart';
 import 'package:pilinarafuture/services/logger.dart';
 import 'package:pilinarafuture/services/route_restore_service.dart';
-import 'package:pilinarafuture/services/service_locator.dart';
 import 'package:pilinarafuture/settings/appearance.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/settings/viewport.dart';
@@ -113,7 +113,7 @@ void main() async {
     if (PlatformUtils.isAndroid) MaxScreenSize.init();
     await Future.wait([
       if (Pref.horizontalScreen) ?fullMode() else ?portraitUpMode(),
-      setupServiceLocator(),
+      installMediaSystem(),
       if (PlatformUtils.isIOS) IOSPipHelper.init(),
     ]);
   } else if (PlatformUtils.isDesktop) {
@@ -123,7 +123,7 @@ void main() async {
         browserArguments: NetworkProxy.windowsBrowserArguments,
       );
     }
-    await setupServiceLocator();
+    await installMediaSystem();
   }
 
   installAccountSession();

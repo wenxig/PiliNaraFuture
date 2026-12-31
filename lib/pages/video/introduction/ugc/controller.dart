@@ -34,9 +34,10 @@ import 'package:pilinarafuture/models_new/video/video_detail/stat_detail.dart';
 import 'package:pilinarafuture/pages/ai_chat/controller.dart';
 import 'package:pilinarafuture/pages/common/common_intro_controller.dart';
 import 'package:pilinarafuture/pages/video/introduction/ugc/widgets/share_dialog.dart';
+import 'package:pilinarafuture/playback/media_system.dart';
+import 'package:pilinarafuture/playback/metadata.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/play_repeat.dart';
 import 'package:pilinarafuture/services/logger.dart';
-import 'package:pilinarafuture/services/service_locator.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/device_utils.dart';
 import 'package:pilinarafuture/utils/extension/size_ext.dart';
@@ -115,11 +116,7 @@ class UgcIntroController extends CommonIntroController with ReloadMixin {
         openSeriesLink(response.redirectUrl!, off: true);
         return;
       }
-      videoPlayerServiceHandler?.onVideoDetailChange(
-        response,
-        cid.value,
-        heroTag,
-      );
+      mediaSystem?.controls.publish(mediaOwner.videoTrack(response, cid.value));
       final currentDetail = videoDetail.value;
       if (currentDetail.ugcSeason?.id == response.ugcSeason?.id) {
         // keep reversed season
@@ -505,12 +502,8 @@ class UgcIntroController extends CommonIntroController with ReloadMixin {
         updateIndex();
         if (episode is Part) {
           final videoDetail = this.videoDetail.value;
-          videoPlayerServiceHandler?.onVideoDetailChange(
-            episode,
-            cid,
-            heroTag,
-            artist: videoDetail.owner?.name,
-            cover: videoDetail.pic,
+          mediaSystem?.controls.publish(
+            mediaOwner.partTrack(episode, cid, videoDetail),
           );
         }
       }

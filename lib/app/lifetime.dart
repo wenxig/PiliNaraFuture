@@ -5,6 +5,7 @@ import 'package:pilinarafuture/features/diagnostics/data/logs.dart';
 import 'package:pilinarafuture/http/client.dart';
 import 'package:pilinarafuture/http/network_proxy.dart';
 import 'package:pilinarafuture/observability/performance.dart';
+import 'package:pilinarafuture/playback/media_system.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/runtime/app_host.dart';
 import 'package:pilinarafuture/runtime/lifetime.dart';
@@ -41,6 +42,7 @@ AppHost hostApplication({
       'keys': () =>
           FocusManager.instance.removeEarlyKeyEventHandler(keyHandler),
       'timer': shutdownTimerService.reset,
+      if (mediaSystem case final media?) 'media': media.close,
       'links': links.close,
       if (desktop) ...{
         'tray': TrayController.instance.dispose,

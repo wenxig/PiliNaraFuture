@@ -41,12 +41,14 @@ import 'package:pilinarafuture/pages/sponsor_block/block_mixin.dart';
 import 'package:pilinarafuture/pages/video/controller.dart';
 import 'package:pilinarafuture/pages/video/introduction/ugc/widgets/triple_mixin.dart';
 import 'package:pilinarafuture/playback/audio_filters.dart';
+import 'package:pilinarafuture/playback/media_system.dart';
+import 'package:pilinarafuture/playback/metadata.dart';
+import 'package:pilinarafuture/playback/ownership.dart';
+import 'package:pilinarafuture/playback/status.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/play_repeat.dart';
-import 'package:pilinarafuture/plugin/pl_player/models/play_status.dart';
 import 'package:pilinarafuture/plugin/pl_player/platform/player.dart';
 import 'package:pilinarafuture/routes/_session/audio/input.dart';
-import 'package:pilinarafuture/services/service_locator.dart';
 import 'package:pilinarafuture/services/shutdown_timer_service.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/state/signals.dart';
@@ -116,6 +118,24 @@ class AudioController extends GetxController
   Int64? extraId;
   final PlaylistSource from;
   final String heroTag;
+  late final _mediaOwner = MediaOwner.audio(
+    heroTag,
+    transport: PlaybackTransport(
+      decoder: () => player,
+      isPlaying: isPlaying,
+      play: onPlay,
+      pause: onPause,
+      interrupt: () => onPause(isInterrupt: true),
+      seek: onSeek,
+    ),
+    controls: (
+      previous: playPrev,
+      next: playNext,
+      hasEpisodes: () =>
+          (playlist?.length ?? 0) > 1 ||
+          (audioItem.value?.parts.length ?? 0) > 1,
+    ),
+  );
   @override
   late final bool isUgc = itemType == 1;
 
@@ -214,6 +234,7 @@ class AudioController extends GetxController
   void onInit() {
     super.onInit();
     _activeInstances.add(this);
+    mediaSystem?.controls.activate(_mediaOwner);
     if (Get.isRegistered<VideoDetailController>(tag: heroTag)) {
       _videoDetailController = Get.find<VideoDetailController>(tag: heroTag);
     }
@@ -237,15 +258,6 @@ class AudioController extends GetxController
         _queryPlayUrl();
       }
     });
-    videoPlayerServiceHandler
-      ?..onPlay = onPlay
-      ..onPause = onPause
-      ..onInterruptionPause = (() => onPause(isInterrupt: true))
-      ..onSeek = onSeek
-      ..onSkipToNext = playNext
-      ..onSkipToPrevious = playPrev
-      ..isPlaying = () => player?.state.playing ?? false;
-
     animController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 200),
@@ -265,13 +277,13 @@ class AudioController extends GetxController
   Future<void>? onPlay() async {
     if (player == null) return;
     await player?.play();
-    await audioSessionHandler?.setActive(true);
+    await mediaSystem?.focus.setActive(true);
   }
 
   Future<void>? onPause({bool isInterrupt = false}) async {
     if (player == null) return;
     await player?.pause();
-    if (!isInterrupt) await audioSessionHandler?.setActive(false);
+    if (!isInterrupt) await mediaSystem?.focus.setActive(false);
   }
 
   Future<void>? playOrPause() {
@@ -295,10 +307,8 @@ class AudioController extends GetxController
     hasLike.value = item.stat.hasLike_7;
     coinNum.value = item.stat.hasCoin_8 ? 2 : 0;
     hasFav.value = item.stat.hasFav;
-    videoPlayerServiceHandler?.onVideoDetailChange(
-      item,
-      (subId.firstOrNull ?? oid).toInt(),
-      heroTag,
+    mediaSystem?.controls.publish(
+      _mediaOwner.listenTrack(item, (subId.firstOrNull ?? oid).toInt()),
     );
   }
 
@@ -442,14 +452,14 @@ class AudioController extends GetxController
   }
 
   PlayerStatus _playerStatus = .paused;
-  void _updatePlaybackState({Duration? position, String? debugLabel}) {
-    videoPlayerServiceHandler?.onUpdateState(
+  void _updatePlaybackState({Duration? position}) {
+    mediaSystem?.controls.update(
+      _mediaOwner,
       _playerStatus,
       false,
       false,
       position: position ?? player!.state.position,
       speed: speed,
-      debugLabel: debugLabel,
     );
   }
 
@@ -916,19 +926,7 @@ class AudioController extends GetxController
       ..onPause = null
       ..isPlaying = null
       ..reset();
-    final handler = videoPlayerServiceHandler;
-    if (handler?.onPlay == onPlay) {
-      handler!
-        ..onPlay = null
-        ..onPause = null
-        ..onInterruptionPause = null
-        ..onSeek = null
-        ..onSkipToNext = null
-        ..onSkipToPrevious = null
-        ..isPlaying = null
-        ..onVideoDetailDispose(heroTag)
-        ..clearIfNeeded();
-    }
+    mediaSystem?.controls.release(_mediaOwner);
     _subscriptions?.forEach((e) => e.cancel());
     _subscriptions?.clear();
     _subscriptions = null;

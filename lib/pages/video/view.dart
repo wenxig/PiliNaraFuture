@@ -76,10 +76,12 @@ import 'package:pilinarafuture/pages/video/widgets/intro_layout.dart';
 import 'package:pilinarafuture/pages/video/widgets/keyboard_scrollable.dart';
 import 'package:pilinarafuture/pages/video/widgets/pane_resizer.dart';
 import 'package:pilinarafuture/pages/video/widgets/player_focus.dart';
+import 'package:pilinarafuture/playback/media_system.dart';
+import 'package:pilinarafuture/playback/metadata.dart';
+import 'package:pilinarafuture/playback/status.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/fullscreen_mode.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/play_repeat.dart';
-import 'package:pilinarafuture/plugin/pl_player/models/play_status.dart';
 import 'package:pilinarafuture/plugin/pl_player/utils/fullscreen.dart';
 import 'package:pilinarafuture/plugin/pl_player/view/view.dart';
 import 'package:pilinarafuture/router/navigation.dart';
@@ -88,7 +90,6 @@ import 'package:pilinarafuture/services/logger.dart';
 import 'package:pilinarafuture/services/pip_overlay_service.dart';
 import 'package:pilinarafuture/services/pip_transition_coordinator.dart';
 import 'package:pilinarafuture/services/route_stack_observer.dart';
-import 'package:pilinarafuture/services/service_locator.dart';
 import 'package:pilinarafuture/services/shutdown_timer_service.dart'
     show shutdownTimerService;
 import 'package:pilinarafuture/settings/appearance.dart';
@@ -381,8 +382,6 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
         }
       }
     }
-
-    PlPlayerController.setPlayCallBack(playCallBack);
 
     // 如果从 PiP 返回或从外部入口点开同视频，尝试恢复保存的控制器
     if (shouldRestoreFromPip && PipOverlayService.isInPipMode) {
@@ -747,7 +746,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
   void _setPlayCallBack() {
     PlPlayerController.setPlayCallBack(
       playCallBack,
-      playOwner: (tag: heroTag, type: introController.runtimeType),
+      playOwner: introController.mediaOwner,
     );
   }
 
@@ -982,7 +981,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
         }
       } else {
         if (wasPageOwner) {
-          videoPlayerServiceHandler?.onVideoDetailDispose(heroTag);
+          videoDetailController.releaseMedia();
         }
         if (plPlayerController != null) {
           if (videoDetailController.isFileSource) {
@@ -3319,8 +3318,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
     if (PlatformUtils.isAndroid) {
       ScreenBrightnessPlatform.instance.resetApplicationScreenBrightness();
     }
-    PlPlayerController.setPlayCallBack(null);
-    videoPlayerServiceHandler?.onVideoDetailDispose(heroTag);
+    videoDetailController.releaseMedia();
     plPlayerController ??= videoDetailController.plPlayerController;
     if (plPlayerController != null) {
       if (videoDetailController.isFileSource) {
@@ -3360,7 +3358,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
   }
 
   void _syncCurrentMediaSessionOnResume() {
-    if (videoPlayerServiceHandler == null) {
+    if (mediaSystem == null) {
       return;
     }
 
@@ -3370,10 +3368,11 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
     }
 
     if (videoDetailController.isUgc) {
-      videoPlayerServiceHandler?.onVideoDetailChange(
-        ugcIntroController.videoDetail.value,
-        videoDetailController.cid.value,
-        heroTag,
+      mediaSystem?.controls.publish(
+        introController.mediaOwner.videoTrack(
+          ugcIntroController.videoDetail.value,
+          videoDetailController.cid.value,
+        ),
       );
       return;
     }

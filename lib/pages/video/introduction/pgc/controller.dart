@@ -28,9 +28,10 @@ import 'package:pilinarafuture/models_new/video/video_detail/stat_detail.dart';
 import 'package:pilinarafuture/pages/common/common_intro_controller.dart';
 import 'package:pilinarafuture/pages/dynamics_repost/view.dart';
 import 'package:pilinarafuture/pages/share/view.dart';
+import 'package:pilinarafuture/playback/media_system.dart';
+import 'package:pilinarafuture/playback/metadata.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/play_repeat.dart';
 import 'package:pilinarafuture/services/logger.dart';
-import 'package:pilinarafuture/services/service_locator.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/android/android_helper.dart';
 import 'package:pilinarafuture/utils/bili_utils.dart';
@@ -518,11 +519,8 @@ class PgcIntroController extends CommonIntroController {
     videoDetail
       ..value.title = episode.showTitle
       ..notifyMutation();
-    videoPlayerServiceHandler?.onVideoDetailChange(
-      episode,
-      cid.value,
-      heroTag,
-      artist: pgcItem.title,
+    mediaSystem?.controls.publish(
+      mediaOwner.episodeTrack(episode, cid.value, pgcItem.title),
     );
   }
 

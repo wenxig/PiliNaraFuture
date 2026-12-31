@@ -13,9 +13,9 @@ import 'package:pilinarafuture/pages/setting/widgets/cdn_node_dialog.dart';
 import 'package:pilinarafuture/pages/setting/widgets/cdn_select_dialog.dart';
 import 'package:pilinarafuture/pages/setting/widgets/multi_select_dialog.dart';
 import 'package:pilinarafuture/pages/setting/widgets/select_dialog.dart';
+import 'package:pilinarafuture/playback/media_system.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/audio_output_type.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/hwdec_type.dart';
-import 'package:pilinarafuture/services/service_locator.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/utils/filtering_text.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
@@ -260,7 +260,7 @@ List<SettingsModel> get videoSettings => [
     setKey: SettingBoxKey.mixWithOthers,
     defaultVal: true,
     onChanged: (value) {
-      audioSessionHandler?.reconfigure();
+      mediaSystem?.focus.reconfigure();
     },
   ),
   NormalModel(

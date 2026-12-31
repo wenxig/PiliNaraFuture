@@ -1,0 +1,94 @@
+import 'package:audio_service/audio_service.dart';
+import 'package:audio_service_mpris/audio_service_mpris.dart';
+
+import 'package:pilinarafuture/common/constants.dart';
+import 'package:pilinarafuture/playback/audio_focus.dart';
+import 'package:pilinarafuture/playback/media_system.dart';
+import 'package:pilinarafuture/playback/ownership.dart';
+import 'package:pilinarafuture/playback/system_controls.dart';
+import 'package:pilinarafuture/plugin/pl_player/controller.dart';
+import 'package:pilinarafuture/services/logger.dart';
+import 'package:pilinarafuture/utils/android/android_helper.dart';
+import 'package:pilinarafuture/utils/device_utils.dart';
+import 'package:pilinarafuture/utils/platform_utils.dart';
+import 'package:pilinarafuture/utils/storage_pref.dart';
+
+Future<void> installMediaSystem() async {
+  final active = ActiveMedia(
+    PlaybackTransport(
+      decoder: () => PlPlayerController.instance,
+      isPlaying: () =>
+          PlPlayerController.instance?.playerStatus.isPlaying ?? false,
+      play: PlPlayerController.playIfExists,
+      pause: PlPlayerController.pauseIfExists,
+      interrupt: () => PlPlayerController.pauseIfExists(isInterrupt: true),
+      seek: PlPlayerController.seekToIfExists,
+      duck: (lower) => PlPlayerController.instance?.handleDuck(lower),
+    ),
+  );
+  final controls = await _initControls(active);
+  mediaSystem = MediaSystem(
+    controls,
+    AudioFocus(
+      active,
+      mix: () => Pref.mixWithOthers,
+      failed: (error) => LoggerUtils.recordDiagnostic('音频会话操作失败', {
+        'errorType': error.runtimeType.toString(),
+      }, enabled: Pref.enableLog),
+    ),
+  );
+}
+
+SystemControls _controls(ActiveMedia media) {
+  final controls = SystemControls(
+    media,
+    enableBackgroundPlay: Pref.enableBackgroundPlay,
+    updatePip: (live, playing) {
+      if (PlatformUtils.isAndroid &&
+          (PiliAndroidHelper.isPipMode ||
+              PlPlayerController.instance?.isAutoEnterPip == true)) {
+        PiliAndroidHelper.updatePipActions(live, playing);
+      }
+    },
+  );
+  if (PlatformUtils.isAndroid &&
+      DeviceUtils.sdkInt >= 36 &&
+      PiliAndroidHelper.manufacturer?.toLowerCase() == 'vivo') {
+    controls.androidPlaybackInfo.add(
+      RemoteAndroidPlaybackInfo(
+        volumeControlType: .fixed,
+        maxVolume: 100,
+        volume: 50,
+      ),
+    );
+  }
+  return controls;
+}
+
+Future<SystemControls> _initControls(ActiveMedia media) {
+  if (PlatformUtils.isLinux) {
+    AudioServiceMpris.init(
+      dBusName: 'io.github.wenxig.pilinarafuture.audio',
+      identity: Constants.appName,
+      desktopEntry: 'io.github.wenxig.pilinarafuture',
+      canGoNext: true,
+      canGoPrevious: true,
+      canPlay: true,
+      canPause: true,
+      canControl: true,
+    );
+  }
+  return AudioService.init(
+    builder: () => _controls(media),
+    config: const AudioServiceConfig(
+      androidNotificationChannelId: 'io.github.wenxig.pilinarafuture.audio',
+      androidNotificationChannelName: 'Audio Service ${Constants.appName}',
+      androidNotificationOngoing: true,
+      androidStopForegroundOnPause: true,
+      fastForwardInterval: Duration(seconds: 10),
+      rewindInterval: Duration(seconds: 10),
+      androidNotificationChannelDescription: 'Media notification channel',
+      androidNotificationIcon: 'drawable/ic_notification_icon',
+    ),
+  );
+}

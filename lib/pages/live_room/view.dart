@@ -46,9 +46,9 @@ import 'package:pilinarafuture/pages/live_room/widgets/room_board.dart';
 import 'package:pilinarafuture/pages/live_room/widgets/wide_layout.dart';
 import 'package:pilinarafuture/pages/share/view.dart';
 import 'package:pilinarafuture/pages/video/widgets/player_focus.dart';
+import 'package:pilinarafuture/playback/status.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/data_status.dart';
-import 'package:pilinarafuture/plugin/pl_player/models/play_status.dart';
 import 'package:pilinarafuture/plugin/pl_player/utils/danmaku_options.dart';
 import 'package:pilinarafuture/plugin/pl_player/utils/fullscreen.dart';
 import 'package:pilinarafuture/plugin/pl_player/view/view.dart';
@@ -58,7 +58,6 @@ import 'package:pilinarafuture/services/logger.dart';
 import 'package:pilinarafuture/services/pip_overlay_service.dart';
 import 'package:pilinarafuture/services/pip_transition_coordinator.dart';
 import 'package:pilinarafuture/services/route_stack_observer.dart';
-import 'package:pilinarafuture/services/service_locator.dart';
 import 'package:pilinarafuture/settings/appearance.dart';
 import 'package:pilinarafuture/settings/thumbnail.dart';
 import 'package:pilinarafuture/state/signals.dart';
@@ -84,7 +83,6 @@ class LiveRoomPage extends StatefulWidget {
 class _LiveRoomPageState extends State<LiveRoomPage>
     with WidgetsBindingObserver, RouteAware, RouteAwareMixin, LiveMedalMixin {
   late final fullScreenSCWidth = Pref.fullScreenSCWidth;
-  PlayOwner get _playOwner => (tag: heroTag, type: null);
   final String heroTag = Utils.generateRandomString(6);
   @override
   late final LiveRoomController liveController;
@@ -286,7 +284,7 @@ class _LiveRoomPageState extends State<LiveRoomPage>
   void _setPlayCallBack() {
     PlPlayerController.setPlayCallBack(
       plPlayerController.play,
-      playOwner: _playOwner,
+      playOwner: liveController.mediaOwner,
     );
   }
 
@@ -420,15 +418,13 @@ class _LiveRoomPageState extends State<LiveRoomPage>
         _transferredPlayerRefToPip ||
         LivePipOverlayService.isCurrentOwner(liveController);
     if (!isInLivePip && !_isEnteringPipMode) {
-      videoPlayerServiceHandler?.onVideoDetailDispose(heroTag);
+      PlPlayerController.releaseOwner(liveController.mediaOwner);
     }
     removeObserverMobile(this);
     if (PlatformUtils.isAndroid) {
       ScreenBrightnessPlatform.instance.resetApplicationScreenBrightness();
     }
-    if (!isInLivePip && !_isEnteringPipMode) {
-      PlPlayerController.setPlayCallBack(null);
-    }
+
     plPlayerController.removeStatusLister(playerListener);
     if (liveController.onRequestInAppPip == _enterLivePipManually) {
       liveController.onRequestInAppPip = null;
@@ -883,11 +879,10 @@ class _LiveRoomPageState extends State<LiveRoomPage>
     // 路由 pop 时 onClose 已因 isInPipMode 跳过清理，下方 Get.delete 对已
     // 注销实例是空操作，弹幕流与计时器需在此显式关闭
     liveController.disposeAfterPip();
-    videoPlayerServiceHandler?.onVideoDetailDispose(heroTag);
+    PlPlayerController.releaseOwner(liveController.mediaOwner);
     if (PlatformUtils.isAndroid) {
       ScreenBrightnessPlatform.instance.resetApplicationScreenBrightness();
     }
-    PlPlayerController.setPlayCallBack(null);
     plPlayerController
       ..removeStatusLister(playerListener)
       ..dispose();
@@ -1026,7 +1021,7 @@ class _LiveRoomPageState extends State<LiveRoomPage>
     final bool needsRecovery =
         !_hasLiveRoomSource(plPlayerController) ||
         (ownerBeforeCleanup != null &&
-            ownerBeforeCleanup != _playOwner &&
+            ownerBeforeCleanup != liveController.mediaOwner &&
             !restoringSameRoomPip);
 
     if (needsRecovery) {

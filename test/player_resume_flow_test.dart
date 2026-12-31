@@ -351,8 +351,12 @@ void main() {
       ..minVideoHeight = 360
       ..maxVideoHeight = 720;
     PlPlayerController.setPlayCallBack(
-      null,
-      playOwner: (tag: page.heroTag, type: null),
+      () => null,
+      playOwner: page.bindPlaylist((
+        next: () {},
+        previous: () {},
+        hasEpisodes: () => false,
+      )),
     );
     return page;
   }

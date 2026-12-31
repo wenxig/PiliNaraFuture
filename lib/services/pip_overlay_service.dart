@@ -11,7 +11,6 @@ import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/router/route_input.dart';
 import 'package:pilinarafuture/services/pip_transition_coordinator.dart';
 import 'package:pilinarafuture/services/route_stack_observer.dart';
-import 'package:pilinarafuture/services/service_locator.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/device_utils.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
@@ -258,7 +257,7 @@ class PipOverlayService {
                 cid: controller.cid.value,
               ));
       if (disposePlayer) {
-        videoPlayerServiceHandler?.onVideoDetailDispose(controller.heroTag);
+        controller.releaseMedia();
         player.dispose();
         // 当仍有其他驻栈页持有引用（_playerCount > 1）时，dispose() 仅递减计数
         // 并提前返回，不会销毁底层播放器；若仍属旧视频源，必须显式 pause()，
