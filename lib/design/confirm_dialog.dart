@@ -7,6 +7,7 @@ Future<bool> showConfirmDialog({
   required BuildContext context,
   required Widget title,
   Widget? content,
+  String? confirmLabel,
   VoidCallback? onConfirm,
 }) async {
   final confirmed = await showDialog<bool>(
@@ -24,7 +25,9 @@ Future<bool> showConfirmDialog({
         ),
         TextButton(
           onPressed: () => finishRoute(context, true),
-          child: Text(tr('common.widgets.dialog.dialog.text_36f33ada')),
+          child: Text(
+            confirmLabel ?? tr('common.widgets.dialog.dialog.text_36f33ada'),
+          ),
         ),
       ],
     ),

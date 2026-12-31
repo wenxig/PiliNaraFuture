@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
-import 'package:pilinarafuture/design/confirm_dialog.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/features/history/data/source.dart';
+import 'package:pilinarafuture/features/history/presentation/rows.dart';
 import 'package:pilinarafuture/models_new/history/data.dart';
 import 'package:pilinarafuture/models_new/history/list.dart';
 import 'package:pilinarafuture/pages/common/search/common_search_page.dart';
@@ -23,11 +23,8 @@ class _HistorySearchPageState
   @override
   late final HistorySearchController controller = own(
     HistorySearchController(
-      () => showConfirmDialog(
-        context: context,
-        title: Text(tr('pages.history_search.controller.text_f56c6c82')),
-        content: Text(tr('pages.history_search.controller.text_86569071')),
-      ),
+      activeHistory,
+      () => confirmHistoryDeletion(context),
     ),
   );
 
@@ -43,7 +40,7 @@ class _HistorySearchPageState
         return HistoryItem(
           item: item,
           ctr: controller,
-          onDelete: (_, _) => controller.onDelHistory(item),
+          onDelete: () => controller.deleteHistory([item], loading: false),
         );
       },
       itemCount: list.length,

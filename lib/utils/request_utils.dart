@@ -36,7 +36,6 @@ import 'package:pilinarafuture/pages/fav_detail/controller.dart'
 import 'package:pilinarafuture/pages/group_panel/view.dart';
 import 'package:pilinarafuture/pages/login/geetest/geetest_webview_dialog.dart';
 import 'package:pilinarafuture/router/navigation.dart';
-import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/extension/string_ext.dart';
 import 'package:pilinarafuture/utils/extension/theme_ext.dart';
@@ -46,18 +45,6 @@ import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 
 abstract final class RequestUtils {
-  static Future<void> syncHistoryStatus() async {
-    final account = activeAccounts.history;
-    if (!account.isLogin) {
-      return;
-    }
-    final res = await UserHttp.historyStatus(account: account);
-    if (!identical(account, activeAccounts.history)) return;
-    if (res case Success(:final response)) {
-      await prefs.write(K.historyPause.to(response));
-    }
-  }
-
   // 1：小视频（已弃用）
   // 2：相簿
   // 3：纯文字

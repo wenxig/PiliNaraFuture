@@ -13,6 +13,7 @@ import 'package:pilinarafuture/features/accounts/application/profile.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/features/accounts/data/device_credentials.dart';
 import 'package:pilinarafuture/features/accounts/data/records.dart';
+import 'package:pilinarafuture/features/history/data/source.dart';
 import 'package:pilinarafuture/http/client.dart';
 import 'package:pilinarafuture/http/retry_interceptor.dart';
 import 'package:pilinarafuture/http/user.dart';
@@ -23,7 +24,6 @@ import 'package:pilinarafuture/storage/boxes.dart';
 import 'package:pilinarafuture/utils/accounts/account.dart';
 import 'package:pilinarafuture/utils/accounts/account_manager/account_mgr.dart';
 import 'package:pilinarafuture/utils/accounts/api_type.dart';
-import 'package:pilinarafuture/utils/request_utils.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 
 /// Restore the selection synchronously, before any feature can issue a request.
@@ -61,7 +61,7 @@ void installAccountSession() {
   mainProfile = createMainProfile();
   unawaited(devices.refreshGuest());
   unawaited(_syncBrowser(activeAccounts.main, startup: true));
-  unawaited(RequestUtils.syncHistoryStatus());
+  unawaited(syncHistoryStatus());
   unawaited(_restoreCoins(activeAccounts.main));
 }
 
@@ -118,7 +118,7 @@ Future<void> _changeMain(Account account) async {
   archiveSession.current?.resumeAfterLogin();
   await Future.wait([
     browser,
-    RequestUtils.syncHistoryStatus(),
+    syncHistoryStatus(),
     mainProfile.refreshProfile(),
   ]);
 }
