@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/http/observe_load.dart';
+import 'package:pilinarafuture/observability/performance.dart';
 import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
@@ -38,6 +40,8 @@ class RcmdController
   bool _replaceOnNextBatch = false;
   bool _refreshRequested = false;
   Future<void>? _loadingFuture;
+  @override
+  bool get isLoading => _loadingFuture != null;
   int _generation = 0;
 
   @override
@@ -159,7 +163,6 @@ class RcmdController
     _pendingFetchedAt = null;
     _sourcePages.clear();
     page = 0;
-    isLoading = false;
     _loadingFuture = null;
     _refreshRequested = false;
     if (accountChanged) _replaceOnNextBatch = true;
@@ -183,7 +186,6 @@ class RcmdController
       isRefresh = true;
     }
     final generation = _generation;
-    isLoading = true;
     try {
       if (_pendingFetchedAt != null &&
           DateTime.now().difference(_pendingFetchedAt!) >= _pendingMaxAge) {
@@ -197,7 +199,10 @@ class RcmdController
       // 缓存也异步交付，避免列表构建时触发加载更多并立即修改响应式列表。
       final res = await (usePending
           ? Future.value(Success(_pendingVideos))
-          : loadPage(isRefresh));
+          : observeLoad(
+              isRefresh ? Operation.page : Operation.pagination,
+              customGetData,
+            ));
       if (isClosed || generation != _generation) return;
       isRefresh |= _refreshRequested;
       final context = _readBatchContext();
@@ -253,7 +258,6 @@ class RcmdController
       }
     } finally {
       if (generation == _generation) {
-        isLoading = false;
         _loadingFuture = null;
       }
     }

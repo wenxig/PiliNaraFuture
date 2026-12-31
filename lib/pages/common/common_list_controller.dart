@@ -1,15 +1,10 @@
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/pages/common/common_controller.dart';
-import 'package:flutter/foundation.dart' show debugPrintStack;
 import 'package:get/get.dart';
 
 abstract class CommonListController<R, T> extends CommonController<R, T> {
-  int _revision = 0;
-
-  // A submitted query supersedes even an in-flight pagination request.
   Future<void> replaceQuery() {
-    _revision++;
-    isLoading = false;
+    pageRead.invalidate();
     return onReload();
   }
 
@@ -31,48 +26,35 @@ abstract class CommonListController<R, T> extends CommonController<R, T> {
   void checkIsEnd(int length) {}
 
   @override
-  Future<void> queryData([bool isRefresh = true]) async {
-    if (isLoading || (!isRefresh && isEnd)) return;
-    isLoading = true;
-    final revision = _revision;
-    try {
-      final LoadingState<R> res = await loadPage(isRefresh);
-      if (revision != _revision || isClosed) return;
-      if (res case Success(:final response)) {
-        if (!customHandleResponse(isRefresh, res)) {
-          final dataList = getDataList(response);
-          if (dataList == null || dataList.isEmpty) {
-            if (endIfNullOrEmpty) isEnd = true;
-            if (isRefresh) {
-              loadingState.value = Success(dataList);
-            } else if (hasFooter) {
-              loadingState.refresh();
-            }
-            return;
-          }
-          handleListResponse(dataList);
-          if (isRefresh) {
-            checkIsEnd(dataList.length);
-            loadingState.value = Success(dataList);
-          } else if (loadingState.value case Success(:final response)) {
-            response!.addAll(dataList);
-            checkIsEnd(response.length);
-            loadingState.refresh();
-          }
+  Future<void> queryData([bool isRefresh = true]) =>
+      !isRefresh && isEnd ? Future<void>.value() : super.queryData(isRefresh);
+
+  @override
+  void applyPage(bool isRefresh, Success<R> result) {
+    if (!customHandleResponse(isRefresh, result)) {
+      final rows = getDataList(result.response);
+      if (rows == null || rows.isEmpty) {
+        if (endIfNullOrEmpty) isEnd = true;
+        if (isRefresh) {
+          loadingState.value = Success(rows?.toList());
+        } else if (hasFooter) {
+          loadingState.refresh();
         }
-        page++;
-      } else {
-        if (isRefresh && !handleError(res is Failure ? res.errMsg : null)) {
-          loadingState.value = res as Failure;
-        }
+        return;
       }
-    } catch (error, stack) {
-      if (revision != _revision || isClosed) return;
-      if (isRefresh) loadingState.value = Failure(error.toString());
-      debugPrintStack(label: error.toString(), stackTrace: stack);
-    } finally {
-      if (revision == _revision) isLoading = false;
+      handleListResponse(rows);
+      final current = loadingState.value.dataOrNull;
+      if (isRefresh || current == null) {
+        checkIsEnd(rows.length);
+        // Keep the list growable without mutating a cached or protobuf source.
+        loadingState.value = Success(rows.toList());
+      } else {
+        current.addAll(rows);
+        checkIsEnd(current.length);
+        loadingState.refresh();
+      }
     }
+    page++;
   }
 
   @override

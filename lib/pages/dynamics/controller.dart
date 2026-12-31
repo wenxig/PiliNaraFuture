@@ -225,7 +225,6 @@ class DynamicsController
       await (_upListRequest = super.queryData(isRefresh));
     } finally {
       _upListRequest = null;
-      isLoading = false;
     }
   }
 

@@ -17,37 +17,35 @@ mixin BaseReplyFoldMixin<R> on ReplyController<R> {
     }
   }
 
-  Future<void> loadFoldList({bool toast = true}) async {
-    if (isLoading) return;
-    isLoading = true;
-    try {
-      final res = await ReplyGrpc.foldList(
-        oid: oid,
-        type: replyType,
-        upMid: upMid?.toInt(),
-        pagination: foldCard!.foldPagination,
-      );
-      if (isClosed) return;
-      if (res case Success(:final response)) {
-        foldCard = null;
-        deduplicateReplies(response.replies, isRefresh: false);
-        count.value += response.replies.length;
-        loadingState
-          ..value.data!.addAll(response.replies)
-          ..refresh();
-        if (toast && response.hasTitle()) {
-          SmartDialog.showToast(response.title);
+  Future<void> loadFoldList({bool toast = true}) =>
+      pageRead.run((attempt) async {
+        try {
+          final res = await ReplyGrpc.foldList(
+            oid: oid,
+            type: replyType,
+            upMid: upMid?.toInt(),
+            pagination: foldCard!.foldPagination,
+          );
+          if (isClosed || !attempt.current) return;
+          if (res case Success(:final response)) {
+            foldCard = null;
+            deduplicateReplies(response.replies, isRefresh: false);
+            count.value += response.replies.length;
+            loadingState
+              ..value.data!.addAll(response.replies)
+              ..refresh();
+            if (toast && response.hasTitle()) {
+              SmartDialog.showToast(response.title);
+            }
+          } else {
+            res.toast();
+          }
+        } catch (e) {
+          if (isClosed || !attempt.current) return;
+          if (kDebugMode) rethrow;
+          SmartDialog.showToast(e.toString());
         }
-      } else {
-        res.toast();
-      }
-    } catch (e) {
-      if (kDebugMode) rethrow;
-      SmartDialog.showToast(e.toString());
-    } finally {
-      isLoading = false;
-    }
-  }
+      });
 
   @override
   Future<void> onRefresh() {

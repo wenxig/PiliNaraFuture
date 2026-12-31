@@ -16,6 +16,9 @@ class HotController
   /// 开启过滤时，后续自动续拉及防连点的最小请求间隔（对齐搜索页 1200ms 策略）。
   static const Duration minFilterRequestInterval = Duration(milliseconds: 1200);
 
+  @override
+  bool isLoading = false;
+
   HotController({
     Duration? requestInterval,
     int? maxRequestsPerRound,

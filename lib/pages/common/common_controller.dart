@@ -1,5 +1,7 @@
 import 'package:pilinarafuture/observability/performance.dart';
 import 'package:pilinarafuture/http/observe_load.dart';
+import 'package:pilinarafuture/http/transport/request_slot.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 
 import 'dart:async';
 
@@ -70,17 +72,49 @@ abstract class CommonController<R, T> extends GetxController
   @override
   final ScrollController scrollController = ScrollController();
 
-  bool isLoading = false;
+  final pageRead = RequestSlot();
+  bool get isLoading => pageRead.busy;
   Rx<LoadingState> get loadingState;
 
   Future<LoadingState<R>> customGetData();
 
-  Future<LoadingState<R>> loadPage(bool refresh) => observeLoad(
-    refresh ? Operation.page : Operation.pagination,
-    customGetData,
-  );
+  Future<void> queryData([bool isRefresh = true]) {
+    if (isClosed) return Future<void>.value();
+    return pageRead.run((attempt) async {
+      final result = await observeLoad<R>(
+        isRefresh ? Operation.page : Operation.pagination,
+        () async {
+          try {
+            final response = await customGetData();
+            if (!attempt.current || isClosed) {
+              return const Failure(null, kind: FailureKind.cancelled);
+            }
+            if (response is Success<R>) {
+              applyPage(isRefresh, response);
+            }
+            return response;
+          } on Failure catch (failure) {
+            return failure;
+          } catch (_) {
+            if (!attempt.current || isClosed) {
+              return const Failure(null, kind: FailureKind.cancelled);
+            }
+            return Failure(
+              tr('http.response.invalid'),
+              kind: FailureKind.malformed,
+            );
+          }
+        },
+      );
+      if (!attempt.current || isClosed || !isRefresh) return;
+      if (result case final Failure error
+          when error.kind != FailureKind.cancelled) {
+        if (!handleError(error.errMsg)) loadingState.value = error;
+      }
+    });
+  }
 
-  Future<void> queryData([bool isRefresh = true]);
+  void applyPage(bool isRefresh, Success<R> response);
 
   bool customHandleResponse(bool isRefresh, Success<R> response) {
     return false;
@@ -92,6 +126,7 @@ abstract class CommonController<R, T> extends GetxController
 
   @override
   Future<void> onRefresh() {
+    pageRead.invalidate();
     return queryData();
   }
 
@@ -105,6 +140,7 @@ abstract class CommonController<R, T> extends GetxController
 
   @override
   void onClose() {
+    pageRead.close();
     scrollController.dispose();
     super.onClose();
   }
