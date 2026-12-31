@@ -1,3 +1,6 @@
+import 'package:pilinarafuture/features/dynamics/application/feed_pages.dart';
+import 'package:pilinarafuture/features/dynamics/data/preferences.dart';
+
 import 'dart:convert';
 
 import 'package:pilinarafuture/common/constants.dart';
@@ -38,36 +41,33 @@ abstract final class DynamicsHttp {
     String? offset,
     Set<int>? tempBannedList,
     DynamicsTabType type = .all,
-  }) async {
-    Map<String, dynamic> data = {
-      if (type == .up) 'host_mid': hostMid else 'type': type.name,
-      'offset': ?offset,
-      'features': Constants.dynFeatures,
-    };
-    final res = await Request().get(Api.followDynamic, queryParameters: data);
-    final code = res.data['code'];
-    if (code == 0) {
-      try {
-        DynamicsDataModel data = DynamicsDataModel.fromJson(
-          res.data['data'],
-          type: type,
-          tempBannedList: tempBannedList,
-        );
-        if (data.loadNext == true) {
-          return await followDynamic(
-            type: type,
-            offset: data.offset,
-            hostMid: hostMid,
-            tempBannedList: tempBannedList,
+  }) {
+    final visibility = dynamicPreferences.snapshot(
+      authorChannel: type == .up,
+      temporary: tempBannedList,
+    );
+    return loadDynamicPages(offset, (offset) async {
+      Map<String, dynamic> data = {
+        if (type == .up) 'host_mid': hostMid else 'type': type.name,
+        'offset': ?offset,
+        'features': Constants.dynFeatures,
+      };
+      final res = await Request().get(Api.followDynamic, queryParameters: data);
+      final code = res.data['code'];
+      if (code == 0) {
+        try {
+          final data = DynamicsDataModel.fromJson(
+            res.data['data'],
+            include: visibility.allows,
           );
+          return Success(data);
+        } catch (e, s) {
+          return Error('$e\n\n$s');
         }
-        return Success(data);
-      } catch (e, s) {
-        return Error('$e\n\n$s');
+      } else {
+        return Error(code == 4101132 ? '没有数据' : res.data['message']);
       }
-    } else {
-      return Error(code == 4101132 ? '没有数据' : res.data['message']);
-    }
+    });
   }
 
   static Future<LoadingState<FollowUpModel>> followUp() async {

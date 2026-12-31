@@ -248,7 +248,7 @@ class SwitchModel extends SettingsModel {
 SettingsModel getListBanWordModel({
   required String title,
   required TextKey key,
-  required ValueChanged<List<RegExp>> onChanged,
+  ValueChanged<List<RegExp>>? onChanged,
   String? banScope,
 }) {
   String banWord = prefs.read(key);
@@ -294,7 +294,7 @@ SettingsModel getListBanWordModel({
       if (result != null) {
         banWord = result.join('\n');
         setState();
-        onChanged(Pref.compileBanWord(banWord));
+        onChanged?.call(Pref.compileBanWord(banWord));
         SmartDialog.showToast(
           tr('pages.setting.models.model.showtoast_1bd91a7d'),
         );

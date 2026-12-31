@@ -66,8 +66,6 @@ void _addDynFilterItem(
               }
               final newStored = [...existingKeywords, escapedText].join('\n');
               prefs.write(K.banWordForDyn.to(newStored));
-              DynamicsDataModel.banWordForDyn = Pref.compileBanWord(newStored);
-              DynamicsDataModel.enableFilter = true;
               SmartDialog.showToast(
                 tr(
                   'common.widgets.context_menu.dyn_menu_helper.showtoast_1bd91a7d',

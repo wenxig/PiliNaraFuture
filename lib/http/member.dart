@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/features/dynamics/application/feed_pages.dart';
+import 'package:pilinarafuture/features/dynamics/data/preferences.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 
 import 'dart:io';
@@ -418,47 +420,50 @@ abstract final class MemberHttp {
   static Future<LoadingState<DynamicsDataModel>> memberDynamic({
     String? offset,
     required int mid,
-  }) async {
-    String dmImgStr = Utils.base64EncodeRandomString(16, 64);
-    String dmCoverImgStr = Utils.base64EncodeRandomString(32, 128);
-    final params = await WbiSign.makSign({
-      'offset': offset ?? '',
-      'host_mid': mid,
-      'timezone_offset': '-480',
-      'features': Constants.dynFeatures,
-      'platform': 'web',
-      'web_location': '333.1387',
-      'dm_img_list': '[]',
-      'dm_img_str': dmImgStr,
-      'dm_cover_img_str': dmCoverImgStr,
-      'dm_img_inter': '{"ds":[],"wh":[0,0,0],"of":[0,0,0]}',
-      'x-bili-device-req-json':
-          '{"platform":"web","device":"pc","spmid":"333.1387"}',
-    });
-    final res = await Request().get(
-      Api.memberDynamic,
-      queryParameters: params,
-      options: Options(
-        headers: {
-          'user-agent': BrowserUa.pc,
-          'origin': 'https://space.bilibili.com',
-          'referer': 'https://space.bilibili.com/$mid/dynamic',
-        },
-      ),
-    );
-    if (res.data['code'] == 0) {
-      try {
-        DynamicsDataModel data = DynamicsDataModel.fromJson(res.data['data']);
-        if (data.loadNext == true) {
-          return await memberDynamic(offset: data.offset, mid: mid);
+  }) {
+    final visibility = dynamicPreferences.snapshot();
+    return loadDynamicPages(offset, (offset) async {
+      String dmImgStr = Utils.base64EncodeRandomString(16, 64);
+      String dmCoverImgStr = Utils.base64EncodeRandomString(32, 128);
+      final params = await WbiSign.makSign({
+        'offset': offset ?? '',
+        'host_mid': mid,
+        'timezone_offset': '-480',
+        'features': Constants.dynFeatures,
+        'platform': 'web',
+        'web_location': '333.1387',
+        'dm_img_list': '[]',
+        'dm_img_str': dmImgStr,
+        'dm_cover_img_str': dmCoverImgStr,
+        'dm_img_inter': '{"ds":[],"wh":[0,0,0],"of":[0,0,0]}',
+        'x-bili-device-req-json':
+            '{"platform":"web","device":"pc","spmid":"333.1387"}',
+      });
+      final res = await Request().get(
+        Api.memberDynamic,
+        queryParameters: params,
+        options: Options(
+          headers: {
+            'user-agent': BrowserUa.pc,
+            'origin': 'https://space.bilibili.com',
+            'referer': 'https://space.bilibili.com/$mid/dynamic',
+          },
+        ),
+      );
+      if (res.data['code'] == 0) {
+        try {
+          final data = DynamicsDataModel.fromJson(
+            res.data['data'],
+            include: visibility.allows,
+          );
+          return Success(data);
+        } catch (e, s) {
+          return Error('$e\n\n$s');
         }
-        return Success(data);
-      } catch (e, s) {
-        return Error('$e\n\n$s');
+      } else {
+        return Error(errorMsg[res.data['code']] ?? res.data['message']);
       }
-    } else {
-      return Error(errorMsg[res.data['code']] ?? res.data['message']);
-    }
+    });
   }
 
   static Future<LoadingState<DynamicsDataModel>> dynSearch({
@@ -479,7 +484,12 @@ abstract final class MemberHttp {
       },
     );
     if (res.data['code'] == 0) {
-      return Success(DynamicsDataModel.fromJson(res.data['data']));
+      return Success(
+        DynamicsDataModel.fromJson(
+          res.data['data'],
+          include: dynamicPreferences.snapshot().allows,
+        ),
+      );
     } else {
       return Error(res.data['message']);
     }

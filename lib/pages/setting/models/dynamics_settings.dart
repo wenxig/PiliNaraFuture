@@ -2,8 +2,6 @@ import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/widgets/custom_icon.dart';
 import 'package:pilinarafuture/models/common/dynamic/dynamics_type.dart';
-import 'package:pilinarafuture/models/dynamics/result.dart'
-    show DynamicsDataModel, ItemModulesModel;
 import 'package:pilinarafuture/pages/main/controller.dart';
 import 'package:pilinarafuture/pages/setting/models/model.dart';
 import 'package:pilinarafuture/utils/global_data.dart';
@@ -41,7 +39,6 @@ List<SettingsModel> get dynamicsSettings => [
     leading: const Icon(Icons.warning_amber_rounded),
     setKey: SettingBoxKey.showDynDispute,
     defaultVal: true,
-    onChanged: (val) => ItemModulesModel.showDynDispute = val,
   ),
   SwitchModel(
     title: tr('pages.setting.models.dynamics_settings.title_8e09adb1'),
@@ -64,15 +61,10 @@ List<SettingsModel> get dynamicsSettings => [
     leading: const Icon(Icons.quickreply_outlined),
     setKey: SettingBoxKey.showDynInteraction,
     defaultVal: true,
-    onChanged: (val) => ItemModulesModel.showDynInteraction = val,
   ),
   getListBanWordModel(
     title: tr('pages.setting.models.dynamics_settings.title_98e60075'),
     key: K.banWordForDyn,
-    onChanged: (value) {
-      DynamicsDataModel.banWordForDyn = value;
-      DynamicsDataModel.enableFilter = value.isNotEmpty;
-    },
   ),
   getListUidModel(
     title: tr('pages.setting.models.dynamics_settings.title_853e5726'),
@@ -80,7 +72,6 @@ List<SettingsModel> get dynamicsSettings => [
     setUids: (uids) {
       Pref.dynamicsBlockedMids = uids;
       GlobalData().dynamicsBlockedMids = uids;
-      DynamicsDataModel.dynamicsBlockedMids = uids;
     },
     onUpdate: () {
       // Changes are immediately reflected
@@ -108,9 +99,6 @@ List<SettingsModel> get dynamicsSettings => [
     leading: const Icon(Icons.shopping_bag_outlined),
     setKey: SettingBoxKey.antiGoodsDyn,
     defaultVal: false,
-    onChanged: (value) {
-      DynamicsDataModel.antiGoodsDyn = value;
-    },
   ),
   SwitchModel(
     title: tr('pages.setting.models.dynamics_settings.title_92744f35'),
@@ -118,9 +106,6 @@ List<SettingsModel> get dynamicsSettings => [
     leading: const Icon(Icons.visibility_off_outlined),
     setKey: SettingBoxKey.removeBlockedDyn,
     defaultVal: false,
-    onChanged: (value) {
-      DynamicsDataModel.removeBlockedDyn = value;
-    },
   ),
   SwitchModel(
     title: tr('pages.setting.models.dynamics_settings.title_5d9b0c3d'),
@@ -128,9 +113,6 @@ List<SettingsModel> get dynamicsSettings => [
     leading: const Icon(Icons.video_library_outlined),
     setKey: SettingBoxKey.removeOnlyFansVideoDyn,
     defaultVal: false,
-    onChanged: (value) {
-      DynamicsDataModel.removeOnlyFansVideoDyn = value;
-    },
   ),
   SwitchModel(
     title: tr('pages.setting.models.dynamics_settings.title_cf42cd68'),
@@ -138,9 +120,6 @@ List<SettingsModel> get dynamicsSettings => [
     leading: const Icon(Icons.smart_display_outlined),
     setKey: SettingBoxKey.removeDynVideoDyn,
     defaultVal: false,
-    onChanged: (value) {
-      DynamicsDataModel.removeDynVideoDyn = value;
-    },
   ),
 ];
 

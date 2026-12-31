@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/common/widgets/video_card/cover_flight.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/widgets/avatars.dart';
@@ -93,7 +94,8 @@ class DynamicPanel extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(12, 12, 12, 6),
               child: authorWidget,
             ),
-            if (item.modules.moduleDispute case final moduleDispute?)
+            if (item.modules.moduleDispute case final moduleDispute?
+                when Pref.showDynDispute)
               _buildDispute(theme, moduleDispute),
             ...dynContent(
               context,
@@ -105,9 +107,11 @@ class DynamicPanel extends StatelessWidget {
             ),
             const SizedBox(height: 2),
             if (!isDetail) ...[
-              if (item.modules.moduleInteraction case ModuleInteraction(
-                :final items,
-              ))
+              if (item.modules.moduleInteraction
+                  case ModuleInteraction(
+                    :final items,
+                  )
+                  when Pref.showDynInteraction)
                 if (items != null && items.isNotEmpty)
                   dynInteraction(
                     theme: theme,

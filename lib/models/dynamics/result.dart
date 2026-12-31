@@ -3,17 +3,14 @@ import 'dart:convert';
 import 'package:pilinarafuture/models/video_reply_preview.dart';
 import 'package:pilinarafuture/utils/reply_scheme_helper.dart';
 
-import 'package:pilinarafuture/models/common/dynamic/dynamics_type.dart';
 import 'package:pilinarafuture/models/dynamics/article_content_model.dart';
 import 'package:pilinarafuture/models/model_avatar.dart';
 import 'package:pilinarafuture/models/model_owner.dart';
 import 'package:pilinarafuture/models_new/live/live_feed_index/watched_show.dart';
 import 'package:pilinarafuture/utils/extension/iterable_ext.dart';
-import 'package:pilinarafuture/utils/global_data.dart';
 import 'package:pilinarafuture/utils/parse_bool.dart';
 import 'package:pilinarafuture/utils/parse_int.dart';
 import 'package:pilinarafuture/utils/parse_string.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 
 class DynamicsDataModel {
   bool? hasMore;
@@ -22,104 +19,20 @@ class DynamicsDataModel {
   int? total;
   bool? loadNext;
 
-  static String _getMatchText(DynamicItemModel item) {
-    final moduleDynamic = item.modules.moduleDynamic;
-    final opus = moduleDynamic?.major?.opus;
-    return (opus?.title ?? '') +
-        (opus?.summary?.text ?? '') +
-        (moduleDynamic?.desc?.text ?? '') +
-        _getArcTitle(moduleDynamic?.major);
-  }
-
-  static String _getArcTitle(DynamicMajorModel? major) {
-    final title = switch (major?.type) {
-      'MAJOR_TYPE_ARCHIVE' => major?.archive?.title,
-      'MAJOR_TYPE_UGC_SEASON' => major?.ugcSeason?.title,
-      'MAJOR_TYPE_PGC' => major?.pgc?.title,
-      'MAJOR_TYPE_COURSES' => major?.courses?.title,
-      _ => null,
-    };
-    return title ?? '';
-  }
-
-  static List<RegExp> banWordForDyn = Pref.compileBanWord(Pref.banWordForDyn);
-  static bool enableFilter = banWordForDyn.isNotEmpty;
-
-  static bool antiGoodsDyn = Pref.antiGoodsDyn;
-  static bool removeBlockedDyn = Pref.removeBlockedDyn;
-  static bool removeOnlyFansVideoDyn = Pref.removeOnlyFansVideoDyn;
-  static bool removeDynVideoDyn = Pref.removeDynVideoDyn;
-  static Set<int> dynamicsBlockedMids = Pref.dynamicsBlockedMids;
-
   DynamicsDataModel.fromJson(
     Map<String, dynamic> json, {
-    DynamicsTabType type = DynamicsTabType.all,
-    Set<int>? tempBannedList,
+    bool Function(DynamicItemModel)? include,
   }) {
     hasMore = json['has_more'];
-
-    List? list = json['items'] as List?;
-    if (list != null && list.isNotEmpty) {
-      items = <DynamicItemModel>[];
-      late final filterBan =
-          type != DynamicsTabType.up && tempBannedList?.isNotEmpty == true;
-      late final filterBlockedUsers =
-          type != DynamicsTabType.up && dynamicsBlockedMids.isNotEmpty;
-      late final filterDynVideo =
-          type != DynamicsTabType.up && removeDynVideoDyn;
-      final whitelistMids = GlobalData().whitelistMids;
-      for (final e in list) {
-        DynamicItemModel item = DynamicItemModel.fromJson(e);
-        if (filterBlockedUsers &&
-            dynamicsBlockedMids.contains(item.modules.moduleAuthor?.mid)) {
-          continue;
-        }
-        if (whitelistMids.containsKey(item.modules.moduleAuthor?.mid)) {
-          items!.add(item);
-          continue;
-        }
-        if (removeBlockedDyn &&
-            (item.hasNoPrivilegeDynamic ||
-                (item.orig?.hasNoPrivilegeDynamic ?? false))) {
-          continue;
-        }
-        if (removeOnlyFansVideoDyn &&
-            (item.hasOnlyFansVideoBadge ||
-                (item.orig?.hasOnlyFansVideoBadge ?? false))) {
-          continue;
-        }
-        if (filterDynVideo && item.hasDynVideoBadge) {
-          continue;
-        }
-        if (antiGoodsDyn &&
-            (item.orig?.modules.moduleDynamic?.additional?.type ==
-                    'ADDITIONAL_TYPE_GOODS' ||
-                item.modules.moduleDynamic?.additional?.type ==
-                    'ADDITIONAL_TYPE_GOODS')) {
-          continue;
-        }
-        if (enableFilter) {
-          if (item.orig case final orig?) {
-            if (banWordForDyn.hasMatch(_getMatchText(orig))) {
-              continue;
-            }
-          }
-          if (banWordForDyn.hasMatch(_getMatchText(item))) {
-            continue;
-          }
-        }
-        if (filterBan &&
-            tempBannedList!.contains(item.modules.moduleAuthor?.mid)) {
-          continue;
-        }
-        items!.add(item);
+    if (json['items'] case final List rows when rows.isNotEmpty) {
+      final result = <DynamicItemModel>[];
+      for (final row in rows) {
+        final item = DynamicItemModel.fromJson(row);
+        if (include == null || include(item)) result.add(item);
       }
-      // filtered all
-      if (items!.isEmpty) {
-        loadNext = hasMore;
-      }
+      items = result;
+      if (result.isEmpty) loadNext = hasMore;
     }
-
     offset = json['offset'];
     total = safeToInt(json['total']);
   }
@@ -210,9 +123,6 @@ class ItemModulesModel {
   ModuleFold? moduleFold;
   ModuleTribee? moduleTribee;
 
-  static bool showDynDispute = Pref.showDynDispute;
-  static bool showDynInteraction = Pref.showDynInteraction;
-
   ItemModulesModel.fromJson(Map<String, dynamic> json) {
     moduleAuthor = json['module_author'] != null
         ? ModuleAuthorModel.fromJson(json['module_author'])
@@ -229,16 +139,12 @@ class ItemModulesModel {
     moduleFold = json['module_fold'] != null
         ? ModuleFold.fromJson(json['module_fold'])
         : null;
-    if (showDynInteraction) {
-      moduleInteraction = json['module_interaction'] != null
-          ? ModuleInteraction.fromJson(json['module_interaction'])
-          : null;
-    }
-    if (showDynDispute) {
-      moduleDispute = json['module_dispute'] != null
-          ? ModuleDispute.fromJson(json['module_dispute'])
-          : null;
-    }
+    moduleInteraction = json['module_interaction'] != null
+        ? ModuleInteraction.fromJson(json['module_interaction'])
+        : null;
+    moduleDispute = json['module_dispute'] != null
+        ? ModuleDispute.fromJson(json['module_dispute'])
+        : null;
   }
 
   ItemModulesModel.fromOpusJson(List json) {

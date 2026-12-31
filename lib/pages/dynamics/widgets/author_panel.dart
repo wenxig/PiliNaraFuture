@@ -433,7 +433,6 @@ class AuthorPanel extends StatelessWidget {
                     final blockedMids = Pref.dynamicsBlockedMids..add(mid);
                     Pref.dynamicsBlockedMids = blockedMids;
                     GlobalData().dynamicsBlockedMids = blockedMids;
-                    DynamicsDataModel.dynamicsBlockedMids = blockedMids;
                     SmartDialog.showToast(
                       tr(
                         'pages.dynamics.widgets.author_panel.showtoast_f194a1dd',
