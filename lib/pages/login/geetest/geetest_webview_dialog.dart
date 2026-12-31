@@ -1,17 +1,15 @@
-import 'package:pilinarafuture/i18n/strings.dart';
-
 import 'dart:convert' show jsonDecode;
 
-import 'package:pilinarafuture/utils/platform_utils.dart';
-
-import 'package:pilinarafuture/http/browser_ua.dart';
-import 'package:pilinarafuture/platform/webview.dart';
-import 'package:pilinarafuture/plugin/linux_webview.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:pilinarafuture/design/route_result.dart';
+import 'package:pilinarafuture/http/browser_ua.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/pages/login/geetest/native_geetest.dart';
+import 'package:pilinarafuture/platform/webview.dart';
+import 'package:pilinarafuture/plugin/linux_webview.dart';
+import 'package:pilinarafuture/utils/platform_utils.dart';
 
 class GeetestWebviewDialog extends StatefulWidget {
   const GeetestWebviewDialog(this.gt, this.challenge, {super.key});
@@ -22,11 +20,15 @@ class GeetestWebviewDialog extends StatefulWidget {
   @override
   State<GeetestWebviewDialog> createState() => _GeetestWebviewDialogState();
 
-  static Future<Map<String, dynamic>?> geetest(String gt, String challenge) {
+  static Future<Map<String, dynamic>?> geetest(
+    BuildContext context,
+    String gt,
+    String challenge,
+  ) {
     final verify = nativeGeetest;
     if (verify != null) return verify(gt, challenge);
     return showDialog<Map<String, dynamic>>(
-      context: Get.context!,
+      context: context,
       builder: (context) => GeetestWebviewDialog(gt, challenge),
     );
   }
@@ -82,14 +84,14 @@ class _GeetestWebviewDialogState extends State<GeetestWebviewDialog> {
                 final dataStr = msgStr.substring("success:".length);
                 try {
                   final data = jsonDecode(dataStr);
-                  Get.back(result: data);
-                } catch (e) {
-                  debugPrint('geetest decode error: $e');
+                  if (data is Map<String, dynamic>) finishRoute(context, data);
+                } on FormatException {
+                  debugPrint('geetest decode error');
                 }
               } else if (msgStr.startsWith("error:")) {
-                debugPrint('geetest error: $msgStr');
+                debugPrint('geetest error');
               } else if (msgStr.startsWith('close:')) {
-                Get.back();
+                finishRoute(context);
               }
             },
           ),
@@ -141,22 +143,22 @@ class _GeetestWebviewDialogState extends State<GeetestWebviewDialog> {
                 callback: (args) {
                   if (args.isNotEmpty) {
                     if (args[0] case Map<String, dynamic> data) {
-                      Get.back(result: data);
+                      finishRoute(context, data);
                       return;
                     }
                   }
-                  debugPrint('geetest invalid result: $args');
+                  debugPrint('geetest invalid result');
                 },
               )
               ..addJavaScriptHandler(
                 handlerName: 'error',
                 callback: (args) {
-                  debugPrint('geetest error: $args');
+                  debugPrint('geetest error');
                 },
               )
               ..addJavaScriptHandler(
                 handlerName: 'close',
-                callback: (args) => Get.back(),
+                callback: (args) => finishRoute(context),
               );
           },
         ),
@@ -165,7 +167,7 @@ class _GeetestWebviewDialogState extends State<GeetestWebviewDialog> {
           top: 8,
           child: IconButton(
             icon: const Icon(Icons.close),
-            onPressed: Get.back,
+            onPressed: () => finishRoute(context),
             tooltip: tr(
               'pages.login.geetest.geetest_webview_dialog.tooltip_3fd47edc',
             ),

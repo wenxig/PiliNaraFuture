@@ -2,7 +2,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pretty_qr_code/pretty_qr_code.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
@@ -21,11 +20,17 @@ import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
 import 'package:pilinarafuture/common/widgets/view_insets_safe_area.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/accounts/application/access.dart';
 import 'package:pilinarafuture/features/accounts/application/qr_login.dart';
+import 'package:pilinarafuture/features/accounts/presentation/switcher.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/models/login/captcha_config.dart';
 import 'package:pilinarafuture/pages/login/controller.dart';
+import 'package:pilinarafuture/pages/login/geetest/geetest_webview_dialog.dart';
+import 'package:pilinarafuture/pages/login/phone_verification.dart';
 import 'package:pilinarafuture/pages/login/web_login_view.dart';
 import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/utils/accounts/account.dart';
 import 'package:pilinarafuture/utils/extension/widget_ext.dart';
 import 'package:pilinarafuture/utils/image_utils.dart';
@@ -40,8 +45,68 @@ class LoginPage extends StatefulWidget {
   State<LoginPage> createState() => _LoginPageState();
 }
 
-class _LoginPageState extends State<LoginPage> {
-  late final _loginPageCtr = Get.put(LoginPageController(onLoggedIn: _close));
+class _LoginPageState extends State<LoginPage>
+    with SingleTickerProviderStateMixin, ModelOwner {
+  late final _loginPageCtr = own(
+    LoginPageController(
+      vsync: this,
+      onLoggedIn: _close,
+      chooseRoles: () => showAccountSwitcher(context),
+      captcha: _showCaptcha,
+      checkPhone: (check, number, challenges) => showDialog<LoginAccount>(
+        context: context,
+        builder: (_) => PhoneVerification(
+          check: check,
+          number: number,
+          challenges: challenges,
+        ),
+      ),
+    ),
+  );
+
+  Future<CaptchaProof?> _showCaptcha(LoginCaptcha registration) async {
+    Map<String, dynamic>? result;
+    try {
+      result = await GeetestWebviewDialog.geetest(
+        context,
+        registration.gt,
+        registration.challenge,
+      );
+    } catch (_) {
+      if (mounted) {
+        SmartDialog.showToast(tr('pages.login.controller.showtoast_30a3b20e'));
+      }
+      return null;
+    }
+    if (!mounted || result == null) return null;
+    if (result
+        case {
+          'geetest_validate': final String validate,
+          'geetest_seccode': final String seccode,
+          'geetest_challenge': final String challenge,
+        }
+        when validate.isNotEmpty &&
+            seccode.isNotEmpty &&
+            challenge.isNotEmpty) {
+      SmartDialog.showToast(tr('pages.login.controller.showtoast_498b04f0'));
+      return (
+        challenge: challenge,
+        validate: validate,
+        seccode: seccode,
+        token: registration.token,
+      );
+    }
+    SmartDialog.showToast(tr('pages.login.controller.showtoast_75e221c9'));
+    return null;
+  }
+
+  Widget _loginButton(VoidCallback action) => SignalBuilder(
+    builder: (_) => OutlinedButton.icon(
+      onPressed: _loginPageCtr.busy ? null : action,
+      icon: const Icon(Icons.login),
+      label: Text(tr('pages.login.view.text_1e2df9c3')),
+    ),
+  );
 
   void _close() {
     if (mounted) finishRoute(context);
@@ -57,7 +122,6 @@ class _LoginPageState extends State<LoginPage> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _loginPageCtr.didChangeDependencies(context);
     theme = Theme.of(context);
     isPortrait = (MediaQuery.orientationOf(context) == Orientation.portrait);
     padding =
@@ -242,11 +306,7 @@ class _LoginPageState extends State<LoginPage> {
             ),
           ),
         ),
-        OutlinedButton.icon(
-          onPressed: _loginPageCtr.loginByCookie,
-          icon: const Icon(Icons.login),
-          label: Text(tr('pages.login.view.text_1e2df9c3')),
-        ),
+        _loginButton(_loginPageCtr.loginByCookie),
         if (PlatformUtils.isAndroid) ...[
           const SizedBox(height: 8),
           TextButton.icon(
@@ -413,11 +473,7 @@ class _LoginPageState extends State<LoginPage> {
             const SizedBox(width: 20),
           ],
         ),
-        OutlinedButton.icon(
-          onPressed: _loginPageCtr.loginByPassword,
-          icon: const Icon(Icons.login),
-          label: Text(tr('pages.login.view.text_1e2df9c3')),
-        ),
+        _loginButton(_loginPageCtr.loginByPassword),
         const SizedBox(height: 20),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -450,19 +506,16 @@ class _LoginPageState extends State<LoginPage> {
             child: Row(
               children: [
                 const SizedBox(width: 12),
-                Builder(
+                SignalBuilder(
                   builder: (context) {
                     return StaticPopupMenuButton(
                       padding: EdgeInsets.zero,
                       tooltip: tr('pages.login.view.tooltip_f008c235', [
-                        _loginPageCtr.selectedCountryCodeId.cname,
-                        _loginPageCtr.selectedCountryCodeId.countryId,
+                        _loginPageCtr.country.value.cname,
+                        _loginPageCtr.country.value.countryId,
                       ]),
-                      onSelected: (item) {
-                        _loginPageCtr.selectedCountryCodeId = item;
-                        (context as Element).markNeedsBuild();
-                      },
-                      initialValue: _loginPageCtr.selectedCountryCodeId,
+                      onSelected: _loginPageCtr.selectCountry,
+                      initialValue: _loginPageCtr.country.value,
                       itemBuilder: (_) => Login.dialPrefix.map((item) {
                         return PopupMenuItem(
                           value: item,
@@ -483,7 +536,7 @@ class _LoginPageState extends State<LoginPage> {
                           ),
                           const SizedBox(width: 12),
                           Text(
-                            "+${_loginPageCtr.selectedCountryCodeId.countryId}",
+                            "+${_loginPageCtr.country.value.countryId}",
                           ),
                         ],
                       ),
@@ -545,7 +598,9 @@ class _LoginPageState extends State<LoginPage> {
                 ),
                 SignalBuilder(
                   builder: (_) => TextButton.icon(
-                    onPressed: _loginPageCtr.smsSendCooldown.value > 0
+                    onPressed:
+                        _loginPageCtr.busy ||
+                            _loginPageCtr.smsSendCooldown.value > 0
                         ? null
                         : _loginPageCtr.sendSmsCode,
                     icon: const Icon(Icons.send),
@@ -563,11 +618,7 @@ class _LoginPageState extends State<LoginPage> {
           ),
         ),
         const SizedBox(height: 20),
-        OutlinedButton.icon(
-          onPressed: _loginPageCtr.loginBySmsCode,
-          icon: const Icon(Icons.login),
-          label: Text(tr('pages.login.view.text_1e2df9c3')),
-        ),
+        _loginButton(_loginPageCtr.loginBySmsCode),
         const SizedBox(height: 20),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 20),

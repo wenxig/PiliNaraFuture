@@ -6,7 +6,9 @@ import 'package:encrypt/encrypt.dart';
 
 import 'package:pilinarafuture/common/constants.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/accounts/application/access.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/features/accounts/data/login_response.dart';
 import 'package:pilinarafuture/http/api.dart';
 import 'package:pilinarafuture/http/client.dart';
 import 'package:pilinarafuture/http/client_ids.dart';
@@ -65,17 +67,18 @@ abstract final class LoginHttp {
   }
 
   // 获取salt与PubKey
-  static Future getWebKey() async {
+  static Future<LoadingState<({String key, String hash})>> getWebKey() async {
     final res = await biliHttp.get(Api.getWebKey);
     //data: {'disable_rcmd': 0, 'local_id': ClientIds.generateBuvid()});
-    if (res.data['code'] == 0) {
-      return {'status': true, 'data': res.data['data']};
-    } else {
-      return {'status': false, 'data': {}, 'msg': res.data['message']};
-    }
+    return res.payload<({String key, String hash}), Map>(
+      (data) => (
+        key: LoginResponse.text(data['key']),
+        hash: data['hash'] as String? ?? '',
+      ),
+    );
   }
 
-  static Future sendSmsCode({
+  static Future<LoadingState<LoginStep<String>>> sendSmsCode({
     required Object cid,
     required String tel,
     // String? deviceTouristId,
@@ -120,20 +123,11 @@ abstract final class LoginHttp {
       ),
     );
 
-    if (res.data['code'] == 0 && res.data['data']['recaptcha_url'] == "") {
-      return {'status': true, 'data': res.data['data']};
-    } else {
-      return {
-        'status': false,
-        'code': res.data['code'],
-        'msg': res.data['message'],
-        'data': res.data['data'],
-      };
-    }
+    return LoginResponse.sms(res);
   }
 
   // app端密码登录
-  static Future loginByPwd({
+  static Future<LoadingState<LoginStep<PasswordResult>>> loginByPwd({
     required String username,
     required String password,
     required String key,
@@ -191,24 +185,11 @@ abstract final class LoginHttp {
       ),
     );
 
-    if (res.data['code'] == 0) {
-      return {
-        'status': true,
-        'data': res.data['data'],
-        'msg': res.data['message'],
-      };
-    } else {
-      return {
-        'status': false,
-        'code': res.data['code'],
-        'msg': res.data['message'],
-        'data': res.data['data'],
-      };
-    }
+    return LoginResponse.password(res);
   }
 
   // app端短信验证码登录
-  static Future loginBySms({
+  static Future<LoadingState<LoginAccount>> loginBySms({
     required String captchaKey,
     required String tel,
     required String code,
@@ -257,20 +238,12 @@ abstract final class LoginHttp {
       ),
     );
 
-    if (res.data['code'] == 0) {
-      return {'status': true, 'data': res.data['data']};
-    } else {
-      return {
-        'status': false,
-        'code': res.data['code'],
-        'msg': res.data['message'],
-        'data': res.data['data'],
-      };
-    }
+    return res.payload(LoginResponse.account);
   }
 
   // 密码登录时风控验证手机
-  static Future safeCenterGetInfo({
+  static Future<LoadingState<({String? number, bool supported})>>
+  safeCenterGetInfo({
     required String tmpCode,
   }) async {
     final res = await biliHttp.get(
@@ -279,16 +252,13 @@ abstract final class LoginHttp {
         'tmp_code': tmpCode,
       },
     );
-    if (res.data['code'] == 0) {
-      return {'status': true, 'data': res.data['data']};
-    } else {
-      return {
-        'status': false,
-        'code': res.data['code'],
-        'msg': res.data['message'],
-        'data': res.data['data'],
-      };
-    }
+    return res.payload<({String? number, bool supported}), Map>((data) {
+      final details = data['account_info'] as Map;
+      return (
+        number: details['hide_tel'] as String?,
+        supported: details['tel_verify'] as bool,
+      );
+    });
   }
 
   // 检查原生 iOS 验证码配置是否已失效
@@ -310,23 +280,16 @@ abstract final class LoginHttp {
   }
 
   // 风控验证手机前的极验验证码
-  static Future preCapture() async {
+  static Future<LoadingState<LoginCaptcha>> preCapture() async {
     final res = await biliHttp.post(Api.preCapture);
 
-    if (res.data['code'] == 0) {
-      return {'status': true, 'data': res.data['data']};
-    } else {
-      return {
-        'status': false,
-        'code': res.data['code'],
-        'msg': res.data['message'],
-        'data': res.data['data'],
-      };
-    }
+    return res.payload<LoginCaptcha, Map>(
+      (data) => parseLoginCaptcha(data) ?? (throw const FormatException()),
+    );
   }
 
   // 风控验证手机：发送短信验证码
-  static Future safeCenterSmsCode({
+  static Future<LoadingState<String>> safeCenterSmsCode({
     String? smsType,
     required String tmpCode,
     String? geeChallenge,
@@ -356,20 +319,13 @@ abstract final class LoginHttp {
       ),
     );
 
-    if (res.data['code'] == 0) {
-      return {'status': true, 'data': res.data['data']};
-    } else {
-      return {
-        'status': false,
-        'code': res.data['code'],
-        'msg': res.data['message'],
-        'data': res.data['data'],
-      };
-    }
+    return res.payload<String, Map>(
+      (data) => LoginResponse.text(data['captcha_key']),
+    );
   }
 
   // 风控验证手机：提交短信验证码
-  static Future safeCenterSmsVerify({
+  static Future<LoadingState<String>> safeCenterSmsVerify({
     String? type,
     required String code,
     required String tmpCode,
@@ -398,20 +354,11 @@ abstract final class LoginHttp {
       ),
     );
 
-    if (res.data['code'] == 0) {
-      return {'status': true, 'data': res.data['data']};
-    } else {
-      return {
-        'status': false,
-        'code': res.data['code'],
-        'msg': res.data['message'],
-        'data': res.data['data'],
-      };
-    }
+    return res.payload<String, Map>((data) => LoginResponse.text(data['code']));
   }
 
   // 风控验证手机：用oauthCode换回accessToken
-  static Future oauth2AccessToken({
+  static Future<LoadingState<LoginAccount>> oauth2AccessToken({
     required String code,
   }) async {
     final Map<String, String> data = {
@@ -442,16 +389,7 @@ abstract final class LoginHttp {
       ),
     );
 
-    if (res.data['code'] == 0) {
-      return {'status': true, 'data': res.data['data']};
-    } else {
-      return {
-        'status': false,
-        'code': res.data['code'],
-        'msg': res.data['message'],
-        'data': res.data['data'],
-      };
-    }
+    return res.payload(LoginResponse.account);
   }
 
   static Future<LoadingState<void>> logout(LoginAccount account) async {

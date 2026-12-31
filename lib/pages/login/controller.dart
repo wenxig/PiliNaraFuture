@@ -1,40 +1,63 @@
-import 'dart:async';
-
-import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/services.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/common/dial_prefix.dart';
-import 'package:pilinarafuture/common/widgets/button/icon_button.dart';
-import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/accounts/application/access.dart';
 import 'package:pilinarafuture/features/accounts/application/actions.dart';
 import 'package:pilinarafuture/features/accounts/application/qr_login.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/features/accounts/data/cookie_login.dart';
-import 'package:pilinarafuture/features/accounts/presentation/switcher.dart';
 import 'package:pilinarafuture/http/login.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/models/login/captcha_config.dart';
-import 'package:pilinarafuture/models/login/model.dart';
-import 'package:pilinarafuture/pages/login/geetest/geetest_webview_dialog.dart';
-import 'package:pilinarafuture/settings/appearance.dart';
+import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/accounts/account.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 
-class LoginPageController extends GetxController
-    with GetSingleTickerProviderStateMixin {
-  LoginPageController({required this.onLoggedIn});
-  final VoidCallback onLoggedIn;
+typedef CheckPhone = Future<LoginAccount?> Function(
+  PhoneCheck check,
+  String? number,
+  LoginChallenges challenges,
+);
 
-  final TextEditingController telTextController = TextEditingController();
-  final TextEditingController usernameTextController = TextEditingController();
-  final TextEditingController passwordTextController = TextEditingController();
-  final TextEditingController smsCodeTextController = TextEditingController();
-  final TextEditingController cookieTextController = TextEditingController();
+class LoginPageController extends ViewModel {
+  LoginPageController({
+    required this._vsync,
+    required this._captcha,
+    required this._checkPhone,
+    required this._onLoggedIn,
+    required this._chooseRoles,
+    this._cookies = const CookieLogin(),
+    this._save,
+    this._hasMain,
+  });
+  final TickerProvider _vsync;
+  final PresentCaptcha _captcha;
+  final CheckPhone _checkPhone;
+  final VoidCallback _onLoggedIn;
+  final Future<void> Function() _chooseRoles;
+  final CookieLogin _cookies;
+  final Future<void> Function(LoginAccount)? _save;
+  final bool Function()? _hasMain;
+
+  final telTextController = TextEditingController();
+  final usernameTextController = TextEditingController();
+  final passwordTextController = TextEditingController();
+  final smsCodeTextController = TextEditingController();
+  final cookieTextController = TextEditingController();
+  late final tabController = TabController(length: 4, vsync: _vsync);
+  final country = signal(Login.dialPrefix.first);
+  final _form = LoginAttempt();
+  final _sms = SmsDelivery();
+  final _saving = signal(false);
+  bool _completed = false;
+  int _tab = 0;
+  bool get busy => _form.busy.value || _saving.value;
+  ReadonlySignal<int> get smsSendCooldown => _sms.cooldown;
+  Phone get _phone =>
+      (prefix: country.peek().countryId, number: telTextController.text);
 
   late final qr = QrLogin(
     issue: LoginHttp.getHDcode,
@@ -42,591 +65,222 @@ class LoginPageController extends GetxController
     accept: (account) => complete(account, propagate: true),
   );
 
-  late final TabController tabController;
-
-  late final CaptchaDataModel captchaData = CaptchaDataModel();
-  late var selectedCountryCodeId = Login.dialPrefix.first;
-  late String captchaKey = '';
-  late final Signal<int> smsSendCooldown = signal(0);
-  late int smsSendTimestamp = 0;
-
-  // 定时器
-  Timer? smsSendCooldownTimer;
-
-  bool _importing = false;
-  bool _saving = false;
-  bool _isVerifyingCaptcha = false;
+  late final _challenges = LoginChallenges(
+    register: LoginHttp.preCapture,
+    present: _captcha,
+    unavailable: PlatformUtils.isIOS
+        ? LoginHttp.isGeetestConfigUnavailable
+        : null,
+  );
 
   @override
-  void onInit() {
-    super.onInit();
-    tabController = TabController(length: 4, vsync: this)
-      ..addListener(_handleTabChange);
+  void initialize() {
+    super.initialize();
+    tabController.addListener(_handleTabChange);
+    for (final controller in [
+      usernameTextController,
+      passwordTextController,
+      telTextController,
+      cookieTextController,
+    ]) {
+      var last = controller.text;
+      controller.addListener(() {
+        if (controller.text == last) return;
+        last = controller.text;
+        _form.invalidate();
+      });
+    }
   }
 
   @override
-  void onClose() {
+  void release() {
+    _form.invalidate();
     tabController
       ..removeListener(_handleTabChange)
       ..dispose();
     qr.dispose();
-    smsSendCooldownTimer?.cancel();
+    _sms.dispose();
     telTextController.dispose();
     usernameTextController.dispose();
     passwordTextController.dispose();
     smsCodeTextController.dispose();
     cookieTextController.dispose();
-    super.onClose();
+    super.release();
   }
 
   void _handleTabChange() {
-    qr.setVisible(tabController.index == 2);
+    if (_tab == tabController.index) return;
+    _tab = tabController.index;
+    _form.invalidate();
+    qr.setVisible(_tab == 2);
   }
 
-  Future<void> getCaptcha(
-    String geeGt,
-    String geeChallenge,
-    VoidCallback onSuccess, {
-    bool canRefreshRegistration = false,
-  }) async {
-    if (_isVerifyingCaptcha || isClosed) return;
-    _isVerifyingCaptcha = true;
-    var succeeded = false;
-    try {
-      captchaData
-        ..validate = null
-        ..seccode = null
-        ..geetest = null;
-      LoginCaptcha session = (
-        gt: geeGt,
-        challenge: geeChallenge,
-        token: captchaData.token,
-      );
-      if (PlatformUtils.isIOS && canRefreshRegistration) {
-        // Only SMS verification supports a new registration from preCapture.
-        final resolved = await resolveLoginCaptcha(
-          session,
-          isUnavailable: LoginHttp.isGeetestConfigUnavailable,
-          refresh: () async {
-            if (isClosed) return null;
-            final res = await LoginHttp.preCapture();
-            return res['status'] == true
-                ? parseLoginCaptcha(res['data'])
-                : null;
-          },
-        );
-        if (isClosed) return;
-        if (resolved == null) {
-          SmartDialog.showToast(
-            tr('pages.login.controller.showtoast_8edae208'),
-          );
-          return;
-        }
-        session = resolved;
-      }
-
-      final res = await GeetestWebviewDialog.geetest(
-        session.gt,
-        session.challenge,
-      );
-      if (res == null || isClosed) return;
-      final validate = res['geetest_validate'];
-      final seccode = res['geetest_seccode'];
-      final challenge = res['geetest_challenge'];
-      if (validate is! String ||
-          validate.isEmpty ||
-          seccode is! String ||
-          seccode.isEmpty ||
-          challenge is! String ||
-          challenge.isEmpty) {
-        SmartDialog.showToast(tr('pages.login.controller.showtoast_75e221c9'));
-        return;
-      }
-      captchaData
-        ..token = session.token
-        ..validate = validate
-        ..seccode = seccode
-        ..geetest = GeetestData(challenge: challenge, gt: session.gt);
-      succeeded = true;
-      SmartDialog.showToast(tr('pages.login.controller.showtoast_498b04f0'));
-    } catch (_) {
-      if (!isClosed) {
-        SmartDialog.showToast(tr('pages.login.controller.showtoast_30a3b20e'));
-      }
-    } finally {
-      _isVerifyingCaptcha = false;
-    }
-    if (succeeded && !isClosed) onSuccess();
+  void selectCountry(({String cname, int id, int countryId}) item) {
+    if (country.peek() == item) return;
+    country.value = item;
+    _form.invalidate();
   }
 
-  Future<void> loginByCookie() async {
-    if (isClosed || _importing || _saving) return;
+  Future<void> _submit(Future<void> Function(IsCurrent active) submit) {
+    if (disposed || _completed || _saving.peek()) return Future.value();
+    return _form.run(submit, onError: showLoginFailure);
+  }
+
+  Future<void> loginByCookie() => _submit((active) async {
     final text = cookieTextController.text;
     if (text.isEmpty) {
       SmartDialog.showToast(tr('pages.login.controller.showtoast_030933f9'));
       return;
     }
-    _importing = true;
-    final tab = tabController.index;
-    try {
-      final result = await const CookieLogin().verify(CookieLogin.parse(text));
-      if (isClosed ||
-          tabController.index != tab ||
-          cookieTextController.text != text) {
-        return;
-      }
-      if (result case Success(:final response)) {
-        await complete(response);
-      } else if (result case Failure(:final kind)) {
-        SmartDialog.showToast(
-          kind == FailureKind.network || kind == FailureKind.timeout
-              ? tr('pages.login.controller.requesterrortoast_24ca4b1c')
-              : tr('pages.login.controller.invalidtoast_48d57ba4'),
-        );
-      }
-    } finally {
-      _importing = false;
+    final result = await _cookies.verify(CookieLogin.parse(text));
+    if (!active()) return;
+    if (result case Success(:final response)) {
+      await complete(response);
+    } else if (result case Failure(:final kind)) {
+      SmartDialog.showToast(
+        kind == FailureKind.network || kind == FailureKind.timeout
+            ? tr('pages.login.controller.requesterrortoast_24ca4b1c')
+            : tr('pages.login.controller.invalidtoast_48d57ba4'),
+      );
     }
-  }
+  });
 
-  Future<void> loginByPassword() async {
-    String username = usernameTextController.text;
-    String password = passwordTextController.text;
+  Future<void> loginByPassword() => _submit((active) async {
+    final username = usernameTextController.text;
+    final password = passwordTextController.text;
     if (username.isEmpty || password.isEmpty) {
       SmartDialog.showToast(tr('pages.login.controller.showtoast_d34e3bd4'));
       return;
     }
-    // if ((passwordFormKey.currentState as FormState).validate()) {
-    final webKeyRes = await LoginHttp.getWebKey();
-    if (!webKeyRes['status']) {
-      SmartDialog.showToast(webKeyRes['msg']);
-      return;
-    }
-    String salt = webKeyRes['data']['hash'];
-    String key = webKeyRes['data']['key'];
-    final res = await LoginHttp.loginByPwd(
-      username: username,
-      password: password,
-      key: key,
-      salt: salt,
-      geeValidate: captchaData.validate,
-      geeSeccode: captchaData.seccode,
-      geeChallenge: captchaData.geetest?.challenge,
-      recaptchaToken: captchaData.token,
+    final result = await _challenges.submit<PasswordResult>(
+      current: active,
+      refreshable: false,
+      request: (proof) async {
+        final key = (await LoginHttp.getWebKey()).data;
+        if (!active()) return const Failure(null, kind: FailureKind.cancelled);
+        return LoginHttp.loginByPwd(
+          username: username,
+          password: password,
+          key: key.key,
+          salt: key.hash,
+          geeValidate: proof?.validate,
+          geeSeccode: proof?.seccode,
+          geeChallenge: proof?.challenge,
+          recaptchaToken: proof?.token,
+        );
+      },
     );
-    if (res['status']) {
-      final data = res['data'];
-      if (data == null) {
-        SmartDialog.showToast(
-          tr('pages.login.controller.showtoast_bceabb2e', [res["msg"]]),
-        );
-        return;
-      }
-      if (data['status'] == 2) {
-        SmartDialog.showToast(data['message']);
-        // return;
-        //{"code":0,"message":"0","ttl":1,"data":{"status":2,"message":"本次登录环境存在风险, 需使用手机号进行验证或绑定","url":"https://passport.bilibili.com/h5-app/passport/risk/verify?tmp_token=9e785433940891dfa78f033fb7928181&request_id=e5a6d6480df04097870be56c6e60f7ef&source=risk","token_info":null,"cookie_info":null,"sso":null,"is_new":false,"is_tourist":false}}
-        String url = data['url']!;
-        Uri currentUri = Uri.parse(url);
-        final safeCenterRes = await LoginHttp.safeCenterGetInfo(
-          tmpCode: currentUri.queryParameters['tmp_token']!,
-        );
-        //{"code":0,"message":"0","ttl":1,"data":{"account_info":{"hide_tel":"111*****111","hide_mail":"aaa*****aaaa.aaa","bind_mail":true,"bind_tel":true,"tel_verify":true,"mail_verify":true,"unneeded_check":false,"bind_safe_question":false,"mid":1111111},"member_info":{"nickname":"xxxxxxx","face":"https://i0.hdslb.com/bfs/face/xxxxxxx.jpg","realname_status":false},"sns_info":{"bind_google":false,"bind_fb":false,"bind_apple":false,"bind_qq":true,"bind_weibo":true,"bind_wechat":false},"account_safe":{"score":80}}}
-        if (!safeCenterRes['status']) {
-          SmartDialog.showToast(
-            tr('pages.login.controller.showtoast_d9f952f6', [
-              safeCenterRes['code'],
-              safeCenterRes['msg'],
-            ]),
-          );
-          return;
-        }
-        Map<String, String> accountInfo = {
-          "hindTel": safeCenterRes['data']['account_info']!["hide_tel"],
-          "hindMail": safeCenterRes['data']['account_info']!["hide_mail"],
-        };
-        if (!safeCenterRes['data']['account_info']!['tel_verify']) {
+    if (!active() || result == null) return;
+    final LoginAccount? login;
+    switch (result) {
+      case SignedIn(:final account):
+        login = account;
+      case PhoneCheck():
+        final info = (await LoginHttp.safeCenterGetInfo(tmpCode: result.token))
+            .data;
+        if (!active()) return;
+        if (!info.supported) {
           SmartDialog.showToast(
             tr('pages.login.controller.showtoast_67b08286'),
           );
           return;
         }
-
-        TextEditingController textFieldController = TextEditingController();
-        String captchaKey = '';
-        showDialog(
-          context: Get.context!,
-          builder: (context) => AlertDialog(
-            titlePadding: const .only(left: 16, top: 18, right: 16, bottom: 12),
-            contentPadding: const .symmetric(horizontal: 16),
-            actionsPadding: const .symmetric(horizontal: 16, vertical: 12),
-            title: Text(
-              tr('pages.login.controller.text_48d54df7'),
-              textAlign: .center,
-            ),
-            content: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  accountInfo['hindTel'] ??
-                      tr('pages.login.controller.text_4588cfc1'),
-                  style: const TextStyle(fontSize: 18),
-                ),
-                // 带有清空按钮的输入框
-                TextField(
-                  style: const TextStyle(fontSize: 15),
-                  controller: textFieldController,
-                  textAlign: TextAlign.center,
-                  decoration: InputDecoration(
-                    hintText: tr('pages.login.controller.hinttext_0f570300'),
-                    hintStyle: const TextStyle(fontSize: 15),
-                    suffixIcon: iconButton(
-                      icon: const Icon(Icons.clear),
-                      size: 32,
-                      onPressed: textFieldController.clear,
-                    ),
-                    suffixIconConstraints: const BoxConstraints(
-                      maxHeight: 32,
-                      maxWidth: 32,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            actions: <Widget>[
-              TextButton(
-                child: Text(tr('pages.login.controller.text_4656fed5')),
-                onPressed: () async {
-                  final preCaptureRes = await LoginHttp.preCapture();
-                  if (!preCaptureRes['status'] ||
-                      preCaptureRes['data'] == null) {
-                    SmartDialog.showToast(
-                      tr('pages.login.controller.showtoast_d54f2b79', [
-                        preCaptureRes['code'],
-                        preCaptureRes['msg'],
-                        preCaptureRes['data'],
-                      ]),
-                    );
-                    return;
-                  }
-                  String geeGt = preCaptureRes['data']['gee_gt'];
-                  String geeChallenge = preCaptureRes['data']['gee_challenge'];
-                  captchaData.token = preCaptureRes['data']['recaptcha_token'];
-                  if (!isGeeArgumentValid(geeGt, geeChallenge)) {
-                    SmartDialog.showToast(
-                      tr('pages.login.controller.showtoast_9b37d4e5', [
-                        preCaptureRes['code'],
-                        preCaptureRes['msg'],
-                        preCaptureRes['data'],
-                      ]),
-                    );
-                    return;
-                  }
-
-                  getCaptcha(geeGt, geeChallenge, () async {
-                    final safeCenterSendSmsCodeRes =
-                        await LoginHttp.safeCenterSmsCode(
-                          tmpCode: currentUri.queryParameters['tmp_token']!,
-                          geeChallenge: captchaData.geetest?.challenge,
-                          geeSeccode: captchaData.seccode,
-                          geeValidate: captchaData.validate,
-                          recaptchaToken: captchaData.token,
-                          refererUrl: url,
-                        );
-                    if (!safeCenterSendSmsCodeRes['status']) {
-                      SmartDialog.showToast(
-                        tr('pages.login.controller.showtoast_0b8b2247', [
-                          safeCenterSendSmsCodeRes['code'],
-                          safeCenterSendSmsCodeRes['msg'],
-                        ]),
-                      );
-                      return;
-                    }
-                    SmartDialog.showToast(
-                      tr('pages.login.controller.showtoast_f376f468'),
-                    );
-                    captchaKey =
-                        safeCenterSendSmsCodeRes['data']['captcha_key'];
-                  }, canRefreshRegistration: true);
-                },
-              ),
-              TextButton(
-                onPressed: () => finishRoute(context),
-                child: Text(
-                  tr('pages.login.controller.text_2cd0f3be'),
-                  style: TextStyle(color: appTheme.theme.colorScheme.outline),
-                ),
-              ),
-              TextButton(
-                onPressed: () async {
-                  String? code = textFieldController.text;
-                  if (code.isEmpty) {
-                    SmartDialog.showToast(
-                      tr('pages.login.controller.showtoast_0f570300'),
-                    );
-                    return;
-                  }
-                  final safeCenterSmsVerifyRes =
-                      await LoginHttp.safeCenterSmsVerify(
-                        code: code,
-                        tmpCode: currentUri.queryParameters['tmp_token']!,
-                        requestId: currentUri.queryParameters['request_id']!,
-                        source: currentUri.queryParameters['source']!,
-                        captchaKey: captchaKey,
-                        refererUrl: url,
-                      );
-                  if (!safeCenterSmsVerifyRes['status']) {
-                    SmartDialog.showToast(
-                      tr('pages.login.controller.showtoast_f57c8ecd', [
-                        safeCenterSmsVerifyRes['code'],
-                        safeCenterSmsVerifyRes['msg'],
-                      ]),
-                    );
-                    return;
-                  }
-                  SmartDialog.showToast(
-                    tr('pages.login.controller.showtoast_e1f60909'),
-                  );
-                  final oauth2AccessTokenRes =
-                      await LoginHttp.oauth2AccessToken(
-                        code: safeCenterSmsVerifyRes['data']['code'],
-                      );
-                  if (!oauth2AccessTokenRes['status']) {
-                    SmartDialog.showToast(
-                      tr('pages.login.controller.showtoast_6d4f6960', [
-                        oauth2AccessTokenRes['code'],
-                        oauth2AccessTokenRes['msg'],
-                      ]),
-                    );
-                    return;
-                  }
-                  final data = oauth2AccessTokenRes['data'];
-                  if (data['token_info'] == null ||
-                      data['cookie_info'] == null) {
-                    SmartDialog.showToast(
-                      tr('pages.login.controller.showtoast_14d597eb', [
-                        oauth2AccessTokenRes["msg"],
-                        data,
-                      ]),
-                    );
-                    return;
-                  }
-                  if (!context.mounted || !finishRoute(context)) return;
-                  SmartDialog.showToast(
-                    tr('pages.login.controller.showtoast_63f2550e'),
-                  );
-                  TextInput.finishAutofillContext();
-                  await setAccount(
-                    data['token_info'],
-                    data['cookie_info']['cookies'],
-                  );
-                  onLoggedIn();
-                },
-                child: Text(tr('pages.login.controller.text_36f33ada')),
-              ),
-            ],
-          ),
-        ).whenComplete(textFieldController.dispose);
-
-        return;
-      }
-      if (data['token_info'] == null || data['cookie_info'] == null) {
-        SmartDialog.showToast(
-          tr('pages.login.controller.showtoast_14d597eb', [res["msg"], data]),
-        );
-        return;
-      }
-      SmartDialog.showToast(tr('pages.login.controller.showtoast_63f2550e'));
-      TextInput.finishAutofillContext();
-      await setAccount(data['token_info'], data['cookie_info']['cookies']);
-      onLoggedIn();
-    } else {
-      // handle login result
-      switch (res['code']) {
-        case 0:
-          // login success
-          break;
-        case -105:
-          String captureUrl = res['data']['url'];
-          Uri captureUri = Uri.parse(captureUrl);
-          captchaData.token = captureUri.queryParameters['recaptcha_token']!;
-          String geeGt = captureUri.queryParameters['gee_gt']!;
-          String geeChallenge = captureUri.queryParameters['gee_challenge']!;
-
-          getCaptcha(geeGt, geeChallenge, loginByPassword);
-          break;
-        default:
-          SmartDialog.showToast(res['msg']);
-          // login failed
-          break;
-      }
+        login = await _checkPhone(result, info.number, _challenges);
     }
-    // }
-  }
+    if (!active() || login == null) return;
+    TextInput.finishAutofillContext();
+    await complete(login);
+  });
 
-  // 短信验证码登录
-  Future<void> loginBySmsCode() async {
-    if (telTextController.text.isEmpty) {
+  Future<void> loginBySmsCode() => _submit((active) async {
+    final phone = _phone;
+    final code = smsCodeTextController.text;
+    final captchaKey = _sms.keyFor(phone);
+    if (phone.number.isEmpty) {
       SmartDialog.showToast(tr('pages.login.controller.showtoast_b26cdd37'));
       return;
     }
-    if (captchaKey.isEmpty) {
+    if (captchaKey == null) {
       SmartDialog.showToast(tr('pages.login.controller.showtoast_19bc556a'));
       return;
     }
-    if (smsCodeTextController.text.isEmpty) {
+    if (code.isEmpty) {
       SmartDialog.showToast(tr('pages.login.controller.showtoast_db0b98dd'));
       return;
     }
-    if (DateTime.now().millisecondsSinceEpoch - smsSendTimestamp >
-        1000 * 60 * 5) {
+    if (_sms.expired) {
       SmartDialog.showToast(tr('pages.login.controller.showtoast_fa17d917'));
       return;
     }
-    final webKeyRes = await LoginHttp.getWebKey();
-    if (!webKeyRes['status']) {
-      SmartDialog.showToast(webKeyRes['msg']);
-      return;
-    }
-    String key = webKeyRes['data']['key'];
-    final res = await LoginHttp.loginBySms(
-      tel: telTextController.text,
-      code: smsCodeTextController.text,
+    final key = (await LoginHttp.getWebKey()).data;
+    if (!active() || code != smsCodeTextController.text) return;
+    final result = await LoginHttp.loginBySms(
+      tel: phone.number,
+      code: code,
       captchaKey: captchaKey,
-      cid: selectedCountryCodeId.countryId,
-      key: key,
+      cid: phone.prefix,
+      key: key.key,
     );
-    if (res['status']) {
-      SmartDialog.showToast(tr('pages.login.controller.showtoast_645b934d'));
-      final data = res['data'];
-      await setAccount(data['token_info'], data['cookie_info']['cookies']);
-      onLoggedIn();
-    } else {
-      SmartDialog.showToast(res['msg']);
+    if (active() && code == smsCodeTextController.text) {
+      await complete(result.data);
     }
-  }
+  });
 
-  // app端验证码
-  Future<void> sendSmsCode() async {
-    if (telTextController.text.isEmpty) {
+  Future<void> sendSmsCode() => _submit((active) async {
+    final phone = _phone;
+    if (_sms.cooldown.peek() > 0) return;
+    if (phone.number.isEmpty) {
       SmartDialog.showToast(tr('pages.login.controller.showtoast_b26cdd37'));
       return;
     }
-    final res = await LoginHttp.sendSmsCode(
-      tel: telTextController.text,
-      cid: selectedCountryCodeId.countryId,
-      geeValidate: captchaData.validate,
-      geeSeccode: captchaData.seccode,
-      geeChallenge: captchaData.geetest?.challenge,
-      recaptchaToken: captchaData.token,
+    final key = await _challenges.submit<String>(
+      current: active,
+      refreshable: true,
+      request: (proof) => LoginHttp.sendSmsCode(
+        tel: phone.number,
+        cid: phone.prefix,
+        geeValidate: proof?.validate,
+        geeSeccode: proof?.seccode,
+        geeChallenge: proof?.challenge,
+        recaptchaToken: proof?.token,
+      ),
     );
-    if (res['status']) {
-      SmartDialog.showToast(tr('pages.login.controller.showtoast_34c680fe'));
-      smsSendTimestamp = DateTime.now().millisecondsSinceEpoch;
-      smsSendCooldown.value = 60;
-      captchaKey = res['data']['captcha_key'];
-      smsSendCooldownTimer = Timer.periodic(const Duration(seconds: 1), (
-        timer,
-      ) {
-        smsSendCooldown.value = 60 - timer.tick;
-        if (smsSendCooldown.value <= 0) {
-          smsSendCooldownTimer?.cancel();
-          smsSendCooldown.value = 0;
-        }
-      });
-    } else {
-      // handle login result
-      switch (res['code']) {
-        case 0:
-        case -105:
-          String? captureUrl = res['data']?['recaptcha_url'];
-          String? geeGt;
-          String? geeChallenge;
-          if (captureUrl != null && captureUrl.isNotEmpty) {
-            Uri captureUri = Uri.parse(captureUrl);
-            captchaData.token = captureUri.queryParameters['recaptcha_token'];
-            geeGt = captureUri.queryParameters['gee_gt'];
-            geeChallenge = captureUri.queryParameters['gee_challenge'];
-          }
-
-          if (!isGeeArgumentValid(geeGt, geeChallenge)) {
-            if (kDebugMode) {
-              debugPrint(
-                '验证信息错误：${res["msg"]}\n返回内容：${res["data"]}，尝试另一个验证码接口',
-              );
-            }
-            final preCaptureRes = await LoginHttp.preCapture();
-            if (!preCaptureRes['status'] || preCaptureRes['data'] == null) {
-              SmartDialog.showToast(
-                tr('pages.login.controller.showtoast_d54f2b79', [
-                  preCaptureRes['code'],
-                  preCaptureRes['msg'],
-                  preCaptureRes['data'],
-                ]),
-              );
-              return;
-            }
-            geeGt = preCaptureRes['data']['gee_gt'];
-            geeChallenge = preCaptureRes['data']['gee_challenge'];
-            captchaData.token = preCaptureRes['data']['recaptcha_token'];
-          }
-
-          if (!isGeeArgumentValid(geeGt, geeChallenge)) {
-            SmartDialog.showToast(
-              tr('pages.login.controller.showtoast_38b5e04a'),
-            );
-            return;
-          }
-
-          getCaptcha(
-            geeGt!,
-            geeChallenge!,
-            sendSmsCode,
-            canRefreshRegistration: true,
-          );
-          break;
-        default:
-          SmartDialog.showToast(res['msg']);
-          break;
-      }
-    }
-  }
-
-  bool isGeeArgumentValid(String? geeGt, String? geeChallenge) {
-    return geeGt?.isNotEmpty == true &&
-        geeChallenge?.isNotEmpty == true &&
-        captchaData.token?.isNotEmpty == true;
-  }
-
-  Future<void> setAccount(Map tokenInfo, List cookieInfo) =>
-      _save(LoginAccount.fromSession(tokenInfo, cookieInfo));
+    if (!active() || key == null) return;
+    _sms.delivered(phone, key);
+    SmartDialog.showToast(tr('pages.login.controller.showtoast_34c680fe'));
+  });
 
   Future<void> complete(LoginAccount account, {bool propagate = false}) async {
-    if (isClosed || _saving) return;
-    _saving = true;
+    if (disposed || _completed || _saving.peek()) return;
+    _saving.value = true;
     try {
-      await _save(account);
-      if (!isClosed) onLoggedIn();
+      await (_save ?? accountActions.acceptLogin)(account);
+      if (disposed) return;
+      _completed = true;
+      if (_hasMain?.call() ?? activeAccounts.main.isLogin) {
+        SmartDialog.showToast(tr('pages.login.controller.showtoast_645b934d'));
+      } else {
+        SmartDialog.showToast(tr('pages.login.controller.showtoast_155e6725'));
+        await _chooseRoles();
+      }
+      if (!disposed) _onLoggedIn();
     } catch (_) {
-      if (!isClosed) SmartDialog.showToast(tr('people.saveFailed'));
+      if (!disposed) SmartDialog.showToast(tr('people.saveFailed'));
       if (propagate) rethrow;
     } finally {
-      _saving = false;
+      _saving.value = false;
     }
   }
+}
 
-  Future<void> _save(LoginAccount account) async {
-    if (isClosed) return;
-    await accountActions.acceptLogin(account);
-    if (!isClosed) await _completeLogin();
-  }
-
-  Future<void> _completeLogin() async {
-    if (activeAccounts.main.isLogin) {
-      SmartDialog.showToast(tr('pages.login.controller.showtoast_645b934d'));
-    } else {
-      SmartDialog.showToast(tr('pages.login.controller.showtoast_155e6725'));
-      await showAccountSwitcher(Get.context!);
-    }
-  }
+void showLoginFailure(Failure failure) {
+  if (failure.kind == FailureKind.cancelled) return;
+  final message = switch (failure.kind) {
+    FailureKind.unavailable => tr('pages.login.controller.showtoast_8edae208'),
+    FailureKind.malformed => tr('http.response.invalid'),
+    FailureKind.network || FailureKind.timeout => tr('http.response.unknown'),
+    _ =>
+      failure.errMsg ?? tr('pages.login.controller.requesterrortoast_e4343921'),
+  };
+  SmartDialog.showToast(message);
 }

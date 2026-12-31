@@ -204,6 +204,7 @@ abstract final class RequestUtils {
   }
 
   static Future<void> validate(
+    BuildContext context,
     String vVoucher,
     ValueChanged<String> onSuccess,
   ) async {
@@ -258,13 +259,14 @@ abstract final class RequestUtils {
       }
     }
 
-    final json = await GeetestWebviewDialog.geetest(gt!, challenge!);
-    if (json != null) {
+    if (!context.mounted) return;
+    final json = await GeetestWebviewDialog.geetest(context, gt!, challenge!);
+    if (context.mounted && json != null) {
       captchaData
         ..validate = json['geetest_validate']
         ..seccode = json['geetest_seccode']
         ..geetest = GeetestData(challenge: json['geetest_challenge'], gt: gt);
-      gaiaVgateValidate();
+      await gaiaVgateValidate();
     }
   }
 
