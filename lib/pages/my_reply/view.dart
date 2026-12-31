@@ -2,8 +2,6 @@ import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:fixnum/fixnum.dart' show Int64;
 import 'package:pilinarafuture/router/navigation.dart';
 
-import 'dart:typed_data';
-
 import 'package:pilinarafuture/common/widgets/dialog/dialog.dart';
 import 'package:pilinarafuture/common/widgets/dialog/export_import.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
@@ -19,7 +17,7 @@ import 'package:pilinarafuture/utils/id_utils.dart';
 import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:pilinarafuture/utils/reply_scheme_helper.dart';
 import 'package:pilinarafuture/utils/reply_utils.dart';
-import 'package:pilinarafuture/storage/boxes.dart';
+import 'package:pilinarafuture/features/replies/data/archive.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 import 'package:pilinarafuture/utils/waterfall.dart';
@@ -33,12 +31,6 @@ class MyReply extends StatefulWidget {
 
   @override
   State<MyReply> createState() => _MyReplyState();
-
-  static Map<String, Uint8List> json2ReplyProto(List<dynamic> list) => {
-    for (var e in list)
-      e['id'].toString(): (ReplyInfo.create()..mergeFromProto3Json(e))
-          .writeToBuffer(),
-  };
 }
 
 class _MyReplyState extends State<MyReply> with DynMixin {
@@ -51,9 +43,7 @@ class _MyReplyState extends State<MyReply> with DynMixin {
   }
 
   void _initReply() {
-    _replies
-      ..assignAll(localBoxes.reply!.values.map(ReplyInfo.fromBuffer))
-      ..sort((a, b) => b.ctime.compareTo(a.ctime)); // rpid not aligned;
+    _replies.assignAll(savedReplies.newestFirst());
   }
 
   @override
@@ -69,7 +59,7 @@ class _MyReplyState extends State<MyReply> with DynMixin {
                 context: context,
                 title: Text(tr('pages.my_reply.view.text_74805e3d')),
                 onConfirm: () {
-                  localBoxes.reply!.clear();
+                  savedReplies.clear();
                   _replies.clear();
                   setState(() {});
                 },
@@ -223,7 +213,7 @@ class _MyReplyState extends State<MyReply> with DynMixin {
   }
 
   Future<void> _onImport(List<dynamic> list) async {
-    await localBoxes.reply!.putAll(MyReply.json2ReplyProto(list));
+    await savedReplies.restore(list);
     if (mounted) {
       _initReply();
       setState(() {});

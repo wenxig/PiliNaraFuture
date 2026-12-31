@@ -10,8 +10,6 @@ import 'package:pilinarafuture/common/widgets/dialog/dialog.dart';
 import 'package:pilinarafuture/common/widgets/dialog/simple_dialog_option.dart';
 import 'package:pilinarafuture/common/widgets/selection_text.dart';
 import 'package:pilinarafuture/grpc/bilibili/im/type.pbenum.dart';
-import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
-    show ReplyInfo;
 import 'package:pilinarafuture/grpc/im.dart';
 import 'package:pilinarafuture/http/dynamics.dart';
 import 'package:pilinarafuture/http/fav.dart';
@@ -275,27 +273,6 @@ abstract final class RequestUtils {
         );
       }
     }
-  }
-
-  static ReplyInfo replyCast(Map res) {
-    Map? emote = res['content']['emote'];
-    emote?.forEach((key, value) {
-      value['size'] = value['meta']['size'];
-    });
-    return ReplyInfo.create()..mergeFromProto3Json(
-      res
-        ..['content'].remove('members')
-        ..['id'] = res['rpid']
-        ..['member']['name'] = res['member']['uname']
-        ..['member']['face'] = res['member']['avatar']
-        ..['member']['level'] = res['member']['level_info']['current_level']
-        ..['member']['vipStatus'] = res['member']['vip']['vipStatus']
-        ..['member']['vipType'] = res['member']['vip']['vipType']
-        ..['member']['officialVerifyType'] =
-            res['member']['official_verify']['type']
-        ..['content']['emotes'] = emote,
-      ignoreUnknownFields: true,
-    );
   }
 
   static Future<void> insertCreatedDyn(dynamic id) async {

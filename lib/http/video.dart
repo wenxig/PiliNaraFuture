@@ -1,10 +1,9 @@
 import 'package:pilinarafuture/http/client_ids.dart';
+
 import 'dart:convert';
 
 import 'package:pilinarafuture/http/transport/response.dart';
 import 'package:pilinarafuture/common/constants.dart';
-import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
-    show ReplyInfo;
 import 'package:pilinarafuture/http/api.dart';
 import 'package:pilinarafuture/http/endpoint.dart';
 import 'package:pilinarafuture/http/browser_ua.dart';
@@ -36,17 +35,13 @@ import 'package:pilinarafuture/utils/extension/string_ext.dart';
 import 'package:pilinarafuture/utils/global_data.dart';
 import 'package:pilinarafuture/utils/id_utils.dart';
 import 'package:pilinarafuture/utils/recommend_filter.dart';
-import 'package:pilinarafuture/utils/request_utils.dart';
-import 'package:pilinarafuture/storage/boxes.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/subtitle_utils.dart';
-import 'package:pilinarafuture/utils/utils.dart';
 import 'package:pilinarafuture/utils/parse_int.dart';
 import 'package:pilinarafuture/utils/wbi_sign.dart';
 import 'package:pilinarafuture/http/bangumi_roaming.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart' show compute;
-import 'package:protobuf/protobuf.dart';
 
 class HotVideoListData {
   const HotVideoListData({
@@ -683,84 +678,6 @@ abstract final class VideoHttp {
       },
     );
     return res.acknowledge();
-  }
-
-  // 发表评论 replyAdd
-
-  // type	num	评论区类型代码	必要	类型代码见表
-  // oid	num	目标评论区id	必要
-  // root	num	根评论rpid	非必要	二级评论以上使用
-  // parent	num	父评论rpid	非必要	二级评论同根评论id 大于二级评论为要回复的评论id
-  // message	str	发送评论内容	必要	最大1000字符
-  // plat	num	发送平台标识	非必要	1：web端 2：安卓客户端  3：ios客户端  4：wp客户端
-  static Future<LoadingState<ReplyInfo?>> replyAdd({
-    required int type,
-    required int oid,
-    required String message,
-    int? root,
-    int? parent,
-    List? pictures,
-    bool syncToDynamic = false,
-    Map<String, int>? atNameToMid,
-  }) async {
-    final data = {
-      'type': type,
-      'oid': oid,
-      if (root != null && root != 0) 'root': root,
-      if (parent != null && parent != 0) 'parent': parent,
-      'message': message,
-      if (atNameToMid?.isNotEmpty == true)
-        'at_name_to_mid': jsonEncode(atNameToMid), // {"name":uid}
-      if (pictures != null) 'pictures': jsonEncode(pictures),
-      if (syncToDynamic) 'sync_to_dynamic': 1,
-      'csrf': activeAccounts.main.csrf,
-    };
-    final res = await biliHttp.post(
-      Api.replyAdd,
-      data: data,
-      options: Options(contentType: Headers.formUrlEncodedContentType),
-    );
-    if (res.data['code'] == 0) {
-      try {
-        final replyInfo = RequestUtils.replyCast(res.data['data']['reply']);
-        localBoxes.reply?.put(
-          replyInfo.id.toString(),
-          (replyInfo.deepCopy()
-                ..unknownFields.clear()
-                ..clearTrackInfo())
-              .writeToBuffer(),
-        );
-        return Success(replyInfo);
-      } catch (e, s) {
-        Utils.reportError(e, s);
-        return const Success(null);
-      }
-    } else {
-      return Failure(res.data['message']);
-    }
-  }
-
-  static Future<LoadingState<void>> replyDel({
-    required int type, //replyType
-    required int oid,
-    required int rpid,
-  }) async {
-    final res = await biliHttp.post(
-      Api.replyDel,
-      data: {
-        'type': type, //type.index
-        'oid': oid,
-        'rpid': rpid,
-        'csrf': activeAccounts.main.csrf,
-      },
-      options: Options(contentType: Headers.formUrlEncodedContentType),
-    );
-    if (res.data['code'] == 0) {
-      localBoxes.reply?.delete(rpid.toString());
-      return const Success(null);
-    } else {
-      return const Failure('请退出账号后重新登录');
-    }
   }
 
   // 操作用户关系

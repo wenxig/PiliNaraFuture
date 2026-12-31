@@ -40,6 +40,7 @@ enum Operation {
   buffering,
   seek,
   commentFilter,
+  replyArchive,
   danmakuIndex,
   danmakuLayout,
 }

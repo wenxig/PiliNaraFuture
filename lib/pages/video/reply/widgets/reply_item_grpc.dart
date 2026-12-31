@@ -29,7 +29,7 @@ import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
 import 'package:pilinarafuture/grpc/reply.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/http/reply.dart';
-import 'package:pilinarafuture/http/video.dart';
+import 'package:pilinarafuture/features/replies/data/commands.dart';
 import 'package:pilinarafuture/pages/dynamics/widgets/vote.dart';
 import 'package:pilinarafuture/pages/member/widget/medal_widget.dart';
 import 'package:pilinarafuture/pages/save_panel/view.dart';
@@ -56,7 +56,7 @@ import 'package:pilinarafuture/utils/global_data.dart';
 import 'package:pilinarafuture/utils/image_utils.dart';
 import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
-import 'package:pilinarafuture/storage/boxes.dart';
+import 'package:pilinarafuture/features/replies/data/archive.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/http/web_theme.dart';
 import 'package:pilinarafuture/utils/url_utils.dart';
@@ -68,7 +68,6 @@ import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:protobuf/protobuf.dart';
 
 part 'package:pilinarafuture/common/widgets/context_menu/reply_menu_helper.dart';
 
@@ -1321,18 +1320,11 @@ class ReplyItemGrpc extends StatelessWidget {
     return _morePanelLayout(
       context: context,
       items: [
-        if (kDebugMode && localBoxes.reply != null) ...[
+        if (kDebugMode && savedReplies.enabled) ...[
           ListTile(
             onTap: () {
               Get.back();
-              localBoxes.reply!.put(
-                item.id.toString(),
-                (item.deepCopy()
-                      ..unknownFields.clear()
-                      ..replies.clear()
-                      ..clearTrackInfo())
-                    .writeToBuffer(),
-              );
+              savedReplies.save(item, withChildren: false);
             },
             title: Text(
               tr('pages.video.reply.widgets.reply_item_grpc.text_e4f0eccb'),
@@ -1343,7 +1335,7 @@ class ReplyItemGrpc extends StatelessWidget {
             onTap: () {
               Get.back();
               onDelete?.call();
-              localBoxes.reply!.delete(item.id.toString());
+              savedReplies.remove(item.id.toString());
             },
             title: Text(
               tr('pages.video.reply.widgets.reply_item_grpc.text_98a8075a'),
@@ -1353,16 +1345,7 @@ class ReplyItemGrpc extends StatelessWidget {
           ListTile(
             onTap: () {
               Get.back();
-              final oid = item.oid.toInt();
-              final data =
-                  (item.deepCopy()
-                        ..unknownFields.clear()
-                        ..replies.clear()
-                        ..clearTrackInfo())
-                      .writeToBuffer();
-              localBoxes.reply!.putAll({
-                for (var i = oid; i < oid + 1000; i++) i.toString(): data,
-              });
+              savedReplies.seedCopies(item, count: 1000);
             },
             title: Text(
               tr('pages.video.reply.widgets.reply_item_grpc.text_8f6b88d3'),
@@ -1433,7 +1416,7 @@ class ReplyItemGrpc extends StatelessWidget {
                   'pages.video.reply.widgets.reply_item_grpc.msg_4669785a',
                 ),
               );
-              final res = await VideoHttp.replyDel(
+              final res = await replyCommands.remove(
                 type: item.type.toInt(),
                 oid: item.oid.toInt(),
                 rpid: item.id.toInt(),

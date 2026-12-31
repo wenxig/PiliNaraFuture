@@ -13,7 +13,7 @@ import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show platformClampingPhysics;
 import 'package:pilinarafuture/http/dynamics.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
-import 'package:pilinarafuture/http/video.dart';
+import 'package:pilinarafuture/features/replies/data/commands.dart';
 import 'package:pilinarafuture/models/dynamics/result.dart';
 import 'package:pilinarafuture/models_new/dynamic/dyn_mention/item.dart';
 import 'package:pilinarafuture/pages/common/publish/common_rich_text_pub_page.dart';
@@ -468,7 +468,7 @@ class _RepostPanelState extends CommonRichTextPubPageState<RepostPanel>
       }
     }
     final message = editController.rawText;
-    final res = await VideoHttp.replyAdd(
+    final res = await replyCommands.post(
       type: replyInfo.replyType,
       oid: replyInfo.oid,
       message: message,

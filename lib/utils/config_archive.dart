@@ -8,9 +8,7 @@ import 'dart:typed_data';
 
 import 'package:pilinarafuture/build_config.dart';
 import 'package:pilinarafuture/common/constants.dart';
-import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
-    show ReplyInfo;
-import 'package:pilinarafuture/pages/my_reply/view.dart';
+import 'package:pilinarafuture/features/replies/data/archive.dart';
 import 'package:pilinarafuture/pages/search/controller.dart';
 import 'package:pilinarafuture/features/accounts/application/actions.dart';
 import 'package:pilinarafuture/utils/device_utils.dart';
@@ -145,7 +143,7 @@ abstract final class ConfigArchive {
     await apply(settingFileName, onSettings ?? _importSettings);
     await apply(accountFileName, accountActions.importJsonAccount);
     await apply(blacklistFileName, _importBlacklist);
-    await apply(replyFileName, _importReply);
+    await apply(replyFileName, savedReplies.restore);
     await apply(searchFileName, importSearch);
 
     // 字体文件按扩展名存放，先在归档里找带字体后缀的那一项
@@ -224,13 +222,9 @@ abstract final class ConfigArchive {
 
   static String _exportBlacklist() => jsonEncode(Pref.blackMids.toList());
 
-  static String? _exportReply() {
-    final box = localBoxes.reply;
-    if (box == null) return null;
-    return jsonEncode(
-      box.values.map((e) => ReplyInfo.fromBuffer(e).toProto3Json()).toList(),
-    );
-  }
+  static String? _exportReply() => savedReplies.enabled
+      ? jsonEncode(savedReplies.read().map((e) => e.toProto3Json()).toList())
+      : null;
 
   static String exportSearch() {
     final list = localBoxes.historyWord.get(_searchCacheKey);
@@ -254,7 +248,7 @@ abstract final class ConfigArchive {
       settingFileName,
       accountFileName,
       blacklistFileName,
-      if (localBoxes.reply != null) replyFileName,
+      if (savedReplies.enabled) replyFileName,
       searchFileName,
       if (FontUtils.activeFontFile case final fontFile?)
         '$fontFileName${path.extension(fontFile.path)}',
@@ -270,12 +264,6 @@ abstract final class ConfigArchive {
       ..clear()
       ..addAll(Set<int>.from(list));
     Pref.blackMids = set;
-  }
-
-  static void _importReply(List<dynamic> list) {
-    final box = localBoxes.reply;
-    if (box == null) return;
-    box.putAll(MyReply.json2ReplyProto(list));
   }
 
   static List<String> decodeSearch(dynamic data) {
