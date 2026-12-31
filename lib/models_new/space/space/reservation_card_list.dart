@@ -1,14 +1,14 @@
 import 'package:pilinarafuture/utils/parse_string.dart';
 
 class ReservationCardItem {
-  int? sid;
-  String? name;
-  int total;
-  bool isFollow;
-  int? livePlanStartTime;
-  String? descText1;
-  String? dynamicId;
-  LotteryPrizeInfo? lotteryPrizeInfo;
+  final int? sid;
+  final String? name;
+  final int total;
+  final bool isFollow;
+  final int? livePlanStartTime;
+  final String? descText1;
+  final String? dynamicId;
+  final LotteryPrizeInfo? lotteryPrizeInfo;
 
   ReservationCardItem.fromJson(Map<String, dynamic> json)
     : sid = json['sid'] as int?,
@@ -26,8 +26,8 @@ class ReservationCardItem {
 }
 
 class LotteryPrizeInfo {
-  String? text;
-  String? jumpUrl;
+  final String? text;
+  final String? jumpUrl;
 
   LotteryPrizeInfo({this.text, this.jumpUrl});
 

@@ -391,10 +391,14 @@ abstract final class UserHttp {
     required Object sid,
     required bool isFollow,
   }) async {
+    final actor = activeAccounts.main;
     final res = await biliHttp.post(
       isFollow ? Api.spaceReserveCancel : Api.spaceReserve,
-      data: {'sid': sid, 'csrf': activeAccounts.main.csrf},
-      options: Options(contentType: Headers.formUrlEncodedContentType),
+      data: {'sid': sid, 'csrf': actor.csrf},
+      options: Options(
+        contentType: Headers.formUrlEncodedContentType,
+        extra: {'account': actor},
+      ),
     );
     return res.acknowledge();
   }

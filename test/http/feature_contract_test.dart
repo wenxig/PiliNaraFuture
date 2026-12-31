@@ -45,6 +45,20 @@ void main() {
     await temp.delete(recursive: true);
   });
 
+  test('reminder toggling retains both existing POST contracts', () async {
+    body = {'code': 0};
+    for (final booked in [false, true]) {
+      await UserHttp.spaceReserve(sid: 21, isFollow: booked);
+      expect(requests.last.method, 'POST');
+      expect(
+        requests.last.path,
+        booked ? Api.spaceReserveCancel : Api.spaceReserve,
+      );
+      expect(requests.last.data['sid'], 21);
+      expect(requests.last.extra['account'], same(activeAccounts.main));
+    }
+  });
+
   test('relation operations preserve legacy verbs, fields and actor', () async {
     final owner = activeAccounts.main;
     final actor = LoginAccount(

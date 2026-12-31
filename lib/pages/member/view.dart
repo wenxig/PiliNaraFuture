@@ -1,19 +1,14 @@
-import 'dart:math' as math;
-
 import 'package:extended_nested_scroll_view/extended_nested_scroll_view.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
-import 'package:pilinarafuture/common/style.dart';
-import 'package:pilinarafuture/common/widgets/button/icon_button.dart';
 import 'package:pilinarafuture/common/widgets/dialog/report_member.dart';
 import 'package:pilinarafuture/common/widgets/dynamic_sliver_app_bar/dynamic_sliver_app_bar.dart';
 import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart'
     show RefreshGestureRegion;
-import 'package:pilinarafuture/common/widgets/gesture/tap_gesture_recognizer.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart';
 import 'package:pilinarafuture/common/widgets/scroll_behavior.dart'
     show NoOverscrollIndicator;
@@ -23,14 +18,12 @@ import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/design/motion/pages.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
-import 'package:pilinarafuture/features/dynamics/presentation/navigation.dart';
+import 'package:pilinarafuture/features/people/presentation/reminders.dart';
 import 'package:pilinarafuture/features/people/presentation/space_navigation.dart';
 import 'package:pilinarafuture/http/live.dart';
-import 'package:pilinarafuture/http/user.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/live/live_medal_wall/data.dart';
 import 'package:pilinarafuture/models_new/space/space/data.dart';
-import 'package:pilinarafuture/models_new/space/space/reservation_card_list.dart';
 import 'package:pilinarafuture/pages/coin_log/controller.dart';
 import 'package:pilinarafuture/pages/exp_log/controller.dart';
 import 'package:pilinarafuture/pages/log_table/view.dart';
@@ -40,7 +33,6 @@ import 'package:pilinarafuture/pages/member/collection/header.dart';
 import 'package:pilinarafuture/pages/member/collection/view.dart';
 import 'package:pilinarafuture/pages/member/controller.dart';
 import 'package:pilinarafuture/pages/member/widget/medal_wall.dart';
-import 'package:pilinarafuture/pages/member/widget/reserve_button.dart';
 import 'package:pilinarafuture/pages/member/widget/user_info_card.dart';
 import 'package:pilinarafuture/pages/member_cheese/view.dart';
 import 'package:pilinarafuture/pages/member_contribute/view.dart';
@@ -58,7 +50,6 @@ import 'package:pilinarafuture/utils/cache_manager.dart';
 import 'package:pilinarafuture/utils/date_utils.dart';
 import 'package:pilinarafuture/utils/extension/string_ext.dart';
 import 'package:pilinarafuture/utils/link_opener.dart';
-import 'package:pilinarafuture/utils/num_utils.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 
 class MemberPage extends StatefulWidget {
@@ -247,174 +238,9 @@ class _MemberPageState extends State<MemberPage>
     );
   }
 
-  Widget _reserveBtn(List<ReservationCardItem> list, ColorScheme theme) {
-    return IconButton(
-      tooltip: tr('pages.member.view.tooltip_352cdc80'),
-      onPressed: () => _showReserveList(list),
-      icon: ReserveButton(
-        count: list.length,
-        color: theme.onSurfaceVariant,
-        child: const Icon(Icons.notifications_none),
-      ),
-    );
-  }
-
-  void _showReserveList(List<ReservationCardItem> list) {
-    showModalBottomSheet(
-      context: context,
-      useSafeArea: true,
-      isScrollControlled: true,
-      constraints: BoxConstraints(
-        maxWidth: math.min(640, MediaQuery.sizeOf(context).shortestSide),
-      ),
-      builder: (context) {
-        final scheme = ColorScheme.of(context);
-        return Padding(
-          padding: .only(bottom: MediaQuery.viewPaddingOf(context).bottom + 30),
-          child: Column(
-            mainAxisSize: .min,
-            children: [
-              InkWell(
-                onTap: () => finishRoute(context),
-                borderRadius: Style.bottomSheetRadius,
-                child: SizedBox(
-                  height: 35,
-                  child: Center(
-                    child: Container(
-                      width: 32,
-                      height: 3,
-                      decoration: BoxDecoration(
-                        color: scheme.outline,
-                        borderRadius: const .all(.circular(1.5)),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              ...list.map((e) {
-                return Builder(
-                  builder: (context) {
-                    Widget trailing = FilledButton.tonal(
-                      onPressed: () async {
-                        final isFollow = e.isFollow;
-                        final res = await UserHttp.spaceReserve(
-                          sid: e.sid!,
-                          isFollow: isFollow,
-                        );
-                        if (res.isSuccess) {
-                          e
-                            ..total += isFollow ? -1 : 1
-                            ..isFollow = !isFollow;
-                          if (!context.mounted) return;
-                          (context as Element).markNeedsBuild();
-                        } else {
-                          res.toast();
-                        }
-                      },
-                      style: FilledButton.styleFrom(
-                        backgroundColor: e.isFollow
-                            ? scheme.onInverseSurface
-                            : null,
-                        foregroundColor: e.isFollow ? scheme.outline : null,
-                        tapTargetSize: .shrinkWrap,
-                        minimumSize: const Size(68, 40),
-                        padding: const .symmetric(horizontal: 10),
-                        visualDensity: const .new(horizontal: -2, vertical: -3),
-                        shape: const RoundedRectangleBorder(
-                          borderRadius: .all(.circular(6)),
-                        ),
-                      ),
-                      child: Text(
-                        tr('pages.member.view.text_a586d27e', [
-                          e.isFollow
-                              ? tr('pages.member.view.argument_a3b445ef')
-                              : '',
-                        ]),
-                        style: const TextStyle(fontSize: 13),
-                      ),
-                    );
-                    if (e.dynamicId?.isNotEmpty ?? false) {
-                      trailing = Row(
-                        spacing: 8,
-                        mainAxisSize: .min,
-                        children: [
-                          iconButton(
-                            tooltip: tr('pages.member.view.tooltip_78435fb4'),
-                            size: 32,
-                            iconSize: 20,
-                            iconColor: scheme.outline,
-                            icon: const Icon(Icons.open_in_browser),
-                            onPressed: () => openDynamicById(id: e.dynamicId),
-                          ),
-                          trailing,
-                        ],
-                      );
-                    }
-                    return ListTile(
-                      dense: true,
-                      title: Text(
-                        e.name!,
-                        style: const TextStyle(fontSize: 14),
-                      ),
-                      subtitle: Padding(
-                        padding: const .only(top: 2.0),
-                        child: Text.rich(
-                          style: TextStyle(fontSize: 12, color: scheme.outline),
-                          TextSpan(
-                            children: [
-                              TextSpan(
-                                text: tr('pages.member.view.text_6335ceca', [
-                                  e.descText1 == null ? '' : '${e.descText1}  ',
-                                  NumUtils.numFormat(e.total),
-                                ]),
-                              ),
-                              if (e.lotteryPrizeInfo case final lottery?) ...[
-                                const TextSpan(text: '\n'),
-                                WidgetSpan(
-                                  alignment: .middle,
-                                  child: Icon(
-                                    size: 15,
-                                    Icons.card_giftcard,
-                                    color: scheme.primary,
-                                  ),
-                                ),
-                                TextSpan(
-                                  text: ' ${lottery.text}',
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    color: scheme.primary,
-                                  ),
-                                  recognizer:
-                                      lottery.jumpUrl?.isNotEmpty == true
-                                      ? (NoDeadlineTapGestureRecognizer()
-                                          ..onTap = () => nav.open(
-                                            RouteId.webview,
-                                            parameters: {
-                                              'url': lottery.jumpUrl!,
-                                            },
-                                          ))
-                                      : null,
-                                ),
-                              ],
-                            ],
-                          ),
-                        ),
-                      ),
-                      trailing: trailing,
-                    );
-                  },
-                );
-              }),
-            ],
-          ),
-        );
-      },
-    );
-  }
-
   List<Widget> _actions(ColorScheme theme) => [
-    if (_userController.reserves?.isNotEmpty ?? false)
-      _reserveBtn(_userController.reserves!, theme),
+    if (_userController.reminders.isNotEmpty)
+      SpaceRemindersButton(items: _userController.reminders),
     IconButton(
       tooltip: tr('pages.member.view.tooltip_44ce7ae9'),
       onPressed: () => nav.open(

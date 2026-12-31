@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/features/people/application/relationships.dart';
+import 'package:pilinarafuture/features/people/application/reminder.dart';
 import 'package:pilinarafuture/features/people/data/relationships.dart';
 import 'package:pilinarafuture/features/people/presentation/space_navigation.dart';
 import 'package:pilinarafuture/http/member.dart';
@@ -12,7 +13,6 @@ import 'package:pilinarafuture/models/model_owner.dart';
 import 'package:pilinarafuture/models_new/space/space/data.dart';
 import 'package:pilinarafuture/models_new/space/space/elec.dart';
 import 'package:pilinarafuture/models_new/space/space/live.dart';
-import 'package:pilinarafuture/models_new/space/space/reservation_card_list.dart';
 import 'package:pilinarafuture/models_new/space/space/setting.dart';
 import 'package:pilinarafuture/models_new/space/space/tab2.dart';
 import 'package:pilinarafuture/presentation/page_model.dart';
@@ -71,7 +71,7 @@ class MemberController extends DetailPageModel<SpaceData, SpaceData?> {
   Object? guardCount;
   bool get hasGuard => guards?.isNotEmpty ?? false;
 
-  List<ReservationCardItem>? reserves;
+  List<SpaceReminder> reminders = const [];
 
   final String? fromViewAid;
 
@@ -99,7 +99,13 @@ class MemberController extends DetailPageModel<SpaceData, SpaceData?> {
     // medal
     medal = data.medal;
 
-    reserves = data.reservationCardList;
+    late final List<SpaceReminder> snapshot;
+    bool active() => current && identical(reminders, snapshot);
+    snapshot = [
+      for (final item in data.reservationCardList ?? const [])
+        SpaceReminder(item, current: active, update: UserHttp.spaceReserve),
+    ];
+    reminders = snapshot;
 
     if (_readAt == _revision) {
       isFollowed = card?.relation?.isFollowed;
