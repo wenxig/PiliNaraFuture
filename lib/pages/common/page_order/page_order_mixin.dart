@@ -1,6 +1,6 @@
-import 'package:pilinarafuture/pages/common/common_list_controller.dart';
+import 'package:pilinarafuture/presentation/page_model.dart';
 
-mixin PageOrderMixin<R, T> on CommonListController<R, T> {
+mixin PageOrderMixin<R, T> on ListQuery<R, T> {
   int get ps;
   int get count;
 

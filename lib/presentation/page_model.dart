@@ -1,0 +1,249 @@
+import 'dart:async';
+
+import 'package:easy_debounce/easy_throttle.dart';
+import 'package:flutter/widgets.dart' show GlobalKey, ScrollController;
+
+import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart'
+    show RefreshIndicatorState;
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/http/observe_load.dart';
+import 'package:pilinarafuture/http/transport/request_slot.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/observability/performance.dart';
+import 'package:pilinarafuture/runtime/view_model.dart';
+import 'package:pilinarafuture/state/signals.dart';
+import 'package:pilinarafuture/utils/extension/scroll_controller_ext.dart';
+
+mixin RefreshImplMixin on ScrollOrRefreshMixin {
+  @override
+  final GlobalKey<RefreshIndicatorState> refreshKey = .new();
+
+  @override
+  Future<void> showRefresh() => refreshKey.currentState?.show() ?? onRefresh();
+}
+
+mixin ScrollOrRefreshMixin {
+  ScrollController get scrollController;
+
+  GlobalKey<RefreshIndicatorState>? get refreshKey => null;
+
+  String get topOrRefreshThrottleKey =>
+      'topOrRefresh_${identityHashCode(this)}';
+
+  String get topAndRefreshThrottleKey =>
+      'topAndRefresh_${identityHashCode(this)}';
+
+  Future<void> animateToTop() => scrollController.animToTop();
+
+  Future<void> onRefresh();
+
+  void toTopAndRefresh() {
+    EasyThrottle.throttle(
+      topAndRefreshThrottleKey,
+      const Duration(milliseconds: 500),
+      () async {
+        if (scrollController.hasClients &&
+            scrollController.position.pixels != 0) {
+          await animateToTop();
+        }
+        await showRefresh();
+      },
+    );
+  }
+
+  Future<void> showRefresh() => onRefresh();
+
+  void toTopOrRefresh() {
+    if (scrollController.hasClients) {
+      if (scrollController.position.pixels == 0) {
+        EasyThrottle.throttle(
+          topOrRefreshThrottleKey,
+          const Duration(milliseconds: 500),
+          showRefresh,
+        );
+      } else {
+        animateToTop();
+      }
+    }
+  }
+}
+
+/// Shared request state for list and single-object pages. The view owner
+/// decides when the query ends. Disposing closes and invalidates the slot.
+mixin PageQuery<R, T> on RefreshImplMixin {
+  bool get disposed;
+  @override
+  final ScrollController scrollController = ScrollController();
+
+  final pageRead = RequestSlot();
+  bool get isLoading => pageRead.busy;
+  Signal<LoadingState> get loadingState;
+
+  Future<LoadingState<R>> customGetData();
+
+  Future<void> queryData([bool isRefresh = true]) {
+    if (disposed) return Future<void>.value();
+    return pageRead.run((attempt) async {
+      final result = await observeLoad<R>(
+        isRefresh ? Operation.page : Operation.pagination,
+        () async {
+          try {
+            final response = await customGetData();
+            if (!attempt.current || disposed) {
+              return const Failure(null, kind: FailureKind.cancelled);
+            }
+            if (response is Success<R>) {
+              applyPage(isRefresh, response);
+            }
+            return response;
+          } on Failure catch (failure) {
+            return failure;
+          } catch (_) {
+            if (!attempt.current || disposed) {
+              return const Failure(null, kind: FailureKind.cancelled);
+            }
+            return Failure(
+              tr('http.response.invalid'),
+              kind: FailureKind.malformed,
+            );
+          }
+        },
+      );
+      if (!attempt.current || disposed || !isRefresh) return;
+      if (result case final Failure error
+          when error.kind != FailureKind.cancelled) {
+        if (!handleError(error.errMsg)) loadingState.value = error;
+      }
+    });
+  }
+
+  void applyPage(bool isRefresh, Success<R> response);
+
+  bool customHandleResponse(bool isRefresh, Success<R> response) {
+    return false;
+  }
+
+  bool handleError(String? errMsg) {
+    return false;
+  }
+
+  @override
+  Future<void> onRefresh() {
+    pageRead.invalidate();
+    return queryData();
+  }
+
+  Future<void> onLoadMore() {
+    return queryData(false);
+  }
+
+  Future<void> onReload() {
+    return onRefresh();
+  }
+
+  void closeQuery() {
+    pageRead.close();
+    scrollController.dispose();
+  }
+}
+
+abstract class PageModel<R, T> extends ViewModel
+    with ScrollOrRefreshMixin, RefreshImplMixin, PageQuery<R, T> {
+  @override
+  void release() {
+    closeQuery();
+    super.release();
+  }
+}
+
+mixin ListQuery<R, T> on PageQuery<R, T> {
+  Future<void> replaceQuery() {
+    pageRead.invalidate();
+    return onReload();
+  }
+
+  int page = 1;
+  bool isEnd = false;
+  bool get endIfNullOrEmpty => true;
+  bool get hasFooter => false;
+
+  @override
+  Signal<LoadingState<List<T>?>> loadingState = signal(
+    LoadingState<List<T>?>.loading(),
+  );
+
+  void handleListResponse(List<T> dataList) {}
+
+  List<T>? getDataList(R response) {
+    return response as List<T>?;
+  }
+
+  void checkIsEnd(int length) {}
+
+  @override
+  Future<void> queryData([bool isRefresh = true]) =>
+      !isRefresh && isEnd ? Future<void>.value() : super.queryData(isRefresh);
+
+  @override
+  void applyPage(bool isRefresh, Success<R> response) {
+    if (!customHandleResponse(isRefresh, response)) {
+      final rows = getDataList(response.response);
+      if (rows == null || rows.isEmpty) {
+        if (endIfNullOrEmpty) isEnd = true;
+        if (isRefresh) {
+          loadingState.value = Success(rows?.toList());
+        } else if (hasFooter) {
+          loadingState.notifyMutation();
+        }
+        return;
+      }
+      handleListResponse(rows);
+      final current = loadingState.value.dataOrNull;
+      if (isRefresh || current == null) {
+        checkIsEnd(rows.length);
+        // Keep the list growable without mutating a cached or protobuf source.
+        loadingState.value = Success(rows.toList());
+      } else {
+        current.addAll(rows);
+        checkIsEnd(current.length);
+        loadingState.notifyMutation();
+      }
+    }
+    page++;
+  }
+
+  @override
+  Future<void> onRefresh() {
+    page = 1;
+    isEnd = false;
+    return super.onRefresh();
+  }
+
+  @override
+  Future<void> onReload() {
+    loadingState.value = LoadingState<List<T>?>.loading();
+    return super.onReload();
+  }
+}
+
+abstract class ListPageModel<R, T> = PageModel<R, T> with ListQuery<R, T>;
+
+mixin DetailQuery<R, T> on PageQuery<R, T> {
+  @override
+  Signal<LoadingState<T>> loadingState = signal(LoadingState<T>.loading());
+
+  @override
+  void applyPage(bool isRefresh, Success<R> response) {
+    if (!customHandleResponse(isRefresh, response)) {
+      loadingState.value = response as LoadingState<T>;
+    }
+  }
+
+  @override
+  Future<void> onReload() {
+    loadingState.value = LoadingState<T>.loading();
+    return super.onReload();
+  }
+}
+
+abstract class DetailPageModel<R, T> = PageModel<R, T> with DetailQuery<R, T>;

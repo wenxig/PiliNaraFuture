@@ -1,5 +1,5 @@
 import 'package:pilinarafuture/design/item_selection.dart';
-import 'package:pilinarafuture/pages/common/common_list_controller.dart';
+import 'package:pilinarafuture/presentation/page_model.dart';
 import 'package:pilinarafuture/state/signals.dart';
 
 abstract interface class MultiSelectBase<T> {
@@ -58,19 +58,19 @@ mixin MultiSelectMixin<T> implements MultiSelectBase<T> {
   }
 }
 
-mixin DeleteItemMixin<R, T> on CommonListController<R, T>, MultiSelectMixin<T> {
+mixin DeleteItemMixin<R, T> on ListQuery<R, T>, MultiSelectMixin<T> {
   @override
   List<T> get list => loadingState.value.dataOrNull ?? const [];
 
   @override
   Future<void> onRefresh() async {
     await super.onRefresh();
-    if (!isClosed) reconcileSelection();
+    if (!disposed) reconcileSelection();
   }
 
   Future<void> afterDelete(Set<T> removeList) async {
     final rows = loadingState.value.dataOrNull;
-    if (rows == null || isClosed) return;
+    if (rows == null || disposed) return;
     rows.removeWhere(removeList.contains);
     if (enableMultiSelect.value) handleSelect();
     if (rows.isNotEmpty || isEnd) {

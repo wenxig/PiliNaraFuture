@@ -1,12 +1,12 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
+
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/http/transport/request_slot.dart';
-import 'package:pilinarafuture/pages/common/common_data_controller.dart';
-import 'package:pilinarafuture/pages/common/common_list_controller.dart';
+import 'package:pilinarafuture/presentation/page_model.dart';
 
-final class _List extends CommonListController<List<int>, int> {
+final class _List extends ListPageModel<List<int>, int> {
   final reads = <Completer<LoadingState<List<int>>>>[];
   @override
   Future<LoadingState<List<int>>> customGetData() {
@@ -16,7 +16,7 @@ final class _List extends CommonListController<List<int>, int> {
   }
 }
 
-final class _Detail extends CommonDataController<int, int> {
+final class _Detail extends DetailPageModel<int, int> {
   int calls = 0;
   @override
   Future<LoadingState<int>> customGetData() async {
@@ -29,8 +29,8 @@ void main() {
   test(
     'duplicate pagination joins one request and appends to a copy',
     () async {
-      final controller = _List();
-      addTearDown(controller.onClose);
+      final controller = _List()..start();
+      addTearDown(controller.dispose);
       const first = [1];
       final start = controller.onRefresh();
       controller.reads.single.complete(const Success(first));
@@ -57,8 +57,8 @@ void main() {
   test(
     'refresh supersedes old pages even if they ignore cancellation',
     () async {
-      final controller = _List();
-      addTearDown(controller.onClose);
+      final controller = _List()..start();
+      addTearDown(controller.dispose);
       final start = controller.onRefresh();
       controller.reads.single.complete(const Success([1]));
       await start;
@@ -80,9 +80,9 @@ void main() {
   test(
     'a detached page ignores success and cannot start another read',
     () async {
-      final controller = _List();
+      final controller = _List()..start();
       final pending = controller.onRefresh();
-      controller.onClose();
+      controller.dispose();
       controller.reads.single.complete(const Success([1]));
       await pending;
       await controller.queryData();
@@ -93,8 +93,8 @@ void main() {
   );
 
   test('details sanitize malformed responses and allow retry', () async {
-    final controller = _Detail();
-    addTearDown(controller.onClose);
+    final controller = _Detail()..start();
+    addTearDown(controller.dispose);
     await controller.onRefresh();
     final failure = controller.loadingState.value as Failure;
     expect(failure.kind, FailureKind.malformed);
