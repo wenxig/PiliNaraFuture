@@ -8,7 +8,7 @@ import 'package:pilinarafuture/grpc/dm.dart';
 import 'package:pilinarafuture/services/danmaku/download_queue.dart';
 import 'package:pilinarafuture/http/loading_state.dart';
 import 'package:pilinarafuture/http/danmaku.dart';
-import 'package:pilinarafuture/pages/danmaku/danmaku_model.dart';
+import 'package:pilinarafuture/domain/danmaku/metadata.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/data_source.dart';
 import 'package:pilinarafuture/utils/accounts.dart';

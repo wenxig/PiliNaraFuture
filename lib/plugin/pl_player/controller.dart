@@ -23,7 +23,8 @@ import 'package:pilinarafuture/models/video/play/url.dart';
 import 'package:pilinarafuture/models_new/video/video_shot/data.dart';
 import 'package:pilinarafuture/pages/audio/controller.dart'
     show AudioController;
-import 'package:pilinarafuture/pages/danmaku/danmaku_model.dart';
+import 'package:pilinarafuture/design/danmaku_badge.dart';
+import 'package:pilinarafuture/domain/danmaku/metadata.dart';
 import 'package:pilinarafuture/pages/sponsor_block/block_mixin.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/data_source.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/data_status.dart';
@@ -212,6 +213,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
     _bufferingSpan = null;
     _bufferingTimer = null;
   }
+
   Duration _diagnosticStartPosition = Duration.zero;
   String? _lastDiagnosticError;
   bool _switchingBackupSource = false;
@@ -526,7 +528,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
     bool isHot = false,
   }) {
     VideoDanmaku create() =>
-        VideoDanmaku(id: id, mid: mid, like: like, isHot: isHot);
+        DanmakuBadge(id: id, mid: mid, like: like, isHot: isHot);
     if (id <= 0) return create();
     final scope = (cid, Accounts.main.mid);
     if (_danmakuLikeScope != scope) {

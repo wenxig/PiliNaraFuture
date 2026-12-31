@@ -5,7 +5,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pilinarafuture/models_new/live/live_danmaku/danmaku_msg.dart';
 import 'package:pilinarafuture/models_new/live/live_danmaku/live_emote.dart';
-import 'package:pilinarafuture/pages/danmaku/danmaku_model.dart';
+import 'package:pilinarafuture/domain/danmaku/metadata.dart';
 
 class _Frames extends ImageStreamCompleter {
   bool get listening => hasListeners;
@@ -32,6 +32,31 @@ class _Provider extends ImageProvider<_Provider> {
 }
 
 void main() {
+  test(
+    'prefetched messages preserve report fields without global settings',
+    () {
+      final message = DanmakuMsg.fromPrefetch({
+        'user': {
+          'base': {'name': 'A'},
+          'uid': 8,
+        },
+        'text': 'test',
+        'id_str': '10000000000000001',
+        'dm_type': 1,
+        'check_info': {'ts': 2, 'ct': 'v'},
+        'medal': 'disabled',
+      }, showMedal: false);
+      expect(message.medalInfo, isNull);
+      expect(message.extra.toJson(), {
+        'id': '10000000000000001',
+        'mid': 8,
+        'dm_type': 1,
+        'ts': 2,
+        'ct': 'v',
+      });
+    },
+  );
+
   test('混排保留原文、重复表情与未知标识', () {
     final message = DanmakuMsg(
       name: 'A',

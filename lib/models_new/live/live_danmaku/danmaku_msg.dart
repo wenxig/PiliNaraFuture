@@ -1,8 +1,7 @@
 import 'package:pilinarafuture/models/model_owner.dart';
 import 'package:pilinarafuture/models_new/live/live_danmaku/live_emote.dart';
 import 'package:pilinarafuture/models_new/live/live_medal_wall/uinfo_medal.dart';
-import 'package:pilinarafuture/pages/danmaku/danmaku_model.dart';
-import 'package:pilinarafuture/utils/global_data.dart';
+import 'package:pilinarafuture/domain/danmaku/metadata.dart';
 
 class DanmakuMsg {
   final String name;
@@ -36,7 +35,10 @@ class DanmakuMsg {
     }
   }
 
-  factory DanmakuMsg.fromPrefetch(Map<String, dynamic> obj) {
+  factory DanmakuMsg.fromPrefetch(
+    Map<String, dynamic> obj, {
+    required bool showMedal,
+  }) {
     final user = obj['user'];
     BaseEmote? uemote;
     if ((obj['emoticon']?['emoticon_unique'] as String?)?.isNotEmpty == true) {
@@ -66,9 +68,7 @@ class DanmakuMsg {
         ts: checkInfo['ts'],
         ct: checkInfo['ct'],
       ),
-      medalInfo: GlobalData().showMedal
-          ? UinfoMedal.lightMedal(user['medal'])
-          : null,
+      medalInfo: showMedal ? UinfoMedal.lightMedal(user['medal']) : null,
     );
   }
 

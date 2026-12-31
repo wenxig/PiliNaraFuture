@@ -7,7 +7,7 @@ import 'package:pilinarafuture/pages/danmaku/featured_overlay.dart';
 
 import 'package:pilinarafuture/grpc/bilibili/community/service/dm/v1.pb.dart';
 import 'package:pilinarafuture/pages/danmaku/controller.dart';
-import 'package:pilinarafuture/pages/danmaku/danmaku_model.dart';
+import 'package:pilinarafuture/domain/danmaku/metadata.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/play_status.dart';
 import 'package:pilinarafuture/plugin/pl_player/utils/danmaku_options.dart';

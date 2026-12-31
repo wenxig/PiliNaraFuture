@@ -36,7 +36,7 @@ import 'package:pilinarafuture/models/video/play/url.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/episode.dart'
     as ugc;
 import 'package:pilinarafuture/pages/common/common_intro_controller.dart';
-import 'package:pilinarafuture/pages/danmaku/danmaku_model.dart';
+import 'package:pilinarafuture/domain/danmaku/metadata.dart';
 import 'package:pilinarafuture/pages/danmaku/mask/clip_driver.dart';
 import 'package:pilinarafuture/pages/danmaku/mask/geometry.dart';
 import 'package:pilinarafuture/pages/live_room/widgets/bottom_control.dart'

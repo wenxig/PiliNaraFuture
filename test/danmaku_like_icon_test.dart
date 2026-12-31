@@ -6,12 +6,13 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pilinarafuture/common/widgets/custom_icon.dart';
-import 'package:pilinarafuture/pages/danmaku/danmaku_model.dart';
+import 'package:pilinarafuture/design/danmaku_badge.dart';
+import 'package:pilinarafuture/domain/danmaku/metadata.dart';
 
 void main() {
   test('thumb uses popularity for color and personal like for fill', () {
-    final regular = VideoDanmaku(id: 1, mid: 'user', like: 100);
-    final hot = VideoDanmaku(id: 2, mid: 'user', isHot: true);
+    final regular = DanmakuBadge(id: 1, mid: 'user', like: 100);
+    final hot = DanmakuBadge(id: 2, mid: 'user', isHot: true);
     const gold = Color(0xffffd700);
     expect(regular.leadingIcon, isNull);
     expect(hot.leadingIcon, (
@@ -44,7 +45,7 @@ void main() {
       color: const Color(0xff0000ff),
       count: 3,
       countPosition: DanmakuCountPosition.head,
-      extra: VideoDanmaku(id: 1, mid: '', isHot: true),
+      extra: DanmakuBadge(id: 1, mid: '', isHot: true),
     );
     final paragraph = DmUtils.generateParagraph(
       content: content,
@@ -93,7 +94,7 @@ void main() {
         ),
       ),
     );
-    final extra = VideoDanmaku(id: 1, mid: '');
+    final extra = DanmakuBadge(id: 1, mid: '');
     controller.addDanmaku(
       DanmakuContentItem('hello', type: DanmakuItemType.top, extra: extra),
     );

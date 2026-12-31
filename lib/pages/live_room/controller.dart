@@ -32,7 +32,7 @@ import 'package:pilinarafuture/models_new/live/live_room_play_info/codec.dart';
 import 'package:pilinarafuture/models_new/live/live_room_play_info/stream.dart';
 import 'package:pilinarafuture/models_new/live/live_superchat/item.dart';
 import 'package:pilinarafuture/pages/common/publish/publish_route.dart';
-import 'package:pilinarafuture/pages/danmaku/danmaku_model.dart';
+import 'package:pilinarafuture/domain/danmaku/metadata.dart';
 import 'package:pilinarafuture/pages/fans_medal/controller.dart';
 import 'package:pilinarafuture/pages/live_room/send_danmaku/view.dart';
 import 'package:pilinarafuture/pages/video/widgets/header_control.dart';

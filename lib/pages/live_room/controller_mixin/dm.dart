@@ -20,7 +20,10 @@ mixin _LiveDMMixin
   }
 
   Future<void> prefetchDM() async {
-    final res = await LiveHttp.liveRoomDmPrefetch(roomId: roomId);
+    final res = await LiveHttp.liveRoomDmPrefetch(
+      roomId: roomId,
+      showMedal: GlobalData().showMedal,
+    );
     if (res case Success(:final response)) {
       if (response != null && response.isNotEmpty) {
         messages.addAll(

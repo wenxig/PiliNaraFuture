@@ -134,6 +134,7 @@ abstract final class LiveHttp {
   }
 
   static Future<LoadingState<List<DanmakuMsg>?>> liveRoomDmPrefetch({
+    required bool showMedal,
     required Object roomId,
   }) async {
     final res = await Request().get(
@@ -150,7 +151,7 @@ abstract final class LiveHttp {
       try {
         return Success(
           (res.data['data']?['room'] as List?)
-              ?.map((e) => DanmakuMsg.fromPrefetch(e))
+              ?.map((e) => DanmakuMsg.fromPrefetch(e, showMedal: showMedal))
               .toList(),
         );
       } catch (e) {
