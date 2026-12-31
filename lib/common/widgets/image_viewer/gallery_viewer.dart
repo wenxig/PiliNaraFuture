@@ -34,7 +34,7 @@ import 'package:pilinarafuture/common/widgets/image_viewer/loading_indicator.dar
 import 'package:pilinarafuture/common/widgets/image_viewer/viewer.dart';
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show tabBarScrollPhysics;
-import 'package:pilinarafuture/main.dart' show tmpPadding;
+import 'package:pilinarafuture/design/viewport.dart';
 import 'package:pilinarafuture/models/common/image_preview_type.dart';
 import 'package:pilinarafuture/plugin/pl_player/utils/fullscreen.dart';
 import 'package:pilinarafuture/utils/device_utils.dart';
@@ -236,12 +236,7 @@ class _GalleryViewerState extends State<GalleryViewer>
       _padding = padding;
       _initHideSystemBar();
       if (_hideSystemBar) {
-        tmpPadding = padding;
-        hideSystemBar()!.whenComplete(
-          () => WidgetsBinding.instance.addPostFrameCallback(
-            (_) => tmpPadding = null,
-          ),
-        );
+        unawaited(AppViewport.holdInsets(context, padding, hideSystemBar));
       }
     }
   }

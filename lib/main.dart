@@ -15,6 +15,7 @@ import 'package:pilinarafuture/common/constants.dart';
 import 'package:pilinarafuture/common/widgets/back_detector.dart';
 import 'package:pilinarafuture/common/widgets/custom_toast.dart';
 import 'package:pilinarafuture/app/routing.dart';
+import 'package:pilinarafuture/design/viewport.dart';
 import 'package:pilinarafuture/common/widgets/scale_app.dart';
 import 'package:pilinarafuture/common/widgets/scroll_behavior.dart';
 import 'package:pilinarafuture/http/init.dart';
@@ -62,8 +63,6 @@ import 'package:screen_brightness_platform_interface/screen_brightness_platform_
 import 'package:window_manager/window_manager.dart';
 
 WebViewEnvironment? webViewEnvironment;
-
-EdgeInsets? tmpPadding;
 
 Future<void> _initDownPath() async {
   if (PlatformUtils.isDesktop) {
@@ -370,65 +369,15 @@ class MyApp extends StatelessWidget {
     );
   }
 
-  // 修复后的 Builder 方法
-  static Widget _builder(BuildContext context, Widget? child) {
-    final uiScale = Pref.uiScale;
-    var mediaQuery = MediaQuery.of(context);
-    final scale = Pref.defaultTextScale;
-    final textScaler = scale == 1
-        ? mediaQuery.textScaler
-        : TextScaler.linear(scale);
-
-    // 修复 HyperOS 小窗/自由窗口模式下 MediaQuery 异常上报接近整个窗口
-    // 高度的安全区 padding，导致内容被顶出屏幕只剩底栏的问题。
-    // 参考: https://github.com/flutter/flutter/issues/161086
-    if (PlatformUtils.isAndroid) {
-      final sizeHeight = mediaQuery.size.height;
-      final viewPadding = mediaQuery.viewPadding;
-      final topAbnormal = viewPadding.top > sizeHeight * 0.4;
-      final bottomAbnormal = viewPadding.bottom > sizeHeight * 0.4;
-      if (topAbnormal || bottomAbnormal) {
-        mediaQuery = mediaQuery.copyWith(
-          padding: mediaQuery.padding.copyWith(
-            top: topAbnormal ? 0 : mediaQuery.padding.top,
-            bottom: bottomAbnormal ? 0 : mediaQuery.padding.bottom,
-          ),
-          viewPadding: viewPadding.copyWith(
-            top: topAbnormal ? 0 : viewPadding.top,
-            bottom: bottomAbnormal ? 0 : viewPadding.bottom,
-          ),
-        );
-      }
-    }
-    // -----------------------------------------------------------------------
-
-    if (uiScale != 1.0) {
-      child = MediaQuery(
-        data: mediaQuery.copyWith(
-          textScaler: textScaler,
-          size: mediaQuery.size / uiScale,
-          padding: tmpPadding ?? mediaQuery.padding / uiScale,
-          viewInsets: mediaQuery.viewInsets / uiScale,
-          viewPadding: tmpPadding ?? mediaQuery.viewPadding / uiScale,
-          devicePixelRatio: mediaQuery.devicePixelRatio * uiScale,
-        ),
-        child: child!,
-      );
-    } else {
-      child = MediaQuery(
-        data: mediaQuery.copyWith(
-          textScaler: textScaler,
-          padding: tmpPadding ?? mediaQuery.padding,
-          viewPadding: tmpPadding ?? mediaQuery.viewPadding,
-        ),
-        child: child!,
-      );
-    }
-    return BackDetector(
-      onBack: onAppBack,
-      child: child,
-    );
-  }
+  static Widget _builder(BuildContext context, Widget? child) => BackDetector(
+    onBack: onAppBack,
+    child: AppViewport(
+      android: PlatformUtils.isAndroid,
+      scale: Pref.uiScale,
+      textScale: Pref.defaultTextScale,
+      child: child!,
+    ),
+  );
 
   /// from [DynamicColorBuilderState.initPlatformState]
   static Future<bool> initPlatformState() async {
