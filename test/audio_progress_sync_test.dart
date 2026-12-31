@@ -14,7 +14,7 @@ import 'package:pilinarafuture/pages/video/controller.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/data_source.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/play_status.dart';
-import 'package:pilinarafuture/utils/storage.dart';
+import 'package:pilinarafuture/storage/boxes.dart';
 import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -107,10 +107,10 @@ void main() {
 
   setUpAll(() async {
     nav = AppNavigation(builder: (_) => const SizedBox())..observers = [];
-    GStorage.setting = await Hive.openBox('setting', bytes: Uint8List(0));
-    GStorage.video = await Hive.openBox('video', bytes: Uint8List(0));
-    GStorage.localCache = await Hive.openBox('localCache', bytes: Uint8List(0));
-    await GStorage.setting.put(SettingBoxKey.showSeekPreview, false);
+    localBoxes.setting = await Hive.openBox('setting', bytes: Uint8List(0));
+    localBoxes.video = await Hive.openBox('video', bytes: Uint8List(0));
+    localBoxes.localCache = await Hive.openBox('localCache', bytes: Uint8List(0));
+    await localBoxes.setting.put(SettingBoxKey.showSeekPreview, false);
     Request();
     Request.dio.interceptors
       ..clear()

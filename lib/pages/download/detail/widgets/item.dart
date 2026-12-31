@@ -28,7 +28,7 @@ import 'package:pilinarafuture/utils/extension/num_ext.dart';
 import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:pilinarafuture/domain/media_files.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
-import 'package:pilinarafuture/utils/storage.dart';
+import 'package:pilinarafuture/storage/boxes.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
@@ -221,7 +221,7 @@ class DetailItem extends StatelessWidget {
                     ListenableBuilder(
                       listenable: progress!,
                       builder: (_, _) {
-                        final progress = GStorage.watchProgress.get(
+                        final progress = localBoxes.watchProgress.get(
                           cid.toString(),
                         );
                         if (progress != null) {

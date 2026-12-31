@@ -24,7 +24,7 @@ import 'package:pilinarafuture/design/image_dimensions.dart';
 import 'package:pilinarafuture/utils/extension/num_ext.dart';
 import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
-import 'package:pilinarafuture/utils/storage.dart';
+import 'package:pilinarafuture/storage/local_storage.dart';
 import 'package:pilinarafuture/utils/update.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
@@ -276,7 +276,7 @@ class _AboutPageState extends State<AboutPage> {
               context,
               title: tr('pages.about.view.title_df3d58c7'),
               localFileName: () => 'setting_${DeviceUtils.platformName}',
-              onExport: GStorage.exportAllSettings,
+              onExport: appStorage.exportAllSettings,
               onImport: (map) => previewSettingsImport(context, map),
             ),
           ),
@@ -284,7 +284,7 @@ class _AboutPageState extends State<AboutPage> {
             title: Text(tr('pages.about.view.text_63f99739')),
             leading: const Icon(Icons.file_download_outlined),
             onTap: () => exportToLocalFile(
-              onExport: GStorage.exportPiliPlusSettings,
+              onExport: appStorage.exportPiliPlusSettings,
               localFileName: () => 'piliplus_settings',
             ),
           ),
@@ -320,7 +320,7 @@ class _AboutPageState extends State<AboutPage> {
                     DialogOption(
                       onPressed: () async {
                         Get.back();
-                        await GStorage.clear();
+                        await appStorage.clear();
                         SmartDialog.showToast(
                           tr('pages.about.view.showtoast_37193e97'),
                         );

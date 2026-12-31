@@ -19,7 +19,7 @@ import 'package:pilinarafuture/pages/live_room/widgets/chat_panel.dart';
 import 'package:pilinarafuture/pages/setting/catalog.dart';
 import 'package:pilinarafuture/pages/video/reply/widgets/reply_item_grpc.dart';
 import 'package:pilinarafuture/utils/path_utils.dart';
-import 'package:pilinarafuture/utils/storage.dart';
+import 'package:pilinarafuture/storage/boxes.dart';
 import 'package:pilinarafuture/utils/waterfall.dart';
 
 late final Directory _sandbox;
@@ -34,9 +34,9 @@ Future<void> openFixtureStorage() async {
   tmpDirPath = _sandbox.path;
   Future<Box> memory(String name) =>
       Hive.openBox('bench_$name', bytes: Uint8List(0));
-  GStorage.setting = await memory('setting');
-  GStorage.video = await memory('video');
-  GStorage.localCache = await memory('cache');
+  localBoxes.setting = await memory('setting');
+  localBoxes.video = await memory('video');
+  localBoxes.localCache = await memory('cache');
 }
 
 const _messages = [

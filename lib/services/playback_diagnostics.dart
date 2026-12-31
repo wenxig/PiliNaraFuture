@@ -1,6 +1,6 @@
 import 'dart:async' show unawaited;
 
-import 'package:pilinarafuture/utils/storage.dart';
+import 'package:pilinarafuture/storage/boxes.dart';
 import 'package:flutter/foundation.dart';
 
 abstract final class PlaybackDiagnostics {
@@ -9,7 +9,7 @@ abstract final class PlaybackDiagnostics {
   static final _entries = ValueNotifier<List<String>>(_read());
 
   static List<String> _read() {
-    final saved = GStorage.localCache.get(_key);
+    final saved = localBoxes.localCache.get(_key);
     if (saved is! List) return const [];
     return List<String>.unmodifiable(saved.whereType<String>());
   }
@@ -36,7 +36,7 @@ abstract final class PlaybackDiagnostics {
 
   static Future<void> _save(List<String> entries) async {
     try {
-      await GStorage.localCache.put(_key, entries);
+      await localBoxes.localCache.put(_key, entries);
     } catch (_) {
       // A diagnostics write must never interrupt playback.
     }

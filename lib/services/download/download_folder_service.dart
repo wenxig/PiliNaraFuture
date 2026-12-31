@@ -5,7 +5,7 @@ import 'package:pilinarafuture/models_new/download/download_folder.dart';
 import 'package:pilinarafuture/models_new/download/download_info.dart';
 import 'package:pilinarafuture/services/download/download_index.dart';
 import 'package:pilinarafuture/services/download/download_service.dart';
-import 'package:pilinarafuture/utils/storage.dart';
+import 'package:pilinarafuture/storage/boxes.dart';
 import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:collection/collection.dart';
 import 'package:get/get.dart';
@@ -87,7 +87,7 @@ class DownloadFolderService extends GetxService {
 
   /// 读新键；返回是否读到了已保存的数据。
   bool _readFromStorage() {
-    final raw = GStorage.localCache.get(LocalCacheKey.downloadFolders);
+    final raw = localBoxes.localCache.get(LocalCacheKey.downloadFolders);
     if (raw is! Map) {
       return false;
     }
@@ -122,7 +122,7 @@ class DownloadFolderService extends GetxService {
   /// `season_info` 表达，一并导入会与合集卡片重复，所以只接收没有 `sourceKey`
   /// 的；成员按现有缓存过滤，空文件夹不再恢复。
   bool _importLegacy() {
-    final raw = GStorage.localCache.get(
+    final raw = localBoxes.localCache.get(
       LocalCacheKey.legacyDownloadCollections,
     );
     if (raw is! Map) {
@@ -191,7 +191,7 @@ class DownloadFolderService extends GetxService {
 
   Future<void> _save() {
     _publish();
-    return GStorage.localCache.put(LocalCacheKey.downloadFolders, {
+    return localBoxes.localCache.put(LocalCacheKey.downloadFolders, {
       'version': _version,
       'folders': _records.map((item) => item.toJson()).toList(),
       'folderOrder': _folderOrder,

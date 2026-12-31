@@ -1,4 +1,4 @@
-import 'package:pilinarafuture/utils/storage.dart';
+import 'package:pilinarafuture/storage/local_storage.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
@@ -138,8 +138,8 @@ class WindowController {
   }
 
   Future<void> onClose() async {
-    await GStorage.compact();
-    await GStorage.close();
+    await appStorage.compact();
+    await appStorage.close();
     TrayController.instance.dispose();
     DeviceUtils.exitApp();
   }

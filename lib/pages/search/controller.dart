@@ -13,7 +13,7 @@ import 'package:pilinarafuture/utils/app_scheme.dart';
 import 'package:pilinarafuture/utils/extension/get_ext.dart';
 import 'package:pilinarafuture/utils/extension/string_ext.dart';
 import 'package:pilinarafuture/utils/id_utils.dart';
-import 'package:pilinarafuture/utils/storage.dart';
+import 'package:pilinarafuture/storage/boxes.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
@@ -56,7 +56,7 @@ abstract class DebounceStreamState<T extends StatefulWidget, S> extends State<T>
 
 class BaseSearchController extends GetxController {
   final historyList = List<String>.from(
-    GStorage.historyWord.get('cacheList') ?? const <String>[],
+    localBoxes.historyWord.get('cacheList') ?? const <String>[],
   ).obs;
 
   late final Rx<LoadingState<SearchTrendingData>> trendingState;
@@ -182,7 +182,7 @@ class SSearchController extends GetxController
       if (index != 0) {
         if (index != -1) historyList.removeAt(index);
         historyList.insert(0, text);
-        GStorage.historyWord.put('cacheList', historyList);
+        localBoxes.historyWord.put('cacheList', historyList);
       }
     }
 
@@ -220,7 +220,7 @@ class SSearchController extends GetxController
 
   void onLongSelect(String word) {
     historyList.remove(word);
-    GStorage.historyWord.put('cacheList', historyList);
+    localBoxes.historyWord.put('cacheList', historyList);
   }
 
   void onClearHistory() {
@@ -229,7 +229,7 @@ class SSearchController extends GetxController
       title: Text(tr('pages.search.controller.text_ecf53e95')),
       onConfirm: () {
         historyList.clear();
-        GStorage.historyWord.delete('cacheList');
+        localBoxes.historyWord.delete('cacheList');
       },
     );
   }

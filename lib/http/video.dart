@@ -36,7 +36,7 @@ import 'package:pilinarafuture/utils/global_data.dart';
 import 'package:pilinarafuture/utils/id_utils.dart';
 import 'package:pilinarafuture/utils/recommend_filter.dart';
 import 'package:pilinarafuture/utils/request_utils.dart';
-import 'package:pilinarafuture/utils/storage.dart';
+import 'package:pilinarafuture/storage/boxes.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/subtitle_utils.dart';
 import 'package:pilinarafuture/utils/utils.dart';
@@ -722,7 +722,7 @@ abstract final class VideoHttp {
     if (res.data['code'] == 0) {
       try {
         final replyInfo = RequestUtils.replyCast(res.data['data']['reply']);
-        GStorage.reply?.put(
+        localBoxes.reply?.put(
           replyInfo.id.toString(),
           (replyInfo.deepCopy()
                 ..unknownFields.clear()
@@ -755,7 +755,7 @@ abstract final class VideoHttp {
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
     if (res.data['code'] == 0) {
-      GStorage.reply?.delete(rpid.toString());
+      localBoxes.reply?.delete(rpid.toString());
       return const Success(null);
     } else {
       return const Failure('请退出账号后重新登录');

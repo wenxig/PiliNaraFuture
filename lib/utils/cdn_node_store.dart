@@ -3,7 +3,7 @@ import 'package:pilinarafuture/i18n/strings.dart';
 import 'dart:convert';
 
 import 'package:pilinarafuture/http/browser_ua.dart';
-import 'package:pilinarafuture/utils/storage.dart';
+import 'package:pilinarafuture/storage/boxes.dart';
 import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/services.dart' show rootBundle;
@@ -52,14 +52,14 @@ abstract final class CdnNodeStore {
   static Map<String, List<String>>? get nodesOrNull => _nodes;
 
   static DateTime? get updateTime {
-    final ts = GStorage.localCache.get(LocalCacheKey.cdnNodeListTime);
+    final ts = localBoxes.localCache.get(LocalCacheKey.cdnNodeListTime);
     return ts is int ? DateTime.fromMillisecondsSinceEpoch(ts) : null;
   }
 
   static Future<Map<String, List<String>>> load() => _loading ??= _load();
 
   static Future<Map<String, List<String>>> _load() async {
-    final cached = GStorage.localCache.get(LocalCacheKey.cdnNodeList);
+    final cached = localBoxes.localCache.get(LocalCacheKey.cdnNodeList);
     if (cached is String) {
       try {
         final parsed = parseNodes(jsonDecode(cached));
@@ -92,11 +92,11 @@ abstract final class CdnNodeStore {
             continue;
           }
           _nodes = parsed;
-          await GStorage.localCache.put(
+          await localBoxes.localCache.put(
             LocalCacheKey.cdnNodeList,
             jsonEncode(parsed),
           );
-          await GStorage.localCache.put(
+          await localBoxes.localCache.put(
             LocalCacheKey.cdnNodeListTime,
             DateTime.now().millisecondsSinceEpoch,
           );

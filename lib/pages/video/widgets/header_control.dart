@@ -416,7 +416,7 @@ class HeaderControl extends StatefulWidget {
           // if (banUid) {
           //   final filter = ctr.filters;
           //   if (filter.addUid(extra.mid)) {
-          //     GStorage.localCache.put(
+          //     localBoxes.localCache.put(
           //       LocalCacheKey.danmakuFilterRules,
           //       filter,
           //     );

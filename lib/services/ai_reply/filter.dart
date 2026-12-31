@@ -14,7 +14,7 @@ import 'package:pilinarafuture/services/ai_reply/text_input.dart';
 import 'package:pilinarafuture/services/ai_reply/worker.dart';
 import 'package:pilinarafuture/utils/cache_manager.dart';
 import 'package:pilinarafuture/utils/extension/string_ext.dart';
-import 'package:pilinarafuture/utils/storage.dart';
+import 'package:pilinarafuture/storage/boxes.dart';
 import 'package:pilinarafuture/utils/storage_key.dart';
 
 export 'rules.dart' show ReplySample, Json;
@@ -191,7 +191,7 @@ class ReplyFilter extends ChangeNotifier {
       prefs.changes.where(_ruleSettings.contains).listen(refreshRules),
     );
     _subscriptions.add(
-      GStorage.localCache
+      localBoxes.localCache
           .watch()
           .where(
             (e) => const {

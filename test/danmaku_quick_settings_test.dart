@@ -11,7 +11,7 @@ import 'package:pilinarafuture/pages/video/introduction/ugc/widgets/menu_row.dar
 import 'package:pilinarafuture/pages/video/widgets/header_mixin.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
 import 'package:pilinarafuture/plugin/pl_player/utils/danmaku_options.dart';
-import 'package:pilinarafuture/utils/storage.dart';
+import 'package:pilinarafuture/storage/boxes.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 
 class _Player extends Fake implements PlPlayerController {
@@ -62,7 +62,7 @@ class _PanelState extends State<_Panel> with HeaderMixin<_Panel> {
 
 void main() {
   setUpAll(() async {
-    GStorage.setting = await Hive.openBox('setting', bytes: Uint8List(0));
+    localBoxes.setting = await Hive.openBox('setting', bytes: Uint8List(0));
     addTearDown(Hive.close);
   });
 

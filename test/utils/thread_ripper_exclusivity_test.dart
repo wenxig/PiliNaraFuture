@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:pilinarafuture/models/common/video/cdn_type.dart';
-import 'package:pilinarafuture/utils/storage.dart';
+import 'package:pilinarafuture/storage/boxes.dart';
 import 'package:pilinarafuture/utils/video_utils.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive.dart';
@@ -13,7 +13,7 @@ void main() {
       'pili_tr_exclusivity_test',
     );
     Hive.init(tempDir.path);
-    GStorage.setting = await Hive.openBox('test_setting_tr_exclusivity');
+    localBoxes.setting = await Hive.openBox('test_setting_tr_exclusivity');
   });
   tearDownAll(() async {
     await Hive.deleteBoxFromDisk('test_setting_tr_exclusivity');

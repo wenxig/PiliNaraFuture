@@ -3,7 +3,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive.dart';
 import 'package:pilinarafuture/http/constants.dart';
-import 'package:pilinarafuture/utils/storage.dart';
+import 'package:pilinarafuture/storage/boxes.dart';
 import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 
@@ -13,7 +13,7 @@ void main() {
   setUpAll(() async {
     directory = await Directory.systemTemp.createTemp('sponsor_block_server');
     Hive.init(directory.path);
-    GStorage.setting = await Hive.openBox('setting');
+    localBoxes.setting = await Hive.openBox('setting');
   });
 
   tearDownAll(() async {
@@ -26,7 +26,7 @@ void main() {
     () async {
       expect(Pref.blockServer, 'https://bsb.wuyuan.dev');
       for (final retired in ['https://www.bsbsb.top', 'https://bsbsb.top/']) {
-        await GStorage.setting.put(SettingBoxKey.blockServer, retired);
+        await localBoxes.setting.put(SettingBoxKey.blockServer, retired);
         expect(Pref.blockServer, HttpString.sponsorBlockBaseUrl);
       }
     },
@@ -35,12 +35,12 @@ void main() {
   test(
     'custom server paths survive upgrades and reset restores the default',
     () async {
-      await GStorage.setting.put(
+      await localBoxes.setting.put(
         SettingBoxKey.blockServer,
         'https://example.org/bsb/',
       );
       expect(Pref.blockServer, 'https://example.org/bsb');
-      await GStorage.setting.delete(SettingBoxKey.blockServer);
+      await localBoxes.setting.delete(SettingBoxKey.blockServer);
       expect(Pref.blockServer, HttpString.sponsorBlockBaseUrl);
     },
   );

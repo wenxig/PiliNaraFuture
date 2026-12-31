@@ -10,7 +10,7 @@ import 'package:pilinarafuture/services/thread_ripper/proxy_url.dart';
 import 'package:pilinarafuture/services/thread_ripper/scheduler.dart';
 import 'package:pilinarafuture/services/thread_ripper/session_registry.dart';
 import 'package:pilinarafuture/services/thread_ripper/thread_ripper_manager.dart';
-import 'package:pilinarafuture/utils/storage.dart';
+import 'package:pilinarafuture/storage/boxes.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive.dart';
@@ -90,7 +90,7 @@ void main() {
       'pili_thread_ripper_e2e',
     );
     Hive.init(tempDir.path);
-    GStorage.setting = await Hive.openBox('test_setting_tr_e2e');
+    localBoxes.setting = await Hive.openBox('test_setting_tr_e2e');
   });
   tearDownAll(() async {
     await Hive.deleteBoxFromDisk('test_setting_tr_e2e');

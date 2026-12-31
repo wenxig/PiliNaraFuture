@@ -50,7 +50,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/utils/storage.dart';
+import 'package:pilinarafuture/storage/boxes.dart';
 import 'package:pilinarafuture/utils/update.dart';
 import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/models/model_avatar.dart';
@@ -649,8 +649,8 @@ void main() {
     out.createSync(recursive: true);
     final dir = await Directory.systemTemp.createTemp('pili_ui_');
     Hive.init(dir.path);
-    GStorage.localCache = await Hive.openBox('localCache');
-    GStorage.setting = await Hive.openBox('setting');
+    localBoxes.localCache = await Hive.openBox('localCache');
+    localBoxes.setting = await Hive.openBox('setting');
     addTearDown(() async {
       await Hive.close();
       await dir.delete(recursive: true);

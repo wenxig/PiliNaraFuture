@@ -8,7 +8,7 @@ import 'package:pilinarafuture/common/widgets/video_popup_menu.dart';
 import 'package:pilinarafuture/models/model_hot_video_item.dart';
 import 'package:pilinarafuture/pages/video/related/view.dart';
 import 'package:pilinarafuture/utils/global_data.dart';
-import 'package:pilinarafuture/utils/storage.dart';
+import 'package:pilinarafuture/storage/boxes.dart';
 import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive.dart';
@@ -50,9 +50,9 @@ void main() {
         .createTemp('related-video-layout-test-');
     try {
       Hive.init(hiveDir.path);
-      GStorage.setting = await Hive.openBox('setting');
-      GStorage.video = await Hive.openBox('video');
-      GStorage.localCache = await Hive.openBox('localCache');
+      localBoxes.setting = await Hive.openBox('setting');
+      localBoxes.video = await Hive.openBox('video');
+      localBoxes.localCache = await Hive.openBox('localCache');
       // 提前初始化依赖 Pref 的静态/单例字段，避免测试结束阶段跨绑定关闭 Hive 卡住。
       NetworkImgLayer.reduceLuxColor = null;
       GlobalData();

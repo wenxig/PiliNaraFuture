@@ -48,7 +48,7 @@ import 'package:pilinarafuture/utils/extension/num_ext.dart';
 import 'package:pilinarafuture/utils/global_data.dart';
 import 'package:pilinarafuture/utils/login_utils.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
-import 'package:pilinarafuture/utils/storage.dart';
+import 'package:pilinarafuture/storage/boxes.dart';
 import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 import 'package:crypto/crypto.dart';
@@ -69,10 +69,10 @@ extension RegExpListMatch on List<RegExp> {
 }
 
 abstract final class Pref {
-  static final Box _localCache = GStorage.localCache;
+  static final Box _localCache = localBoxes.localCache;
 
   static UserInfoData? get userInfoCache =>
-      GStorage.userInfo.get('userInfoCache');
+      localBoxes.userInfo.get('userInfoCache');
 
   static List<double> get dynamicDetailRatio => List<double>.from(
     prefs.stored(K.dynamicDetailRatio) ?? const [60.0, 40.0],

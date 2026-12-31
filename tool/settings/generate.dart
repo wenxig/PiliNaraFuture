@@ -299,7 +299,7 @@ void main(List<String> args) {
               file.uri.pathSegments.last == 'settings.dart') {
         continue;
       }
-      if (RegExp(r'GStorage\s*\.\s*(setting|video)\b')
+      if (RegExp(r'localBoxes\s*\.\s*(setting|video)\b')
           .hasMatch(file.readAsStringSync())) {
         throw StateError('请通过 prefs 访问配置 ${file.path}');
       }

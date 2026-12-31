@@ -13,7 +13,7 @@ import 'package:pilinarafuture/pages/setting/pages/ai_reply_log.dart';
 import 'package:pilinarafuture/services/ai_reply/feedback.dart';
 import 'package:pilinarafuture/services/ai_reply/filter.dart';
 import 'package:pilinarafuture/utils/path_utils.dart';
-import 'package:pilinarafuture/utils/storage.dart';
+import 'package:pilinarafuture/storage/boxes.dart';
 import 'package:pilinarafuture/utils/storage_key.dart';
 
 const ai = ReplySample(
@@ -57,15 +57,15 @@ void main() {
     directory = await Directory.systemTemp.createTemp('reply-acquittal');
     appSupportDirPath = directory.path;
     Hive.init(directory.path);
-    GStorage.setting = await Hive.openBox('setting');
-    GStorage.localCache = await Hive.openBox('localCache');
+    localBoxes.setting = await Hive.openBox('setting');
+    localBoxes.localCache = await Hive.openBox('localCache');
     await ReplyFeedback.records;
     await Hive.openBox<bool>('aiReplyAcquittals');
   });
   setUp(() async {
     await (await ReplyFeedback.records).clear();
     await (await Hive.openBox<bool>('aiReplyAcquittals')).clear();
-    await GStorage.setting.putAll({
+    await localBoxes.setting.putAll({
       SettingBoxKey.banWordForReply: 'rule_keyword',
       'aiReplyFilter': {
         'enabled': true,
@@ -140,7 +140,7 @@ void main() {
     addTearDown(reopened.dispose);
     expect((await reopened.evaluate(ai))['filtered'], isFalse);
     expect(reopened.isAcquitted(('456', '101')), isTrue);
-    await GStorage.setting.put(SettingBoxKey.banWordForReply, '关键');
+    await localBoxes.setting.put(SettingBoxKey.banWordForReply, '关键');
     final rows = [ai];
     await reopened.prune(rows, (row) => row);
     expect(rows, isEmpty);

@@ -11,7 +11,7 @@ import 'package:pilinarafuture/http/reply.dart';
 import 'package:pilinarafuture/features/video/data/parts.dart';
 import 'package:pilinarafuture/utils/accounts.dart';
 import 'package:pilinarafuture/http/user.dart';
-import 'package:pilinarafuture/utils/storage.dart';
+import 'package:pilinarafuture/storage/boxes.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -21,7 +21,7 @@ void main() {
   setUpAll(() async {
     temp = await Directory.systemTemp.createTemp('feature-contract-');
     Hive.init(temp.path);
-    GStorage.setting = await Hive.openBox('setting');
+    localBoxes.setting = await Hive.openBox('setting');
     Request();
     Request.dio.interceptors.add(
       InterceptorsWrapper(

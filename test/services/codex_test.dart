@@ -8,7 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive.dart';
 import 'package:pilinarafuture/pages/setting/ai_setting/controller.dart';
 import 'package:pilinarafuture/services/ai_chat/codex.dart';
-import 'package:pilinarafuture/utils/storage.dart';
+import 'package:pilinarafuture/storage/boxes.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 
 class _Server implements HttpClientAdapter {
@@ -119,7 +119,7 @@ void main() {
     () async {
       final temp = await Directory.systemTemp.createTemp('codex-profile-');
       Hive.init(temp.path);
-      GStorage.setting = await Hive.openBox('settings');
+      localBoxes.setting = await Hive.openBox('settings');
       addTearDown(() async {
         await Hive.close();
         await temp.delete(recursive: true);

@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:pilinarafuture/models/common/floating_nav_bar_style.dart';
-import 'package:pilinarafuture/utils/storage.dart';
+import 'package:pilinarafuture/storage/boxes.dart';
 import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -15,7 +15,7 @@ void main() {
       'pili_floating_nav_style_test',
     );
     Hive.init(tempDir.path);
-    GStorage.setting = await Hive.openBox(boxName);
+    localBoxes.setting = await Hive.openBox(boxName);
   });
 
   tearDownAll(() async {
@@ -28,18 +28,18 @@ void main() {
     });
 
     test('defaults to iconAndLabel on a fresh box', () {
-      GStorage.setting.delete(SettingBoxKey.floatingNavBarStyle);
+      localBoxes.setting.delete(SettingBoxKey.floatingNavBarStyle);
       expect(Pref.floatingNavBarStyle, FloatingNavBarStyle.iconAndLabel);
     });
 
     test('written value round-trips', () async {
-      await GStorage.setting.put(
+      await localBoxes.setting.put(
         SettingBoxKey.floatingNavBarStyle,
         FloatingNavBarStyle.labelOnly.index,
       );
       expect(Pref.floatingNavBarStyle, FloatingNavBarStyle.labelOnly);
 
-      await GStorage.setting.put(
+      await localBoxes.setting.put(
         SettingBoxKey.floatingNavBarStyle,
         FloatingNavBarStyle.iconOnly.index,
       );
@@ -47,15 +47,15 @@ void main() {
     });
 
     test('out-of-range index falls back to iconAndLabel', () async {
-      await GStorage.setting.put(SettingBoxKey.floatingNavBarStyle, 99);
+      await localBoxes.setting.put(SettingBoxKey.floatingNavBarStyle, 99);
       expect(Pref.floatingNavBarStyle, FloatingNavBarStyle.iconAndLabel);
 
-      await GStorage.setting.put(SettingBoxKey.floatingNavBarStyle, -1);
+      await localBoxes.setting.put(SettingBoxKey.floatingNavBarStyle, -1);
       expect(Pref.floatingNavBarStyle, FloatingNavBarStyle.iconAndLabel);
     });
 
     test('non-int value falls back to iconAndLabel', () async {
-      await GStorage.setting.put(SettingBoxKey.floatingNavBarStyle, 'bad');
+      await localBoxes.setting.put(SettingBoxKey.floatingNavBarStyle, 'bad');
       expect(Pref.floatingNavBarStyle, FloatingNavBarStyle.iconAndLabel);
     });
   });

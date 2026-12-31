@@ -10,7 +10,7 @@ import 'package:pilinarafuture/pages/common/multi_select/base.dart'
 import 'package:pilinarafuture/pages/common/search/common_search_controller.dart';
 import 'package:pilinarafuture/services/download/download_library_service.dart';
 import 'package:pilinarafuture/services/download/download_service.dart';
-import 'package:pilinarafuture/utils/storage.dart';
+import 'package:pilinarafuture/storage/boxes.dart';
 import 'package:flutter/widgets.dart' show Text;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
@@ -49,7 +49,7 @@ class DownloadSearchController
       ..value.data!.removeAt(index)
       ..refresh();
     unawaited(() async {
-      await GStorage.watchProgress.delete(entry.cid.toString());
+      await localBoxes.watchProgress.delete(entry.cid.toString());
       await _libraryService.clearLastLocalPlayedIfCid(entry.cid);
       await _downloadService.deleteDownload(entry: entry, removeList: true);
     }());
@@ -64,7 +64,7 @@ class DownloadSearchController
         SmartDialog.showLoading();
         final allChecked = this.allChecked.toSet();
         for (final entry in allChecked) {
-          await GStorage.watchProgress.delete(entry.cid.toString());
+          await localBoxes.watchProgress.delete(entry.cid.toString());
           await _libraryService.clearLastLocalPlayedIfCid(entry.cid);
           await _downloadService.deleteDownload(
             entry: entry,

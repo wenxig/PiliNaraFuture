@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/pages/setting/catalog.dart';
-import 'package:pilinarafuture/utils/storage.dart';
+import 'package:pilinarafuture/storage/local_storage.dart';
 
 class SettingsImportCancelled implements Exception {
   const SettingsImportCancelled();
@@ -12,7 +12,7 @@ Future<void> previewSettingsImport(
   Map<String, dynamic> input,
 ) async {
   if (!context.mounted) throw const SettingsImportCancelled();
-  final preview = GStorage.prepareSettingsImport(input);
+  final preview = appStorage.prepareSettingsImport(input);
   final labels = {
     for (final (node, path) in catalogEntries())
       node.id: '$path › ${tr(node.title)}',

@@ -56,7 +56,7 @@ import 'package:pilinarafuture/utils/global_data.dart';
 import 'package:pilinarafuture/utils/image_utils.dart';
 import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
-import 'package:pilinarafuture/utils/storage.dart';
+import 'package:pilinarafuture/storage/boxes.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/http/web_theme.dart';
 import 'package:pilinarafuture/utils/url_utils.dart';
@@ -1321,11 +1321,11 @@ class ReplyItemGrpc extends StatelessWidget {
     return _morePanelLayout(
       context: context,
       items: [
-        if (kDebugMode && GStorage.reply != null) ...[
+        if (kDebugMode && localBoxes.reply != null) ...[
           ListTile(
             onTap: () {
               Get.back();
-              GStorage.reply!.put(
+              localBoxes.reply!.put(
                 item.id.toString(),
                 (item.deepCopy()
                       ..unknownFields.clear()
@@ -1343,7 +1343,7 @@ class ReplyItemGrpc extends StatelessWidget {
             onTap: () {
               Get.back();
               onDelete?.call();
-              GStorage.reply!.delete(item.id.toString());
+              localBoxes.reply!.delete(item.id.toString());
             },
             title: Text(
               tr('pages.video.reply.widgets.reply_item_grpc.text_98a8075a'),
@@ -1360,7 +1360,7 @@ class ReplyItemGrpc extends StatelessWidget {
                         ..replies.clear()
                         ..clearTrackInfo())
                       .writeToBuffer();
-              GStorage.reply!.putAll({
+              localBoxes.reply!.putAll({
                 for (var i = oid; i < oid + 1000; i++) i.toString(): data,
               });
             },

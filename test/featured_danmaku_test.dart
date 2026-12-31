@@ -13,7 +13,7 @@ import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/pages/danmaku/featured_overlay.dart';
 import 'package:pilinarafuture/pages/danmaku/entrance.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
-import 'package:pilinarafuture/utils/storage.dart';
+import 'package:pilinarafuture/storage/boxes.dart';
 
 class _Player extends Fake implements PlPlayerController {
   late ValueChanged<Duration> positionListener;
@@ -75,7 +75,7 @@ void main() {
         await Hive.close();
         await temp.delete(recursive: true);
       });
-      GStorage.setting = await Hive.openBox('setting');
+      localBoxes.setting = await Hive.openBox('setting');
       Request();
     });
     final reply = DmWebViewReply(
@@ -170,7 +170,7 @@ void main() {
         expect(actual.height, closeTo(expected.height, 0.001));
         if (width == 800) {
           await tester.runAsync(
-            () => GStorage.setting.put('featuredDanmakuScale', 0.5),
+            () => localBoxes.setting.put('featuredDanmakuScale', 0.5),
           );
           await tester.pumpAndSettle();
           expect(
@@ -178,7 +178,7 @@ void main() {
             closeTo(expected.width / 2, 0.001),
           );
           await tester.runAsync(
-            () => GStorage.setting.delete('featuredDanmakuScale'),
+            () => localBoxes.setting.delete('featuredDanmakuScale'),
           );
           await tester.pumpAndSettle();
           expect(tester.getSize(card).width, closeTo(expected.width, 0.001));

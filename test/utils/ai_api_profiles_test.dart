@@ -6,7 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive.dart';
 import 'package:pilinarafuture/pages/ai_chat/controller.dart';
 import 'package:pilinarafuture/services/ai_chat/ai_chat_service.dart';
-import 'package:pilinarafuture/utils/storage.dart';
+import 'package:pilinarafuture/storage/boxes.dart';
 import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 
@@ -15,7 +15,7 @@ void main() {
   setUpAll(() async {
     temp = await Directory.systemTemp.createTemp('ai-profiles-');
     Hive.init(temp.path);
-    GStorage.setting = await Hive.openBox('settings');
+    localBoxes.setting = await Hive.openBox('settings');
   });
   tearDownAll(() async {
     await Hive.close();
@@ -25,7 +25,7 @@ void main() {
   test(
     'legacy settings supply the default and recover from invalid profiles',
     () async {
-      await GStorage.setting.putAll({
+      await localBoxes.setting.putAll({
         SettingBoxKey.aiApiUrl: 'https://example.org/v1',
         SettingBoxKey.aiModel: 'legacy',
         SettingBoxKey.aiApiKey: 'legacy-key',

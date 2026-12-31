@@ -3,7 +3,8 @@ import 'dart:io';
 
 import 'package:pilinarafuture/utils/accounts.dart';
 import 'package:pilinarafuture/utils/accounts/account.dart';
-import 'package:pilinarafuture/utils/storage.dart';
+import 'package:pilinarafuture/storage/boxes.dart';
+import 'package:pilinarafuture/storage/local_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive.dart';
 
@@ -24,11 +25,11 @@ void main() {
       'pilinarafuture-account-test-',
     );
     Hive.init(tempDir.path);
-    GStorage.regAdapter();
+    appStorage.regAdapter();
     // LoginAccountAdapter.write 会经 LoginAccount.buvid 读 Pref，
     // 取不到时回退到 localCache 的指纹缓存，两个盒都要开
-    GStorage.setting = await Hive.openBox('test_setting_deleted_account');
-    GStorage.localCache = await Hive.openBox(
+    localBoxes.setting = await Hive.openBox('test_setting_deleted_account');
+    localBoxes.localCache = await Hive.openBox(
       'test_local_cache_deleted_account',
     );
     Accounts.account = await Hive.openBox<LoginAccount>('account');

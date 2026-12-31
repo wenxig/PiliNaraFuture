@@ -1,7 +1,7 @@
 import 'package:pilinarafuture/http/dynamics.dart';
 import 'package:pilinarafuture/models/common/dynamic/dynamics_type.dart';
 import 'package:pilinarafuture/models/dynamics/up.dart';
-import 'package:pilinarafuture/utils/storage.dart';
+import 'package:pilinarafuture/storage/boxes.dart';
 
 class DynamicUpReadService {
   static const _maxStoredUps = 5000;
@@ -13,7 +13,7 @@ class DynamicUpReadService {
     if (account <= 0 || mid <= 0) return Future.value();
     final key = _key(account);
     final state = Map<String, int>.from(
-      GStorage.localCache.get(key, defaultValue: const <String, int>{}),
+      localBoxes.localCache.get(key, defaultValue: const <String, int>{}),
     );
     final creator = '$mid';
     state
@@ -22,7 +22,7 @@ class DynamicUpReadService {
     while (state.length > _maxStoredUps) {
       state.remove(state.keys.first);
     }
-    return GStorage.localCache.put(key, state);
+    return localBoxes.localCache.put(key, state);
   }
 
   Future<void> filterRead(
@@ -33,7 +33,7 @@ class DynamicUpReadService {
   }) {
     if (account <= 0) return Future.value();
     final key = _key(account);
-    final state = GStorage.localCache.get(key);
+    final state = localBoxes.localCache.get(key);
     if (state is! Map) return Future.value();
 
     final candidates = <(UpItem, int)>[];
@@ -58,7 +58,7 @@ class DynamicUpReadService {
               hostMid: item.mid,
             );
             if (!isCurrent()) return;
-            if (GStorage.localCache.get(key)?['${item.mid}'] != readAt) {
+            if (localBoxes.localCache.get(key)?['${item.mid}'] != readAt) {
               continue;
             }
             final posts = response.dataOrNull?.items;

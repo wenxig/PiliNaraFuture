@@ -17,7 +17,7 @@ import 'package:pilinarafuture/services/ai_reply/feedback.dart';
 import 'package:pilinarafuture/services/ai_reply/filter.dart';
 import 'package:pilinarafuture/services/ai_reply/worker.dart';
 import 'package:pilinarafuture/utils/path_utils.dart';
-import 'package:pilinarafuture/utils/storage.dart';
+import 'package:pilinarafuture/storage/boxes.dart';
 import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:pilinarafuture/models_new/reply/reply.dart';
 
@@ -27,8 +27,8 @@ void main() {
     directory = await Directory.systemTemp.createTemp('ai-reply-test');
     appSupportDirPath = directory.path;
     Hive.init(directory.path);
-    GStorage.setting = await Hive.openBox('setting');
-    GStorage.localCache = await Hive.openBox('localCache');
+    localBoxes.setting = await Hive.openBox('setting');
+    localBoxes.localCache = await Hive.openBox('localCache');
     await ReplyFeedback.records;
   });
   tearDownAll(() async {
@@ -90,9 +90,9 @@ void main() {
           'extra': {'is_word_search': true},
         }),
       ];
-      addTearDown(() => GStorage.setting.delete(SettingBoxKey.antiGoodsReply));
+      addTearDown(() => localBoxes.setting.delete(SettingBoxKey.antiGoodsReply));
       for (final enabled in [true, false]) {
-        await GStorage.setting.put(SettingBoxKey.antiGoodsReply, enabled);
+        await localBoxes.setting.put(SettingBoxKey.antiGoodsReply, enabled);
         final filter = ReplyFilter();
         addTearDown(filter.dispose);
         final rows = [...ads, ...ordinary];
@@ -152,15 +152,15 @@ void main() {
   );
 
   test('defaults on but preserves an explicit AI filter opt-out', () async {
-    await GStorage.setting.delete('aiReplyFilter');
+    await localBoxes.setting.delete('aiReplyFilter');
     final defaults = ReplyFilter();
     addTearDown(defaults.dispose);
     expect(defaults.config['enabled'], true);
     expect(defaults.config['preset'], '发送者先行');
     expect(defaults.config['baselineDate'], '2026-09-01');
-    expect(GStorage.setting.containsKey('aiReplyFilter'), false);
+    expect(localBoxes.setting.containsKey('aiReplyFilter'), false);
 
-    await GStorage.setting.put('aiReplyFilter', {
+    await localBoxes.setting.put('aiReplyFilter', {
       'enabled': false,
       'baselineDate': '2026-07-01',
     });
@@ -168,17 +168,17 @@ void main() {
     addTearDown(optedOut.dispose);
     expect(optedOut.config['enabled'], false);
     expect(optedOut.config['baselineDate'], '2026-07-01');
-    await GStorage.setting.delete('aiReplyFilter');
+    await localBoxes.setting.delete('aiReplyFilter');
   });
 
   test(
     'baseline skips only automatic AI checks before local midnight',
     () async {
-      await GStorage.setting.put('aiReplyFilter', {
+      await localBoxes.setting.put('aiReplyFilter', {
         'enabled': true,
         'baselineDate': '2026-02-31',
       });
-      await GStorage.setting.put(SettingBoxKey.banWordForReply, 'keyword');
+      await localBoxes.setting.put(SettingBoxKey.banWordForReply, 'keyword');
       final filter = ReplyFilter();
       addTearDown(filter.dispose);
       expect(filter.config['baselineEnabled'], true);
@@ -207,15 +207,15 @@ void main() {
       expect((await filter.evaluate(exact))['filtered'], true);
       await filter.update({'baselineEnabled': false});
       expect((await filter.evaluate(old))['origin'], 'ai');
-      await GStorage.setting.delete(SettingBoxKey.banWordForReply);
+      await localBoxes.setting.delete(SettingBoxKey.banWordForReply);
     },
   );
 
   test(
     'external retention skips model stages and respects higher priority blocks',
     () async {
-      await GStorage.setting.put('aiReplyFilter', {'enabled': true});
-      await GStorage.setting.putAll({
+      await localBoxes.setting.put('aiReplyFilter', {'enabled': true});
+      await localBoxes.setting.putAll({
         SettingBoxKey.keepUpLikeReply: true,
         SettingBoxKey.keepUpReplyReply: true,
       });
@@ -240,18 +240,18 @@ void main() {
         expect(decision['filtered'], false);
         expect(decision['decisions']['text']['skipped'], reason);
       }
-      await GStorage.localCache.put(LocalCacheKey.whitelistMids, {789: '保留'});
+      await localBoxes.localCache.put(LocalCacheKey.whitelistMids, {789: '保留'});
       expect((await filter.evaluate(sample))['reason'], '评论白名单');
       await filter.update({'followRetention': false});
       expect(
         (await filter.evaluate(sample))['decisions']['text']['likeDeepSeek'],
         true,
       );
-      await GStorage.localCache.put(LocalCacheKey.replyBlockedMids, {
+      await localBoxes.localCache.put(LocalCacheKey.replyBlockedMids, {
         789: '屏蔽',
       });
       expect((await filter.evaluate(sample))['reason'], '评论屏蔽用户');
-      await GStorage.localCache.deleteAll([
+      await localBoxes.localCache.deleteAll([
         LocalCacheKey.whitelistMids,
         LocalCacheKey.replyBlockedMids,
       ]);
@@ -352,7 +352,7 @@ void main() {
     });
     final ordinary = await filter.evaluate(sample);
     expect(ordinary['filtered'], true);
-    await GStorage.localCache.put(LocalCacheKey.whitelistMids, {789: '保留'});
+    await localBoxes.localCache.put(LocalCacheKey.whitelistMids, {789: '保留'});
     final retained = await filter.evaluate(sample);
     expect(retained['retained'], true);
     expect(retained['reason'], '评论白名单');
@@ -365,7 +365,7 @@ void main() {
     expect((await filter.evaluate(sample))['filtered'], true);
     await filter.update({'enabled': false});
     expect((await filter.evaluate(sample))['confidence'], isNull);
-    await GStorage.localCache.delete(LocalCacheKey.whitelistMids);
+    await localBoxes.localCache.delete(LocalCacheKey.whitelistMids);
   });
 
   testWidgets('marking a comment shows a saved state and stores the comment', (

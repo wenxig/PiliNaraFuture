@@ -22,7 +22,7 @@ import 'package:pilinarafuture/pages/search_panel/video/view.dart';
 import 'package:pilinarafuture/pages/setting/widgets/list_editor_dialog.dart';
 import 'package:pilinarafuture/utils/global_data.dart';
 import 'package:pilinarafuture/utils/recommend_filter.dart';
-import 'package:pilinarafuture/utils/storage.dart';
+import 'package:pilinarafuture/storage/boxes.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:hive_ce/hive.dart';
@@ -164,8 +164,8 @@ void main() {
       'pilinarafuture-search-test-',
     );
     Hive.init(tempDir.path);
-    GStorage.setting = await Hive.openBox('setting');
-    GStorage.localCache = await Hive.openBox('localCache');
+    localBoxes.setting = await Hive.openBox('setting');
+    localBoxes.localCache = await Hive.openBox('localCache');
     // 搜索筛选测试无需联网查询用户头像挂件。
     previousShowDecorate = PendantAvatar.showDecorate;
     PendantAvatar.showDecorate = false;

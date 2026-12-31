@@ -17,7 +17,7 @@ import 'package:pilinarafuture/services/download/download_library_service.dart';
 import 'package:pilinarafuture/services/live_pip_overlay_service.dart';
 import 'package:pilinarafuture/services/pip_overlay_service.dart';
 import 'package:pilinarafuture/services/pip_transition_coordinator.dart';
-import 'package:pilinarafuture/utils/storage.dart';
+import 'package:pilinarafuture/storage/boxes.dart';
 import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/services.dart';
@@ -216,15 +216,15 @@ void main() {
   setUpAll(() async {
     tempDir = await Directory('.dart_tool').createTemp('pip-lifecycle-test-');
     Hive.init(tempDir.path);
-    GStorage.setting = await Hive.openBox('setting', bytes: Uint8List(0));
-    GStorage.video = await Hive.openBox('video', bytes: Uint8List(0));
-    GStorage.localCache = await Hive.openBox('localCache', bytes: Uint8List(0));
-    GStorage.watchProgress = await Hive.openBox<int>(
+    localBoxes.setting = await Hive.openBox('setting', bytes: Uint8List(0));
+    localBoxes.video = await Hive.openBox('video', bytes: Uint8List(0));
+    localBoxes.localCache = await Hive.openBox('localCache', bytes: Uint8List(0));
+    localBoxes.watchProgress = await Hive.openBox<int>(
       'watchProgress',
       bytes: Uint8List(0),
     );
-    await GStorage.setting.put(SettingBoxKey.enableOnlineTotal, true);
-    await GStorage.setting.put(SettingBoxKey.showSeekPreview, false);
+    await localBoxes.setting.put(SettingBoxKey.enableOnlineTotal, true);
+    await localBoxes.setting.put(SettingBoxKey.showSeekPreview, false);
     Request();
     Request.dio.interceptors
       ..clear()
@@ -653,7 +653,7 @@ void main() {
       );
 
       expect(videoCtr.playedTime, const Duration(seconds: 75));
-      expect(GStorage.watchProgress.get('1001'), 75000);
+      expect(localBoxes.watchProgress.get('1001'), 75000);
       expect(fakeLibrary.lastUpdatedCid, 1001);
       expect(fakeLibrary.lastUpdatedProgressMs, 75000);
 

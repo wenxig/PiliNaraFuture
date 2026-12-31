@@ -13,7 +13,8 @@ import 'package:pilinarafuture/pages/mine/controller.dart';
 import 'package:pilinarafuture/services/account_service.dart';
 import 'package:pilinarafuture/utils/accounts.dart';
 import 'package:pilinarafuture/utils/accounts/account.dart';
-import 'package:pilinarafuture/utils/storage.dart';
+import 'package:pilinarafuture/storage/boxes.dart';
+import 'package:pilinarafuture/storage/local_storage.dart';
 import 'package:pilinarafuture/utils/storage_key.dart';
 
 void main() {
@@ -26,13 +27,13 @@ void main() {
   setUpAll(() async {
     temp = await Directory.systemTemp.createTemp('mine-profile-');
     Hive.init(temp.path);
-    GStorage.regAdapter();
-    GStorage.setting = await Hive.openBox('setting');
-    GStorage.video = await Hive.openBox('video');
-    GStorage.localCache = await Hive.openBox('localCache');
-    GStorage.userInfo = await Hive.openBox<UserInfoData>('userInfo');
+    appStorage.regAdapter();
+    localBoxes.setting = await Hive.openBox('setting');
+    localBoxes.video = await Hive.openBox('video');
+    localBoxes.localCache = await Hive.openBox('localCache');
+    localBoxes.userInfo = await Hive.openBox<UserInfoData>('userInfo');
     // Exercise only the profile header.
-    await GStorage.setting.put(SettingBoxKey.mineTabs, [-1]);
+    await localBoxes.setting.put(SettingBoxKey.mineTabs, [-1]);
     Request();
     Request.dio.interceptors.add(
       InterceptorsWrapper(
@@ -68,7 +69,7 @@ void main() {
     );
   });
   setUp(() async {
-    await GStorage.userInfo.clear();
+    await localBoxes.userInfo.clear();
     requested = Completer();
     release = Completer();
     Accounts.accountMode[AccountType.main.index] = mainAccount;
@@ -83,7 +84,7 @@ void main() {
     'Mine fetches a restored main account even without cached profile data',
     () async {
       final service = Get.put(AccountService());
-      final cached = GStorage.userInfo.watch(key: 'userInfoCache').first;
+      final cached = localBoxes.userInfo.watch(key: 'userInfoCache').first;
       final mine = Get.put(MineController());
       expect(service.isLogin.value, isTrue);
       expect(mine.userInfo.value.mid, 123);
@@ -91,14 +92,14 @@ void main() {
       release.complete();
       await cached;
       expect(mine.userInfo.value.uname, '测试用户');
-      expect(GStorage.userInfo.get('userInfoCache')?.mid, 123);
+      expect(localBoxes.userInfo.get('userInfoCache')?.mid, 123);
     },
   );
 
   test(
     'ignores another account’s cache and a response arriving after logout',
     () async {
-      await GStorage.userInfo.put(
+      await localBoxes.userInfo.put(
         'userInfoCache',
         UserInfoData(mid: 456, uname: '旧用户'),
       );
@@ -112,7 +113,7 @@ void main() {
       await pending;
       expect(service.isLogin.value, isFalse);
       expect(service.userInfo.value.mid, isNull);
-      expect(GStorage.userInfo.get('userInfoCache')?.mid, 456);
+      expect(localBoxes.userInfo.get('userInfoCache')?.mid, 456);
     },
   );
 }

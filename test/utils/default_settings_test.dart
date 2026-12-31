@@ -7,7 +7,7 @@ import 'package:pilinarafuture/models/common/nav_bar_config.dart';
 import 'package:pilinarafuture/models/common/rcmd_source.dart';
 import 'package:pilinarafuture/models/common/theme/theme_type.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/fullscreen_mode.dart';
-import 'package:pilinarafuture/utils/storage.dart';
+import 'package:pilinarafuture/storage/boxes.dart';
 import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 
@@ -19,11 +19,11 @@ void main() {
       await directory.delete(recursive: true);
     });
     Hive.init(directory.path);
-    GStorage.setting = await Hive.openBox('setting');
+    localBoxes.setting = await Hive.openBox('setting');
   });
 
   setUp(() async {
-    await GStorage.setting.clear();
+    await localBoxes.setting.clear();
   });
 
   test(
@@ -36,7 +36,7 @@ void main() {
         (-1, ThemeType.system),
         (99, ThemeType.system),
       ]) {
-        await GStorage.setting.put(SettingBoxKey.themeMode, stored);
+        await localBoxes.setting.put(SettingBoxKey.themeMode, stored);
         expect(Pref.themeType, expected);
         expect(Pref.themeMode, expected.toThemeMode);
       }
@@ -86,14 +86,14 @@ void main() {
         3,
         2,
       ]);
-      expect(GStorage.setting.isEmpty, isTrue);
+      expect(localBoxes.setting.isEmpty, isTrue);
     },
   );
 
   test(
     'preserves explicit settings, including legacy recommendation modes',
     () async {
-      await GStorage.setting.putAll({
+      await localBoxes.setting.putAll({
         SettingBoxKey.autoPlayEnable: false,
         SettingBoxKey.enableInAppPip: true,
         SettingBoxKey.horizontalScreen: false,
@@ -114,9 +114,9 @@ void main() {
       ]);
       expect(Pref.rcmdSources, [RcmdSource.web]);
 
-      await GStorage.setting.delete(SettingBoxKey.rcmdMode);
+      await localBoxes.setting.delete(SettingBoxKey.rcmdMode);
       expect(Pref.rcmdSources, [RcmdSource.app]);
-      await GStorage.setting.put(SettingBoxKey.rcmdSources, ['desktop', 'web']);
+      await localBoxes.setting.put(SettingBoxKey.rcmdSources, ['desktop', 'web']);
       expect(Pref.rcmdSources, [RcmdSource.desktop, RcmdSource.web]);
     },
   );

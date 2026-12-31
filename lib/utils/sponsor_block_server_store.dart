@@ -1,7 +1,7 @@
 import 'dart:convert';
 
 import 'package:pilinarafuture/http/browser_ua.dart';
-import 'package:pilinarafuture/utils/storage.dart';
+import 'package:pilinarafuture/storage/boxes.dart';
 import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 import 'package:dio/dio.dart';
@@ -115,7 +115,7 @@ abstract final class SponsorBlockServerStore {
   static List<SponsorBlockServer>? get serversOrNull => _servers;
 
   static DateTime? get updateTime {
-    final ts = GStorage.localCache.get(
+    final ts = localBoxes.localCache.get(
       LocalCacheKey.sponsorBlockServerListTime,
     );
     return ts is int ? DateTime.fromMillisecondsSinceEpoch(ts) : null;
@@ -124,7 +124,7 @@ abstract final class SponsorBlockServerStore {
   static Future<List<SponsorBlockServer>> load() => _loading ??= _load();
 
   static Future<List<SponsorBlockServer>> _load() async {
-    final cached = GStorage.localCache.get(
+    final cached = localBoxes.localCache.get(
       LocalCacheKey.sponsorBlockServerList,
     );
     if (cached is String) {
@@ -160,13 +160,13 @@ abstract final class SponsorBlockServerStore {
             continue;
           }
           _servers = parsed;
-          await GStorage.localCache.put(
+          await localBoxes.localCache.put(
             LocalCacheKey.sponsorBlockServerList,
             jsonEncode({
               'servers': parsed.map((e) => e.toJson()).toList(),
             }),
           );
-          await GStorage.localCache.put(
+          await localBoxes.localCache.put(
             LocalCacheKey.sponsorBlockServerListTime,
             DateTime.now().millisecondsSinceEpoch,
           );

@@ -3,7 +3,7 @@ import 'dart:io';
 
 import 'package:pilinarafuture/pages/video/models/pane_geometry.dart';
 import 'package:pilinarafuture/pages/video/widgets/pane_resizer.dart';
-import 'package:pilinarafuture/utils/storage.dart';
+import 'package:pilinarafuture/storage/boxes.dart';
 import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
@@ -23,7 +23,7 @@ void main() {
         await Hive.close();
         await directory.delete(recursive: true);
       });
-      GStorage.setting = await Hive.openBox('setting');
+      localBoxes.setting = await Hive.openBox('setting');
       expect(Pref.videoPaneRatio, isNull);
       expect(Pref.videoPaneShowDragHandle, isFalse);
       for (final value in [
@@ -36,11 +36,11 @@ void main() {
         double.nan,
         double.infinity,
       ]) {
-        await GStorage.setting.put(SettingBoxKey.videoPaneRatio, value);
+        await localBoxes.setting.put(SettingBoxKey.videoPaneRatio, value);
         expect(Pref.videoPaneRatio, isNull);
       }
       for (final value in [null, 'true', 1, false]) {
-        await GStorage.setting.put(
+        await localBoxes.setting.put(
           SettingBoxKey.videoPaneShowDragHandle,
           value,
         );
@@ -53,14 +53,14 @@ void main() {
       await Pref.saveVideoPaneShowDragHandle(false);
       expect(Pref.videoPaneShowDragHandle, isFalse);
       expect(Pref.videoPaneRatio, 0.6);
-      await GStorage.setting.put(SettingBoxKey.dynamicDetailRatio, [
+      await localBoxes.setting.put(SettingBoxKey.dynamicDetailRatio, [
         60.0,
         40.0,
       ]);
       await Pref.saveVideoPaneRatio(null);
       expect(Pref.videoPaneRatio, isNull);
       expect(
-        GStorage.setting.containsKey(SettingBoxKey.videoPaneRatio),
+        localBoxes.setting.containsKey(SettingBoxKey.videoPaneRatio),
         isFalse,
       );
       expect(Pref.dynamicDetailRatio, [60.0, 40.0]);

@@ -19,7 +19,7 @@ import 'package:pilinarafuture/utils/id_utils.dart';
 import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:pilinarafuture/utils/reply_scheme_helper.dart';
 import 'package:pilinarafuture/utils/reply_utils.dart';
-import 'package:pilinarafuture/utils/storage.dart';
+import 'package:pilinarafuture/storage/boxes.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 import 'package:pilinarafuture/utils/waterfall.dart';
@@ -52,7 +52,7 @@ class _MyReplyState extends State<MyReply> with DynMixin {
 
   void _initReply() {
     _replies
-      ..assignAll(GStorage.reply!.values.map(ReplyInfo.fromBuffer))
+      ..assignAll(localBoxes.reply!.values.map(ReplyInfo.fromBuffer))
       ..sort((a, b) => b.ctime.compareTo(a.ctime)); // rpid not aligned;
   }
 
@@ -69,7 +69,7 @@ class _MyReplyState extends State<MyReply> with DynMixin {
                 context: context,
                 title: Text(tr('pages.my_reply.view.text_74805e3d')),
                 onConfirm: () {
-                  GStorage.reply!.clear();
+                  localBoxes.reply!.clear();
                   _replies.clear();
                   setState(() {});
                 },
@@ -223,7 +223,7 @@ class _MyReplyState extends State<MyReply> with DynMixin {
   }
 
   Future<void> _onImport(List<dynamic> list) async {
-    await GStorage.reply!.putAll(MyReply.json2ReplyProto(list));
+    await localBoxes.reply!.putAll(MyReply.json2ReplyProto(list));
     if (mounted) {
       _initReply();
       setState(() {});

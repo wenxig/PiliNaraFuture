@@ -7,7 +7,7 @@ import 'package:pilinarafuture/services/download/download_folder_service.dart';
 import 'package:pilinarafuture/services/download/download_library_service.dart';
 import 'package:pilinarafuture/services/download/download_service.dart';
 import 'package:pilinarafuture/utils/extension/num_ext.dart';
-import 'package:pilinarafuture/utils/storage.dart';
+import 'package:pilinarafuture/storage/boxes.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
@@ -88,7 +88,7 @@ Future<void> deleteLocalEntries({
 }) async {
   final libraryService = Get.find<DownloadLibraryService>();
   for (final entry in _uniqueEntries(entries)) {
-    await GStorage.watchProgress.delete(entry.cid.toString());
+    await localBoxes.watchProgress.delete(entry.cid.toString());
     await libraryService.clearLastLocalPlayedIfCid(entry.cid);
     await downloadService.deleteDownload(
       entry: entry,
@@ -135,7 +135,7 @@ Future<void> deletePages({
     return;
   }
   final libraryService = Get.find<DownloadLibraryService>();
-  await GStorage.watchProgress.deleteAll(
+  await localBoxes.watchProgress.deleteAll(
     entries.map((entry) => entry.cid.toString()),
   );
   for (final entry in entries) {

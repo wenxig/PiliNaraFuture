@@ -41,7 +41,7 @@ import 'package:pilinarafuture/domain/media_files.dart';
 import 'package:pilinarafuture/utils/path_utils.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/utils/request_utils.dart';
-import 'package:pilinarafuture/utils/storage.dart';
+import 'package:pilinarafuture/storage/local_storage.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/settings/appearance.dart';
 import 'package:pilinarafuture/utils/utils.dart';
@@ -111,14 +111,14 @@ void main() async {
   initializeMediaPlayback();
   await _initAppPath();
   try {
-    await appPerformance.measure(Operation.storage, GStorage.init);
+    await appPerformance.measure(Operation.storage, appStorage.init);
   } catch (e) {
     startup?.end(Outcome.failed);
     await LoggerUtils.recordDiagnostic('应用存储初始化失败', {
       'errorType': e.runtimeType.toString(),
     });
     await Utils.copyText(e.toString(), needToast: false);
-    if (kDebugMode) debugPrint('GStorage init error: $e');
+    if (kDebugMode) debugPrint('Local storage init error: $e');
     DeviceUtils.exitApp();
     return;
   }

@@ -5,7 +5,7 @@ import 'package:pilinarafuture/models/common/video/cdn_type.dart';
 import 'package:pilinarafuture/services/thread_ripper/media_proxy_server.dart';
 import 'package:pilinarafuture/services/thread_ripper/proxy_url.dart';
 import 'package:pilinarafuture/services/thread_ripper/thread_ripper_manager.dart';
-import 'package:pilinarafuture/utils/storage.dart';
+import 'package:pilinarafuture/storage/boxes.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/video_utils.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -19,7 +19,7 @@ void main() {
       'pili_tr_getcdnurl_test',
     );
     Hive.init(tempDir.path);
-    GStorage.setting = await Hive.openBox('test_setting_tr_getcdnurl');
+    localBoxes.setting = await Hive.openBox('test_setting_tr_getcdnurl');
   });
   tearDownAll(() async {
     await Hive.deleteBoxFromDisk('test_setting_tr_getcdnurl');

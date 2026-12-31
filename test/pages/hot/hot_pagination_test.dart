@@ -5,7 +5,7 @@ import 'package:pilinarafuture/http/video.dart';
 import 'package:pilinarafuture/models/model_hot_video_item.dart';
 import 'package:pilinarafuture/pages/hot/controller.dart';
 import 'package:pilinarafuture/pages/hot/view.dart';
-import 'package:pilinarafuture/utils/storage.dart';
+import 'package:pilinarafuture/storage/boxes.dart';
 import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
@@ -61,10 +61,10 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   setUpAll(() async {
-    GStorage.setting = _MemoryBox();
-    GStorage.localCache = _MemoryBox();
-    GStorage.video = _MemoryBox();
-    await GStorage.setting.put(SettingBoxKey.showHotRcmd, false);
+    localBoxes.setting = _MemoryBox();
+    localBoxes.localCache = _MemoryBox();
+    localBoxes.video = _MemoryBox();
+    await localBoxes.setting.put(SettingBoxKey.showHotRcmd, false);
   });
 
   setUp(() {

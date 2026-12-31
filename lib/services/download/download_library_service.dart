@@ -7,7 +7,7 @@ import 'package:pilinarafuture/models_new/download/download_playback.dart';
 import 'package:pilinarafuture/services/download/download_folder_service.dart';
 import 'package:pilinarafuture/services/download/download_index.dart';
 import 'package:pilinarafuture/services/download/download_service.dart';
-import 'package:pilinarafuture/utils/storage.dart';
+import 'package:pilinarafuture/storage/boxes.dart';
 import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:collection/collection.dart';
 import 'package:get/get.dart';
@@ -124,7 +124,7 @@ class DownloadLibraryService extends GetxService {
       final ctx when ctx.isSeason => DownloadPlaylistScope.season,
       _ => DownloadPlaylistScope.all,
     };
-    await GStorage.localCache.put(
+    await localBoxes.localCache.put(
       LocalCacheKey.lastLocalPlayed,
       DownloadContinueRecord(
         cid: entry.cid,
@@ -141,11 +141,11 @@ class DownloadLibraryService extends GetxService {
   }
 
   Future<void> clearLastLocalPlayed() =>
-      GStorage.localCache.delete(LocalCacheKey.lastLocalPlayed);
+      localBoxes.localCache.delete(LocalCacheKey.lastLocalPlayed);
 
   Future<void> clearLastLocalPlayedIfCid(int cid) async {
     final record = DownloadContinueRecord.fromJson(
-      GStorage.localCache.get(LocalCacheKey.lastLocalPlayed),
+      localBoxes.localCache.get(LocalCacheKey.lastLocalPlayed),
     );
     if (record?.cid == cid) {
       await clearLastLocalPlayed();
@@ -154,7 +154,7 @@ class DownloadLibraryService extends GetxService {
 
   /// 解析续播目标：条目、缓存进度都还在，且记录里的合集仍包含它时才返回。
   DownloadContinueTarget? resolveLastLocalPlayed() {
-    final raw = GStorage.localCache.get(LocalCacheKey.lastLocalPlayed);
+    final raw = localBoxes.localCache.get(LocalCacheKey.lastLocalPlayed);
     final record = DownloadContinueRecord.fromJson(raw);
     if (raw != null && record == null) {
       unawaited(clearLastLocalPlayed());
@@ -172,7 +172,7 @@ class DownloadLibraryService extends GetxService {
       unawaited(clearLastLocalPlayed());
       return null;
     }
-    final progressMs = GStorage.watchProgress.get(record.cid.toString());
+    final progressMs = localBoxes.watchProgress.get(record.cid.toString());
     if (progressMs == null ||
         !_isContinueProgress(progressMs, entry.totalTimeMilli)) {
       unawaited(clearLastLocalPlayed());

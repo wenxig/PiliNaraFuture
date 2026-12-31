@@ -7,21 +7,21 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pilinarafuture/app/routing.dart' show configureNavigation;
 import 'package:pilinarafuture/pages/search/view.dart';
 import 'package:pilinarafuture/router/navigation.dart';
-import 'package:pilinarafuture/utils/storage.dart';
+import 'package:pilinarafuture/storage/boxes.dart';
 
 void main() {
   setUpAll(() async {
-    GStorage.setting = await Hive.openBox('setting', bytes: Uint8List(0));
-    GStorage.historyWord = await Hive.openBox(
+    localBoxes.setting = await Hive.openBox('setting', bytes: Uint8List(0));
+    localBoxes.historyWord = await Hive.openBox(
       'historyWord',
       bytes: Uint8List(0),
     );
-    await GStorage.setting.putAll({
+    await localBoxes.setting.putAll({
       'enableHotKey': false,
       'enableSearchRcmd': false,
       'searchSuggestion': false,
     });
-    await GStorage.historyWord.put('cacheList', ['test query']);
+    await localBoxes.historyWord.put('cacheList', ['test query']);
   });
   tearDownAll(Hive.close);
 

@@ -8,13 +8,13 @@ import 'package:pilinarafuture/models/shorts_video.dart';
 import 'package:pilinarafuture/pages/shorts/controller.dart';
 import 'package:pilinarafuture/pages/shorts/item.dart';
 import 'package:pilinarafuture/utils/shorts_gate.dart';
-import 'package:pilinarafuture/utils/storage.dart';
+import 'package:pilinarafuture/storage/boxes.dart';
 
 void main() {
   setUpAll(() async {
-    GStorage.setting = await Hive.openBox('setting', bytes: Uint8List(0));
-    GStorage.video = await Hive.openBox('video', bytes: Uint8List(0));
-    GStorage.localCache = await Hive.openBox('localCache', bytes: Uint8List(0));
+    localBoxes.setting = await Hive.openBox('setting', bytes: Uint8List(0));
+    localBoxes.video = await Hive.openBox('video', bytes: Uint8List(0));
+    localBoxes.localCache = await Hive.openBox('localCache', bytes: Uint8List(0));
   });
   tearDownAll(Hive.close);
 

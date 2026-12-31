@@ -25,7 +25,7 @@ import 'package:pilinarafuture/plugin/pl_player/models/heart_beat_type.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/playback_resume.dart';
 import 'package:pilinarafuture/utils/accounts.dart';
 import 'package:pilinarafuture/utils/accounts/account.dart';
-import 'package:pilinarafuture/utils/storage.dart';
+import 'package:pilinarafuture/storage/boxes.dart';
 import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
@@ -196,10 +196,10 @@ void main() {
   };
 
   setUpAll(() async {
-    GStorage.setting = await Hive.openBox('setting', bytes: Uint8List(0));
-    GStorage.video = await Hive.openBox('video', bytes: Uint8List(0));
-    GStorage.localCache = await Hive.openBox('localCache', bytes: Uint8List(0));
-    await GStorage.setting.put(SettingBoxKey.showSeekPreview, false);
+    localBoxes.setting = await Hive.openBox('setting', bytes: Uint8List(0));
+    localBoxes.video = await Hive.openBox('video', bytes: Uint8List(0));
+    localBoxes.localCache = await Hive.openBox('localCache', bytes: Uint8List(0));
+    await localBoxes.setting.put(SettingBoxKey.showSeekPreview, false);
     Request();
     Request.dio.interceptors
       ..clear()
@@ -259,7 +259,7 @@ void main() {
     });
 
     tearDown(() async {
-      await GStorage.setting.deleteAll([
+      await localBoxes.setting.deleteAll([
         SettingBoxKey.autoResumePart,
         SettingBoxKey.continuePlayingPart,
       ]);
@@ -275,14 +275,14 @@ void main() {
     });
 
     test('关闭自动跳转时仅提示，关闭总开关时不提示也不跳转', () async {
-      await GStorage.setting.put(SettingBoxKey.autoResumePart, false);
+      await localBoxes.setting.put(SettingBoxKey.autoResumePart, false);
       final page = _PartPage();
       final intro = _PartIntro(page);
       await page.resumeLastPart(intro, info);
       expect(page.listData, [1]);
       expect(intro.changes, isEmpty);
-      await GStorage.setting.put(SettingBoxKey.continuePlayingPart, false);
-      await GStorage.setting.put(SettingBoxKey.autoResumePart, true);
+      await localBoxes.setting.put(SettingBoxKey.continuePlayingPart, false);
+      await localBoxes.setting.put(SettingBoxKey.autoResumePart, true);
       final disabled = _PartPage();
       final other = _PartIntro(disabled);
       await disabled.resumeLastPart(other, info);

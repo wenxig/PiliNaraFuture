@@ -16,7 +16,7 @@ import 'package:pilinarafuture/pages/search/controller.dart';
 import 'package:pilinarafuture/pages/search/widgets/hot_keyword.dart';
 import 'package:pilinarafuture/pages/search/widgets/search_text.dart';
 import 'package:pilinarafuture/utils/em.dart' show Em;
-import 'package:pilinarafuture/utils/storage.dart';
+import 'package:pilinarafuture/storage/boxes.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
@@ -421,7 +421,7 @@ class _SearchPageState extends State<SearchPage> {
       onImport: (json) {
         final list = List<String>.from(json);
         _searchController.historyList.value = list;
-        GStorage.historyWord.put('cacheList', list);
+        localBoxes.historyWord.put('cacheList', list);
       },
     ),
   );

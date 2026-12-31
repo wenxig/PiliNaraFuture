@@ -46,11 +46,11 @@ import 'package:pilinarafuture/plugin/pl_player/models/play_repeat.dart';
 import 'package:hive_ce/hive.dart' show Box;
 import 'package:material_ui/material_ui.dart' show Icons, IconData;
 import 'package:pilinarafuture/models/shorts_background_mode.dart';
-import 'package:pilinarafuture/utils/storage.dart';
+import 'package:pilinarafuture/storage/boxes.dart';
 
 part 'catalog.g.dart';
 
-const prefs = Settings();
+final prefs = Settings(localBoxes);
 
 sealed class PreferenceKey<T> {
   const PreferenceKey();
@@ -251,12 +251,13 @@ final class RepeatKey extends ReadKey<PlayRepeat> {
 }
 
 final class Settings {
-  const Settings();
+  const Settings(this._boxes);
+  final LocalBoxes _boxes;
   Box<dynamic> _box(String address) => address.startsWith('video.')
-      ? GStorage.video
+      ? _boxes.video
       : address.startsWith('localCache.')
-      ? GStorage.localCache
-      : GStorage.setting;
+      ? _boxes.localCache
+      : _boxes.setting;
   static final _prefix = RegExp(r'^(video|localCache)\.');
   String _path(String address) => address.replaceFirst(_prefix, '');
   Object? _stored(String address) {
@@ -270,11 +271,11 @@ final class Settings {
   }
 
   Future<void> clearAll() async {
-    await Future.wait([GStorage.setting.clear(), GStorage.video.clear()]);
+    await Future.wait([_boxes.setting.clear(), _boxes.video.clear()]);
   }
 
   Stream<String> get changes =>
-      GStorage.setting.watch().map((event) => event.key as String);
+      _boxes.setting.watch().map((event) => event.key as String);
   bool contains(PreferenceKey<Object> key) => _stored(key.address) != null;
   Stream<T?> watchStored<T extends Object>(StoredKey<T> key) =>
       _box(key.address).watch(key: _path(key.address)).map((_) => stored(key));

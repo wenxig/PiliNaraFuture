@@ -12,7 +12,7 @@ import 'package:pilinarafuture/http/network_proxy.dart';
 import 'package:pilinarafuture/pages/setting/catalog.dart';
 import 'package:pilinarafuture/pages/setting/widgets/network_proxy_dialog.dart';
 import 'package:pilinarafuture/settings/settings.dart';
-import 'package:pilinarafuture/utils/storage.dart';
+import 'package:pilinarafuture/storage/boxes.dart';
 
 // Keep both paths on loopback, even if a routing regression chooses DIRECT.
 class _LocalRoutes extends ResourceHttpOverrides {
@@ -29,11 +29,11 @@ class _LocalRoutes extends ResourceHttpOverrides {
 
 void main() {
   setUpAll(() async {
-    GStorage.setting = await Hive.openBox('setting', bytes: Uint8List(0));
+    localBoxes.setting = await Hive.openBox('setting', bytes: Uint8List(0));
     addTearDown(Hive.close);
   });
   setUp(() async {
-    await GStorage.setting.clear();
+    await localBoxes.setting.clear();
     NetworkProxy.current = const ProxyPolicy();
   });
 
@@ -104,7 +104,7 @@ void main() {
     expect(await NetworkProxy.password('other.test', '8888', 'user'), '');
     expect(await NetworkProxy.password('proxy.test', '8080', 'user'), '');
     expect(await NetworkProxy.password('proxy.test', '8888', 'other'), '');
-    expect(GStorage.setting.values, isEmpty);
+    expect(localBoxes.setting.values, isEmpty);
   });
 
   test('HTTP/2 CONNECT 使用原始认证值，播放器 URI 保留转义', () {

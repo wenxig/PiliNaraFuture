@@ -16,7 +16,8 @@ import 'package:pilinarafuture/utils/device_utils.dart';
 import 'package:pilinarafuture/utils/font_utils.dart';
 import 'package:pilinarafuture/utils/global_data.dart';
 import 'package:pilinarafuture/utils/parse_int.dart';
-import 'package:pilinarafuture/utils/storage.dart';
+import 'package:pilinarafuture/storage/boxes.dart';
+import 'package:pilinarafuture/storage/local_storage.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:archive/archive.dart';
 import 'package:get/get.dart';
@@ -58,7 +59,7 @@ abstract final class ConfigArchive {
   static void export(OutputStream stream) {
     final zip = ZipEncoder()
       ..startEncode(stream)
-      ..add(ArchiveFile.string(settingFileName, GStorage.exportAllSettings()))
+      ..add(ArchiveFile.string(settingFileName, appStorage.exportAllSettings()))
       ..add(ArchiveFile.string(accountFileName, _exportAccount()))
       ..add(ArchiveFile.string(blacklistFileName, _exportBlacklist()));
 
@@ -223,7 +224,7 @@ abstract final class ConfigArchive {
   static String _exportBlacklist() => jsonEncode(Pref.blackMids.toList());
 
   static String? _exportReply() {
-    final box = GStorage.reply;
+    final box = localBoxes.reply;
     if (box == null) return null;
     return jsonEncode(
       box.values.map((e) => ReplyInfo.fromBuffer(e).toProto3Json()).toList(),
@@ -231,7 +232,7 @@ abstract final class ConfigArchive {
   }
 
   static String exportSearch() {
-    final list = GStorage.historyWord.get(_searchCacheKey);
+    final list = localBoxes.historyWord.get(_searchCacheKey);
     return jsonEncode(list ?? const <String>[]);
   }
 
@@ -252,7 +253,7 @@ abstract final class ConfigArchive {
       settingFileName,
       accountFileName,
       blacklistFileName,
-      if (GStorage.reply != null) replyFileName,
+      if (localBoxes.reply != null) replyFileName,
       searchFileName,
       if (FontUtils.activeFontFile case final fontFile?)
         '$fontFileName${path.extension(fontFile.path)}',
@@ -260,7 +261,7 @@ abstract final class ConfigArchive {
   });
 
   static Future<void> _importSettings(Map<String, dynamic> data) =>
-      GStorage.importAllJsonSettings(data);
+      appStorage.importAllJsonSettings(data);
 
   static void _importBlacklist(List<dynamic> list) {
     // 就地覆盖，保持已有引用
@@ -271,7 +272,7 @@ abstract final class ConfigArchive {
   }
 
   static void _importReply(List<dynamic> list) {
-    final box = GStorage.reply;
+    final box = localBoxes.reply;
     if (box == null) return;
     box.putAll(MyReply.json2ReplyProto(list));
   }
@@ -290,13 +291,13 @@ abstract final class ConfigArchive {
     '_format': 'piliplay_search_history',
     'historyWord': {
       'cacheList':
-          GStorage.historyWord.get(_searchCacheKey) ?? const <String>[],
+          localBoxes.historyWord.get(_searchCacheKey) ?? const <String>[],
     },
   });
 
   static Future<void> importSearch(dynamic data) async {
     final history = decodeSearch(data);
-    await GStorage.historyWord.put(_searchCacheKey, history);
+    await localBoxes.historyWord.put(_searchCacheKey, history);
     // 同步刷新内存单例，避免被旧列表覆盖
     if (Get.isRegistered<BaseSearchController>()) {
       Get.find<BaseSearchController>().historyList.assignAll(history);

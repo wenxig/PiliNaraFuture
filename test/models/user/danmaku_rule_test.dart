@@ -5,7 +5,7 @@ import 'package:pilinarafuture/models/user/danmaku_block.dart';
 import 'package:pilinarafuture/models/user/danmaku_rule.dart';
 import 'package:pilinarafuture/models/user/danmaku_rule_adapter.dart';
 import 'package:pilinarafuture/plugin/pl_player/utils/danmaku_options.dart';
-import 'package:pilinarafuture/utils/storage.dart';
+import 'package:pilinarafuture/storage/boxes.dart';
 import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -74,7 +74,7 @@ void main() {
   setUpAll(() async {
     directory = await Directory.systemTemp.createTemp('pilinara-rule-filter-');
     Hive.init(directory.path);
-    GStorage.setting = await Hive.openBox('setting');
+    localBoxes.setting = await Hive.openBox('setting');
   });
 
   tearDownAll(() async {
@@ -207,7 +207,7 @@ void main() {
       DanmakuOptions.danmakuFilterEnabled = true;
       await DanmakuOptions.save(1.0);
       expect(Pref.danmakuFilterEnabled, isTrue);
-      expect(GStorage.setting.get(SettingBoxKey.danmakuFilterEnabled), isTrue);
+      expect(localBoxes.setting.get(SettingBoxKey.danmakuFilterEnabled), isTrue);
     },
   );
 

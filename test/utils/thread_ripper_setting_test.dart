@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:pilinarafuture/utils/storage.dart';
+import 'package:pilinarafuture/storage/boxes.dart';
 import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -12,7 +12,7 @@ void main() {
       'pili_thread_ripper_setting_test',
     );
     Hive.init(tempDir.path);
-    GStorage.setting = await Hive.openBox('test_setting_thread_ripper');
+    localBoxes.setting = await Hive.openBox('test_setting_thread_ripper');
   });
 
   tearDownAll(() async {

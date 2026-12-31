@@ -87,7 +87,7 @@ import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:pilinarafuture/domain/media_files.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/utils/reply_scheme_helper.dart';
-import 'package:pilinarafuture/utils/storage.dart';
+import 'package:pilinarafuture/storage/boxes.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/subtitle_utils.dart';
 import 'package:pilinarafuture/settings/appearance.dart';
@@ -418,7 +418,7 @@ class VideoDetailController extends GetxController
 
   final isLoginVideo = Accounts.get(AccountType.video).isLogin;
 
-  late final watchProgress = GStorage.watchProgress;
+  late final watchProgress = localBoxes.watchProgress;
   void cacheLocalProgress() {
     final libraryService = Get.find<DownloadLibraryService>();
     if (plPlayerController.playerStatus.isCompleted) {

@@ -18,19 +18,18 @@ import 'package:pilinarafuture/utils/path_utils.dart';
 import 'package:pilinarafuture/utils/set_int_adapter.dart';
 import 'package:pilinarafuture/utils/settings_transfer.dart';
 import 'package:pilinarafuture/utils/storage_key.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
-import 'package:pilinarafuture/utils/utils.dart';
+import 'package:pilinarafuture/storage/boxes.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:hive_ce/hive.dart';
 import 'package:path/path.dart' as path;
 
-abstract final class GStorage {
-  static late final Box<UserInfoData> userInfo;
-  static late final Box<dynamic> historyWord;
-  static late final Box<dynamic> localCache;
-  static late final Box<dynamic> setting;
-  static late final Box<dynamic> video;
-  static late final Box<int> watchProgress;
+final appStorage = LocalStorage(localBoxes);
+
+final class LocalStorage {
+  LocalStorage(this._boxes);
+  final LocalBoxes _boxes;
+  static const _json = JsonEncoder.withIndent('    ');
+
   static final exportableLocalCacheKeys = Set<String>.unmodifiable({
     for (final entry in policies.entries)
       if (entry.key.startsWith('localCache.') &&
@@ -41,20 +40,19 @@ abstract final class GStorage {
   static bool _portable(String key) =>
       !key.contains('.') && policies[key] == BackupPolicy.standard;
 
-  static Future<RestoreBatch> _batch() async => RestoreBatch(
+  Future<RestoreBatch> _batch() async => RestoreBatch(
     {
-      'setting': setting,
-      'video': video,
-      'localCache': localCache,
+      'setting': _boxes.setting,
+      'video': _boxes.video,
+      'localCache': _boxes.localCache,
     },
     await Hive.openBox(
       'settingsRestore',
-      bytes: !kIsWeb && setting.path == null ? Uint8List(0) : null,
+      bytes: !kIsWeb && _boxes.setting.path == null ? Uint8List(0) : null,
     ),
   );
-  static late final Box<Uint8List>? reply;
 
-  static Future<void> init() async {
+  Future<void> init() async {
     if (!kIsWeb) Hive.init(path.join(appSupportDirPath, 'hive'));
     regAdapter();
 
@@ -65,25 +63,25 @@ abstract final class GStorage {
         compactionStrategy: (int entries, int deletedEntries) {
           return deletedEntries > 2;
         },
-      ).then((res) => userInfo = res),
+      ).then((res) => _boxes.userInfo = res),
       // 本地缓存
       Hive.openBox(
         'localCache',
         compactionStrategy: (int entries, int deletedEntries) {
           return deletedEntries > 4;
         },
-      ).then((res) => localCache = BufferedBox(res)),
+      ).then((res) => _boxes.localCache = BufferedBox(res)),
       // 设置
-      Hive.openBox('setting').then((res) => setting = BufferedBox(res)),
+      Hive.openBox('setting').then((res) => _boxes.setting = BufferedBox(res)),
       // 搜索历史
       Hive.openBox(
         'historyWord',
         compactionStrategy: (int entries, int deletedEntries) {
           return deletedEntries > 10;
         },
-      ).then((res) => historyWord = res),
+      ).then((res) => _boxes.historyWord = res),
       // 视频设置
-      Hive.openBox('video').then((res) => video = BufferedBox(res)),
+      Hive.openBox('video').then((res) => _boxes.video = BufferedBox(res)),
       Accounts.init(),
       Hive.openBox<int>(
         'watchProgress',
@@ -91,13 +89,13 @@ abstract final class GStorage {
         compactionStrategy: (entries, deletedEntries) {
           return deletedEntries > 4;
         },
-      ).then((res) => watchProgress = res),
+      ).then((res) => _boxes.watchProgress = res),
     ]);
 
     await (await _batch()).recover();
     await Accounts.quarantineInvalid();
-    if (Pref.saveReply) {
-      reply = await Hive.openBox<Uint8List>(
+    if (Settings(_boxes).read(K.saveReply)) {
+      _boxes.reply = await Hive.openBox<Uint8List>(
         'reply',
         keyComparator: _intStrDescKeyComparator,
         compactionStrategy: (entries, deletedEntries) {
@@ -105,51 +103,51 @@ abstract final class GStorage {
         },
       );
     } else {
-      reply = null;
+      _boxes.reply = null;
     }
   }
 
-  static String exportPiliPlusSettings() => Utils.jsonEncoder.convert(
+  String exportPiliPlusSettings() => _json.convert(
     SettingsTransfer.forPiliPlus(
       jsonDecode(exportAllSettings()) as Map<String, dynamic>,
     ),
   );
 
-  static String exportAllSettings() {
+  String exportAllSettings() {
     // 导出需要保存的 localCache 数据，排除临时数据
     final localCacheData = <String, dynamic>{};
     for (final key in exportableLocalCacheKeys) {
-      final value = localCache.get(key);
+      final value = _boxes.localCache.get(key);
       if (value != null) {
         localCacheData[key] = _encodeLocalCacheValue(key, value);
       }
     }
 
     final values = <String, dynamic>{
-      for (final key in setting.keys.whereType<String>())
-        if (_portable(key)) key: setting.get(key),
+      for (final key in _boxes.setting.keys.whereType<String>())
+        if (_portable(key)) key: _boxes.setting.get(key),
     };
     final videos = <String, dynamic>{
-      for (final key in video.keys.whereType<String>())
+      for (final key in _boxes.video.keys.whereType<String>())
         if (policies['video.$key'] == BackupPolicy.standard)
-          key: video.get(key),
+          key: _boxes.video.get(key),
     };
-    return Utils.jsonEncoder.convert(
+    return _json.convert(
       SettingsTransfer.export(values, videos, localCacheData),
     );
   }
 
-  static Future<void> importAllSettings(String data) =>
+  Future<void> importAllSettings(String data) =>
       importAllJsonSettings(jsonDecode(data));
 
-  static Future<void> importAllJsonSettings(
+  Future<void> importAllJsonSettings(
     Map<String, dynamic> map, {
     bool merge = false,
   }) async {
     await prepareSettingsImport(map).apply(merge: merge);
   }
 
-  static SettingsImport prepareSettingsImport(Map<String, dynamic> map) {
+  SettingsImport prepareSettingsImport(Map<String, dynamic> map) {
     final data = SettingsTransfer.normalize(map);
     final values = <String, Object?>{
       for (final e in data.settings.entries)
@@ -222,24 +220,30 @@ abstract final class GStorage {
     cache.forEach((key, value) => validate('localCache.$key', value));
     final snapshot = jsonDecode(exportAllSettings());
     final reset = <String>[
-      for (final k in setting.keys.whereType<String>())
+      for (final k in _boxes.setting.keys.whereType<String>())
         if (_portable(k) && !values.containsKey(k)) k,
       if (data.video != null)
-        for (final k in video.keys.whereType<String>())
+        for (final k in _boxes.video.keys.whereType<String>())
           if (policies['video.$k'] == BackupPolicy.standard &&
               !videos.containsKey(k))
             'video.$k',
     ];
     final changed = <String>[
       for (final e in values.entries)
-        if (!const DeepCollectionEquality().equals(setting.get(e.key), e.value))
+        if (!const DeepCollectionEquality().equals(
+          _boxes.setting.get(e.key),
+          e.value,
+        ))
           e.key,
       for (final e in videos.entries)
-        if (!const DeepCollectionEquality().equals(video.get(e.key), e.value))
+        if (!const DeepCollectionEquality().equals(
+          _boxes.video.get(e.key),
+          e.value,
+        ))
           'video.${e.key}',
       for (final e in cache.entries)
         if (!const DeepCollectionEquality().equals(
-          localCache.get(e.key),
+          _boxes.localCache.get(e.key),
           e.value,
         ))
           'localCache.${e.key}',
@@ -272,8 +276,13 @@ abstract final class GStorage {
                 if (!k.startsWith('video.')) k: null,
             for (final entry in values.entries)
               entry.key:
-                  merge && entry.value is Map && setting.get(entry.key) is Map
-                  ? {...setting.get(entry.key) as Map, ...entry.value as Map}
+                  merge &&
+                      entry.value is Map &&
+                      _boxes.setting.get(entry.key) is Map
+                  ? {
+                      ..._boxes.setting.get(entry.key) as Map,
+                      ...entry.value as Map,
+                    }
                   : entry.value,
           },
           if (data.video != null)
@@ -289,7 +298,7 @@ abstract final class GStorage {
     });
   }
 
-  static void regAdapter() {
+  void regAdapter() {
     Hive
       ..registerAdapter(OwnerAdapter())
       ..registerAdapter(UserInfoDataAdapter())
@@ -332,47 +341,51 @@ abstract final class GStorage {
     };
   }
 
-  static Future<void> flushPreferences() async {
-    await Future.wait([setting.flush(), video.flush(), localCache.flush()]);
-  }
-
-  static Future<List<void>> compact() {
-    return Future.wait([
-      userInfo.compact(),
-      historyWord.compact(),
-      localCache.compact(),
-      setting.compact(),
-      video.compact(),
-      Accounts.account.compact(),
-      watchProgress.compact(),
-      ?reply?.compact(),
+  Future<void> flushPreferences() async {
+    await Future.wait([
+      _boxes.setting.flush(),
+      _boxes.video.flush(),
+      _boxes.localCache.flush(),
     ]);
   }
 
-  static Future<List<void>> close() async {
+  Future<List<void>> compact() {
+    return Future.wait([
+      _boxes.userInfo.compact(),
+      _boxes.historyWord.compact(),
+      _boxes.localCache.compact(),
+      _boxes.setting.compact(),
+      _boxes.video.compact(),
+      Accounts.account.compact(),
+      _boxes.watchProgress.compact(),
+      ?_boxes.reply?.compact(),
+    ]);
+  }
+
+  Future<List<void>> close() async {
     await CoalescingWriter.flushAll();
     return Future.wait([
-      userInfo.close(),
-      historyWord.close(),
-      localCache.close(),
-      setting.close(),
-      video.close(),
+      _boxes.userInfo.close(),
+      _boxes.historyWord.close(),
+      _boxes.localCache.close(),
+      _boxes.setting.close(),
+      _boxes.video.close(),
       Accounts.close(),
-      watchProgress.close(),
-      ?reply?.close(),
+      _boxes.watchProgress.close(),
+      ?_boxes.reply?.close(),
     ]);
   }
 
-  static Future<List<void>> clear() {
+  Future<List<void>> clear() {
     return Future.wait([
-      userInfo.clear(),
-      historyWord.clear(),
-      localCache.clear(),
-      setting.clear(),
-      video.clear(),
+      _boxes.userInfo.clear(),
+      _boxes.historyWord.clear(),
+      _boxes.localCache.clear(),
+      _boxes.setting.clear(),
+      _boxes.video.clear(),
       Accounts.clear(),
-      watchProgress.clear(),
-      ?reply?.clear(),
+      _boxes.watchProgress.clear(),
+      ?_boxes.reply?.clear(),
     ]);
   }
 

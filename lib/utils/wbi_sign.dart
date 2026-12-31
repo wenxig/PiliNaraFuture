@@ -7,14 +7,14 @@ import 'dart:convert';
 
 import 'package:pilinarafuture/http/api.dart';
 import 'package:pilinarafuture/http/init.dart';
-import 'package:pilinarafuture/utils/storage.dart';
+import 'package:pilinarafuture/storage/boxes.dart';
 import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 import 'package:crypto/crypto.dart';
 import 'package:hive_ce/hive.dart';
 
 abstract final class WbiSign {
-  static Box get _localCache => GStorage.localCache;
+  static Box get _localCache => localBoxes.localCache;
   static final RegExp _chrFilter = RegExp(r"[!\'\(\)\*]");
   static const _mixinKeyEncTab = <int>[
     46,

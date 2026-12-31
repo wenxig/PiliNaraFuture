@@ -7,7 +7,7 @@ import 'dart:convert';
 import 'package:pilinarafuture/common/constants.dart';
 import 'package:pilinarafuture/domain/tuples.dart';
 import 'package:pilinarafuture/utils/device_utils.dart';
-import 'package:pilinarafuture/utils/storage.dart';
+import 'package:pilinarafuture/storage/local_storage.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:webdav_client/webdav_client.dart' as webdav;
@@ -82,7 +82,7 @@ class WebDav {
   Future<void> backup() async {
     // Keep the payload bound to the same settings snapshot as the connection.
     final config = _getConfig();
-    final data = GStorage.exportAllSettings();
+    final data = appStorage.exportAllSettings();
     final webdav.Client client;
     try {
       client = await _connect(config);

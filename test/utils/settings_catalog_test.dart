@@ -9,21 +9,21 @@ import 'package:hive_ce/hive.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pilinarafuture/pages/setting/catalog.dart';
 import 'package:pilinarafuture/settings/settings.dart';
-import 'package:pilinarafuture/utils/storage.dart';
+import 'package:pilinarafuture/storage/boxes.dart';
 
 void main() {
   setUpAll(() async {
-    GStorage.setting = await Hive.openBox('setting', bytes: Uint8List(0));
+    localBoxes.setting = await Hive.openBox('setting', bytes: Uint8List(0));
     addTearDown(Hive.close);
   });
   setUp(() async {
-    await GStorage.setting.clear();
+    await localBoxes.setting.clear();
   });
   test('precision applies to legacy reads and validated writes', () async {
-    await GStorage.setting.put('subtitleFontScale', 1.26);
+    await localBoxes.setting.put('subtitleFontScale', 1.26);
     expect(prefs.read(K.subtitleFontScale), 1.3);
     await prefs.write(K.subtitleFontScale.to(1.15));
-    expect(GStorage.setting.get('subtitleFontScale'), 1.2);
+    expect(localBoxes.setting.get('subtitleFontScale'), 1.2);
     expect(() => K.subtitleFontScale.to(2.51), throwsArgumentError);
     expect(K.subtitleBgOpacity.to(0.67).value, 0.67);
     expect(K.articleLineHeight.to(1.55).value, 1.55);
@@ -55,7 +55,7 @@ void main() {
     await K.quickFavId.setOrRemove(0);
     expect(prefs.stored(K.quickFavId), 0);
     await K.quickFavId.setOrRemove(null);
-    expect(GStorage.setting.containsKey('quickFavId'), isFalse);
+    expect(localBoxes.setting.containsKey('quickFavId'), isFalse);
     final list = ['web'];
     await prefs.write(K.rcmdSources.to(list));
     list.add('app');
@@ -85,7 +85,7 @@ void main() {
     final changes = StreamIterator(prefs.watch(K.autoShortsMode));
     await changes.moveNext();
     expect(changes.current, false);
-    expect(GStorage.setting.isEmpty, true);
+    expect(localBoxes.setting.isEmpty, true);
     await prefs.write(K.autoShortsMode.to(true));
     await changes.moveNext();
     expect(changes.current, true);
@@ -95,7 +95,7 @@ void main() {
     await changes.cancel();
   });
   test('nested writes and reset preserve sibling settings', () async {
-    await GStorage.setting.put('articleReadingSettings', {
+    await localBoxes.setting.put('articleReadingSettings', {
       'fontFamily': 'custom',
     });
     await prefs.writeAll([
@@ -107,7 +107,7 @@ void main() {
     expect(prefs.read(K.articleFontSize), 17);
     expect(prefs.read(K.articleLineHeight), 1.7);
     expect(
-      GStorage.setting.get('articleReadingSettings')['fontFamily'],
+      localBoxes.setting.get('articleReadingSettings')['fontFamily'],
       'custom',
     );
     expect(() => K.articleFontSize.to(42), throwsArgumentError);

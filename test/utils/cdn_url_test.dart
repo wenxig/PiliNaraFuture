@@ -1,18 +1,18 @@
 import 'dart:io';
 
 import 'package:pilinarafuture/models/common/video/cdn_type.dart';
-import 'package:pilinarafuture/utils/storage.dart';
+import 'package:pilinarafuture/storage/boxes.dart';
 import 'package:pilinarafuture/utils/video_utils.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive.dart';
 
 void main() {
   // VideoUtils 的 cdnService / customCDNUrl 等静态字段在类加载时读 Pref，
-  // fork 的测试基设必须先开出 GStorage.setting（与其余 fork 测试一致）
+  // fork 的测试基设必须先开出 localBoxes.setting（与其余 fork 测试一致）
   setUpAll(() async {
     final tempDir = await Directory.systemTemp.createTemp('pili_cdn_url_test');
     Hive.init(tempDir.path);
-    GStorage.setting = await Hive.openBox('test_setting_cdn_url');
+    localBoxes.setting = await Hive.openBox('test_setting_cdn_url');
   });
   tearDownAll(() async {
     await Hive.deleteBoxFromDisk('test_setting_cdn_url');

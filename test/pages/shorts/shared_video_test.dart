@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:hive_ce/hive.dart';
-import 'package:pilinarafuture/utils/storage.dart';
+import 'package:pilinarafuture/storage/boxes.dart';
 import 'package:pilinarafuture/utils/path_utils.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
@@ -39,8 +39,8 @@ void main() {
     final directory = await Directory.systemTemp.createTemp('shorts-reply-');
     appSupportDirPath = directory.path;
     Hive.init(directory.path);
-    GStorage.setting = await Hive.openBox('setting');
-    GStorage.localCache = await Hive.openBox('localCache');
+    localBoxes.setting = await Hive.openBox('setting');
+    localBoxes.localCache = await Hive.openBox('localCache');
     addTearDown(() async {
       await Hive.close();
       await directory.delete(recursive: true);

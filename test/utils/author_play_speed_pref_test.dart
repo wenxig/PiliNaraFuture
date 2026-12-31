@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:pilinarafuture/models/common/video/author_play_speed.dart';
-import 'package:pilinarafuture/utils/storage.dart';
+import 'package:pilinarafuture/storage/boxes.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive.dart';
@@ -12,8 +12,8 @@ void main() {
       'pili_author_speed_pref_test',
     );
     Hive.init(tempDir.path);
-    GStorage.setting = await Hive.openBox('test_setting_author_speed');
-    GStorage.video = await Hive.openBox('test_video_author_speed');
+    localBoxes.setting = await Hive.openBox('test_setting_author_speed');
+    localBoxes.video = await Hive.openBox('test_video_author_speed');
   });
 
   group('Pref author play speed storage', () {

@@ -5,7 +5,7 @@ import 'package:pilinarafuture/http/user.dart';
 import 'package:pilinarafuture/models/user/info.dart';
 import 'package:pilinarafuture/utils/accounts.dart';
 import 'package:pilinarafuture/utils/global_data.dart';
-import 'package:pilinarafuture/utils/storage.dart';
+import 'package:pilinarafuture/storage/boxes.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
@@ -47,7 +47,7 @@ class AccountService extends GetxService {
         face.value = response.face ?? '';
         GlobalData().coins = response.money;
         if (response != Pref.userInfoCache) {
-          await GStorage.userInfo.put('userInfoCache', response);
+          await localBoxes.userInfo.put('userInfoCache', response);
         }
       case Success() || Failure(code: -101):
         await Accounts.deleteAll({main});
