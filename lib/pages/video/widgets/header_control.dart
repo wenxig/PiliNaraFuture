@@ -8,7 +8,6 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
-import 'package:get/get.dart';
 import 'package:intl/intl.dart' show DateFormat;
 import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
 import 'package:material_ui/material_ui.dart' hide showBottomSheet;
@@ -45,9 +44,6 @@ import 'package:pilinarafuture/pages/setting/models/play_settings.dart'
 import 'package:pilinarafuture/pages/setting/widgets/cdn_select_dialog.dart';
 import 'package:pilinarafuture/pages/setting/widgets/popup_item.dart';
 import 'package:pilinarafuture/pages/video/controller.dart';
-import 'package:pilinarafuture/pages/video/introduction/local/controller.dart';
-import 'package:pilinarafuture/pages/video/introduction/pgc/controller.dart';
-import 'package:pilinarafuture/pages/video/introduction/ugc/controller.dart';
 import 'package:pilinarafuture/pages/video/introduction/ugc/widgets/action_item.dart';
 import 'package:pilinarafuture/pages/video/introduction/ugc/widgets/menu_row.dart';
 import 'package:pilinarafuture/pages/video/widgets/header_mixin.dart';
@@ -304,8 +300,7 @@ class HeaderControl extends StatefulWidget {
   const HeaderControl({
     required this.isPortrait,
     required this.controller,
-    required this.videoDetailCtr,
-    required this.heroTag,
+    required this.intro,
     this.canAdjustPageRatio,
     this.onAdjustPageRatio,
     super.key,
@@ -313,8 +308,7 @@ class HeaderControl extends StatefulWidget {
 
   final bool isPortrait;
   final PlPlayerController controller;
-  final VideoDetailController videoDetailCtr;
-  final String heroTag;
+  final CommonIntroController intro;
   final bool Function()? canAdjustPageRatio;
   final VoidCallback? onAdjustPageRatio;
 
@@ -456,20 +450,12 @@ class HeaderControlState extends State<HeaderControl>
     with HeaderMixin, TimeBatteryMixin {
   @override
   late final PlPlayerController plPlayerController = widget.controller;
-  late final VideoDetailController videoDetailCtr = widget.videoDetailCtr;
+  VideoDetailController get videoDetailCtr => introController.videoDetailCtr;
   late final PlayUrlModel videoInfo = videoDetailCtr.data;
   static const TextStyle subTitleStyle = TextStyle(fontSize: 12);
   static const TextStyle titleStyle = TextStyle(fontSize: 14);
 
-  String get heroTag => widget.heroTag;
-  late final UgcIntroController ugcIntroController;
-  late final PgcIntroController pgcIntroController;
-  late final LocalIntroController localIntroController;
-  late CommonIntroController introController = isFileSource
-      ? localIntroController
-      : videoDetailCtr.isUgc
-      ? ugcIntroController
-      : pgcIntroController;
+  CommonIntroController get introController => widget.intro;
 
   @override
   bool get isPortrait => widget.isPortrait;
@@ -479,13 +465,6 @@ class HeaderControlState extends State<HeaderControl>
   @override
   void initState() {
     super.initState();
-    if (isFileSource) {
-      introController = Get.find<LocalIntroController>(tag: heroTag);
-    } else if (videoDetailCtr.isUgc) {
-      introController = Get.find<UgcIntroController>(tag: heroTag);
-    } else {
-      introController = Get.find<PgcIntroController>(tag: heroTag);
-    }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) onFullscreenLayoutChanged();
     });
@@ -758,12 +737,12 @@ class HeaderControlState extends State<HeaderControl>
                     style: titleStyle,
                   ),
                 ),
-              if (widget.videoDetailCtr.cover.value.isNotEmpty)
+              if (videoDetailCtr.cover.value.isNotEmpty)
                 ListTile(
                   dense: true,
                   onTap: () {
                     finishRoute(context);
-                    ImageUtils.downloadImg([widget.videoDetailCtr.cover.value]);
+                    ImageUtils.downloadImg([videoDetailCtr.cover.value]);
                   },
                   leading: const Icon(Icons.image_outlined, size: 20),
                   title: Text(

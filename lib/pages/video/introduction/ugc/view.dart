@@ -1,6 +1,5 @@
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
-import 'package:get/get.dart';
 import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
@@ -45,7 +44,6 @@ import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/bili_colors.dart';
 import 'package:pilinarafuture/utils/date_utils.dart';
 import 'package:pilinarafuture/utils/duration_utils.dart';
-import 'package:pilinarafuture/utils/extension/get_ext.dart';
 import 'package:pilinarafuture/utils/extension/string_ext.dart';
 import 'package:pilinarafuture/utils/extension/theme_ext.dart';
 import 'package:pilinarafuture/utils/feed_back.dart';
@@ -58,7 +56,7 @@ import 'package:pilinarafuture/utils/utils.dart';
 class UgcIntroPanel extends StatefulWidget {
   const UgcIntroPanel({
     super.key,
-    required this.heroTag,
+    required this.controller,
     required this.showAiBottomSheet,
     required this.showAiChatBottomSheet,
     required this.showEpisodes,
@@ -66,7 +64,7 @@ class UgcIntroPanel extends StatefulWidget {
     required this.isPortrait,
     required this.isHorizontal,
   });
-  final String heroTag;
+  final UgcIntroController controller;
   final Function showAiBottomSheet;
   final VoidCallback showAiChatBottomSheet;
   final ShowEpisodes showEpisodes;
@@ -80,18 +78,8 @@ class UgcIntroPanel extends StatefulWidget {
 
 class _UgcIntroPanelState extends State<UgcIntroPanel> {
   late ColorScheme colorScheme;
-  late final UgcIntroController introController;
-  late final VideoDetailController videoDetailCtr =
-      Get.find<VideoDetailController>(tag: widget.heroTag);
-
-  @override
-  void initState() {
-    super.initState();
-    introController = Get.putOrFind(
-      () => UgcIntroController(videoDetailCtr),
-      tag: widget.heroTag,
-    );
-  }
+  UgcIntroController get introController => widget.controller;
+  VideoDetailController get videoDetailCtr => introController.videoDetailCtr;
 
   @override
   void didChangeDependencies() {
@@ -723,9 +711,8 @@ class _UgcIntroPanelState extends State<UgcIntroPanel> {
                     recognizer: NoDeadlineTapGestureRecognizer()
                       ..onTap = () {
                         try {
-                          Get.find<VideoDetailController>(
-                            tag: widget.heroTag,
-                          ).plPlayerController.seekTo(
+                          if (!mounted || !videoDetailCtr.ownsPlayback) return;
+                          videoDetailCtr.plPlayerController.seekTo(
                             Duration(
                               seconds: DurationUtils.parseDuration(matchStr),
                             ),

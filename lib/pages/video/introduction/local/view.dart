@@ -1,6 +1,5 @@
 import 'dart:io';
 
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as path;
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
@@ -16,9 +15,9 @@ import 'package:pilinarafuture/pages/video/introduction/local/controller.dart';
 import 'package:pilinarafuture/utils/duration_utils.dart';
 
 class LocalIntroPanel extends StatefulWidget {
-  const LocalIntroPanel({super.key, required this.heroTag});
+  const LocalIntroPanel({super.key, required this.controller});
 
-  final String heroTag;
+  final LocalIntroController controller;
 
   @override
   State<LocalIntroPanel> createState() => _LocalIntroPanelState();
@@ -29,7 +28,7 @@ class _LocalIntroPanelState extends State<LocalIntroPanel>
   @override
   bool get wantKeepAlive => true;
 
-  late final _controller = Get.find<LocalIntroController>(tag: widget.heroTag);
+  LocalIntroController get _controller => widget.controller;
 
   @override
   Widget build(BuildContext context) {

@@ -1,7 +1,6 @@
 import 'dart:math';
 
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
@@ -31,12 +30,11 @@ import 'package:pilinarafuture/pages/video/introduction/ugc/widgets/action_item.
 import 'package:pilinarafuture/pages/video/widgets/playback_download_speed.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/runtime/feature_scope.dart';
-import 'package:pilinarafuture/utils/extension/get_ext.dart';
 import 'package:pilinarafuture/utils/num_utils.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 
 class PgcIntroPage extends StatefulWidget {
-  final String heroTag;
+  final PgcIntroController controller;
   final ShowEpisodes showEpisodes;
   final Function(PgcInfoModel videoDetail, List<VideoTagItem>? videoTags)
   showIntroDetail;
@@ -45,7 +43,7 @@ class PgcIntroPage extends StatefulWidget {
 
   const PgcIntroPage({
     super.key,
-    required this.heroTag,
+    required this.controller,
     required this.showEpisodes,
     required this.showIntroDetail,
     required this.maxWidth,
@@ -57,21 +55,9 @@ class PgcIntroPage extends StatefulWidget {
 }
 
 class _PgcIntroPageState extends State<PgcIntroPage> {
-  late final PgcIntroController introController;
-  late final VideoDetailController videoDetailCtr;
+  PgcIntroController get introController => widget.controller;
+  VideoDetailController get videoDetailCtr => introController.videoDetailCtr;
   late ColorScheme colorScheme;
-
-  @override
-  void initState() {
-    super.initState();
-    introController = Get.putOrFind(
-      () => PgcIntroController(
-        Get.find<VideoDetailController>(tag: widget.heroTag),
-      ),
-      tag: widget.heroTag,
-    );
-    videoDetailCtr = introController.videoDetailCtr;
-  }
 
   @override
   void didChangeDependencies() {

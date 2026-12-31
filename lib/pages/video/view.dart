@@ -2152,8 +2152,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
                   key: videoDetailController.headerCtrKey,
                   isPortrait: isPortrait,
                   controller: videoDetailController.plPlayerController,
-                  videoDetailCtr: videoDetailController,
-                  heroTag: heroTag,
+                  intro: introController,
                   canAdjustPageRatio: () => _canAdjustPageRatio,
                   onAdjustPageRatio: _showPageRatio,
                 ),
@@ -2628,7 +2627,10 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
       slivers: [
         SliverPadding(
           padding: EdgeInsets.only(top: 7, bottom: padding.bottom + 100),
-          sliver: LocalIntroPanel(key: videoRelatedKey, heroTag: heroTag),
+          sliver: LocalIntroPanel(
+            key: videoRelatedKey,
+            controller: localIntroController,
+          ),
         ),
       ],
     );
@@ -2654,7 +2656,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
         if (videoDetailController.isUgc) ...[
           UgcIntroPanel(
             key: videoIntroKey,
-            heroTag: heroTag,
+            controller: ugcIntroController,
             showAiBottomSheet: showAiBottomSheet,
             showAiChatBottomSheet: showAiChatBottomSheet,
             showEpisodes: showEpisodes,
@@ -2682,7 +2684,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
         ] else
           PgcIntroPage(
             key: videoIntroKey,
-            heroTag: heroTag,
+            controller: pgcIntroController,
             showEpisodes: showEpisodes,
             showIntroDetail: showIntroDetail,
             maxWidth: width ?? maxWidth,
