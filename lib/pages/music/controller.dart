@@ -10,9 +10,6 @@ class MusicDetailController extends CommonDynController {
   @override
   late final int replyType;
 
-  @override
-  dynamic get sourceId => oid.toString();
-
   final infoState = signal(LoadingState<MusicDetail>.loading());
 
   MusicDetailController(this.musicId);

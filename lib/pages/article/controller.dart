@@ -50,7 +50,7 @@ class ArticleController extends CommonDynController
   late final Signal<int> topIndex = signal(0);
 
   @override
-  dynamic get sourceId => commentType == 12 ? 'cv$commentId' : id;
+  String get sourceId => commentType == 12 ? 'cv$commentId' : id;
 
   final Signal<bool> isLoaded = signal(false);
   DynamicItemModel? opusData; // 标题信息从summary获取, 动态没有favorite

@@ -150,7 +150,8 @@ class _MainReplyPageState extends State<MainReplyPage>
                     onReply: (item) => controller.onReply(context, item),
                     onDelete: controller.onRemove,
                     upMid: controller.upMid,
-                    onCheckReply: controller.onCheckReply,
+                    onCheckReply: (item) =>
+                        controller.onCheckReply(Navigator.of(context), item),
                     onToggleTop: controller.onToggleTop,
                   );
                 },

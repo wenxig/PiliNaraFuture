@@ -257,7 +257,8 @@ mixin CommonDynPageMixin<T extends StatefulWidget>
       onDelete: controller.onRemove,
       upMid: controller.upMid,
       onViewImage: hideFab,
-      onCheckReply: controller.onCheckReply,
+      onCheckReply: (item) =>
+          controller.onCheckReply(Navigator.of(context), item),
       onToggleTop: controller.onToggleTop,
     );
   }

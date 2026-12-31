@@ -44,6 +44,7 @@ enum Operation {
   searchFilter,
   imageUpload,
   replyArchive,
+  replyVisibility,
   danmakuIndex,
   danmakuLayout,
 }

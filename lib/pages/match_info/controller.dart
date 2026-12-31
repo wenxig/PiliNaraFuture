@@ -11,9 +11,6 @@ class MatchInfoController extends CommonDynController {
   @override
   final int replyType = 27;
 
-  @override
-  dynamic get sourceId => oid.toString();
-
   final Signal<LoadingState<MatchContest?>> infoState = signal(
     LoadingState<MatchContest?>.loading(),
   );

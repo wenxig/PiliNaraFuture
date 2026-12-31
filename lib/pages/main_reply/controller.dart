@@ -22,9 +22,6 @@ class MainReplyController extends ReplyController<MainListReply>
   final ReplyPlayback? playback;
 
   @override
-  int get sourceId => oid;
-
-  @override
   void initialize() {
     super.initialize();
     queryData();

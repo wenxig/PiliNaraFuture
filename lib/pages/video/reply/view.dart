@@ -227,7 +227,8 @@ class _VideoReplyPanelState extends State<VideoReplyPanel>
                   upMid: controller.upMid,
                   playback: controller.playback,
                   share: controller.shareReply,
-                  onCheckReply: controller.onCheckReply,
+                  onCheckReply: (item) =>
+                      controller.onCheckReply(Navigator.of(context), item),
                   onToggleTop: controller.onToggleTop,
                 );
                 return _reveal.row(item, child);

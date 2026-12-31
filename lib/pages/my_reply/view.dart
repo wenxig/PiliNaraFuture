@@ -12,6 +12,7 @@ import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/features/dynamics/presentation/navigation.dart';
 import 'package:pilinarafuture/features/replies/application/rows.dart';
 import 'package:pilinarafuture/features/replies/data/archive.dart';
+import 'package:pilinarafuture/features/replies/presentation/visibility.dart';
 import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
     show ReplyInfo;
 import 'package:pilinarafuture/i18n/strings.dart';
@@ -21,7 +22,6 @@ import 'package:pilinarafuture/routes/_session/reply-thread/input.dart';
 import 'package:pilinarafuture/utils/bili_utils.dart';
 import 'package:pilinarafuture/utils/id_utils.dart';
 import 'package:pilinarafuture/utils/reply_scheme_helper.dart';
-import 'package:pilinarafuture/utils/reply_utils.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 import 'package:pilinarafuture/utils/waterfall.dart';
@@ -170,10 +170,11 @@ class _MyReplyState extends State<MyReply> with DynMixin {
 
   void _onCheckReply(ReplyInfo replyInfo) {
     final oid = replyInfo.oid.toInt();
-    ReplyUtils.onCheckReply(
+    checkReplyVisibility(
+      Navigator.of(context),
       replyInfo: replyInfo,
       biliSendCommAntifraud: Pref.biliSendCommAntifraud,
-      sourceId: switch (oid) {
+      sourceId: switch (replyInfo.type.toInt()) {
         1 => IdUtils.av2bv(oid),
         _ => oid.toString(),
       },

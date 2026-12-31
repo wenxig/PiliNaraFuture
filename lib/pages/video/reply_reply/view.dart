@@ -238,7 +238,7 @@ class _VideoReplyReplyPanelState extends State<VideoReplyReplyPanel>
             playback: widget.playback,
             share: widget.share,
             onCheckReply: (item) =>
-                controller.onCheckReply(item, isManual: true),
+                controller.onCheckReply(Navigator.of(context), item),
           ),
         ),
         SliverToBoxAdapter(
@@ -455,7 +455,7 @@ class _VideoReplyReplyPanelState extends State<VideoReplyReplyPanel>
                 playback: widget.playback,
                 share: widget.share,
                 onCheckReply: (item) =>
-                    controller.onCheckReply(item, isManual: true),
+                    controller.onCheckReply(Navigator.of(context), item),
                 needDivider: false,
                 depth: node.depth,
                 reason: node.reason,
@@ -533,7 +533,8 @@ class _VideoReplyReplyPanelState extends State<VideoReplyReplyPanel>
       ),
       playback: widget.playback,
       share: widget.share,
-      onCheckReply: (item) => controller.onCheckReply(item, isManual: true),
+      onCheckReply: (item) =>
+          controller.onCheckReply(Navigator.of(context), item),
     );
   }
 

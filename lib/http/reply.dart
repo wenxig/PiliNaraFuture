@@ -59,7 +59,6 @@ abstract final class ReplyHttp {
     required int root,
     required int pageNum,
     required int type,
-    bool isCheck = false,
   }) async {
     final res = await biliHttp.get(
       Api.replyReplyList,
@@ -73,11 +72,7 @@ abstract final class ReplyHttp {
       },
       options: !isLogin ? options : null,
     );
-    final result = res.payload(ReplyReplyData.fromJson);
-    if (isCheck && result is Failure && result.kind == FailureKind.business) {
-      return Failure('${result.code}${result.errMsg}', code: result.code);
-    }
-    return result;
+    return res.payload(ReplyReplyData.fromJson);
   }
 
   static Future<LoadingState<void>> hateReply({

@@ -13,6 +13,7 @@ import 'package:pilinarafuture/features/replies/application/rows.dart';
 import 'package:pilinarafuture/features/replies/application/start.dart';
 import 'package:pilinarafuture/features/replies/data/commands.dart';
 import 'package:pilinarafuture/features/replies/presentation/playback.dart';
+import 'package:pilinarafuture/features/replies/presentation/visibility.dart';
 import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
     show MainListReply, ReplyInfo, SubjectControl, Mode, CursorReply;
 import 'package:pilinarafuture/i18n/strings.dart';
@@ -23,7 +24,6 @@ import 'package:pilinarafuture/pages/video/reply_new/view.dart';
 import 'package:pilinarafuture/presentation/page_model.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/feed_back.dart';
-import 'package:pilinarafuture/utils/reply_utils.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 
 mixin MainReplyLocateMixin on ReplyController<MainListReply> {
@@ -99,7 +99,7 @@ abstract class ReplyController<R> extends ListPageModel<R, ReplyInfo> {
   late final _biliSendCommAntifraud = Pref.biliSendCommAntifraud;
   bool get enableCommAntifraud =>
       _enableCommAntifraud || _biliSendCommAntifraud;
-  dynamic get sourceId;
+  String get sourceId => oid.toString();
 
   ReplySortType get prefSortType => Pref.replySortType;
 
@@ -231,7 +231,8 @@ abstract class ReplyController<R> extends ListPageModel<R, ReplyInfo> {
     final type = replyType ?? item?.type.toInt() ?? this.replyType;
     final draft = _drafts.open((oid: target, type: type, parent: parent));
     final origin = playback;
-    final posted = await Navigator.of(context).push(
+    final navigator = Navigator.of(context);
+    final posted = await navigator.push(
       PublishRoute<ReplyInfo>(
         pageBuilder: (_, _, _) => ReplyPage(
           hint: hint,
@@ -251,7 +252,9 @@ abstract class ReplyController<R> extends ListPageModel<R, ReplyInfo> {
     draft.discard();
     if (disposed || (origin != null && !origin.active())) return null;
     count.value += 1;
-    if (enableCommAntifraud) onCheckReply(posted, isManual: false);
+    if (enableCommAntifraud && navigator.mounted) {
+      onCheckReply(navigator, posted, isManual: false);
+    }
     return posted;
   }
 
@@ -312,8 +315,13 @@ abstract class ReplyController<R> extends ListPageModel<R, ReplyInfo> {
 
   void onRootRemoved(ReplyInfo item) {}
 
-  void onCheckReply(ReplyInfo replyInfo, {bool isManual = true}) {
-    ReplyUtils.onCheckReply(
+  void onCheckReply(
+    NavigatorState navigator,
+    ReplyInfo replyInfo, {
+    bool isManual = true,
+  }) {
+    checkReplyVisibility(
+      navigator,
       replyInfo: replyInfo,
       biliSendCommAntifraud: _biliSendCommAntifraud,
       sourceId: sourceId,

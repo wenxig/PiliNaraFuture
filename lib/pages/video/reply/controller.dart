@@ -40,7 +40,7 @@ class VideoReplyController extends ReplyController<MainListReply>
   MentionItem? get mentionItem => discussion.mentionItem;
 
   @override
-  dynamic get sourceId => IdUtils.av2bv(aid);
+  String get sourceId => IdUtils.av2bv(aid);
 
   late VideoReplyPreview? _preview = startAt.preview;
   int _revision = 0;
