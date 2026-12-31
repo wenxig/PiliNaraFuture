@@ -177,7 +177,7 @@ abstract class CommonSearchPanelState<
                   label: Text(
                     _isLoadingMore
                         ? tr('pages.search_panel.view.text_9dc0825f')
-                        : tr('pages.search_panel.view.text_31274b7a'),
+                        : tr('pagination.resume'),
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -213,7 +213,7 @@ abstract class CommonSearchPanelState<
             label: Text(
               _isLoadingMore
                   ? tr('pages.search_panel.view.text_9dc0825f')
-                  : tr('pages.search_panel.view.text_31274b7a'),
+                  : tr('pagination.resume'),
             ),
           ),
         ),

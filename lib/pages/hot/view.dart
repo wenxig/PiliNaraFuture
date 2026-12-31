@@ -267,7 +267,7 @@ class _HotPageState extends State<HotPage>
                       label: Text(
                         loadingMore
                             ? tr('plugin.pl_player.view.view.text_9dc0825f')
-                            : tr('pages.search_panel.view.text_31274b7a'),
+                            : tr('pagination.resume'),
                       ),
                     ),
                     const SizedBox(height: 8),
@@ -321,7 +321,7 @@ class _HotPageState extends State<HotPage>
                     label: Text(
                       loadingMore
                           ? tr('plugin.pl_player.view.view.text_9dc0825f')
-                          : tr('pages.search_panel.view.text_31274b7a'),
+                          : tr('pagination.resume'),
                     ),
                   ),
                   if (controller.hitAutoLoadCap && !loadingMore) ...[

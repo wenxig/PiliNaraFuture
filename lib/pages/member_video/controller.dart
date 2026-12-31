@@ -24,6 +24,7 @@ import 'package:pilinarafuture/models_new/space/space_archive/data.dart';
 import 'package:pilinarafuture/models_new/space/space_archive/episodic_button.dart';
 import 'package:pilinarafuture/models_new/space/space_archive/item.dart';
 import 'package:pilinarafuture/pages/member_video/video_filter.dart';
+import 'package:pilinarafuture/presentation/page_fill.dart';
 import 'package:pilinarafuture/presentation/page_model.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/extension/dimension_ext.dart';
@@ -111,6 +112,7 @@ class MemberVideoCtr extends ListPageModel<SpaceArchiveData, SpaceArchiveItem>
   /// pagination request has not returned yet.
   Future<void> locatePreviousVideo() {
     if (disposed || fromViewAid == null) return Future.value();
+    _fill.reset();
     pageRead.invalidate();
     setIsLocating(true);
     firstAid = null;
@@ -132,11 +134,10 @@ class MemberVideoCtr extends ListPageModel<SpaceArchiveData, SpaceArchiveItem>
   final ListSignal<SpaceArchiveItem> filteredList = ListSignal(
     <SpaceArchiveItem>[],
   );
-  final Signal<bool> isAutoLoading = signal(false);
-  // 自动补载因达到连续翻页上限而暂停：区别于「请求失败 / 无进展」的普通停止，
-  // 供列表给出可理解的提示；用户手动上拉后续页后清除
-  final Signal<bool> autoLoadPaused = signal(false);
-  // 一次自动补载允许连续请求的页数上限，防止接口异常或超长列表时无限请求
+  final _fill = PageFill(interval: const Duration(milliseconds: 600));
+  ReadonlySignal<bool> get isAutoLoading => _fill.running;
+  ReadonlySignal<bool> get autoLoadPaused => _fill.paused;
+
   static const int autoLoadMaxPages = 50;
   // 过滤是否激活的响应式标记，供 FAB 等 订阅组件 依赖；与 filter.hasActiveFilter 保持同步
   final Signal<bool> filterActive = signal(false);
@@ -160,12 +161,12 @@ class MemberVideoCtr extends ListPageModel<SpaceArchiveData, SpaceArchiveItem>
   // 手动上拉是用户主动继续，清除「已达上限」暂停态，允许后续再次触发自动补载
   int _lastManualLoadTime = 0;
   void manualLoadMore() {
-    if (isAutoLoading.value || isLocating) return;
+    if (disposed || isAutoLoading.value || isLocating) return;
     if (isLoading || isEnd) return;
     final now = DateTime.now().millisecondsSinceEpoch;
     if (now - _lastManualLoadTime < 1200) return;
     _lastManualLoadTime = now;
-    autoLoadPaused.value = false;
+    _fill.reset();
     onLoadMore();
   }
 
@@ -217,88 +218,39 @@ class MemberVideoCtr extends ListPageModel<SpaceArchiveData, SpaceArchiveItem>
     return (visibleCount / crossAxisCount).ceil() >= rowsPerViewport;
   }
 
-  Future<void>? _autoLoadTask;
-
-  // 开启过滤后，只要过滤结果不足以铺满当前页面且未到底，就自动补载下一页，
-  // 直到铺满、到底、请求失败、无进展或达到连续翻页上限；避免请求风暴。
-  // 返回本次补载的 Future，重复触发时返回正在进行的那次。
   Future<void> _autoLoadMoreLoop({
     double? viewportHeight,
     double crossAxisExtent = 0,
     int? maxPages,
-  }) {
-    final running = _autoLoadTask;
-    if (running != null) return running;
-    final task = _runAutoLoadMore(
-      viewportHeight: viewportHeight,
-      crossAxisExtent: crossAxisExtent,
-      maxPages: maxPages,
-    );
-    _autoLoadTask = task;
-    return task.whenComplete(() {
-      if (identical(_autoLoadTask, task)) _autoLoadTask = null;
-    });
-  }
+  }) => _fill.start(
+    pending: pageRead.pending,
+    limit: maxPages ?? autoLoadMaxPages,
+    needsMore: () =>
+        !disposed &&
+        hasActiveFilter &&
+        !isEnd &&
+        !isLocating &&
+        (isLoading || loadingState.peek() is Success) &&
+        !filteredContentFillsViewport(
+          visibleCount: filteredList.length,
+          viewportHeight: viewportHeight,
+          crossAxisExtent: crossAxisExtent,
+        ),
+    advance: () async {
+      final before = loadingState.peek().dataOrNull?.length ?? 0;
+      await onLoadMore();
+      return (loadingState.peek().dataOrNull?.length ?? 0) > before;
+    },
+  );
 
-  Future<void> _runAutoLoadMore({
-    double? viewportHeight,
-    double crossAxisExtent = 0,
-    int? maxPages,
-  }) async {
-    if (disposed || isAutoLoading.value) return;
-    isAutoLoading.value = true;
-    autoLoadPaused.value = false;
-    var pagesLoaded = 0;
-    final pageLimit = maxPages ?? autoLoadMaxPages;
-    try {
-      while (!disposed &&
-          hasActiveFilter &&
-          !isEnd &&
-          !isLocating &&
-          pagesLoaded < pageLimit &&
-          !filteredContentFillsViewport(
-            visibleCount: filteredList.length,
-            viewportHeight: viewportHeight,
-            crossAxisExtent: crossAxisExtent,
-          )) {
-        if (isLoading) {
-          await Future<void>.delayed(const Duration(milliseconds: 600));
-          continue;
-        }
-        final prevLength = loadingState.value.dataOrNull?.length ?? 0;
-        await onLoadMore();
-        final newLength = loadingState.value.dataOrNull?.length ?? 0;
-        if (newLength <= prevLength) {
-          // 请求失败或并发加载未推进，停止循环
-          break;
-        }
-        pagesLoaded++;
-        await Future<void>.delayed(const Duration(milliseconds: 600));
-      }
-    } finally {
-      isAutoLoading.value = false;
-      // 仍未铺满、未到底且未在定位，说明是撞到连续翻页上限而暂停
-      autoLoadPaused.value =
-          hasActiveFilter &&
-          !isEnd &&
-          !isLocating &&
-          pagesLoaded >= pageLimit &&
-          !filteredContentFillsViewport(
-            visibleCount: filteredList.length,
-            viewportHeight: viewportHeight,
-            crossAxisExtent: crossAxisExtent,
-          );
-    }
-  }
-
-  // 弹窗修改过滤设置后由 view 调用：重新过滤并按需触发自动补载。
-  // 返回本次补载的 Future，调用方不需要等待时可以忽略。
   Future<void> onFilterChanged({
     double? viewportHeight,
     double crossAxisExtent = 0,
     int? maxPages,
   }) {
+    if (disposed) return Future.value();
     applyFilter();
+    if (!hasActiveFilter || isEnd) _fill.reset();
     if (hasActiveFilter && !isEnd) {
       return _autoLoadMoreLoop(
         viewportHeight: viewportHeight,
@@ -327,7 +279,7 @@ class MemberVideoCtr extends ListPageModel<SpaceArchiveData, SpaceArchiveItem>
     _autoLoadScheduled = true;
     SchedulerBinding.instance.addPostFrameCallback((_) {
       _autoLoadScheduled = false;
-      if (disposed) return;
+      if (disposed || autoLoadPaused.value) return;
       _autoLoadMoreLoop(
         viewportHeight: _pendingViewportHeight,
         crossAxisExtent: _pendingCrossAxisExtent,
@@ -349,6 +301,7 @@ class MemberVideoCtr extends ListPageModel<SpaceArchiveData, SpaceArchiveItem>
   @override
   Future<void> onRefresh() async {
     if (disposed) return;
+    _fill.reset();
     if (isLocating) {
       if (hasPrev == true) {
         pageRead.invalidate();
@@ -523,6 +476,12 @@ class MemberVideoCtr extends ListPageModel<SpaceArchiveData, SpaceArchiveItem>
         }
       }
     }
+  }
+
+  @override
+  void release() {
+    _fill.reset();
+    super.release();
   }
 
   @override

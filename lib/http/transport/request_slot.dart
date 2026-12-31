@@ -9,6 +9,7 @@ final class RequestSlot {
   ReadAttempt? _active;
   bool _closed = false;
   bool get busy => _active != null;
+  Future<void>? get pending => _active?._done.future;
   CancelToken? get token => _active?.token;
 
   Future<void> run(

@@ -2554,7 +2554,7 @@
   "pages.search_panel.video.controller.text_c61e3c70": "Category",
   "pages.search_panel.video.controller.text_e8ff4d33": "Upload date",
   "pages.search_panel.video.view.tooltip_b5f15473": "Filters",
-  "pages.search_panel.view.text_31274b7a": "Load more",
+  "pagination.resume": "Load more",
   "pages.search_panel.view.text_8bbfd8a1": "Keyword filters hid all results on this page",
   "pages.search_panel.view.text_926d1844": "No more results. Change or clear your keywords.",
   "pages.search_panel.view.text_9dc0825f": "Loading…",

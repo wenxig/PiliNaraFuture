@@ -183,7 +183,18 @@ class _MemberVideoState extends State<MemberVideo>
       key: _controller.refreshKey,
       isClampingScrollPhysics: true,
       onRefresh: _onRefresh,
-      child: child,
+      child: NotificationListener<OverscrollNotification>(
+        onNotification: (event) {
+          if (event.depth == 0 &&
+              event.overscroll > 0 &&
+              event.dragDetails != null &&
+              _controller.autoLoadPaused.value) {
+            _controller.manualLoadMore();
+          }
+          return false;
+        },
+        child: child,
+      ),
     );
   }
 
@@ -202,6 +213,18 @@ class _MemberVideoState extends State<MemberVideo>
       Success() => SignalBuilder(
         builder: (_) {
           final list = _controller.filteredList;
+          final mediaQuery = MediaQuery.sizeOf(context);
+          // 过滤开启且未到底时，可见内容填不满当前页面就自动补载。
+          // 尾项回调只在最后一项被构建时触发，填不满一屏时最后一项不会被构建，
+          // 所以这里在列表构建后按视口尺寸单独调度。
+          if (_controller.hasActiveFilter &&
+              !_controller.isEnd &&
+              widget.type != .season) {
+            _controller.scheduleAutoLoadMore(
+              viewportHeight: mediaQuery.height,
+              crossAxisExtent: mediaQuery.width,
+            );
+          }
           if (list.isEmpty) {
             if (_controller.isEnd) {
               return _buildFilteredOutEnd(theme);
@@ -210,18 +233,6 @@ class _MemberVideoState extends State<MemberVideo>
               return _buildFilteredOutAutoLoading(theme);
             }
             return HttpError(onReload: _controller.onReload);
-          }
-          final mediaQuery = MediaQuery.of(context);
-          // 过滤开启且未到底时，可见内容填不满当前页面就自动补载。
-          // 尾项回调只在最后一项被构建时触发，填不满一屏时最后一项不会被构建，
-          // 所以这里在列表构建后按视口尺寸单独调度。
-          if (_controller.hasActiveFilter &&
-              !_controller.isEnd &&
-              widget.type != .season) {
-            _controller.scheduleAutoLoadMore(
-              viewportHeight: mediaQuery.size.height,
-              crossAxisExtent: mediaQuery.size.width,
-            );
           }
           return SliverMainAxisGroup(
             slivers: [
@@ -234,7 +245,7 @@ class _MemberVideoState extends State<MemberVideo>
                       // 合集类型无分页，到底即结束
                     } else if (!_controller.hasActiveFilter) {
                       _controller.onLoadMore();
-                    } else {
+                    } else if (!_controller.autoLoadPaused.value) {
                       // 过滤开启时尾项触发手动加载（节流），加载后自动重新过滤
                       _controller.manualLoadMore();
                     }
@@ -261,6 +272,7 @@ class _MemberVideoState extends State<MemberVideo>
 
   // 弹窗关闭后按当前视口尺寸重新过滤，不足一屏时自动补载
   void _applyFilterFromDialog() {
+    if (!mounted) return;
     final size = MediaQuery.sizeOf(context);
     _controller.onFilterChanged(
       viewportHeight: size.height,
@@ -272,10 +284,19 @@ class _MemberVideoState extends State<MemberVideo>
   Widget _buildAutoLoadPaused(ThemeData theme) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 24),
-      child: Text(
-        tr('pages.member_video.view.text_3ace7634'),
-        textAlign: TextAlign.center,
-        style: TextStyle(fontSize: 13, color: theme.colorScheme.outline),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            tr('pages.member_video.view.text_3ace7634'),
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 13, color: theme.colorScheme.outline),
+          ),
+          TextButton(
+            onPressed: _controller.manualLoadMore,
+            child: Text(tr('pagination.resume')),
+          ),
+        ],
       ),
     );
   }
@@ -287,11 +308,12 @@ class _MemberVideoState extends State<MemberVideo>
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const SizedBox(
-              width: 28,
-              height: 28,
-              child: CircularProgressIndicator(strokeWidth: 2),
-            ),
+            if (_controller.isAutoLoading.value)
+              const SizedBox(
+                width: 28,
+                height: 28,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              ),
             const SizedBox(height: 12),
             Text(
               _controller.isAutoLoading.value
@@ -301,6 +323,10 @@ class _MemberVideoState extends State<MemberVideo>
             ),
             if (!_controller.isAutoLoading.value) ...[
               const SizedBox(height: 10),
+              FilledButton.tonal(
+                onPressed: _applyFilterFromDialog,
+                child: Text(tr('pagination.resume')),
+              ),
               TextButton(
                 onPressed: () => MemberVideoFilterDialog.show(
                   context,

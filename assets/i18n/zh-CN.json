@@ -2554,7 +2554,7 @@
   "pages.search_panel.video.controller.text_c61e3c70": "内容分区",
   "pages.search_panel.video.controller.text_e8ff4d33": "发布时间",
   "pages.search_panel.video.view.tooltip_b5f15473": "筛选",
-  "pages.search_panel.view.text_31274b7a": "继续加载",
+  "pagination.resume": "继续加载",
   "pages.search_panel.view.text_8bbfd8a1": "当前页结果已被关键词过滤",
   "pages.search_panel.view.text_926d1844": "没有更多结果，请调整或清除关键词",
   "pages.search_panel.view.text_9dc0825f": "加载中...",
