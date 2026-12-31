@@ -33,12 +33,10 @@ class DownloadPagePage extends StatefulWidget {
   const DownloadPagePage({
     super.key,
     required this.seasonKey,
-    required this.progress,
   });
 
   /// 所属合集的 [DownloadSeasonInfo.playlistKey]。
   final String seasonKey;
-  final ChangeNotifier progress;
 
   @override
   State<DownloadPagePage> createState() => _DownloadPagePageState();
@@ -252,7 +250,6 @@ class _DownloadPagePageState extends State<DownloadPagePage>
                             final entry = page.entries.first;
                             return DetailItem(
                               entry: entry,
-                              progress: widget.progress,
                               downloadService: downloadService,
                               showTitle: true,
                               controller: this,
@@ -273,7 +270,6 @@ class _DownloadPagePageState extends State<DownloadPagePage>
                             pageInfo: page,
                             seasonKey: widget.seasonKey,
                             enableMultiSelect: enableMultiSelect,
-                            progress: widget.progress,
                             updatePageDm: updatePageDm,
                             updatePageSeg: updatePageSeg,
                             updatePageVolume: updatePageVolume,

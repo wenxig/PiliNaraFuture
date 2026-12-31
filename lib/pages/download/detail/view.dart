@@ -34,13 +34,11 @@ class DownloadDetailPage extends StatefulWidget {
     required this.seasonKey,
     required this.pageId,
     required this.title,
-    required this.progress,
   });
 
   final String seasonKey;
   final String pageId;
   final String title;
-  final ChangeNotifier progress;
 
   @override
   State<DownloadDetailPage> createState() => _DownloadDetailPageState();
@@ -204,7 +202,6 @@ class _DownloadDetailPageState extends State<DownloadDetailPage>
                             final entry = _downloadItems[index];
                             return DetailItem(
                               entry: entry,
-                              progress: widget.progress,
                               downloadService: downloadService,
                               showTitle: false,
                               controller: this,

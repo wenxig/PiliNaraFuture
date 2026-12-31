@@ -31,7 +31,6 @@ class SeasonInfoItem<T> extends StatelessWidget {
     required this.seasonInfo,
     required this.selectable,
     required this.enableMultiSelect,
-    required this.progress,
     required this.updateSeasonDm,
     required this.updateSeasonSeg,
     required this.updateSeasonVolume,
@@ -46,7 +45,6 @@ class SeasonInfoItem<T> extends StatelessWidget {
   /// 多选时被勾选的对象。
   final T selectable;
   final bool enableMultiSelect;
-  final ChangeNotifier progress;
   final ValueChanged<DownloadSeasonInfo> updateSeasonDm;
   final ValueChanged<DownloadSeasonInfo> updateSeasonSeg;
   final ValueChanged<DownloadSeasonInfo> updateSeasonVolume;
@@ -144,7 +142,7 @@ class SeasonInfoItem<T> extends StatelessWidget {
             return;
           }
           Get.to(
-            DownloadPagePage(seasonKey: season.playlistKey, progress: progress),
+            DownloadPagePage(seasonKey: season.playlistKey),
           );
         },
         onLongPress: onLongPress,

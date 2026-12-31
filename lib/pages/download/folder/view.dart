@@ -60,7 +60,6 @@ class _DownloadFolderPageState extends State<DownloadFolderPage>
   late final _folderService = context.downloads.folders;
   late final _libraryService = context.downloads.library;
   final _resolved = ListSignal<ResolvedFolderItem>([]);
-  final _progress = ChangeNotifier();
 
   bool _isOpening = false;
 
@@ -84,7 +83,6 @@ class _DownloadFolderPageState extends State<DownloadFolderPage>
 
   @override
   void dispose() {
-    _progress.dispose();
     _folderService.changes.removeListener(_loadList);
     super.dispose();
   }
@@ -221,13 +219,6 @@ class _DownloadFolderPageState extends State<DownloadFolderPage>
         entry: entries.first,
         playContext: DownloadVideoPlayContext.folder(widget.folderId),
       );
-      await Future.delayed(const Duration(milliseconds: 400));
-      if (!mounted) {
-        return;
-      }
-      // ignore: invalid_use_of_protected_member, invalid_use_of_visible_for_testing_member
-      _progress.notifyListeners();
-      await _libraryService.refreshContinueTarget();
     } finally {
       if (mounted) {
         setState(() {
@@ -398,7 +389,6 @@ class _DownloadFolderPageState extends State<DownloadFolderPage>
         seasonInfo: seasonInfo,
         selectable: item,
         enableMultiSelect: multiSelect,
-        progress: _progress,
         updateSeasonDm: updateSeasonDm,
         updateSeasonSeg: updateSeasonSeg,
         updateSeasonVolume: updateSeasonVolume,
@@ -415,7 +405,6 @@ class _DownloadFolderPageState extends State<DownloadFolderPage>
         pageInfo: page,
         seasonKey: season?.playlistKey ?? '',
         enableMultiSelect: multiSelect,
-        progress: _progress,
         updatePageDm: updatePageDm,
         updatePageSeg: updatePageSeg,
         updatePageVolume: updatePageVolume,
@@ -427,7 +416,6 @@ class _DownloadFolderPageState extends State<DownloadFolderPage>
     final entry = resolved.entry ?? resolved.entries.first;
     return DetailItem(
       entry: entry,
-      progress: _progress,
       downloadService: downloadService,
       showTitle: true,
       controller: this,

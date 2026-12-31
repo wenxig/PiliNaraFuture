@@ -17,9 +17,7 @@ import 'package:pilinarafuture/pages/download/search/controller.dart';
 import 'package:pilinarafuture/utils/grid.dart';
 
 class DownloadSearchPage extends StatefulWidget {
-  const DownloadSearchPage({super.key, required this.progress});
-
-  final ChangeNotifier progress;
+  const DownloadSearchPage({super.key});
 
   @override
   State<DownloadSearchPage> createState() => _DownloadSearchPageState();
@@ -83,7 +81,6 @@ class _DownloadSearchPageState
           final entry = list[index];
           return DetailItem(
             entry: entry,
-            progress: widget.progress,
             downloadService: downloadService,
             showTitle: true,
             onDelete: () => controller.onRemoveSingle(entry),

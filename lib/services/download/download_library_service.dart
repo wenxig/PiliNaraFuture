@@ -1,8 +1,6 @@
 import 'dart:async' show unawaited;
 import 'dart:io' show Directory;
 
-import 'package:collection/collection.dart';
-
 import 'package:pilinarafuture/models_new/download/bili_download_entry_info.dart';
 import 'package:pilinarafuture/models_new/download/download_info.dart';
 import 'package:pilinarafuture/models_new/download/download_playback.dart';
@@ -19,10 +17,20 @@ import 'package:pilinarafuture/utils/storage_key.dart';
 /// 这里只把它摊成 合集 → 视频/分P 页 → 条目 三层，供页面与播放列表使用。
 /// 因此条目一删就自动出组，不存在需要同步的第二份数据。
 class DownloadLibraryService {
-  DownloadLibraryService(this._downloadService, this._folderService) {
+  DownloadLibraryService(
+    this._downloadService,
+    this._folderService, {
+    this.directoryAvailable = _exists,
+  }) {
     waitForInitialization = _init();
   }
 
+  // One check per continuation. A stalled removable disk must not block
+  // the UI isolate or the current route's exit transition.
+  // ignore: avoid_slow_async_io
+  static Future<bool> _exists(String path) => Directory(path).exists();
+  final Future<bool> Function(String) directoryAvailable;
+  int _continuationRevision = 0;
   final DownloadService _downloadService;
   DownloadService get queue => _downloadService;
   final DownloadFolderService _folderService;
@@ -51,8 +59,8 @@ class DownloadLibraryService {
   Future<void> _init() async {
     await _folderService.waitForInitialization;
     if (_closed) return;
+    _downloadService.changes.addListener(_onDownloadChanged);
     await loadSeasons(notify: false);
-    if (!_closed) _downloadService.changes.addListener(_onDownloadChanged);
   }
 
   void _onDownloadChanged() => unawaited(loadSeasons());
@@ -63,10 +71,8 @@ class DownloadLibraryService {
       return;
     }
     seasons.value = _downloadService.index.seasons;
-    continueTarget.value = resolveLastLocalPlayed();
-    if (notify) {
-      changes.publish();
-    }
+    if (notify) changes.publish();
+    await refreshContinueTarget();
   }
 
   Future<void> refreshContinueTarget() async {
@@ -74,7 +80,16 @@ class DownloadLibraryService {
     if (_closed) {
       return;
     }
-    continueTarget.value = resolveLastLocalPlayed();
+    final revision = ++_continuationRevision;
+    final target = _resolveLastLocalPlayed();
+    if (target == null) {
+      continueTarget.value = null;
+      return;
+    }
+    final available = await directoryAvailable(target.entry.entryDirPath);
+    if (!_closed && revision == _continuationRevision) {
+      continueTarget.value = available ? target : null;
+    }
   }
 
   DownloadSeasonInfo? seasonByKey(String seasonKey) =>
@@ -139,6 +154,7 @@ class DownloadLibraryService {
             : null,
       ).toJson(),
     );
+    await refreshContinueTarget();
   }
 
   /// One progress update and one library notification for the entire edit.
@@ -192,8 +208,11 @@ class DownloadLibraryService {
       {for (final entry in entries) entry.cid: entry}.values
           .toList(growable: false);
 
-  Future<void> clearLastLocalPlayed() =>
-      localBoxes.localCache.delete(LocalCacheKey.lastLocalPlayed);
+  Future<void> clearLastLocalPlayed() {
+    _continuationRevision++;
+    if (!_closed) continueTarget.value = null;
+    return localBoxes.localCache.delete(LocalCacheKey.lastLocalPlayed);
+  }
 
   Future<void> clearLastLocalPlayedIfCid(int cid) async {
     final record = DownloadContinueRecord.fromJson(
@@ -205,7 +224,7 @@ class DownloadLibraryService {
   }
 
   /// 解析续播目标：条目、缓存进度都还在，且记录里的合集仍包含它时才返回。
-  DownloadContinueTarget? resolveLastLocalPlayed() {
+  DownloadContinueTarget? _resolveLastLocalPlayed() {
     final raw = localBoxes.localCache.get(LocalCacheKey.lastLocalPlayed);
     final record = DownloadContinueRecord.fromJson(raw);
     if (raw != null && record == null) {
@@ -215,13 +234,10 @@ class DownloadLibraryService {
     if (record == null) {
       return null;
     }
-    final entry = _downloadService.downloadList.firstWhereOrNull(
-      (item) => item.cid == record.cid && item.isCompleted,
-    );
-    if (entry == null ||
-        entry.totalTimeMilli <= 0 ||
-        !Directory(entry.entryDirPath).existsSync()) {
-      unawaited(clearLastLocalPlayed());
+    // A removable volume can be unavailable for an entire session. Retain the
+    // last position until an explicit deletion or a newer playback replaces it.
+    final entry = _downloadService.index.entryByCid(record.cid);
+    if (entry == null || !entry.isCompleted || entry.totalTimeMilli <= 0) {
       return null;
     }
     final progressMs = localBoxes.watchProgress.get(record.cid.toString());

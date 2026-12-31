@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'download_index_test.dart' show entry;
@@ -9,6 +10,8 @@ import 'package:hive_ce/hive.dart';
 import 'package:pilinarafuture/features/downloads/data/download_directory.dart';
 import 'package:pilinarafuture/models_new/download/bili_download_entry_info.dart';
 import 'package:pilinarafuture/models_new/download/download_playback.dart';
+import 'package:pilinarafuture/services/download/download_folder_service.dart';
+import 'package:pilinarafuture/services/download/download_library_service.dart';
 import 'package:pilinarafuture/services/download/download_service.dart';
 import 'package:pilinarafuture/services/download/session.dart';
 import 'package:pilinarafuture/storage/boxes.dart';
@@ -69,7 +72,9 @@ void main() {
   });
 
   test('batch deletion deduplicates entries and updates progress and continuation once', () async {
-    final a = entry(1, 101, 1), b = entry(1, 102, 2), c = entry(2, 103, 1);
+    final a = entry(1, 101, 1),
+        b = entry(1, 102, 2)..entryDirPath = Directory.systemTemp.path,
+        c = entry(2, 103, 1);
     final queue = _Queue(
       (_) async => DownloadSnapshot(completed: [a, b, c], waiting: []),
     );
@@ -97,6 +102,57 @@ void main() {
     await session.library.deleteEntries([]);
     expect(events, 1);
   });
+  test(
+    'a slow availability check never revives cleared or replaced continuation',
+    () async {
+      final a = entry(3, 201, 1)..entryDirPath = 'slow';
+      final b = entry(4, 202, 1)..entryDirPath = 'ready';
+      final queue = _Queue(
+        (_) async => DownloadSnapshot(completed: [a, b], waiting: []),
+      );
+      final folders = DownloadFolderService(queue);
+      final slow = Completer<bool>();
+      final waiting = Completer<void>();
+      final store = DownloadLibraryService(
+        queue,
+        folders,
+        directoryAvailable: (path) {
+          if (path == 'slow') {
+            waiting.complete();
+            return slow.future;
+          }
+          return Future.value(true);
+        },
+      );
+      addTearDown(() async {
+        store.dispose();
+        folders.dispose();
+        await queue.stop();
+      });
+      await store.waitForInitialization;
+      await localBoxes.watchProgress.putAll({'201': 7500, '202': 8000});
+      final first = store.updateLastLocalPlayed(
+        entry: a,
+        progressMs: 7500,
+        playContext: const DownloadVideoPlayContext.all(),
+      );
+      await waiting.future;
+      await store.updateLastLocalPlayed(
+        entry: b,
+        progressMs: 8000,
+        playContext: const DownloadVideoPlayContext.all(),
+      );
+      expect(store.continueTarget.value?.entry.cid, b.cid);
+      slow.complete(true);
+      await first;
+      expect(store.continueTarget.value?.entry.cid, b.cid);
+      await store.clearLastLocalPlayedIfCid(201);
+      expect(store.continueTarget.value?.entry.cid, b.cid);
+      await store.clearLastLocalPlayedIfCid(202);
+      expect(store.continueTarget.value, isNull);
+    },
+  );
+
   test('page subscriptions can be removed within a notification', () {
     final changes = DownloadChanges();
     var calls = 0;

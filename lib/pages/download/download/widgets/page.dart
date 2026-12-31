@@ -32,7 +32,6 @@ class PageInfoItem<T> extends StatelessWidget {
     required this.pageInfo,
     required this.seasonKey,
     required this.enableMultiSelect,
-    required this.progress,
     required this.updatePageDm,
     required this.updatePageSeg,
     required this.updatePageVolume,
@@ -47,7 +46,6 @@ class PageInfoItem<T> extends StatelessWidget {
   /// 所属合集的 [DownloadSeasonInfo.playlistKey]，用于播放范围与页内跳转。
   final String seasonKey;
   final bool enableMultiSelect;
-  final ChangeNotifier progress;
   final ValueChanged<DownloadPageInfo> updatePageDm;
   final ValueChanged<DownloadPageInfo> updatePageSeg;
   final ValueChanged<DownloadPageInfo> updatePageVolume;
@@ -149,7 +147,6 @@ class PageInfoItem<T> extends StatelessWidget {
               seasonKey: seasonKey,
               pageId: pageInfo.pageId,
               title: pageInfo.title,
-              progress: progress,
             ),
           );
         },

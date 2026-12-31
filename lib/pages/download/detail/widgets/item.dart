@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
@@ -10,11 +9,11 @@ import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/badge.dart';
 import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
-import 'package:pilinarafuture/common/widgets/progress_bar/video_progress_indicator.dart';
 import 'package:pilinarafuture/common/widgets/select_mask.dart';
 import 'package:pilinarafuture/common/widgets/video_card/cover_flight.dart';
 import 'package:pilinarafuture/design/image_dimensions.dart';
 import 'package:pilinarafuture/domain/media_files.dart';
+import 'package:pilinarafuture/features/downloads/presentation/progress_badge.dart';
 import 'package:pilinarafuture/features/downloads/presentation/scope.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/badge_type.dart';
@@ -39,13 +38,11 @@ class DetailItem extends StatelessWidget {
   const DetailItem({
     super.key,
     required this.entry,
-    this.progress,
     required this.downloadService,
     this.onDelete,
     required this.showTitle,
     this.isCurr = false,
     this.playContext,
-    this.onPlayReturned,
     this.customOnLongPress,
     this.extraMoreItemsBuilder,
     this.enableTap = true,
@@ -56,13 +53,11 @@ class DetailItem extends StatelessWidget {
   });
 
   final BiliDownloadEntryInfo entry;
-  final ChangeNotifier? progress;
   final DownloadService downloadService;
   final VoidCallback? onDelete;
   final bool showTitle;
   final bool isCurr;
   final DownloadVideoPlayContext? playContext;
-  final Future<void> Function()? onPlayReturned;
   final VoidCallback? customOnLongPress;
   final List<PopupMenuEntry<void>> Function(BuildContext context)?
   extraMoreItemsBuilder;
@@ -130,15 +125,6 @@ class DetailItem extends StatelessWidget {
                       entry: entry,
                       playContext: playContext,
                     );
-                    if (context.mounted) {
-                      Timer(const Duration(milliseconds: 400), () {
-                        if (context.mounted) {
-                          // ignore: invalid_use_of_protected_member, invalid_use_of_visible_for_testing_member
-                          progress?.notifyListeners();
-                          onPlayReturned?.call();
-                        }
-                      });
-                    }
                   } else {
                     final curDownload = downloadService.curDownload.value;
                     if (curDownload != null &&
@@ -218,53 +204,11 @@ class DetailItem extends StatelessWidget {
                     ),
                   ),
                   entry.qaBadge,
-                  if (progress != null)
-                    ListenableBuilder(
-                      listenable: progress!,
-                      builder: (_, _) {
-                        final progress = localBoxes.watchProgress.get(
-                          cid.toString(),
-                        );
-                        if (progress != null) {
-                          return Positioned(
-                            left: 0,
-                            right: 0,
-                            bottom: 0,
-                            child: Column(
-                              crossAxisAlignment: .end,
-                              children: [
-                                Padding(
-                                  padding: const .only(right: 6, bottom: 3),
-                                  child: PBadge(
-                                    isStack: false,
-                                    text: progress >= entry.totalTimeMilli - 400
-                                        ? tr(
-                                            'pages.download.detail.widgets.item.text_4715b1c2',
-                                          )
-                                        : '${DurationUtils.formatDuration(progress ~/ 1000)}/'
-                                              '${DurationUtils.formatDuration(entry.totalTimeMilli ~/ 1000)}',
-                                    type: .gray,
-                                  ),
-                                ),
-                                VideoProgressIndicator(
-                                  color: theme.colorScheme.primary,
-                                  backgroundColor:
-                                      theme.colorScheme.secondaryContainer,
-                                  progress: progress / entry.totalTimeMilli,
-                                ),
-                              ],
-                            ),
-                          );
-                        }
-                        return PBadge(
-                          text: DurationUtils.formatDuration(
-                            entry.totalTimeMilli ~/ 1000,
-                          ),
-                          right: 6.0,
-                          bottom: 7.0,
-                          type: PBadgeType.gray,
-                        );
-                      },
+                  if (entry.isCompleted && cid != null)
+                    OfflineProgressBadge(
+                      store: localBoxes.watchProgress,
+                      cid: cid,
+                      durationMs: entry.totalTimeMilli,
                     )
                   else if (entry.totalTimeMilli != 0)
                     PBadge(

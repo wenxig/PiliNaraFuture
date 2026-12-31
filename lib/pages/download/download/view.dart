@@ -52,7 +52,6 @@ class _DownloadPageState extends State<DownloadPage>
         FabMixin<DownloadPage>,
         BaseDownloadActionMixin<DownloadPage, DownloadSeasonInfo>,
         ModelOwner {
-  final _progress = ChangeNotifier();
   late final _folderService = context.downloads.folders;
   late final _controller = own(
     DownloadController(
@@ -68,12 +67,6 @@ class _DownloadPageState extends State<DownloadPage>
 
   @override
   MultiSelectMixin<DownloadSeasonInfo> get multiSelectCtr => _controller;
-
-  @override
-  void dispose() {
-    _progress.dispose();
-    super.dispose();
-  }
 
   @override
   Future<bool> onUpdate(
@@ -308,13 +301,6 @@ class _DownloadPageState extends State<DownloadPage>
         entry: target.entry,
         playContext: target.playContext,
       );
-      await Future.delayed(const Duration(milliseconds: 400));
-      if (!mounted) {
-        return;
-      }
-      // ignore: invalid_use_of_protected_member, invalid_use_of_visible_for_testing_member
-      _progress.notifyListeners();
-      await _controller.libraryService.refreshContinueTarget();
     } finally {
       if (mounted) {
         setState(() {
@@ -413,11 +399,7 @@ class _DownloadPageState extends State<DownloadPage>
                     onPressed: () async {
                       await downloadService.waitForInitialization;
                       if (!mounted) return;
-                      await Get.to(DownloadSearchPage(progress: _progress));
-                      if (mounted) {
-                        await _controller.libraryService
-                            .refreshContinueTarget();
-                      }
+                      await Get.to(const DownloadSearchPage());
                     },
                     icon: const Icon(Icons.search),
                   ),
@@ -492,7 +474,6 @@ class _DownloadPageState extends State<DownloadPage>
                                     height: 110,
                                     child: DetailItem(
                                       entry: entry,
-                                      progress: _progress,
                                       downloadService: downloadService,
                                       showTitle: true,
                                       isCurr: true,
@@ -552,7 +533,6 @@ class _DownloadPageState extends State<DownloadPage>
                                         seasonInfo: seasonInfo,
                                         selectable: season,
                                         enableMultiSelect: enableMultiSelect,
-                                        progress: _progress,
                                         updateSeasonDm: updateSeasonDm,
                                         updateSeasonSeg: updateSeasonSeg,
                                         updateSeasonVolume: updateSeasonVolume,
@@ -568,7 +548,6 @@ class _DownloadPageState extends State<DownloadPage>
                                       final entry = page.entries.first;
                                       return DetailItem(
                                         entry: entry,
-                                        progress: _progress,
                                         downloadService: downloadService,
                                         showTitle: true,
                                         onDelete: () => _controller
@@ -583,9 +562,6 @@ class _DownloadPageState extends State<DownloadPage>
                                               context: menuContext,
                                               entries: [entry],
                                             ),
-                                        onPlayReturned: _controller
-                                            .libraryService
-                                            .refreshContinueTarget,
                                         customOnLongPress: () => _controller
                                           ..enableMultiSelect.value = true
                                           ..onSelect(season),
@@ -598,7 +574,6 @@ class _DownloadPageState extends State<DownloadPage>
                                       pageInfo: page,
                                       seasonKey: season.playlistKey,
                                       enableMultiSelect: enableMultiSelect,
-                                      progress: _progress,
                                       updatePageDm: updatePageDm,
                                       updatePageSeg: updatePageSeg,
                                       updatePageVolume: updatePageVolume,
