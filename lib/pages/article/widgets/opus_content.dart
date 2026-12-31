@@ -3,8 +3,6 @@ import 'dart:math' as math;
 import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
-import 'package:get/get_core/src/get_main.dart';
-import 'package:get/get_navigation/src/extension_navigation.dart';
 import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:re_highlight/languages/all.dart';
@@ -58,7 +56,8 @@ class OpusContent extends StatelessWidget {
     this.readingSettings = const ArticleReadingSettings(),
   });
 
-  InlineSpan _node2Widget({
+  InlineSpan _node2Widget(
+    BuildContext context, {
     required Node item,
     bool isQuote = false,
     required String opusId,
@@ -183,7 +182,9 @@ class OpusContent extends StatelessWidget {
                           nav.space(rich.rid);
                         case 'RICH_TEXT_NODE_TYPE_VOTE':
                           final rid = parseIntOrNull(rich.rid);
-                          if (rid != null) showVoteDialog(Get.context!, rid);
+                          if (rid != null && context.mounted) {
+                            showVoteDialog(context, rid);
+                          }
                         case 'RICH_TEXT_NODE_TYPE_LOTTERY':
                           nav.open(
                             RouteId.webview,
@@ -316,6 +317,7 @@ class OpusContent extends StatelessWidget {
                 spans = nodes
                     .map(
                       (item) => _node2Widget(
+                        context,
                         item: item,
                         opusId: opusId,
                         colorScheme: colorScheme,
@@ -328,6 +330,7 @@ class OpusContent extends StatelessWidget {
                   for (final child in children)
                     ...?child.text?.nodes?.map(
                       (item) => _node2Widget(
+                        context,
                         item: item,
                         opusId: opusId,
                         colorScheme: colorScheme,
@@ -438,6 +441,7 @@ class OpusContent extends StatelessWidget {
                             children: child.text?.nodes
                                 ?.map(
                                   (item) => _node2Widget(
+                                    context,
                                     item: item,
                                     opusId: opusId,
                                     colorScheme: colorScheme,
@@ -1225,6 +1229,7 @@ class OpusContent extends StatelessWidget {
                   children: element.heading!.nodes!
                       .map(
                         (e) => _node2Widget(
+                          context,
                           item: e,
                           opusId: opusId,
                           colorScheme: colorScheme,
