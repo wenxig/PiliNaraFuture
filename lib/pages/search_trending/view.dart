@@ -1,7 +1,6 @@
 import 'dart:math';
 
 import 'package:flutter/services.dart' show SystemUiOverlayStyle;
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart' hide ListTile;
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
@@ -18,10 +17,10 @@ import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/search/search_trending/list.dart';
 import 'package:pilinarafuture/pages/search_trending/controller.dart';
 import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/settings/thumbnail.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/color_utils.dart';
-import 'package:pilinarafuture/utils/extension/get_ext.dart';
 import 'package:pilinarafuture/utils/extension/size_ext.dart';
 
 class SearchTrendingPage extends StatefulWidget {
@@ -31,8 +30,9 @@ class SearchTrendingPage extends StatefulWidget {
   State<SearchTrendingPage> createState() => _SearchTrendingPageState();
 }
 
-class _SearchTrendingPageState extends State<SearchTrendingPage> {
-  final _controller = Get.putOrFind(SearchTrendingController.new);
+class _SearchTrendingPageState extends State<SearchTrendingPage>
+    with ModelOwner {
+  late final _controller = own(SearchTrendingController());
 
   late double _offset;
   final Signal<double> _scrollRatio = signal(0.0);
