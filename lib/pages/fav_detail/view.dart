@@ -1,5 +1,4 @@
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
@@ -13,11 +12,14 @@ import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/design/confirm_dialog.dart';
 import 'package:pilinarafuture/design/load_feedback.dart';
+import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/features/favorites/domain/folder.dart';
 import 'package:pilinarafuture/features/favorites/domain/resource_order.dart';
+import 'package:pilinarafuture/features/favorites/presentation/folder_media.dart';
 import 'package:pilinarafuture/features/favorites/presentation/privacy.dart';
+import 'package:pilinarafuture/features/favorites/presentation/transfer_dialog.dart';
 import 'package:pilinarafuture/http/fav.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/fav_order_type.dart';
@@ -31,8 +33,8 @@ import 'package:pilinarafuture/pages/fav_detail/widget/fav_video_card.dart';
 import 'package:pilinarafuture/presentation/order_page.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/routes/_session/fav-search/input.dart';
+import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/utils/grid.dart';
-import 'package:pilinarafuture/utils/request_utils.dart';
 import 'package:pilinarafuture/utils/share_utils.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 
@@ -48,7 +50,8 @@ class FavDetailPage extends StatefulWidget {
 class _FavDetailPageState extends State<FavDetailPage>
     with
         GridMixin,
-        PageOrderBtnMixin<FavDetailPage, FavDetailData, FavDetailItemModel> {
+        PageOrderBtnMixin<FavDetailPage, FavDetailData, FavDetailItemModel>,
+        ModelOwner {
   @override
   late final FavDetailController controller;
   late String mediaId;
@@ -57,12 +60,12 @@ class _FavDetailPageState extends State<FavDetailPage>
   void initState() {
     super.initState();
     mediaId = widget.id.toString();
-    controller = Get.put(
+    controller = own(
       FavDetailController(
         widget.id,
         widget.heroTag ?? Utils.makeHeroTag(mediaId),
+        confirmRemoval: () => confirmFolderRemoval(context),
       ),
-      tag: Utils.makeHeroTag(mediaId),
     );
   }
 
@@ -349,7 +352,7 @@ class _FavDetailPageState extends State<FavDetailPage>
                               SmartDialog.showToast(
                                 tr('pages.fav_detail.view.showtoast_5223f91b'),
                               );
-                              Get.back(result: true);
+                              if (mounted) finishRoute(this.context, true);
                             } else {
                               res.toast();
                             }
@@ -371,41 +374,13 @@ class _FavDetailPageState extends State<FavDetailPage>
 
   List<Widget> _selectActions(ThemeData theme) {
     final btnStyle = TextButton.styleFrom(visualDensity: .compact);
-    final textStyle = TextStyle(color: theme.colorScheme.onSurfaceVariant);
     return [
       TextButton(
         style: btnStyle,
         onPressed: () => controller.handleSelect(checked: true),
         child: Text(tr('pages.fav_detail.view.text_3a5040b6')),
       ),
-      TextButton(
-        style: btnStyle,
-        onPressed: () => RequestUtils.onCopyOrMove<FavDetailItemModel>(
-          context: context,
-          isCopy: true,
-          ctr: controller,
-          mediaId: controller.mediaId,
-          mid: controller.account.mid,
-        ),
-        child: Text(
-          tr('pages.fav_detail.view.text_63d90d97'),
-          style: textStyle,
-        ),
-      ),
-      TextButton(
-        style: btnStyle,
-        onPressed: () => RequestUtils.onCopyOrMove<FavDetailItemModel>(
-          context: context,
-          isCopy: false,
-          ctr: controller,
-          mediaId: controller.mediaId,
-          mid: controller.account.mid,
-        ),
-        child: Text(
-          tr('pages.fav_detail.view.text_fc6bb436'),
-          style: textStyle,
-        ),
-      ),
+      ...transferButtons(context, controller),
       TextButton(
         style: btnStyle,
         onPressed: controller.onRemove,

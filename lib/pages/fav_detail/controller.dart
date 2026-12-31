@@ -1,13 +1,9 @@
-import 'dart:async';
-
-import 'package:flutter/widgets.dart' show Text, ValueChanged;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
 
-import 'package:pilinarafuture/design/confirm_dialog.dart';
 import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
-import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/features/favorites/presentation/folder_media.dart';
+import 'package:pilinarafuture/features/favorites/presentation/media_actions.dart';
 import 'package:pilinarafuture/features/video/presentation/navigation.dart';
 import 'package:pilinarafuture/http/fav.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
@@ -16,87 +12,32 @@ import 'package:pilinarafuture/models/common/video/source_type.dart';
 import 'package:pilinarafuture/models_new/fav/fav_detail/data.dart';
 import 'package:pilinarafuture/models_new/fav/fav_detail/media.dart';
 import 'package:pilinarafuture/models_new/fav/fav_folder/list.dart';
-import 'package:pilinarafuture/pages/common/multi_select/base.dart';
 import 'package:pilinarafuture/pages/common/multi_select/multi_select_controller.dart';
 import 'package:pilinarafuture/pages/common/page_order/page_order_mixin.dart';
-import 'package:pilinarafuture/presentation/page_model.dart' show ListQuery;
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/extension/scroll_controller_ext.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 
-mixin BaseFavController
-    on
-        ListQuery<FavDetailData, FavDetailItemModel>,
-        DeleteItemMixin<FavDetailData, FavDetailItemModel> {
-  bool get isOwner;
-  int get mediaId;
-
-  ValueChanged<int>? updateCount;
-
-  void onViewFav(FavDetailItemModel item, int? index);
-
-  Future<void> onCancelFav(int index, int id, int type) async {
-    final res = await FavHttp.favVideo(
-      resources: '$id:$type',
-      delIds: mediaId.toString(),
-    );
-    if (res.isSuccess) {
-      loadingState
-        ..value.data!.removeAt(index)
-        ..notifyMutation();
-      updateCount?.call(1);
-      SmartDialog.showToast(
-        tr('pages.fav_detail.controller.showtoast_dca60869'),
-      );
-    } else {
-      res.toast();
-    }
-  }
-
-  @override
-  void onRemove() {
-    showConfirmDialog(
-      context: Get.context!,
-      title: Text(tr('pages.fav_detail.controller.text_f56c6c82')),
-      content: Text(tr('pages.fav_detail.controller.text_cb1a1b6b')),
-      onConfirm: () async {
-        final removeList = allChecked.toSet();
-        final res = await FavHttp.favVideo(
-          resources: removeList
-              .map((item) => '${item.id}:${item.type}')
-              .join(','),
-          delIds: mediaId.toString(),
-        );
-        if (res.isSuccess) {
-          updateCount?.call(removeList.length);
-          afterDelete(removeList);
-          SmartDialog.showToast(
-            tr('pages.fav_detail.controller.showtoast_dca60869'),
-          );
-        } else {
-          res.toast();
-        }
-      },
-    );
-  }
-}
-
 class FavDetailController
-    extends MultiSelectController<FavDetailData, FavDetailItemModel>
-    with BaseFavController, PageOrderMixin {
+    extends SelectionPageModel<FavDetailData, FavDetailItemModel>
+    with MediaActions, FolderMedia, PageOrderMixin {
   @override
   final int mediaId;
   final String heroTag;
-  FavDetailController(this.mediaId, this.heroTag);
+  FavDetailController(
+    this.mediaId,
+    this.heroTag, {
+    required this.confirmRemoval,
+  });
+  @override
+  final Future<bool> Function() confirmRemoval;
   final Signal<FavFolderInfo> folderInfo = signal(FavFolderInfo());
   final Signal<bool> _isOwner = signal(false);
   final Signal<FavOrderType> order = signal(FavOrderType.mtime);
 
   @override
   bool get isOwner => _isOwner.value;
-
-  late final account = activeAccounts.main;
 
   late double dx = 0;
   late final Signal<bool> isPlayAll = signal(Pref.enablePlayAll);
@@ -116,8 +57,8 @@ class FavDetailController
   static const _ps = 20;
 
   @override
-  void onInit() {
-    super.onInit();
+  void initialize() {
+    super.initialize();
 
     queryData();
   }
@@ -155,10 +96,11 @@ class FavDetailController
   }
 
   @override
-  ValueChanged<int>? get updateCount =>
-      (count) => folderInfo
-        ..value.mediaCount -= count
-        ..notifyMutation();
+  void updateCount(int removed) {
+    final info = folderInfo.peek();
+    info.mediaCount = (info.mediaCount - removed).clamp(0, 1 << 31);
+    folderInfo.notifyMutation();
+  }
 
   @override
   Future<LoadingState<FavDetailData>> customGetData() =>
@@ -191,7 +133,7 @@ class FavDetailController
     return super.onReload();
   }
 
-  Future<void> onFav(bool isFav) async {
+  Future<void> onFav(bool isFav) => runAction(() async {
     if (!account.isLogin) {
       SmartDialog.showToast(
         tr('pages.fav_detail.controller.showtoast_14a2c5dc'),
@@ -202,6 +144,7 @@ class FavDetailController
         ? await FavHttp.unfavFavFolder(mediaId)
         : await FavHttp.favFavFolder(mediaId);
 
+    if (!currentAccount) return;
     if (res.isSuccess) {
       folderInfo
         ..value.favState = isFav ? 0 : 1
@@ -214,19 +157,20 @@ class FavDetailController
     } else {
       res.toast();
     }
-  }
+  });
 
-  Future<void> cleanFav() async {
+  Future<void> cleanFav() => runAction(() async {
     final res = await FavHttp.cleanFav(mediaId: mediaId);
+    if (!currentAccount) return;
     if (res.isSuccess) {
       SmartDialog.showToast(
         tr('pages.fav_detail.controller.showtoast_e9658239'),
       );
-      Timer(const Duration(milliseconds: 200), onReload);
+      await onReload();
     } else {
       res.toast();
     }
-  }
+  });
 
   @override
   void onViewFav(FavDetailItemModel item, int? index) {

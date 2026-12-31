@@ -1,4 +1,5 @@
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/favorites/presentation/media_actions.dart';
 import 'package:pilinarafuture/features/search/presentation/results.dart';
 import 'package:pilinarafuture/http/user.dart';
 import 'package:pilinarafuture/models_new/later/data.dart';
@@ -12,11 +13,13 @@ class LaterSearchController extends SearchResults<LaterData, LaterItemModel>
     with
         MultiSelectMixin<LaterItemModel>,
         DeleteItemMixin,
+        MediaActions,
         BaseLaterController {
   LaterSearchController(LaterSearch input)
     : mid = input.mid,
       count = input.count;
 
+  @override
   final int mid;
   final int count;
 

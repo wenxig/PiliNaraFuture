@@ -10,6 +10,7 @@ import 'package:pilinarafuture/common/widgets/stat/stat.dart';
 import 'package:pilinarafuture/common/widgets/video_card/cover_flight.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/design/stat_type.dart';
+import 'package:pilinarafuture/features/favorites/presentation/folder_media.dart';
 import 'package:pilinarafuture/features/video/presentation/navigation.dart';
 import 'package:pilinarafuture/grpc/bilibili/app/listener/v1.pbenum.dart'
     show PlaylistSource;
@@ -17,7 +18,6 @@ import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/badge_type.dart';
 import 'package:pilinarafuture/models_new/fav/fav_detail/media.dart';
 import 'package:pilinarafuture/pages/audio/view.dart';
-import 'package:pilinarafuture/pages/fav_detail/controller.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/utils/date_utils.dart';
 import 'package:pilinarafuture/utils/duration_utils.dart';
@@ -27,7 +27,7 @@ import 'package:pilinarafuture/utils/platform_utils.dart';
 class FavVideoCardH extends StatelessWidget {
   final FavDetailItemModel item;
   final int? index;
-  final BaseFavController? ctr;
+  final FolderMedia? ctr;
 
   const FavVideoCardH({super.key, required this.item, this.index, this.ctr})
     : assert(ctr == null || index != null);
@@ -243,7 +243,7 @@ class FavVideoCardH extends StatelessWidget {
                       TextButton(
                         onPressed: () {
                           finishRoute(context);
-                          ctr!.onCancelFav(index!, item.id!, item.type!);
+                          ctr!.onCancelFav(item);
                         },
                         child: Text(
                           tr(

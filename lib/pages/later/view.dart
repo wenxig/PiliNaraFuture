@@ -15,10 +15,10 @@ import 'package:pilinarafuture/common/widgets/view_safe_area.dart';
 import 'package:pilinarafuture/design/confirm_dialog.dart';
 import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/features/favorites/presentation/transfer_dialog.dart';
 import 'package:pilinarafuture/http/user.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/later_view_type.dart';
-import 'package:pilinarafuture/models_new/later/list.dart';
 import 'package:pilinarafuture/pages/later/base_controller.dart';
 import 'package:pilinarafuture/pages/later/child_view.dart';
 import 'package:pilinarafuture/pages/later/controller.dart';
@@ -27,7 +27,6 @@ import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/routes/_session/later-search/input.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/utils/extension/scroll_controller_ext.dart';
-import 'package:pilinarafuture/utils/request_utils.dart';
 
 class LaterPage extends StatefulWidget {
   const LaterPage({super.key});
@@ -191,41 +190,10 @@ class _LaterPageState extends State<LaterPage>
   PreferredSizeWidget _buildAppbar(bool enableMultiSelect) {
     final theme = Theme.of(context);
     Color color = theme.colorScheme.secondary;
-    final btnStyle = TextButton.styleFrom(visualDensity: .compact);
-    final textStyle = TextStyle(color: theme.colorScheme.onSurfaceVariant);
     return MultiSelectAppBarWidget(
       visible: enableMultiSelect,
       ctr: activePage,
-      actions: [
-        TextButton(
-          style: btnStyle,
-          onPressed: () {
-            final ctr = activePage;
-            RequestUtils.onCopyOrMove<LaterItemModel>(
-              context: context,
-              isCopy: true,
-              ctr: ctr,
-              mediaId: null,
-              mid: ctr.mid,
-            );
-          },
-          child: Text(tr('pages.later.view.text_63d90d97'), style: textStyle),
-        ),
-        TextButton(
-          style: btnStyle,
-          onPressed: () {
-            final ctr = activePage;
-            RequestUtils.onCopyOrMove<LaterItemModel>(
-              context: context,
-              isCopy: false,
-              ctr: ctr,
-              mediaId: null,
-              mid: ctr.mid,
-            );
-          },
-          child: Text(tr('pages.later.view.text_fc6bb436'), style: textStyle),
-        ),
-      ],
+      actions: transferButtons(context, activePage),
       child: AppBar(
         title: Text(tr('pages.later.view.text_5d2cb017')),
         actions: [

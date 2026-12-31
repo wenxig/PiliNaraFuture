@@ -1,4 +1,6 @@
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/favorites/presentation/folder_media.dart';
+import 'package:pilinarafuture/features/favorites/presentation/media_actions.dart';
 import 'package:pilinarafuture/features/search/presentation/results.dart';
 import 'package:pilinarafuture/features/video/presentation/navigation.dart';
 import 'package:pilinarafuture/http/fav.dart';
@@ -7,7 +9,6 @@ import 'package:pilinarafuture/models/common/video/source_type.dart';
 import 'package:pilinarafuture/models_new/fav/fav_detail/data.dart';
 import 'package:pilinarafuture/models_new/fav/fav_detail/media.dart';
 import 'package:pilinarafuture/pages/common/multi_select/base.dart';
-import 'package:pilinarafuture/pages/fav_detail/controller.dart';
 import 'package:pilinarafuture/routes/_session/fav-search/input.dart';
 import 'package:pilinarafuture/state/signals.dart';
 
@@ -16,14 +17,17 @@ class FavSearchController
     with
         MultiSelectMixin<FavDetailItemModel>,
         DeleteItemMixin,
-        BaseFavController {
-  FavSearchController(FavoriteSearch input)
+        MediaActions,
+        FolderMedia {
+  FavSearchController(FavoriteSearch input, {required this.confirmRemoval})
     : type = input.type,
       mediaId = input.mediaId,
       isOwner = input.isOwner,
       count = input.count,
       title = input.title;
 
+  @override
+  final Future<bool> Function() confirmRemoval;
   final int type;
   @override
   final int mediaId;

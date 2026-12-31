@@ -2,7 +2,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
 import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
-import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/features/favorites/presentation/folder_media.dart';
+import 'package:pilinarafuture/features/favorites/presentation/transfer_dialog.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/fav_order_type.dart';
 import 'package:pilinarafuture/models_new/fav/fav_detail/data.dart';
@@ -12,7 +13,6 @@ import 'package:pilinarafuture/pages/fav_detail/widget/fav_video_card.dart';
 import 'package:pilinarafuture/pages/fav_search/controller.dart';
 import 'package:pilinarafuture/routes/_session/fav-search/input.dart';
 import 'package:pilinarafuture/utils/grid.dart';
-import 'package:pilinarafuture/utils/request_utils.dart';
 
 class FavSearchPage extends StatefulWidget {
   final FavoriteSearch input;
@@ -29,46 +29,14 @@ class _FavSearchPageState
     with GridMixin {
   @override
   late final FavSearchController controller = own(
-    FavSearchController(widget.input),
+    FavSearchController(
+      widget.input,
+      confirmRemoval: () => confirmFolderRemoval(context),
+    ),
   );
 
   @override
-  List<Widget>? get multiSelectActions {
-    final btnStyle = TextButton.styleFrom(visualDensity: .compact);
-    final textStyle = TextStyle(
-      color: ColorScheme.of(context).onSurfaceVariant,
-    );
-    return [
-      TextButton(
-        style: btnStyle,
-        onPressed: () => RequestUtils.onCopyOrMove<FavDetailItemModel>(
-          context: context,
-          isCopy: true,
-          ctr: controller,
-          mediaId: controller.mediaId,
-          mid: activeAccounts.main.mid,
-        ),
-        child: Text(
-          tr('pages.fav_search.view.text_63d90d97'),
-          style: textStyle,
-        ),
-      ),
-      TextButton(
-        style: btnStyle,
-        onPressed: () => RequestUtils.onCopyOrMove<FavDetailItemModel>(
-          context: context,
-          isCopy: false,
-          ctr: controller,
-          mediaId: controller.mediaId,
-          mid: activeAccounts.main.mid,
-        ),
-        child: Text(
-          tr('pages.fav_search.view.text_fc6bb436'),
-          style: textStyle,
-        ),
-      ),
-    ];
-  }
+  List<Widget> get multiSelectActions => transferButtons(context, controller);
 
   @override
   List<Widget>? get extraActions => [

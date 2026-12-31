@@ -13,7 +13,6 @@ import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/http/dynamics.dart';
-import 'package:pilinarafuture/http/fav.dart';
 import 'package:pilinarafuture/http/member.dart';
 import 'package:pilinarafuture/http/user.dart';
 import 'package:pilinarafuture/http/validate.dart';
@@ -22,13 +21,8 @@ import 'package:pilinarafuture/http/web_theme.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/dynamics/result.dart';
 import 'package:pilinarafuture/models/login/model.dart';
-import 'package:pilinarafuture/models_new/fav/fav_detail/media.dart';
-import 'package:pilinarafuture/models_new/later/list.dart';
 import 'package:pilinarafuture/models_new/relation/data.dart';
-import 'package:pilinarafuture/pages/common/multi_select/base.dart';
 import 'package:pilinarafuture/pages/dynamics_tab/controller.dart';
-import 'package:pilinarafuture/pages/fav_detail/controller.dart'
-    show BaseFavController;
 import 'package:pilinarafuture/pages/group_panel/view.dart';
 import 'package:pilinarafuture/pages/login/geetest/geetest_webview_dialog.dart';
 import 'package:pilinarafuture/router/navigation.dart';
@@ -376,123 +370,6 @@ abstract final class RequestUtils {
     } else {
       res.toast();
     }
-  }
-
-  static void onCopyOrMove<T>({
-    required BuildContext context,
-    required bool isCopy,
-    required DeleteItemMixin<dynamic, T> ctr,
-    required dynamic mediaId,
-    required dynamic mid,
-  }) {
-    FavHttp.allFavFolders(mid).then((res) {
-      if (!context.mounted) return;
-      if (res case Success(:final response)) {
-        final list = response.list;
-        if (list == null || list.isEmpty) return;
-        int? checkedId;
-        showDialog(
-          context: context,
-          builder: (context) {
-            return AlertDialog(
-              title: Text(
-                tr('utils.request_utils.text_e4f6ee4c', [
-                  isCopy
-                      ? tr('utils.request_utils.argument_63d90d97')
-                      : tr('utils.request_utils.argument_fc6bb436'),
-                ]),
-              ),
-              contentPadding: const EdgeInsets.only(top: 5),
-              content: SingleChildScrollView(
-                child: RadioGroup(
-                  onChanged: (value) {
-                    checkedId = value;
-                    (context as Element).markNeedsBuild();
-                  },
-                  groupValue: checkedId,
-                  child: Column(
-                    children: list.map((item) {
-                      return RadioListTile<int>(
-                        dense: true,
-                        title: Text(item.title),
-                        value: item.id,
-                      );
-                    }).toList(),
-                  ),
-                ),
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () => finishRoute(context),
-                  child: Text(
-                    tr('utils.request_utils.text_2cd0f3be'),
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.outline,
-                    ),
-                  ),
-                ),
-                TextButton(
-                  onPressed: () {
-                    if (checkedId != null) {
-                      final isFav = ctr is BaseFavController;
-                      final removeList = isFav
-                          ? ctr.allChecked.toList().reversed.toSet()
-                          : ctr.allChecked.toSet();
-                      SmartDialog.showLoading();
-                      FavHttp.copyOrMoveFav(
-                        isCopy: isCopy,
-                        isFav: isFav,
-                        srcMediaId: mediaId,
-                        tarMediaId: checkedId,
-                        resources: removeList
-                            .map(
-                              (e) => switch (e) {
-                                LaterItemModel _ => e.aid,
-                                FavDetailItemModel _ => '${e.id}:${e.type}',
-                                _ => throw UnsupportedError(e.toString()),
-                              },
-                            )
-                            .join(','),
-                        mid: isCopy ? mid : null,
-                      ).then((res) {
-                        if (res.isSuccess) {
-                          ctr.handleSelect(checked: false);
-                          if (!isCopy) {
-                            ctr.loadingState
-                              ..value.data!.removeWhere(removeList.contains)
-                              ..notifyMutation();
-                            if (isFav) {
-                              (ctr as BaseFavController).updateCount?.call(
-                                removeList.length,
-                              );
-                            }
-                          }
-                          SmartDialog.dismiss();
-                          SmartDialog.showToast(
-                            tr('utils.request_utils.showtoast_ca3b64a6', [
-                              isCopy
-                                  ? tr('utils.request_utils.argument_63d90d97')
-                                  : tr('utils.request_utils.argument_fc6bb436'),
-                            ]),
-                          );
-                          if (context.mounted) finishRoute(context);
-                        } else {
-                          SmartDialog.dismiss();
-                          res.toast();
-                        }
-                      });
-                    }
-                  },
-                  child: Text(tr('utils.request_utils.text_36f33ada')),
-                ),
-              ],
-            );
-          },
-        );
-      } else {
-        res.toast();
-      }
-    });
   }
 
   static Future<void> validate(

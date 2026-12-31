@@ -1,8 +1,7 @@
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/domain/loading_state.dart';
-import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/features/favorites/presentation/media_actions.dart';
 import 'package:pilinarafuture/features/video/presentation/navigation.dart';
 import 'package:pilinarafuture/features/watch_later/presentation/actions.dart';
 import 'package:pilinarafuture/http/user.dart';
@@ -11,41 +10,36 @@ import 'package:pilinarafuture/models/common/later_view_type.dart';
 import 'package:pilinarafuture/models/common/video/source_type.dart';
 import 'package:pilinarafuture/models_new/later/data.dart';
 import 'package:pilinarafuture/models_new/later/list.dart';
-import 'package:pilinarafuture/pages/common/multi_select/base.dart';
 import 'package:pilinarafuture/pages/common/multi_select/multi_select_controller.dart';
 import 'package:pilinarafuture/pages/later/base_controller.dart';
-import 'package:pilinarafuture/presentation/page_model.dart' show ListQuery;
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/extension/scroll_controller_ext.dart';
 
 /// 稍后再看移除接口的 aids 参数：跳过没有 aid 的条目，避免把 null 拼成字面量
 String laterRemoveAids(Iterable<LaterItemModel> items) =>
-    items.map((item) => item.aid).nonNulls.join(',');
+    items.map((item) => item.aid).nonNulls.toSet().join(',');
 
-mixin BaseLaterController
-    on
-        ListQuery<LaterData, LaterItemModel>,
-        MultiSelectMixin<LaterItemModel>,
-        DeleteItemMixin<LaterData, LaterItemModel> {
-  ValueChanged<int>? updateCount;
+mixin BaseLaterController on MediaActions<LaterData, LaterItemModel> {
+  int get mid;
+  @override
+  int get transferMid => mid;
+  @override
+  String? resourceCode(LaterItemModel item) => item.aid?.toString();
 
-  Future<void> _removeItems(Set<LaterItemModel> removeList) async {
-    if (removeList.isEmpty) {
-      return;
-    }
-    final aids = laterRemoveAids(removeList);
-    if (aids.isEmpty) {
-      return;
-    }
-    SmartDialog.showLoading(msg: tr('pages.later.controller.msg_7af78bc8'));
-    final res = await removeFromWatchLater(aids: aids);
-    SmartDialog.dismiss();
-    if (res.isSuccess && !disposed) {
-      updateCount?.call(removeList.length);
-      await afterDelete(removeList);
-      return;
-    }
-  }
+  Future<void> _removeItems(Set<LaterItemModel> removeList) =>
+      runAction(() async {
+        final resources = removeList.map(resourceCode).nonNulls.toSet();
+        if (resources.isEmpty) return;
+        SmartDialog.showLoading(msg: tr('pages.later.controller.msg_7af78bc8'));
+        try {
+          final res = await removeFromWatchLater(
+            aids: laterRemoveAids(removeList),
+          );
+          if (res.isSuccess) reconcileResources(resources);
+        } finally {
+          SmartDialog.dismiss();
+        }
+      });
 
   @override
   void onRemove() {
@@ -59,11 +53,12 @@ mixin BaseLaterController
 }
 
 class LaterController extends SelectionPageModel<LaterData, LaterItemModel>
-    with BaseLaterController {
+    with MediaActions, BaseLaterController {
   LaterController(this.laterViewType, this.baseCtr);
   final LaterViewType laterViewType;
 
-  late final mid = activeAccounts.main.mid;
+  @override
+  int get mid => account.mid;
 
   final Signal<bool> asc = signal(false);
 
@@ -125,8 +120,10 @@ class LaterController extends SelectionPageModel<LaterData, LaterItemModel>
   }
 
   @override
-  ValueChanged<int>? get updateCount =>
-      (count) => baseCtr.counts[laterViewType.index] -= count;
+  void updateCount(int removed) {
+    final i = laterViewType.index;
+    baseCtr.counts[i] = (baseCtr.counts[i] - removed).clamp(0, 1 << 31);
+  }
 
   @override
   Future<void> onReload() {
