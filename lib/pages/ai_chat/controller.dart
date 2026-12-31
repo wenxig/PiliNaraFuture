@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/features/subtitles/data/source.dart';
+import 'package:pilinarafuture/features/subtitles/application/transcript.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 
 import 'dart:async';
@@ -291,7 +293,7 @@ class AiChatController extends GetxController {
 
     if (hasSubs) {
       final subtitle = _videoCtl.subtitles.first;
-      final body = await VideoHttp.fetchSubtitleBody(
+      final body = await subtitleSource.body(
         subtitle.subtitleUrl!,
         cancelToken: token,
       );
@@ -302,7 +304,7 @@ class AiChatController extends GetxController {
         );
         return;
       }
-      final processed = VideoHttp.preprocessSubtitlesForAi(body);
+      final processed = Transcript.forAnalysis(body);
       subtitleText = processed.text;
       if (processed.isTooLong) {
         _showSubtitleWarning();
@@ -436,7 +438,7 @@ class AiChatController extends GetxController {
         );
       }
 
-      final body = await VideoHttp.fetchSubtitleBody(
+      final body = await subtitleSource.body(
         subtitleUrl,
         cancelToken: token,
       );
@@ -463,7 +465,7 @@ class AiChatController extends GetxController {
         );
       }
 
-      final processed = VideoHttp.preprocessSubtitlesForAi(body);
+      final processed = Transcript.forAnalysis(body);
       return (
         part: part,
         page: page,

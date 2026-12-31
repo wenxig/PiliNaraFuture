@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/features/subtitles/data/source.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/storage/replace_file.dart';
 
@@ -37,7 +38,6 @@ import 'package:pilinarafuture/features/downloads/data/download_directory.dart';
 import 'package:pilinarafuture/observability/performance.dart';
 import 'package:pilinarafuture/utils/write_buffer.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
-import 'package:pilinarafuture/utils/subtitle_utils.dart';
 import 'package:flutter/foundation.dart'
     show kDebugMode, debugPrint, VoidCallback, ValueChanged;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
@@ -693,7 +693,7 @@ class DownloadService extends GetxService {
   ) async {
     try {
       if (sub.id == null || sub.subtitleUrl?.isNotEmpty != true) return false;
-      final bytes = await SubtitleUtils.getSubtitle(sub.subtitleUrl!);
+      final bytes = await subtitleSource.bytes(sub.subtitleUrl!);
       if (bytes == null) return false;
       final file = File(sub.toPath(entry.entryDirPath));
       await file.parent.create(recursive: true);

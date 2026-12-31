@@ -4,9 +4,6 @@ import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 
 import 'dart:async' show StreamSubscription, Timer;
-import 'dart:convert' show jsonDecode, utf8;
-import 'dart:io' show File;
-import 'dart:typed_data' show Uint8List;
 
 import 'package:pilinarafuture/common/widgets/button/icon_button.dart';
 import 'package:pilinarafuture/common/widgets/custom_icon.dart';
@@ -18,14 +15,12 @@ import 'package:pilinarafuture/http/danmaku.dart';
 import 'package:pilinarafuture/http/danmaku_block.dart';
 import 'package:pilinarafuture/http/live.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
-import 'package:pilinarafuture/http/video.dart';
 import 'package:pilinarafuture/models/common/super_resolution_type.dart';
 import 'package:pilinarafuture/models/common/video/author_play_speed.dart';
 import 'package:pilinarafuture/models/common/video/base_quality.dart';
 import 'package:pilinarafuture/models/common/video/video_decode_type.dart';
 import 'package:pilinarafuture/models/model_owner.dart';
 import 'package:pilinarafuture/models/video/play/url.dart';
-import 'package:pilinarafuture/models_new/video/video_play_info/subtitle.dart';
 import 'package:pilinarafuture/pages/common/common_intro_controller.dart';
 import 'package:pilinarafuture/domain/danmaku/metadata.dart';
 import 'package:pilinarafuture/pages/setting/models/play_settings.dart'
@@ -54,10 +49,9 @@ import 'package:pilinarafuture/utils/image_utils.dart';
 import 'package:pilinarafuture/utils/ios/pip_helper.dart';
 import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
-import 'package:pilinarafuture/domain/media_files.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/storage_utils.dart';
-import 'package:pilinarafuture/utils/subtitle_utils.dart';
+import 'package:pilinarafuture/domain/subtitles.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 import 'package:pilinarafuture/utils/video_utils.dart';
 import 'package:battery_plus/battery_plus.dart';
@@ -1117,32 +1111,17 @@ class HeaderControlState extends State<HeaderControl>
                   try {
                     final result = await FilePicker.pickFile(
                       type: .custom,
-                      allowedExtensions: SubtitleUtils.exts,
+                      allowedExtensions: SubtitleCodec.extensions,
                     );
                     if (result != null) {
                       final file = result.xFile;
-                      final path = file.path;
-                      final name = file.name;
-                      final length = videoDetailCtr.subtitles.length;
-                      final subtitle = await videoDetailCtr.loadFileSubtitle(
-                        path: path,
-                        fileName: name,
-                      );
-                      if (subtitle == null || videoDetailCtr.isClosed) return;
-                      videoDetailCtr.subtitles.add(
-                        Subtitle(
-                          id: null,
-                          lan: '',
-                          lanDoc: name.split('.').firstOrNull ?? name,
-                        ),
-                      );
-                      await videoDetailCtr.setSubtitle(length + 1);
+                      await videoDetailCtr.importSubtitle(file.path, file.name);
                     }
                   } catch (e) {
                     SmartDialog.showToast(
                       tr(
                         'pages.video.widgets.header_control.showtoast_f7c8903a',
-                        [e],
+                        [e.runtimeType],
                       ),
                     );
                   }
@@ -1725,36 +1704,6 @@ class HeaderControlState extends State<HeaderControl>
     });
   }
 
-  Future<Uint8List?> _loadSubtitleJsonBytes(Subtitle item) async {
-    if (item is LocalSubtitle) return File(item.path).readAsBytes();
-    final url = item.subtitleUrl;
-    if (url == null || url.isEmpty) return null;
-    return SubtitleUtils.getSubtitle(url);
-  }
-
-  Future<Uint8List?> _loadSubtitleVttBytes(int index, Subtitle item) async {
-    var subtitle = videoDetailCtr.vttSubtitles[index];
-    if (subtitle == null && item is LocalSubtitle) {
-      subtitle = await videoDetailCtr.loadFileSubtitle(
-        path: item.path,
-        fileName: MediaFiles.subtitleExt,
-        cacheIndex: index,
-      );
-    }
-    if (subtitle == null) {
-      final url = item.subtitleUrl;
-      if (url == null || url.isEmpty) return null;
-      final res = await VideoHttp.getSubtitles(url);
-      if (res == null) return null;
-      subtitle = (isData: true, id: res);
-      videoDetailCtr.vttSubtitles[index] = subtitle;
-    }
-    if (subtitle.isData) {
-      return Uint8List.fromList(utf8.encode(subtitle.id));
-    }
-    return File(subtitle.id).readAsBytes();
-  }
-
   void onExportSubtitle() {
     showDialog(
       context: context,
@@ -1777,43 +1726,41 @@ class HeaderControlState extends State<HeaderControl>
                 tr('pages.video.widgets.header_control.text_1c9a1950'),
                 style: const TextStyle(fontSize: 14),
               ),
-              Builder(
-                builder: (context) => StaticPopupMenuButton<SubtitleFormat>(
-                  tooltip: '',
-                  initialValue: format,
-                  onSelected: (value) {
-                    format = value;
-                    (context as Element).markNeedsBuild();
-                  },
-                  itemBuilder: (_) => SubtitleFormat.values
-                      .map(
-                        (e) => PopupMenuItem(
-                          value: e,
-                          height: 35,
-                          child: Text(e.label),
-                        ),
-                      )
-                      .toList(),
-                  child: Padding(
-                    padding: const .symmetric(horizontal: 2, vertical: 5),
-                    child: Text.rich(
-                      style: .new(fontSize: 14, color: secondary),
-                      TextSpan(
-                        children: [
-                          TextSpan(text: format.label),
-                          WidgetSpan(
-                            alignment: .middle,
-                            child: Icon(
-                              size: 14,
-                              MdiIcons.unfoldMoreHorizontal,
-                              color: secondary,
+              StatefulBuilder(
+                builder: (context, update) =>
+                    StaticPopupMenuButton<SubtitleFormat>(
+                      tooltip: '',
+                      initialValue: format,
+                      onSelected: (value) => update(() => format = value),
+                      itemBuilder: (_) => SubtitleFormat.values
+                          .map(
+                            (e) => PopupMenuItem(
+                              value: e,
+                              height: 35,
+                              child: Text(e.label),
                             ),
+                          )
+                          .toList(),
+                      child: Padding(
+                        padding: const .symmetric(horizontal: 2, vertical: 5),
+                        child: Text.rich(
+                          style: .new(fontSize: 14, color: secondary),
+                          TextSpan(
+                            children: [
+                              TextSpan(text: format.label),
+                              WidgetSpan(
+                                alignment: .middle,
+                                child: Icon(
+                                  size: 14,
+                                  MdiIcons.unfoldMoreHorizontal,
+                                  color: secondary,
+                                ),
+                              ),
+                            ],
                           ),
-                        ],
+                        ),
                       ),
                     ),
-                  ),
-                ),
               ),
             ],
           ),
@@ -1823,22 +1770,6 @@ class HeaderControlState extends State<HeaderControl>
               onPressed: () async {
                 Get.back();
                 try {
-                  Uint8List? bytes;
-                  switch (format) {
-                    case .vtt:
-                      bytes = await _loadSubtitleVttBytes(i, item);
-                    case .srt:
-                      final jsonBytes = await _loadSubtitleJsonBytes(item);
-                      if (jsonBytes == null) return;
-                      final body =
-                          jsonDecode(utf8.decode(jsonBytes))['body'] as List;
-                      bytes = Uint8List.fromList(
-                        utf8.encode(SubtitleUtils.json2Srt(body)),
-                      );
-                    case .json:
-                      bytes = await _loadSubtitleJsonBytes(item);
-                  }
-                  if (bytes == null) return;
                   final videoDetail = introController.videoDetail.value;
                   final name =
                       '${videoDetail.title}-${videoDetail.owner?.name}(${videoDetail.owner?.mid})-${videoDetailCtr.bvid}-${videoDetailCtr.cid.value}-${item.lanDoc}.${format.name}'
@@ -1848,6 +1779,11 @@ class HeaderControlState extends State<HeaderControl>
                                 : '/',
                             '_',
                           );
+                  final bytes = await videoDetailCtr.subtitleLibrary.export(
+                    item,
+                    format,
+                  );
+                  if (bytes == null) return;
                   // Reserved characters may not be used in file names. See: https://docs.microsoft.com/en-us/windows/win32/fileio/naming-a-file#naming-conventions
                   StorageUtils.saveBytes2File(name: name, bytes: bytes);
                 } catch (e, s) {

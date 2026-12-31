@@ -4947,6 +4947,7 @@
   "performance.op.page": "首次加载与刷新",
   "performance.op.pagination": "加载更多",
   "performance.op.api": "接口请求",
+  "performance.op.subtitle": "字幕加载与转换",
   "performance.op.replyArchive": "本地评论存档",
   "performance.op.downloadScan": "离线缓存目录扫描",
   "performance.op.downloadTransfer": "离线媒体下载",

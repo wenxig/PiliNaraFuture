@@ -9,7 +9,7 @@ import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 
 import 'dart:async';
-import 'dart:convert' show jsonDecode, utf8;
+import 'dart:convert' show jsonDecode;
 import 'dart:io';
 import 'dart:math' show Random, min;
 import 'dart:ui';
@@ -90,7 +90,8 @@ import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/utils/reply_scheme_helper.dart';
 import 'package:pilinarafuture/storage/boxes.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
-import 'package:pilinarafuture/utils/subtitle_utils.dart';
+import 'package:pilinarafuture/features/subtitles/application/library.dart';
+import 'package:pilinarafuture/features/subtitles/data/source.dart';
 import 'package:pilinarafuture/settings/appearance.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 import 'package:pilinarafuture/utils/video_utils.dart';
@@ -99,7 +100,7 @@ import 'package:collection/collection.dart';
 import 'package:dio/dio.dart' show Options;
 import 'package:extended_nested_scroll_view/extended_nested_scroll_view.dart'
     show ExtendedNestedScrollViewState;
-import 'package:flutter/foundation.dart' show kDebugMode, compute, kIsWeb;
+import 'package:flutter/foundation.dart' show kDebugMode, kIsWeb;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:flutter_volume_controller/flutter_volume_controller.dart';
 import 'package:get/get.dart';
@@ -107,8 +108,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pilinarafuture/plugin/pl_player/platform/player.dart'
     hide Subtitle;
 import 'package:path/path.dart' as path;
-
-typedef SubtitleData = ({bool isData, String id});
 
 class VideoDetailController extends GetxController
     with GetTickerProviderStateMixin, BlockMixin {
@@ -1700,7 +1699,10 @@ class VideoDetailController extends GetxController
 
   RxList<Subtitle> subtitles = RxList<Subtitle>();
   final danmakuMaskController = DanmakuMaskController();
-  final Map<int, ({bool isData, String id})> vttSubtitles = {};
+  final subtitleLibrary = SubtitleLibrary(
+    body: subtitleSource.body,
+    bytes: subtitleSource.bytes,
+  );
   late final RxInt vttSubtitlesIndex = (-1).obs;
   late final RxBool showVP = Pref.showViewPointsOverlay.obs;
   late final RxList<ViewPointSegment> viewPointList = <ViewPointSegment>[].obs;
@@ -1836,46 +1838,26 @@ class VideoDetailController extends GetxController
     }
 
     validSubs.sort();
-    vttSubtitles.clear();
-    for (var i = 0; i < validSubs.length; i++) {
-      final legacyPath = legacyPaths[validSubs[i]];
-      if (legacyPath != null) {
-        vttSubtitles[i] = (isData: false, id: legacyPath);
-      }
-    }
+    subtitleLibrary.clear();
+    legacyPaths.forEach(
+      (track, file) =>
+          subtitleLibrary.remember(track, SubtitleAsset.file(file)),
+    );
     await _setSubtitle(validSubs);
   }
 
-  Future<SubtitleData?> loadFileSubtitle({
-    required String path,
-    required String fileName,
-    int? cacheIndex,
-  }) async {
-    final subtitleCid = cid.value;
-    SubtitleData? data;
-    final length = cacheIndex ?? subtitles.length;
-    if (SubtitleUtils.isJson(fileName)) {
-      final file = File(path);
-      final stream = file.openRead().transform(utf8.decoder);
-      final buffer = StringBuffer();
-      await for (final chunk in stream) {
-        if (isClosed || cid.value != subtitleCid) return null;
-        buffer.write(chunk);
-      }
-      if (isClosed || cid.value != subtitleCid) return null;
-      String sub = buffer.toString();
-      sub = await compute<List, String>(
-        SubtitleUtils.json2Vtt,
-        jsonDecode(sub)['body'],
-      );
-      if (isClosed || cid.value != subtitleCid) return null;
-      data = (isData: true, id: sub);
-      vttSubtitles[length] = data;
-    } else {
-      data = (isData: false, id: path);
-      vttSubtitles[length] = data;
-    }
-    return data;
+  Future<void> importSubtitle(String path, String name) async {
+    final source = _sourceRevision;
+    final track = Subtitle(
+      id: null,
+      lan: '',
+      lanDoc: name.split('.').firstOrNull ?? name,
+    );
+    final asset = await subtitleLibrary.local(path, name);
+    if (isClosed || source != _sourceRevision) return;
+    subtitleLibrary.remember(track, asset);
+    subtitles.add(track);
+    await setSubtitle(subtitles.length);
   }
 
   // 设定字幕轨道
@@ -1926,39 +1908,22 @@ class VideoDetailController extends GetxController
     vttSecondarySubtitlesIndex.value = index;
   }
 
-  /// 取 subtitles[subIdx] 的 VTT 播放地址(本地文件路径或 memory:// 数据),
-  /// 网络字幕转换结果缓存于 [vttSubtitles]。
   Future<String?> _resolveVttUri(int subIdx) async {
     if (subIdx < 0 || subIdx >= subtitles.length) return null;
-    final rawSub = subtitles[subIdx];
-    final subtitleCid = cid.value;
-    var subtitle = vttSubtitles[subIdx];
+    final track = subtitles[subIdx];
+    final source = _sourceRevision;
+    bool current() =>
+        !isClosed &&
+        source == _sourceRevision &&
+        subIdx < subtitles.length &&
+        identical(track, subtitles[subIdx]);
     try {
-      if (subtitle == null) {
-        if (rawSub is LocalSubtitle) {
-          subtitle = await loadFileSubtitle(
-            path: rawSub.path,
-            fileName: MediaFiles.subtitleExt,
-            cacheIndex: subIdx,
-          );
-        } else if (rawSub.subtitleUrl case final url? when url.isNotEmpty) {
-          final result = await VideoHttp.getSubtitles(url);
-          if (result != null) subtitle = (isData: true, id: result);
-        }
-      }
-      if (isClosed ||
-          cid.value != subtitleCid ||
-          subIdx >= subtitles.length ||
-          !identical(rawSub, subtitles[subIdx]) ||
-          subtitle == null) {
-        return null;
-      }
-      vttSubtitles[subIdx] = subtitle;
-      return subtitle.isData ? 'memory://${subtitle.id}' : subtitle.id;
-    } catch (e) {
-      if (!isClosed) {
+      final data = await subtitleLibrary.resolve(track);
+      return current() ? data?.uri : null;
+    } catch (error) {
+      if (current()) {
         SmartDialog.showToast(
-          tr('pages.video.controller.showtoast_a961b880', [e]),
+          tr('pages.video.controller.showtoast_a961b880', [error.runtimeType]),
         );
       }
       return null;
@@ -2088,7 +2053,7 @@ class VideoDetailController extends GetxController
     vttSubtitlesIndex.value = 0;
     final res = await _getPlayInfo();
     if (!isCurrent()) return;
-    vttSubtitles.clear();
+    subtitleLibrary.clear();
     // 副字幕不跨 P/视频保留;同时清掉 mpv 的 secondary-sid 选项,
     // 避免残留选项与下个视频 sub-add 产生的轨道 id 冲突
     await setSecondarySubtitle(0);
@@ -2245,7 +2210,7 @@ class VideoDetailController extends GetxController
       ..dispose();
     animController = null;
     subtitles.clear();
-    vttSubtitles.clear();
+    subtitleLibrary.clear();
     _acceptingAudioSync = false;
     _pendingAudioSyncPosition = null;
     danmakuMaskController.dispose();
@@ -2327,7 +2292,7 @@ class VideoDetailController extends GetxController
     // subtitle
     subtitles.clear();
     vttSubtitlesIndex.value = -1;
-    vttSubtitles.clear();
+    subtitleLibrary.clear();
 
     if (plPlayerController.showViewPoints) {
       viewPointList.clear();

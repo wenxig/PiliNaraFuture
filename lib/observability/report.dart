@@ -39,6 +39,7 @@ enum Operation {
   firstPicture,
   buffering,
   seek,
+  subtitle,
   commentFilter,
   replyArchive,
   danmakuIndex,
