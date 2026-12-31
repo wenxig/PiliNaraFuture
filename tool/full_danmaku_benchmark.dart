@@ -28,6 +28,8 @@ const options = DanmakuOption(
 final directory = Directory(Platform.environment['DM_BENCH_DIR']!);
 final renderer = Platform.environment['DM_RENDERER'] ?? 'full';
 final baseline = renderer == 'baseline';
+final leadMs = (int.tryParse(Platform.environment['DM_LEAD_MS'] ?? '') ?? 0)
+    .clamp(0, 10000);
 final sample = Platform.environment['DM_SAMPLE'] ?? 'real-1000';
 
 Future<void> main() async {
@@ -133,7 +135,7 @@ class _BenchState extends State<Bench> with SingleTickerProviderStateMixin {
       await player.openMedia(
         Media(
           '${directory.path}/video.mp4',
-          start: Duration(milliseconds: start - 1000),
+          start: Duration(milliseconds: start - leadMs - 1000),
         ),
       );
       await video!.waitUntilFirstFrameRendered.timeout(
@@ -149,7 +151,7 @@ class _BenchState extends State<Bench> with SingleTickerProviderStateMixin {
     if (!ready) return;
     final ms = player.state.position.inMilliseconds;
     final dt = ms - start;
-    if (dt < 0 || dt > 15000) return;
+    if (dt < -leadMs || dt > 15000) return;
     if (leg == 0 && dt >= 4200) {
       ready = false;
       _seek();
@@ -161,7 +163,9 @@ class _BenchState extends State<Bench> with SingleTickerProviderStateMixin {
       _finish();
       return;
     }
-    phase = leg == 1
+    phase = dt < 0
+        ? 'preload'
+        : leg == 1
         ? 'seek'
         : dt < 1200
         ? 'cold'
@@ -235,6 +239,10 @@ class _BenchState extends State<Bench> with SingleTickerProviderStateMixin {
       if (!baseline) 'rendering': scene.renderingStats,
       'sample': sample,
       'startMs': start,
+      if (leadMs > 0) ...{
+        'leadMs': leadMs,
+        'preload': _stats('preload', report),
+      },
       'expected': items.length,
       'view': [view.physicalSize.width, view.physicalSize.height],
       'dpr': view.devicePixelRatio,

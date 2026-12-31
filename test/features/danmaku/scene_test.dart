@@ -175,4 +175,41 @@ void main() {
     await pixels(scene, 2500, []);
     expect(scene.atlasBytes, lessThanOrEqualTo(budget));
   });
+  test('lookahead respects visible textures, is incremental and never paints early', () async {
+    final active = DanmakuElem(
+      idStr: 'a',
+      content: 'Live',
+      mode: 5,
+      fontsize: 25,
+      color: 0xaaaaaa,
+    );
+    final items = [
+      active,
+      for (var i = 0; i < 50; i++)
+        DanmakuElem(
+          idStr: '$i',
+          content: 'Future $i',
+          mode: 1,
+          progress: 4100,
+          fontsize: 25,
+        ),
+    ];
+    final scene = FullDanmakuScene(options, atlasScale: 2)..replace(items);
+    addTearDown(scene.dispose);
+    final frame = await pixels(scene, 0, []);
+    final first = scene.atlasBytes;
+    final seen = <String>[];
+    for (final ms in [650, 666, 682, 698]) {
+      expect(await pixels(scene, ms, seen), frame);
+    }
+    expect(seen, ['a', 'a', 'a', 'a']);
+    expect(scene.atlasBytes, greaterThan(first));
+    expect(scene.renderingStats['pages'], lessThanOrEqualTo(5));
+    seen.clear();
+    await pixels(scene, 4200, seen);
+    expect(seen, unorderedEquals(items.map((e) => e.idStr)));
+    expect(await pixels(scene, 0, []), frame);
+    scene.replace([active]);
+    expect(scene.atlasBytes, first);
+  });
 }

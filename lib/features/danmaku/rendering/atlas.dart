@@ -83,6 +83,18 @@ final class TextAtlas {
     );
   }
 
+  /// Use idle space only. Never invalidate the current plan in order to
+  /// prepare future text. Keep room for seek targets and newly arrived data.
+  bool get canPrefetch => scale > 0 && _bytes < budget ~/ 2 && pageCount < 192;
+
+  void prefetch(Set<LabelStyle> styles, LabelCache labels) {
+    if (!canPrefetch || styles.isEmpty) return;
+    appPerformance.measureSync(
+      Operation.danmakuLayout,
+      () => _populate(styles, _pages.keys.toSet(), labels),
+    );
+  }
+
   void _populate(
     Set<LabelStyle> missing,
     Set<Image> reserved,

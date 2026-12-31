@@ -66,25 +66,47 @@ final class FullDanmakuScene {
     if (changed || warmed) _labels.trim(_plan.pinned);
   }
 
+  int _batchSize = 8;
+
   bool _preschedule(int ms) {
-    // Limit both time and count. A single expensive paragraph can run over
-    // budget but never starts another one in the same frame.
-    var warmed = false;
+    final horizon = ms + 3500;
+    if (!_timeline.hasUpcoming(horizon)) return false;
+    final preload = _atlas.canPrefetch;
+    // At most one small group per display frame. If the preceding group was
+    // expensive (font fallback, a cold GPU), decrease the following one.
+    final batch = <LabelStyle>{};
+    var shaped = 0;
     _timer
       ..reset()
       ..start();
-    for (var i = 0; i < 32 && _timer.elapsedMicroseconds < 900; i++) {
-      final next = _timeline.nextBefore(ms + 750);
+    for (var i = 0; i < 32 && batch.length + shaped < _batchSize; i++) {
+      final next = _timeline.nextBefore(horizon);
       if (next == null) break;
-      if (_labels.contains(next.style) ||
-          next.special == null && _atlas[next.style] != null) {
-        continue;
+      final style = next.style;
+      if (next.special == null) {
+        if (_atlas[style] != null) continue;
+        if (preload) {
+          batch.add(style);
+          continue;
+        }
+        // Under pressure, group the visible labels together when due.
+        if (_atlas.scale > 0) continue;
       }
-      _labels.resolve(next.style);
-      warmed = true;
+      if (!_labels.contains(style)) {
+        _labels.resolve(style);
+        shaped++;
+        if (_timer.elapsedMicroseconds >= 1200) break;
+      }
     }
+    _atlas.prefetch(batch, _labels);
     _timer.stop();
-    return warmed;
+    if (batch.isEmpty && shaped == 0) return false;
+    if (_timer.elapsedMicroseconds > 2000) {
+      _batchSize = (_batchSize ~/ 2).clamp(1, 8);
+    } else if (_timer.elapsedMicroseconds < 1400 && _batchSize < 8) {
+      _batchSize++;
+    }
+    return true;
   }
 
   void dispose() {

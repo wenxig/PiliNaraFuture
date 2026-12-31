@@ -166,9 +166,10 @@ final class CueTimeline {
     if (_expiry == null || end < _expiry!) _expiry = end;
   }
 
+  bool hasUpcoming(int horizon) =>
+      _ahead < _items.length && _items[_ahead].progress <= horizon;
+
   /// Consume each look-ahead entry once, including when many share a timestamp.
   DanmakuCue? nextBefore(int horizon) =>
-      _ahead < _items.length && _items[_ahead].progress <= horizon
-      ? _items[_ahead++]
-      : null;
+      hasUpcoming(horizon) ? _items[_ahead++] : null;
 }
