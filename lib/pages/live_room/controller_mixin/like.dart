@@ -1,6 +1,6 @@
 part of 'package:pilinarafuture/pages/live_room/controller.dart';
 
-mixin _LiveLikeMixin on GetxController, _LiveDataMixin {
+mixin _LiveLikeMixin on ViewModel, _LiveDataMixin {
   Timer? _likeClickTimer;
   final Signal<int> likeClickTime = signal(0);
 
@@ -30,7 +30,7 @@ mixin _LiveLikeMixin on GetxController, _LiveDataMixin {
       uid: mid,
       anchorId: roomInfoH5.value?.roomInfo?.uid,
     );
-    if (silent || isClosed) return;
+    if (silent || disposed) return;
     if (res.isSuccess) {
       SmartDialog.showToast(
         tr('pages.live_room.controller_mixin.like.showtoast_1b3f994b'),
@@ -41,10 +41,8 @@ mixin _LiveLikeMixin on GetxController, _LiveDataMixin {
   }
 
   @override
-  void onClose() {
-    if (!isInPipMode.value) {
-      _flushLikes();
-    }
-    super.onClose();
+  void release() {
+    _flushLikes();
+    super.release();
   }
 }

@@ -6,7 +6,6 @@ import 'package:canvas_danmaku/canvas_danmaku.dart';
 import 'package:easy_debounce/easy_throttle.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
@@ -14,7 +13,6 @@ import 'package:pilinarafuture/common/app_motion.dart';
 import 'package:pilinarafuture/common/widgets/dialog/report.dart';
 import 'package:pilinarafuture/common/widgets/image/platform_image.dart';
 import 'package:pilinarafuture/design/load_feedback.dart';
-import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/domain/danmaku/metadata.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
@@ -49,7 +47,7 @@ import 'package:pilinarafuture/plugin/pl_player/controller.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/data_source.dart';
 import 'package:pilinarafuture/plugin/pl_player/utils/danmaku_options.dart';
 import 'package:pilinarafuture/router/navigation.dart';
-import 'package:pilinarafuture/settings/appearance.dart';
+import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/tcp/live.dart';
@@ -80,7 +78,7 @@ const int _kMaxChatCount = 500;
 const int _kTrimCount = _kMaxChatCount + 50;
 const int _kSafeTrimIndex = 200;
 
-class LiveRoomController extends GetxController
+class LiveRoomController extends ViewModel
     with
         _LiveDataMixin,
         _LiveSCMixin,
@@ -123,9 +121,18 @@ class LiveRoomController extends GetxController
       !plPlayerController.isDesktopPip;
 
   void startService({bool startTrace = true, bool startDM = true}) {
+    if (disposed) return;
     if (startTrace) _startRoomHeartbeat();
     _startLiveTimeTimer();
     if (startDM) startLiveMsgStream();
+  }
+
+  void yieldPlayback() {
+    _playRequest++;
+    _stopSizeSub();
+    _unbindNeedsPlayerInitIfOwned();
+    PlPlayerController.releaseOwner(mediaOwner);
+    stopService();
   }
 
   void stopService({bool stopTrace = true, bool stopDM = true}) {
@@ -153,18 +160,9 @@ class LiveRoomController extends GetxController
     }
   }
 
-  /// 退休小窗保活的旧直播 controller：清理定时器、弹幕流、点赞防抖
-  void disposeAfterPip() {
-    isInPipMode.value = false;
-    _unbindNeedsPlayerInitIfOwned();
-    stopService();
-    _flushLikes();
-    danmakuController = null;
-  }
-
   @override
-  void onInit() {
-    super.onInit();
+  void initialize() {
+    super.initialize();
     bindNeedsPlayerInit();
 
     // 直接透传构造函数传入的 fromPip 标志，因为它在 view.dart 中已经经过了校验
@@ -191,7 +189,7 @@ class LiveRoomController extends GetxController
     bool autoplay = true,
     bool autoFullScreenFlag = false,
   }) {
-    if (videoUrl == null) {
+    if (disposed || videoUrl == null) {
       return null;
     }
     // 如果是从小窗返回，播放器已在播放，跳过初始化
@@ -205,9 +203,10 @@ class LiveRoomController extends GetxController
     }
 
     // 确保播放器处于直播模式
-    plPlayerController.isLive = true;
-
-    return plPlayerController
+    final request = _playRequest;
+    final address = videoUrl;
+    final player = plPlayerController..isLive = true;
+    return player
         .setDataSource(
           NetworkSource(videoSource: videoUrl!, audioSource: null),
           isLive: true,
@@ -217,7 +216,12 @@ class LiveRoomController extends GetxController
           roomId: roomId,
         )
         .then((_) async {
-          if (!autoplay) {
+          if (!autoplay ||
+              disposed ||
+              request != _playRequest ||
+              videoUrl != address ||
+              !identical(plPlayerController, player) ||
+              !identical(PlPlayerController.playOwner, mediaOwner)) {
             return;
           }
           final isActuallyPlaying =
@@ -228,17 +232,24 @@ class LiveRoomController extends GetxController
         });
   }
 
+  int _playRequest = 0;
   Future<void> queryLiveUrl({bool autoFullScreenFlag = false}) async {
+    if (disposed) return;
+    final request = ++_playRequest;
+    bool current() => !disposed && request == _playRequest;
+
     currentQn.value ??= .fromCode(
       await ConnectivityUtils.isWiFi
           ? Pref.liveQuality
           : Pref.liveQualityCellular,
     );
+    if (!current()) return;
     final res = await LiveHttp.liveRoomInfo(
       roomId: roomId,
       qn: currentQn.value!.code,
       onlyAudio: plPlayerController.onlyPlayAudio.value,
     );
+    if (!current()) return;
     if (res case Success(:final response)) {
       if (response.liveStatus != 1) {
         if (response.liveStatus == 0 || response.liveStatus == 2) {
@@ -281,6 +292,7 @@ class LiveRoomController extends GetxController
 
       // 置于 initLiveUrl 之后：恢复场景的首次拉取靠该标志让 playerInit 跳过
       // 数据源重建，完成后清零，切换路线/画质才会真正重建数据源
+      if (!current()) return;
       isReturningFromPip = false;
       isUnstartedRoom.value = false;
       isLoaded.value = true;
@@ -460,7 +472,7 @@ class LiveRoomController extends GetxController
     if (isMainLogin && mid != anchor) {
       optional(() async {
         final result = await activeRelationships.read(anchor);
-        if (isControllerClosed) return;
+        if (disposed) return;
         if (result case Success(:final response)) {
           relation.value = response.attribute;
         }
@@ -473,7 +485,7 @@ class LiveRoomController extends GetxController
         page: 1,
         type: .online_rank,
       );
-      if (isControllerClosed) return;
+      if (disposed) return;
       if (result case Success(:final response)) {
         viewers.value = [...response.item?.take(3) ?? const []];
       }
@@ -481,7 +493,7 @@ class LiveRoomController extends GetxController
     final revision = viewsRevision;
     await optional(() async {
       final result = await LiveHttp.roomBoard(RoomBoard.views, id, anchor);
-      if (!isControllerClosed && revision == viewsRevision) {
+      if (!disposed && revision == viewsRevision) {
         views.value = [...result.entries];
       }
     });
@@ -489,8 +501,8 @@ class LiveRoomController extends GetxController
 
   Future<void> queryLiveInfoH5() async {
     final res = await LiveHttp.liveRoomInfoH5(roomId: roomId);
+    if (disposed) return;
     if (res case Success(:final response)) {
-      if (isControllerClosed) return;
       roomInfoH5.value = response;
       likes.value = response.likes;
       if (response.roomInfo?.uid case final anchor?) {
@@ -517,51 +529,32 @@ class LiveRoomController extends GetxController
     await nav.open(RouteId.dlna, parameters: {'url': url, 'title': ?castTitle});
   }
 
+  ValueChanged<String>? onIssue;
+
   void _showDialog(String title) {
-    showDialog(
-      context: Get.context!,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(title),
-        actions: [
-          TextButton(
-            onPressed: () => finishRoute(dialogContext),
-            child: Text(
-              tr('pages.live_room.controller.text_3fd47edc'),
-              style: TextStyle(color: appTheme.theme.colorScheme.outline),
-            ),
-          ),
-          TextButton(
-            onPressed: () {
-              if (plPlayerController.isDesktopPip) {
-                plPlayerController.exitDesktopPip();
-              }
-              Get
-                ..back()
-                ..back();
-            },
-            child: Text(tr('pages.live_room.controller.text_498e1d59')),
-          ),
-        ],
-      ),
-    );
+    if (disposed) return;
+    if (onIssue case final show?) {
+      show(title);
+    } else {
+      SmartDialog.showToast(title);
+    }
   }
 
   final _heartbeatOwner = Object();
 
   void _startRoomHeartbeat() {
     final upId = ruid;
-    if (!isClosed && heartbeat.isLogin && upId != null) {
+    if (!disposed && heartbeat.isLogin && upId != null) {
       LiveHttp.startLiveHeartbeat(roomId, upId, owner: _heartbeatOwner);
     }
   }
 
   @override
-  void onClose() {
-    if (!isInPipMode.value) {
-      _unbindNeedsPlayerInitIfOwned();
-      stopService();
-    }
-    super.onClose();
+  void release() {
+    onIssue = null;
+    onRequestInAppPip = null;
+    yieldPlayback();
+    super.release();
   }
 
   // 修改画质
@@ -577,13 +570,13 @@ class LiveRoomController extends GetxController
     SmartDialog.showToast(tr('pages.live_room.controller.showtoast_14a2c5dc'));
   }
 
-  void reportSC(SuperChatItem item) {
+  void reportSC(BuildContext context, SuperChatItem item) {
     if (!isMainLogin) {
       toastNotLogin();
       return;
     }
     autoWrapReportDialog(
-      Get.context!,
+      context,
       ReportOptions.liveDanmakuReport,
       withContent: ReportOptions.liveDanmakuReportCheck,
       contentRequired: ReportOptions.liveDanmakuReportCheck,

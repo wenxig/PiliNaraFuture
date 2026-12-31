@@ -8,7 +8,7 @@ mixin _LiveBlockMixin on _LiveMedalMixin {
     final revision = _medals.revision;
     final apply = _rules.beginRead(room);
     final res = await LiveHttp.getLiveInfoByUser(room);
-    if (isControllerClosed || roomId != room) return;
+    if (disposed || roomId != room) return;
     if (res case Success(:final response)) {
       if (response.medal case final medal?) {
         _roomMedal(medal, revision);

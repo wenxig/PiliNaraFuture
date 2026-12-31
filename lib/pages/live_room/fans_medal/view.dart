@@ -271,7 +271,7 @@ class _FansMedalListState extends State<_FansMedalList> {
       final isWearing = item.medal.wearingStatus == 1;
       final room = widget.liveRoomController;
       final ok = await widget.medalController.toggle(item);
-      if (!ok || room.isControllerClosed) return;
+      if (!ok || room.disposed) return;
       final res = await room.getUserMedal();
       if (!mounted) return;
       if (isWearing) {

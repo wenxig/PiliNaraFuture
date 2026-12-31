@@ -1,11 +1,11 @@
 part of 'package:pilinarafuture/pages/live_room/controller.dart';
 
-mixin _LiveTimeMixin on GetxController, _LiveDataMixin {
+mixin _LiveTimeMixin on ViewModel, _LiveDataMixin {
   Timer? _liveTimeTimer;
   late final liveTime = Signal<int?>(null);
 
   void _startLiveTimeTimer() {
-    if (isControllerClosed) return;
+    if (disposed) return;
     if (liveTime.value != null) {
       _liveTimeTimer ??= Timer.periodic(
         const Duration(minutes: 5),

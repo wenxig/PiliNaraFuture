@@ -1,11 +1,8 @@
 part of 'package:pilinarafuture/pages/live_room/controller.dart';
 
-mixin _LiveDataMixin on GetxController {
+mixin _LiveDataMixin on ViewModel {
   final isLoaded = signal(false);
-  final isInPipMode = signal(false);
   final isUnstartedRoom = signal(false);
-
-  bool get isControllerClosed => isClosed && !isInPipMode.value;
 
   String get heroTag;
   int? ruid;
@@ -32,19 +29,17 @@ mixin _LiveDataMixin on GetxController {
   late bool isFullScreen = false;
 
   @override
-  void onInit() {
+  void initialize() {
     final mainAccount = activeAccounts.main;
     heartbeat = activeAccounts.heartbeat;
     isMainLogin = mainAccount.isLogin;
     mid = mainAccount.mid;
-    super.onInit();
+    super.initialize();
   }
 
   @override
-  void onClose() {
-    if (!isInPipMode.value) {
-      danmakuController = null;
-    }
-    super.onClose();
+  void release() {
+    danmakuController = null;
+    super.release();
   }
 }

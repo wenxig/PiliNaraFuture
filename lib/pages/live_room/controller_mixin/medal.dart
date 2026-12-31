@@ -1,6 +1,6 @@
 part of 'package:pilinarafuture/pages/live_room/controller.dart';
 
-mixin _LiveMedalMixin on GetxController, _LiveDataMixin {
+mixin _LiveMedalMixin on ViewModel, _LiveDataMixin {
   final _ownsMedal = signal(false);
   bool get hasMedal => _ownsMedal.value;
   final medal = Signal<UinfoMedal?>(null);
@@ -8,19 +8,19 @@ mixin _LiveMedalMixin on GetxController, _LiveDataMixin {
   int _readMedal = 0;
 
   @override
-  void onInit() {
-    super.onInit();
+  void initialize() {
+    super.initialize();
     _medals = activeMedals;
   }
 
   Future<bool> getUserMedal() async {
     final anchor = ruid;
-    if (isControllerClosed || anchor == null || !_medals.current) return false;
+    if (disposed || anchor == null || !_medals.current) return false;
     final target = roomId;
     final read = ++_readMedal;
     final revision = _medals.revision;
     final res = await LiveHttp.userMedalInfo(uid: mid, upId: anchor);
-    if (isControllerClosed ||
+    if (disposed ||
         !_medals.current ||
         revision != _medals.revision ||
         target != roomId ||
@@ -50,8 +50,7 @@ mixin _LiveMedalMixin on GetxController, _LiveDataMixin {
       return;
     }
     final target = roomId;
-    bool sameRoom() =>
-        !isControllerClosed && roomId == target && anchor == ruid;
+    bool sameRoom() => !disposed && roomId == target && anchor == ruid;
     if ((candidate.id ?? 0) <= 0) {
       if (anchor == null) return;
       candidate = (await LiveHttp.userMedalInfo(

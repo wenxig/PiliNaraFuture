@@ -1,6 +1,6 @@
 part of 'package:pilinarafuture/pages/live_room/controller.dart';
 
-mixin _LiveSizeMixin on GetxController, _LiveDataMixin {
+mixin _LiveSizeMixin on ViewModel, _LiveDataMixin {
   StreamSubscription? _sizeSub;
   final streamAspectRatio = Signal<double?>(null);
 
@@ -13,7 +13,7 @@ mixin _LiveSizeMixin on GetxController, _LiveDataMixin {
   }
 
   void _startSizeSub() {
-    if (isControllerClosed) return;
+    if (disposed) return;
     _stopSizeSub();
     final player = plPlayerController.videoPlayerController;
     if (player == null) return;
@@ -29,8 +29,8 @@ mixin _LiveSizeMixin on GetxController, _LiveDataMixin {
   }
 
   @override
-  void onClose() {
+  void release() {
     _stopSizeSub();
-    super.onClose();
+    super.release();
   }
 }

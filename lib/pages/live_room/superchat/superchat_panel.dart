@@ -55,7 +55,7 @@ class _SuperChatPanelState extends DebouncedInputState<SuperChatPanel, bool>
             onRemove: () => schedule(true),
             persistentSC: persistentSC,
             superChatTimeType: superChatTimeType,
-            onReport: () => widget.controller.reportSC(item),
+            onReport: () => widget.controller.reportSC(context, item),
           );
         },
         separatorBuilder: (_, _) => const SizedBox(height: 8),

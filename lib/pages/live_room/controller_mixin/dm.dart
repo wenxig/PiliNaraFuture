@@ -1,7 +1,6 @@
 part of 'package:pilinarafuture/pages/live_room/controller.dart';
 
-mixin _LiveDMMixin
-    on GetxController, _LiveDataMixin, _LiveSCMixin, _LiveBlockMixin {
+mixin _LiveDMMixin on ViewModel, _LiveDataMixin, _LiveSCMixin, _LiveBlockMixin {
   LiveDmInfoData? dmInfo;
   final chatDraft = LiveChatDraft();
 
@@ -14,9 +13,9 @@ mixin _LiveDMMixin
   late final ScrollController scrollController;
 
   @override
-  void onInit() {
+  void initialize() {
     scrollController = ScrollController()..addListener(_scrollListener);
-    super.onInit();
+    super.initialize();
   }
 
   Future<void> prefetchDM() async {
@@ -99,14 +98,12 @@ mixin _LiveDMMixin
   }
 
   @override
-  void onClose() {
-    if (!isInPipMode.value) {
-      messages.clear();
-      chatDraft.reset();
-      scrollController
-        ..removeListener(_scrollListener)
-        ..dispose();
-    }
-    super.onClose();
+  void release() {
+    messages.clear();
+    chatDraft.reset();
+    scrollController
+      ..removeListener(_scrollListener)
+      ..dispose();
+    super.release();
   }
 }

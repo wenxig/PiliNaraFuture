@@ -82,7 +82,7 @@ mixin LiveMedalMixin<T extends StatefulWidget> on State<T> {
         ),
       ),
     );
-    if (!mounted || action == null || liveController.isControllerClosed) return;
+    if (!mounted || action == null || liveController.disposed) return;
     switch (action) {
       case _MedalAction.settings:
         await showMedalSettings(context, theme: pageTheme);

@@ -149,7 +149,7 @@ class LiveRoomChatPanel extends StatelessWidget {
                   item: item,
                   persistentSC: true,
                   superChatTimeType: liveRoomController.superChatTimeType,
-                  onReport: () => liveRoomController.reportSC(item),
+                  onReport: () => liveRoomController.reportSC(context, item),
                 );
               }
               return null;

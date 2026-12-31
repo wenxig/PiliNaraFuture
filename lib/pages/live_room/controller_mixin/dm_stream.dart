@@ -2,7 +2,7 @@ part of 'package:pilinarafuture/pages/live_room/controller.dart';
 
 mixin _LiveDMStreamMixin
     on
-        GetxController,
+        ViewModel,
         _LiveDMTrimMixin,
         _LiveSCMixin,
         _LiveDMMixin,

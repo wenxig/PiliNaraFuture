@@ -7,6 +7,7 @@ Future<bool> showConfirmDialog({
   required BuildContext context,
   required Widget title,
   Widget? content,
+  String? cancelLabel,
   String? confirmLabel,
   VoidCallback? onConfirm,
 }) async {
@@ -19,7 +20,7 @@ Future<bool> showConfirmDialog({
         TextButton(
           onPressed: () => finishRoute(context, false),
           child: Text(
-            tr('common.widgets.dialog.dialog.text_2cd0f3be'),
+            cancelLabel ?? tr('common.widgets.dialog.dialog.text_2cd0f3be'),
             style: TextStyle(color: ColorScheme.of(context).outline),
           ),
         ),

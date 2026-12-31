@@ -29,7 +29,7 @@ extension LiveComposer on LiveRoomController {
       toastNotLogin();
       return;
     }
-    if (!context.mounted || isControllerClosed) return;
+    if (!context.mounted || disposed) return;
     final target = roomId;
     final actor = activeAccounts.main;
     final editor = chatDraft.begin(
@@ -37,7 +37,7 @@ extension LiveComposer on LiveRoomController {
       actor,
       initial: initial,
       active: () =>
-          !isControllerClosed &&
+          !disposed &&
           roomId == target &&
           identical(activeAccounts.main, actor),
     );
