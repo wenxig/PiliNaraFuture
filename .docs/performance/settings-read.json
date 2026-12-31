@@ -1,0 +1,50 @@
+{
+  "environment": "Intel macOS, Flutter 3.50.2, flutter_tester JIT, in-memory Hive",
+  "readsPerRound": 200000,
+  "warmupRounds": 1,
+  "before": {
+    "revision": "7919944c2",
+    "allUs": [
+      136250,
+      91049,
+      89907,
+      94015,
+      95613,
+      94647,
+      103248,
+      100256,
+      95028
+    ],
+    "medianUs": 94837.5
+  },
+  "after": {
+    "revision": "b8458cbf1",
+    "allUs": [
+      49814,
+      26643,
+      26078,
+      27852,
+      27667,
+      28496,
+      30521,
+      28360,
+      27466
+    ],
+    "medianUs": 27759.5
+  },
+  "repeat": {
+    "revision": "b624ef15e",
+    "allUs": [
+      57956,
+      38686,
+      34327,
+      35789,
+      34744,
+      34085,
+      36597,
+      36445,
+      35971
+    ],
+    "medianUs": 35880.0
+  }
+}
