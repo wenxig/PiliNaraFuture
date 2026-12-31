@@ -602,7 +602,7 @@ Map<String, WidgetBuilder> cases(int mode, double scale) {
     '观看历史': (_) => rows(
       (i) => HistoryItem(
         ctr: _Selection(),
-        onDelete: (_, _) {},
+        onDelete: () {},
         item: HistoryItemModel.fromJson({
           'history': {'business': i.isEven ? 'pgc' : 'archive'},
           'title': label(i),
