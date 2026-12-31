@@ -1,8 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart' show listEquals;
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart' hide TextField;
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
@@ -12,12 +10,10 @@ import 'package:pilinarafuture/common/widgets/flutter/text_field/text_field.dart
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show platformClampingPhysics;
-import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
-import 'package:pilinarafuture/features/accounts/application/selection.dart';
-import 'package:pilinarafuture/features/dynamics/data/feed_session.dart';
+import 'package:pilinarafuture/features/dynamics/domain/post_payload.dart';
+import 'package:pilinarafuture/features/dynamics/presentation/post_editor.dart';
 import 'package:pilinarafuture/features/replies/data/commands.dart';
-import 'package:pilinarafuture/http/dynamics.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/dynamics/result.dart';
 import 'package:pilinarafuture/models_new/dynamic/dyn_mention/item.dart';
@@ -25,7 +21,6 @@ import 'package:pilinarafuture/pages/common/publish/common_rich_text_pub_page.da
 import 'package:pilinarafuture/pages/common/publish/discard_guard.dart';
 import 'package:pilinarafuture/pages/emote/view.dart';
 import 'package:pilinarafuture/state/signals.dart';
-import 'package:pilinarafuture/utils/request_utils.dart';
 
 class RepostPanel extends CommonRichTextPubPage {
   const RepostPanel({
@@ -67,7 +62,7 @@ class RepostPanel extends CommonRichTextPubPage {
   State<RepostPanel> createState() => _RepostPanelState();
 }
 
-class _RepostPanelState extends CommonRichTextPubPageState<RepostPanel>
+class _RepostPanelState extends PostEditor<RepostPanel>
     with SingleTickerProviderStateMixin {
   bool _expanded = false;
 
@@ -456,66 +451,43 @@ class _RepostPanelState extends CommonRichTextPubPageState<RepostPanel>
     }
   }
 
-  Future<void> _replyIfNeeded() async {
-    final replyInfo = widget.replyInfo;
-    if (replyInfo == null || !_reply.value || editController.items.isEmpty) {
-      return;
+  Future<LoadingState<void>> Function()? _comment(String message) {
+    final target = widget.replyInfo;
+    if (target == null || !_reply.value || editController.items.isEmpty) {
+      return null;
     }
-    final Map<String, int> atNameToMid = {};
-    for (final e in editController.items) {
-      if (e.type == .at) {
-        atNameToMid[e.rawText] ??= int.parse(e.id!);
-      }
+    final mentions = <String, int>{};
+    for (final item in editController.items) {
+      if (item.type == .at) mentions[item.rawText] ??= int.parse(item.id!);
     }
-    final message = editController.rawText;
-    final res = await replyCommands.post(
-      type: replyInfo.replyType,
-      oid: replyInfo.oid,
+    return () => replyCommands.post(
+      type: target.replyType,
+      oid: target.oid,
       message: message,
-      atNameToMid: atNameToMid,
+      atNameToMid: mentions,
     );
-    if (res is! Success) {
-      SmartDialog.showToast(
-        tr('pages.dynamics_repost.view.showtoast_abb749d1', [res]),
-      );
-    }
   }
 
   @override
-  Future<void> onCustomPublish({List? pictures}) async {
-    final feed = activeFeed;
-    SmartDialog.showLoading();
-    _replyIfNeeded();
-    List<Map<String, dynamic>>? richContent = getRichContent();
-    final hasRichText = richContent != null;
-    List<Map<String, dynamic>>? repostContent = widget.item?.orig != null
+  Future<void> onCustomPublish({List<Map<String, dynamic>>? pictures}) {
+    final message = editController.rawText;
+    final rich = getRichContent();
+    final previous = widget.item?.orig != null
         ? getRepostContent(widget.item!)
         : null;
-    if (hasRichText && repostContent != null) {
-      richContent.addAll(repostContent);
-    }
-    final res = await DynamicsHttp.createDynamic(
-      mid: activeAccounts.main.mid,
-      dynIdStr: widget.item?.idStr ?? widget.dynIdStr,
-      rid: widget.rid,
-      dynType: widget.dynType,
-      rawText: hasRichText ? null : editController.text,
-      extraContent: richContent ?? repostContent,
+    return publishPost(
+      PostPayload(
+        repostId: widget.item?.idStr ?? widget.dynIdStr,
+        rid: widget.rid,
+        dynType: widget.dynType,
+        rawText: rich == null ? editController.text : null,
+        extraContent: rich == null ? previous : [...rich, ...?previous],
+      ),
+      success: tr('pages.dynamics_repost.view.showtoast_4c008b56'),
+      message: message,
+      comment: _comment(message),
+      onSuccess: widget.onSuccess,
     );
-    SmartDialog.dismiss();
-    if (res case Success(:final response)) {
-      hasPub = true;
-      Get.back();
-      SmartDialog.showToast(
-        tr('pages.dynamics_repost.view.showtoast_4c008b56'),
-      );
-      widget.onSuccess?.call();
-      final id = response?['dyn_id'];
-      feed.published(id);
-      RequestUtils.checkCreatedDyn(id: id, dynText: editController.rawText);
-    } else {
-      res.toast();
-    }
   }
 
   Widget _guard(Widget child) => DiscardGuard(
@@ -524,7 +496,7 @@ class _RepostPanelState extends CommonRichTextPubPageState<RepostPanel>
         !listEquals(_initialImages, imageList) ||
         _reply.value,
     sheet: _sheet,
-    child: child,
+    child: withProgress(child),
   );
   @override
   void onSave() {}

@@ -4,19 +4,16 @@ import 'package:dio/dio.dart';
 
 import 'package:pilinarafuture/common/constants.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
-import 'package:pilinarafuture/domain/tuples.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/features/dynamics/application/feed_pages.dart';
 import 'package:pilinarafuture/features/dynamics/data/preferences.dart';
 import 'package:pilinarafuture/http/api.dart';
 import 'package:pilinarafuture/http/client.dart';
-import 'package:pilinarafuture/http/client_ids.dart';
 import 'package:pilinarafuture/http/constants.dart';
 import 'package:pilinarafuture/http/error_msg.dart';
 import 'package:pilinarafuture/http/reply.dart';
 import 'package:pilinarafuture/http/transport/response.dart';
 import 'package:pilinarafuture/models/common/dynamic/dynamics_type.dart';
-import 'package:pilinarafuture/models/common/reply/reply_option_type.dart';
 import 'package:pilinarafuture/models/dynamics/result.dart';
 import 'package:pilinarafuture/models/dynamics/up.dart';
 import 'package:pilinarafuture/models/dynamics/vote_model.dart';
@@ -130,88 +127,6 @@ abstract final class DynamicsHttp {
     return res.acknowledge();
   }
 
-  static Future<LoadingState<Map?>> createDynamic({
-    dynamic mid,
-    dynamic dynIdStr, // repost dyn
-    dynamic rid, // repost video
-    dynamic dynType,
-    dynamic rawText,
-    List? pics,
-    int? publishTime,
-    ReplyOptionType? replyOption,
-    int? privatePub,
-    List<Map<String, dynamic>>? extraContent,
-    Pair<int, String>? topic,
-    String? title,
-    Map? attachCard,
-  }) async {
-    final res = await biliHttp.post(
-      Api.createDynamic,
-      queryParameters: {
-        'platform': 'web',
-        'csrf': activeAccounts.main.csrf,
-        'x-bili-device-req-json': '{"platform": "web", "device": "pc"}',
-        'x-bili-web-req-json': '{"spm_id": "333.999"}',
-      },
-      data: {
-        "dyn_req": {
-          "content": {
-            "contents": [
-              if (rawText != null)
-                {
-                  "raw_text": rawText,
-                  "type": 1,
-                  "biz_id": "",
-                },
-              ...?extraContent,
-            ],
-            if (title != null && title.isNotEmpty) 'title': title,
-          },
-          if (privatePub != null || replyOption != null || publishTime != null)
-            "option": {
-              'private_pub': ?privatePub,
-              "timer_pub_time": ?publishTime,
-              if (replyOption == ReplyOptionType.close)
-                "close_comment": 1
-              else if (replyOption == ReplyOptionType.choose)
-                "up_choose_comment": 1,
-            },
-          "scene": rid != null
-              ? 5
-              : dynIdStr != null
-              ? 4
-              : pics != null
-              ? 2
-              : 1,
-          'pics': ?pics,
-          "attach_card": attachCard,
-          "upload_id": ClientIds.dynamicRequestId(rid != null ? 0 : mid),
-          "meta": {
-            "app_meta": {"from": "create.dynamic.web", "mobi_app": "web"},
-          },
-          if (topic != null)
-            "topic": {
-              "id": topic.first,
-              "name": topic.second,
-              "from_source": "dyn.web.list",
-              "from_topic_id": 0,
-            },
-        },
-        if (dynIdStr != null || rid != null)
-          "web_repost_src": {
-            "dyn_id_str": ?dynIdStr,
-            if (rid != null)
-              "revs_id": {
-                "dyn_type": dynType,
-                "rid": rid,
-              },
-          },
-      },
-    );
-    return res.mapEnvelope((body) => body['data']);
-  }
-
-  //
   @pragma('vm:notify-debugger-on-exception')
   static Future<LoadingState<DynamicItemModel>> dynamicDetail({
     dynamic id,
@@ -599,80 +514,6 @@ abstract final class DynamicsHttp {
           "dyn_type": ?dynType,
         }),
         "action": action,
-      },
-      options: Options(contentType: Headers.jsonContentType),
-    );
-    return res.acknowledge();
-  }
-
-  static Future<LoadingState<void>> editDyn({
-    required Object dynId,
-    Object? repostDynId,
-    dynamic rawText,
-    List? pics,
-    ReplyOptionType? replyOption,
-    int? privatePub,
-    List<Map<String, dynamic>>? extraContent,
-    Pair<int, String>? topic,
-    String? title,
-    Map? attachCard,
-  }) async {
-    final uploadId = ClientIds.dynamicRequestId(activeAccounts.main.mid);
-    final res = await biliHttp.post(
-      Api.editDyn,
-      queryParameters: await WbiSign.makSign({
-        'platform': 'web',
-        'csrf': activeAccounts.main.csrf,
-        'x-bili-device-req-json':
-            '{"platform":"web","device":"pc","spmid":"333.1368"}',
-        'w_dyn_req.upload_id': uploadId,
-        'w_dyn_req.meta':
-            '{"app_meta":{"from":"create.dynamic.web","mobi_app":"web"}}',
-      }),
-      data: {
-        "dyn_req": {
-          "content": {
-            "contents": [
-              if (rawText != null)
-                {
-                  "raw_text": rawText,
-                  "type": 1,
-                  "biz_id": "",
-                },
-              ...?extraContent,
-            ],
-            if (title != null && title.isNotEmpty) 'title': title,
-          },
-          if (privatePub != null || replyOption != null)
-            "option": {
-              'private_pub': ?privatePub,
-              if (replyOption == ReplyOptionType.close)
-                "close_comment": 1
-              else if (replyOption == ReplyOptionType.choose)
-                "up_choose_comment": 1,
-            },
-          "scene": repostDynId != null
-              ? 4
-              : pics != null
-              ? 2
-              : 1,
-          'pics': ?pics,
-          "attach_card": attachCard,
-          "upload_id": uploadId,
-          "meta": {
-            "app_meta": {"from": "create.dynamic.web", "mobi_app": "web"},
-          },
-          if (topic != null)
-            "topic": {
-              "id": topic.first,
-              "name": topic.second,
-              "from_source": "dyn.web.list",
-              "from_topic_id": 0,
-            },
-        },
-        "dyn_id_str": dynId.toString(),
-        if (repostDynId != null)
-          "web_repost_src": {"dyn_id_str": repostDynId.toString()},
       },
       options: Options(contentType: Headers.jsonContentType),
     );

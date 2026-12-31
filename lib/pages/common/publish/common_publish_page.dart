@@ -231,7 +231,7 @@ abstract class CommonPublishPageState<T extends CommonPublishPage>
 
   Future<void> onPublish();
 
-  Future<void> onCustomPublish({List? pictures});
+  Future<void> onCustomPublish({List<Map<String, dynamic>>? pictures});
 
   Widget? get customPanel => null;
 

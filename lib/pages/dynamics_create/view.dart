@@ -4,7 +4,6 @@ import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/services.dart' show LengthLimitingTextInputFormatter;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
 import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
 import 'package:material_ui/material_ui.dart' hide showTimePicker;
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
@@ -20,14 +19,12 @@ import 'package:pilinarafuture/common/widgets/flutter/text_field/text_field.dart
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show platformClampingPhysics;
 import 'package:pilinarafuture/common/widgets/time_picker.dart';
-import 'package:pilinarafuture/design/load_feedback.dart';
-import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/design/motion/pages.dart';
 import 'package:pilinarafuture/domain/tuples.dart';
-import 'package:pilinarafuture/features/accounts/application/selection.dart';
-import 'package:pilinarafuture/features/dynamics/data/feed_session.dart';
+import 'package:pilinarafuture/features/dynamics/domain/post_payload.dart';
+import 'package:pilinarafuture/features/dynamics/presentation/post_editor.dart';
 import 'package:pilinarafuture/features/dynamics/presentation/reserve.dart';
 import 'package:pilinarafuture/features/dynamics/presentation/vote.dart';
-import 'package:pilinarafuture/http/dynamics.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/reply/reply_option_type.dart';
 import 'package:pilinarafuture/models/dynamics/result.dart' show PicModel;
@@ -41,7 +38,6 @@ import 'package:pilinarafuture/pages/emote/view.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/date_utils.dart';
 import 'package:pilinarafuture/utils/grid.dart';
-import 'package:pilinarafuture/utils/request_utils.dart';
 
 class CreateDynPanel extends CommonRichTextPubPage {
   const CreateDynPanel({
@@ -95,7 +91,7 @@ class CreateDynPanel extends CommonRichTextPubPage {
   );
 }
 
-class _CreateDynPanelState extends CommonRichTextPubPageState<CreateDynPanel> {
+class _CreateDynPanelState extends PostEditor<CreateDynPanel> {
   late final bool _isEdit;
   late final Signal<bool> _isPrivate;
   late final Signal<Pair<int, String>?> _topic;
@@ -660,11 +656,10 @@ class _CreateDynPanelState extends CommonRichTextPubPageState<CreateDynPanel> {
       final voteItem = editController.items.firstWhereOrNull(
         (e) => e.type == RichTextType.vote,
       );
-      final voteInfo = await Navigator.of(context).push<VoteInfo>(
-        GetPageRoute(
-          page: () => CreateVotePage(
-            voteId: voteItem?.id == null ? null : int.parse(voteItem!.id!),
-          ),
+      final voteInfo = await openPage<VoteInfo>(
+        context,
+        (_) => CreateVotePage(
+          voteId: voteItem?.id == null ? null : int.parse(voteItem!.id!),
         ),
       );
       if (mounted && voteInfo != null) {
@@ -729,78 +724,36 @@ class _CreateDynPanelState extends CommonRichTextPubPageState<CreateDynPanel> {
   Widget? get customPanel => EmotePanel(onChoose: onChooseEmote);
 
   @override
-  Future<void> onCustomPublish({List? pictures}) async {
-    final feed = activeFeed;
-    SmartDialog.showLoading(msg: tr('pages.dynamics_create.view.msg_34a13c0e'));
-    List<Map<String, dynamic>>? extraContent = getRichContent();
-    final hasRichText = extraContent != null;
-
-    if (_isEdit) {
-      final editConfig = widget.editConfig!;
-      final res = await DynamicsHttp.editDyn(
-        dynId: editConfig.dynId,
-        repostDynId: editConfig.repostDynId,
-        rawText: hasRichText ? null : editController.text,
-        pics: pictures,
+  Future<void> onCustomPublish({List<Map<String, dynamic>>? pictures}) {
+    final extra = getRichContent();
+    final edit = widget.editConfig;
+    final topic = _topic.value;
+    final reserve = _reserveCard.value;
+    final time = _publishTime.value;
+    return publishPost(
+      PostPayload(
+        editingId: edit?.dynId,
+        repostId: edit?.repostDynId,
+        rawText: extra == null ? editController.text : null,
+        pictures: pictures,
+        publishTime: _isEdit || time == null
+            ? null
+            : time.millisecondsSinceEpoch ~/ 1000,
         replyOption: _replyOption.value,
-        privatePub: _isPrivate.value ? 1 : null,
+        isPrivate: _isPrivate.value,
         title: _titleEditCtr.text,
-        topic: _topic.value,
-        extraContent: extraContent,
-      );
-      SmartDialog.dismiss();
-      if (res.isSuccess) {
-        hasPub = true;
-        Get.back();
-        SmartDialog.showToast(
-          tr('pages.dynamics_create.view.showtoast_cda079bc'),
-        );
-        widget.onSuccess?.call();
-      } else {
-        res.toast();
-      }
-      return;
-    }
-
-    final reserveCard = _reserveCard.value;
-    final res = await DynamicsHttp.createDynamic(
-      mid: activeAccounts.main.mid,
-      rawText: hasRichText ? null : editController.text,
-      pics: pictures,
-      publishTime: _publishTime.value != null
-          ? _publishTime.value!.millisecondsSinceEpoch ~/ 1000
-          : null,
-      replyOption: _replyOption.value,
-      privatePub: _isPrivate.value ? 1 : null,
-      title: _titleEditCtr.text,
-      topic: _topic.value,
-      extraContent: extraContent,
-      attachCard: reserveCard == null
-          ? null
-          : {
-              "common_card": {
-                "type": 14,
-                "biz_id": reserveCard.id,
-                "reserve_source": 0,
-                "reserve_lottery": 0,
-              },
-            },
+        topic: topic == null ? null : (id: topic.first, name: topic.second),
+        extraContent: extra,
+        reservation: _isEdit || reserve == null
+            ? null
+            : (
+                id: reserve.id,
+              ),
+      ),
+      success: tr('pages.dynamics_create.view.showtoast_cda079bc'),
+      message: editController.rawText,
+      onSuccess: _isEdit ? widget.onSuccess : null,
     );
-    SmartDialog.dismiss();
-    if (res case Success(:final response)) {
-      hasPub = true;
-      Get.back();
-      SmartDialog.showToast(
-        tr('pages.dynamics_create.view.showtoast_cda079bc'),
-      );
-      final id = response?['dyn_id'];
-      feed.published(id);
-      if (!_isPrivate.value && _publishTime.value == null) {
-        RequestUtils.checkCreatedDyn(id: id, dynText: editController.rawText);
-      }
-    } else {
-      res.toast();
-    }
   }
 
   double _topicOffset = 0;
@@ -826,7 +779,7 @@ class _CreateDynPanelState extends CommonRichTextPubPageState<CreateDynPanel> {
         _publishTime.value != null ||
         _reserveCard.value != null,
     sheet: _sheet,
-    child: child,
+    child: withProgress(child),
   );
   @override
   void onSave() {}
@@ -891,8 +844,9 @@ class _CreateDynPanelState extends CommonRichTextPubPageState<CreateDynPanel> {
   }
 
   Future<void> _onReserve() async {
-    final ReserveInfoData? reserveInfo = await Navigator.of(context).push(
-      GetPageRoute(page: () => CreateReservePage(sid: _reserveCard.value?.id)),
+    final reserveInfo = await openPage<ReserveInfoData>(
+      context,
+      (_) => CreateReservePage(sid: _reserveCard.value?.id),
     );
     if (mounted && reserveInfo != null) {
       _reserveCard.value = reserveInfo;

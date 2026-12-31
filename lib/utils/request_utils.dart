@@ -1,6 +1,4 @@
-import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/common/widgets/selection_text.dart';
@@ -11,17 +9,12 @@ import 'package:pilinarafuture/http/dynamics.dart';
 import 'package:pilinarafuture/http/user.dart';
 import 'package:pilinarafuture/http/validate.dart';
 import 'package:pilinarafuture/http/video.dart';
-import 'package:pilinarafuture/http/web_theme.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/dynamics/result.dart';
 import 'package:pilinarafuture/models/login/model.dart';
 import 'package:pilinarafuture/pages/login/geetest/geetest_webview_dialog.dart';
-import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/utils/extension/string_ext.dart';
-import 'package:pilinarafuture/utils/extension/theme_ext.dart';
 import 'package:pilinarafuture/utils/feed_back.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
-import 'package:pilinarafuture/utils/utils.dart';
 
 abstract final class RequestUtils {
   // 1：小视频（已弃用）
@@ -49,96 +42,6 @@ abstract final class RequestUtils {
     }
     result.toast();
     return false;
-  }
-
-  static Future<void> checkCreatedDyn({
-    dynamic id,
-    String? dynText,
-    bool isManual = false,
-  }) async {
-    if (isManual || Pref.enableCreateDynAntifraud) {
-      try {
-        if (id != null) {
-          if (!isManual) {
-            await Future.pause(const Duration(seconds: 5));
-          }
-          final res = await DynamicsHttp.dynamicDetail(
-            id: id,
-            clearCookie: true,
-          );
-          final isSuccess = res.isSuccess;
-          if (isSuccess) {
-            SmartDialog.showToast(tr('utils.request_utils.showtoast_64555a15'));
-            return;
-          }
-          showDialog(
-            context: Get.context!,
-            barrierDismissible: isManual,
-            builder: (context) {
-              final colorScheme = ColorScheme.of(context);
-              final color = isSuccess ? colorScheme.primary : colorScheme.error;
-              final actions = [
-                if (!isSuccess)
-                  TextButton(
-                    onPressed: () {
-                      finishRoute(context);
-                      Utils.copyText('https://www.bilibili.com/opus/$id');
-                      nav.open(
-                        RouteId.webview,
-                        parameters: {
-                          'url':
-                              'https://www.bilibili.com/h5/comment/appeal?${webThemeQuery(colorScheme.isDark)}',
-                        },
-                      );
-                    },
-                    child: Text(tr('utils.request_utils.text_559724a3')),
-                  ),
-                if (!isManual)
-                  TextButton(
-                    onPressed: () => finishRoute(context),
-                    child: Text(
-                      tr('utils.request_utils.text_3fd47edc'),
-                      style: TextStyle(color: colorScheme.outline),
-                    ),
-                  ),
-              ];
-              return AlertDialog(
-                title: Text.rich(
-                  TextSpan(
-                    children: [
-                      WidgetSpan(
-                        alignment: .middle,
-                        child: isSuccess
-                            ? Icon(
-                                size: 22,
-                                color: color,
-                                Icons.check_circle_outline_rounded,
-                              )
-                            : Icon(
-                                size: 22,
-                                color: color,
-                                Icons.highlight_off_outlined,
-                              ),
-                      ),
-                      TextSpan(
-                        text: tr('utils.request_utils.text_bf52b197'),
-                        style: TextStyle(color: color),
-                      ),
-                    ],
-                  ),
-                ),
-                content: SelectionText(
-                  '${isSuccess ? tr('utils.request_utils.selectiontext_8bd74ec6') : tr('utils.request_utils.selectiontext_de01261b')}${dynText != null ? tr('utils.request_utils.selectiontext_2f06924e', [dynText]) : ''}',
-                ),
-                actions: actions.isEmpty ? null : actions,
-              );
-            },
-          );
-        }
-      } catch (e) {
-        if (kDebugMode) debugPrint('check dyn error: $e');
-      }
-    }
   }
 
   // 动态点赞

@@ -18,6 +18,7 @@ import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/features/dynamics/data/feed_session.dart';
+import 'package:pilinarafuture/features/dynamics/presentation/visibility.dart';
 import 'package:pilinarafuture/features/people/data/directory.dart';
 import 'package:pilinarafuture/features/people/data/relationships.dart';
 import 'package:pilinarafuture/features/people/presentation/remarks.dart';
@@ -36,7 +37,6 @@ import 'package:pilinarafuture/utils/color_utils.dart';
 import 'package:pilinarafuture/utils/date_utils.dart';
 import 'package:pilinarafuture/utils/extension/theme_ext.dart';
 import 'package:pilinarafuture/utils/feed_back.dart';
-import 'package:pilinarafuture/utils/request_utils.dart';
 import 'package:pilinarafuture/utils/share_utils.dart';
 
 class AuthorPanel extends StatelessWidget {
@@ -497,9 +497,10 @@ class AuthorPanel extends StatelessWidget {
                 ListTile(
                   onTap: () {
                     finishRoute(context1);
-                    RequestUtils.checkCreatedDyn(
+                    checkPostVisibility(
+                      Navigator.of(context),
                       id: item.idStr,
-                      isManual: true,
+                      manual: true,
                     );
                   },
                   minLeadingWidth: 0,
