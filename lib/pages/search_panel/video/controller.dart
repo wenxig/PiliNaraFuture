@@ -13,8 +13,8 @@ import 'package:pilinarafuture/models/search/result.dart';
 import 'package:pilinarafuture/models/video_reply_preview.dart';
 import 'package:pilinarafuture/pages/search/widgets/search_text.dart';
 import 'package:pilinarafuture/pages/search_panel/controller.dart';
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/state/signals.dart';
-import 'package:pilinarafuture/utils/app_scheme.dart';
 import 'package:pilinarafuture/utils/date_utils.dart';
 import 'package:pilinarafuture/utils/id_utils.dart';
 import 'package:pilinarafuture/utils/recommend_filter.dart';
@@ -44,7 +44,7 @@ mixin SearchVideoMixin on SearchVideoController {
     try {
       final aid = int.tryParse(keyword);
       if (aid != null && resultList?.firstOrNull?.aid == aid) {
-        PiliScheme.videoPush(aid, null, showDialog: false);
+        nav.links.video(aid, null, showDialog: false);
       }
     } catch (_) {}
   }
@@ -52,14 +52,14 @@ mixin SearchVideoMixin on SearchVideoController {
   Future<void> _jump2Video() async {
     if (IdUtils.avRegexExact.hasMatch(keyword)) {
       _hasJump2Video = true;
-      PiliScheme.videoPush(
+      nav.links.video(
         int.parse(keyword.substring(2)),
         null,
         showDialog: false,
       );
     } else if (IdUtils.bvRegexExact.hasMatch(keyword)) {
       _hasJump2Video = true;
-      PiliScheme.videoPush(null, keyword, showDialog: false);
+      nav.links.video(null, keyword, showDialog: false);
     } else if (_b23Regex.hasMatch(keyword)) {
       _hasJump2Video = true;
       final redirectUrl = await UrlUtils.parseRedirectUrl(keyword);
@@ -69,7 +69,7 @@ mixin SearchVideoMixin on SearchVideoController {
         String? bvid = matchRes.bv;
         if (aid != null || bvid != null) {
           bvid ??= IdUtils.av2bv(aid!);
-          PiliScheme.videoPush(aid, bvid, showDialog: false);
+          nav.links.video(aid, bvid, showDialog: false);
         }
       }
     }

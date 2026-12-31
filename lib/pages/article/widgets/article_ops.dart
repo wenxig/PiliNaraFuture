@@ -12,7 +12,6 @@ import 'package:pilinarafuture/pages/article/widgets/reading_settings.dart';
 import 'package:pilinarafuture/pages/dynamics/widgets/vote.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/settings/thumbnail.dart';
-import 'package:pilinarafuture/utils/app_scheme.dart';
 
 class ArticleOpus extends StatelessWidget {
   const ArticleOpus({
@@ -74,7 +73,7 @@ class ArticleOpus extends StatelessWidget {
                           }
                         case 'video-card card':
                           if (card.id != null) {
-                            PiliScheme.videoPush(null, card.id);
+                            nav.links.video(null, card.id);
                           }
                         case 'vote-card card':
                           if (card.id != null) {

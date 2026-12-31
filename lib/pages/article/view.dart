@@ -49,14 +49,12 @@ import 'package:pilinarafuture/pages/share/view.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/settings/thumbnail.dart';
-import 'package:pilinarafuture/utils/app_scheme.dart';
 import 'package:pilinarafuture/utils/date_utils.dart';
 import 'package:pilinarafuture/utils/extension/get_ext.dart';
 import 'package:pilinarafuture/utils/extension/scroll_controller_ext.dart';
 import 'package:pilinarafuture/utils/font_utils.dart';
 import 'package:pilinarafuture/utils/grid.dart';
 import 'package:pilinarafuture/utils/num_utils.dart';
-import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:pilinarafuture/utils/share_utils.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 
@@ -434,7 +432,7 @@ class _ArticlePageState extends CommonDynPageState<ArticlePage>
             borderRadius: Style.borderRadius6,
             onTap: tribee.jumpUrl == null
                 ? null
-                : () => PiliScheme.routePushFromUrl(tribee.jumpUrl!),
+                : () => nav.links.routeUrl(tribee.jumpUrl!),
             child: Padding(
               padding: const .symmetric(horizontal: 10, vertical: 8),
               child: Row(
@@ -519,7 +517,7 @@ class _ArticlePageState extends CommonDynPageState<ArticlePage>
       if (!isPortrait) ratioWidget(maxWidth),
       IconButton(
         tooltip: tr('pages.article.view.tooltip_b2315878'),
-        onPressed: () => PageUtils.inAppWebview(controller.url),
+        onPressed: () => nav.links.web(controller.url),
         icon: const Icon(Icons.open_in_browser_outlined, size: 19),
       ),
       StaticPopupMenuButton(

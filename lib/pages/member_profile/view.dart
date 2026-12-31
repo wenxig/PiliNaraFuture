@@ -22,11 +22,11 @@ import 'package:pilinarafuture/features/accounts/data/profile_requests.dart';
 import 'package:pilinarafuture/features/accounts/presentation/editor.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/member/profile_type.dart';
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/utils/date_utils.dart';
 import 'package:pilinarafuture/utils/extension/file_ext.dart';
 import 'package:pilinarafuture/utils/extension/theme_ext.dart';
-import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 
@@ -141,7 +141,7 @@ class _EditProfilePageState extends State<EditProfilePage> with ModelOwner {
           divider1,
           _item(
             title: tr('pages.member_profile.view.title_0c932d09'),
-            onTap: () => PageUtils.inAppWebview(
+            onTap: () => nav.links.web(
               'https://www.bilibili.com/h5/mall/pendant/home',
             ),
           ),
@@ -157,7 +157,7 @@ class _EditProfilePageState extends State<EditProfilePage> with ModelOwner {
           divider1,
           _item(
             title: tr('pages.member_profile.view.title_18acba72'),
-            onTap: () => PageUtils.inAppWebview(
+            onTap: () => nav.links.web(
               'https://account.bilibili.com/official/mobile/home',
             ),
           ),

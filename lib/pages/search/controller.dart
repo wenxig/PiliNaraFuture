@@ -16,7 +16,6 @@ import 'package:pilinarafuture/models_new/search/search_trending/data.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/runtime/debounce.dart';
 import 'package:pilinarafuture/state/signals.dart';
-import 'package:pilinarafuture/utils/app_scheme.dart';
 import 'package:pilinarafuture/utils/extension/get_ext.dart';
 import 'package:pilinarafuture/utils/extension/string_ext.dart';
 import 'package:pilinarafuture/utils/id_utils.dart';
@@ -151,7 +150,7 @@ class SSearchController extends GetxController {
 
     final text = controller.text;
 
-    if (await PiliScheme.routePushFromUrl(text, selfHandle: true)) {
+    if (await nav.links.routeUrl(text, selfHandle: true)) {
       return;
     }
 

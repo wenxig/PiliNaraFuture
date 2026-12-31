@@ -1,4 +1,8 @@
 {
+  "links.open": "Open",
+  "links.search": "Search on Bilibili",
+  "links.fetching": "Loading…",
+  "links.unknown": "Couldn’t open this link",
   "parts.selected": "{0} parts selected",
   "parts.long": "{0} parts selected. The transcript may be long.",
   "parts.submitCount": "Load selected ({0})",

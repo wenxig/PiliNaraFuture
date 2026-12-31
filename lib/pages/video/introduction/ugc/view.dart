@@ -9,7 +9,6 @@ import 'package:pilinarafuture/common/assets.dart';
 import 'package:pilinarafuture/common/constants.dart';
 import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/custom_icon.dart';
-import 'package:pilinarafuture/design/confirm_dialog.dart';
 import 'package:pilinarafuture/common/widgets/expandable.dart';
 import 'package:pilinarafuture/common/widgets/gesture/tap_gesture_recognizer.dart';
 import 'package:pilinarafuture/common/widgets/list_morph.dart';
@@ -19,6 +18,7 @@ import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
 import 'package:pilinarafuture/common/widgets/selection_text.dart';
 import 'package:pilinarafuture/common/widgets/stat/stat.dart';
 import 'package:pilinarafuture/common/widgets/translucent_column.dart';
+import 'package:pilinarafuture/design/confirm_dialog.dart';
 import 'package:pilinarafuture/design/image_dimensions.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/features/people/presentation/remarks.dart';
@@ -41,7 +41,6 @@ import 'package:pilinarafuture/pages/video/introduction/ugc/widgets/ugc_action.d
 import 'package:pilinarafuture/pages/video/widgets/playback_download_speed.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/state/signals.dart';
-import 'package:pilinarafuture/utils/app_scheme.dart';
 import 'package:pilinarafuture/utils/bili_colors.dart';
 import 'package:pilinarafuture/utils/date_utils.dart';
 import 'package:pilinarafuture/utils/duration_utils.dart';
@@ -51,7 +50,6 @@ import 'package:pilinarafuture/utils/extension/theme_ext.dart';
 import 'package:pilinarafuture/utils/feed_back.dart';
 import 'package:pilinarafuture/utils/id_utils.dart';
 import 'package:pilinarafuture/utils/num_utils.dart';
-import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/utils/request_utils.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
@@ -684,7 +682,7 @@ class _UgcIntroPanelState extends State<UgcIntroPanel> {
                             }
                           }
                         }
-                        PageUtils.handleWebview(matchStr);
+                        openLink(matchStr);
                       },
                   ),
                 );
@@ -697,7 +695,7 @@ class _UgcIntroPanelState extends State<UgcIntroPanel> {
                       text: matchStr,
                       style: TextStyle(color: colorScheme.primary),
                       recognizer: NoDeadlineTapGestureRecognizer()
-                        ..onTap = () => PiliScheme.videoPush(aid, null),
+                        ..onTap = () => nav.links.video(aid, null),
                     ),
                   );
                 } catch (e) {
@@ -711,7 +709,7 @@ class _UgcIntroPanelState extends State<UgcIntroPanel> {
                       text: matchStr,
                       style: TextStyle(color: colorScheme.primary),
                       recognizer: NoDeadlineTapGestureRecognizer()
-                        ..onTap = () => PiliScheme.videoPush(null, matchStr),
+                        ..onTap = () => nav.links.video(null, matchStr),
                     ),
                   );
                 } catch (e) {

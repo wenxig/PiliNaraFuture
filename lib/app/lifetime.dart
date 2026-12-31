@@ -1,15 +1,17 @@
-import 'package:pilinarafuture/features/diagnostics/data/logs.dart';
 import 'package:flutter/widgets.dart';
+
+import 'package:pilinarafuture/app/platform_links.dart';
+import 'package:pilinarafuture/features/diagnostics/data/logs.dart';
 import 'package:pilinarafuture/http/client.dart';
 import 'package:pilinarafuture/http/network_proxy.dart';
 import 'package:pilinarafuture/observability/performance.dart';
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/runtime/app_host.dart';
 import 'package:pilinarafuture/runtime/lifetime.dart';
 import 'package:pilinarafuture/services/danmaku/session.dart';
 import 'package:pilinarafuture/services/logger.dart';
 import 'package:pilinarafuture/services/shutdown_timer_service.dart';
 import 'package:pilinarafuture/storage/local_storage.dart';
-import 'package:pilinarafuture/utils/app_scheme.dart';
 import 'package:pilinarafuture/utils/desktop/tray_controller.dart';
 import 'package:pilinarafuture/utils/desktop/window_controller.dart';
 import 'package:pilinarafuture/utils/device_utils.dart';
@@ -24,6 +26,7 @@ AppHost hostApplication({
 }) {
   final log = Pref.enableLog;
   final desktop = PlatformUtils.isDesktop;
+  final links = PlatformLinks(nav.links);
   final lifetime = AppLifetime(
     flush: () async {
       await CoalescingWriter.flushAll();
@@ -38,7 +41,7 @@ AppHost hostApplication({
       'keys': () =>
           FocusManager.instance.removeEarlyKeyEventHandler(keyHandler),
       'timer': shutdownTimerService.reset,
-      'links': PiliScheme.close,
+      'links': links.close,
       if (desktop) ...{
         'tray': TrayController.instance.dispose,
         'window': WindowController.instance.dispose,
@@ -76,7 +79,7 @@ AppHost hostApplication({
           onToggle: window.toggleVisibility,
         );
       }
-      if (!PlatformUtils.isMacOS) PiliScheme.init();
+      if (!PlatformUtils.isMacOS) links.start();
     },
     child: child,
   );

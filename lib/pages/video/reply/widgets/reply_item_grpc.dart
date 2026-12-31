@@ -54,7 +54,6 @@ import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/services/ai_reply/filter.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/settings/thumbnail.dart';
-import 'package:pilinarafuture/utils/app_scheme.dart';
 import 'package:pilinarafuture/utils/bili_utils.dart';
 import 'package:pilinarafuture/utils/color_utils.dart';
 import 'package:pilinarafuture/utils/danmaku_utils.dart';
@@ -65,10 +64,9 @@ import 'package:pilinarafuture/utils/extension/selectable_region_ext.dart';
 import 'package:pilinarafuture/utils/extension/string_ext.dart';
 import 'package:pilinarafuture/utils/extension/theme_ext.dart';
 import 'package:pilinarafuture/utils/feed_back.dart';
-import 'package:pilinarafuture/utils/page_utils.dart';
+import 'package:pilinarafuture/utils/id_utils.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
-import 'package:pilinarafuture/utils/url_utils.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 
 part 'package:pilinarafuture/common/widgets/context_menu/reply_menu_helper.dart';
@@ -1077,7 +1075,12 @@ class ReplyItemGrpc extends StatelessWidget {
                   r'^(av|bv)',
                   caseSensitive: false,
                 ).hasMatch(matchStr)) {
-                  UrlUtils.matchUrlPush(matchStr, '');
+                  final ids = IdUtils.matchAvorBv(input: matchStr);
+                  if (ids.isNotEmpty) {
+                    nav.links.video(ids.av, ids.bv, showDialog: false);
+                  } else {
+                    SmartDialog.showToast(tr('links.unknown'));
+                  }
                 } else {
                   RegExpMatch? match = RegExp(
                     r'^cv(\d+)$|/read/cv(\d+)|note-app/view\?cvid=(\d+)',
@@ -1092,13 +1095,13 @@ class ReplyItemGrpc extends StatelessWidget {
                     );
                     return;
                   }
-                  PageUtils.handleWebview(matchStr);
+                  openLink(matchStr);
                 }
               } else {
                 if (url.extra.isWordSearch) {
                   nav.results(url.title);
                 } else {
-                  PageUtils.handleWebview(matchStr);
+                  openLink(matchStr);
                 }
               }
             },
@@ -1223,7 +1226,7 @@ class ReplyItemGrpc extends StatelessWidget {
                 text: matchStr,
                 style: TextStyle(color: colorScheme.primary),
                 recognizer: NoDeadlineTapGestureRecognizer()
-                  ..onTap = () => PageUtils.handleWebview(matchStr),
+                  ..onTap = () => openLink(matchStr),
               ),
             );
           } else {
@@ -1258,7 +1261,7 @@ class ReplyItemGrpc extends StatelessWidget {
         color = colorScheme.primary;
         recognizer = NoDeadlineTapGestureRecognizer()
           ..onTap = () => hasClickUrl
-              ? PiliScheme.routePushFromUrl(content.richText.note.clickUrl)
+              ? nav.links.routeUrl(content.richText.note.clickUrl)
               : nav.open(
                   RouteId.articlePage,
                   parameters: {

@@ -9,6 +9,7 @@ import 'package:pilinarafuture/design/motion/pages.dart';
 import 'package:pilinarafuture/domain/page_motion.dart';
 import 'package:pilinarafuture/observability/performance.dart';
 import 'package:pilinarafuture/router/history_scroll.dart';
+import 'package:pilinarafuture/router/links.dart';
 import 'package:pilinarafuture/router/route_activity.dart';
 import 'package:pilinarafuture/router/route_contract.dart';
 import 'package:pilinarafuture/routes/layout.dart';
@@ -32,6 +33,9 @@ export 'package:pilinarafuture/router/targets.dart';
 
 /// Installed once by the application before bootstrapping any feature.
 late final AppNavigation nav;
+
+Future<void> openLink(String url, {bool inApp = false, Map? parameters}) =>
+    nav.links.open(url, inApp: inApp, parameters: parameters);
 
 typedef PageFactory = Widget Function(RouteInput);
 typedef RouteResolver = Future<RouteInput> Function(RouteInput);
@@ -267,7 +271,15 @@ class _Entry extends Page<dynamic> {
 class AppNavigation extends RouterDelegate<RouteInformation>
     with ChangeNotifier, PopNavigatorRouterDelegateMixin<RouteInformation>
     implements ScrollHistory {
-  AppNavigation({required this.builder, this.resolve = _identity});
+  AppNavigation({
+    required this.builder,
+    this.resolve = _identity,
+    this._links,
+  });
+
+  final LinkNavigation? _links;
+  LinkNavigation get links =>
+      _links ?? (throw StateError('No link handler was configured'));
 
   static Future<RouteInput> _identity(RouteInput input) =>
       SynchronousFuture(input);

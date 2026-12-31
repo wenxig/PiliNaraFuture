@@ -36,7 +36,6 @@ import 'package:pilinarafuture/pages/article/widgets/reading_settings.dart';
 import 'package:pilinarafuture/pages/dynamics/widgets/vote.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/settings/thumbnail.dart';
-import 'package:pilinarafuture/utils/app_scheme.dart';
 import 'package:pilinarafuture/utils/extension/theme_ext.dart';
 import 'package:pilinarafuture/utils/num_utils.dart';
 import 'package:pilinarafuture/utils/parse_string.dart';
@@ -195,7 +194,7 @@ class OpusContent extends StatelessWidget {
                           );
                         default:
                           if (rich.jumpUrl != null) {
-                            PiliScheme.routePushFromUrl(rich.jumpUrl!);
+                            nav.links.routeUrl(rich.jumpUrl!);
                           }
                       }
                     },
@@ -229,7 +228,7 @@ class OpusContent extends StatelessWidget {
               fontSize: link.effectiveFontSize,
             ),
             recognizer: NoDeadlineTapGestureRecognizer()
-              ..onTap = () => PiliScheme.routePushFromUrl(link.link!),
+              ..onTap = () => nav.links.routeUrl(link.link!),
           );
         }
         return _getSpan(
@@ -484,7 +483,7 @@ class OpusContent extends StatelessWidget {
                               recognizer: hasUrl
                                   ? (NoDeadlineTapGestureRecognizer()
                                       ..onTap = () =>
-                                          PiliScheme.routePushFromUrl(jumpUrl))
+                                          nav.links.routeUrl(jumpUrl))
                                   : null,
                               style: hasUrl
                                   ? TextStyle(color: colorScheme.primary)
@@ -862,7 +861,7 @@ class OpusContent extends StatelessWidget {
                       );
                       if (e.jumpUrl?.isNotEmpty ?? false) {
                         return GestureDetector(
-                          onTap: () => PiliScheme.routePushFromUrl(e.jumpUrl!),
+                          onTap: () => nav.links.routeUrl(e.jumpUrl!),
                           child: child,
                         );
                       }
@@ -1181,7 +1180,7 @@ class OpusContent extends StatelessWidget {
                         _ => null,
                       };
                       if (url != null && url.isNotEmpty) {
-                        PiliScheme.routePushFromUrl(url);
+                        nav.links.routeUrl(url);
                       }
                     } catch (_) {}
                   }),
@@ -1341,7 +1340,7 @@ Widget moduleBlockedItem(
       ),
       onPressed: () {
         if (moduleBlocked.button!.jumpUrl?.isNotEmpty == true) {
-          PiliScheme.routePushFromUrl(moduleBlocked.button!.jumpUrl!);
+          nav.links.routeUrl(moduleBlocked.button!.jumpUrl!);
         }
       },
       child: Row(

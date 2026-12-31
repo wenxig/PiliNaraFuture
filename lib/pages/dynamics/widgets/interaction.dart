@@ -1,11 +1,11 @@
-import 'package:pilinarafuture/utils/app_scheme.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/router/navigation.dart';
-import 'package:pilinarafuture/common/widgets/gesture/tap_gesture_recognizer.dart';
-import 'package:pilinarafuture/models/dynamics/result.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'package:pilinarafuture/common/widgets/gesture/tap_gesture_recognizer.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/models/dynamics/result.dart';
+import 'package:pilinarafuture/router/navigation.dart';
 
 Widget dynInteraction({
   required ThemeData theme,
@@ -18,7 +18,7 @@ Widget dynInteraction({
       final preview = item.preview;
       if (aid == null || aid <= 0 || preview == null) return child;
       return InkWell(
-        onTap: () => PiliScheme.videoPush(
+        onTap: () => nav.links.video(
           aid,
           null,
           rootRpId: preview.id,

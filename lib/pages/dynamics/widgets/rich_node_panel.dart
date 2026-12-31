@@ -135,7 +135,7 @@ TextSpan? richNode(
                   style: style,
                   recognizer: hasLink
                       ? (NoDeadlineTapGestureRecognizer()
-                          ..onTap = () => PageUtils.handleWebview(i.jumpUrl!))
+                          ..onTap = () => openLink(i.jumpUrl!))
                       : null,
                 ),
               );
@@ -216,7 +216,7 @@ TextSpan? richNode(
                   recognizer: i.jumpUrl == null
                       ? null
                       : (NoDeadlineTapGestureRecognizer()
-                          ..onTap = () => PageUtils.handleWebview(i.jumpUrl!)),
+                          ..onTap = () => openLink(i.jumpUrl!)),
                 ),
               );
             break;
@@ -341,7 +341,7 @@ TextSpan? richNode(
                   recognizer: i.jumpUrl == null
                       ? null
                       : (NoDeadlineTapGestureRecognizer()
-                          ..onTap = () => PageUtils.handleWebview(i.jumpUrl!)),
+                          ..onTap = () => openLink(i.jumpUrl!)),
                 ),
               );
             break;
@@ -353,7 +353,7 @@ TextSpan? richNode(
                 recognizer: i.jumpUrl == null
                     ? null
                     : (NoDeadlineTapGestureRecognizer()
-                        ..onTap = () => PageUtils.handleWebview(i.jumpUrl!)),
+                        ..onTap = () => openLink(i.jumpUrl!)),
               ),
             );
             break;

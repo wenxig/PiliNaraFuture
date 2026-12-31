@@ -11,7 +11,7 @@ Widget scMenuBuilder(BuildContext context, SelectableRegionState state) {
             'common.widgets.context_menu.live_menu_helper.label_c20f7618',
           ),
           onPressed: () {
-            state.onMenuPressed((text) => PiliScheme.videoPush(null, text));
+            state.onMenuPressed((text) => nav.links.video(null, text));
           },
         ),
       )

@@ -1,4 +1,8 @@
 {
+  "links.open": "打开",
+  "links.search": "站内搜索",
+  "links.fetching": "获取中…",
+  "links.unknown": "无法打开此链接",
   "parts.selected": "已勾选 {0} 个分P",
   "parts.long": "已勾选 {0} 个分P（文本可能较长）",
   "parts.submitCount": "载入已选 ({0})",

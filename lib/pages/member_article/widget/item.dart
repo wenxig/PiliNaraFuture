@@ -1,12 +1,13 @@
+import 'package:material_ui/material_ui.dart';
+
 import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/image/image_save.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/common/widgets/stat/stat.dart';
 import 'package:pilinarafuture/design/stat_type.dart';
 import 'package:pilinarafuture/models_new/space/space_article/item.dart';
-import 'package:pilinarafuture/utils/app_scheme.dart';
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
-import 'package:material_ui/material_ui.dart';
 
 class MemberArticleItem extends StatelessWidget {
   const MemberArticleItem(this.item, {super.key});
@@ -26,7 +27,7 @@ class MemberArticleItem extends StatelessWidget {
       child: InkWell(
         onTap: () {
           if (item.uri?.isNotEmpty == true) {
-            PiliScheme.routePushFromUrl(item.uri!);
+            nav.links.routeUrl(item.uri!);
           }
         },
         onLongPress: onLongPress,

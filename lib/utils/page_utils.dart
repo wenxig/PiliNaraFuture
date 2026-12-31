@@ -17,14 +17,11 @@ import 'package:pilinarafuture/models/dynamics/result.dart';
 import 'package:pilinarafuture/models_new/pgc/pgc_info_model/episode.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/dimension.dart';
 import 'package:pilinarafuture/router/navigation.dart';
-import 'package:pilinarafuture/utils/app_scheme.dart';
 import 'package:pilinarafuture/utils/extension/string_ext.dart';
 import 'package:pilinarafuture/utils/feed_back.dart';
 import 'package:pilinarafuture/utils/id_utils.dart';
-import 'package:pilinarafuture/utils/link_opener.dart';
 import 'package:pilinarafuture/utils/reply_scheme_helper.dart';
 import 'package:pilinarafuture/utils/shorts_gate.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/url_utils.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 
@@ -242,7 +239,7 @@ abstract final class PageUtils {
                 },
               );
             } else {
-              handleWebview(url.http2https);
+              openLink(url.http2https);
             }
           }
         }
@@ -265,33 +262,6 @@ abstract final class PageUtils {
       default:
         push();
         break;
-    }
-  }
-
-  static void inAppWebview(String url, {bool off = false}) {
-    if (Pref.openInBrowser) {
-      LinkOpener.open(url);
-    } else {
-      nav.open(
-        RouteId.webview,
-        parameters: {'url': url},
-        arguments: const {'inApp': true},
-        off: off,
-      );
-    }
-  }
-
-  static Future<void> handleWebview(
-    String url, {
-    bool inApp = false,
-    Map? parameters,
-  }) async {
-    if (!inApp && Pref.openInBrowser) {
-      if (!await PiliScheme.routePushFromUrl(url, selfHandle: true)) {
-        LinkOpener.open(url);
-      }
-    } else {
-      PiliScheme.routePushFromUrl(url, parameters: parameters);
     }
   }
 

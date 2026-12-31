@@ -25,7 +25,6 @@ import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/storage/local_storage.dart';
 import 'package:pilinarafuture/utils/android/android_helper.dart';
-import 'package:pilinarafuture/utils/app_scheme.dart';
 import 'package:pilinarafuture/utils/cache_manager.dart';
 import 'package:pilinarafuture/utils/date_utils.dart';
 import 'package:pilinarafuture/utils/device_utils.dart';
@@ -80,7 +79,7 @@ class _AboutPageState extends State<AboutPage> {
         onSubmitted: (value) {
           finishRoute(context);
           if (value.isNotEmpty) {
-            PiliScheme.routePushFromUrl(value);
+            nav.links.routeUrl(value);
           }
         },
       ),

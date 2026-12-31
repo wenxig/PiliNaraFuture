@@ -1,4 +1,3 @@
-import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:flutter/gestures.dart'
     show
         TapGestureRecognizer,
@@ -12,6 +11,8 @@ import 'package:flutter/rendering.dart'
         HitTestEntry,
         RenderObjectWithChildMixin;
 import 'package:flutter/widgets.dart';
+
+import 'package:pilinarafuture/router/navigation.dart';
 
 // ignore: camel_case_types
 enum TriggerMode_ { longPress, tap, mouse }
@@ -223,7 +224,7 @@ class _RenderToolTip extends RenderBox
       _tapGestureRecognizer = TapGestureRecognizer()
         ..onTap = () {
           _onDismiss?.call();
-          PageUtils.handleWebview(jumpUrl);
+          openLink(jumpUrl);
         };
     }
   }

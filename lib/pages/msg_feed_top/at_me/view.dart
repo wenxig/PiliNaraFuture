@@ -21,7 +21,6 @@ import 'package:pilinarafuture/pages/msg_feed_top/at_me/controller.dart';
 import 'package:pilinarafuture/pages/whisper_settings/view.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
-import 'package:pilinarafuture/utils/app_scheme.dart';
 import 'package:pilinarafuture/utils/date_utils.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 
@@ -120,7 +119,7 @@ class _AtMePageState extends State<AtMePage> with ModelOwner {
                       nativeUri.startsWith('?')) {
                     return;
                   }
-                  PiliScheme.routePushFromUrl(nativeUri);
+                  nav.links.routeUrl(nativeUri);
                 }),
                 onLongPress: onLongPress,
                 onSecondaryTap: PlatformUtils.isMobile ? null : onLongPress,

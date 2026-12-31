@@ -1584,7 +1584,7 @@ class _LiveRoomPageState extends State<LiveRoomPage>
                   ),
                 ),
               PopupMenuItem(
-                onTap: () => PageUtils.inAppWebview(liveUrl, off: true),
+                onTap: () => nav.links.web(liveUrl, off: true),
                 child: Row(
                   spacing: 10,
                   mainAxisSize: .min,

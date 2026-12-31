@@ -19,7 +19,6 @@ import 'package:pilinarafuture/pages/msg_feed_top/reply_me/controller.dart';
 import 'package:pilinarafuture/pages/whisper_settings/view.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
-import 'package:pilinarafuture/utils/app_scheme.dart';
 import 'package:pilinarafuture/utils/date_utils.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 
@@ -122,7 +121,7 @@ class _ReplyMePageState extends State<ReplyMePage> with ModelOwner {
                       nativeUri.startsWith('?')) {
                     return;
                   }
-                  PiliScheme.routePushFromUrl(
+                  nav.links.routeUrl(
                     nativeUri,
                     businessId: item.item?.businessId,
                     oid: item.item?.subjectId,

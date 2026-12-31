@@ -560,12 +560,13 @@ abstract final class RequestUtils {
     }
   }
 
-  static Future<void> showUserRealName(String mid) async {
+  static Future<void> showUserRealName(BuildContext context, String mid) async {
     final res = await UserHttp.getUserRealName(mid);
+    if (!context.mounted) return;
     if (res case Success(:final response)) {
       final show = !response.name.isNullOrEmpty;
       showDialog(
-        context: Get.context!,
+        context: context,
         builder: (context) => AlertDialog(
           title: SelectionText(
             show ? response.name! : response.rejectPage?.title ?? '',

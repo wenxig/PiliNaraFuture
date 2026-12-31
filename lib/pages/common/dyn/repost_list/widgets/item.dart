@@ -1,5 +1,5 @@
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/router/navigation.dart';
+import 'package:material_ui/material_ui.dart';
+
 import 'package:pilinarafuture/common/widgets/emote_tooltip.dart';
 import 'package:pilinarafuture/common/widgets/gesture/tap_gesture_recognizer.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
@@ -13,12 +13,12 @@ import 'package:pilinarafuture/grpc/bilibili/app/dynamic/v2.pb.dart'
         Description,
         ModuleOpusSummary,
         TextNode;
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/pages/dynamics/widgets/vote.dart';
-import 'package:pilinarafuture/utils/app_scheme.dart';
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/utils/bili_utils.dart';
 import 'package:pilinarafuture/utils/extension/theme_ext.dart';
 import 'package:pilinarafuture/utils/page_utils.dart';
-import 'package:material_ui/material_ui.dart';
 
 class DynRepostItem extends StatelessWidget {
   const DynRepostItem({super.key, required this.item});
@@ -286,7 +286,7 @@ List<InlineSpan> _parseSummary(
                   text: link.hasShowText() ? link.showText.words : e.rawText,
                   style: TextStyle(color: colorScheme.primary),
                   recognizer: (NoDeadlineTapGestureRecognizer()
-                    ..onTap = () => PiliScheme.routePushFromUrl(link.link)),
+                    ..onTap = () => nav.links.routeUrl(link.link)),
                 ),
               );
           }
@@ -328,7 +328,7 @@ List<InlineSpan> _parseDesc(ColorScheme colorScheme, List<Description> desc) {
             style: hasUri ? TextStyle(color: colorScheme.primary) : null,
             recognizer: hasUri
                 ? (NoDeadlineTapGestureRecognizer()
-                    ..onTap = () => PiliScheme.routePushFromUrl(e.uri))
+                    ..onTap = () => nav.links.routeUrl(e.uri))
                 : null,
           ),
         );

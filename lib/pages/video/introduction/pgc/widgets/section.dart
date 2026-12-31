@@ -15,8 +15,8 @@ import 'package:pilinarafuture/models_new/pgc/pgc_info_model/section.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/episode.dart'
     hide EpisodeItem;
 import 'package:pilinarafuture/pages/video/introduction/pgc/controller.dart';
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/state/signals.dart';
-import 'package:pilinarafuture/utils/app_scheme.dart';
 import 'package:pilinarafuture/utils/duration_utils.dart';
 import 'package:pilinarafuture/utils/extension/iterable_ext.dart';
 import 'package:pilinarafuture/utils/extension/scroll_controller_ext.dart';
@@ -241,7 +241,7 @@ class _SectionPanelState extends State<SectionPanel> {
       behavior: .translucent,
       onTap: flight.tap(() {
         if (item.cid == null || item.cid == 0) {
-          PiliScheme.videoPush(item.aid, item.bvid);
+          nav.links.video(item.aid, item.bvid);
           return;
         }
         if (item.badge == '会员' && !_isVip) {

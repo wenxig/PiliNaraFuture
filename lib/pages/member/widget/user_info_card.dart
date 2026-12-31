@@ -36,14 +36,12 @@ import 'package:pilinarafuture/pages/member_upower_rank/view.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/routes/_session/whisper-detail/input.dart';
 import 'package:pilinarafuture/settings/thumbnail.dart';
-import 'package:pilinarafuture/utils/app_scheme.dart';
 import 'package:pilinarafuture/utils/bili_colors.dart';
 import 'package:pilinarafuture/utils/bili_utils.dart';
 import 'package:pilinarafuture/utils/color_utils.dart';
 import 'package:pilinarafuture/utils/extension/string_ext.dart';
 import 'package:pilinarafuture/utils/extension/theme_ext.dart';
 import 'package:pilinarafuture/utils/num_utils.dart';
-import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 
@@ -392,7 +390,7 @@ class UserInfoCard extends StatelessWidget {
             );
             if (hasUri) {
               return GestureDetector(
-                onTap: () => PiliScheme.routePushFromUrl(item.uri!),
+                onTap: () => nav.links.routeUrl(item.uri!),
                 child: child,
               );
             }
@@ -752,7 +750,7 @@ class UserInfoCard extends StatelessWidget {
     );
     if (prInfo.url?.isNotEmpty ?? false) {
       return GestureDetector(
-        onTap: () => PageUtils.handleWebview(prInfo.url!),
+        onTap: () => openLink(prInfo.url!),
         child: child,
       );
     }

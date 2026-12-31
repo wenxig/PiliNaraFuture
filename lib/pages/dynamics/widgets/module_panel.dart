@@ -17,6 +17,7 @@ import 'package:pilinarafuture/pages/dynamics/widgets/live_panel.dart';
 import 'package:pilinarafuture/pages/dynamics/widgets/live_panel_sub.dart';
 import 'package:pilinarafuture/pages/dynamics/widgets/live_rcmd_panel.dart';
 import 'package:pilinarafuture/pages/dynamics/widgets/video_panel.dart';
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/settings/thumbnail.dart';
 import 'package:pilinarafuture/utils/page_utils.dart';
 
@@ -124,7 +125,7 @@ Widget module(
                   PageUtils.viewPgcFromUri(url)) {
                 return;
               }
-              PageUtils.handleWebview(url, inApp: true);
+              openLink(url, inApp: true);
             } catch (_) {}
           }),
           child: Padding(

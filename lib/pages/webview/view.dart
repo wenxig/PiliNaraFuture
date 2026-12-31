@@ -29,9 +29,9 @@ import 'package:pilinarafuture/platform/web_cookies.dart';
 import 'package:pilinarafuture/platform/webview.dart';
 import 'package:pilinarafuture/plugin/linux_webview.dart';
 import 'package:pilinarafuture/plugin/pl_player/utils/fullscreen.dart';
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/accounts/account.dart';
-import 'package:pilinarafuture/utils/app_scheme.dart';
 import 'package:pilinarafuture/utils/desktop/window_controller.dart';
 import 'package:pilinarafuture/utils/extension/num_ext.dart';
 import 'package:pilinarafuture/utils/extension/string_ext.dart';
@@ -419,7 +419,7 @@ document.addEventListener('click', function(e) {
                   final targetOid =
                       uri?.queryParameters['oid'] ?? widget.oid?.toString();
                   if (targetOid != null) {
-                    PiliScheme.videoPush(int.parse(targetOid), null);
+                    nav.links.video(int.parse(targetOid), null);
                   }
                 }
               },
@@ -439,7 +439,7 @@ document.addEventListener('click', function(e) {
                   return NavigationDecision.navigate;
                 }
                 if (!widget.inApp) {
-                  final handled = await PiliScheme.routePush(
+                  final handled = await nav.links.routeUri(
                     uri,
                     selfHandle: true,
                     off: widget.off,
@@ -500,7 +500,7 @@ document.addEventListener('click', function(e) {
                     if (uri != null) {
                       String? oid = uri.queryParameters['oid'];
                       if (oid != null) {
-                        PiliScheme.videoPush(int.parse(oid), null);
+                        nav.links.video(int.parse(oid), null);
                       }
                     }
                   },
@@ -625,7 +625,7 @@ document.styleSheets[0].insertRule('#app__display-area > div.control-panel {disp
             },
             shouldOverrideUrlLoading: (controller, navigationAction) async {
               if (!widget.inApp) {
-                final hasMatch = await PiliScheme.routePush(
+                final hasMatch = await nav.links.routeUri(
                   navigationAction.request.url?.uriValue ?? Uri(),
                   selfHandle: true,
                   off: widget.off,

@@ -15,7 +15,6 @@ import 'package:pilinarafuture/pages/msg_feed_top/like_detail/controller.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/routes/_session/msg-like-detail/input.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
-import 'package:pilinarafuture/utils/app_scheme.dart';
 import 'package:pilinarafuture/utils/date_utils.dart';
 
 class LikeDetailPage extends StatefulWidget {
@@ -112,7 +111,7 @@ class _LikeDetailPageState extends State<LikeDetailPage> with ModelOwner {
       child: ListTile(
         onTap: () {
           if (_controller.uri != null) {
-            PiliScheme.routePushFromUrl(_controller.uri!);
+            nav.links.routeUrl(_controller.uri!);
           }
         },
         title: Text('${card.business}: ${card.title}'),

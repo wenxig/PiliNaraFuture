@@ -20,7 +20,6 @@ import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/utils/date_utils.dart';
 import 'package:pilinarafuture/utils/grid.dart';
 import 'package:pilinarafuture/utils/num_utils.dart';
-import 'package:pilinarafuture/utils/page_utils.dart';
 
 class ArticleListPage extends StatefulWidget {
   const ArticleListPage({super.key, required this.id});
@@ -231,7 +230,7 @@ class _ArticleListPageState extends State<ArticleListPage>
         ),
         IconButton(
           tooltip: tr('pages.article_list.view.tooltip_b2315878'),
-          onPressed: () => PageUtils.inAppWebview(
+          onPressed: () => nav.links.web(
             '${HttpString.baseUrl}/read/mobile-readlist/rl${_controller.id}',
           ),
           icon: const Icon(Icons.open_in_browser_outlined, size: 19),

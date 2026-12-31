@@ -24,7 +24,6 @@ import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/image_preview_type.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/settings/thumbnail.dart';
-import 'package:pilinarafuture/utils/app_scheme.dart';
 import 'package:pilinarafuture/utils/date_utils.dart';
 import 'package:pilinarafuture/utils/duration_utils.dart';
 import 'package:pilinarafuture/utils/id_utils.dart';
@@ -355,7 +354,7 @@ class ChatItem extends StatelessWidget {
                             'pages.whisper_detail.widget.chat_item.showtoast_6d9ed24b',
                           ),
                         );
-                        PageUtils.handleWebview(i['jump_url']);
+                        openLink(i['jump_url']);
                       }
                     }),
                     child: Row(
@@ -736,7 +735,7 @@ class ChatItem extends StatelessWidget {
               text: matchStr,
               style: style.copyWith(color: theme.colorScheme.primary),
               recognizer: NoDeadlineTapGestureRecognizer()
-                ..onTap = () => PiliScheme.routePushFromUrl(matchStr),
+                ..onTap = () => nav.links.routeUrl(matchStr),
             ),
           );
         }
@@ -760,7 +759,7 @@ class ChatItem extends StatelessWidget {
           Divider(color: theme.colorScheme.primary.withValues(alpha: 0.05)),
           GestureDetector(
             behavior: HitTestBehavior.opaque,
-            onTap: () => PiliScheme.routePushFromUrl(uri),
+            onTap: () => nav.links.routeUrl(uri),
             child: Text(
               text != null && text.isNotEmpty
                   ? text
@@ -837,7 +836,7 @@ class ChatItem extends StatelessWidget {
         );
         if (url != null && url.isNotEmpty) {
           child = GestureDetector(
-            onTap: () => PiliScheme.routePushFromUrl(url),
+            onTap: () => nav.links.routeUrl(url),
             child: child,
           );
         }

@@ -16,7 +16,6 @@ import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/pages/video/reply/widgets/reply_item_grpc.dart';
 import 'package:pilinarafuture/pages/video/reply_reply/view.dart';
 import 'package:pilinarafuture/router/navigation.dart';
-import 'package:pilinarafuture/utils/app_scheme.dart';
 import 'package:pilinarafuture/utils/bili_utils.dart';
 import 'package:pilinarafuture/utils/id_utils.dart';
 import 'package:pilinarafuture/utils/page_utils.dart';
@@ -126,7 +125,7 @@ class _MyReplyState extends State<MyReply> with DynMixin {
     final type = replyInfo.type.toInt();
     switch (type) {
       case 1:
-        PiliScheme.videoPush(
+        nav.links.video(
           replyInfo.oid.toInt(),
           null,
           rootRpId: rootRpId,

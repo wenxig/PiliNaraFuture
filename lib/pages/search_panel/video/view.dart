@@ -12,8 +12,8 @@ import 'package:pilinarafuture/models/video_reply_preview.dart';
 import 'package:pilinarafuture/pages/search/widgets/search_text.dart';
 import 'package:pilinarafuture/pages/search_panel/video/controller.dart';
 import 'package:pilinarafuture/pages/search_panel/view.dart';
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/state/signals.dart';
-import 'package:pilinarafuture/utils/app_scheme.dart';
 import 'package:pilinarafuture/utils/grid.dart';
 
 class SearchVideoPanel extends CommonSearchPanel {
@@ -190,7 +190,7 @@ mixin SearchVideoPanelMixin<S extends SearchVideoPanel>
               if (preview == null) return const SizedBox.shrink();
               return InkWell(
                 onTap: () =>
-                    PiliScheme.videoPush(aid, item.bvid, rootRpId: preview.id),
+                    nav.links.video(aid, item.bvid, rootRpId: preview.id),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(
                     horizontal: Style.safeSpace,

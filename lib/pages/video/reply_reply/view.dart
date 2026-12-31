@@ -30,8 +30,8 @@ import 'package:pilinarafuture/pages/video/reply/widgets/reply_item_grpc.dart';
 import 'package:pilinarafuture/pages/video/reply/widgets/reply_sort_button.dart';
 import 'package:pilinarafuture/pages/video/reply_reply/controller.dart';
 import 'package:pilinarafuture/pages/video/reply_reply/tree.dart';
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/state/signals.dart';
-import 'package:pilinarafuture/utils/app_scheme.dart';
 import 'package:pilinarafuture/utils/extension/widget_ext.dart';
 import 'package:pilinarafuture/utils/num_utils.dart';
 import 'package:pilinarafuture/utils/utils.dart';
@@ -80,7 +80,7 @@ class VideoReplyReplyPanel extends CommonSlidePage {
               tooltip: tr('pages.video.reply_reply.view.tooltip_fa96079c'),
               onPressed: uri == null
                   ? null
-                  : () => PiliScheme.routePush(uri, businessId: type),
+                  : () => nav.links.routeUri(uri, businessId: type),
               icon: const Icon(Icons.open_in_browser),
             ),
           ],

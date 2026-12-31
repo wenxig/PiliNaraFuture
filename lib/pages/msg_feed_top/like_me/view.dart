@@ -25,7 +25,6 @@ import 'package:pilinarafuture/pages/whisper_settings/view.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/routes/_session/msg-like-detail/input.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
-import 'package:pilinarafuture/utils/app_scheme.dart';
 import 'package:pilinarafuture/utils/date_utils.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 
@@ -281,7 +280,7 @@ class _LikeMePageState extends State<LikeMePage> with ModelOwner {
         if (isInvalid) {
           return;
         }
-        PiliScheme.routePushFromUrl(nativeUri);
+        nav.links.routeUrl(nativeUri);
       }),
       onLongPress: onLongPress,
       onSecondaryTap: PlatformUtils.isMobile ? null : onLongPress,

@@ -14,8 +14,8 @@ import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/msg/msg_sys/data.dart';
 import 'package:pilinarafuture/pages/msg_feed_top/sys_msg/controller.dart';
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
-import 'package:pilinarafuture/utils/app_scheme.dart';
 import 'package:pilinarafuture/utils/id_utils.dart';
 import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
@@ -163,7 +163,7 @@ class _SysMsgPageState extends State<SysMsgPage> with ModelOwner {
                 recognizer: NoDeadlineTapGestureRecognizer()
                   ..onTap = () {
                     try {
-                      PiliScheme.routePushFromUrl(url);
+                      nav.links.routeUrl(url);
                     } catch (err) {
                       SmartDialog.showToast(err.toString());
                     }
@@ -193,7 +193,7 @@ class _SysMsgPageState extends State<SysMsgPage> with ModelOwner {
                   style: TextStyle(color: theme.colorScheme.primary),
                   recognizer: NoDeadlineTapGestureRecognizer()
                     ..onTap = () {
-                      PiliScheme.videoPush(validAv, validBv);
+                      nav.links.video(validAv, validBv);
                     },
                 ),
               )
@@ -229,7 +229,7 @@ class _SysMsgPageState extends State<SysMsgPage> with ModelOwner {
               style: TextStyle(color: theme.colorScheme.primary),
               recognizer: NoDeadlineTapGestureRecognizer()
                 ..onTap = () {
-                  PiliScheme.routePushFromUrl(matchStr);
+                  nav.links.routeUrl(matchStr);
                 },
             ),
           );

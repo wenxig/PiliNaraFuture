@@ -32,7 +32,6 @@ import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/utils/extension/theme_ext.dart';
 import 'package:pilinarafuture/utils/num_utils.dart';
-import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:pilinarafuture/utils/share_utils.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/waterfall.dart';
@@ -355,7 +354,7 @@ class _DynTopicPageState extends State<DynTopicPage>
                       );
                       return;
                     }
-                    PageUtils.inAppWebview(
+                    nav.links.web(
                       '${HttpString.baseUrl}/h5/topic-active/topic-report?topic_id=${_controller.topicId}&topic_name=${_controller.topicName}&${webThemeQuery(colorScheme.isDark)}',
                     );
                   },

@@ -1,18 +1,18 @@
-import 'package:pilinarafuture/design/load_feedback.dart';
-import 'package:pilinarafuture/common/widgets/video_card/cover_flight.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/router/navigation.dart';
+import 'package:material_ui/material_ui.dart';
+
 import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/gesture/tap_gesture_recognizer.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/common/widgets/selection_text.dart';
-import 'package:pilinarafuture/http/dynamics.dart';
+import 'package:pilinarafuture/common/widgets/video_card/cover_flight.dart';
+import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/http/dynamics.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/dynamics/result.dart';
 import 'package:pilinarafuture/pages/dynamics/widgets/vote.dart';
-import 'package:pilinarafuture/utils/app_scheme.dart';
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/utils/num_utils.dart';
-import 'package:material_ui/material_ui.dart';
 
 Widget? addWidget(
   BuildContext context, {
@@ -36,9 +36,7 @@ Widget? addWidget(
         child = InkWell(
           borderRadius: borderRadius,
           onTap: flight.tap(
-            ugc.jumpUrl == null
-                ? null
-                : () => PiliScheme.routePushFromUrl(ugc.jumpUrl!),
+            ugc.jumpUrl == null ? null : () => nav.links.routeUrl(ugc.jumpUrl!),
           ),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -166,7 +164,7 @@ Widget? addWidget(
                             tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                           ),
                           onPressed: canJump
-                              ? () => PiliScheme.routePushFromUrl(btn.jumpUrl!)
+                              ? () => nav.links.routeUrl(btn.jumpUrl!)
                               : btn.disable == 1
                               ? null
                               : () async {
@@ -213,7 +211,7 @@ Widget? addWidget(
           borderRadius: borderRadius,
           onTap: content.jumpUrl == null
               ? null
-              : () => PiliScheme.routePushFromUrl(content.jumpUrl!),
+              : () => nav.links.routeUrl(content.jumpUrl!),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             child: Row(
@@ -275,7 +273,7 @@ Widget? addWidget(
                   FilledButton.tonal(
                     onPressed: content.button!.jumpUrl == null
                         ? null
-                        : () => PiliScheme.routePushFromUrl(
+                        : () => nav.links.routeUrl(
                             content.button!.jumpUrl!,
                           ),
                     style: FilledButton.styleFrom(
@@ -310,7 +308,7 @@ Widget? addWidget(
             children: content.items!.map((e) {
               return InkWell(
                 borderRadius: borderRadius,
-                onTap: () => PiliScheme.routePushFromUrl(e.jumpUrl!),
+                onTap: () => nav.links.routeUrl(e.jumpUrl!),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 12,
@@ -363,8 +361,7 @@ Widget? addWidget(
                       if (e.jumpDesc?.isNotEmpty == true) ...[
                         const SizedBox(width: 10),
                         FilledButton.tonal(
-                          onPressed: () =>
-                              PiliScheme.routePushFromUrl(e.jumpUrl!),
+                          onPressed: () => nav.links.routeUrl(e.jumpUrl!),
                           style: FilledButton.styleFrom(
                             shape: const RoundedRectangleBorder(
                               borderRadius: BorderRadius.all(
@@ -483,7 +480,7 @@ Widget? addWidget(
           borderRadius: borderRadius,
           onTap: content.jumpUrl == null
               ? null
-              : () => PiliScheme.routePushFromUrl(content.jumpUrl!),
+              : () => nav.links.routeUrl(content.jumpUrl!),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             child: Row(
@@ -528,7 +525,7 @@ Widget? addWidget(
                   const SizedBox(width: 10),
                   FilledButton.tonal(
                     onPressed: () =>
-                        PiliScheme.routePushFromUrl(content.button!.jumpUrl!),
+                        nav.links.routeUrl(content.button!.jumpUrl!),
                     style: FilledButton.styleFrom(
                       shape: const RoundedRectangleBorder(
                         borderRadius: BorderRadius.all(Radius.circular(6)),
@@ -604,7 +601,7 @@ Widget? addWidget(
           borderRadius: borderRadius,
           onTap: content.jumpUrl == null
               ? null
-              : () => PiliScheme.routePushFromUrl(content.jumpUrl!),
+              : () => nav.links.routeUrl(content.jumpUrl!),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             child: Row(
@@ -648,8 +645,7 @@ Widget? addWidget(
                   ),
                 if (content.button case final button?)
                   FilledButton.tonal(
-                    onPressed: () =>
-                        PiliScheme.routePushFromUrl(button.jumpUrl!),
+                    onPressed: () => nav.links.routeUrl(button.jumpUrl!),
                     style: FilledButton.styleFrom(
                       shape: const RoundedRectangleBorder(
                         borderRadius: BorderRadius.all(Radius.circular(6)),
