@@ -16,13 +16,13 @@ import 'package:pilinarafuture/design/theme_option.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/features/accounts/presentation/anonymity.dart';
+import 'package:pilinarafuture/features/accounts/presentation/switcher.dart';
 import 'package:pilinarafuture/features/replies/data/archive.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/mine_tab_type.dart';
 import 'package:pilinarafuture/models/common/nav_bar_config.dart';
 import 'package:pilinarafuture/pages/common/common_page.dart';
 import 'package:pilinarafuture/pages/home/view.dart';
-import 'package:pilinarafuture/pages/login/controller.dart';
 import 'package:pilinarafuture/pages/main/controller.dart';
 import 'package:pilinarafuture/pages/mine/controller.dart';
 import 'package:pilinarafuture/pages/mine/widgets/fav_item.dart';
@@ -213,7 +213,7 @@ class _MediaPageState extends CommonPageState<MinePage>
             padding: padding,
             style: style,
             tooltip: tr('pages.mine.view.tooltip_e0351ba2'),
-            onPressed: () => LoginPageController.switchAccountDialog(context),
+            onPressed: () => showAccountSwitcher(context),
             icon: const Icon(Icons.switch_account_outlined),
           ),
           ListenableBuilder(

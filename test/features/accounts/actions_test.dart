@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive.dart';
+
 import 'package:pilinarafuture/features/accounts/application/actions.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/features/accounts/data/records.dart';
@@ -58,6 +59,25 @@ void main() {
       },
     );
   });
+  test(
+    'an open picker cannot overwrite a change queued by another screen',
+    () async {
+      final first = login('33'), second = login('34');
+      await actions.acceptLogin(first);
+      await actions.acceptLogin(second);
+      final revision = session.revision;
+      final change = actions.assign({AccountType.main: first});
+      final stale = actions.assign({
+        AccountType.main: second,
+      }, expectedRevision: revision);
+      await expectLater(stale, throwsA(isA<StaleAccountSelection>()));
+      await change;
+      expect(session.main, same(first));
+      expect(session.revision, revision + 1);
+      expect(store.lookup('33')?.type, contains(AccountType.main));
+    },
+  );
+
   test('replacement preserves durable roles while temporary anonymity stays active', () async {
     final old = login('45', {AccountType.main, AccountType.heartbeat});
     await store.saveLogin(old);

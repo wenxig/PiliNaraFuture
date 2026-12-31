@@ -9,25 +9,21 @@ import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:pilinarafuture/common/app_motion.dart';
 import 'package:pilinarafuture/common/dial_prefix.dart';
 import 'package:pilinarafuture/common/widgets/button/icon_button.dart';
-import 'package:pilinarafuture/common/widgets/radio_widget.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/accounts/application/actions.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
-import 'package:pilinarafuture/features/accounts/data/records.dart';
+import 'package:pilinarafuture/features/accounts/presentation/switcher.dart';
 import 'package:pilinarafuture/http/api.dart';
 import 'package:pilinarafuture/http/client.dart';
 import 'package:pilinarafuture/http/login.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/models/common/account_type.dart';
 import 'package:pilinarafuture/models/login/captcha_config.dart';
 import 'package:pilinarafuture/models/login/model.dart';
 import 'package:pilinarafuture/pages/login/geetest/geetest_webview_dialog.dart';
 import 'package:pilinarafuture/platform/webview.dart';
-import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/settings/appearance.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/accounts/account.dart';
@@ -824,159 +820,7 @@ class LoginPageController extends GetxController
       SmartDialog.showToast(tr('pages.login.controller.showtoast_645b934d'));
     } else {
       SmartDialog.showToast(tr('pages.login.controller.showtoast_155e6725'));
-      await switchAccountDialog(Get.context!);
+      await showAccountSwitcher(Get.context!);
     }
-  }
-
-  static Future<void>? switchAccountDialog(BuildContext parentContext) {
-    final selectAccount = List.of(activeAccounts.byUsage);
-    final options = {
-      AnonymousAccount(): '0',
-      ...accountRecords.snapshot().map((k, v) => MapEntry(v, k)),
-    };
-    bool quickSelect = selectAccount.every((e) => e == selectAccount.first);
-    return showDialog(
-      context: parentContext,
-      builder: (context) {
-        final colorScheme = ColorScheme.of(context);
-        return AlertDialog(
-          title: Row(
-            crossAxisAlignment: .start,
-            children: [
-              Text.rich(
-                style: const TextStyle(height: 1.5),
-                TextSpan(
-                  children: [
-                    TextSpan(text: tr('pages.login.controller.text_02f0fea7')),
-                    TextSpan(
-                      text: tr('pages.login.controller.text_83005825'),
-                      style: TextStyle(
-                        fontSize: 14,
-                        color: colorScheme.outline,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const Spacer(),
-              TextButton(
-                style: TextButton.styleFrom(
-                  visualDensity: .compact,
-                  tapTargetSize: .shrinkWrap,
-                ),
-                onPressed: () {
-                  quickSelect = !quickSelect;
-                  (context as Element).markNeedsBuild();
-                },
-                child: Text(
-                  quickSelect
-                      ? tr('pages.login.controller.text_ca3634c7')
-                      : tr('pages.login.controller.text_db945cfe'),
-                ),
-              ),
-              IconButton(
-                visualDensity: .compact,
-                tooltip: tr('pages.login.controller.tooltip_1e2df9c3'),
-                onPressed: () async {
-                  finishRoute(context);
-                  await nav.open(RouteId.loginPage);
-                  if (parentContext.mounted) {
-                    switchAccountDialog(parentContext);
-                  }
-                },
-                iconSize: 18,
-                icon: Icon(Icons.login_outlined, color: colorScheme.secondary),
-              ),
-            ],
-          ),
-          titlePadding: const .only(left: 22, top: 16, right: 22, bottom: 3),
-          contentPadding: const .symmetric(vertical: 5),
-          actionsPadding: const .only(left: 16, right: 16, bottom: 10),
-          content: SingleChildScrollView(
-            child: AnimatedSize(
-              curve: AppMotion.out,
-              alignment: .topCenter,
-              duration: MediaQuery.disableAnimationsOf(context)
-                  ? Duration.zero
-                  : AppMotion.standard,
-              child: quickSelect
-                  ? Builder(
-                      builder: (context) => RadioGroup<Account>(
-                        groupValue: selectAccount[0],
-                        onChanged: (v) {
-                          selectAccount.fillRange(0, selectAccount.length, v);
-                          (context as Element).markNeedsBuild();
-                        },
-                        child: Column(
-                          crossAxisAlignment: .start,
-                          children: options.entries
-                              .map(
-                                (entry) => RadioWidget<Account>(
-                                  value: entry.key,
-                                  title: entry.value,
-                                  mainAxisSize: .max,
-                                  padding: PlatformUtils.isDesktop
-                                      ? const .only(left: 12)
-                                      : const .only(
-                                          left: 12,
-                                          top: 2,
-                                          bottom: 2,
-                                        ),
-                                ),
-                              )
-                              .toList(),
-                        ),
-                      ),
-                    )
-                  : Column(
-                      crossAxisAlignment: .start,
-                      children: AccountType.values
-                          .map(
-                            (e) => Builder(
-                              builder: (context) => RadioGroup<Account>(
-                                groupValue: selectAccount[e.index],
-                                onChanged: (v) {
-                                  selectAccount[e.index] = v!;
-                                  (context as Element).markNeedsBuild();
-                                },
-                                child: WrapRadioOptionsGroup<Account>(
-                                  groupTitle: e.title,
-                                  options: options,
-                                ),
-                              ),
-                            ),
-                          )
-                          .toList(),
-                    ),
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => finishRoute(context),
-              child: Text(
-                tr('pages.login.controller.text_2cd0f3be'),
-                style: TextStyle(color: colorScheme.outline),
-              ),
-            ),
-            TextButton(
-              onPressed: () {
-                finishRoute(context);
-                final changes = <AccountType, Account>{};
-                for (final type in AccountType.values) {
-                  final account = quickSelect
-                      ? selectAccount.first
-                      : selectAccount[type.index];
-                  if (!identical(account, activeAccounts.get(type))) {
-                    changes[type] = account;
-                  }
-                }
-                accountActions.assign(changes);
-              },
-              child: Text(tr('pages.login.controller.text_fac2a67a')),
-            ),
-          ],
-        );
-      },
-    );
   }
 }

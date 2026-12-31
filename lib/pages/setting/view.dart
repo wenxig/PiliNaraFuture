@@ -1,21 +1,22 @@
-import 'package:pilinarafuture/features/accounts/data/records.dart';
-import 'package:pilinarafuture/settings/settings.dart';
-import 'package:pilinarafuture/pages/setting/catalog.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/router/navigation.dart';
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+import 'package:material_ui/material_ui.dart' hide ListTile;
+import 'package:signals_core/signals_core.dart' show signal;
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
 import 'package:pilinarafuture/common/widgets/flutter/list_tile.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/view_safe_area.dart';
-import 'package:pilinarafuture/http/login.dart';
-import 'package:pilinarafuture/pages/login/controller.dart';
-import 'package:pilinarafuture/pages/setting/widgets/multi_select_dialog.dart';
 import 'package:pilinarafuture/features/accounts/application/actions.dart';
+import 'package:pilinarafuture/features/accounts/data/records.dart';
+import 'package:pilinarafuture/features/accounts/presentation/switcher.dart';
+import 'package:pilinarafuture/http/login.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/pages/setting/catalog.dart';
+import 'package:pilinarafuture/pages/setting/widgets/multi_select_dialog.dart';
+import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/utils/accounts/account.dart';
 import 'package:pilinarafuture/utils/utils.dart';
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:signals_core/signals_core.dart' show signal;
-import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
-import 'package:material_ui/material_ui.dart' hide ListTile;
 
 class SettingPage extends StatefulWidget {
   const SettingPage({super.key});
@@ -108,7 +109,7 @@ class _SettingPageState extends State<SettingPage> {
             onTap: () => _toPage(node),
           ),
         ListTile(
-          onTap: () => LoginPageController.switchAccountDialog(context),
+          onTap: () => showAccountSwitcher(context),
           leading: const Icon(Icons.switch_account_outlined),
           title: Text(
             tr('pages.setting.view.text_e0351ba2'),

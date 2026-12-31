@@ -1,11 +1,16 @@
+import 'package:synchronized/synchronized.dart';
+
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/features/accounts/data/records.dart';
 import 'package:pilinarafuture/models/common/account_type.dart';
 import 'package:pilinarafuture/observability/performance.dart';
 import 'package:pilinarafuture/utils/accounts/account.dart';
-import 'package:synchronized/synchronized.dart';
 
 late final AccountActions accountActions;
+
+final class StaleAccountSelection implements Exception {
+  const StaleAccountSelection();
+}
 
 typedef AccountEffect = Future<void> Function(Account account);
 
@@ -71,10 +76,16 @@ final class AccountActions {
     }, hasLogin: true);
   }, resetGuest: true);
 
-  Future<void> assign(Map<AccountType, Account> changes) {
+  Future<void> assign(
+    Map<AccountType, Account> changes, {
+    int? expectedRevision,
+  }) {
     if (changes.isEmpty) return Future.value();
     final selected = Map<AccountType, Account>.unmodifiable(changes);
     return _change(() async {
+      if (expectedRevision != null && expectedRevision != _selection.revision) {
+        throw const StaleAccountSelection();
+      }
       await _records.assign(selected);
       _selection.apply(selected, hasLogin: _records.isNotEmpty);
     }, activate: true);

@@ -1,5 +1,6 @@
-import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'package:pilinarafuture/utils/platform_utils.dart';
 
 class RadioWidget<T> extends StatefulWidget {
   final T value;
@@ -74,7 +75,7 @@ class RadioWidgetState<T> extends State<RadioWidget<T>> with RadioClient<T> {
                 : .shrinkWrap,
           ),
         ),
-        Text(widget.title),
+        Flexible(child: Text(widget.title)),
       ],
     );
     return InkWell(
