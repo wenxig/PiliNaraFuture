@@ -278,6 +278,32 @@ void main() {
     }
   });
 
+  test('playback controls tolerate a missing player before setup and after disposal', () async {
+    final controller = PlPlayerController.getInstance();
+    expect(controller.videoPlayerController, isNull);
+    expect(controller.isCompleted, isFalse);
+    await controller.applyAuthorDefaultSpeed(42);
+    await controller.onDoubleTapCenter();
+    controller.dispose();
+    expect(controller.isCompleted, isFalse);
+    await controller.onDoubleTapCenter();
+  });
+
+  test(
+    'unknown duration is not completion, but the last 50 ms still count',
+    () {
+      final native = _FakePlayer();
+      final controller = PlPlayerController.forTesting(native);
+      addTearDown(controller.dispose);
+      expect(controller.isCompleted, isFalse);
+      controller.updateDuration(const Duration(seconds: 1));
+      native.state.position = const Duration(milliseconds: 949);
+      expect(controller.isCompleted, isFalse);
+      native.state.position = const Duration(milliseconds: 950);
+      expect(controller.isCompleted, isTrue);
+    },
+  );
+
   Future<BuildContext> mountHost(WidgetTester tester) async {
     late BuildContext captured;
     await tester.pumpWidget(

@@ -1766,11 +1766,13 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
   }
 
   void _updatePlaybackState({Duration? position, String? debugLabel}) {
+    final player = _videoPlayerController;
+    if (player == null) return;
     videoPlayerServiceHandler?.onUpdateState(
       playerStatus,
       isBuffering.value,
       isLive,
-      position: position ?? _videoPlayerController!.state.position,
+      position: position ?? player.state.position,
       speed: playbackSpeed,
       debugLabel: debugLabel,
     );
@@ -2073,9 +2075,11 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
   Future<void> setPlaybackSpeed(double speed) async {
     lastPlaybackSpeed = playbackSpeed;
 
-    if (speed == _videoPlayerController?.state.rate) return;
+    final player = _videoPlayerController;
+    if (speed == player?.state.rate) return;
 
-    await _videoPlayerController?.setRate(speed);
+    await player?.setRate(speed);
+    if (!identical(player, _videoPlayerController)) return;
     syncDanmakuSpeed(speed);
     _updatePlaybackState();
   }
@@ -2573,9 +2577,13 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
     _speedLockHintTimer = null;
   }
 
-  bool get isCompleted =>
-      videoPlayerController!.state.completed ||
-      durationInMilliseconds - positionInMilliseconds <= 50;
+  bool get isCompleted {
+    final state = _videoPlayerController?.state;
+    if (state == null) return false;
+    return state.completed ||
+        (durationInMilliseconds > 0 &&
+            durationInMilliseconds - state.position.inMilliseconds <= 50);
+  }
 
   void toggleDanmaku({bool showToast = false}) {
     final newVal = !enableShowDanmakuAdaptive.value;
@@ -2592,10 +2600,12 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
 
   // 双击播放、暂停
   Future<void> onDoubleTapCenter() async {
+    final player = _videoPlayerController;
+    if (player == null) return;
     if (!isLive && isCompleted) {
       await seekTo(Duration.zero);
       await _rawPlay();
-    } else if (videoPlayerController!.state.playing) {
+    } else if (player.state.playing) {
       await pause();
     } else {
       await _rawPlay();
