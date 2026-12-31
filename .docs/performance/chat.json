@@ -1,0 +1,37 @@
+{
+  "device": "Intel Mac, Flutter 3.50.2, flutter test JIT",
+  "chunks": 4096,
+  "snapshotStride": 8,
+  "warmup": 1,
+  "observedCodeUnits": 75644928,
+  "before": {
+    "commit": "dfa8f7612",
+    "roundsUs": [
+      14219,
+      8556,
+      7791,
+      7495,
+      7522,
+      7615,
+      7655,
+      7865,
+      7514
+    ],
+    "medianUs": 7635.0
+  },
+  "after": {
+    "commit": "d5e4ce623",
+    "roundsUs": [
+      8649,
+      3194,
+      2327,
+      2237,
+      2283,
+      1602,
+      1543,
+      1224,
+      1212
+    ],
+    "medianUs": 1919.5
+  }
+}
