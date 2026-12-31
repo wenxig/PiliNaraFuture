@@ -12,6 +12,7 @@ import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/pages/common/common_intro_controller.dart';
 import 'package:pilinarafuture/pages/video/introduction/ugc/controller.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
+import 'package:pilinarafuture/plugin/pl_player/view/screenshot.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 
@@ -256,7 +257,7 @@ class PlayerFocus extends StatelessWidget {
 
         case LogicalKeyboardKey.keyS:
           if (hasPlayer && isFullScreen) {
-            plPlayerController.takeScreenshot();
+            plPlayerController.takeScreenshot(context);
           }
           return true;
 

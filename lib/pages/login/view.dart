@@ -18,6 +18,7 @@ import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show tabBarView;
 import 'package:pilinarafuture/common/widgets/view_insets_safe_area.dart';
+import 'package:pilinarafuture/design/png.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/accounts/application/access.dart';
@@ -135,19 +136,14 @@ class _LoginPageState extends State<LoginPage>
     SmartDialog.showLoading(msg: tr('pages.login.view.msg_0674f458'));
     try {
       final image = await boundary.toImage(pixelRatio: 3);
-      final ByteData? data;
-      try {
-        data = await image.toByteData(format: .png);
-      } finally {
-        image.dispose();
-      }
+      final data = await encodePng(image, dispose: true);
       if (!mounted || _loginPageCtr.qr.code.value.dataOrNull != code) {
         SmartDialog.dismiss();
         return;
       }
       if (data == null) throw StateError('QR export failed');
       await ImageUtils.saveByteImg(
-        bytes: data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes),
+        bytes: data,
         fileName:
             "${Constants.appName}_loginQRCode_${DateTime.now().millisecondsSinceEpoch}",
         showLoading: false,

@@ -6,14 +6,12 @@ import 'dart:ui' as ui;
 import 'package:archive/archive.dart' show getCrc32;
 import 'package:canvas_danmaku/canvas_danmaku.dart';
 import 'package:easy_debounce/easy_throttle.dart';
-import 'package:flutter/foundation.dart' show kIsWeb, kDebugMode, debugPrint;
 import 'package:flutter/foundation.dart'
     show ValueNotifier, clampDouble, kDebugMode, visibleForTesting;
-import 'package:flutter/services.dart'
-    show DeviceOrientation, HapticFeedback, KeyDownEvent;
+import 'package:flutter/foundation.dart' show kIsWeb, kDebugMode, debugPrint;
+import 'package:flutter/services.dart' show DeviceOrientation, HapticFeedback;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:flutter_volume_controller/flutter_volume_controller.dart';
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:native_device_orientation/native_device_orientation.dart';
 import 'package:nativeapi/nativeapi.dart' as nativeapi show Size, Rectangle;
@@ -24,7 +22,6 @@ import 'package:window_manager/window_manager.dart';
 
 import 'package:pilinarafuture/common/assets.dart';
 import 'package:pilinarafuture/design/danmaku_badge.dart';
-import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/domain/danmaku/metadata.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
@@ -79,11 +76,9 @@ import 'package:pilinarafuture/utils/android/android_helper.dart';
 import 'package:pilinarafuture/utils/asset_utils.dart';
 import 'package:pilinarafuture/utils/desktop/window_controller.dart';
 import 'package:pilinarafuture/utils/device_utils.dart';
-import 'package:pilinarafuture/utils/duration_utils.dart';
 import 'package:pilinarafuture/utils/extension/native_geometry_ext.dart';
 import 'package:pilinarafuture/utils/extension/num_ext.dart';
 import 'package:pilinarafuture/utils/feed_back.dart';
-import 'package:pilinarafuture/utils/image_utils.dart';
 import 'package:pilinarafuture/utils/ios/pip_helper.dart';
 import 'package:pilinarafuture/utils/path_utils.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
@@ -3604,93 +3599,6 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
       i?.dispose();
     }
     previewCache.clear();
-  }
-
-  /// 上游的 getVideoShot 与之并存的 ensureVideoShot（本 fork）：
-  /// ensureVideoShot 会做 _canUseSeekPreview 守卫 + 迟到响应丢弃，
-  /// 保留本 fork 版本，删除上游的简单版避免命名冲突。
-  int _screenshotState = 0;
-  Future<void> takeScreenshot() async {
-    if (_screenshotState > 0) return;
-    _screenshotState = 1;
-    SmartDialog.showToast(tr('plugin.pl_player.controller.showtoast_3b97d1b4'));
-    final image = await videoPlayerController?.screenshot();
-    if (image != null) {
-      SmartDialog.showToast(
-        tr('plugin.pl_player.controller.showtoast_bc53f83d'),
-      );
-      await showDialog(
-        context: Get.context!,
-        requestFocus: true,
-        builder: (context) {
-          Future<void> save() async {
-            if (_screenshotState > 1) return;
-            _screenshotState = 2;
-            final bytes = await image.toByteData(format: .png);
-            if (bytes != null) {
-              final time = DurationUtils.formatDuration(
-                positionInMilliseconds / 1000,
-              ).replaceAll(':', '-');
-              ImageUtils.saveByteImg(
-                bytes: bytes.buffer.asUint8List(),
-                fileName: 'screenshot_${cid}_$time',
-              );
-            } else {
-              SmartDialog.showToast(
-                tr('plugin.pl_player.controller.showtoast_6309a3bb'),
-              );
-            }
-            if (context.mounted) finishRoute(context);
-          }
-
-          return Focus(
-            autofocus: true,
-            onKeyEvent: (node, event) {
-              if (event is KeyDownEvent) {
-                final key = event.logicalKey;
-                if (key == .keyS || key == .enter || key == .numpadEnter) {
-                  save();
-                  return .handled;
-                }
-              }
-              return .ignored;
-            },
-            child: GestureDetector(
-              onTap: save,
-              child: Align(
-                alignment: Alignment.centerRight,
-                child: Padding(
-                  padding: const EdgeInsets.only(right: 12),
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(
-                      maxWidth: min(MediaQuery.widthOf(context) / 3, 350),
-                    ),
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        border: Border.all(
-                          width: 5,
-                          color: ColorScheme.of(context).surface,
-                        ),
-                      ),
-                      child: Padding(
-                        padding: const EdgeInsets.all(5),
-                        child: RawImage(image: image),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          );
-        },
-      );
-      image.dispose();
-    } else {
-      SmartDialog.showToast(
-        tr('plugin.pl_player.controller.showtoast_aa647720'),
-      );
-    }
-    _screenshotState = 0;
   }
 
   void onPopInvokedWithResult(

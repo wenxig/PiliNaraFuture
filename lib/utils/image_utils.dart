@@ -15,6 +15,7 @@ import 'package:saver_gallery/saver_gallery.dart';
 import 'package:share_plus/share_plus.dart';
 
 import 'package:pilinarafuture/common/constants.dart';
+import 'package:pilinarafuture/design/png.dart';
 import 'package:pilinarafuture/http/client.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/utils/cache_manager.dart';
@@ -100,14 +101,9 @@ abstract final class ImageUtils {
       codec = await ui.instantiateImageCodec(bytes);
       final frame = await codec.getNextFrame();
       image = frame.image;
-      final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
-      if (byteData == null) {
-        throw StateError('图片转码 PNG 失败');
-      }
-      return byteData.buffer.asUint8List(
-        byteData.offsetInBytes,
-        byteData.lengthInBytes,
-      );
+      final png = await encodePng(image);
+      if (png == null) throw StateError('图片转码 PNG 失败');
+      return png;
     } finally {
       image?.dispose();
       codec?.dispose();
@@ -310,23 +306,6 @@ abstract final class ImageUtils {
       return true;
     } finally {
       if (!silentDownImg) SmartDialog.dismiss(status: .loading);
-    }
-  }
-
-  static Future<Uint8List?> uiImageToPngBytes(
-    ui.Image? image, {
-    bool dispose = false,
-  }) async {
-    if (image == null) {
-      return null;
-    }
-    try {
-      final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
-      return byteData?.buffer.asUint8List();
-    } finally {
-      if (dispose) {
-        image.dispose();
-      }
     }
   }
 

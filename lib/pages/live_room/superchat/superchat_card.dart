@@ -1,6 +1,7 @@
 import 'dart:async' show Timer;
 
 import 'package:flutter/foundation.dart' show kDebugMode;
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
@@ -10,6 +11,7 @@ import 'package:pilinarafuture/common/widgets/image/platform_image.dart';
 import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/common/widgets/selection_text.dart';
 import 'package:pilinarafuture/design/menu_position.dart';
+import 'package:pilinarafuture/design/png.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/super_chat_time_type.dart';
 import 'package:pilinarafuture/models_new/live/live_superchat/item.dart';
@@ -368,9 +370,12 @@ Future<void> _screenShot(
     pixelRatio: 3,
     future: Future.pause, // wait for asset async loaded
   );
-  final bytes = await image.toByteData(format: .png);
-  image.dispose();
+  final bytes = await encodePng(image, dispose: true);
+  if (bytes == null) {
+    SmartDialog.showToast(tr('utils.image_utils.showtoast_6309a3bb'));
+    return;
+  }
   final picName =
       'Bili_SuperChat_${item.roomid}_${item.userInfo.uname}_￥${item.price}_${item.id}';
-  ImageUtils.saveByteImg(bytes: bytes!.buffer.asUint8List(), fileName: picName);
+  await ImageUtils.saveByteImg(bytes: bytes, fileName: picName);
 }

@@ -12,6 +12,7 @@ import 'package:pilinarafuture/common/widgets/button/icon_button.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/design/image_dimensions.dart';
 import 'package:pilinarafuture/design/motion/size.dart';
+import 'package:pilinarafuture/design/png.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/pages/common/publish/publish_route.dart';
@@ -82,7 +83,7 @@ class _SharePosterState extends State<SharePoster> {
       SmartDialog.showLoading();
       try {
         final image = await boundary.toImage(pixelRatio: 3);
-        final data = await ImageUtils.uiImageToPngBytes(image, dispose: true);
+        final data = await encodePng(image, dispose: true);
         if (data == null || !mounted) return;
         final name =
             "${Constants.appName}_${widget.label}_${DateFormatUtils.only0_9.format(DateTime.now())}";

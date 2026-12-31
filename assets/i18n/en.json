@@ -4934,6 +4934,8 @@
   "publish.commentFailed": "Reposted, but the comment wasn’t sent.",
   "publish.uploadFailed": "Image upload failed. Check the images and try again.",
   "performance.op.imageUpload": "Post image uploads",
+  "performance.op.frameCapture": "Video frame capture",
+  "performance.op.imageEncode": "Image encoding",
   "performance.op.replyVisibility": "Comment visibility check",
   "performance.op.replyArchive": "Local comment archive",
   "performance.op.downloadScan": "Offline library scan",

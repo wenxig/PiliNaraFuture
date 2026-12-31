@@ -73,6 +73,7 @@ import 'package:pilinarafuture/plugin/pl_player/models/video_fit_type.dart';
 import 'package:pilinarafuture/plugin/pl_player/platform/video.dart';
 import 'package:pilinarafuture/plugin/pl_player/utils/brightness.dart';
 import 'package:pilinarafuture/plugin/pl_player/utils/drag_level.dart';
+import 'package:pilinarafuture/plugin/pl_player/view/screenshot.dart';
 import 'package:pilinarafuture/plugin/pl_player/widgets/app_bar_ani.dart';
 import 'package:pilinarafuture/plugin/pl_player/widgets/backward_seek.dart';
 import 'package:pilinarafuture/plugin/pl_player/widgets/bottom_control.dart';
@@ -1988,7 +1989,7 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
                 !plPlayerController.isLive
             ? _screenshotWebp
             : null,
-        onTap: plPlayerController.takeScreenshot,
+        onTap: () => plPlayerController.takeScreenshot(context),
       ),
     );
   }

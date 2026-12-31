@@ -45,6 +45,8 @@ enum Operation {
   imageUpload,
   replyArchive,
   replyVisibility,
+  frameCapture,
+  imageEncode,
   danmakuIndex,
   danmakuLayout,
 }

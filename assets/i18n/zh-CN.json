@@ -4934,6 +4934,8 @@
   "publish.commentFailed": "转发成功，评论未能发送。",
   "publish.uploadFailed": "图片上传失败，请检查图片后重试",
   "performance.op.imageUpload": "发布图片上传",
+  "performance.op.frameCapture": "视频截图",
+  "performance.op.imageEncode": "图片编码",
   "performance.op.replyVisibility": "评论可见性检查",
   "performance.op.replyArchive": "本地评论存档",
   "performance.op.downloadScan": "离线缓存目录扫描",
