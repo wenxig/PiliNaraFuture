@@ -27,6 +27,8 @@ enum Operation {
   decode,
   resource,
   retry,
+  requestQueue,
+  sharedRead,
   grpc,
   playUrl,
   mediaOpen,

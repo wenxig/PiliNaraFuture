@@ -8,7 +8,8 @@ import 'package:pilinarafuture/http/api.dart';
 import 'package:pilinarafuture/http/init.dart';
 import 'package:pilinarafuture/http/member.dart';
 import 'package:pilinarafuture/http/reply.dart';
-import 'package:pilinarafuture/http/search.dart';
+import 'package:pilinarafuture/features/video/data/parts.dart';
+import 'package:pilinarafuture/utils/accounts.dart';
 import 'package:pilinarafuture/http/user.dart';
 import 'package:pilinarafuture/utils/storage.dart';
 
@@ -80,6 +81,10 @@ void main() {
   test(
     'parts are one-based, with CID validation and rotated dimensions',
     () async {
+      final videoParts = VideoParts(
+        Request(),
+        account: () => Accounts.heartbeat,
+      );
       body = {
         'code': 0,
         'data': [
@@ -90,21 +95,28 @@ void main() {
           {'cid': 11},
         ],
       };
-      final first = (await SearchHttp.videoPart(aid: 1)).data!;
+      final concurrent = await Future.wait([
+        videoParts.lookup(aid: 1),
+        videoParts.lookup(aid: 1, part: 2),
+      ]);
+      expect(requests, hasLength(1));
+      expect(requests.single.extra['account'], same(Accounts.heartbeat));
+      expect(concurrent.last.data?.cid, 11);
+      final first = concurrent.first.data!;
       expect(first.cid, 7);
       expect(first.dimension?.isVertical, isTrue);
-      expect((await SearchHttp.videoPart(aid: 1, cid: 11)).data?.cid, 11);
-      expect((await SearchHttp.videoPart(aid: 1, part: 2)).data?.cid, 11);
+      expect((await videoParts.lookup(aid: 1, cid: 11)).data?.cid, 11);
+      expect((await videoParts.lookup(aid: 1, part: 2)).data?.cid, 11);
       expect(
-        (await SearchHttp.videoPart(aid: 1, part: 2, cid: 7)).data,
+        (await videoParts.lookup(aid: 1, part: 2, cid: 7)).data,
         isNull,
       );
       for (final part in [-1, 0, 3]) {
-        expect((await SearchHttp.videoPart(aid: 1, part: part)).data, isNull);
+        expect((await videoParts.lookup(aid: 1, part: part)).data, isNull);
       }
       body = {'code': -404, 'message': 'missing'};
       expect(
-        await SearchHttp.videoPart(aid: 1),
+        await videoParts.lookup(aid: 1),
         const Failure('missing', code: -404),
       );
     },

@@ -1,7 +1,11 @@
 import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
-import 'package:pilinarafuture/http/search.dart';
+import 'package:pilinarafuture/features/video/data/parts.dart';
+import 'package:pilinarafuture/http/init.dart';
+import 'package:pilinarafuture/utils/accounts.dart';
 import 'package:pilinarafuture/models_new/pagelist/page_item.dart';
+
+final _parts = VideoParts(Request(), account: () => Accounts.heartbeat);
 
 Future<int?> resolveVideoCid({Object? aid, Object? bvid, int? part}) async =>
     (await resolveVideoPart(aid: aid, bvid: bvid, part: part))?.cid;
@@ -12,7 +16,7 @@ Future<PageItem?> resolveVideoPart({
   int? part,
   int? cid,
 }) async {
-  final result = await SearchHttp.videoPart(
+  final result = await _parts.lookup(
     aid: aid,
     bvid: bvid,
     part: part,

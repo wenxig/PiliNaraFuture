@@ -4943,6 +4943,8 @@
   "performance.op.pagination": "加载更多",
   "performance.op.api": "接口请求",
   "performance.op.resource": "资源请求",
+  "performance.op.requestQueue": "等待网络请求调度",
+  "performance.op.sharedRead": "等待已发起的相同请求",
   "performance.op.retry": "重试",
   "performance.op.grpc": "gRPC 调用",
   "performance.op.playUrl": "获取播放地址",

@@ -40,23 +40,22 @@ extension BiliResponse on Response<dynamic> {
 
   LoadingState<T> mapEnvelope<T>(T Function(Map<String, dynamic> body) decode) {
     if (failure case final problem?) return problem;
-    try {
-      return Success(
-        appPerformance.measureSync(
-          Operation.decode,
-          () => decode(data as Map<String, dynamic>),
-        ),
-      );
-    } on Failure catch (problem) {
-      return problem;
-    } on FormatException {
-      return _malformed();
-    } on TypeError {
-      return _malformed();
-    } on ArgumentError {
-      return _malformed();
-    } on StateError {
-      return _malformed();
-    }
+    return decodePayload(() => decode(data as Map<String, dynamic>));
+  }
+}
+
+LoadingState<T> decodePayload<T>(T Function() decode) {
+  try {
+    return Success(appPerformance.measureSync(Operation.decode, decode));
+  } on Failure catch (problem) {
+    return problem;
+  } on FormatException {
+    return _malformed();
+  } on TypeError {
+    return _malformed();
+  } on ArgumentError {
+    return _malformed();
+  } on StateError {
+    return _malformed();
   }
 }

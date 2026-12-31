@@ -10,11 +10,9 @@ import 'package:pilinarafuture/models/common/search/search_type.dart';
 import 'package:pilinarafuture/models/search/result.dart';
 import 'package:pilinarafuture/models/search/suggest.dart';
 import 'package:pilinarafuture/models_new/dynamic/dyn_topic_pub_search/data.dart';
-import 'package:pilinarafuture/models_new/pagelist/page_item.dart';
 import 'package:pilinarafuture/models_new/pgc/pgc_info_model/result.dart';
 import 'package:pilinarafuture/models_new/search/search_rcmd/data.dart';
 import 'package:pilinarafuture/models_new/search/search_trending/data.dart';
-import 'package:pilinarafuture/utils/extension/iterable_ext.dart';
 import 'package:pilinarafuture/utils/wbi_sign.dart';
 import 'package:pilinarafuture/http/bangumi_roaming.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
@@ -165,28 +163,6 @@ abstract final class SearchHttp {
     } else {
       return const Failure('服务器错误');
     }
-  }
-
-  static Future<LoadingState<PageItem?>> videoPart({
-    Object? aid,
-    Object? bvid,
-    int? part,
-    int? cid,
-  }) async {
-    final res = await Request().get(
-      Api.ab2c,
-      queryParameters: {'aid': ?aid, 'bvid': ?bvid},
-    );
-    return res.payload((List? list) {
-      if (list == null) return null;
-      final target = part != null
-          ? list.getOrNull(part - 1)
-          : cid == null
-          ? list.firstOrNull
-          : list.where((e) => e['cid'] == cid).firstOrNull;
-      if (target == null || (cid != null && target['cid'] != cid)) return null;
-      return PageItem.fromJson(target);
-    });
   }
 
   static Future<LoadingState<PgcInfoModel>> pgcInfo({

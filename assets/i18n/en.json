@@ -4943,6 +4943,8 @@
   "performance.op.pagination": "Pagination",
   "performance.op.api": "API requests",
   "performance.op.resource": "Resource requests",
+  "performance.op.requestQueue": "Waiting for a network slot",
+  "performance.op.sharedRead": "Waiting for a shared read",
   "performance.op.retry": "Retries",
   "performance.op.grpc": "gRPC calls",
   "performance.op.playUrl": "Playback URL requests",
