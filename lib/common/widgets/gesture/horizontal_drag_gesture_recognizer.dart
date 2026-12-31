@@ -1,5 +1,4 @@
 import 'package:pilinarafuture/utils/storage_pref.dart';
-import 'package:flutter/foundation.dart' show PlatformDispatcher;
 import 'package:flutter/gestures.dart'
     show
         Offset,
@@ -9,7 +8,6 @@ import 'package:flutter/gestures.dart'
         DeviceGestureSettings,
         PointerDeviceKind,
         kPrecisePointerHitSlop,
-        kTouchSlop,
         PointerPanZoomStartEvent;
 
 mixin InitialPositionMixin on GestureRecognizer {
@@ -36,11 +34,14 @@ class CustomHorizontalDragGestureRecognizer
     super.debugOwner,
     super.supportedDevices,
     super.allowedButtonsFilter,
-  });
+    double? touchSlop,
+  }) : _gestureSettings = DeviceGestureSettings(
+         touchSlop: touchSlop ?? Pref.touchSlopH,
+       );
 
   @override
   DeviceGestureSettings get gestureSettings => _gestureSettings;
-  final _gestureSettings = DeviceGestureSettings(touchSlop: touchSlopH);
+  final DeviceGestureSettings _gestureSettings;
 
   @override
   bool hasSufficientGlobalDistanceToAccept(
@@ -59,8 +60,6 @@ class CustomHorizontalDragGestureRecognizer
   @override
   Type get runtimeType => HorizontalDragGestureRecognizer;
 }
-
-double touchSlopH = Pref.touchSlopH;
 
 bool _computeHitSlop(
   double globalDistanceMoved,
@@ -87,14 +86,4 @@ bool _computeHitSlop(
 bool _calcAngle(Offset initialPosition, Offset lastPosition) {
   final offset = lastPosition - initialPosition;
   return offset.dx.abs() > offset.dy.abs() * 3;
-}
-
-final deviceTouchSlop = _calcDeviceTouchSlop();
-
-double _calcDeviceTouchSlop() {
-  final view = PlatformDispatcher.instance.views.first;
-  final physicalTouchSlop = view.gestureSettings.physicalTouchSlop;
-  return physicalTouchSlop == null
-      ? kTouchSlop
-      : physicalTouchSlop / view.devicePixelRatio;
 }

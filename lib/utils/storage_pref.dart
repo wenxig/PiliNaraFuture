@@ -1,10 +1,9 @@
+import 'package:pilinarafuture/settings/layout_defaults.dart';
 import 'package:pilinarafuture/design/theme_option.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 
 import 'dart:convert';
 
-import 'package:pilinarafuture/common/widgets/gesture/horizontal_drag_gesture_recognizer.dart'
-    show deviceTouchSlop;
 import 'package:pilinarafuture/domain/tuples.dart';
 import 'package:pilinarafuture/http/constants.dart';
 import 'package:pilinarafuture/models/common/bar_hide_type.dart';
@@ -34,8 +33,6 @@ import 'package:pilinarafuture/models/common/video/subtitle_pref_type.dart';
 import 'package:pilinarafuture/models/common/video/video_decode_type.dart';
 import 'package:pilinarafuture/models/user/danmaku_rule.dart';
 import 'package:pilinarafuture/models/user/info.dart';
-import 'package:pilinarafuture/pages/setting/pages/fullscreen_sc.dart'
-    show kFullScreenSCWidth;
 import 'package:pilinarafuture/plugin/pl_player/models/audio_output_type.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/bottom_progress_behavior.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/double_tap_seek_layout.dart';
@@ -1287,7 +1284,7 @@ abstract final class Pref {
           SuperChatTimeType.whenPersist.index];
 
   static double get fullScreenSCWidth =>
-      prefs.stored(K.fullScreenSCWidth)?.toDouble() ?? kFullScreenSCWidth;
+      prefs.stored(K.fullScreenSCWidth)?.toDouble() ?? defaultSuperChatWidth;
 
   static bool get enableFullScreenSC => prefs.read(K.enableFullScreenSC);
 

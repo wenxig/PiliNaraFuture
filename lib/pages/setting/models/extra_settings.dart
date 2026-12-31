@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/settings/layout_defaults.dart';
 import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
@@ -9,8 +10,6 @@ import 'package:pilinarafuture/common/widgets/custom_icon.dart';
 import 'package:pilinarafuture/common/widgets/dialog/simple_dialog_option.dart';
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart'
     show RefreshIndicator, displacement, refreshDragExtent;
-import 'package:pilinarafuture/common/widgets/gesture/horizontal_drag_gesture_recognizer.dart'
-    show deviceTouchSlop, touchSlopH;
 import 'package:pilinarafuture/common/widgets/image_grid/image_grid_view.dart'
     show ImageGridView, ImageModel;
 import 'package:pilinarafuture/http/fav.dart';
@@ -437,7 +436,6 @@ void _showTouchSlopDialog(BuildContext context, VoidCallback setState) {
             try {
               final val = double.parse(initialValue);
               Get.back();
-              touchSlopH = val;
               await prefs.write(K.touchSlopH.to(val));
               setState();
             } catch (e) {

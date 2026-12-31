@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/settings/layout_defaults.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/pages/setting/widgets/settings_slider.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
@@ -14,8 +15,6 @@ import 'package:pilinarafuture/utils/extension/num_ext.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:material_ui/material_ui.dart';
-
-const kFullScreenSCWidth = 255.0;
 
 class FullScreenSc extends StatefulWidget {
   const FullScreenSc({super.key});
@@ -65,7 +64,7 @@ class _FullScreenScState extends State<FullScreenSc> {
     _scale = 1.0;
     _opacity = 1.0;
     _enable = true;
-    _width = kFullScreenSCWidth;
+    _width = defaultSuperChatWidth;
     prefs.resetAll({
       K.enableFullScreenSC,
       K.fullScreenSCWidth,
