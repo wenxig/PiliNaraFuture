@@ -14,7 +14,9 @@ import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/design/confirm_dialog.dart';
 import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/features/favorites/domain/folder.dart';
+import 'package:pilinarafuture/features/favorites/domain/resource_order.dart';
 import 'package:pilinarafuture/features/favorites/presentation/privacy.dart';
 import 'package:pilinarafuture/http/fav.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
@@ -26,6 +28,7 @@ import 'package:pilinarafuture/pages/common/page_order/page_order_btn_mixin.dart
 import 'package:pilinarafuture/pages/dynamics_repost/view.dart';
 import 'package:pilinarafuture/pages/fav_detail/controller.dart';
 import 'package:pilinarafuture/pages/fav_detail/widget/fav_video_card.dart';
+import 'package:pilinarafuture/presentation/order_page.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/routes/_session/fav-search/input.dart';
 import 'package:pilinarafuture/utils/grid.dart';
@@ -64,6 +67,39 @@ class _FavDetailPageState extends State<FavDetailPage>
   }
 
   late EdgeInsets padding;
+
+  Future<void> _sort() async {
+    final rows = controller.loadingState.peek().dataOrNull;
+    if (rows == null || rows.isEmpty) return;
+    final folder = controller.folderInfo.peek();
+    if (folder.mediaCount > 1000) {
+      SmartDialog.showToast(
+        tr('pages.fav_detail.controller.showtoast_33293030'),
+      );
+      return;
+    }
+    final order = await editOrder<FavDetailItemModel>(
+      context,
+      title: tr('pages.fav_sort.view.text_82bb152f', [folder.title]),
+      items: rows,
+      identity: resourceKey,
+      row: (_, item, _) =>
+          SizedBox(height: 110, child: FavVideoCardH(item: item)),
+      loadMore: () async {
+        if (!mounted || controller.isEnd) return null;
+        await controller.onLoadMore();
+        return mounted ? controller.loadingState.peek().dataOrNull : null;
+      },
+      active: () =>
+          mounted && identical(activeAccounts.main, controller.account),
+      save: (draft) => FavHttp.sortFav(
+        mediaId: controller.mediaId,
+        sort: resourceOrder(draft),
+      ),
+    );
+    if (!mounted || order == null) return;
+    controller.loadingState.value = Success(order);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -255,7 +291,7 @@ class _FavDetailPageState extends State<FavDetailPage>
             return [
               if (isOwner) ...[
                 PopupMenuItem(
-                  onTap: controller.onSort,
+                  onTap: _sort,
                   child: Text(tr('pages.fav_detail.view.text_a96c9a85')),
                 ),
                 PopupMenuItem(

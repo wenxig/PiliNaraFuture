@@ -19,7 +19,6 @@ import 'package:pilinarafuture/models_new/fav/fav_folder/list.dart';
 import 'package:pilinarafuture/pages/common/multi_select/base.dart';
 import 'package:pilinarafuture/pages/common/multi_select/multi_select_controller.dart';
 import 'package:pilinarafuture/pages/common/page_order/page_order_mixin.dart';
-import 'package:pilinarafuture/pages/fav_sort/view.dart';
 import 'package:pilinarafuture/presentation/page_model.dart' show ListQuery;
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/state/signals.dart';
@@ -226,20 +225,6 @@ class FavDetailController
       Timer(const Duration(milliseconds: 200), onReload);
     } else {
       res.toast();
-    }
-  }
-
-  void onSort() {
-    if (loadingState.value case Success(:final response)) {
-      if (response != null && response.isNotEmpty) {
-        if (folderInfo.value.mediaCount > 1000) {
-          SmartDialog.showToast(
-            tr('pages.fav_detail.controller.showtoast_33293030'),
-          );
-          return;
-        }
-        Get.to(FavSortPage(favDetailController: this));
-      }
     }
   }
 

@@ -147,7 +147,11 @@ void main() {
     await downloads.changeDirectory('B');
     expect(folders.resolveItems(id), isEmpty);
     await folders.addItemsToFolders([DownloadFolderItem.entry(2)], [id]);
-    await folders.reorderItems(id, [DownloadFolderItem.entry(2)]);
+    await folders.reorderItems(id, [
+      DownloadFolderItem.entry(2),
+      DownloadFolderItem.entry(2),
+      DownloadFolderItem.entry(999),
+    ]);
     expect(folders.getFolder(id)!.items.map((e) => e.cid), [2, 1]);
     folders.dispose();
     final restored = DownloadFolderService(downloads);

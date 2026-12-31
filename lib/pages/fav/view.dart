@@ -6,8 +6,9 @@ import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show tabBarView;
 import 'package:pilinarafuture/common/widgets/view_safe_area.dart';
-import 'package:pilinarafuture/design/motion/pages.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/http/fav.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/fav_type.dart';
 import 'package:pilinarafuture/models_new/fav/fav_folder/list.dart';
@@ -18,7 +19,8 @@ import 'package:pilinarafuture/pages/fav/pgc/view.dart';
 import 'package:pilinarafuture/pages/fav/topic/view.dart';
 import 'package:pilinarafuture/pages/fav/video/controller.dart';
 import 'package:pilinarafuture/pages/fav/video/view.dart';
-import 'package:pilinarafuture/pages/fav_folder_sort/view.dart';
+import 'package:pilinarafuture/pages/fav/video/widgets/item.dart';
+import 'package:pilinarafuture/presentation/order_page.dart';
 import 'package:pilinarafuture/router/location.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/routes/_session/fav-search/input.dart';
@@ -75,6 +77,41 @@ class _FavPageState extends State<FavPage>
     super.dispose();
   }
 
+  Future<void> _sortFolders() async {
+    final folders = _favController.loadingState.peek().dataOrNull;
+    if (folders == null) return;
+    if (!_favController.isEnd) {
+      SmartDialog.showToast(tr('pages.fav.view.showtoast_0ab6e663'));
+      return;
+    }
+    void locked() => SmartDialog.showToast(
+      tr('pages.fav_folder_sort.view.showtoast_7d761df0'),
+    );
+    final sorted = await editOrder<FavFolderInfo>(
+      context,
+      title: tr('pages.fav_folder_sort.view.text_b1faafe3'),
+      items: folders,
+      identity: (item) => item.id,
+      lockedFirst: locked,
+      row: (_, item, index) => SizedBox(
+        height: 110,
+        child: FavVideoItem(
+          heroTag: item.id.toString(),
+          item: item,
+          onLongPress: index == 0 ? locked : null,
+        ),
+      ),
+      active: () =>
+          mounted && identical(activeAccounts.main, _favController.account),
+      save: (draft) => FavHttp.sortFavFolder(
+        sort: draft.snapshot().map((item) => item.id).join(','),
+      ),
+    );
+    if (mounted && sorted != null) {
+      _favController.loadingState.value = Success(sorted);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return SimpleScaffold(
@@ -104,21 +141,7 @@ class _FavPageState extends State<FavPage>
           SignalBuilder(
             builder: (_) => _showVideoFavMenu.value
                 ? IconButton(
-                    onPressed: () {
-                      if (_favController.loadingState.value.isSuccess) {
-                        if (!_favController.isEnd) {
-                          SmartDialog.showToast(
-                            tr('pages.fav.view.showtoast_0ab6e663'),
-                          );
-                          return;
-                        }
-                        openPage<void>(
-                          context,
-                          (_) =>
-                              FavFolderSortPage(favController: _favController),
-                        );
-                      }
-                    },
+                    onPressed: _sortFolders,
                     icon: const Icon(Icons.sort),
                     tooltip: tr('pages.fav.view.tooltip_b1faafe3'),
                   )

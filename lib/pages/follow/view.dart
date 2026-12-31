@@ -13,13 +13,15 @@ import 'package:pilinarafuture/common/widgets/view_safe_area.dart';
 import 'package:pilinarafuture/design/confirm_dialog.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/http/follow.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/member/tags.dart';
 import 'package:pilinarafuture/pages/common/fab_mixin.dart';
 import 'package:pilinarafuture/pages/follow/child/child_controller.dart';
 import 'package:pilinarafuture/pages/follow/child/child_view.dart';
 import 'package:pilinarafuture/pages/follow/controller.dart';
-import 'package:pilinarafuture/pages/follow_tag_sort/view.dart';
+import 'package:pilinarafuture/presentation/order_page.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/utils/bili_utils.dart';
 import 'package:pilinarafuture/utils/parse_int.dart';
@@ -62,6 +64,47 @@ class _FollowPageState extends State<FollowPage>
       return super.onNotification(notification);
     }
     return false;
+  }
+
+  Future<void> _sortGroups() async {
+    final owner = _followController;
+    final account = activeAccounts.main;
+    if (!owner.followState.peek().isSuccess) return;
+    final fixed = <MemberTagItemModel>[];
+    final custom = <MemberTagItemModel>[];
+    for (final item in owner.tabs) {
+      (BiliUtils.isCustomFollowTag(item.tagid) ? custom : fixed).add(item);
+    }
+    final outline = ColorScheme.of(context).outline;
+    Widget row(MemberTagItemModel item, {bool locked = false}) => ListTile(
+      textColor: locked ? outline : null,
+      leading: locked
+          ? Icon(Icons.lock_outline, size: 23, color: outline)
+          : const Icon(Icons.group_outlined),
+      minLeadingWidth: 0,
+      title: Text('${item.name} (${item.count})'),
+      subtitle: item.tip?.isNotEmpty == true ? Text(item.tip!) : null,
+    );
+    final order = await editOrder<MemberTagItemModel>(
+      context,
+      title: tr('pages.follow_tag_sort.view.text_b3b21560'),
+      items: custom,
+      identity: (e) => e.tagid!,
+      header: Column(
+        children: [for (final item in fixed) row(item, locked: true)],
+      ),
+      row: (_, item, _) => row(item),
+      active: () => mounted && identical(activeAccounts.main, account),
+      save: (draft) => FollowHttp.sortFollowTag(
+        tagids: draft.snapshot().map((e) => e.tagid).join(','),
+      ),
+    );
+    if (!mounted || order == null) return;
+    final tabs = [...fixed, ...order];
+    owner
+      ..tabs.value = tabs
+      ..onInitTab()
+      ..followState.value = Success(tabs.hashCode);
   }
 
   @override
@@ -121,12 +164,7 @@ class _FollowPageState extends State<FollowPage>
               tooltip: tr('pages.follow.view.tooltip_3d49d9fc'),
             ),
             IconButton(
-              onPressed: () {
-                if (_followController.followState.value is! Success) {
-                  return;
-                }
-                Get.to(FollowTagSortPage(controller: _followController));
-              },
+              onPressed: _sortGroups,
               icon: const Icon(Icons.sort),
               tooltip: tr('pages.follow.view.tooltip_899c7b8b'),
             ),

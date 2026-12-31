@@ -1,6 +1,5 @@
 import 'package:collection/collection.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart'
     hide SliverGridDelegateWithMaxCrossAxisExtent;
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
@@ -11,6 +10,7 @@ import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/view_sliver_safe_area.dart';
 import 'package:pilinarafuture/design/route_result.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/downloads/presentation/scope.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/download/bili_download_entry_info.dart';
@@ -22,12 +22,13 @@ import 'package:pilinarafuture/pages/download/detail/widgets/item.dart';
 import 'package:pilinarafuture/pages/download/download/widgets/page.dart';
 import 'package:pilinarafuture/pages/download/download/widgets/season.dart';
 import 'package:pilinarafuture/pages/download/download_action_mixin.dart';
-import 'package:pilinarafuture/pages/download/folder_sort/view.dart';
 import 'package:pilinarafuture/pages/download/utils/cache_delete_confirm.dart';
 import 'package:pilinarafuture/pages/download/utils/cache_export.dart';
 import 'package:pilinarafuture/pages/download/utils/card_menu.dart';
 import 'package:pilinarafuture/pages/download/utils/open_download_entry.dart';
+import 'package:pilinarafuture/pages/download/widgets/folder_card.dart';
 import 'package:pilinarafuture/pages/download/widgets/folder_dialog.dart';
+import 'package:pilinarafuture/presentation/order_page.dart';
 import 'package:pilinarafuture/services/download/download_folder_service.dart';
 import 'package:pilinarafuture/services/download/download_library_service.dart';
 import 'package:pilinarafuture/state/signals.dart';
@@ -232,13 +233,37 @@ class _DownloadFolderPageState extends State<DownloadFolderPage>
     if (_resolved.isEmpty) {
       return;
     }
-    await Get.to(
-      DownloadFolderSortPage(
-        folderId: widget.folderId,
-        title: tr('pages.download.folder.view.title_82bb152f', [
-          _folderService.getFolder(widget.folderId)?.title ?? '',
-        ]),
+    await editOrder<ResolvedFolderItem>(
+      context,
+      title: tr('pages.download.folder.view.title_82bb152f', [
+        _folderService.getFolder(widget.folderId)?.title ?? '',
+      ]),
+      items: _resolved,
+      identity: (e) => e.item.key,
+      row: (_, item, _) => SizedBox(
+        height: 100,
+        child: DownloadFolderCard(
+          title:
+              item.entry?.showTitle ??
+              item.page?.title ??
+              item.season?.seasonInfo?.title ??
+              '',
+          count: item.entries.length,
+          entry: item.entries.firstOrNull,
+          subtitle: switch (item.item.kind) {
+            DownloadFolderItemKind.season => tr('downloads.collection'),
+            DownloadFolderItemKind.page => tr('downloads.page'),
+            DownloadFolderItemKind.entry => tr('downloads.single'),
+          },
+        ),
       ),
+      save: (draft) async {
+        if (!mounted) return const Failure(null, kind: FailureKind.cancelled);
+        await _folderService.reorderItems(widget.folderId, [
+          for (final row in draft.snapshot()) row.item,
+        ]);
+        return const Success(null);
+      },
     );
   }
 

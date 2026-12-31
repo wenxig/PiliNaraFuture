@@ -445,10 +445,12 @@ class DownloadFolderService {
     if (folder == null) {
       return;
     }
-    final keys = items.map((item) => item.key).toSet();
+    // A snapshot can outlive a deletion, an addition, or an external volume.
+    // Rank surviving entries only and retain the current records for every key.
+    final remaining = {for (final item in folder.items) item.key: item};
     final ordered = [
-      ...items,
-      ...folder.items.where((item) => !keys.contains(item.key)),
+      for (final item in items) ?remaining.remove(item.key),
+      ...remaining.values,
     ];
     folder.items
       ..clear()
