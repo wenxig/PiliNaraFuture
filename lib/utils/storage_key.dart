@@ -117,6 +117,8 @@ abstract final class SettingBoxKey {
   static const String doubleTapBackwardZone = 'doubleTapBackwardZone';
   static const String doubleTapForwardZone = 'doubleTapForwardZone';
   static const String enableTwoFingerTapPause = 'enableTwoFingerTapPause';
+  static const String enableTwoFingerDoubleTapDm = 'enableTwoFingerDoubleTapDm';
+  static const String videoPaneShowDragHandle = 'videoPaneShowDragHandle';
   static const String enableSlideVolumeBrightness = 'enableSlideVolumeBrightness';
   static const String enableScrollVolume = 'enableScrollVolume';
   static const String enableSlideFS = 'enableSlideFS';
@@ -419,6 +421,8 @@ abstract final class LocalCacheKey {
   static const String cdnNodeRegion = 'cdnNodeRegion';
   static const String mixinKey = 'mixinKey';
   static const String timeStamp = 'timeStamp';
+  static const String sponsorBlockServerList = 'sponsorBlockServerList';
+  static const String sponsorBlockServerListTime = 'sponsorBlockServerListTime';
   static const String cdnNodeList = 'cdnNodeList';
   static const String cdnNodeListTime = 'cdnNodeListTime';
   static const String lastLocalPlayed = 'lastLocalPlayed';

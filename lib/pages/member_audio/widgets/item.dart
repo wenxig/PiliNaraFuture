@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/common/widgets/video_card/card_title.dart';
 import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/image/image_save.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
@@ -62,34 +63,46 @@ class MemberAudioItem extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      item.title!,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
+                    ExpandedCardTitle(
+                      child: Text(
+                        item.title ?? '—',
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
                     const SizedBox(height: 3),
-                    Text(
-                      DateFormatUtils.dateFormat(
-                        hasStat ? item.ctime! ~/ 1000 : item.ctime!,
+                    if (item.ctime != null &&
+                        (!hasStat ||
+                            MediaQuery.textScalerOf(context).scale(14) <= 22))
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          DateFormatUtils.dateFormat(
+                            hasStat ? item.ctime! ~/ 1000 : item.ctime!,
+                          ),
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
                       ),
-                      style: TextStyle(
-                        fontSize: 13,
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
                     if (hasStat)
-                      Row(
-                        spacing: 16,
-                        children: [
-                          StatWidget(
-                            type: StatType.listen,
-                            value: item.statistic!.play,
-                          ),
-                          StatWidget(
-                            type: StatType.reply,
-                            value: item.statistic!.comment,
-                          ),
-                        ],
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: AlignmentDirectional.centerStart,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          spacing: 16,
+                          children: [
+                            StatWidget(
+                              type: StatType.listen,
+                              value: item.statistic!.play,
+                            ),
+                            StatWidget(
+                              type: StatType.reply,
+                              value: item.statistic!.comment,
+                            ),
+                          ],
+                        ),
                       ),
                   ],
                 ),

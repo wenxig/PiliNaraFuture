@@ -188,6 +188,7 @@ class NormalModel extends SettingsModel {
 }
 
 class SwitchModel extends SettingsModel {
+  final bool inverted;
   @override
   final String? title;
   final String setKey;
@@ -203,6 +204,7 @@ class SwitchModel extends SettingsModel {
     super.titleStyle,
     required String this.title,
     required this.setKey,
+    this.inverted = false,
     this.defaultVal = false,
     this.onChanged,
     this.needReboot = false,
@@ -215,7 +217,8 @@ class SwitchModel extends SettingsModel {
     this.needReboot = false,
     this.onChanged,
     this.onTap,
-  }) : title = null;
+  }) : inverted = false,
+       title = null;
 
   @override
   String get effectiveTitle => title!;
@@ -224,6 +227,7 @@ class SwitchModel extends SettingsModel {
 
   @override
   Widget get widget => SetSwitchItem(
+    inverted: inverted,
     title: title!,
     subtitle: subtitle,
     setKey: setKey,
@@ -254,8 +258,9 @@ SettingsModel getListBanWordModel({
     leading: const Icon(Icons.filter_alt_outlined),
     title: title,
     getSubtitle: () {
-      if (banWord.isEmpty)
+      if (banWord.isEmpty) {
         return tr('pages.setting.models.model.getsubtitle_934984ed');
+      }
       final items = Pref.parseBanWordItems(banWord);
       final subtitle = items.isEmpty
           ? tr('pages.setting.models.model.subtitle_934984ed')
@@ -316,8 +321,9 @@ SettingsModel getListUidWithNameModel({
     title: title,
     getSubtitle: () {
       final uidsMap = getUidsMap();
-      if (uidsMap.isEmpty)
+      if (uidsMap.isEmpty) {
         return emptySubtitle ?? tr('setting.list_editor.empty');
+      }
       return countSubtitleBuilder?.call(uidsMap.length) ??
           tr('pages.setting.models.model.getsubtitle_cec0ac89', [
             uidsMap.length,
@@ -337,18 +343,22 @@ SettingsModel getListUidWithNameModel({
             title: title,
             initialItems: items,
             hintText: tr('pages.setting.models.model.hinttext_c4ff9c17'),
+            searchHint: tr('sync.findUid'),
             itemLabel: 'UID',
             keyboardType: TextInputType.number,
             inputFormatters: [FilteringTextInputFormatter.digitsOnly],
             allowEdit: false,
             validator: (value) {
-              if (value.isEmpty)
+              if (value.isEmpty) {
                 return tr('pages.setting.models.model.validator_c8b1622a');
+              }
               final uid = int.tryParse(value);
-              if (uid == null)
+              if (uid == null) {
                 return tr('pages.setting.models.model.validator_23ab6757');
-              if (uid <= 0)
+              }
+              if (uid <= 0) {
                 return tr('pages.setting.models.model.validator_932c58e2');
+              }
               return null;
             },
           );
@@ -402,8 +412,9 @@ SettingsModel getListUidModel({
     title: title,
     getSubtitle: () {
       final uids = getUids();
-      if (uids.isEmpty)
+      if (uids.isEmpty) {
         return tr('pages.setting.models.model.getsubtitle_934984ed');
+      }
       return tr('pages.setting.models.model.getsubtitle_cec0ac89', [
         uids.length,
       ]);
@@ -419,18 +430,22 @@ SettingsModel getListUidModel({
             title: title,
             initialItems: items,
             hintText: tr('pages.setting.models.model.hinttext_c4ff9c17'),
+            searchHint: tr('sync.findUid'),
             itemLabel: 'UID',
             keyboardType: TextInputType.number,
             inputFormatters: [FilteringTextInputFormatter.digitsOnly],
             allowEdit: false,
             validator: (value) {
-              if (value.isEmpty)
+              if (value.isEmpty) {
                 return tr('pages.setting.models.model.validator_c8b1622a');
+              }
               final uid = int.tryParse(value);
-              if (uid == null)
+              if (uid == null) {
                 return tr('pages.setting.models.model.validator_23ab6757');
-              if (uid <= 0)
+              }
+              if (uid <= 0) {
                 return tr('pages.setting.models.model.validator_932c58e2');
+              }
               return null;
             },
           );
@@ -439,7 +454,7 @@ SettingsModel getListUidModel({
 
       if (result != null) {
         final newUids = result
-            .map((e) => int.tryParse(e))
+            .map(int.tryParse)
             .where((e) => e != null)
             .cast<int>()
             .toSet();

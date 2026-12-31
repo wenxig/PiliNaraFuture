@@ -131,8 +131,9 @@ class EpisodePanelState extends State<EpisodePanel>
     if (!_scrollController.hasClients) return null;
     if (!_hasSections) return _scrollController.position;
     final index = _posList[_tabController!.index];
-    if (index == null || index >= _scrollController.positions.length)
+    if (index == null || index >= _scrollController.positions.length) {
       return null;
+    }
     return _scrollController.positions.elementAt(index);
   }
 

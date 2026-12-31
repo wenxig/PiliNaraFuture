@@ -58,10 +58,10 @@ class PgcIntroController extends CommonIntroController {
   late PgcInfoModel pgcItem;
   late PgcEpisodeType episodeType;
 
-  ScrollController? seasonController;
+  @override
+  bool get hasEpisodes => episodes.length > 1;
 
-  // 是否正在进入应用内小窗
-  bool isEnteringPip = false;
+  ScrollController? seasonController;
 
   @override
   (Object, int) get getFavRidType => (epId, 24);
@@ -114,15 +114,18 @@ class PgcIntroController extends CommonIntroController {
   }
 
   @override
+  void disposeIntroResources() {
+    seasonController?.dispose();
+    seasonController = null;
+  }
+
+  @override
   void onClose() {
     if (kDebugMode) {
       logger.i(
         '[PgcIntroController] onClose() called, isEnteringPip: $isEnteringPip',
       );
     }
-    if (isEnteringPip) return;
-    seasonController?.dispose();
-    seasonController = null;
     super.onClose();
   }
 
@@ -180,7 +183,7 @@ class PgcIntroController extends CommonIntroController {
           DialogOption(
             child: Text(
               tr('pages.video.introduction.pgc.controller.text_8e86f9b1'),
-              style: TextStyle(fontSize: 14),
+              style: const TextStyle(fontSize: 14),
             ),
             onPressed: () {
               Get.back();
@@ -190,7 +193,7 @@ class PgcIntroController extends CommonIntroController {
           DialogOption(
             child: Text(
               tr('pages.video.introduction.pgc.controller.text_be06288e'),
-              style: TextStyle(fontSize: 14),
+              style: const TextStyle(fontSize: 14),
             ),
             onPressed: () {
               Get.back();
@@ -200,7 +203,7 @@ class PgcIntroController extends CommonIntroController {
           DialogOption(
             child: Text(
               tr('pages.video.introduction.pgc.controller.text_1a24caba'),
-              style: TextStyle(fontSize: 14),
+              style: const TextStyle(fontSize: 14),
             ),
             onPressed: () {
               final item = findEpisode(cid.value);
@@ -215,7 +218,7 @@ class PgcIntroController extends CommonIntroController {
             DialogOption(
               child: Text(
                 tr('pages.video.introduction.pgc.controller.text_d8216c17'),
-                style: TextStyle(fontSize: 14),
+                style: const TextStyle(fontSize: 14),
               ),
               onPressed: () {
                 Get.back();
@@ -224,6 +227,7 @@ class PgcIntroController extends CommonIntroController {
                   context: context,
                   isScrollControlled: true,
                   useSafeArea: true,
+                  enableDrag: false,
                   builder: (context) => RepostPanel(
                     rid: epId,
                     /*
@@ -258,7 +262,7 @@ class PgcIntroController extends CommonIntroController {
             DialogOption(
               child: Text(
                 tr('pages.video.introduction.pgc.controller.text_49a4223a'),
-                style: TextStyle(fontSize: 14),
+                style: const TextStyle(fontSize: 14),
               ),
               onPressed: () {
                 Get.back();

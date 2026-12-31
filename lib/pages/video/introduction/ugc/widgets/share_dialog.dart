@@ -115,6 +115,7 @@ void showVideoShareDialog(
                 context: context,
                 isScrollControlled: true,
                 useSafeArea: true,
+                enableDrag: false,
                 builder: (context) => RepostPanel(
                   rid: aid,
                   dynType: 8,

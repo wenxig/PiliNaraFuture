@@ -27,6 +27,7 @@ class _FavFolderSortPageState extends State<FavFolderSortPage>
     _favController.loadingState.value.data!,
   );
 
+  bool _saving = false;
   @override
   Widget build(BuildContext context) {
     return SimpleScaffold(
@@ -34,32 +35,47 @@ class _FavFolderSortPageState extends State<FavFolderSortPage>
         title: Text(tr('pages.fav_folder_sort.view.text_b1faafe3')),
         actions: [
           TextButton(
-            onPressed: () async {
-              final res = await FavHttp.sortFavFolder(
-                sort: sortList.map((item) => item.id).join(','),
-              );
-              if (res.isSuccess) {
-                SmartDialog.showToast(
-                  tr('pages.fav_folder_sort.view.showtoast_3082ee02'),
-                );
-                _favController.loadingState.value = Success(sortList);
-                if (mounted) {
-                  Get.back();
-                }
-              } else {
-                res.toast();
-              }
-            },
+            onPressed: _saving
+                ? null
+                : () async {
+                    setState(() => _saving = true);
+                    try {
+                      final res = await FavHttp.sortFavFolder(
+                        sort: sortList.map((item) => item.id).join(','),
+                      );
+                      if (res.isSuccess) {
+                        SmartDialog.showToast(
+                          tr('pages.fav_folder_sort.view.showtoast_3082ee02'),
+                        );
+                        _favController.loadingState.value = Success(sortList);
+                        if (mounted) {
+                          Get.back();
+                        }
+                      } else {
+                        res.toast();
+                      }
+                    } finally {
+                      if (mounted) setState(() => _saving = false);
+                    }
+                  },
             child: Text(tr('pages.fav_folder_sort.view.text_c0b3fbff')),
           ),
           const SizedBox(width: 16),
         ],
       ),
-      body: _buildBody,
+      body: Stack(
+        children: [
+          Positioned.fill(
+            child: AbsorbPointer(absorbing: _saving, child: _buildBody),
+          ),
+          if (_saving) const LinearProgressIndicator(),
+        ],
+      ),
     );
   }
 
   void onReorderItem(int oldIndex, int newIndex) {
+    if (_saving) return;
     if (oldIndex == 0 || newIndex == 0) {
       SmartDialog.showToast(
         tr('pages.fav_folder_sort.view.showtoast_7d761df0'),

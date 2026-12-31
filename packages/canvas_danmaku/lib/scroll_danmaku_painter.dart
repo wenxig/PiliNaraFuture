@@ -111,7 +111,12 @@ final class ScrollDanmakuPainter extends BaseDanmakuPainter {
       }
     }
 
-    BaseDanmakuPainter.paintImg(canvas, item, item.xPosition, yPos);
+    BaseDanmakuPainter.paintImg(
+      canvas,
+      item,
+      item.xPosition,
+      item.paintTop(yPos, size.height),
+    );
 
     item.drawTick = tick;
   }

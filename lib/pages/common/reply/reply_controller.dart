@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/common/app_motion.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/widgets/colored_box_transition.dart';
 import 'package:pilinarafuture/common/widgets/flutter/text_field/controller.dart';
@@ -74,7 +75,9 @@ mixin ReplyLocateMixin<T>
         ColorTween(
           begin: colorScheme.onInverseSurface,
           end: colorScheme.surface,
-        ).chain(CurveTween(curve: const Interval(0.8, 1.0))),
+        ).chain(
+          CurveTween(curve: const Interval(0.8, 1.0, curve: AppMotion.out)),
+        ),
       );
 
   Widget colorAnimWrapper(ColorScheme colorScheme, Widget child) =>
@@ -161,12 +164,22 @@ abstract class ReplyController<R> extends CommonListController<R, ReplyInfo> {
       }
     }
 
+    deduplicateReplies(data.replies, isRefresh: isRefresh);
     handlePagination(
       cursor: data.cursor,
       offset: data.paginationReply.nextOffset,
     );
 
     return false;
+  }
+
+  void deduplicateReplies(List<ReplyInfo> replies, {required bool isRefresh}) {
+    final seen = <Int64>{
+      if (!isRefresh)
+        for (final row in loadingState.value.dataOrNull ?? const <ReplyInfo>[])
+          row.id,
+    };
+    replies.removeWhere((row) => row.id != Int64.ZERO && !seen.add(row.id));
   }
 
   void handlePagination({required CursorReply cursor, required String offset}) {

@@ -209,7 +209,7 @@ abstract class BaseVideoWebState<
         onChanged: (value) => pageStr = value,
         decoration: InputDecoration(
           labelText: tr('pages.member_video_web.base.view.labeltext_560630ba'),
-          border: OutlineInputBorder(),
+          border: const OutlineInputBorder(),
         ),
         inputFormatters: [FilteringTextInputFormatter.digitsOnly],
         onFieldSubmitted: (_) {

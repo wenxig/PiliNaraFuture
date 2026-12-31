@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/common/widgets/video_card/card_title.dart';
+import 'package:pilinarafuture/utils/num_utils.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/style.dart';
@@ -62,46 +64,58 @@ class SearchArticleItem extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text.rich(
-                      maxLines: 2,
-                      TextSpan(
-                        children: item.title
-                            .map(
-                              (e) => TextSpan(
-                                text: e.text,
-                                style: TextStyle(
-                                  color: e.isEm
-                                      ? theme.colorScheme.primary
-                                      : theme.colorScheme.onSurface,
+                    ExpandedCardTitle(
+                      child: Text.rich(
+                        overflow: TextOverflow.ellipsis,
+                        TextSpan(
+                          children: item.title
+                              .map(
+                                (e) => TextSpan(
+                                  text: e.text,
+                                  style: TextStyle(
+                                    color: e.isEm
+                                        ? theme.colorScheme.primary
+                                        : theme.colorScheme.onSurface,
+                                  ),
                                 ),
-                              ),
-                            )
-                            .toList(),
+                              )
+                              .toList(),
+                        ),
                       ),
                     ),
-                    const Spacer(),
-                    Text(
-                      DateFormatUtils.dateFormat(item.pubTime),
-                      style: textStyle,
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        DateFormatUtils.dateFormat(item.pubTime),
+                        style: textStyle,
+                      ),
                     ),
-                    Row(
-                      children: [
-                        Text(
-                          tr(
-                            'pages.search_panel.article.widgets.item.text_25d56aa6',
-                            [item.view],
-                          ),
-                          style: textStyle,
-                        ),
-                        Text(' • ', style: textStyle),
-                        Text(
-                          tr(
-                            'pages.search_panel.article.widgets.item.text_5bb46280',
-                            [item.reply],
-                          ),
-                          style: textStyle,
-                        ),
-                      ],
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: AlignmentDirectional.centerStart,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (item.view != null)
+                            Text(
+                              tr(
+                                'pages.search_panel.article.widgets.item.text_25d56aa6',
+                                [NumUtils.numFormat(item.view)],
+                              ),
+                              style: textStyle,
+                            ),
+                          if (item.view != null && item.reply != null)
+                            Text(' • ', style: textStyle),
+                          if (item.reply != null)
+                            Text(
+                              tr(
+                                'pages.search_panel.article.widgets.item.text_5bb46280',
+                                [NumUtils.numFormat(item.reply)],
+                              ),
+                              style: textStyle,
+                            ),
+                        ],
+                      ),
                     ),
                   ],
                 ),

@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/skeleton/video_card_h.dart';
@@ -5,7 +6,6 @@ import 'package:pilinarafuture/common/sliver_single_child_delegate.dart';
 import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart'
     show displacement;
-import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart';
 import 'package:pilinarafuture/common/widgets/refresh_indicator.dart';
@@ -14,7 +14,6 @@ import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
 import 'package:pilinarafuture/common/widgets/sliver/sliver_pinned_header.dart';
 import 'package:pilinarafuture/http/loading_state.dart';
 import 'package:pilinarafuture/models/common/image_preview_type.dart';
-import 'package:pilinarafuture/models/common/image_type.dart';
 import 'package:pilinarafuture/models/common/member/user_info_type.dart';
 import 'package:pilinarafuture/models/member/info.dart';
 import 'package:pilinarafuture/models_new/space/space_archive/item.dart';
@@ -27,6 +26,7 @@ import 'package:pilinarafuture/pages/video/introduction/ugc/controller.dart';
 import 'package:pilinarafuture/pages/video/member/controller.dart';
 import 'package:pilinarafuture/utils/accounts.dart';
 import 'package:pilinarafuture/utils/bili_utils.dart';
+import 'package:pilinarafuture/utils/extension/get_ext.dart';
 import 'package:pilinarafuture/utils/extension/theme_ext.dart';
 import 'package:pilinarafuture/utils/num_utils.dart';
 import 'package:pilinarafuture/utils/page_utils.dart';
@@ -44,7 +44,7 @@ class HorizontalMemberPage extends StatefulWidget {
     required this.ugcIntroController,
   });
 
-  final dynamic mid;
+  final int mid;
   final VideoDetailController videoDetailController;
   final UgcIntroController ugcIntroController;
 
@@ -62,21 +62,27 @@ class _HorizontalMemberPageState extends State<HorizontalMemberPage> {
   @override
   void initState() {
     super.initState();
-    _controller = Get.put(
-      HorizontalMemberPageController(
+    _controller = Get.putOrFind(
+      () => HorizontalMemberPageController(
         mid: widget.mid,
         currAid: widget.videoDetailController.aid.toString(),
       ),
       tag: widget.videoDetailController.heroTag,
     );
     _bvid = widget.videoDetailController.bvid;
-    if (_controller.loadingState.value
-        case Success<List<SpaceArchiveItem>?> res) {
-      final index = res.response?.indexWhere((e) => e.bvid == _bvid) ?? -1;
-      if (index != -1) {
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          _controller.scrollController.jumpTo(112.0 * index);
-        });
+    if (_controller.mid != widget.mid) {
+      _controller
+        ..mid = widget.mid
+        ..currAid = widget.videoDetailController.aid.toString()
+        ..onReload();
+    } else {
+      if (_controller.loadingState.value case Success(:final response?)) {
+        final index = response.indexWhere((e) => e.bvid == _bvid);
+        if (index > 0) {
+          WidgetsBinding.instance.addPostFrameCallback(
+            (_) => _controller.scrollController.jumpTo(112.0 * index),
+          );
+        }
       }
     }
   }
@@ -382,7 +388,7 @@ class _HorizontalMemberPageState extends State<HorizontalMemberPage> {
               child: Text(
                 tr('pages.video.member.view.text_186d0afe'),
                 maxLines: 1,
-                style: TextStyle(fontSize: 14),
+                style: const TextStyle(fontSize: 14),
               ),
             ),
           ),
@@ -427,11 +433,10 @@ class _HorizontalMemberPageState extends State<HorizontalMemberPage> {
 
   Widget _buildAvatar(String face) => GestureDetector(
     onTap: () => PageUtils.imageView(imgList: [SourceModel(url: face)]),
-    child: NetworkImgLayer(
-      src: face,
-      type: ImageType.avatar,
-      width: 70,
-      height: 70,
+    child: PendantAvatar(
+      face,
+      size: 70,
+      mid: widget.mid,
     ),
   );
 }

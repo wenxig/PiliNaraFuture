@@ -60,6 +60,7 @@ sealed class PreferenceKey<T> {
 
 sealed class ReadKey<T> extends PreferenceKey<T> {
   const ReadKey._(this.address, this.initial);
+  @override
   final String address;
   final T initial;
   T decode(Object? raw) => raw is T ? raw : initial;
@@ -70,6 +71,7 @@ sealed class ReadKey<T> extends PreferenceKey<T> {
 final class StoredKey<T extends Object> extends PreferenceKey<T> {
   const StoredKey._(this.address, this._decode, [this._domain]);
   final List<Enum>? _domain;
+  @override
   final String address;
   final T? Function(Object?) _decode;
   T? _checked(Object? raw) {
@@ -95,14 +97,16 @@ final class StoredKey<T extends Object> extends PreferenceKey<T> {
 Set<int>? _midSet(Object? raw) =>
     raw is Iterable ? raw.whereType<int>().toSet() : null;
 Map<int, String>? _midMap(Object? raw) {
-  if (raw is Set)
+  if (raw is Set) {
     return {for (final mid in raw.whereType<int>()) mid: 'UID:$mid'};
+  }
   if (raw is! Map) return null;
   final result = <int, String>{};
   for (final entry in raw.entries) {
     final mid = int.tryParse(entry.key.toString());
-    if (mid != null && entry.value is String)
+    if (mid != null && entry.value is String) {
       result[mid] = entry.value as String;
+    }
   }
   return result;
 }
@@ -211,8 +215,9 @@ final class AuthorsKey extends ReadKey<Map<int, AuthorPlaySpeed>> {
     if (value.entries.any(
       (e) =>
           e.key != e.value.mid || !e.value.speed.isFinite || e.value.speed <= 0,
-    ))
+    )) {
       throw ArgumentError(address);
+    }
     return Change._(address, encodeAuthorPlaySpeeds(value));
   }
 }
@@ -357,8 +362,9 @@ final class Settings {
           onError: sink.addError,
           onDone: sink.close,
         );
-    sink.onCancel = sub.cancel;
-    sink.add(read(key));
+    sink
+      ..onCancel = sub.cancel
+      ..add(read(key));
   }).distinct();
 }
 

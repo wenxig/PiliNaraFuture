@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/skeleton/video_card_v.dart';
@@ -6,7 +7,6 @@ import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/button/icon_button.dart';
 import 'package:pilinarafuture/common/widgets/button/more_btn.dart';
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
-import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/pair.dart';
 import 'package:pilinarafuture/common/widgets/sliver/sliver_pinned_header.dart';
@@ -376,11 +376,10 @@ class _LivePageState extends State<LivePage>
                             ),
                             shape: .circle,
                           ),
-                          child: NetworkImgLayer(
-                            type: .avatar,
-                            width: 45,
-                            height: 45,
-                            src: item.face,
+                          child: PendantAvatar(
+                            item.face,
+                            size: 45,
+                            mid: item.uid,
                           ),
                         ),
                         Text(

@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/common/widgets/video_card/cover_flight.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/route_link.dart';
 import 'package:pilinarafuture/routes/video/[bvid]/params.dart';
@@ -92,11 +93,12 @@ class VideoCardV extends StatelessWidget {
       cover: videoItem.cover,
       bvid: videoItem.bvid,
     );
+    final flight = VideoCardFlight(context, videoItem.cover);
     return routeLink(
       () => videoItem.goto == 'av' && videoItem.bvid != null
           ? videoAddress(bvid: videoItem.bvid!, cid: videoItem.cid)
           : null,
-      onPushDetail,
+      flight.tap(onPushDetail)!,
       (follow) => Stack(
         clipBehavior: Clip.none,
         children: [
@@ -119,11 +121,13 @@ class VideoCardV extends StatelessWidget {
                         return Stack(
                           clipBehavior: Clip.none,
                           children: [
-                            NetworkImgLayer(
-                              src: videoItem.cover,
-                              width: maxWidth,
-                              height: maxHeight,
-                              borderRadius: coverRadius,
+                            flight.cover(
+                              NetworkImgLayer(
+                                src: videoItem.cover,
+                                width: maxWidth,
+                                height: maxHeight,
+                                borderRadius: coverRadius,
+                              ),
                             ),
                             if (videoItem.duration > 0)
                               PBadge(
@@ -234,7 +238,7 @@ class VideoCardV extends StatelessWidget {
                   child: Text(
                     remarkedName(
                       videoItem.owner.mid,
-                      videoItem.owner.name.toString(),
+                      videoItem.owner.name ?? '—',
                     ),
                     maxLines: 1,
                     overflow: .ellipsis,
@@ -243,7 +247,7 @@ class VideoCardV extends StatelessWidget {
                       [
                         remarkedName(
                           videoItem.owner.mid,
-                          videoItem.owner.name.toString(),
+                          videoItem.owner.name ?? '—',
                         ),
                       ],
                     ),
@@ -267,33 +271,38 @@ class VideoCardV extends StatelessWidget {
   static final longFormat = DateFormat('yy-M-d');
 
   Widget videoStat(ThemeData theme) {
-    return Row(
-      children: [
-        StatWidget(type: .play, value: videoItem.stat.view),
-        if (videoItem.goto != 'picture') ...[
-          const SizedBox(width: 4),
-          StatWidget(type: .danmaku, value: videoItem.stat.danmu),
-        ],
-        if (videoItem is RcmdVideoItemModel) ...[
-          const Spacer(),
-          Text.rich(
-            maxLines: 1,
-            TextSpan(
-              style: TextStyle(
-                fontSize: theme.textTheme.labelSmall!.fontSize,
-                color: theme.colorScheme.outline.withValues(alpha: 0.8),
-              ),
-              text: DateFormatUtils.dateFormat(
-                videoItem.pubdate,
-                short: shortFormat,
-                long: longFormat,
-                showYesterdayTime: false,
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: AlignmentDirectional.centerStart,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          StatWidget(type: .play, value: videoItem.stat.view),
+          if (videoItem.goto != 'picture') ...[
+            const SizedBox(width: 4),
+            StatWidget(type: .danmaku, value: videoItem.stat.danmu),
+          ],
+          if (videoItem is RcmdVideoItemModel) ...[
+            const SizedBox(width: 6),
+            Text.rich(
+              maxLines: 1,
+              TextSpan(
+                style: TextStyle(
+                  fontSize: theme.textTheme.labelSmall!.fontSize,
+                  color: theme.colorScheme.outline.withValues(alpha: 0.8),
+                ),
+                text: DateFormatUtils.dateFormat(
+                  videoItem.pubdate,
+                  short: shortFormat,
+                  long: longFormat,
+                  showYesterdayTime: false,
+                ),
               ),
             ),
-          ),
-          const SizedBox(width: 2),
+            const SizedBox(width: 2),
+          ],
         ],
-      ],
+      ),
     );
   }
 }

@@ -5,6 +5,26 @@ import 'package:pilinarafuture/i18n/strings.dart';
 import 'dart:ui';
 
 import 'package:pilinarafuture/models/common/sponsor_block/action_type.dart';
+import 'package:pilinarafuture/models/common/sponsor_block/skip_type.dart';
+
+/// 类别组子项（服务端真实 category ID 为 `<group>_<sub>`，设置与配色按组键共享）
+enum SegmentSubCategory {
+  aigc_voiceover(SegmentType.aigc, '配音'),
+  aigc_script(SegmentType.aigc, '文案'),
+  aigc_video(SegmentType.aigc, '视频'),
+  aigc_overall(SegmentType.aigc, '整体'),
+  ;
+
+  final SegmentType group;
+  final String subTitle;
+
+  const SegmentSubCategory(this.group, this.subTitle);
+
+  String get title => '${group.title} · $subTitle';
+  String get shortTitle => '${group.shortTitle} · $subTitle';
+
+  static SegmentSubCategory? tryByName(String name) => values.asNameMap()[name];
+}
 
 enum SegmentType {
   sponsor(
@@ -90,6 +110,13 @@ enum SegmentType {
     'models.segmentType.jumpscare.description',
     Color(0xFFe53935),
     [ActionType.mute],
+  ),
+  aigc(
+    'models.segmentType.aigc.title',
+    'models.segmentType.aigc.shortTitle',
+    'models.segmentType.aigc.description',
+    Color(0xFF7c4dff),
+    [ActionType.full],
   );
 
   /// from https://github.com/hanydd/BilibiliSponsorBlock/blob/master/public/_locales/zh_CN/messages.json
@@ -109,6 +136,51 @@ enum SegmentType {
     this.color,
     this.toActionType,
   );
+
+  bool get isFullVideoOnly =>
+      toActionType.length == 1 && toActionType.first == ActionType.full;
+
+  List<SegmentSubCategory> get subCategories => switch (this) {
+    SegmentType.aigc => const [
+      SegmentSubCategory.aigc_voiceover,
+      SegmentSubCategory.aigc_script,
+      SegmentSubCategory.aigc_video,
+      SegmentSubCategory.aigc_overall,
+    ],
+    _ => const [],
+  };
+
+  bool get isGroup => subCategories.isNotEmpty;
+
+  SkipType get defaultSkipType =>
+      isFullVideoOnly ? SkipType.showOnly : SkipType.skipOnce;
+
+  SkipType normalizeSkipType(SkipType type) =>
+      isFullVideoOnly && type != SkipType.disable ? SkipType.showOnly : type;
+
+  /// 将服务端或本地保存的 category ID 解析为（设置组键, 可选子项）；未知类别返回 null。
+  static ({SegmentType type, SegmentSubCategory? sub})? resolveCategory(
+    String rawCategory,
+  ) {
+    final sub = SegmentSubCategory.tryByName(rawCategory);
+    if (sub != null) {
+      return (type: sub.group, sub: sub);
+    }
+    final type = values.asNameMap()[rawCategory];
+    if (type != null) {
+      return (type: type, sub: null);
+    }
+    return null;
+  }
+
+  /// 将原始 category ID 转为展示文案；未知类别回退原字符串。
+  static String displayTitleOf(String rawCategory) {
+    final resolved = resolveCategory(rawCategory);
+    if (resolved == null) {
+      return rawCategory;
+    }
+    return resolved.sub?.title ?? resolved.type.title;
+  }
 }
 
 // List<SegmentType> _actionType2SegmentType(ActionType actionType) {

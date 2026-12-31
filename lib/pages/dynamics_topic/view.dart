@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/assets.dart';
@@ -5,7 +6,6 @@ import 'package:pilinarafuture/common/widgets/custom_icon.dart';
 import 'package:pilinarafuture/common/widgets/dynamic_sliver_app_bar/dynamic_sliver_app_bar.dart';
 import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
-import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/pair.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
@@ -13,7 +13,6 @@ import 'package:pilinarafuture/common/widgets/selection_text.dart';
 import 'package:pilinarafuture/common/widgets/sliver/sliver_pinned_header.dart';
 import 'package:pilinarafuture/http/constants.dart';
 import 'package:pilinarafuture/http/loading_state.dart';
-import 'package:pilinarafuture/models/common/image_type.dart';
 import 'package:pilinarafuture/models_new/dynamic/dyn_topic_feed/fold_card_item.dart';
 import 'package:pilinarafuture/models_new/dynamic/dyn_topic_feed/item.dart';
 import 'package:pilinarafuture/models_new/dynamic/dyn_topic_top/top_details.dart';
@@ -214,11 +213,10 @@ class _DynTopicPageState extends State<DynTopicPage>
                     spacing: 10,
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      NetworkImgLayer(
-                        width: 28,
-                        height: 28,
-                        src: response.topicCreator!.face!,
-                        type: ImageType.avatar,
+                      PendantAvatar(
+                        response.topicCreator!.face!,
+                        size: 28,
+                        mid: response.topicCreator!.uid,
                       ),
                       Flexible(
                         child: Text(

@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 
@@ -12,7 +13,6 @@ import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/common/widgets/image_viewer/hero.dart';
 import 'package:pilinarafuture/common/widgets/stat/stat.dart';
 import 'package:pilinarafuture/models/common/image_preview_type.dart';
-import 'package:pilinarafuture/models/common/image_type.dart';
 import 'package:pilinarafuture/models_new/pgc/pgc_info_model/result.dart';
 import 'package:pilinarafuture/models_new/pgc/pgc_info_model/stat.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/episode.dart';
@@ -300,6 +300,7 @@ class _PgcIntroPageState extends State<PgcIntroPage> {
         ),
       ];
       Widget stat() => Wrap(
+        crossAxisAlignment: WrapCrossAlignment.center,
         spacing: 6,
         runSpacing: 2,
         children: [
@@ -307,6 +308,7 @@ class _PgcIntroPageState extends State<PgcIntroPage> {
           StatWidget(type: .danmaku, value: item.stat!.danmaku),
           if (!videoDetailCtr.isFileSource)
             PlaybackDownloadSpeed(
+              inlineColor: colorScheme.outline.withValues(alpha: 0.8),
               controller: videoDetailCtr.plPlayerController,
             ),
           if (!isPortrait) ...desc(),
@@ -349,11 +351,10 @@ class _PgcIntroPageState extends State<PgcIntroPage> {
             spacing: 8,
             mainAxisSize: MainAxisSize.min,
             children: [
-              NetworkImgLayer(
-                src: avatar,
-                width: 35,
-                height: 35,
-                type: ImageType.avatar,
+              PendantAvatar(
+                avatar,
+                size: 35,
+                mid: mid,
               ),
               Column(
                 mainAxisSize: MainAxisSize.min,

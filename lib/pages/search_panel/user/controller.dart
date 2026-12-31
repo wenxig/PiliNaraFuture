@@ -64,7 +64,7 @@ class SearchUserController
               const SizedBox(height: 10),
               Text(
                 tr('pages.search_panel.user.controller.text_008281ce'),
-                style: TextStyle(fontSize: 16),
+                style: const TextStyle(fontSize: 16),
               ),
               const SizedBox(height: 10),
               Wrap(
@@ -91,7 +91,7 @@ class SearchUserController
               const SizedBox(height: 20),
               Text(
                 tr('pages.search_panel.user.controller.text_82fa1455'),
-                style: TextStyle(fontSize: 16),
+                style: const TextStyle(fontSize: 16),
               ),
               const SizedBox(height: 10),
               Wrap(

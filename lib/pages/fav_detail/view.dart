@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/common/app_motion.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/widgets/button/icon_button.dart';
@@ -81,6 +82,7 @@ class _FavDetailPageState extends State<FavDetailPage>
             child: Obx(
               () => controller.folderInfo.value.mediaCount > 0
                   ? AnimatedSlide(
+                      curve: AppMotion.out,
                       offset: controller.isPlayAll.value
                           ? Offset.zero
                           : const Offset(0.75, 0),
@@ -271,6 +273,7 @@ class _FavDetailPageState extends State<FavDetailPage>
                     context: context,
                     isScrollControlled: true,
                     useSafeArea: true,
+                    enableDrag: false,
                     builder: (context) => RepostPanel(
                       rid: controller.mediaId,
                       dynType: 4300,

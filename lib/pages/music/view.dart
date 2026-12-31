@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/common/app_motion.dart';
+import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 
@@ -83,6 +85,7 @@ class _MusicDetailPageState extends CommonDynPageState<MusicDetailPage> {
         if (controller.infoState.value case Success(:final response)) {
           final showTitle = controller.showTitle.value;
           return AnimatedOpacity(
+            curve: AppMotion.out,
             opacity: showTitle ? 1 : 0,
             duration: const Duration(milliseconds: 300),
             child: IgnorePointer(
@@ -336,11 +339,10 @@ class _MusicDetailPageState extends CommonDynPageState<MusicDetailPage> {
         spacing: 2,
         mainAxisSize: MainAxisSize.min,
         children: [
-          NetworkImgLayer(
-            src: artist.face,
-            width: 15,
-            height: 15,
-            type: ImageType.avatar,
+          PendantAvatar(
+            artist.face,
+            size: 15,
+            mid: artist.mid,
           ),
           child,
         ],
@@ -461,6 +463,7 @@ class _MusicDetailPageState extends CommonDynPageState<MusicDetailPage> {
                               GestureDetector(
                                 onTap: () => PageUtils.toVideoPage(
                                   bvid: item.mvBvid,
+                                  coverTag: item.mvCover,
                                   cid: item.mvCid,
                                   aid: item.mvAid,
                                 ),

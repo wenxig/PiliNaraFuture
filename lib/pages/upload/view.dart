@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/widgets/flutter/list_tile.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
@@ -183,14 +184,14 @@ class _UploadPageState extends State<UploadPage> {
             enabled: !_busy,
             decoration: InputDecoration(
               labelText: tr('pages.upload.view.labeltext_9cf8e863'),
-              border: OutlineInputBorder(),
+              border: const OutlineInputBorder(),
             ),
           ),
           const SizedBox(height: 12),
           Row(
             children: [
               Expanded(
-                child: DropdownButton<int>(
+                child: MorphDropdown<int>(
                   value: _tid,
                   isExpanded: true,
                   items: <DropdownMenuItem<int>>[
@@ -204,7 +205,7 @@ class _UploadPageState extends State<UploadPage> {
               ),
               const SizedBox(width: 12),
               Expanded(
-                child: DropdownButton<int>(
+                child: MorphDropdown<int>(
                   value: _copyright,
                   isExpanded: true,
                   items: <DropdownMenuItem<int>>[
@@ -232,7 +233,7 @@ class _UploadPageState extends State<UploadPage> {
               enabled: !_busy,
               decoration: InputDecoration(
                 labelText: tr('pages.upload.view.labeltext_8d5436e8'),
-                border: OutlineInputBorder(),
+                border: const OutlineInputBorder(),
               ),
             ),
           ],
@@ -242,7 +243,7 @@ class _UploadPageState extends State<UploadPage> {
             maxLines: 3,
             decoration: InputDecoration(
               labelText: tr('pages.upload.view.labeltext_8131eafd'),
-              border: OutlineInputBorder(),
+              border: const OutlineInputBorder(),
             ),
           ),
           const SizedBox(height: 12),
@@ -251,7 +252,7 @@ class _UploadPageState extends State<UploadPage> {
             enabled: !_busy,
             decoration: InputDecoration(
               labelText: tr('pages.upload.view.labeltext_34544a92'),
-              border: OutlineInputBorder(),
+              border: const OutlineInputBorder(),
             ),
           ),
           const SizedBox(height: 20),

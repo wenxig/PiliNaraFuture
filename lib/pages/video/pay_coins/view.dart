@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/common/app_motion.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 
@@ -54,10 +55,7 @@ class PayCoinsPage extends StatefulWidget {
             showCoinWithLike: showCoinWithLike,
           );
         },
-        transitionDuration: const Duration(milliseconds: 225),
-        transitionBuilder: (context, animation, secondaryAnimation, child) {
-          return FadeTransition(opacity: animation, child: child);
-        },
+        motion: PublishMotion.fade,
       ),
     );
   }
@@ -129,7 +127,10 @@ class _PayCoinsPageState extends State<PayCoinsPage>
       duration: const Duration(milliseconds: 50),
     );
     _slide22Anim = _slide22Controller.drive(
-      Tween<Offset>(begin: Offset.zero, end: const Offset(0.0, -0.2)),
+      Tween<Offset>(
+        begin: Offset.zero,
+        end: const Offset(0.0, -0.2),
+      ).chain(CurveTween(curve: AppMotion.move)),
     );
     _scale22Controller = AnimationController(
       vsync: this,
@@ -145,20 +146,27 @@ class _PayCoinsPageState extends State<PayCoinsPage>
       Tween<Offset>(
         begin: Offset.zero,
         end: const Offset(0.0, -2.0),
-      ).chain(CurveTween(curve: const Interval(0.0, 2 / 3))),
+      ).chain(
+        CurveTween(curve: const Interval(0.0, 2 / 3, curve: AppMotion.out)),
+      ),
     );
     _coinFadeAnim = _coinController.drive(
       Tween<double>(
         begin: 1.0,
         end: 0.0,
-      ).chain(CurveTween(curve: const Interval(2 / 3, 1.0))),
+      ).chain(
+        CurveTween(curve: const Interval(2 / 3, 1.0, curve: AppMotion.out)),
+      ),
     );
     _boxAnimController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 50),
     );
     _boxAnim = _boxAnimController.drive(
-      Tween<Offset>(begin: Offset.zero, end: const Offset(0.0, -0.2)),
+      Tween<Offset>(
+        begin: Offset.zero,
+        end: const Offset(0.0, -0.2),
+      ).chain(CurveTween(curve: AppMotion.move)),
     );
 
     WidgetsBinding.instance.addPostFrameCallback(_scale);
@@ -184,7 +192,17 @@ class _PayCoinsPageState extends State<PayCoinsPage>
   }
 
   void _scale([_]) {
-    _scale22Controller.forward().whenComplete(_scale22Controller.reverse);
+    if (!mounted || MediaQuery.disableAnimationsOf(context)) return;
+    _scale22Controller
+        .animateTo(_scale22Controller.upperBound, curve: AppMotion.out)
+        .then((_) {
+          if (mounted) {
+            _scale22Controller.animateBack(
+              _scale22Controller.lowerBound,
+              curve: AppMotion.out,
+            );
+          }
+        });
   }
 
   void _onScroll(int index) {
@@ -200,15 +218,18 @@ class _PayCoinsPageState extends State<PayCoinsPage>
   Widget build(BuildContext context) {
     final size = MediaQuery.sizeOf(context);
     final isPortrait = size.isPortrait;
-    return DefaultTextStyle(
-      style: TextTheme.of(context).bodyMedium!,
-      child: isPortrait
-          ? _buildBody(isPortrait)
-          : _buildBody(isPortrait).constraintWidth(
-              constraints: BoxConstraints(
-                maxWidth: math.min(525, size.width * 0.6),
+    return AbsorbPointer(
+      absorbing: _isPaying,
+      child: DefaultTextStyle(
+        style: TextTheme.of(context).bodyMedium!,
+        child: isPortrait
+            ? _buildBody(isPortrait)
+            : _buildBody(isPortrait).constraintWidth(
+                constraints: BoxConstraints(
+                  maxWidth: math.min(525, size.width * 0.6),
+                ),
               ),
-            ),
+      ),
     );
   }
 
@@ -253,30 +274,37 @@ class _PayCoinsPageState extends State<PayCoinsPage>
     final index = _pageIndex.value;
     final canPay = _canPay(index);
     final payImg = _getPayImage(index, canPay);
-    return GestureDetector(
-      onTap: canPay ? _onPayCoin : null,
-      onVerticalDragStart: canPay
-          ? (e) {
-              _isHorizontal = false;
-              _onDragDown(e);
-            }
-          : null,
-      onVerticalDragUpdate: canPay ? _onDragUpdate : null,
-      onVerticalDragEnd: canPay ? _onDragEnd : null,
-      onVerticalDragCancel: canPay ? _onDragEnd : null,
-      behavior: HitTestBehavior.opaque,
-      child: ScaleTransition(
-        scale: _scale22Controller,
-        child: SlideTransition(
-          position: _slide22Anim,
-          child: SizedBox(
-            width: 110,
-            height: 155,
-            child: Image.asset(
-              payImg,
+    return Listener(
+      onPointerCancel: (_) => _cancelDrag(),
+      child: GestureDetector(
+        onTap: canPay ? _onPayCoin : null,
+        onVerticalDragStart: canPay
+            ? (e) {
+                _isHorizontal = false;
+                _onDragDown(e);
+              }
+            : null,
+        onVerticalDragUpdate: canPay ? _onDragUpdate : null,
+        onVerticalDragEnd: canPay ? _onDragEnd : null,
+        onVerticalDragCancel: canPay
+            ? () {
+                if (!_isHorizontal) _cancelDrag();
+              }
+            : null,
+        behavior: HitTestBehavior.opaque,
+        child: ScaleTransition(
+          scale: _scale22Controller,
+          child: SlideTransition(
+            position: _slide22Anim,
+            child: SizedBox(
               width: 110,
               height: 155,
-              cacheWidth: 110.cacheSize(context),
+              child: Image.asset(
+                payImg,
+                width: 110,
+                height: 155,
+                cacheWidth: 110.cacheSize(context),
+              ),
             ),
           ),
         ),
@@ -407,7 +435,9 @@ class _PayCoinsPageState extends State<PayCoinsPage>
                   },
                   onHorizontalDragUpdate: _onDragUpdate,
                   onHorizontalDragEnd: _onDragEnd,
-                  onHorizontalDragCancel: _onDragEnd,
+                  onHorizontalDragCancel: () {
+                    if (_isHorizontal) _cancelDrag();
+                  },
                   child: Center(child: Obx(_build22)),
                 )
               else
@@ -469,7 +499,7 @@ class _PayCoinsPageState extends State<PayCoinsPage>
                           ),
                           Text(
                             tr('pages.video.pay_coins.view.text_84f2ec30'),
-                            style: TextStyle(color: Colors.white),
+                            style: const TextStyle(color: Colors.white),
                           ),
                         ],
                       ),
@@ -505,43 +535,40 @@ class _PayCoinsPageState extends State<PayCoinsPage>
 
   late bool _isHorizontal = true;
   DragStartDetails? _downPos;
-  void _onDragDown(DragStartDetails detail) => _downPos = detail;
-  void _onDragEnd([_]) => _downPos = null;
+  double _distance = 0;
+  void _onDragDown(DragStartDetails detail) {
+    _downPos = detail;
+    _distance = 0;
+  }
+
+  void _cancelDrag() => _downPos = null;
+
   void _onDragUpdate(DragUpdateDetails e) {
-    if (_downPos == null) {
-      return;
-    }
-    final offset = _isHorizontal
-        ? (e.localPosition.dx - _downPos!.localPosition.dx).abs()
-        : (e.localPosition.dy - _downPos!.localPosition.dy).abs();
-    if (offset < 20) {
-      return;
-    }
+    if (_downPos == null) return;
+    final delta = e.globalPosition - _downPos!.globalPosition;
+    _distance = _isHorizontal ? delta.dx : delta.dy;
+  }
+
+  void _onDragEnd(DragEndDetails _) {
+    if (_downPos == null || _isPaying) return;
     _downPos = null;
     if (_isHorizontal) {
-      if (e.delta.dx > 0) {
-        if (_pageIndex.value == 1) {
-          _onScroll(0);
-        }
-      } else {
-        if (_pageIndex.value == 0) {
-          _onScroll(1);
-        }
-      }
-    } else {
-      if (e.delta.dy < 0) {
-        _onPayCoin();
-      }
+      if (_distance.abs() >= 20) _onScroll(_distance > 0 ? 0 : 1);
+    } else if (_distance <= -20) {
+      _onPayCoin();
     }
   }
 
   void _onPayCoin() {
-    if (_isPaying) return;
-    _isPaying = true;
+    final index = _pageIndex.value;
+    final like = _coinWithLike.value;
+    if (_isPaying || !_canPay(index)) return;
+    setState(() => _isPaying = true);
+    _controller?.jumpToPage(index);
     _pageIndex.refresh();
     _slide22Controller.forward().whenComplete(() {
       _slide22Controller.reverse().whenComplete(() {
-        if (_pageIndex.value == 1) {
+        if (index == 1) {
           _thunderIndex.value += 1;
           _timer ??= Timer.periodic(const Duration(milliseconds: 50 ~/ 3), (_) {
             final index = _thunderIndex.value;
@@ -555,7 +582,7 @@ class _PayCoinsPageState extends State<PayCoinsPage>
         _boxAnimController.forward().whenComplete(_boxAnimController.reverse);
         _coinController.forward().whenComplete(() {
           Get.back();
-          widget.onPayCoin(_pageIndex.value + 1, _coinWithLike.value);
+          widget.onPayCoin(index + 1, like);
         });
       });
     });

@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/common/widgets/video_card/cover_flight.dart';
+import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/skeleton/msg_feed_top.dart';
@@ -13,7 +15,6 @@ import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/grpc/bilibili/app/im/v1.pbenum.dart'
     show IMSettingType;
 import 'package:pilinarafuture/http/loading_state.dart';
-import 'package:pilinarafuture/models/common/image_type.dart';
 import 'package:pilinarafuture/models_new/msg/msg_like/item.dart';
 import 'package:pilinarafuture/pages/msg_feed_top/like_me/controller.dart';
 import 'package:pilinarafuture/pages/whisper_settings/view.dart';
@@ -106,7 +107,7 @@ class _LikeMePageState extends State<LikeMePage> {
                         if (total.isEmpty && index == latest.length - 1) {
                           _likeMeController.onLoadMore();
                         }
-                        return _buildItem(theme, latest[index], (id) {
+                        return _buildItem(context, theme, latest[index], (id) {
                           _likeMeController.onRemove(id, index, true);
                         });
                       },
@@ -121,7 +122,7 @@ class _LikeMePageState extends State<LikeMePage> {
                         if (index == total.length - 1) {
                           _likeMeController.onLoadMore();
                         }
-                        return _buildItem(theme, total[index], (id) {
+                        return _buildItem(context, theme, total[index], (id) {
                           _likeMeController.onRemove(id, index, false);
                         });
                       },
@@ -159,6 +160,7 @@ class _LikeMePageState extends State<LikeMePage> {
   }
 
   Widget _buildItem(
+    BuildContext context,
     ThemeData theme,
     MsgLikeItem item,
     ValueChanged<int?> onRemove,
@@ -168,11 +170,10 @@ class _LikeMePageState extends State<LikeMePage> {
     if (item.users!.length == 1) {
       avatar = GestureDetector(
         onTap: () => nav.space(firstUser.mid),
-        child: NetworkImgLayer(
-          width: 45,
-          height: 45,
-          type: ImageType.avatar,
-          src: firstUser.avatar,
+        child: PendantAvatar(
+          firstUser.avatar,
+          size: 45,
+          mid: firstUser.mid,
         ),
       );
     } else {
@@ -186,11 +187,10 @@ class _LikeMePageState extends State<LikeMePage> {
               Positioned(
                 left: 15.0 * (j % 2),
                 top: 15.0 * (j ~/ 2),
-                child: NetworkImgLayer(
-                  width: 30,
-                  height: 30,
-                  type: ImageType.avatar,
-                  src: item.users![j].avatar,
+                child: PendantAvatar(
+                  item.users![j].avatar,
+                  size: 30,
+                  mid: item.users![j].mid,
                 ),
               ),
             ],
@@ -222,7 +222,7 @@ class _LikeMePageState extends State<LikeMePage> {
               },
               child: Text(
                 tr('pages.msg_feed_top.like_me.view.text_2f9daa82'),
-                style: TextStyle(fontSize: 14),
+                style: const TextStyle(fontSize: 14),
               ),
             ),
             DialogOption(
@@ -255,9 +255,10 @@ class _LikeMePageState extends State<LikeMePage> {
         );
       },
     );
+    final flight = VideoCardFlight(context, item.item?.image);
     return ListTile(
       safeArea: true,
-      onTap: () {
+      onTap: flight.tap(() {
         String? nativeUri = item.item?.nativeUri;
         bool isInvalid =
             nativeUri == null || nativeUri.isEmpty || nativeUri.startsWith('?');
@@ -276,7 +277,7 @@ class _LikeMePageState extends State<LikeMePage> {
           return;
         }
         PiliScheme.routePushFromUrl(nativeUri);
-      },
+      }),
       onLongPress: onLongPress,
       onSecondaryTap: PlatformUtils.isMobile ? null : onLongPress,
       leading: avatar,
@@ -343,11 +344,13 @@ class _LikeMePageState extends State<LikeMePage> {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (item.item?.image?.isNotEmpty == true)
-            NetworkImgLayer(
-              width: 45,
-              height: 45,
-              src: item.item!.image,
-              borderRadius: const BorderRadius.all(Radius.circular(8)),
+            flight.cover(
+              NetworkImgLayer(
+                width: 45,
+                height: 45,
+                src: item.item!.image,
+                borderRadius: const BorderRadius.all(Radius.circular(8)),
+              ),
             ),
           if (item.noticeState == 1) ...[
             if (item.item?.image?.isNotEmpty == true) const SizedBox(width: 4),

@@ -97,8 +97,8 @@ class _AreaEntrance extends CardLiveItem {
   const _AreaEntrance({
     required super.areaV2Id,
     required super.areaV2ParentId,
-    required String titleKey,
-  }) : _titleKey = titleKey;
+    required this._titleKey,
+  });
 
   final String _titleKey;
 

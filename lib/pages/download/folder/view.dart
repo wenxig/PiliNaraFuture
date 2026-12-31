@@ -454,7 +454,7 @@ class _DownloadFolderPageState extends State<DownloadFolderPage>
           height: 38,
           child: Text(
             tr('pages.download.folder.view.text_c5ea8d93'),
-            style: TextStyle(fontSize: 13),
+            style: const TextStyle(fontSize: 13),
           ),
           onTap: () => confirmRemoveFromFolders(
             context: menuContext,
@@ -534,7 +534,7 @@ class _DownloadFolderPageState extends State<DownloadFolderPage>
                   if (_resolved.isEmpty) {
                     return SliverToBoxAdapter(
                       child: Padding(
-                        padding: EdgeInsets.symmetric(vertical: 48),
+                        padding: const EdgeInsets.symmetric(vertical: 48),
                         child: Center(
                           child: Text(
                             tr('pages.download.folder.view.text_0f7641bd'),

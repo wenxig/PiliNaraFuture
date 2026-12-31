@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/common/widgets/video_card/cover_flight.dart';
 // 视频or合集
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/style.dart';
@@ -34,6 +35,7 @@ Widget videoSeasonWidget(
     return const SizedBox.shrink();
   }
 
+  final flight = VideoCardFlight(context, 'dynamic/${item.idStr}');
   EdgeInsets padding;
   if (floor == 1) {
     padding = const EdgeInsets.symmetric(horizontal: 12);
@@ -51,11 +53,13 @@ Widget videoSeasonWidget(
             clipBehavior: Clip.none,
             children: [
               LayoutBuilder(
-                builder: (context, constraints) => NetworkImgLayer(
-                  width: constraints.maxWidth,
-                  height: constraints.maxWidth / Style.aspectRatio,
-                  src: cover,
-                  quality: 40,
+                builder: (context, constraints) => flight.cover(
+                  NetworkImgLayer(
+                    width: constraints.maxWidth,
+                    height: constraints.maxWidth / Style.aspectRatio,
+                    src: cover,
+                    quality: 40,
+                  ),
                 ),
               ),
               if (video.badge?.text case final badge?)

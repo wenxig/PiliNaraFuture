@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/common/widgets/flutter/morph_menu.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/download/bili_download_entry_info.dart';
 import 'package:pilinarafuture/models_new/download/download_info.dart';
@@ -204,8 +205,9 @@ mixin BaseDownloadActionMixin<
 
   void _showUpdateMenu(BuildContext context) {
     final renderBox = context.findRenderObject() as RenderBox;
-    showMenu(
+    showMorphMenu(
       context: context,
+      source: renderBox.localToGlobal(.zero) & renderBox.size,
       position: PageUtils.menuPosition(
         renderBox.localToGlobal(renderBox.size.bottomLeft(.zero)),
       ),

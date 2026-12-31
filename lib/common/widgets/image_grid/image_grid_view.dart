@@ -15,6 +15,7 @@
  * along with PiliPlus.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+import 'package:pilinarafuture/common/widgets/flutter/morph_menu.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/assets.dart';
 import 'package:pilinarafuture/common/style.dart';
@@ -142,7 +143,7 @@ class ImageGridView extends StatelessWidget {
   void _showMenu(BuildContext context, int index, Offset offset) {
     HapticFeedback.mediumImpact();
     final item = picArr[index];
-    showMenu(
+    showMorphMenu(
       context: context,
       position: PageUtils.menuPosition(offset),
       clipBehavior: Clip.antiAlias,
@@ -153,7 +154,7 @@ class ImageGridView extends StatelessWidget {
             onTap: () => ImageUtils.onShareImg(item.url),
             child: Text(
               tr('common.widgets.image_grid.image_grid_view.text_7e564575'),
-              style: TextStyle(fontSize: 14),
+              style: const TextStyle(fontSize: 14),
             ),
           ),
         CustomPopupMenuItem<void>(
@@ -161,7 +162,7 @@ class ImageGridView extends StatelessWidget {
           onTap: () => ImageUtils.copyImg(item.url),
           child: Text(
             tr('common.widgets.image_grid.image_grid_view.text_4c2b82e6'),
-            style: TextStyle(fontSize: 14),
+            style: const TextStyle(fontSize: 14),
           ),
         ),
         CustomPopupMenuItem<void>(
@@ -169,7 +170,7 @@ class ImageGridView extends StatelessWidget {
           onTap: () => ImageUtils.downloadImg([item.url]),
           child: Text(
             tr('common.widgets.image_grid.image_grid_view.text_850de13a'),
-            style: TextStyle(fontSize: 14),
+            style: const TextStyle(fontSize: 14),
           ),
         ),
         if (PlatformUtils.isDesktop)
@@ -178,7 +179,7 @@ class ImageGridView extends StatelessWidget {
             onTap: () => PageUtils.launchURL(item.url),
             child: Text(
               tr('common.widgets.image_grid.image_grid_view.text_46302248'),
-              style: TextStyle(fontSize: 14),
+              style: const TextStyle(fontSize: 14),
             ),
           ),
         if (picArr.length > 1)
@@ -187,7 +188,7 @@ class ImageGridView extends StatelessWidget {
                 ImageUtils.downloadImg(picArr.map((item) => item.url).toList()),
             child: Text(
               tr('common.widgets.image_grid.image_grid_view.text_10f83016'),
-              style: TextStyle(fontSize: 14),
+              style: const TextStyle(fontSize: 14),
             ),
           ),
         if (item.isLivePhoto)

@@ -13,12 +13,11 @@ class PlayerControlFace extends StatelessWidget {
     super.key,
     required this.control,
     this.bottomWidth = 42,
-    String? fit,
+    this._fit,
     this.speed = '1.0X',
     this.quality = '1080P+',
-    String? superResolution,
-  }) : _fit = fit,
-       _superResolution = superResolution;
+    this._superResolution,
+  });
 
   final PlayerLayoutControl control;
   final double bottomWidth;

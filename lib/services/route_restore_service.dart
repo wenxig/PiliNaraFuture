@@ -47,7 +47,10 @@ class RouteRestoreService extends NavigatorObserver {
   }
 
   @visibleForTesting
-  static Map<String, dynamic>? decodeAddress(Object? raw, {bool isVertical = false}) {
+  static Map<String, dynamic>? decodeAddress(
+    Object? raw, {
+    bool isVertical = false,
+  }) {
     if (raw is! String) return null;
     try {
       final input = parseLocation(Uri.parse(raw));
@@ -101,8 +104,9 @@ class RouteRestoreService extends NavigatorObserver {
   void addressChanged(RouteSettings owner, Uri uri) {
     if (!PlatformUtils.isAndroid ||
         owner != _topPage?.settings ||
-        owner.name == '/videoV')
+        owner.name == '/videoV') {
       return;
+    }
     if (decodeAddress(uri.toString()) case final page?) {
       _page = page;
       unawaited(_save());

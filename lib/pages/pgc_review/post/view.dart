@@ -47,10 +47,10 @@ class _PgcReviewPostPanelState extends State<PgcReviewPostPanel> {
     super.dispose();
   }
 
-  void _onScore(double dx) {
-    int index = (dx ~/ 50).clamp(0, 4);
+  final _preview = RxnInt();
+  void _onScore(int stars) {
     _enablePost.value = true;
-    _score.value = index + 1;
+    _score.value = stars;
   }
 
   @override
@@ -85,35 +85,45 @@ class _PgcReviewPostPanelState extends State<PgcReviewPostPanel> {
         Center(
           child: Padding(
             padding: const EdgeInsets.only(top: 10, bottom: 8),
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onHorizontalDragUpdate: (details) =>
-                  _onScore(details.localPosition.dx),
-              onTapDown: (details) => _onScore(details.localPosition.dx),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: List.generate(5, (index) {
-                  return Obx(
-                    () => index <= _score.value - 1
-                        ? const Icon(
-                            CustomIcons.star_favorite_solid,
-                            size: 50,
-                            color: Color(0xFFFFAD35),
-                          )
-                        : const Icon(
-                            CustomIcons.star_favorite_line,
-                            size: 50,
-                            color: Colors.grey,
-                          ),
-                  );
-                }),
+            child: Listener(
+              onPointerCancel: (_) => _preview.value = null,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onHorizontalDragUpdate: (details) => _preview.value =
+                    (details.localPosition.dx ~/ 50).clamp(0, 4) + 1,
+                onHorizontalDragCancel: () => _preview.value = null,
+                onHorizontalDragEnd: (_) {
+                  final stars = _preview.value;
+                  _preview.value = null;
+                  if (stars != null) _onScore(stars);
+                },
+                onTapUp: (details) =>
+                    _onScore((details.localPosition.dx ~/ 50).clamp(0, 4) + 1),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: List.generate(5, (index) {
+                    return Obx(
+                      () => index < (_preview.value ?? _score.value)
+                          ? const Icon(
+                              CustomIcons.star_favorite_solid,
+                              size: 50,
+                              color: Color(0xFFFFAD35),
+                            )
+                          : const Icon(
+                              CustomIcons.star_favorite_line,
+                              size: 50,
+                              color: Colors.grey,
+                            ),
+                    );
+                  }),
+                ),
               ),
             ),
           ),
         ),
         Center(
           child: Obx(() {
-            final score = _score.value;
+            final score = _preview.value ?? _score.value;
             return Text(
               switch (score) {
                 1 => tr('pages.pgc_review.post.view.text_00856ed4'),

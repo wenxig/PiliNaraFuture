@@ -103,6 +103,7 @@ class AuthorPanel extends StatelessWidget {
     }
     final children = [
       PendantAvatar(
+        mid: moduleAuthor.mid,
         size: 40,
         moduleAuthor.face,
         pendantImage: moduleAuthor.pendant?.image,
@@ -429,8 +430,7 @@ class AuthorPanel extends StatelessWidget {
                   onBlock?.call();
                   try {
                     final mid = moduleAuthor.mid!;
-                    final blockedMids = Pref.dynamicsBlockedMids;
-                    blockedMids.add(mid);
+                    final blockedMids = Pref.dynamicsBlockedMids..add(mid);
                     Pref.dynamicsBlockedMids = blockedMids;
                     GlobalData().dynamicsBlockedMids = blockedMids;
                     DynamicsDataModel.dynamicsBlockedMids = blockedMids;
@@ -637,7 +637,7 @@ class AuthorPanel extends StatelessWidget {
                                 tr(
                                   'pages.dynamics.widgets.author_panel.text_4ea27495',
                                 ),
-                                style: TextStyle(fontSize: 14),
+                                style: const TextStyle(fontSize: 14),
                               ),
                               onTap: onTap,
                             ),
@@ -648,7 +648,7 @@ class AuthorPanel extends StatelessWidget {
                                 tr(
                                   'pages.dynamics.widgets.author_panel.text_33c7823a',
                                 ),
-                                style: TextStyle(fontSize: 14),
+                                style: const TextStyle(fontSize: 14),
                               ),
                               onTap: onTap,
                             ),

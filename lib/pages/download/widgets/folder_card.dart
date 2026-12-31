@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/common/widgets/video_card/card_title.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 
 import 'dart:io';
@@ -46,21 +47,28 @@ class DownloadFolderCard extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              AspectRatio(
-                aspectRatio: Style.aspectRatio,
-                child: LayoutBuilder(
-                  builder: (context, boxConstraints) => ClipRRect(
-                    borderRadius: Style.mdRadius,
-                    child: Stack(
-                      fit: StackFit.expand,
-                      children: [
-                        _buildCover(
-                          context,
-                          boxConstraints.maxWidth,
-                          boxConstraints.maxHeight,
-                        ),
-                        selectMask(ColorScheme.of(context), checked),
-                      ],
+              SizedBox(
+                width: trailing == null
+                    ? null
+                    : MediaQuery.sizeOf(context).width < 360
+                    ? 64
+                    : 100,
+                child: AspectRatio(
+                  aspectRatio: Style.aspectRatio,
+                  child: LayoutBuilder(
+                    builder: (context, boxConstraints) => ClipRRect(
+                      borderRadius: Style.mdRadius,
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          _buildCover(
+                            context,
+                            boxConstraints.maxWidth,
+                            boxConstraints.maxHeight,
+                          ),
+                          selectMask(ColorScheme.of(context), checked),
+                        ],
+                      ),
                     ),
                   ),
                 ),
@@ -70,37 +78,43 @@ class DownloadFolderCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      title,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(letterSpacing: 0.3),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      tr('pages.download.widgets.folder_card.text_74d8797f', [
-                        count,
-                      ]),
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: Theme.of(context).colorScheme.outline,
+                    ExpandedCardTitle(
+                      child: Text(
+                        title,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(letterSpacing: 0.3),
                       ),
                     ),
-                    const Spacer(),
-                    Text(
-                      subtitle ??
-                          (count == 0
-                              ? tr(
-                                  'pages.download.widgets.folder_card.text_8413b6ce',
-                                )
-                              : tr(
-                                  'pages.download.widgets.folder_card.text_23fe137b',
-                                )),
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: Theme.of(context).colorScheme.outline,
+                    const SizedBox(height: 3),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        tr('pages.download.widgets.folder_card.text_74d8797f', [
+                          count,
+                        ]),
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: Theme.of(context).colorScheme.outline,
+                        ),
                       ),
                     ),
+                    if (MediaQuery.textScalerOf(context).scale(12) <= 17)
+                      Text(
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        subtitle ??
+                            (count == 0
+                                ? tr(
+                                    'pages.download.widgets.folder_card.text_8413b6ce',
+                                  )
+                                : tr(
+                                    'pages.download.widgets.folder_card.text_23fe137b',
+                                  )),
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: Theme.of(context).colorScheme.outline,
+                        ),
+                      ),
                   ],
                 ),
               ),

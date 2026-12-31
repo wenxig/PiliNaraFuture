@@ -122,11 +122,12 @@ abstract final class CreativeUpload {
     required void Function(double) onProgress,
   }) async {
     final account = Accounts.main;
-    if (!account.isLogin)
+    if (!account.isLogin) {
       return UploadResult(
         ok: false,
         message: tr('http.creative_upload.message_48144f96'),
       );
+    }
     final cookies = await account.cookieJar.loadForRequest(
       Uri.https('member.bilibili.com', '/preupload'),
     );
@@ -268,11 +269,12 @@ abstract final class CreativeUpload {
       final sep = _sep(base);
 
       // ③ 分片 PUT（chunk 从 0 开始，partNumber 从 1 开始）
-      if (chunkSize <= 0 || chunkSize > 64 * 1024 * 1024)
+      if (chunkSize <= 0 || chunkSize > 64 * 1024 * 1024) {
         return UploadResult(
           ok: false,
           message: tr('http.creative_upload.message_d3ee18ec'),
         );
+      }
       final chunks = (size / chunkSize).ceil();
       final parts = <Map<String, dynamic>>[];
       var i = 0;

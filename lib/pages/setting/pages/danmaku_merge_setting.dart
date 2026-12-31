@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/pages/setting/widgets/settings_slider.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
@@ -6,6 +7,26 @@ import 'package:material_ui/material_ui.dart';
 
 class DanmakuMergeSettingPage extends StatefulWidget {
   const DanmakuMergeSettingPage({super.key});
+
+  static const _keys = <ReadKey<Object>>[
+    K.mergeDanmaku,
+    K.mergeDanmakuWindowSeconds,
+    K.mergeDanmakuMaxDistance,
+    K.mergeDanmakuMaxCosine,
+    K.mergeDanmakuRepresentativePercent,
+    K.mergeDanmakuUsePinyin,
+    K.mergeDanmakuCrossMode,
+    K.mergeDanmakuSkipSubtitle,
+    K.mergeDanmakuSkipAdvanced,
+    K.mergeDanmakuSkipBottom,
+    K.mergeDanmakuMarkPosition,
+    K.mergeDanmakuMarkThreshold,
+    K.danmakuEnlarge,
+    K.danmakuEnlargeThreshold,
+    K.danmakuEnlargeLogBase,
+  ];
+
+  static List<Object> snapshot() => [for (final key in _keys) prefs.read(key)];
 
   @override
   State<DanmakuMergeSettingPage> createState() =>
@@ -529,24 +550,7 @@ class _DanmakuMergeSettingPageState extends State<DanmakuMergeSettingPage> {
   }
 
   void _reset() {
-    final keys = <PreferenceKey<Object>>[
-      K.mergeDanmaku,
-      K.mergeDanmakuWindowSeconds,
-      K.mergeDanmakuMaxDistance,
-      K.mergeDanmakuMaxCosine,
-      K.mergeDanmakuRepresentativePercent,
-      K.mergeDanmakuUsePinyin,
-      K.mergeDanmakuCrossMode,
-      K.mergeDanmakuSkipSubtitle,
-      K.mergeDanmakuSkipAdvanced,
-      K.mergeDanmakuSkipBottom,
-      K.mergeDanmakuMarkPosition,
-      K.mergeDanmakuMarkThreshold,
-      K.danmakuEnlarge,
-      K.danmakuEnlargeThreshold,
-      K.danmakuEnlargeLogBase,
-    ];
-    prefs.resetAll(keys);
+    prefs.resetAll(DanmakuMergeSettingPage._keys);
     setState(() {
       _mergeDanmaku = Pref.mergeDanmaku;
       _windowSeconds = Pref.mergeDanmakuWindowSeconds.toDouble();
@@ -615,7 +619,7 @@ class _PresetDropdown extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return DropdownButtonHideUnderline(
-      child: DropdownButton<int>(
+      child: MorphDropdown<int>(
         value: value,
         items: presets
             .map(

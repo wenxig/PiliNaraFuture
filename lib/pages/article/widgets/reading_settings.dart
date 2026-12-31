@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/pages/setting/widgets/settings_slider.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
@@ -533,7 +534,7 @@ class _ArticleReadingSettingsPanelState
                   tr('pages.article.widgets.reading_settings.text_9d6ff581'),
                 ),
                 const SizedBox(height: 8),
-                DropdownButton<String>(
+                MorphDropdown<String>(
                   isExpanded: true,
                   value:
                       (ArticleReadingSettings.bundledFonts.containsKey(

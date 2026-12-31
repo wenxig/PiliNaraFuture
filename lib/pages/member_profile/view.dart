@@ -1,10 +1,10 @@
+import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 
 import 'dart:async';
 import 'dart:io' show File;
 
 import 'package:pilinarafuture/common/constants.dart';
-import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/http/constants.dart';
@@ -146,11 +146,10 @@ class _EditProfilePageState extends State<EditProfilePage> {
             title: tr('pages.member_profile.view.title_3ea2d23c'),
             widget: Padding(
               padding: const EdgeInsets.symmetric(vertical: 5),
-              child: NetworkImgLayer(
-                width: 55,
-                height: 55,
-                type: .avatar,
-                src: response.face,
+              child: PendantAvatar(
+                response.face,
+                size: 55,
+                mid: response.mid,
               ),
             ),
             onTap: () => EasyThrottle.throttle(

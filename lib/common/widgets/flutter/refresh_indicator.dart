@@ -6,6 +6,7 @@
 
 import 'dart:async' show Completer;
 
+import 'package:pilinarafuture/common/app_motion.dart';
 import 'package:pilinarafuture/common/widgets/refresh_layout.dart';
 import 'package:pilinarafuture/common/widgets/scroll_behavior.dart';
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
@@ -15,6 +16,35 @@ import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:piliplus_share/refresh_scroll_physics_mixin.dart';
 import 'package:flutter/foundation.dart' show clampDouble;
 import 'package:material_ui/material_ui.dart' hide RefreshIndicator;
+
+/// Nested scrolling can forward header drags to the inner list.
+class RefreshGestureRegion extends StatefulWidget {
+  const RefreshGestureRegion({super.key, required this.child});
+
+  final Widget child;
+
+  static bool allowsRefresh(BuildContext context) =>
+      context
+          .findAncestorStateOfType<_RefreshGestureRegionState>()
+          ?._pointers
+          .isNotEmpty ??
+      true;
+
+  @override
+  State<RefreshGestureRegion> createState() => _RefreshGestureRegionState();
+}
+
+class _RefreshGestureRegionState extends State<RefreshGestureRegion> {
+  final _pointers = <int>{};
+
+  @override
+  Widget build(BuildContext context) => Listener(
+    onPointerDown: (event) => _pointers.add(event.pointer),
+    onPointerUp: (event) => _pointers.remove(event.pointer),
+    onPointerCancel: (event) => _pointers.remove(event.pointer),
+    child: widget.child,
+  );
+}
 
 const kIndicatorSize = 49.0;
 
@@ -319,6 +349,7 @@ class RefreshIndicatorState extends State<RefreshIndicator>
             (notification is ScrollUpdateNotification &&
                 notification.dragDetails != null &&
                 notification.dragDetails!.delta.dy > 0)) &&
+        RefreshGestureRegion.allowsRefresh(context) &&
         _start();
   }
 
@@ -419,11 +450,13 @@ class RefreshIndicatorState extends State<RefreshIndicator>
       case RefreshIndicatorStatus.done:
         await _scaleController.animateTo(
           1.0,
+          curve: AppMotion.out,
           duration: _kIndicatorScaleDuration,
         );
       case RefreshIndicatorStatus.canceled:
         await _positionController.animateTo(
           0.0,
+          curve: AppMotion.out,
           duration: _kIndicatorScaleDuration,
         );
       case RefreshIndicatorStatus.drag:
@@ -448,6 +481,7 @@ class RefreshIndicatorState extends State<RefreshIndicator>
     _positionController
         .animateTo(
           1.0 / _kDragSizeFactorLimit,
+          curve: AppMotion.out,
           duration: _kIndicatorSnapDuration,
         )
         .whenComplete(() {

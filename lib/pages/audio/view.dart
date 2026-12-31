@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/common/widgets/list_morph.dart';
+import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
@@ -19,10 +21,10 @@ import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
 import 'package:pilinarafuture/common/widgets/selection_text.dart';
 import 'package:pilinarafuture/grpc/bilibili/app/listener/v1.pb.dart';
 import 'package:pilinarafuture/models/common/image_preview_type.dart';
-import 'package:pilinarafuture/models/common/image_type.dart';
 import 'package:pilinarafuture/pages/audio/controller.dart';
 import 'package:pilinarafuture/pages/audio/widgets/transport_controls.dart';
 import 'package:pilinarafuture/pages/audio/volume_button.dart';
+import 'package:pilinarafuture/pages/live_room/controller.dart';
 import 'package:pilinarafuture/pages/setting/models/play_settings.dart'
     show showPlayerVolumeDialog;
 import 'package:pilinarafuture/pages/video/introduction/ugc/widgets/action_item.dart';
@@ -111,14 +113,28 @@ class _AudioPageState extends State<AudioPage> {
         callOnClose: false,
         immediate: true,
         releaseSavedOwner: true,
-        // 小窗 owner 的视频页仍在栈内时只暂停不 dispose，避免破坏其计数
-        disposeSavedOwnerPlayer: VideoStackManager.getCount() == 0,
+        // 仅 Pop 收起时小窗独立持有播放器计数；Push 收起时原页仍在栈内，只暂停不 dispose
+        disposeSavedOwnerPlayer: PipOverlayService.isFromPop,
       );
     }
     if (LivePipOverlayService.isInPipMode) {
+      final savedLive =
+          LivePipOverlayService.getSavedController<LiveRoomController>();
+      final liveFromPop = LivePipOverlayService.consumeFromPop();
       // 旧直播 controller 就此退休，关闭其弹幕流/计时器/通知条目防泄漏
       LivePipOverlayService.cleanupSavedController();
-      LivePipOverlayService.stopLivePip(callOnClose: false);
+      LivePipOverlayService.stopLivePip(callOnClose: false, immediate: true);
+      final savedPlayer = savedLive?.plPlayerController;
+      if (savedPlayer != null) {
+        if (liveFromPop) {
+          savedPlayer.dispose();
+          if (savedPlayer.videoPlayerController != null && savedPlayer.isLive) {
+            savedPlayer.pause();
+          }
+        } else if (savedPlayer.isLive) {
+          savedPlayer.pause();
+        }
+      }
     }
   }
 
@@ -249,7 +265,7 @@ class _AudioPageState extends State<AudioPage> {
                     final item = playlist[index];
                     if (item.parts.length > 1) {
                       final subId = _controller.subId.firstOrNull;
-                      return ExpansionTile(
+                      return MorphExpansionTile(
                         dense: true,
                         minTileHeight: 45,
                         initiallyExpanded: isCurr,
@@ -643,7 +659,7 @@ class _AudioPageState extends State<AudioPage> {
                 leading: const Icon(Icons.warning_amber_rounded, size: 20),
                 title: Text(
                   tr('pages.audio.view.text_d2433b5a'),
-                  style: TextStyle(fontSize: 14),
+                  style: const TextStyle(fontSize: 14),
                 ),
                 onTap: () {
                   Get.back();
@@ -656,7 +672,7 @@ class _AudioPageState extends State<AudioPage> {
                   leading: const Icon(Icons.info_outline, size: 20),
                   title: Text(
                     tr('pages.audio.view.text_e3c4de28'),
-                    style: TextStyle(fontSize: 14),
+                    style: const TextStyle(fontSize: 14),
                   ),
                   onTap: () {
                     Get.back();
@@ -668,7 +684,7 @@ class _AudioPageState extends State<AudioPage> {
                   leading: const Icon(Icons.graphic_eq, size: 20),
                   title: Text(
                     tr('pages.audio.view.text_5431dc7b'),
-                    style: TextStyle(fontSize: 14),
+                    style: const TextStyle(fontSize: 14),
                   ),
                   onTap: () {
                     Get.back();
@@ -947,11 +963,10 @@ class _AudioPageState extends State<AudioPage> {
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             if (audioItem.owner.hasAvatar())
-                              NetworkImgLayer(
-                                src: audioItem.owner.avatar,
-                                width: 22,
-                                height: 22,
-                                type: ImageType.avatar,
+                              PendantAvatar(
+                                audioItem.owner.avatar,
+                                size: 22,
+                                mid: audioItem.owner.mid,
                               ),
                             Text(
                               remarkedName(

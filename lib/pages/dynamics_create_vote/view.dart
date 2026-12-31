@@ -76,7 +76,7 @@ class _CreateVotePageState extends State<CreateVotePage> {
         children: [
           Text(
             tr('pages.dynamics_create_vote.view.text_41cfd228'),
-            style: TextStyle(fontSize: 14),
+            style: const TextStyle(fontSize: 14),
           ),
           const SizedBox(height: 12),
           _buildType(theme),
@@ -169,10 +169,10 @@ class _CreateVotePageState extends State<CreateVotePage> {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(Icons.add, size: 16),
+                        const Icon(Icons.add, size: 16),
                         Text(
                           tr('pages.dynamics_create_vote.view.text_bf10c06f'),
-                          style: TextStyle(fontSize: 13),
+                          style: const TextStyle(fontSize: 13),
                         ),
                       ],
                     ),

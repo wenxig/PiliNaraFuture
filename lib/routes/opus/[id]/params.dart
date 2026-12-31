@@ -24,8 +24,9 @@ Uri? _encode(RouteInput input) {
   final args = input.arguments;
   final data = args is Map ? args : const {};
   final pattern = input.id.pattern;
-  if (data['item'] case DynamicItemModel item)
+  if (data['item'] case DynamicItemModel item) {
     fields['id'] = item.idStr.toString();
+  }
   writeComments(data, query);
   return buildAddress(pattern, fields, query);
 }

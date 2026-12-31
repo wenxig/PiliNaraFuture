@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
 import 'package:pilinarafuture/pages/setting/widgets/settings_slider.dart';
 import 'package:pilinarafuture/services/ai_chat/codex.dart';
 import 'package:dio/dio.dart' show CancelToken, DioException;
@@ -5,8 +6,8 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
 import 'package:pilinarafuture/pages/setting/ai_setting/controller.dart';
+import 'package:pilinarafuture/pages/setting/widgets/searchable_picker.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:get/get.dart';
@@ -95,7 +96,7 @@ class AiSettingPage extends StatelessWidget {
                     return Row(
                       children: [
                         Expanded(
-                          child: DropdownButton<int>(
+                          child: MorphDropdown<int>(
                             isExpanded: true,
                             value: active,
                             items: [
@@ -344,7 +345,7 @@ class AiSettingPage extends StatelessWidget {
                       // 自备拖拽把柄，避免桌面端再叠一个默认把柄
                       buildDefaultDragHandles: false,
                       itemCount: controller.templates.length,
-                      onReorder: controller.reorderTemplate,
+                      onReorderItem: controller.reorderTemplate,
                       itemBuilder: (context, index) {
                         final t = controller.templates[index];
                         return Padding(
@@ -556,9 +557,9 @@ class AiSettingPage extends StatelessWidget {
   }
 
   // 模型选择
-  /// M3 exposed dropdown：filled 容器 + 下拉箭头做触发器，
-  /// 弹出列表复用外观-字体设置同款 MD3E 菜单（16dp 容器圆角、40dp 行高、
-  /// 选中项 secondaryContainer 高亮、长模型名省略、长列表可滚动）
+  /// M3 exposed dropdown 触发器：点击弹出可搜索、虚拟化渲染的模型选择器
+  /// （桌面/宽屏用居中 Dialog，移动端窄屏用 ModalBottomSheet），
+  /// 避免几百上千个模型时全量构建 PopupMenu 导致卡顿
   Widget _buildModelSelector(
     BuildContext context,
     AiSettingController controller,
@@ -567,46 +568,58 @@ class AiSettingPage extends StatelessWidget {
     final colorScheme = theme.colorScheme;
     final model = controller.model.value;
     const radius = BorderRadius.vertical(top: Radius.circular(4));
-    return StaticPopupMenuButton<String>(
-      initialValue: model.isEmpty ? null : model,
+    return Material(
+      color: colorScheme.surfaceContainerHighest,
       borderRadius: radius,
-      itemBuilder: (context) => [
-        for (final item in controller.modelList)
-          CustomPopupMenuItem<String>(
-            value: item,
-            height: 40,
-            child: Text(item, maxLines: 1, overflow: TextOverflow.ellipsis),
-          ),
-      ],
-      onSelected: controller.saveModel,
-      // 用 Ink 而非 Container：Container 的填充色会盖住水波纹
-      child: Ink(
-        height: 56,
-        padding: const EdgeInsets.symmetric(horizontal: 12),
-        decoration: BoxDecoration(
-          color: colorScheme.surfaceContainerHighest,
-          borderRadius: radius,
-        ),
-        child: Row(
-          children: [
-            Icon(Icons.smart_toy, color: colorScheme.onSurfaceVariant),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Text(
-                model.isEmpty
-                    ? tr('pages.setting.ai_setting.view.text_621e846d')
-                    : model,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.bodyLarge?.copyWith(
-                  color: model.isEmpty
-                      ? colorScheme.onSurfaceVariant
-                      : colorScheme.onSurface,
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () async {
+          final selected = await showSearchablePicker<String>(
+            context: context,
+            title: tr('pages.article.listen.settings_view.text_1afed6a8'),
+            items: [
+              for (final item in controller.modelList)
+                SearchablePickerItem(value: item, label: item),
+            ],
+            selectedValue: model.isEmpty ? null : model,
+            searchHint: tr('sync.modelSearch'),
+            emptyText: tr('sync.modelEmpty'),
+            customValueParser: (query) => query,
+            customValueLabelBuilder: (query) => tr('sync.modelCustom', [query]),
+          );
+          if (selected != null) {
+            controller.saveModel(selected);
+          }
+        },
+        child: SizedBox(
+          height: 56,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: Row(
+              children: [
+                Icon(Icons.smart_toy, color: colorScheme.onSurfaceVariant),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Text(
+                    model.isEmpty
+                        ? tr('pages.setting.ai_setting.view.text_621e846d')
+                        : model,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodyLarge?.copyWith(
+                      color: model.isEmpty
+                          ? colorScheme.onSurfaceVariant
+                          : colorScheme.onSurface,
+                    ),
+                  ),
                 ),
-              ),
+                Icon(
+                  Icons.arrow_drop_down,
+                  color: colorScheme.onSurfaceVariant,
+                ),
+              ],
             ),
-            Icon(Icons.arrow_drop_down, color: colorScheme.onSurfaceVariant),
-          ],
+          ),
         ),
       ),
     );
@@ -773,7 +786,12 @@ class AiSettingPage extends StatelessWidget {
           // 破坏性操作靠左，与确认操作拉开距离
           if (isEdit)
             TextButton(
-              onPressed: () {
+              onPressed: () async {
+                if (await _confirmDeleteTemplate(context, existing!.name) !=
+                        true ||
+                    !context.mounted) {
+                  return;
+                }
                 controller.deleteTemplate(index);
                 Navigator.pop(context);
               },

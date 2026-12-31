@@ -188,8 +188,9 @@ abstract final class GStorage {
     for (final address in registeredFields.keys) {
       if (!address.contains('.') ||
           address.startsWith('video.') ||
-          address.startsWith('localCache.'))
+          address.startsWith('localCache.')) {
         continue;
+      }
       final parts = address.split('.');
       Object? item = values;
       var present = true;
@@ -214,8 +215,9 @@ abstract final class GStorage {
         if (exportableLocalCacheKeys.contains(entry.key))
           entry.key: _decodeLocalCacheValue(entry.key, entry.value),
     };
-    if (values.isEmpty && videos.isEmpty && cache.isEmpty)
+    if (values.isEmpty && videos.isEmpty && cache.isEmpty) {
       throw const FormatException('没有可恢复的设置');
+    }
     videos.forEach((key, value) => validate('video.$key', value));
     cache.forEach((key, value) => validate('localCache.$key', value));
     final snapshot = jsonDecode(exportAllSettings());
@@ -260,8 +262,9 @@ abstract final class GStorage {
         if (!const DeepCollectionEquality().equals(
           snapshot,
           jsonDecode(exportAllSettings()),
-        ))
+        )) {
           throw StateError('设置已发生变化，请重新预览');
+        }
         return {
           'setting': {
             if (!merge)

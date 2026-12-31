@@ -133,7 +133,7 @@ class _RuleChaptersPageState extends State<RuleChaptersPage> {
             )
           : ListView.separated(
               itemCount: _chapters.length,
-              separatorBuilder: (_, __) => const Divider(height: 1),
+              separatorBuilder: (_, _) => const Divider(height: 1),
               itemBuilder: (context, i) {
                 final c = _chapters[i];
                 return ListTile(

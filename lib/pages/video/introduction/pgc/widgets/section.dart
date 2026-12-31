@@ -1,3 +1,6 @@
+import 'package:pilinarafuture/common/widgets/video_card/cover_flight.dart';
+import 'package:pilinarafuture/common/widgets/episode_scroll.dart';
+import 'package:pilinarafuture/common/app_motion.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 
 import 'dart:async' show StreamSubscription;
@@ -108,15 +111,7 @@ class _SectionPanelState extends State<SectionPanel> {
       itemCount: _episodes.length,
       viewportDimension: position.viewportDimension,
     );
-    if (anim) {
-      position.animateTo(
-        scrollOffset,
-        duration: const Duration(milliseconds: 500),
-        curve: Curves.easeInOut,
-      );
-    } else {
-      position.jumpTo(scrollOffset);
-    }
+    scrollToEpisode(position, scrollOffset, animate: anim);
   }
 
   (bool seasonChanged, bool dispose) _initIfNeeded() {
@@ -151,12 +146,23 @@ class _SectionPanelState extends State<SectionPanel> {
     } else {
       _scrollController.jumpToTop();
     }
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _sectionListController.jumpToItem(
+        alignment: .25,
+        index: _sectionIndex,
+        scrollController: _sectionScrollController,
+      );
+      return;
+    }
     _sectionListController.animateToItem(
       alignment: 0.25,
       index: () => _sectionIndex,
       scrollController: _sectionScrollController,
-      duration: (_) => const Duration(milliseconds: 500),
-      curve: (_) => Curves.easeInOut,
+      duration: (distance) => episodeScrollDuration(
+        distance,
+        _sectionScrollController.position.viewportDimension,
+      ),
+      curve: (_) => AppMotion.move,
     );
   }
 
@@ -218,7 +224,7 @@ class _SectionPanelState extends State<SectionPanel> {
             itemCount: _episodes.length,
             physics: const AlwaysScrollableScrollPhysics(),
             itemBuilder: (context, index) =>
-                SizedBox(width: _itemExtent, child: _buildItem(index)),
+                SizedBox(width: _itemExtent, child: _buildItem(context, index)),
             separatorBuilder: (context, index) => const SizedBox(width: 10),
           ),
         ),
@@ -226,14 +232,15 @@ class _SectionPanelState extends State<SectionPanel> {
     );
   }
 
-  Widget _buildItem(int index) {
+  Widget _buildItem(BuildContext context, int index) {
     final item = _episodes[index];
+    final flight = VideoCardFlight(context, item.cover);
     final color = item.cid == _pgcController.cid.rawValue
         ? colorScheme.primary
         : colorScheme.onSurface;
     return GestureDetector(
       behavior: .translucent,
-      onTap: () {
+      onTap: flight.tap(() {
         if (item.cid == null || item.cid == 0) {
           PiliScheme.videoPush(item.aid, item.bvid);
           return;
@@ -246,7 +253,7 @@ class _SectionPanelState extends State<SectionPanel> {
           );
         }
         widget.onChangeEpisode(item, episodeType: .section, manual: true);
-      },
+      }),
       child: Column(
         spacing: 4,
         crossAxisAlignment: .stretch,
@@ -254,11 +261,13 @@ class _SectionPanelState extends State<SectionPanel> {
           Stack(
             clipBehavior: .none,
             children: [
-              NetworkImgLayer(
-                src: item.cover,
-                height: 82,
-                width: _itemExtent,
-                borderRadius: Style.borderRadius6,
+              flight.cover(
+                NetworkImgLayer(
+                  src: item.cover,
+                  height: 82,
+                  width: _itemExtent,
+                  borderRadius: Style.borderRadius6,
+                ),
               ),
               if (item.duration != null)
                 PBadge(

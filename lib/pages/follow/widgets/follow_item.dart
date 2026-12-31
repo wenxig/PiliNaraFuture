@@ -56,8 +56,8 @@ class FollowItem extends StatelessWidget {
             onSelect!.call(
               UserModel(
                 mid: item.mid,
-                name: item.uname!,
-                avatar: item.face!,
+                name: item.uname ?? 'UID ${item.mid}',
+                avatar: item.face ?? '',
                 selected: true,
               ),
             );
@@ -71,6 +71,8 @@ class FollowItem extends StatelessWidget {
           child: Row(
             children: [
               PendantAvatar(
+                pendantImage: item.pendantImage,
+                mid: item.mid,
                 size: 45,
                 badgeSize: 14,
                 item.face,
@@ -83,7 +85,7 @@ class FollowItem extends StatelessWidget {
                   crossAxisAlignment: .start,
                   children: [
                     Text(
-                      remarkedName(item.mid, item.uname!),
+                      remarkedName(item.mid, item.uname ?? 'UID ${item.mid}'),
                       maxLines: 1,
                       overflow: .ellipsis,
                       style: const TextStyle(fontSize: 14),

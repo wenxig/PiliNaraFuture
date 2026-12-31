@@ -85,7 +85,7 @@ class SearchArticleController
                 const SizedBox(height: 10),
                 Text(
                   tr('pages.search_panel.article.controller.text_a96c9a85'),
-                  style: TextStyle(fontSize: 16),
+                  style: const TextStyle(fontSize: 16),
                 ),
                 const SizedBox(height: 10),
                 Wrap(
@@ -112,7 +112,7 @@ class SearchArticleController
                 const SizedBox(height: 20),
                 Text(
                   tr('pages.search_panel.article.controller.text_5d6f637d'),
-                  style: TextStyle(fontSize: 16),
+                  style: const TextStyle(fontSize: 16),
                 ),
                 const SizedBox(height: 10),
                 Wrap(

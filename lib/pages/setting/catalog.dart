@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/common/widgets/list_morph.dart';
+import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
 import 'package:pilinarafuture/pages/setting/widgets/browser_relay_dialog.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:pilinarafuture/pages/setting/widgets/network_proxy_dialog.dart';
@@ -14,8 +16,7 @@ import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/utils/cache_manager.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 
-bool _visible(Node node) =>
-    !node.mobileOnly || PlatformUtils.isMobile;
+bool _visible(Node node) => !node.mobileOnly || PlatformUtils.isMobile;
 
 Node? findSettingNode(String id, [List<Node> roots = categories]) {
   final stack = roots.toList();
@@ -109,8 +110,9 @@ class _CatalogPageState extends State<CatalogPage> {
                     final results = catalogEntries(roots).where((entry) {
                       final (n, path) = entry;
                       if (modified &&
-                          (n.field == null || !prefs.modified(n.field!)))
+                          (n.field == null || !prefs.modified(n.field!))) {
                         return false;
+                      }
                       return [
                         path,
                         tr(n.title),
@@ -119,8 +121,9 @@ class _CatalogPageState extends State<CatalogPage> {
                           ...ShortsBackgroundMode.values.map((e) => e.label),
                       ].join(' ').toLowerCase().contains(query);
                     }).toList();
-                    if (results.isEmpty)
+                    if (results.isEmpty) {
                       return Center(child: Text(tr('settings.empty')));
+                    }
                     return ListView.builder(
                       itemCount: results.length,
                       itemBuilder: (context, i) {
@@ -145,7 +148,7 @@ class _CatalogPageState extends State<CatalogPage> {
                           for (final c in n.children.where(_visible))
                             CatalogTile(node: c),
                         ];
-                        if (rows.length <= 2)
+                        if (rows.length <= 2) {
                           return Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
@@ -164,7 +167,8 @@ class _CatalogPageState extends State<CatalogPage> {
                               ...rows,
                             ],
                           );
-                        return ExpansionTile(
+                        }
+                        return MorphExpansionTile(
                           key: PageStorageKey(n.id),
                           title: Text(tr(n.title)),
                           children: rows,
@@ -217,9 +221,10 @@ class _CatalogTileState extends State<CatalogTile> {
     try {
       await task();
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         ScaffoldMessenger.of(context)
             .showSnackBar(SnackBar(content: Text(tr('settings.error'))));
+      }
     } finally {
       if (mounted) setState(() => busy = false);
     }
@@ -230,7 +235,8 @@ class _CatalogTileState extends State<CatalogTile> {
       if (n.action == SettingAction.networkProxy) {
         await showDialog<bool>(
           context: context,
-          builder: (_) => kIsWeb ? const BrowserRelayDialog() : const NetworkProxyDialog(),
+          builder: (_) =>
+              kIsWeb ? const BrowserRelayDialog() : const NetworkProxyDialog(),
         );
         return;
       }
@@ -295,9 +301,10 @@ class _CatalogTileState extends State<CatalogTile> {
     );
     if (confirmed != true || !mounted) return;
     await CacheManager.clearLibraryCache(reportErrors: true);
-    if (mounted)
+    if (mounted) {
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(tr('settings.done'))));
+    }
   }
 
   String displayValue(ReadKey<Object> key) => key is DoubleKey
@@ -409,7 +416,7 @@ class _CatalogTileState extends State<CatalogTile> {
               overflow: TextOverflow.ellipsis,
             ),
           ),
-          BackgroundKey k => PopupMenuButton<ShortsBackgroundMode>(
+          BackgroundKey k => StaticPopupMenuButton<ShortsBackgroundMode>(
             enabled: !busy,
             onSelected: (v) => run(() => prefs.write(k.to(v))),
             itemBuilder: (_) => [

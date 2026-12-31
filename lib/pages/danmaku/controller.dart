@@ -1,4 +1,4 @@
-import 'dart:async' show unawaited;
+import 'dart:async' show StreamSubscription, unawaited;
 import 'dart:collection';
 import 'dart:io' show File;
 import 'dart:math' show log;
@@ -59,10 +59,15 @@ Future<LoadingState<DmSegMobileReply>> originalSegment(
   return request;
 }
 
+List<DanmakuElem> _decodeLocalDanmaku(Uint8List bytes) =>
+    DmSegMobileReply.fromBuffer(bytes).elems;
+
 Future<List<DanmakuElem>> readLocalDanmaku(FileSource source) async {
   final file = File(path.join(source.dir, PathUtils.danmakuName));
   if (!file.existsSync()) return [];
-  return DmSegMobileReply.fromBuffer(await file.readAsBytes()).elems;
+  final bytes = await file.readAsBytes();
+  if (bytes.length > 64 * 1024) return compute(_decodeLocalDanmaku, bytes);
+  return _decodeLocalDanmaku(bytes);
 }
 
 Future<void> collectCachedSegments(PlPlayerController player, int cid) async {
@@ -88,7 +93,7 @@ class PlDanmakuController {
     this._cid,
     this._plPlayerController,
     this._isFileSource,
-  ) : _mergeDanmaku = _plPlayerController.mergeDanmaku {
+  ) : _mergeDanmaku = Pref.mergeDanmaku {
     if (kDebugMode) {
       debugPrint(
         '[PlDanmakuController] create instance=${identityHashCode(this)} '
@@ -96,8 +101,19 @@ class PlDanmakuController {
       );
     }
     if (_mergeDanmaku) {
-      // Spawn the merge isolate in parallel with the first danmaku request.
-      unawaited(_mergeWorker.warmUp());
+      // Reuse the application-wide warm merge isolate; preload the pinyin
+      // dictionary only when homophone matching is enabled.
+      unawaited(
+        _mergeWorker.warmUp(
+          preloadPinyin:
+              Pref.mergeDanmakuUsePinyin && Pref.mergeDanmakuMaxDistance > 0,
+        ),
+      );
+      if (!_isFileSource) {
+        _durationSubscription = _plPlayerController.duration.listen(
+          _onDurationChanged,
+        );
+      }
     }
   }
 
@@ -110,16 +126,21 @@ class PlDanmakuController {
 
   final Map<int, List<DanmakuElem>> _dmSegMap = HashMap();
   final Map<int, List<DanmakuElem>> _rawDmSegMap = HashMap();
+  final Map<int, List<DanmakuElem>> _pendingTailSegMap = HashMap();
   final Map<int, int> _prefetchRetryAtMs = HashMap();
   final Map<int, int> _prefetchFailureCount = HashMap();
   final Set<int> _missingSeg = HashSet();
+  final Set<int> _receivedSeg = HashSet();
   // 已请求的段落标记
   late final Set<int> _requestedSeg = HashSet();
   late final Set<int> _queuedSeg = HashSet();
+  late final Set<int> _earlyMergedSeg = HashSet();
   late final Set<int> _mergedSeg = HashSet();
   final ListQueue<_QueuedDanmakuRequest> _downloadQueue = ListQueue();
   final Set<int> _mergingSeg = HashSet();
+  StreamSubscription<int>? _durationSubscription;
   int _activeDownloads = 0;
+  int? _fileMaxSegment;
   bool _disposed = false;
 
   static const int segmentLength = 60 * 6 * 1000;
@@ -128,8 +149,9 @@ class PlDanmakuController {
   static const int _prefetchLeadMs = 30000;
   static const int _maxPrefetchFailures = 5;
 
-  late final DanmakuMergeWorkerClient _mergeWorker = DanmakuMergeWorkerClient(
-    dictionaryLoader: rootBundle.loadString,
+  late final _workerOwnerId = DanmakuMergeWorkerClient.nextOwnerId();
+  late final _mergeWorker = DanmakuMergeWorkerClient.shared(
+    rootBundle.loadString,
   );
 
   int get _mergeWindowMs => Pref.mergeDanmakuWindowSeconds * 1000;
@@ -146,6 +168,7 @@ class PlDanmakuController {
     skipAdvanced: Pref.mergeDanmakuSkipAdvanced,
     skipBottom: Pref.mergeDanmakuSkipBottom,
   );
+
   void dispose() {
     if (kDebugMode) {
       debugPrint(
@@ -154,14 +177,21 @@ class PlDanmakuController {
       );
     }
     _disposed = true;
-    _mergeWorker.dispose();
+    _durationSubscription?.cancel();
+    _durationSubscription = null;
+    if (_mergeDanmaku) {
+      _mergeWorker.cancelOwner(_workerOwnerId);
+    }
     _dmSegMap.clear();
     _rawDmSegMap.clear();
+    _pendingTailSegMap.clear();
     _prefetchRetryAtMs.clear();
     _prefetchFailureCount.clear();
     _missingSeg.clear();
+    _receivedSeg.clear();
     _requestedSeg.clear();
     _queuedSeg.clear();
+    _earlyMergedSeg.clear();
     _mergedSeg.clear();
     _mergingSeg.clear();
     _downloadQueue.clear();
@@ -171,8 +201,32 @@ class PlDanmakuController {
     return progress ~/ segmentLength;
   }
 
+  /// Schedules the initial segment via the unified download queue so it counts
+  /// towards [_activeDownloads] consistently.
+  void scheduleInitialSegment(int segmentIndex) {
+    _scheduleSegment(segmentIndex);
+  }
+
+  void _onDurationChanged(int durationSeconds) {
+    if (_disposed || !_mergeDanmaku || durationSeconds <= 0) {
+      return;
+    }
+    // If the final segment arrived before the player resolved video duration,
+    // flush any deferred tail (or unmerged segment) now that _isLastSegment is
+    // known.
+    final candidates = <int>{
+      ..._pendingTailSegMap.keys,
+      ..._rawDmSegMap.keys,
+    };
+    for (final seg in candidates) {
+      if (!_mergedSeg.contains(seg) && _isLastSegment(seg)) {
+        unawaited(_mergeSegment(seg));
+      }
+    }
+  }
+
   Future<void> queryDanmaku(int segmentIndex, {bool isPrefetch = false}) async {
-    if (_isFileSource) {
+    if (_isFileSource || _disposed) {
       return;
     }
     if (_requestedSeg.contains(segmentIndex)) {
@@ -230,11 +284,12 @@ class PlDanmakuController {
       if (response.state == 1) {
         _plPlayerController.dmState.add(_cid);
       }
-      if (!_disposed)
+      if (!_disposed) {
         await handleDanmaku(segmentIndex, [
           for (final e in response.elems)
             DanmakuElem.fromBuffer(e.writeToBuffer()),
         ]);
+      }
     } else {
       if (kDebugMode) {
         debugPrint(
@@ -264,9 +319,13 @@ class PlDanmakuController {
   }
 
   Future<void> handleDanmaku(int segmentIndex, List<DanmakuElem> elems) async {
+    if (_disposed) {
+      return;
+    }
     if (_isLogin) {
+      final midHash = _plPlayerController.midHash;
       for (final element in elems) {
-        element.isSelf = element.midHash == _plPlayerController.midHash;
+        element.isSelf = element.midHash == midHash;
       }
     }
 
@@ -277,8 +336,9 @@ class PlDanmakuController {
       return;
     }
 
-    // 空段也必须入表：它是"后继段已就绪"的信号，否则前一段会永远
-    // 等不到合并时机（如 6 分零几秒的视频，尾段存在但没有弹幕）。
+    // 空段也必须入表并标记已到达：它是"后继段已就绪"的信号，否则前一段
+    // 尾窗会永远等不到合并时机（如 6 分零几秒的视频，尾段存在但没有弹幕）。
+    _receivedSeg.add(segmentIndex);
     _rawDmSegMap[segmentIndex] = elems;
     await _tryMergeReadySegments(segmentIndex);
   }
@@ -287,33 +347,58 @@ class PlDanmakuController {
     if (segmentIndex > 0) {
       await _mergeSegment(segmentIndex - 1);
     }
-    if (_isFileSource ||
-        _rawDmSegMap.containsKey(segmentIndex + 1) ||
-        _isLastSegment(segmentIndex)) {
-      await _mergeSegment(segmentIndex);
+    await _mergeSegment(segmentIndex);
+  }
+
+  bool _canFinalizeSegment(int segmentIndex) {
+    if (_isFileSource) {
+      return true;
     }
+    return _isLastSegment(segmentIndex) ||
+        _receivedSeg.contains(segmentIndex + 1) ||
+        _missingSeg.contains(segmentIndex + 1);
   }
 
   Future<void> _mergeSegment(int segmentIndex) async {
-    if (_mergedSeg.contains(segmentIndex) ||
+    if (_disposed ||
+        _mergedSeg.contains(segmentIndex) ||
         _mergingSeg.contains(segmentIndex)) {
       return;
     }
-    final currentSegment = _rawDmSegMap[segmentIndex];
-    if (currentSegment == null) {
+
+    final earlyDone = _earlyMergedSeg.contains(segmentIndex);
+    final canFinalize = _canFinalizeSegment(segmentIndex);
+
+    if (earlyDone && !canFinalize) {
+      // Phase 1 already displayed [0, segmentEnd - windowMs); wait for the
+      // successor (or final-segment confirmation) to flush the small tail.
       return;
     }
-    if (currentSegment.isEmpty) {
-      // 空段视为已合并，避免播放到该段时每帧都在重试调度。
+
+    final List<DanmakuElem>? sourceElems = earlyDone
+        ? _pendingTailSegMap[segmentIndex]
+        : _rawDmSegMap[segmentIndex];
+    if (sourceElems == null) {
+      return;
+    }
+    if (sourceElems.isEmpty) {
+      _pendingTailSegMap.remove(segmentIndex);
       _mergedSeg.add(segmentIndex);
+      _cleanupRawSegmentsAround(segmentIndex);
       return;
     }
-    // A permanently missing successor (marked after repeated prefetch
-    // failures) shouldn't block this segment forever: merge without prefix.
-    if (!_isFileSource &&
-        !_isLastSegment(segmentIndex) &&
-        !_rawDmSegMap.containsKey(segmentIndex + 1) &&
-        !_missingSeg.contains(segmentIndex + 1)) {
+
+    final config = _mergeConfig;
+    final windowMs = config.windowMs;
+    final segmentEndMs = (segmentIndex + 1) * segmentLength;
+    // When the successor hasn't arrived yet, run Phase 1 immediately with
+    // cutoffProgress = segmentEndMs - windowMs so the first ~340s display with
+    // zero wait on the next segment.
+    final int? cutoffProgress = (!earlyDone && !canFinalize)
+        ? (segmentEndMs - windowMs > 0 ? segmentEndMs - windowMs : null)
+        : null;
+
+    if (!canFinalize && cutoffProgress == null) {
       if (kDebugMode) {
         debugPrint(
           '[DanmakuMerge] postpone segment=$segmentIndex waiting for next chunk',
@@ -322,37 +407,42 @@ class PlDanmakuController {
       return;
     }
 
-    var lastProgress = 0;
-    for (final element in currentSegment) {
-      if (element.progress > lastProgress) {
-        lastProgress = element.progress;
+    List<DanmakuElem> nextSegmentPrefix = const <DanmakuElem>[];
+    if (canFinalize) {
+      final nextSegment = _rawDmSegMap[segmentIndex + 1];
+      if (nextSegment != null && nextSegment.isNotEmpty) {
+        var lastProgress = 0;
+        for (final element in sourceElems) {
+          if (element.progress > lastProgress) {
+            lastProgress = element.progress;
+          }
+        }
+        final limit = lastProgress + windowMs;
+        nextSegmentPrefix = nextSegment
+            .where((element) => element.progress < limit)
+            .toList(growable: false);
       }
     }
 
-    final nextSegment = _rawDmSegMap[segmentIndex + 1];
-    final nextSegmentPrefix =
-        nextSegment
-            ?.where(
-              (element) => element.progress < lastProgress + _mergeWindowMs,
-            )
-            .toList(growable: false) ??
-        const <DanmakuElem>[];
-
     _mergingSeg.add(segmentIndex);
+    var shouldFollowUpFinalize = false;
     try {
       if (kDebugMode) {
         debugPrint(
-          '[DanmakuMerge] start segment=$segmentIndex '
-          'current=${currentSegment.length} nextPrefix=${nextSegmentPrefix.length} '
-          'window=$_mergeWindowMs maxDistance=${_mergeConfig.maxDistance} '
-          'maxCosine=${_mergeConfig.maxCosine} usePinyin=${_mergeConfig.usePinyin}',
+          '[DanmakuMerge] start segment=$segmentIndex phase=${earlyDone ? 2 : (cutoffProgress != null ? 1 : 0)} '
+          'current=${sourceElems.length} nextPrefix=${nextSegmentPrefix.length} '
+          'cutoff=$cutoffProgress window=$windowMs '
+          'maxDistance=${config.maxDistance} maxCosine=${config.maxCosine} '
+          'usePinyin=${config.usePinyin}',
         );
       }
-      final merged = await _mergeWorker.mergeSegment(
+      final output = await _mergeWorker.mergeSegmentWithCutoff(
         segmentIndex: segmentIndex,
-        config: _mergeConfig,
-        currentSegment: currentSegment,
+        config: config,
+        currentSegment: sourceElems,
         nextSegmentPrefix: nextSegmentPrefix,
+        cutoffProgress: cutoffProgress,
+        ownerId: _workerOwnerId,
       );
       if (_disposed) {
         return;
@@ -360,12 +450,31 @@ class PlDanmakuController {
       if (kDebugMode) {
         debugPrint(
           '[DanmakuMerge] merged segment=$segmentIndex '
-          'input=${currentSegment.length} output=${merged.length}',
+          'input=${sourceElems.length} output=${output.merged.length} '
+          'deferredTail=${output.deferredTail.length}',
         );
       }
-      _mergedSeg.add(segmentIndex);
-      _storeDanmaku(merged);
+
+      if (output.merged.isNotEmpty) {
+        _storeDanmaku(output.merged);
+      }
+
+      if (cutoffProgress != null && output.deferredTail.isNotEmpty) {
+        _earlyMergedSeg.add(segmentIndex);
+        _pendingTailSegMap[segmentIndex] = output.deferredTail;
+        _cleanupRawSegmentsAround(segmentIndex);
+        // If the successor arrived or duration resolved while Phase 1 was
+        // running, chain directly into Phase 2 after releasing _mergingSeg.
+        shouldFollowUpFinalize = _canFinalizeSegment(segmentIndex);
+      } else {
+        _pendingTailSegMap.remove(segmentIndex);
+        _mergedSeg.add(segmentIndex);
+        _cleanupRawSegmentsAround(segmentIndex);
+      }
     } catch (e, s) {
+      if (_disposed) {
+        return;
+      }
       Utils.reportError(e, s);
       if (kDebugMode) {
         debugPrint(
@@ -373,13 +482,35 @@ class PlDanmakuController {
         );
         debugPrintStack(stackTrace: s);
       }
-      if (_disposed) {
-        return;
-      }
+      _pendingTailSegMap.remove(segmentIndex);
       _mergedSeg.add(segmentIndex);
-      _storeDanmaku(currentSegment);
+      _storeDanmaku(sourceElems);
+      _cleanupRawSegmentsAround(segmentIndex);
     } finally {
       _mergingSeg.remove(segmentIndex);
+    }
+
+    if (shouldFollowUpFinalize && !_disposed) {
+      unawaited(_mergeSegment(segmentIndex));
+    }
+  }
+
+  /// Releases raw segment arrays once neither the segment itself nor its
+  /// predecessor (for boundary prefix lookahead) still needs them.
+  void _cleanupRawSegmentsAround(int segmentIndex) {
+    _tryReleaseRawSegment(segmentIndex);
+    _tryReleaseRawSegment(segmentIndex + 1);
+  }
+
+  void _tryReleaseRawSegment(int index) {
+    if (index < 0 || !_rawDmSegMap.containsKey(index)) {
+      return;
+    }
+    final selfConsumed =
+        _mergedSeg.contains(index) || _earlyMergedSeg.contains(index);
+    final prevDone = index == 0 || _mergedSeg.contains(index - 1);
+    if (selfConsumed && prevDone) {
+      _rawDmSegMap.remove(index);
     }
   }
 
@@ -404,18 +535,37 @@ class PlDanmakuController {
   }
 
   List<DanmakuElem>? getCurrentDanmaku(int progress) {
+    final int segmentIndex = calcSegment(progress);
     if (_isFileSource) {
       initFileDmIfNeeded();
+      if (_mergeDanmaku && _fileMaxSegment != null) {
+        if (!_mergedSeg.contains(segmentIndex) &&
+            _rawDmSegMap.containsKey(segmentIndex)) {
+          unawaited(_mergeSegment(segmentIndex));
+        }
+        final nextSeg = segmentIndex + 1;
+        if (nextSeg <= _fileMaxSegment! &&
+            !_mergedSeg.contains(nextSeg) &&
+            _rawDmSegMap.containsKey(nextSeg) &&
+            _shouldPrefetchNextSegment(progress, segmentIndex)) {
+          unawaited(_mergeSegment(nextSeg));
+        }
+      }
     } else {
-      final int segmentIndex = calcSegment(progress);
-      if (_mergeDanmaku &&
-          (!_mergedSeg.contains(segmentIndex) ||
-              _shouldPrefetchNextSegment(progress, segmentIndex))) {
-        // Merging a segment requires its successor, so keep up to two
-        // segments ahead of the playhead requested instead of
-        // chain-downloading the whole video.
-        _scheduleSegment(segmentIndex + 1, isPrefetch: true);
-        _scheduleSegment(segmentIndex + 2, isPrefetch: true);
+      if (_mergeDanmaku) {
+        // Guard against final segment resolving after download completed.
+        if (!_mergedSeg.contains(segmentIndex) &&
+            (_rawDmSegMap.containsKey(segmentIndex) ||
+                _pendingTailSegMap.containsKey(segmentIndex)) &&
+            _canFinalizeSegment(segmentIndex)) {
+          unawaited(_mergeSegment(segmentIndex));
+        }
+        if (_shouldPrefetchNextSegment(progress, segmentIndex)) {
+          // Only prefetch the immediate next segment once approaching the
+          // boundary window; Phase 1 already displays the bulk of each segment
+          // without waiting for segment+1 or segment+2.
+          _scheduleSegment(segmentIndex + 1, isPrefetch: true);
+        }
       }
       if (!_requestedSeg.contains(segmentIndex)) {
         if (kDebugMode) {
@@ -494,10 +644,13 @@ class PlDanmakuController {
       return false;
     }
     final currentSegmentEndMs = (segmentIndex + 1) * segmentLength;
-    return currentSegmentEndMs - progress <= _prefetchLeadMs;
+    return currentSegmentEndMs - progress <= _prefetchLeadMs + _mergeWindowMs;
   }
 
   int? get _maxSegmentIndex {
+    if (_isFileSource) {
+      return _fileMaxSegment;
+    }
     final totalDurationMs = _plPlayerController.duration.value * 1000;
     if (totalDurationMs <= 0) {
       return null;
@@ -600,13 +753,46 @@ class PlDanmakuController {
   @pragma('vm:notify-debugger-on-exception')
   Future<void> _initFileDm() async {
     try {
-      final elem = await readLocalDanmaku(
+      final elems = await readLocalDanmaku(
         _plPlayerController.dataSource as FileSource,
       );
-      if (_disposed) return;
-      await handleDanmaku(0, elem);
+      if (_disposed || elems.isEmpty) return;
+      if (_isLogin) {
+        final midHash = _plPlayerController.midHash;
+        for (final element in elems) {
+          element.isSelf = element.midHash == midHash;
+        }
+      }
+
+      if (!_mergeDanmaku) {
+        _storeDanmaku(elems);
+        return;
+      }
+
+      // Partition offline danmaku into 6-minute segments and merge the current
+      // playback segment first instead of blocking on the whole video.
+      var maxSeg = 0;
+      for (final element in elems) {
+        final seg = element.progress > 0 ? calcSegment(element.progress) : 0;
+        if (seg > maxSeg) {
+          maxSeg = seg;
+        }
+        (_rawDmSegMap[seg] ??= <DanmakuElem>[]).add(element);
+      }
+      for (var s = 0; s <= maxSeg; s++) {
+        _rawDmSegMap.putIfAbsent(s, () => const <DanmakuElem>[]);
+        _receivedSeg.add(s);
+      }
+      _fileMaxSegment = maxSeg;
+
+      final currentSeg = calcSegment(
+        _plPlayerController.positionInMilliseconds.clamp(0, 0x7FFFFFFF),
+      ).clamp(0, maxSeg);
+      await _mergeSegment(currentSeg);
     } catch (e, s) {
-      Utils.reportError(e, s);
+      if (!_disposed) {
+        Utils.reportError(e, s);
+      }
     }
   }
 }

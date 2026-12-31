@@ -244,7 +244,7 @@ abstract final class RequestUtils {
                 },
                 child: Text(
                   tr('utils.request_utils.text_4a48d745'),
-                  style: TextStyle(fontSize: 14),
+                  style: const TextStyle(fontSize: 14),
                 ),
               ),
               DialogOption(
@@ -266,7 +266,7 @@ abstract final class RequestUtils {
                 },
                 child: Text(
                   tr('utils.request_utils.text_dc89d336'),
-                  style: TextStyle(fontSize: 14),
+                  style: const TextStyle(fontSize: 14),
                 ),
               ),
             ],

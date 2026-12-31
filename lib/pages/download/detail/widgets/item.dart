@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/common/widgets/video_card/cover_flight.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 
@@ -79,7 +80,7 @@ class DetailItem extends StatelessWidget {
           .map(
             (item) => ListTile(
               dense: true,
-              title: Text(SegmentType.values.byName(item.category).title),
+              title: Text(SegmentType.displayTitleOf(item.category)),
               contentPadding: const .only(left: 16, right: 8),
               subtitle: Text(
                 tr('pages.download.detail.widgets.item.text_d884d6af', [
@@ -96,6 +97,7 @@ class DetailItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final flight = VideoCardFlight(context, entry.entryDirPath);
     final theme = Theme.of(context);
     final outline = theme.colorScheme.outline;
     final cid = entry.source?.cid ?? entry.pageData?.cid;
@@ -111,45 +113,47 @@ class DetailItem extends StatelessWidget {
     return Material(
       type: MaterialType.transparency,
       child: InkWell(
-        onTap: enableTap
-            ? () async {
-                if (!canActInPlace) {
-                  nav.open(RouteId.downloading);
-                  return;
-                }
-                if (enableMultiSelect) {
-                  (onSelect ?? controller.onSelect).call(entry);
-                  return;
-                }
-                if (entry.isCompleted) {
-                  await openDownloadEntry(
-                    entry: entry,
-                    playContext: playContext,
-                  );
-                  if (context.mounted) {
-                    Timer(const Duration(milliseconds: 400), () {
-                      if (context.mounted) {
-                        // ignore: invalid_use_of_protected_member, invalid_use_of_visible_for_testing_member
-                        progress?.notifyListeners();
-                        onPlayReturned?.call();
-                      }
-                    });
+        onTap: flight.tap(
+          enableTap
+              ? () async {
+                  if (!canActInPlace) {
+                    nav.open(RouteId.downloading);
+                    return;
                   }
-                } else {
-                  final curDownload = downloadService.curDownload.value;
-                  if (curDownload != null &&
-                      curDownload.cid == cid &&
-                      curDownload.status.isDownloading) {
-                    downloadService.cancelDownload(
-                      isDelete: false,
-                      downloadNext: false,
+                  if (enableMultiSelect) {
+                    (onSelect ?? controller.onSelect).call(entry);
+                    return;
+                  }
+                  if (entry.isCompleted) {
+                    await openDownloadEntry(
+                      entry: entry,
+                      playContext: playContext,
                     );
+                    if (context.mounted) {
+                      Timer(const Duration(milliseconds: 400), () {
+                        if (context.mounted) {
+                          // ignore: invalid_use_of_protected_member, invalid_use_of_visible_for_testing_member
+                          progress?.notifyListeners();
+                          onPlayReturned?.call();
+                        }
+                      });
+                    }
                   } else {
-                    downloadService.queueDownload(entry);
+                    final curDownload = downloadService.curDownload.value;
+                    if (curDownload != null &&
+                        curDownload.cid == cid &&
+                        curDownload.status.isDownloading) {
+                      downloadService.cancelDownload(
+                        isDelete: false,
+                        downloadNext: false,
+                      );
+                    } else {
+                      downloadService.queueDownload(entry);
+                    }
                   }
                 }
-              }
-            : null,
+              : null,
+        ),
         onLongPress: enableTap && customOnLongPress != null
             ? onLongPress
             : null,
@@ -183,30 +187,32 @@ class DetailItem extends StatelessWidget {
                         } else {
                           cacheHeight = maxHeight.cacheSize(context);
                         }
-                        return cover.existsSync()
-                            ? ClipRRect(
-                                borderRadius: Style.mdRadius,
-                                child: Image.file(
-                                  cover,
+                        return flight.cover(
+                          cover.existsSync()
+                              ? ClipRRect(
+                                  borderRadius: Style.mdRadius,
+                                  child: Image.file(
+                                    cover,
+                                    width: maxWidth,
+                                    height: maxHeight,
+                                    fit: BoxFit.cover,
+                                    cacheWidth: cacheWidth,
+                                    cacheHeight: cacheHeight,
+                                    colorBlendMode: NetworkImgLayer.reduce
+                                        ? BlendMode.modulate
+                                        : null,
+                                    color: NetworkImgLayer.reduce
+                                        ? NetworkImgLayer.reduceLuxColor
+                                        : null,
+                                  ),
+                                )
+                              : NetworkImgLayer(
+                                  src: entry.cover,
                                   width: maxWidth,
                                   height: maxHeight,
-                                  fit: BoxFit.cover,
-                                  cacheWidth: cacheWidth,
-                                  cacheHeight: cacheHeight,
-                                  colorBlendMode: NetworkImgLayer.reduce
-                                      ? BlendMode.modulate
-                                      : null,
-                                  color: NetworkImgLayer.reduce
-                                      ? NetworkImgLayer.reduceLuxColor
-                                      : null,
+                                  cacheWidth: entry.pageData?.cacheWidth,
                                 ),
-                              )
-                            : NetworkImgLayer(
-                                src: entry.cover,
-                                width: maxWidth,
-                                height: maxHeight,
-                                cacheWidth: entry.pageData?.cacheWidth,
-                              );
+                        );
                       },
                     ),
                   ),
@@ -464,7 +470,7 @@ class DetailItem extends StatelessWidget {
                   height: 38,
                   child: Text(
                     tr('pages.download.detail.widgets.item.text_c25d74d1'),
-                    style: TextStyle(fontSize: 13),
+                    style: const TextStyle(fontSize: 13),
                   ),
                   onTap: () {
                     if (entry.ep case final ep?) {
@@ -496,7 +502,7 @@ class DetailItem extends StatelessWidget {
                     height: 38,
                     child: Text(
                       tr('pages.download.detail.widgets.item.text_51541381'),
-                      style: TextStyle(fontSize: 13),
+                      style: const TextStyle(fontSize: 13),
                     ),
                     onTap: () async {
                       try {
@@ -536,7 +542,7 @@ class DetailItem extends StatelessWidget {
                     height: 38,
                     child: Text(
                       tr('pages.download.detail.widgets.item.text_76420433'),
-                      style: TextStyle(fontSize: 13),
+                      style: const TextStyle(fontSize: 13),
                     ),
                     onTap: () => exportDownloadEntry(entry),
                   ),
@@ -547,7 +553,7 @@ class DetailItem extends StatelessWidget {
                     height: 38,
                     child: Text(
                       tr('pages.download.detail.widgets.item.text_2f9daa82'),
-                      style: TextStyle(fontSize: 13),
+                      style: const TextStyle(fontSize: 13),
                     ),
                     onTap: () async {
                       if (!await showDeleteConfirm(
@@ -571,7 +577,7 @@ class DetailItem extends StatelessWidget {
                     height: 38,
                     child: Text(
                       tr('pages.download.detail.widgets.item.text_58d9f3e2'),
-                      style: TextStyle(fontSize: 13),
+                      style: const TextStyle(fontSize: 13),
                     ),
                     onTap: () async {
                       final res = await downloadService.downloadDanmaku(
@@ -594,7 +600,7 @@ class DetailItem extends StatelessWidget {
                     height: 38,
                     child: Text(
                       tr('pages.download.detail.widgets.item.text_39d34306'),
-                      style: TextStyle(fontSize: 13),
+                      style: const TextStyle(fontSize: 13),
                     ),
                     onTap: () => showSegmentsDetail(menuContext),
                   ),
@@ -604,7 +610,7 @@ class DetailItem extends StatelessWidget {
                       height: 38,
                       child: Text(
                         tr('pages.download.detail.widgets.item.text_0ea01318'),
-                        style: TextStyle(fontSize: 13),
+                        style: const TextStyle(fontSize: 13),
                       ),
                       onTap: () async {
                         final res = await downloadService
@@ -625,7 +631,7 @@ class DetailItem extends StatelessWidget {
                       height: 38,
                       child: Text(
                         tr('pages.download.detail.widgets.item.text_b3d6f089'),
-                        style: TextStyle(fontSize: 13),
+                        style: const TextStyle(fontSize: 13),
                       ),
                       onTap: () async {
                         final res = await downloadService.updateUgcSeasonInfo(
@@ -647,7 +653,7 @@ class DetailItem extends StatelessWidget {
                       height: 38,
                       child: Text(
                         tr('pages.download.detail.widgets.item.text_1b37940a'),
-                        style: TextStyle(fontSize: 13),
+                        style: const TextStyle(fontSize: 13),
                       ),
                       onTap: () async {
                         final res = await downloadService.updateUgcSegments(
@@ -668,7 +674,7 @@ class DetailItem extends StatelessWidget {
                       height: 38,
                       child: Text(
                         tr('pages.download.detail.widgets.item.text_5fc269cf'),
-                        style: TextStyle(fontSize: 13),
+                        style: const TextStyle(fontSize: 13),
                       ),
                       onTap: () async {
                         final res = await downloadService.updateUgcVolume(
@@ -690,7 +696,7 @@ class DetailItem extends StatelessWidget {
                     height: 38,
                     child: Text(
                       tr('pages.download.detail.widgets.item.text_2686c51c'),
-                      style: TextStyle(fontSize: 13),
+                      style: const TextStyle(fontSize: 13),
                     ),
                     onTap: () async {
                       final res = await downloadService.updatePlayInfo(entry);

@@ -28,7 +28,7 @@ class QuickNavSheet extends StatelessWidget {
     final theme = Theme.of(context);
     final outline = theme.colorScheme.outline;
     final subTitleStyle = TextStyle(fontSize: 13, color: outline);
-    return Container(
+    return DecoratedBox(
       decoration: BoxDecoration(
         color: theme.colorScheme.surface,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
@@ -68,7 +68,7 @@ class QuickNavSheet extends StatelessWidget {
                       leading: const Icon(Icons.history_outlined),
                       subtitle: Text(
                         tr('pages.quick_nav.view.text_2c468a8b'),
-                        style: TextStyle(fontSize: 12),
+                        style: const TextStyle(fontSize: 12),
                       ),
                       onTap: () => showImportExportDialog<dynamic>(
                         context,
@@ -83,7 +83,7 @@ class QuickNavSheet extends StatelessWidget {
                       leading: const Icon(Icons.smart_display_outlined),
                       subtitle: Text(
                         tr('pages.quick_nav.view.text_e5f5e22a'),
-                        style: TextStyle(fontSize: 12),
+                        style: const TextStyle(fontSize: 12),
                       ),
                       onTap: () => nav.open(RouteId.shorts),
                     ),
@@ -92,7 +92,7 @@ class QuickNavSheet extends StatelessWidget {
                       leading: const Icon(Icons.cloud_upload_outlined),
                       subtitle: Text(
                         tr('pages.quick_nav.view.text_0905b679'),
-                        style: TextStyle(fontSize: 12),
+                        style: const TextStyle(fontSize: 12),
                       ),
                       onTap: () => nav.open(RouteId.upload),
                     ),
@@ -101,7 +101,7 @@ class QuickNavSheet extends StatelessWidget {
                       leading: const Icon(Icons.extension_outlined),
                       subtitle: Text(
                         tr('pages.quick_nav.view.text_cf912b06'),
-                        style: TextStyle(fontSize: 12),
+                        style: const TextStyle(fontSize: 12),
                       ),
                       onTap: () => nav.open(RouteId.customRules),
                     ),
@@ -127,8 +127,9 @@ class QuickNavSheet extends StatelessWidget {
                           content: Text(
                             tr('pages.quick_nav.view.text_aabe45f6'),
                           ),
-                        ))
+                        )) {
                           return;
+                        }
                         try {
                           await DefaultSettings.apply();
                           SmartDialog.showToast(

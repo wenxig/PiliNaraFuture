@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart' show listEquals;
+import 'package:pilinarafuture/pages/common/publish/discard_guard.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 
 import 'dart:async';
@@ -75,9 +77,14 @@ class _RepostPanelState extends CommonRichTextPubPageState<RepostPanel>
 
   static const _durtion = Duration(milliseconds: 300);
 
+  late final String _initialText;
+  late final List<Object> _initialImages;
+  final _sheet = DraggableScrollableController();
   @override
   void initState() {
     super.initState();
+    _initialText = editController.rawText;
+    _initialImages = List.of(imageList);
     late final modules = widget.item?.modules;
     late final moduleDynamic = modules?.moduleDynamic;
     late final major = moduleDynamic?.major;
@@ -101,6 +108,7 @@ class _RepostPanelState extends CommonRichTextPubPageState<RepostPanel>
 
   @override
   void dispose() {
+    _sheet.dispose();
     Get
       ..delete<EmotePanelController>()
       ..delete<DynMentionController>();
@@ -133,22 +141,26 @@ class _RepostPanelState extends CommonRichTextPubPageState<RepostPanel>
       ],
     );
 
-    return AnimatedHeight(
-      vsync: this,
-      expand: _expanded,
-      curve: Curves.ease,
-      duration: _durtion,
-      child: _expanded
-          ? DynDraggableScrollableSheet(
-              snap: true,
-              expand: false,
-              minChildSize: 0,
-              maxChildSize: 1,
-              initialChildSize: 1,
-              snapSizes: const [1],
-              builder: (context, scrollController) => page(scrollController),
-            )
-          : page(),
+    return _guard(
+      AnimatedHeight(
+        vsync: this,
+        expand: _expanded,
+        curve: Curves.ease,
+        duration: _durtion,
+        child: _expanded
+            ? DynDraggableScrollableSheet(
+                snap: true,
+                expand: false,
+                minChildSize: 0.15,
+                shouldCloseOnMinExtent: false,
+                controller: _sheet,
+                maxChildSize: 1,
+                initialChildSize: 1,
+                snapSizes: const [1],
+                builder: (context, scrollController) => page(scrollController),
+              )
+            : page(),
+      ),
     );
   }
 
@@ -301,7 +313,7 @@ class _RepostPanelState extends CommonRichTextPubPageState<RepostPanel>
                         theme.colorScheme.secondaryContainer,
                       ),
                     ),
-                    onPressed: Get.back,
+                    onPressed: () => Navigator.maybePop(context),
                     icon: Icon(
                       Icons.arrow_back_outlined,
                       size: 18,
@@ -396,7 +408,7 @@ class _RepostPanelState extends CommonRichTextPubPageState<RepostPanel>
     Divider(height: 1, color: theme.colorScheme.outline.withValues(alpha: 0.1)),
     ListTile(
       dense: true,
-      onTap: Get.back,
+      onTap: () => Navigator.maybePop(context),
       title: Center(
         child: Text(
           tr('pages.dynamics_repost.view.text_2cd0f3be'),
@@ -504,6 +516,14 @@ class _RepostPanelState extends CommonRichTextPubPageState<RepostPanel>
     }
   }
 
+  Widget _guard(Widget child) => DiscardGuard(
+    changed: () =>
+        editController.rawText != _initialText ||
+        !listEquals(_initialImages, imageList) ||
+        _reply.value,
+    sheet: _sheet,
+    child: child,
+  );
   @override
   void onSave() {}
 

@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/common/app_motion.dart';
 import 'package:pilinarafuture/pages/danmaku/full_playback.dart';
 
 import 'dart:convert';
@@ -50,14 +51,17 @@ class PlDanmaku extends StatelessWidget {
                   ),
                 )
               : const SizedBox.shrink())
-        : _InteractiveDanmaku(this),
+        : _InteractiveDanmaku(
+            this,
+            key: ValueKey(playerController.danmakuMergeRevision.value),
+          ),
   );
 
   bool get notFullscreen => !isFullScreen || isPipMode;
 }
 
 class _InteractiveDanmaku extends StatefulWidget {
-  const _InteractiveDanmaku(this.config);
+  const _InteractiveDanmaku(this.config, {super.key});
   final PlDanmaku config;
   @override
   State<_InteractiveDanmaku> createState() => _PlDanmakuState();
@@ -90,7 +94,7 @@ class _PlDanmakuState extends State<_InteractiveDanmaku> {
       if (widget.config.isFileSource) {
         _plDanmakuController.initFileDmIfNeeded();
       } else {
-        _plDanmakuController.queryDanmaku(
+        _plDanmakuController.scheduleInitialSegment(
           DmUtils.calcSegment(playerController.positionInMilliseconds),
         );
       }
@@ -167,7 +171,8 @@ class _PlDanmakuState extends State<_InteractiveDanmaku> {
       final blockColorful = DanmakuOptions.blockColorful;
       final danmakuWeight = DanmakuOptions.danmakuWeight;
       final filters = playerController.filters;
-      final filterEnabled = DanmakuOptions.danmakuFilterEnabled && !filters.isEmpty;
+      final filterEnabled =
+          DanmakuOptions.danmakuFilterEnabled && !filters.isEmpty;
       for (DanmakuElem e in currentDanmakuList) {
         if (e.weight < danmakuWeight) continue;
         if (filterEnabled && !e.isSelf && filters.remove(e)) continue;
@@ -242,8 +247,9 @@ class _PlDanmakuState extends State<_InteractiveDanmaku> {
       ..removePositionListener(videoPositionListen)
       ..removeStatusLister(playerListener);
     _plDanmakuController.dispose();
-    if (identical(playerController.danmakuController, _controller))
+    if (identical(playerController.danmakuController, _controller)) {
       playerController.danmakuController = null;
+    }
     _controller = null;
     super.dispose();
   }
@@ -256,6 +262,7 @@ class _PlDanmakuState extends State<_InteractiveDanmaku> {
     );
     return Obx(
       () => AnimatedOpacity(
+        curve: AppMotion.out,
         opacity: playerController.enableShowDanmaku.value
             ? playerController.danmakuOpacity.value
             : 0,

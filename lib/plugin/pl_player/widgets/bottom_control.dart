@@ -4,6 +4,7 @@ import 'package:pilinarafuture/pages/video/controller.dart';
 import 'package:pilinarafuture/pages/video/widgets/playback_download_speed.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
 import 'package:pilinarafuture/plugin/pl_player/view/view.dart';
+import 'package:pilinarafuture/plugin/pl_player/widgets/common_btn.dart';
 import 'package:pilinarafuture/utils/extension/theme_ext.dart';
 import 'package:pilinarafuture/utils/feed_back.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
@@ -19,9 +20,11 @@ class BottomControl extends StatelessWidget {
     required this.buildBottomControl,
     required this.videoDetailController,
     this.isPipMode = false,
+    this.rightControlInset = 34,
   });
 
   final double maxWidth;
+  final double rightControlInset;
   final AnimationController animCtr;
   final PlPlayerController controller;
   final ValueGetter<Widget> buildBottomControl;
@@ -51,12 +54,12 @@ class BottomControl extends StatelessWidget {
   }
 
   void _onHoverStart(ThumbDragDetails details) {
-    if (animCtr.isAnimating) return;
+    if (!animCtr.isForwardOrCompleted) return;
     controller.onDesktopProgressHoverStart(details.timeStamp);
   }
 
   void _onHoverUpdate(ThumbDragDetails details) {
-    if (animCtr.isAnimating) return;
+    if (!animCtr.isForwardOrCompleted) return;
     controller.onDesktopProgressHoverUpdate(details.timeStamp);
   }
 
@@ -71,7 +74,7 @@ class BottomControl extends StatelessWidget {
     final bufferedBarColor = primary.withValues(alpha: 0.4);
 
     return Padding(
-      padding: const .symmetric(horizontal: 10, vertical: 12),
+      padding: const .fromLTRB(10, 12, 10, desktopProgressBottomPadding),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -80,24 +83,38 @@ class BottomControl extends StatelessWidget {
               if (!controller.usesFullscreenLayout) {
                 return const SizedBox.shrink();
               }
+              final layout = controller.fullscreenLayout.value;
+              final hasButtons = layout.items(.right).any(layout.shows);
+              // 外层已有 10 像素边距，网速与最靠内的按钮再间隔 8 像素。
+              final right = hasButtons
+                  ? rightControlInset + ComBtn.defaultSize + 8 - 10
+                  : 10.0;
               return Align(
                 alignment: Alignment.centerRight,
                 child: Padding(
-                  padding: const EdgeInsets.only(right: 10, bottom: 4),
+                  padding: EdgeInsets.only(right: right, bottom: 4),
                   child: IgnorePointer(
-                    child: PlaybackDownloadSpeed(
-                      controller: controller,
-                      alwaysVisible: true,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: PlaybackDownloadSpeed(
+                        controller: controller,
+                        alwaysVisible: true,
+                      ),
                     ),
                   ),
                 ),
               );
             }),
           Padding(
-            padding: const EdgeInsets.fromLTRB(10, 0, 10, 7),
+            padding: const EdgeInsets.fromLTRB(
+              10,
+              0,
+              10,
+              desktopProgressInnerBottomPadding,
+            ),
             child: Obx(
-              () => Offstage(
-                offstage: !controller.showControls.value,
+              () => IgnorePointer(
+                ignoring: !controller.showControls.value,
                 child: Stack(
                   clipBehavior: Clip.none,
                   alignment: Alignment.bottomCenter,
@@ -121,12 +138,8 @@ class BottomControl extends StatelessWidget {
                         onDragStart: onDragStart,
                         onDragUpdate: onDragUpdate,
                         onSeek: onSeek,
-                        onHoverStart: isDesktop
-                            ? _onHoverStart
-                            : null,
-                        onHoverUpdate: isDesktop
-                            ? _onHoverUpdate
-                            : null,
+                        onHoverStart: isDesktop ? _onHoverStart : null,
+                        onHoverUpdate: isDesktop ? _onHoverUpdate : null,
                         onHoverEnd: isDesktop
                             ? controller.onDesktopProgressHoverEnd
                             : null,
@@ -158,7 +171,7 @@ class BottomControl extends StatelessWidget {
                               : 0.0,
                         ),
                       ),
-                      if (!isPipMode &&
+                    if (!isPipMode &&
                         controller.showViewPoints &&
                         videoDetailController.viewPointList.isNotEmpty &&
                         videoDetailController.showVP.value)
@@ -169,8 +182,7 @@ class BottomControl extends StatelessWidget {
                           bottom: desktopProgressBarTopInset,
                           child: ViewPointSegmentProgressBar(
                             segments: videoDetailController.viewPointList,
-                            onSeek: (position) =>
-                                controller.seekTo(position),
+                            onSeek: controller.seekTo,
                           ),
                         )
                       else
@@ -282,7 +294,6 @@ class _DesktopProgressHoverPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _DesktopProgressHoverPainter oldDelegate) {
-    return oldDelegate.hoverValue != hoverValue ||
-        oldDelegate.color != color;
+    return oldDelegate.hoverValue != hoverValue || oldDelegate.color != color;
   }
 }

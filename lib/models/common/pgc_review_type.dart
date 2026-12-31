@@ -9,8 +9,7 @@ enum PgcReviewType {
   String get label => tr(_labelKey);
   final String _labelKey;
   final String api;
-  const PgcReviewType({required String labelKey, required this.api})
-    : _labelKey = labelKey;
+  const PgcReviewType({required this._labelKey, required this.api});
 }
 
 enum PgcReviewSortType {

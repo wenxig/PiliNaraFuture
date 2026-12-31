@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:pilinarafuture/common/widgets/list_morph.dart';
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/http/loading_state.dart';
@@ -99,7 +100,7 @@ class _DynamicsTabPageState extends State<DynamicsTabPage>
       controller.onLoadMore();
     }
     final item = list[index];
-    return DynamicPanel(
+    final panel = DynamicPanel(
       item: item,
       onRemove: (idStr) => controller.onRemove(index, idStr),
       onBlock: () => controller.onBlock(index),
@@ -109,5 +110,12 @@ class _DynamicsTabPageState extends State<DynamicsTabPage>
         controller.loadingState.refresh();
       },
     );
+    return item.visible == null
+        ? panel
+        : ListMorph(
+            key: ObjectKey(item),
+            open: item.visible!,
+            child: panel,
+          );
   }
 }

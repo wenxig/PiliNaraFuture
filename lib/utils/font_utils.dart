@@ -1,7 +1,7 @@
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 
-import 'system_fonts_native.dart'
+import 'package:pilinarafuture/utils/system_fonts_native.dart'
     if (dart.library.js_interop) 'system_fonts_web.dart';
 
 import 'dart:io' show Directory, File;

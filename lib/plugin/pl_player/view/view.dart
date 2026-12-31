@@ -1,4 +1,8 @@
+import 'package:pilinarafuture/settings/settings.dart';
+import 'package:pilinarafuture/common/app_motion.dart';
+import 'package:pilinarafuture/common/widgets/entry_fade.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/pages/danmaku/entrance.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 
 import 'dart:async';
@@ -15,6 +19,7 @@ import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
 import 'package:pilinarafuture/common/widgets/gesture/immediate_tap_gesture_recognizer.dart';
 import 'package:pilinarafuture/common/widgets/gesture/mouse_interactive_viewer.dart';
 import 'package:pilinarafuture/common/widgets/gesture/player_gesture_recognizer.dart';
+import 'package:pilinarafuture/common/widgets/gesture/two_finger_double_tap_gesture_recognizer.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget.dart';
 import 'package:pilinarafuture/common/widgets/pair.dart';
 import 'package:pilinarafuture/common/widgets/player_bar.dart';
@@ -51,9 +56,11 @@ import 'package:pilinarafuture/plugin/pl_player/models/fullscreen_mode.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/fullscreen_layout.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/gesture_type.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/speed_lock_hint.dart';
+import 'package:pilinarafuture/plugin/pl_player/models/two_finger_tap_arbiter.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/two_finger_tap_detector.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/video_fit_type.dart';
 import 'package:pilinarafuture/plugin/pl_player/utils/brightness.dart';
+import 'package:pilinarafuture/plugin/pl_player/utils/drag_level.dart';
 import 'package:pilinarafuture/plugin/pl_player/widgets/app_bar_ani.dart';
 import 'package:pilinarafuture/plugin/pl_player/widgets/backward_seek.dart';
 import 'package:pilinarafuture/plugin/pl_player/widgets/bottom_control.dart';
@@ -81,7 +88,6 @@ import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 import 'package:canvas_danmaku/canvas_danmaku.dart';
 import 'package:collection/collection.dart';
-import 'package:easy_debounce/easy_throttle.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
@@ -109,6 +115,7 @@ class PLVideoPlayer extends StatefulWidget {
     required this.headerControl,
     this.bottomControl,
     this.danmuWidget,
+    this.startupCover,
     this.showEpisodes,
     this.showViewPoints,
     this.isPipMode = false,
@@ -126,6 +133,7 @@ class PLVideoPlayer extends StatefulWidget {
   final Widget headerControl;
   final Widget? bottomControl;
   final Widget? danmuWidget;
+  final Widget? startupCover;
   final ugc.ShowEpisodes? showEpisodes;
   final VoidCallback? showViewPoints;
   final bool isPipMode;
@@ -142,7 +150,9 @@ class PLVideoPlayer extends StatefulWidget {
 
 class _PLVideoPlayerState extends State<PLVideoPlayer>
     with WidgetsBindingObserver, TickerProviderStateMixin {
-  late AnimationController _animationController;
+  late final _animationController = AnimationController(vsync: this);
+  // 锁屏后只允许侧边控件出现。
+  late final _sideController = AnimationController(vsync: this);
   late VideoController videoController;
   late final CommonIntroController introController = widget.introController!;
   PgcIntroController get pgcController => introController as PgcIntroController;
@@ -174,7 +184,13 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
   late final RxBool showRestoreScaleBtn = false.obs;
 
   GestureType? _gestureType;
+  static const _kTwoFingerDoubleTapWindow = Duration(milliseconds: 400);
   final TwoFingerTapDetector _twoFingerTapDetector = TwoFingerTapDetector();
+  late final TwoFingerTapArbiter _twoFingerTapArbiter = TwoFingerTapArbiter(
+    doubleTapWindow: _kTwoFingerDoubleTapWindow,
+    onSingleTapPause: () => unawaited(plPlayerController.onDoubleTapCenter()),
+  );
+  final Set<int> _twoFingerTouchPointers = <int>{};
   DateTime? _ignoreTapUpBefore;
   Offset? _initialFocalPoint;
 
@@ -239,6 +255,7 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
   StreamSubscription? _controlsListener;
   StreamSubscription? _layoutListener;
   void _onControlChanged(bool val) {
+    _tapGestureRecognizer.cancelPendingTap();
     final visible = val && !plPlayerController.controlsLock.value;
     if (!visible && PlatformUtils.isDesktop) {
       plPlayerController.hideDesktopProgressPreview();
@@ -262,11 +279,13 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
       }
     }
 
-    if (visible) {
-      _animationController.forward();
-    } else {
-      _animationController.reverse();
-    }
+    final reduced = MediaQuery.disableAnimationsOf(context);
+    PlayerControlTransition.setVisible(
+      _animationController,
+      visible,
+      reduced: reduced,
+    );
+    PlayerControlTransition.setVisible(_sideController, val, reduced: reduced);
 
     if (widget.videoDetailController case final controller?) {
       if (controller.vttSubtitlesIndex.value != 0) {
@@ -313,10 +332,6 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
     _transformationController = TransformationController()
       ..addListener(_onTransformChanged);
 
-    _animationController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 100),
-    );
     // 挂载前 showControls 可能已被置真（如小窗恢复路径在页面 initState 先行
     // controls = true，播放器随 videoState 延后挂载）——Rx.listen 只收变更
     // 事件，不同步初值的话控制栏要等下一次 showControls 变更才会入场。
@@ -398,6 +413,15 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
       _tapGestureRecognizer = ImmediateTapGestureRecognizer(onTapUp: _onTapUp);
     }
 
+    _tapGestureRecognizer.onPendingTapUp = _togglePendingControls;
+    if (plPlayerController.enableTwoFingerDoubleTapDm) {
+      _twoFingerDoubleTapRecognizer = TwoFingerDoubleTapGestureRecognizer(
+        debugOwner: this,
+        doubleTapTimeout: _kTwoFingerDoubleTapWindow,
+        onTwoFingerDoubleTap: _onTwoFingerDoubleTap,
+      );
+    }
+
     _doubleTapGestureRecognizer = DoubleTapGestureRecognizer()
       ..onDoubleTapDown = _onDoubleTapDown
       ..onDoubleTap = _onDoubleTap
@@ -470,6 +494,8 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
     removeObserverMobile(this);
     _danmakuListener?.cancel();
     _tapGestureRecognizer.dispose();
+    _twoFingerDoubleTapRecognizer?.dispose();
+    _twoFingerTapArbiter.dispose();
     _longPressRecognizer?.dispose();
     _doubleTapGestureRecognizer.dispose();
     _scaleGestureRecognizer.dispose();
@@ -478,6 +504,7 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
     _controlsListener?.cancel();
     _layoutListener?.cancel();
     _animationController.dispose();
+    _sideController.dispose();
     _disposeDanmakuMask();
     _transformationController
       ..removeListener(_onTransformChanged)
@@ -513,8 +540,8 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
 
       /// 上一集
       BottomControlType.pre => ComBtn(
-        width: widgetWidth,
-        height: 30,
+        width: ComBtn.bottomTarget,
+        height: ComBtn.bottomTarget,
         tooltip: tr('plugin.pl_player.view.view.tooltip_9af8d848'),
         icon: const Icon(Icons.skip_previous, size: 22, color: Colors.white),
         onTap: () {
@@ -528,8 +555,8 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
 
       /// 下一集
       BottomControlType.next => ComBtn(
-        width: widgetWidth,
-        height: 30,
+        width: ComBtn.bottomTarget,
+        height: ComBtn.bottomTarget,
         tooltip: tr('plugin.pl_player.view.view.tooltip_5598ae0e'),
         icon: const Icon(Icons.skip_next, size: 22, color: Colors.white),
         onTap: () {
@@ -783,7 +810,7 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
                 value: '',
                 child: Text(
                   tr('plugin.pl_player.view.view.text_68860e6b'),
-                  style: TextStyle(color: Colors.white, fontSize: 13),
+                  style: const TextStyle(color: Colors.white, fontSize: 13),
                 ),
               ),
               ...list.map(
@@ -830,7 +857,7 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
                     onTap: () => videoDetailController.setSubtitle(0),
                     child: Text(
                       tr('plugin.pl_player.view.view.text_b479f4bb'),
-                      style: TextStyle(color: Colors.white, fontSize: 13),
+                      style: const TextStyle(color: Colors.white, fontSize: 13),
                     ),
                   ),
                   ...videoDetailController.subtitles.mapIndexed((i, e) {
@@ -995,8 +1022,8 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
 
       /// 全屏
       BottomControlType.fullscreen => ComBtn(
-        width: widgetWidth,
-        height: 30,
+        width: ComBtn.bottomTarget,
+        height: ComBtn.bottomTarget,
         tooltip: isFullScreen
             ? tr('plugin.pl_player.view.view.tooltip_0f1505b6')
             : tr('plugin.pl_player.view.view.tooltip_22ea3f47'),
@@ -1012,6 +1039,7 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
       ),
     };
 
+    const danmakuStyle = ButtonStyle(padding: WidgetStatePropertyAll(.zero));
     final isNotFileSource = !plPlayerController.isFileSource;
 
     List<BottomControlType> userSpecifyItemLeft = [
@@ -1052,7 +1080,89 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
       ),
       right: Row(
         mainAxisSize: .min,
-        children: userSpecifyItemRight.map(progressWidget).toList(),
+        children: [
+          if (isNotFileSource) ...[
+            SizedBox(
+              width: widgetWidth,
+              height: 34,
+              child: IconButton(
+                tooltip: tr(
+                  'pages.video.widgets.header_control.tooltip_cc6c505f',
+                ),
+                style: danmakuStyle,
+                onPressed: videoDetailController.showShootDanmakuSheet,
+                icon: const Icon(
+                  Icons.comment_outlined,
+                  size: 19,
+                  color: Colors.white,
+                ),
+              ),
+            ),
+            SizedBox(
+              width: widgetWidth,
+              height: 34,
+              child: Obx(() {
+                final enableShowDanmaku =
+                    plPlayerController.enableShowDanmaku.value;
+                return IconButton(
+                  tooltip: tr(
+                    'pages.video.widgets.header_control.tooltip_4d376ef0',
+                    [
+                      enableShowDanmaku
+                          ? tr(
+                              'pages.video.widgets.header_control.argument_3fd47edc',
+                            )
+                          : tr(
+                              'pages.video.widgets.header_control.argument_8da97ddd',
+                            ),
+                    ],
+                  ),
+                  style: danmakuStyle,
+                  onPressed: () {
+                    final newVal = !enableShowDanmaku;
+                    plPlayerController.enableShowDanmaku.value = newVal;
+                    if (!plPlayerController.tempPlayerConf) {
+                      prefs.write(K.enableShowDanmaku.to(newVal));
+                    }
+                  },
+                  icon: enableShowDanmaku
+                      ? const Icon(
+                          size: 20,
+                          CustomIcons.dm_on,
+                          color: Colors.white,
+                        )
+                      : const Icon(
+                          size: 20,
+                          CustomIcons.dm_off,
+                          color: Colors.white,
+                        ),
+                );
+              }),
+            ),
+          ],
+          SizedBox(
+            width: widgetWidth,
+            height: 34,
+            child: IconButton(
+              tooltip: tr(
+                'pages.video.widgets.header_control.tooltip_316cf8c1',
+              ),
+              style: danmakuStyle,
+              onPressed: () {
+                if (videoDetailController.headerCtrKey.currentState
+                    case final HeaderControlState header) {
+                  header.showSetDanmaku();
+                }
+              },
+              icon: const Icon(
+                size: 20,
+                CustomIcons.dm_settings,
+                color: Colors.white,
+              ),
+            ),
+          ),
+          ...userSpecifyItemRight.map(progressWidget),
+        ],
       ),
     );
   }
@@ -1347,29 +1457,37 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
       }
     } else if (_gestureType == .right) {
       // 右边区域
-      EasyThrottle.throttle('setVolume', const Duration(milliseconds: 20), () {
-        final double volumeRaw =
-            plPlayerController.volume.value - delta.dy / (maxHeight * 0.5);
-        final double volume = clampDouble(
-          volumeRaw,
-          0.0,
-          plPlayerController.gestureVolumeMax,
-        );
-        // 音量增强：触达 1.0 时提示再次滑动才能突破
-        if (volumeRaw > 1.0 &&
-            !plPlayerController.volumeBoostUnlocked &&
-            Pref.enableAppVolume &&
-            Pref.enableVolumeBoost) {
-          SmartDialog.showToast(
-            tr('plugin.pl_player.view.view.showtoast_b13f8916'),
-          );
-        }
-        plPlayerController.setVolume(volume);
-      });
+      _dragVolume(delta.dy);
     }
   }
 
+  void _dragVolume(double dy) {
+    final current = plPlayerController.volume.value;
+    final raw = dragVolume(current, -dy / maxHeight);
+    final limit = plPlayerController.gestureVolumeMax;
+    if (raw > 1 &&
+        current < 1 &&
+        !plPlayerController.volumeBoostUnlocked &&
+        Pref.enableAppVolume &&
+        Pref.enableVolumeBoost) {
+      SmartDialog.showToast(
+        tr('plugin.pl_player.view.view.showtoast_b13f8916'),
+      );
+    }
+    plPlayerController.setVolume(clampDouble(raw, 0, limit));
+  }
+
+  void _cancelHorizontalSeek() {
+    if (_gestureType != .horizontal) return;
+    _gestureType = null;
+    plPlayerController
+      ..seekToPos = null
+      ..seekPosition.value = plPlayerController.position.value
+      ..onSeekEnd();
+  }
+
   void _onPanEnd(ScaleEndDetails details) {
+    if (details.pointerCount != 0) _cancelHorizontalSeek();
     if (details.pointerCount != 0) {
       _pendingTouchFullScreenToggle = null;
     }
@@ -1408,6 +1526,24 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
     plPlayerController.doubleTapFuc(type);
   }
 
+  late bool _controlsBeforeTap;
+
+  // 已展开的弹幕保留菜单，重复点击交给画面手势处理。
+  bool get _dmConsumesTap => _suspendedDm != null && _dmOffset.value == null;
+
+  bool _togglePendingControls(PointerUpEvent event) {
+    if (event.kind != ui.PointerDeviceKind.touch ||
+        plPlayerController.controlsLock.value ||
+        plPlayerController.isLive ||
+        _dmConsumesTap ||
+        _shouldIgnoreTapUp()) {
+      return false;
+    }
+    _controlsBeforeTap = plPlayerController.showControls.value;
+    plPlayerController.controls = !_controlsBeforeTap;
+    return true;
+  }
+
   void _onTapUp(TapUpDetails details) {
     if (_shouldIgnoreTapUp()) {
       return;
@@ -1417,7 +1553,7 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
       case ui.PointerDeviceKind.mouse when PlatformUtils.isDesktop:
         plPlayerController.onDoubleTapCenter();
       default:
-        if (_suspendedDm == null) {
+        if (!_dmConsumesTap) {
           plPlayerController.controls = !plPlayerController.showControls.value;
         } else if (_suspendedDm!.suspend) {
           _dmOffset.value = details.localPosition;
@@ -1440,6 +1576,7 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
             _dmOffset.value = null;
             return;
           }
+          _dmOffset.value = null;
           _suspendedDm = item..suspend = true;
           this.dy = dy;
         }
@@ -1462,6 +1599,12 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
           plPlayerController.triggerFullScreen(status: !isFullScreen);
         }
       default:
+        // 快速双击取消等待，较慢的双击撤回已显示的单击反馈。
+        if (_tapGestureRecognizer.handledEarly) {
+          plPlayerController.controls = _controlsBeforeTap;
+        } else {
+          _tapGestureRecognizer.cancelPendingTap();
+        }
         onDoubleTapDownMobile(details);
     }
   }
@@ -1479,6 +1622,12 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
         plPlayerController.triggerFullScreen(status: target);
       }
     });
+  }
+
+  void _onTwoFingerDoubleTap() {
+    if (plPlayerController.controlsLock.value) return;
+    _twoFingerTapArbiter.cancelPendingPause();
+    plPlayerController.toggleDanmaku(showToast: true);
   }
 
   /// 淡出动画期间冻结的锁定提示内容（图标 + 文案）
@@ -1499,6 +1648,7 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
         ..onLongPressCancel = (() =>
             plPlayerController.setLongPressStatus(false, isCancel: true));
   late final ImmediateTapGestureRecognizer _tapGestureRecognizer;
+  TwoFingerDoubleTapGestureRecognizer? _twoFingerDoubleTapRecognizer;
   late final DoubleTapGestureRecognizer _doubleTapGestureRecognizer;
   late final PlayerScaleGestureRecognizer _scaleGestureRecognizer;
 
@@ -1538,7 +1688,9 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
     }
 
     _ignoreTapUpFor(const Duration(milliseconds: 300));
-    unawaited(plPlayerController.onDoubleTapCenter());
+    _twoFingerTapArbiter.onTwoFingerTap(
+      doubleTapDanmakuEnabled: plPlayerController.enableTwoFingerDoubleTapDm,
+    );
     return true;
   }
 
@@ -1552,6 +1704,8 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
       return;
     }
 
+    _twoFingerTouchPointers.add(event.pointer);
+    _twoFingerTapArbiter.onTouchDown();
     _twoFingerTapDetector.onPointerDown(
       pointer: event.pointer,
       position: event.localPosition,
@@ -1581,6 +1735,10 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
     if (_twoFingerTapDetector.onPointerUp(pointer: event.pointer)) {
       _handleTwoFingerTapIfNeeded();
     }
+    _twoFingerTouchPointers.remove(event.pointer);
+    if (_twoFingerTouchPointers.isEmpty) {
+      _twoFingerTapArbiter.onTouchesReleased();
+    }
   }
 
   void _onPointerCancelImpl(PointerCancelEvent event) {
@@ -1589,6 +1747,10 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
     }
 
     _twoFingerTapDetector.onPointerCancel(event.pointer);
+    _twoFingerTouchPointers.remove(event.pointer);
+    if (_twoFingerTouchPointers.isEmpty) {
+      _twoFingerTapArbiter.onTouchesReleased();
+    }
   }
 
   static const _kOffsetThreshold = 25.0;
@@ -1630,6 +1792,9 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
 
     final controlsUnlock = !plPlayerController.controlsLock.value;
     if (PlatformUtils.isMobile) {
+      if (controlsUnlock) {
+        _twoFingerDoubleTapRecognizer?.addPointer(event);
+      }
       _tapGestureRecognizer.addPointer(event);
       if (controlsUnlock) {
         if (!plPlayerController.isLive) {
@@ -1685,6 +1850,7 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
   }
 
   void _onPointerCancel(PointerCancelEvent event) {
+    _cancelHorizontalSeek();
     _onPointerCancelImpl(event);
     _activeTouchPointers.remove(event.pointer);
     _pendingTouchFullScreenToggle = null;
@@ -1716,26 +1882,7 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
         return;
       }
 
-      EasyThrottle.throttle('setVolume', const Duration(milliseconds: 20), () {
-        final double volumeRaw =
-            plPlayerController.volume.value -
-            event.localPanDelta.dy / (maxHeight * 0.5);
-        final double volume = clampDouble(
-          volumeRaw,
-          0.0,
-          plPlayerController.gestureVolumeMax,
-        );
-        // 音量增强：触达 1.0 时提示再次滑动才能突破
-        if (volumeRaw > 1.0 &&
-            !plPlayerController.volumeBoostUnlocked &&
-            Pref.enableAppVolume &&
-            Pref.enableVolumeBoost) {
-          SmartDialog.showToast(
-            tr('plugin.pl_player.view.view.showtoast_b13f8916'),
-          );
-        }
-        plPlayerController.setVolume(volume);
-      });
+      _dragVolume(event.localPanDelta.dy);
     }
   }
 
@@ -1869,6 +2016,9 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
     }
   }
 
+  double get _rightControlInset =>
+      _hasRelatedPicker ? RelatedPicker.handleWidth(maxHeight) : 34;
+
   Widget _buildLayoutSide(PlayerLayoutRegion region) {
     final isLeft = region == PlayerLayoutRegion.left;
     return ViewSafeArea(
@@ -1878,9 +2028,7 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
         alignment: isLeft ? Alignment.centerLeft : Alignment.centerRight,
         child: Padding(
           padding: EdgeInsets.symmetric(
-            horizontal: !isLeft && _hasRelatedPicker
-                ? RelatedPicker.handleWidth(maxHeight)
-                : 34,
+            horizontal: isLeft ? 34 : _rightControlInset,
           ),
           child: Obx(() {
             final layout = plPlayerController.fullscreenLayout.value;
@@ -1890,8 +2038,9 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
                 .where(
                   (item) => layout.shows(item) || (item == .lock && locked),
                 );
-            return Offstage(
-              offstage: !plPlayerController.showControls.value,
+            return PlayerControlTransition(
+              controller: _sideController,
+              offset: Offset(isLeft ? -6 : 6, 0),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 spacing: 20,
@@ -1929,6 +2078,8 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
       key: _playerKey,
       children: <Widget>[
         _videoWidget,
+        if (widget.startupCover case final cover?)
+          Positioned.fill(child: IgnorePointer(child: cover)),
 
         if (widget.danmuWidget case final danmaku?)
           Positioned.fill(top: _kDanmakuTopInset, child: danmaku),
@@ -1950,14 +2101,16 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
 
         if (plPlayerController.enableTapDm)
           Obx(() {
-            if (!plPlayerController.enableShowDanmakuAdaptive.value) {
-              return const SizedBox.shrink();
-            }
-            final dmOffset = _dmOffset.value;
-            if (dmOffset != null && _suspendedDm != null) {
-              return _buildDmAction(_suspendedDm!, dmOffset);
-            }
-            return const SizedBox.shrink();
+            final offset = _dmOffset.value;
+            final item = _suspendedDm;
+            return DanmakuMenuLayer(
+              menu:
+                  plPlayerController.enableShowDanmakuAdaptive.value &&
+                      offset != null &&
+                      item != null
+                  ? _buildDmAction(item, offset)
+                  : null,
+            );
           }),
 
         /// 长按倍速 toast
@@ -2008,9 +2161,9 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
                   }
                   final (icon, text) = _speedLockToastContent;
                   return AnimatedOpacity(
-                    curve: Curves.easeInOut,
+                    curve: AppMotion.out,
                     opacity: hint.isNone ? 0.0 : 1.0,
-                    duration: const Duration(milliseconds: 150),
+                    duration: AppMotion.title,
                     child: Container(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 12,
@@ -2065,9 +2218,9 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
                     ? plPlayerController.progressPreviewSeconds.value
                     : plPlayerController.position.value;
                 Widget child = AnimatedOpacity(
-                  curve: Curves.easeInOut,
+                  curve: AppMotion.out,
                   opacity: opacity,
-                  duration: const Duration(milliseconds: 150),
+                  duration: AppMotion.title,
                   child: Container(
                     decoration: const BoxDecoration(
                       color: Color(0x88000000),
@@ -2140,9 +2293,9 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
             child: Obx(() {
               final volume = plPlayerController.volume.value;
               return AnimatedOpacity(
-                curve: Curves.easeInOut,
+                curve: AppMotion.out,
                 opacity: plPlayerController.volumeIndicator.value ? 1.0 : 0.0,
-                duration: const Duration(milliseconds: 150),
+                duration: AppMotion.title,
                 child: Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 8,
@@ -2188,9 +2341,9 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
             alignment: Alignment.center,
             child: Obx(
               () => AnimatedOpacity(
-                curve: Curves.easeInOut,
+                curve: AppMotion.out,
                 opacity: _brightnessIndicator.value ? 1.0 : 0.0,
-                duration: const Duration(milliseconds: 150),
+                duration: AppMotion.title,
                 child: Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 8,
@@ -2263,6 +2416,7 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
                           maxWidth: maxWidth,
                           isPipMode: widget.isPipMode,
                           animCtr: _animationController,
+                          rightControlInset: _rightControlInset,
                           controller: plPlayerController,
                           videoDetailController: videoDetailController,
                           buildBottomControl: () => buildBottomControl(
@@ -2469,11 +2623,10 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
                 alignment: Alignment.centerLeft,
                 child: FractionalTranslation(
                   translation: const Offset(1, -0.4),
-                  child: Obx(
-                    () => Offstage(
-                      offstage: !plPlayerController.showControls.value,
-                      child: _buildLockBtn(),
-                    ),
+                  child: PlayerControlTransition(
+                    controller: _sideController,
+                    offset: const Offset(-6, 0),
+                    child: _buildLockBtn(),
                   ),
                 ),
               ),
@@ -2484,26 +2637,25 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
             ViewSafeArea(
               left: false,
               right: !plPlayerController.removeSafeArea,
-              child: Obx(
-                () => Align(
-                  alignment: Alignment.centerRight,
-                  child: FractionalTranslation(
-                    translation: Offset(-1, lockBtnOnRight ? 0 : -0.4),
-                    child: Offstage(
-                      offstage: !plPlayerController.showControls.value,
-                      child: lockBtnOnRight
-                          ? Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                if (plPlayerController.showFsScreenshotBtn) ...[
-                                  _buildScreenshotBtn(),
-                                  const SizedBox(height: 20),
-                                ],
-                                _buildLockBtn(),
+              child: Align(
+                alignment: Alignment.centerRight,
+                child: FractionalTranslation(
+                  translation: Offset(-1, lockBtnOnRight ? 0 : -0.4),
+                  child: PlayerControlTransition(
+                    controller: _sideController,
+                    offset: const Offset(6, 0),
+                    child: lockBtnOnRight
+                        ? Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              if (plPlayerController.showFsScreenshotBtn) ...[
+                                _buildScreenshotBtn(),
+                                const SizedBox(height: 20),
                               ],
-                            )
-                          : _buildScreenshotBtn(),
-                    ),
+                              _buildLockBtn(),
+                            ],
+                          )
+                        : _buildScreenshotBtn(),
                   ),
                 ),
               ),
@@ -2545,7 +2697,7 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
                           if (buffered == 0) {
                             return Text(
                               tr('plugin.pl_player.view.view.text_9dc0825f'),
-                              style: TextStyle(
+                              style: const TextStyle(
                                 color: Colors.white,
                                 fontSize: 12,
                               ),
@@ -2582,11 +2734,7 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
                       children: [
                         if (mountSeekBackwardButton)
                           Expanded(
-                            child: TweenAnimationBuilder<double>(
-                              tween: Tween<double>(begin: 0.0, end: 1.0),
-                              duration: const Duration(milliseconds: 500),
-                              builder: (context, value, child) =>
-                                  Opacity(opacity: value, child: child),
+                            child: EntryFade(
                               child: BackwardSeekIndicator(
                                 key: _backwardSeekIndicatorKey,
                                 duration:
@@ -2602,11 +2750,7 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
                         const Spacer(flex: 2),
                         if (mountSeekForwardButton)
                           Expanded(
-                            child: TweenAnimationBuilder<double>(
-                              tween: Tween<double>(begin: 0.0, end: 1.0),
-                              duration: const Duration(milliseconds: 500),
-                              builder: (context, value, child) =>
-                                  Opacity(opacity: value, child: child),
+                            child: EntryFade(
                               child: ForwardSeekIndicator(
                                 key: _forwardSeekIndicatorKey,
                                 duration:
@@ -2924,17 +3068,19 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
     return null;
   }
 
-  Widget _buildDmAction(DanmakuItem<DanmakuExtra> item, Offset offset) {
+  Positioned? _buildDmAction(DanmakuItem<DanmakuExtra> item, Offset offset) {
     final dx = offset.dx;
     // fullscreen
     if (dx > maxWidth) {
       _removeDmAction();
-      return const SizedBox.shrink();
+      return null;
     }
 
     final seekOffset = _getValidOffset(item.content.text);
 
-    final overlayWidth = _actionItemWidth * (seekOffset == null ? 3 : 4);
+    final overlayWidth =
+        _actionItemWidth *
+        (item.content.extra is VideoDanmaku && seekOffset != null ? 4 : 3);
 
     final top = dy + item.height + _triangleHeight + 2;
 
@@ -2950,135 +3096,144 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
 
     if (right > (maxWidth - item.xPosition)) {
       _removeDmAction();
-      return const SizedBox.shrink();
+      return null;
     }
 
     final extra = item.content.extra;
 
+    final arrow = _tipCenter(overlayWidth, _actionItemHeight, triangleOffset);
     return Positioned(
+      key: ObjectKey(item),
       right: right,
       top: top,
-      child: _DanmakuTip(
-        offset: triangleOffset,
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-          children: switch (extra) {
-            null => throw UnimplementedError(),
-            VideoDanmaku() => [
-              Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  _dmActionItem(
-                    extra.isLike
-                        ? const Icon(
-                            size: 20,
-                            CustomIcons.player_dm_tip_like_solid,
-                            color: Colors.white,
-                          )
-                        : const Icon(
-                            size: 20,
-                            CustomIcons.player_dm_tip_like,
-                            color: Colors.white,
-                          ),
-                    onTap: () => HeaderControl.likeDanmaku(
-                      extra,
-                      plPlayerController.cid!,
-                    ),
-                  ),
-                  if (extra.like > 0)
-                    Positioned(
-                      left: _actionItemWidth - 10.5,
-                      top: 0,
-                      child: Text(
-                        extra.like.toString(),
-                        style: const TextStyle(
-                          fontSize: 10.5,
-                          color: Colors.white,
-                        ),
+      child: DanmakuEntrance(
+        origin: Alignment(
+          2 * arrow / overlayWidth - 1,
+          -1 - 2 * _triangleHeight / _actionItemHeight,
+        ),
+        child: _DanmakuTip(
+          offset: triangleOffset,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+            children: switch (extra) {
+              null => throw UnimplementedError(),
+              VideoDanmaku() => [
+                Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    _dmActionItem(
+                      extra.isLike
+                          ? const Icon(
+                              size: 20,
+                              CustomIcons.player_dm_tip_like_solid,
+                              color: Colors.white,
+                            )
+                          : const Icon(
+                              size: 20,
+                              CustomIcons.player_dm_tip_like,
+                              color: Colors.white,
+                            ),
+                      onTap: () => HeaderControl.likeDanmaku(
+                        extra,
+                        plPlayerController.cid!,
                       ),
                     ),
-                ],
-              ),
-
-              _dmActionItem(
-                const Icon(
-                  size: 19,
-                  CustomIcons.player_dm_tip_copy,
-                  color: Colors.white,
+                    if (extra.like > 0)
+                      Positioned(
+                        left: _actionItemWidth - 10.5,
+                        top: 0,
+                        child: Text(
+                          extra.like.toString(),
+                          style: const TextStyle(
+                            fontSize: 10.5,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+                  ],
                 ),
-                onTap: () => Utils.copyText(item.content.text),
-              ),
-              if (item.content.selfSend)
+
+                _dmActionItem(
+                  const Icon(
+                    size: 19,
+                    CustomIcons.player_dm_tip_copy,
+                    color: Colors.white,
+                  ),
+                  onTap: () => Utils.copyText(item.content.text),
+                ),
+                if (item.content.selfSend)
+                  _dmActionItem(
+                    const Icon(
+                      size: 20,
+                      CustomIcons.player_dm_tip_recall,
+                      color: Colors.white,
+                    ),
+                    onTap: () => HeaderControl.deleteDanmaku(
+                      extra.id,
+                      plPlayerController.cid!,
+                    ),
+                  )
+                else
+                  _dmActionItem(
+                    const Icon(
+                      size: 20,
+                      CustomIcons.player_dm_tip_back,
+                      color: Colors.white,
+                    ),
+                    onTap: () => HeaderControl.reportDanmaku(
+                      context,
+                      extra: extra,
+                      ctr: plPlayerController,
+                    ),
+                  ),
+                if (seekOffset != null)
+                  _dmActionItem(
+                    const Icon(
+                      size: 18,
+                      Icons.gps_fixed_outlined,
+                      color: Colors.white,
+                    ),
+                    onTap: () => plPlayerController.seekTo(
+                      Duration(seconds: seekOffset),
+                    ),
+                  ),
+              ],
+              LiveDanmaku() => [
                 _dmActionItem(
                   const Icon(
                     size: 20,
-                    CustomIcons.player_dm_tip_recall,
+                    MdiIcons.accountOutline,
                     color: Colors.white,
                   ),
-                  onTap: () => HeaderControl.deleteDanmaku(
-                    extra.id,
-                    plPlayerController.cid!,
+                  onTap: () => nav.space(extra.mid),
+                ),
+                _dmActionItem(
+                  const Icon(
+                    size: 19,
+                    CustomIcons.player_dm_tip_copy,
+                    color: Colors.white,
                   ),
-                )
-              else
+                  onTap: () => Utils.copyText(item.content.text),
+                ),
                 _dmActionItem(
                   const Icon(
                     size: 20,
                     CustomIcons.player_dm_tip_back,
                     color: Colors.white,
                   ),
-                  onTap: () => HeaderControl.reportDanmaku(
+                  onTap: () => HeaderControl.reportLiveDanmaku(
                     context,
+                    roomId: (widget.bottomControl as live_bottom.BottomControl)
+                        .liveRoomCtr
+                        .roomId,
+                    msg: item.content.text,
                     extra: extra,
-                    ctr: plPlayerController,
                   ),
                 ),
-              if (seekOffset != null)
-                _dmActionItem(
-                  const Icon(
-                    size: 18,
-                    Icons.gps_fixed_outlined,
-                    color: Colors.white,
-                  ),
-                  onTap: () =>
-                      plPlayerController.seekTo(Duration(seconds: seekOffset)),
-                ),
-            ],
-            LiveDanmaku() => [
-              _dmActionItem(
-                const Icon(
-                  size: 20,
-                  MdiIcons.accountOutline,
-                  color: Colors.white,
-                ),
-                onTap: () => nav.space(extra.mid),
-              ),
-              _dmActionItem(
-                const Icon(
-                  size: 19,
-                  CustomIcons.player_dm_tip_copy,
-                  color: Colors.white,
-                ),
-                onTap: () => Utils.copyText(item.content.text),
-              ),
-              _dmActionItem(
-                const Icon(
-                  size: 20,
-                  CustomIcons.player_dm_tip_back,
-                  color: Colors.white,
-                ),
-                onTap: () => HeaderControl.reportLiveDanmaku(
-                  context,
-                  roomId: (widget.bottomControl as live_bottom.BottomControl)
-                      .liveRoomCtr
-                      .roomId,
-                  msg: item.content.text,
-                  extra: extra,
-                ),
-              ),
-            ],
-          },
+              ],
+            },
+          ),
         ),
       ),
     );

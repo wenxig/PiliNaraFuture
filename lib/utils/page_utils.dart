@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/common/widgets/video_card/cover_flight.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:fixnum/fixnum.dart' show Int64;
 import 'package:pilinarafuture/router/navigation.dart';
@@ -245,7 +246,7 @@ abstract final class PageUtils {
           RouteId.dynamicDetail,
           arguments: {
             'item': item,
-            if (onUpdate != null) 'onUpdate': onUpdate,
+            'onUpdate': ?onUpdate,
             if (viewComment) 'viewComment': true,
           },
         );
@@ -475,22 +476,7 @@ abstract final class PageUtils {
             ),
           );
         },
-        transitionDuration: const Duration(milliseconds: 350),
-        transitionBuilder: (context, animation, secondaryAnimation, child) {
-          final begin =
-              (MediaQuery.orientationOf(context) == Orientation.portrait)
-              ? const Offset(0.0, 1.0)
-              : const Offset(1.0, 0.0);
-          return SlideTransition(
-            position: animation.drive(
-              Tween<Offset>(
-                begin: begin,
-                end: Offset.zero,
-              ).chain(CurveTween(curve: Curves.easeInOut)),
-            ),
-            child: child,
-          );
-        },
+        motion: PublishMotion.adaptive,
         settings: RouteSettings(arguments: Get.arguments),
       ),
     );
@@ -517,6 +503,7 @@ abstract final class PageUtils {
     int? epId,
     int? pgcType,
     String? cover,
+    String? coverTag,
     String? title,
     int? progress, // milliseconds
     Map? extraArguments,
@@ -526,6 +513,7 @@ abstract final class PageUtils {
     Int64? rootRpId,
     Int64? secondRpId,
   }) {
+    final tappedCover = VideoCardFlight.takeTag();
     // 自动进入 Shorts 由播放器设置控制，视频宽高不参与判断。
     if (!off &&
         progress == null &&
@@ -540,7 +528,11 @@ abstract final class PageUtils {
         return nav.open<void>(
           RouteId.shorts,
           parameters: {'bvid': targetBvid},
-          arguments: {'title': title, 'cover': cover},
+          arguments: {
+            'title': title,
+            'cover': cover,
+            'coverTag': ?(coverTag ?? tappedCover),
+          },
           preventDuplicates: false,
         );
       }
@@ -553,6 +545,7 @@ abstract final class PageUtils {
       'epId': ?epId,
       'pgcType': ?pgcType,
       'cover': ?cover,
+      'coverTag': ?(coverTag ?? tappedCover),
       'title': ?title,
       'progress': ?progress,
       'videoType': videoType,

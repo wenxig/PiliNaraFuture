@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/common/app_motion.dart';
+import 'package:pilinarafuture/services/route_stack_observer.dart';
 import 'package:pilinarafuture/routes/space/[mid]/params.dart'
     show memberTarget;
 import 'package:pilinarafuture/router/route_contract.dart';
@@ -54,6 +56,144 @@ class _Visit {
   final result = Completer<dynamic>();
 }
 
+class _AppPageRoute extends GetPageRoute<dynamic> {
+  _AppPageRoute({super.settings, super.parameter, super.routeName, super.page});
+
+  bool get _fade => settings is _Entry && (settings as _Entry).fade;
+
+  RouteId get _id => (settings as _Entry).input.id;
+
+  bool get hasAccent =>
+      !_fade &&
+      Get.defaultTransition == Transition.native &&
+      switch (_id) {
+        RouteId.search ||
+        RouteId.searchResult ||
+        RouteId.member ||
+        RouteId.liveRoom => true,
+        _ => false,
+      };
+
+  // GetX 不会为相邻的原生 GetPageRoute 连接底页动画。
+  @override
+  bool canTransitionTo(TransitionRoute<dynamic> nextRoute) =>
+      (nextRoute is _AppPageRoute &&
+          !nextRoute._fade &&
+          !_fade &&
+          Get.defaultTransition == Transition.native) ||
+      super.canTransitionTo(nextRoute);
+
+  // 快照会冻结播放器纹理和跟随路由进度的局部动效。
+  @override
+  bool get allowSnapshotting =>
+      _id != RouteId.videoV &&
+      _id != RouteId.liveRoom &&
+      !hasAccent &&
+      super.allowSnapshotting;
+
+  @override
+  DelegatedTransitionBuilder? get delegatedTransition =>
+      _fade ? null : super.delegatedTransition;
+
+  @override
+  Widget buildTransitions(
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) {
+    if (_fade) {
+      return FadeTransition(opacity: animation, child: child);
+    }
+    return super.buildTransitions(
+      context,
+      animation,
+      secondaryAnimation,
+      child,
+    );
+  }
+
+  @override
+  Duration get transitionDuration =>
+      AppMotion.reduced ? Duration.zero : super.transitionDuration;
+}
+
+/// Keep the platform transition and gesture controller in charge of the page.
+/// Only the wrapped content moves relative to its toolbar or player.
+class RouteAccent extends StatelessWidget {
+  const RouteAccent({super.key, required this.child, this.sidePanel = false})
+    : _field = false;
+
+  const RouteAccent.searchField({super.key, required this.child})
+    : sidePanel = false,
+      _field = true;
+
+  final bool _field;
+  final bool sidePanel;
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final route = ModalRoute.of(context);
+    if (route is! _AppPageRoute) return child;
+    final progress = route.hasAccent && !MediaQuery.disableAnimationsOf(context)
+        ? route.animation!.drive(
+            CurveTween(curve: AppMotion.move),
+          )
+        : kAlwaysCompleteAnimation;
+    if (_field) {
+      return ScaleTransition(
+        alignment: AlignmentDirectional.centerStart.resolve(
+          Directionality.of(context),
+        ),
+        scale: progress.drive(Tween(begin: .9, end: 1.0)),
+        child: FadeTransition(opacity: progress, child: child),
+      );
+    }
+    if (route._id == RouteId.member) {
+      return ScaleTransition(
+        scale: progress.drive(Tween(begin: .88, end: 1.0)),
+        child: child,
+      );
+    }
+    final start = switch (route._id) {
+      RouteId.search => const Offset(0, -16),
+      RouteId.searchResult => Offset(
+        Directionality.of(context) == TextDirection.rtl ? -24 : 24,
+        0,
+      ),
+      RouteId.liveRoom => sidePanel ? const Offset(28, 0) : const Offset(0, 24),
+      _ => Offset.zero,
+    };
+    return ClipRect(
+      clipper: route._id == RouteId.search ? _SearchReveal(progress) : null,
+      child: AnimatedBuilder(
+        animation: progress,
+        builder: (_, child) => Transform.translate(
+          offset: start * (1 - progress.value),
+          child: child,
+        ),
+        child: child,
+      ),
+    );
+  }
+}
+
+// Reveal the list without resizing the viewport or moving keyboard focus.
+class _SearchReveal extends CustomClipper<Rect> {
+  _SearchReveal(this.progress) : super(reclip: progress);
+  final Animation<double> progress;
+
+  @override
+  Rect getClip(Size size) =>
+      Offset.zero & Size(size.width, size.height * progress.value);
+
+  @override
+  bool shouldReclip(_SearchReveal oldClipper) =>
+      oldClipper.progress != progress;
+}
+
 class _Entry extends Page<dynamic> {
   _Entry(
     this.input,
@@ -63,6 +203,7 @@ class _Entry extends Page<dynamic> {
     this.retry,
     this.home,
     this.builder,
+    this.fade = false,
   }) : instanceId = instanceId ?? number,
        visit = _Visit(locationOf(input)),
        super(
@@ -72,6 +213,7 @@ class _Entry extends Page<dynamic> {
        );
   final Widget Function(RouteInput)? builder;
   final RouteInput input;
+  final bool fade;
   bool get isPlayback =>
       input.id == RouteId.videoV || input.id == RouteId.liveRoom;
 
@@ -88,7 +230,7 @@ class _Entry extends Page<dynamic> {
   @override
   Route<dynamic> createRoute(BuildContext context) {
     visit.installed = true;
-    final route = GetPageRoute<dynamic>(
+    final route = _AppPageRoute(
       settings: this,
       parameter: input.params,
       routeName: name,
@@ -147,8 +289,9 @@ class AppNavigation extends RouterDelegate<RouteInformation>
         owner.address == null ||
         !pixels.isFinite ||
         pixels < 0 ||
-        owner.visit.offsets[tab] == pixels)
+        owner.visit.offsets[tab] == pixels) {
       return;
+    }
     owner.visit.offsets[tab] = pixels;
     // Scroll events must not invalidate an in-flight browser navigation.
     final context = navigatorKey.currentContext;
@@ -186,10 +329,28 @@ class AppNavigation extends RouterDelegate<RouteInformation>
 
   void _truncate(int length) {
     for (final page in _pages.skip(length)) {
-      if (!page.visit.installed && !page.result.isCompleted)
+      if (!page.visit.installed && !page.result.isCompleted) {
         page.result.complete(null);
+      }
     }
     _pages.removeRange(length, _pages.length);
+  }
+
+  void videoToHome() {
+    // 先让首页成为视频页的相邻路由，再 pop。一次性清栈时 Flutter
+    // 会把 didPopNext 交给中间页，首页收不到视频页的退场动画。
+    final top = routeStackObserver.topRoute;
+    if (top != null && top.isCurrent && top.settings == _pages.last) {
+      final intermediate = routeStackObserver.routesBelowWhile(
+        top,
+        (route) => !route.isFirst,
+      );
+      for (final route in intermediate) {
+        detach(route.settings);
+        navigatorKey.currentState!.removeRoute(route);
+      }
+    }
+    home();
   }
 
   void home() {
@@ -242,6 +403,7 @@ class AppNavigation extends RouterDelegate<RouteInformation>
     Object? arguments,
     Map<String, String>? parameters,
     bool off = false,
+    bool fade = false,
     bool preventDuplicates = true,
   }) {
     final input = RouteInput(
@@ -253,21 +415,24 @@ class AppNavigation extends RouterDelegate<RouteInformation>
       home();
       return null;
     }
-    final entry = _Entry(input, ++_serial, builder: builder);
+    final entry = _Entry(input, ++_serial, builder: builder, fade: fade);
     if ((id == RouteId.member || id == RouteId.searchResult) &&
-        entry.address == null)
+        entry.address == null) {
       return null;
+    }
     if (preventDuplicates &&
         _pages.last.input.id == id &&
         entry.address == _pages.last.address &&
-        (arguments == null || arguments == _pages.last.arguments))
+        (arguments == null || arguments == _pages.last.arguments)) {
       return null;
+    }
     final previous = _pages.last;
     if (off && _pages.length > 1) {
       _truncate(_pages.length - 1);
     }
-    if (entry.address != null && (!off || previous.visit.pushed))
+    if (entry.address != null && (!off || previous.visit.pushed)) {
       entry.visit.pushed = true;
+    }
     _pages.add(entry);
     if (entry.address == null) {
       _revision++;
@@ -304,8 +469,9 @@ class AppNavigation extends RouterDelegate<RouteInformation>
     final owner = _pages.last;
     if (owner.input.id != RouteId.videoV ||
         owner.instanceId != visitId ||
-        owner.address == null)
+        owner.address == null) {
       return;
+    }
     final next = locationOf(
       RouteInput(
         RouteId.videoV,
@@ -324,8 +490,9 @@ class AppNavigation extends RouterDelegate<RouteInformation>
             args['cid'] == cid &&
             owner.address?.path == next.path &&
             (owner.address!.queryParameters['cid'] == null ||
-                owner.address!.queryParameters['cid'] == '$cid')))
+                owner.address!.queryParameters['cid'] == '$cid'))) {
       return;
+    }
     updateAddress(owner, next);
   }
 

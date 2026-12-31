@@ -161,7 +161,10 @@ abstract final class Pref {
     if (list == null) {
       return [
         for (final item in SegmentType.values)
-          Pair(first: item, second: _defaultBlockSettings[item] ?? .skipOnce),
+          Pair(
+            first: item,
+            second: _defaultBlockSettings[item] ?? item.defaultSkipType,
+          ),
       ];
     }
     if (list.length > SegmentType.values.length) {
@@ -174,8 +177,8 @@ abstract final class Pref {
           (item) => Pair<SegmentType, SkipType>(
             first: item,
             second: item.index < list.length
-                ? .values[list[item.index]]
-                : .skipOnce,
+                ? item.normalizeSkipType(SkipType.values[list[item.index]])
+                : item.defaultSkipType,
           ),
         )
         .toList();
@@ -183,10 +186,11 @@ abstract final class Pref {
 
   static List<Color> get blockColor {
     final list = prefs.stored(K.blockColor) as List?;
-    if (list == null || list.length != SegmentType.values.length) {
+    if (list == null) {
       return SegmentType.values.map((i) => i.color).toList();
     }
     return SegmentType.values.map((item) {
+      if (item.index >= list.length) return item.color;
       final String e = list[item.index];
       final color = e.isNotEmpty ? int.tryParse('FF$e', radix: 16) : null;
       return color != null ? Color(color) : item.color;
@@ -860,6 +864,12 @@ abstract final class Pref {
         backwardPercent: doubleTapBackwardZone,
       );
 
+  static bool get enableTwoFingerDoubleTapDm =>
+      prefs.read(K.enableTwoFingerDoubleTapDm);
+  static bool get videoPaneShowDragHandle =>
+      prefs.read(K.videoPaneShowDragHandle);
+  static Future<void> saveVideoPaneShowDragHandle(bool value) =>
+      prefs.write(K.videoPaneShowDragHandle.to(value));
   static bool get enableTwoFingerTapPause =>
       prefs.read(K.enableTwoFingerTapPause);
 

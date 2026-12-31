@@ -23,11 +23,13 @@ abstract final class Constants {
   // 请求时会自动encodeComponent
 
   // app
+  static const androidVersion = '8.43.0';
+  static const androidBuild = 8430300;
   static const String userAgentApp =
-      'Mozilla/5.0 BiliDroid/8.43.0 (bbcallen@gmail.com) os/android model/android mobi_app/android build/8430300 channel/master innerVer/8430300 osVer/15 network/2';
+      'Mozilla/5.0 BiliDroid/$androidVersion (bbcallen@gmail.com) os/android model/android mobi_app/android build/$androidBuild channel/master innerVer/$androidBuild osVer/15 network/2';
 
   static const String statisticsApp =
-      '{"appId":1,"platform":3,"version":"8.43.0","abtest":""}';
+      '{"appId":1,"platform":3,"version":"$androidVersion","abtest":""}';
 
   static const baseHeaders = {
     // 'referer': HttpString.baseUrl,

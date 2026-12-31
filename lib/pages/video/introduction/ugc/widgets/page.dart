@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/common/widgets/episode_scroll.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/assets.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/episode.dart';
@@ -15,6 +16,7 @@ class PagePanel extends StatefulWidget {
     this.bvid,
     this.cover,
 
+    this.isCurr,
     this.cidSet,
     this.onDownload,
 
@@ -29,6 +31,7 @@ class PagePanel extends StatefulWidget {
   final String? cover;
   final List<Part>? parts;
 
+  final bool? isCurr;
   final Set<int>? cidSet;
   final bool Function(Part part)? onDownload;
 
@@ -79,27 +82,17 @@ class _PagePanelState extends State<PagePanel> {
     super.initState();
     _reset();
     _scrollController = ScrollController(keepScrollOffset: false);
-    if (_isCurr && _index > 0) {
-      WidgetsBinding.instance.addPostFrameCallback(_jumpToCurrent);
-    }
   }
 
   void _jumpToCurrent([_, bool anim = false]) {
+    if (!widget.showList) return;
     final position = _scrollController.position;
     final scrollOffset = calcPageItemOffset(
       index: _index,
       itemCount: _parts.length,
       viewportDimension: position.viewportDimension,
     );
-    if (anim) {
-      position.animateTo(
-        scrollOffset,
-        duration: const Duration(milliseconds: 500),
-        curve: Curves.easeInOut,
-      );
-    } else {
-      position.jumpTo(scrollOffset);
-    }
+    scrollToEpisode(position, scrollOffset, animate: anim);
   }
 
   void _reset() {
@@ -109,6 +102,9 @@ class _PagePanelState extends State<PagePanel> {
     } else {
       _ugcController.indexNotifier.removeListener(_listener);
       _parts = widget.parts!;
+    }
+    if ((_isCurr || widget.isCurr == true) && _index > 0) {
+      WidgetsBinding.instance.addPostFrameCallback(_jumpToCurrent);
     }
   }
 
@@ -197,7 +193,7 @@ class _PagePanelState extends State<PagePanel> {
   }
 
   Widget _buildItem(int index) {
-    final isCurr = _isCurr && _index == index;
+    final isCurr = (_isCurr || widget.isCurr == true) && _index == index;
     final item = _parts[index];
     return Container(
       width: kPageItemExtent,

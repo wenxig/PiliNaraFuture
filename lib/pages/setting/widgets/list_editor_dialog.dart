@@ -11,6 +11,7 @@ class ListEditorDialog extends StatefulWidget {
   final List<String> initialItems;
   final String? hintText;
   final String? itemLabel;
+  final String? searchHint;
   final TextInputType? keyboardType;
   final List<TextInputFormatter>? inputFormatters;
   final String? Function(String)? validator;
@@ -26,6 +27,7 @@ class ListEditorDialog extends StatefulWidget {
     required this.initialItems,
     this.hintText,
     this.itemLabel,
+    this.searchHint,
     this.keyboardType,
     this.inputFormatters,
     this.validator,
@@ -39,8 +41,11 @@ class ListEditorDialog extends StatefulWidget {
 
 class _ListEditorDialogState extends State<ListEditorDialog> {
   late List<String> _items;
-  late List<TextEditingController> _controllers;
+  late final List<TextEditingController?> _controllers;
   final TextEditingController _addController = TextEditingController();
+  final _searchController = TextEditingController();
+  final ScrollController _scrollController = ScrollController();
+  bool _searching = false;
   final FocusNode _addFocusNode = FocusNode();
   final Set<int> _invalidEditIndexes = {};
   final Set<int> _invalidPatternIndexes = {};
@@ -50,7 +55,7 @@ class _ListEditorDialogState extends State<ListEditorDialog> {
   void initState() {
     super.initState();
     _items = List<String>.from(widget.initialItems);
-    _controllers = _items.map((e) => TextEditingController(text: e)).toList();
+    _controllers = List.filled(_items.length, null, growable: true);
     _revalidatePatterns();
   }
 
@@ -67,9 +72,11 @@ class _ListEditorDialogState extends State<ListEditorDialog> {
   @override
   void dispose() {
     for (final c in _controllers) {
-      c.dispose();
+      c?.dispose();
     }
     _addController.dispose();
+    _searchController.dispose();
+    _scrollController.dispose();
     _addFocusNode.dispose();
     super.dispose();
   }
@@ -89,7 +96,7 @@ class _ListEditorDialogState extends State<ListEditorDialog> {
     if (!_items.contains(value)) {
       setState(() {
         _items.add(value);
-        _controllers.add(TextEditingController(text: value));
+        _controllers.add(null);
         _addController.clear();
         _addError = null;
         _revalidatePatterns();
@@ -102,9 +109,11 @@ class _ListEditorDialogState extends State<ListEditorDialog> {
   }
 
   bool _commitEdit(int index) {
-    final value = _controllers[index].text.trim();
+    final controller = _controllers[index];
+    if (controller == null) return true;
+    final value = controller.text.trim();
     if (value.isEmpty) {
-      _controllers[index].text = _items[index];
+      controller.text = _items[index];
       _clearSlot(index);
       return true;
     }
@@ -162,7 +171,7 @@ class _ListEditorDialogState extends State<ListEditorDialog> {
   }
 
   void _removeItem(int index) {
-    _controllers[index].dispose();
+    _controllers[index]?.dispose();
     _invalidEditIndexes.clear();
     setState(() {
       _items.removeAt(index);
@@ -172,22 +181,65 @@ class _ListEditorDialogState extends State<ListEditorDialog> {
   }
 
   String? _errorTextOf(int index) {
-    if (_invalidPatternIndexes.contains(index))
+    if (_invalidPatternIndexes.contains(index)) {
       return tr(
         'pages.setting.widgets.list_editor_dialog.errortextof_4c888103',
       );
-    if (_invalidEditIndexes.contains(index))
+    }
+    if (_invalidEditIndexes.contains(index)) {
       return tr(
         'pages.setting.widgets.list_editor_dialog.errortextof_acaf3e25',
       );
+    }
     return null;
+  }
+
+  void _resetScroll() {
+    if (_scrollController.hasClients) {
+      _scrollController.jumpTo(0);
+    }
+  }
+
+  void _exitSearch() {
+    if (!_searching) return;
+    setState(() {
+      _searching = false;
+      _searchController.clear();
+    });
+    _resetScroll();
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final query = _searchController.text.trim().toLowerCase();
+    final matches = query.isEmpty
+        ? null
+        : [
+            for (final (index, item) in _items.indexed)
+              if (item.toLowerCase().contains(query)) index,
+          ];
     return AlertDialog(
-      title: Text(widget.title),
+      title: Row(
+        children: [
+          Expanded(child: Text(widget.title)),
+          if (_items.isNotEmpty || _searching)
+            IconButton(
+              tooltip: _searching
+                  ? tr('sync.endFilter')
+                  : tr('pages.search_panel.video.view.tooltip_b5f15473'),
+              icon: Icon(_searching ? Icons.close : Icons.search),
+              visualDensity: VisualDensity.compact,
+              onPressed: () {
+                setState(() {
+                  _searching = !_searching;
+                  _searchController.clear();
+                });
+                _resetScroll();
+              },
+            ),
+        ],
+      ),
       contentPadding: const EdgeInsets.fromLTRB(24, 12, 24, 0),
       content: SizedBox(
         width: double.maxFinite,
@@ -195,51 +247,78 @@ class _ListEditorDialogState extends State<ListEditorDialog> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: TextField(
-                    controller: _addController,
-                    focusNode: _addFocusNode,
-                    keyboardType: widget.keyboardType,
-                    inputFormatters: widget.inputFormatters,
-                    decoration: InputDecoration(
-                      hintText:
-                          widget.hintText ??
-                          tr('setting.list_editor.default_hint'),
-                      isDense: true,
-                      errorText: _addError,
+            if (_searching)
+              TextField(
+                controller: _searchController,
+                autofocus: true,
+                textInputAction: TextInputAction.search,
+                decoration: InputDecoration(
+                  hintText:
+                      widget.searchHint ??
+                      tr('list.filter', [
+                        widget.itemLabel ??
+                            tr('setting.list_editor.default_item'),
+                      ]),
+                  isDense: true,
+                  suffixIcon: _searchController.text.isEmpty
+                      ? null
+                      : IconButton(
+                          tooltip: tr('sync.clearFilter'),
+                          icon: const Icon(Icons.clear),
+                          onPressed: () {
+                            setState(_searchController.clear);
+                            _resetScroll();
+                          },
+                        ),
+                ),
+                onChanged: (_) {
+                  setState(() {});
+                  _resetScroll();
+                },
+              )
+            else
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _addController,
+                      focusNode: _addFocusNode,
+                      keyboardType: widget.keyboardType,
+                      inputFormatters: widget.inputFormatters,
+                      decoration: InputDecoration(
+                        hintText:
+                            widget.hintText ??
+                            tr('setting.list_editor.default_hint'),
+                        isDense: true,
+                        errorText: _addError,
+                      ),
+                      onChanged: (_) {
+                        if (_addError != null) setState(() => _addError = null);
+                      },
+                      onSubmitted: (_) => _addItem(),
                     ),
-                    onChanged: (_) {
-                      if (_addError != null) setState(() => _addError = null);
-                    },
-                    onSubmitted: (_) => _addItem(),
                   ),
-                ),
-                const SizedBox(width: 8),
-                IconButton(
-                  icon: const Icon(Icons.add_circle_outline),
-                  onPressed: _addItem,
-                  tooltip: tr(
-                    'pages.setting.widgets.list_editor_dialog.tooltip_7a8a11ea',
+                  const SizedBox(width: 8),
+                  IconButton(
+                    icon: const Icon(Icons.add_circle_outline),
+                    onPressed: _addItem,
+                    tooltip: tr('pages.whisper_block.view.text_7a8a11ea'),
                   ),
-                ),
-              ],
-            ),
+                ],
+              ),
             const SizedBox(height: 12),
-            if (_items.isEmpty)
+            if (_items.isEmpty || matches?.isEmpty == true)
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 16),
                 child: Center(
                   child: Text(
-                    tr(
-                      'pages.setting.widgets.list_editor_dialog.text_12c25ebb',
-                      [
-                        (widget.itemLabel ??
-                            tr('setting.list_editor.default_item')),
-                      ],
-                    ),
+                    _items.isEmpty
+                        ? tr('list.empty', [
+                            widget.itemLabel ??
+                                tr('setting.list_editor.default_item'),
+                          ])
+                        : tr('sync.noResults'),
                     style: theme.textTheme.bodyMedium?.copyWith(
                       color: theme.colorScheme.outline,
                     ),
@@ -251,10 +330,13 @@ class _ListEditorDialogState extends State<ListEditorDialog> {
                 child: Container(
                   constraints: const BoxConstraints(maxHeight: 300),
                   child: ListView.builder(
+                    controller: _scrollController,
                     shrinkWrap: true,
-                    itemCount: _items.length,
-                    itemBuilder: (context, index) {
+                    itemCount: matches?.length ?? _items.length,
+                    itemBuilder: (context, position) {
+                      final index = matches?[position] ?? position;
                       return Card(
+                        key: ValueKey(index),
                         margin: const EdgeInsets.only(bottom: 8),
                         child: ListTile(
                           dense: true,
@@ -266,7 +348,10 @@ class _ListEditorDialogState extends State<ListEditorDialog> {
                           ),
                           title: widget.allowEdit
                               ? TextField(
-                                  controller: _controllers[index],
+                                  controller: _controllers[index] ??=
+                                      TextEditingController(
+                                        text: _items[index],
+                                      ),
                                   keyboardType: widget.keyboardType,
                                   inputFormatters: widget.inputFormatters,
                                   style: theme.textTheme.bodyMedium,
@@ -320,6 +405,7 @@ class _ListEditorDialogState extends State<ListEditorDialog> {
           onPressed: () {
             // A focus-loss validation may run before this button callback.
             if (_invalidEditIndexes.isNotEmpty) {
+              _exitSearch();
               SmartDialog.showToast(
                 tr(
                   'pages.setting.widgets.list_editor_dialog.showtoast_7a8f00ac',
@@ -329,10 +415,16 @@ class _ListEditorDialogState extends State<ListEditorDialog> {
             }
             // Commit any in-progress edits before saving
             for (int i = 0; i < _items.length; i++) {
-              if (!_commitEdit(i)) return;
+              if (!_commitEdit(i)) {
+                _exitSearch();
+                return;
+              }
             }
             // Include text that has not been explicitly added yet.
-            if (!_addItem()) return;
+            if (!_addItem()) {
+              _exitSearch();
+              return;
+            }
             Get.back(result: _items);
           },
           child: Text(

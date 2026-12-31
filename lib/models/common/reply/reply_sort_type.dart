@@ -25,6 +25,5 @@ enum ReplySortType implements EnumWithLabel {
   final String _descKey;
   String get descShort => tr(_descShortKey);
   final String _descShortKey;
-  const ReplySortType(this._descKey, this._descShortKey, {String? labelKey})
-    : _labelKey = labelKey;
+  const ReplySortType(this._descKey, this._descShortKey, {this._labelKey});
 }

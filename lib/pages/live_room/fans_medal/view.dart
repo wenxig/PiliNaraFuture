@@ -1,8 +1,7 @@
+import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart';
 import 'package:pilinarafuture/http/loading_state.dart';
-import 'package:pilinarafuture/models/common/image_type.dart';
 import 'package:pilinarafuture/models_new/live/live_fans_medal/item.dart';
 import 'package:pilinarafuture/pages/fans_medal/controller.dart';
 import 'package:pilinarafuture/pages/live_room/controller.dart';
@@ -354,11 +353,10 @@ class _FansMedalTile extends StatelessWidget {
                 children: [
                   Padding(
                     padding: const EdgeInsets.only(right: 12),
-                    child: NetworkImgLayer(
-                      src: item.anchorInfo.avatar ?? '',
-                      width: 40,
-                      height: 40,
-                      type: ImageType.avatar,
+                    child: PendantAvatar(
+                      item.anchorInfo.avatar ?? '',
+                      size: 40,
+                      mid: item.uinfoMedal.ruid,
                     ),
                   ),
                   Expanded(

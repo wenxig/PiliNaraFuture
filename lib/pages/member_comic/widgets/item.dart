@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/common/widgets/video_card/card_title.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/image/image_save.dart';
@@ -63,18 +64,30 @@ class MemberComicItem extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(item.title),
-                    if (item.styles != null) ...[
+                    ExpandedCardTitle(
+                      child: Text(
+                        item.title,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    if (item.styles != null &&
+                        (item.label == null ||
+                            MediaQuery.textScalerOf(context).scale(14) <=
+                                20)) ...[
                       const SizedBox(height: 6),
                       Text(
                         item.styles!,
                         style: style,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                       ),
                     ],
                     if (item.label != null) ...[
                       Text(
                         item.label!,
                         style: style,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                       ),
                     ],
                   ],

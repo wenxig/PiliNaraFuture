@@ -22,8 +22,9 @@ void main(List<String> args) {
   final switches = <String>{};
   final names = <String>{};
   String literal(Object? v) {
-    if (v is! String || !RegExp(r'^[a-zA-Z0-9_.]+$').hasMatch(v))
+    if (v is! String || !RegExp(r'^[a-zA-Z0-9_.]+$').hasMatch(v)) {
       throw FormatException('非法标识符 $v');
+    }
     return "'$v'";
   }
 
@@ -52,8 +53,9 @@ void main(List<String> args) {
       if (n['key'] == null) throw FormatException('条件缺少字段 $id');
       dependencies[n['key'] as String] = n['enabledBy'] as String;
     }
-    if (n['type'] == 'bool' && n['key'] != null)
+    if (n['type'] == 'bool' && n['key'] != null) {
       switches.add(n['key'] as String);
+    }
     if (n['title'] != null &&
         [n['key'], n['action'], n['children']].whereType<Object>().length !=
             1) {
@@ -69,8 +71,9 @@ void main(List<String> args) {
         .whereType<String>()
         .toList();
     for (final attr in ['title', 'description', 'confirm']) {
-      if (n[attr] != null && !translations.containsKey(n[attr]))
+      if (n[attr] != null && !translations.containsKey(n[attr])) {
         throw FormatException('缺少翻译 ${n[attr]}');
+      }
     }
     if (n['address'] != null) {
       final address = literal(n['address']);
@@ -84,13 +87,15 @@ void main(List<String> args) {
             : 'LocalCacheKey';
         final name = (n['symbol'] ?? n['key'] ?? parts.last) as String;
         if (!RegExp(r'^[a-zA-Z]\w*$').hasMatch(name) ||
-            symbols[group]!.containsKey(name))
+            symbols[group]!.containsKey(name)) {
           throw FormatException('重复的兼容键 $name');
+        }
         symbols[group]![name] = parts.last;
       }
       final policy = n['backup'];
-      if (!['standard', 'secret', 'device', 'cache'].contains(policy))
+      if (!['standard', 'secret', 'device', 'cache'].contains(policy)) {
         throw FormatException('备份策略 $id');
+      }
       policies.writeln('  $address: BackupPolicy.$policy,');
       if (n['storageType'] case final String type) {
         if (!const {
@@ -113,8 +118,9 @@ void main(List<String> args) {
         }
         final name =
             (n['symbol'] ?? (n['address'] as String).split('.').last) as String;
-        if (!RegExp(r'^[a-zA-Z]\w*$').hasMatch(name) || !names.add(name))
+        if (!RegExp(r'^[a-zA-Z]\w*$').hasMatch(name) || !names.add(name)) {
           throw FormatException('非法键 $name');
+        }
         final decode = switch (type) {
           'int' when n['codec'] == 'rounded' => '_rounded',
           'Map<int,String>' => '_midMap',
@@ -174,8 +180,9 @@ void main(List<String> args) {
       }
       if (n['key'] != null) {
         final key = n['key'] as String;
-        if (!RegExp(r'^[a-zA-Z]\w*$').hasMatch(key) || !names.add(key))
+        if (!RegExp(r'^[a-zA-Z]\w*$').hasMatch(key) || !names.add(key)) {
           throw FormatException('非法键 $key');
+        }
         final value = n['default'];
         final min = n['minimum'] as num?;
         final max = n['maximum'] as num?;
@@ -221,8 +228,9 @@ void main(List<String> args) {
         keys.writeln('  static const $key = $init;');
       }
     }
-    if (n['title'] == null || n['children'] != null && children.isEmpty)
+    if (n['title'] == null || n['children'] != null && children.isEmpty) {
       return null;
+    }
     final props = <String>[
       if (n['platform'] == 'mobile') 'mobileOnly: true',
       if (n['enabledBy'] != null) 'enabledBy: K.${n["enabledBy"]}',
@@ -261,8 +269,9 @@ void main(List<String> args) {
               'playbackDiagnostics',
             ].contains(n['action']) ||
             n['address'] != null ||
-            n['action'] == 'clearCache' && n['confirm'] == null))
+            n['action'] == 'clearCache' && n['confirm'] == null)) {
       throw FormatException('无效操作 $id');
+    }
     final expression =
         'Node(${literal(id)}, ${literal(n["title"])}, ${props.join(", ")})';
     if (children.isEmpty) return expression;
@@ -302,8 +311,9 @@ void main(List<String> args) {
     ).listSync(recursive: true, followLinks: false).whereType<File>()) {
       if (!file.path.endsWith('.dart') ||
           file.uri.pathSegments.contains('settings') &&
-              file.uri.pathSegments.last == 'settings.dart')
+              file.uri.pathSegments.last == 'settings.dart') {
         continue;
+      }
       if (RegExp(r'GStorage\s*\.\s*(setting|video)\b')
           .hasMatch(file.readAsStringSync())) {
         throw StateError('请通过 prefs 访问配置 ${file.path}');
@@ -349,8 +359,9 @@ $nodes
   }.entries) {
     final file = File(entry.key);
     if (args.contains('--check')) {
-      if (file.readAsStringSync() != entry.value)
+      if (file.readAsStringSync() != entry.value) {
         throw StateError('请重新生成 ${file.path}');
+      }
     } else {
       file.writeAsStringSync(entry.value);
     }

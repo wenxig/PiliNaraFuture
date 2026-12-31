@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/common/widgets/video_card/cover_flight.dart';
+import 'package:pilinarafuture/common/widgets/video_card/card_title.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/badge.dart';
@@ -18,29 +20,39 @@ class MemberCheeseItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final flight = VideoCardFlight(context, item.cover);
     final theme = Theme.of(context);
     Widget child = Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(item.title!, maxLines: 2, overflow: TextOverflow.ellipsis),
+        ExpandedCardTitle(
+          child: Text(
+            item.title ?? '—',
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
         if (item.status != null) ...[
           const SizedBox(height: 6),
           Text(
             item.status!,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
             style: TextStyle(
               fontSize: 13,
               color: theme.colorScheme.onSurfaceVariant,
             ),
           ),
         ],
-        if (item.ctime != null) ...[
-          const Spacer(),
-          Text(
-            tr('pages.member_cheese.widgets.item.text_ad0d0b89', [
-              DateFormatUtils.dateFormat(int.parse(item.ctime!)),
-            ]),
-            style: TextStyle(fontSize: 12, color: theme.colorScheme.outline),
+        if (int.tryParse(item.ctime ?? '') case final timestamp?) ...[
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              tr('pages.member_cheese.widgets.item.text_ad0d0b89', [
+                DateFormatUtils.dateFormat(timestamp),
+              ]),
+              style: TextStyle(fontSize: 12, color: theme.colorScheme.outline),
+            ),
           ),
         ],
       ],
@@ -67,7 +79,7 @@ class MemberCheeseItem extends StatelessWidget {
     return Material(
       type: MaterialType.transparency,
       child: InkWell(
-        onTap: () => PageUtils.viewPugv(seasonId: item.seasonId),
+        onTap: flight.tap(() => PageUtils.viewPugv(seasonId: item.seasonId)),
         onLongPress: onLongPress,
         onSecondaryTap: PlatformUtils.isMobile ? null : onLongPress,
         child: Padding(
@@ -82,10 +94,12 @@ class MemberCheeseItem extends StatelessWidget {
                 aspectRatio: Style.aspectRatio,
                 child: LayoutBuilder(
                   builder: (context, boxConstraints) {
-                    Widget child = NetworkImgLayer(
-                      src: item.cover,
-                      width: boxConstraints.maxWidth,
-                      height: boxConstraints.maxHeight,
+                    Widget child = flight.cover(
+                      NetworkImgLayer(
+                        src: item.cover,
+                        width: boxConstraints.maxWidth,
+                        height: boxConstraints.maxHeight,
+                      ),
                     );
                     if (item.marks?.isNotEmpty == true) {
                       return Stack(

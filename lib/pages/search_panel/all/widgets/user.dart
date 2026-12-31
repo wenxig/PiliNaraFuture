@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/common/widgets/video_card/cover_flight.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/style.dart';
@@ -44,6 +45,7 @@ class SearchAllUserItem extends StatelessWidget {
                 spacing: 10,
                 children: [
                   PendantAvatar(
+                    mid: item.mid,
                     item.upic,
                     size: 50,
                     liveBottom: -3,
@@ -118,6 +120,7 @@ class SearchAllUserItem extends StatelessWidget {
                   itemBuilder: (context, index) {
                     final video = list[index];
                     return _buildVideoItem(
+                      context,
                       colorScheme,
                       index == list.length - 1
                           ? const .only(right: 12)
@@ -139,10 +142,12 @@ class SearchAllUserItem extends StatelessWidget {
 }
 
 Widget _buildVideoItem(
+  BuildContext context,
   ColorScheme colorScheme,
   EdgeInsets padding,
   SearchVideoItemModel video,
 ) {
+  final flight = VideoCardFlight(context, video.cover);
   void onLongPress() => imageSaveDialog(
     title: video.title,
     cover: video.cover,
@@ -155,7 +160,7 @@ Widget _buildVideoItem(
       cursor: SystemMouseCursors.click,
       child: GestureDetector(
         behavior: .opaque,
-        onTap: () => pushVideoH(video),
+        onTap: flight.tap(() => pushVideoH(video)),
         onLongPress: PlatformUtils.isMobile
             ? () {
                 PlatformUtils.isIOS
@@ -171,11 +176,13 @@ Widget _buildVideoItem(
             Stack(
               clipBehavior: .none,
               children: [
-                NetworkImgLayer(
-                  src: video.cover,
-                  width: _kItemWidth,
-                  height: _kItemHeight,
-                  borderRadius: _kBorderRadius,
+                flight.cover(
+                  NetworkImgLayer(
+                    src: video.cover,
+                    width: _kItemWidth,
+                    height: _kItemHeight,
+                    borderRadius: _kBorderRadius,
+                  ),
                 ),
                 Positioned(
                   left: 0,

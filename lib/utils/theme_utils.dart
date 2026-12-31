@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/common/widgets/press_feedback.dart';
 import 'package:pilinarafuture/common/style.dart';
 import 'package:get/get.dart';
 import 'package:pilinarafuture/utils/extension/theme_ext.dart';
@@ -70,6 +71,9 @@ abstract final class ThemeUtils {
       );
     }
 
+    const pressStyle = ButtonStyle(
+      backgroundBuilder: PressFeedback.buttonLayer,
+    );
     final theme = ThemeData(
       useMaterial3: true,
       colorScheme: colorScheme,
@@ -194,8 +198,13 @@ abstract final class ThemeUtils {
         shape: Border(),
         collapsedShape: Border(),
       ),
+      iconButtonTheme: const IconButtonThemeData(style: pressStyle),
+      textButtonTheme: const TextButtonThemeData(style: pressStyle),
+      outlinedButtonTheme: const OutlinedButtonThemeData(style: pressStyle),
+      elevatedButtonTheme: const ElevatedButtonThemeData(style: pressStyle),
       filledButtonTheme: const FilledButtonThemeData(
         style: ButtonStyle(
+          backgroundBuilder: PressFeedback.buttonLayer,
           shadowColor: WidgetStatePropertyAll(Colors.transparent),
         ),
       ),

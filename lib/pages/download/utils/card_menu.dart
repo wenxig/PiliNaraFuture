@@ -32,7 +32,7 @@ List<PopupMenuEntry<void>> buildAddToFolderMenuItems({
       height: 38,
       child: Text(
         tr('pages.download.utils.card_menu.text_e403ecf0'),
-        style: TextStyle(fontSize: 13),
+        style: const TextStyle(fontSize: 13),
       ),
       onTap: () async {
         final selected = await showDownloadFolderPickerDialog(context: context);
@@ -92,7 +92,7 @@ List<PopupMenuEntry<void>> buildGroupCardMenuItems({
         height: 38,
         child: Text(
           tr('pages.download.utils.card_menu.text_76420433'),
-          style: TextStyle(fontSize: 13),
+          style: const TextStyle(fontSize: 13),
         ),
         onTap: () => exportDownloadEntries(list),
       ),

@@ -26,6 +26,18 @@ def discover(pins):
             base = re.findall(r'^Upstream: ([a-f0-9]{40})$', commit['message'], re.M)[-1]
             if commit['sha'] != sha or not re.fullmatch('[a-f0-9]{40}', sha):
                 raise ValueError(f'Invalid candidate for {branch}')
+            if branch == 'cache-web':
+                # Web overrides the native Git package but shares its callers and octo_image.
+                native = re.search(
+                    r'^  cached_network_image_ce:\n(?:    .*\n)*?      resolved-ref: "?([a-f0-9]{40})"?$',
+                    Path('pubspec.lock').read_text(), re.M,
+                )
+                if not native:
+                    raise ValueError('Missing cached_network_image_ce Git revision')
+                if base != native[1]:
+                    print(f'::warning::Keeping cache-web at {pin["sha"]}: upstream {base} '
+                          f'differs from cached_network_image_ce {native[1]}')
+                    continue
             print(f"{branch}: {pin['sha']} -> {sha}")
             pin.update(sha=sha, base=base)
         package = pin['package']

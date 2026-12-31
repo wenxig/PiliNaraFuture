@@ -50,7 +50,7 @@ final class StaticDanmakuPainter extends CustomPainter {
           canvas,
           item,
           item.xPosition,
-          trackHeight * (item.staticTrack ?? i),
+          item.paintTop(trackHeight * (item.staticTrack ?? i), size.height),
         );
       }
     }

@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart' show listEquals;
+import 'package:pilinarafuture/pages/common/publish/discard_guard.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 
 import 'dart:math' show max;
@@ -45,7 +47,6 @@ class CreateDynPanel extends CommonRichTextPubPage {
     super.imageLengthLimit = 18,
     super.items,
     super.pics,
-    this.scrollController,
     this.topic,
     this.editConfig,
     this.title,
@@ -54,7 +55,6 @@ class CreateDynPanel extends CommonRichTextPubPage {
     this.onSuccess,
   });
 
-  final ScrollController? scrollController;
   final String? title;
   final Pair<int, String>? topic;
   final bool isPrivate;
@@ -79,24 +79,16 @@ class CreateDynPanel extends CommonRichTextPubPage {
     context: context,
     useSafeArea: true,
     isScrollControlled: true,
-    builder: (context) => DynDraggableScrollableSheet(
-      snap: true,
-      expand: false,
-      initialChildSize: 1,
-      minChildSize: 0,
-      maxChildSize: 1,
-      snapSizes: const [1],
-      builder: (context, scrollController) => CreateDynPanel(
-        scrollController: scrollController,
-        title: title,
-        items: items,
-        pics: pics,
-        topic: topic,
-        isPrivate: isPrivate,
-        editConfig: editConfig,
-        replyOption: replyOption,
-        onSuccess: onSuccess,
-      ),
+    enableDrag: false,
+    builder: (context) => CreateDynPanel(
+      title: title,
+      items: items,
+      pics: pics,
+      topic: topic,
+      isPrivate: isPrivate,
+      editConfig: editConfig,
+      replyOption: replyOption,
+      onSuccess: onSuccess,
     ),
   );
 }
@@ -110,9 +102,14 @@ class _CreateDynPanelState extends CommonRichTextPubPageState<CreateDynPanel> {
   late final _publishTime = Rxn<DateTime>();
   final _reserveCard = Rxn<ReserveInfoData>();
 
+  late final String _initialText;
+  late final List<Object> _initialImages;
+  final _sheet = DraggableScrollableController();
   @override
   void initState() {
     super.initState();
+    _initialText = editController.rawText;
+    _initialImages = List.of(imageList);
     _isEdit = widget.editConfig != null;
     _isPrivate = widget.isPrivate.obs;
     _replyOption = widget.replyOption.obs;
@@ -122,6 +119,7 @@ class _CreateDynPanelState extends CommonRichTextPubPageState<CreateDynPanel> {
 
   @override
   void dispose() {
+    _sheet.dispose();
     _titleEditCtr.dispose();
     Get
       ..delete<EmotePanelController>()
@@ -132,154 +130,169 @@ class _CreateDynPanelState extends CommonRichTextPubPageState<CreateDynPanel> {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _buildAppBar(),
-        Expanded(
-          child: ListView(
-            padding: EdgeInsets.zero,
-            controller: widget.scrollController,
-            physics: platformClampingPhysics,
-            children: [
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: Obx(() {
-                  final hasTopic = _topic.value != null;
-                  return Row(
-                    spacing: 10,
-                    children: [
-                      TextButton(
-                        style: TextButton.styleFrom(
-                          overlayColor: hasTopic ? Colors.transparent : null,
-                          splashFactory: hasTopic
-                              ? NoSplash.splashFactory
-                              : null,
-                          shape: hasTopic
-                              ? null
-                              : RoundedRectangleBorder(
-                                  side: BorderSide(
-                                    color: hasTopic
-                                        ? Colors.transparent
-                                        : theme.colorScheme.outline.withValues(
-                                            alpha: 0.2,
-                                          ),
-                                  ),
-                                  borderRadius: const BorderRadius.all(
-                                    Radius.circular(25),
-                                  ),
-                                ),
-                          minimumSize: Size.zero,
-                          padding: hasTopic
-                              ? const EdgeInsets.symmetric(vertical: 12)
-                              : const EdgeInsets.all(12),
-                          visualDensity: VisualDensity.compact,
-                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        ),
-                        onPressed: _onSelectTopic,
-                        child: Text.rich(
-                          TextSpan(
-                            children: [
-                              WidgetSpan(
-                                alignment: .middle,
-                                child: Padding(
-                                  padding: const EdgeInsets.only(right: 5),
-                                  child: Icon(
-                                    CustomIcons.topic_tag,
-                                    size: 18,
-                                    color: hasTopic
-                                        ? null
-                                        : theme.colorScheme.outline,
-                                  ),
-                                ),
-                              ),
-                              TextSpan(
-                                text: hasTopic
-                                    ? _topic.value!.second
-                                    : tr(
-                                        'pages.dynamics_create.view.text_3ff8a9c2',
+    return _guard(
+      DynDraggableScrollableSheet(
+        snap: true,
+        expand: false,
+        initialChildSize: 1,
+        minChildSize: 0.15,
+        shouldCloseOnMinExtent: false,
+        controller: _sheet,
+        builder: (context, scrollController) => Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _buildAppBar(),
+            Expanded(
+              child: ListView(
+                padding: EdgeInsets.zero,
+                controller: scrollController,
+                physics: platformClampingPhysics,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: Obx(() {
+                      final hasTopic = _topic.value != null;
+                      return Row(
+                        spacing: 10,
+                        children: [
+                          TextButton(
+                            style: TextButton.styleFrom(
+                              overlayColor: hasTopic
+                                  ? Colors.transparent
+                                  : null,
+                              splashFactory: hasTopic
+                                  ? NoSplash.splashFactory
+                                  : null,
+                              shape: hasTopic
+                                  ? null
+                                  : RoundedRectangleBorder(
+                                      side: BorderSide(
+                                        color: hasTopic
+                                            ? Colors.transparent
+                                            : theme.colorScheme.outline
+                                                  .withValues(
+                                                    alpha: 0.2,
+                                                  ),
                                       ),
-                                style: TextStyle(
-                                  color: hasTopic
-                                      ? null
-                                      : theme.colorScheme.outline,
-                                ),
+                                      borderRadius: const BorderRadius.all(
+                                        Radius.circular(25),
+                                      ),
+                                    ),
+                              minimumSize: Size.zero,
+                              padding: hasTopic
+                                  ? const EdgeInsets.symmetric(vertical: 12)
+                                  : const EdgeInsets.all(12),
+                              visualDensity: VisualDensity.compact,
+                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            ),
+                            onPressed: _onSelectTopic,
+                            child: Text.rich(
+                              TextSpan(
+                                children: [
+                                  WidgetSpan(
+                                    alignment: .middle,
+                                    child: Padding(
+                                      padding: const EdgeInsets.only(right: 5),
+                                      child: Icon(
+                                        CustomIcons.topic_tag,
+                                        size: 18,
+                                        color: hasTopic
+                                            ? null
+                                            : theme.colorScheme.outline,
+                                      ),
+                                    ),
+                                  ),
+                                  TextSpan(
+                                    text: hasTopic
+                                        ? _topic.value!.second
+                                        : tr(
+                                            'pages.dynamics_create.view.text_3ff8a9c2',
+                                          ),
+                                    style: TextStyle(
+                                      color: hasTopic
+                                          ? null
+                                          : theme.colorScheme.outline,
+                                    ),
+                                  ),
+                                ],
                               ),
-                            ],
+                            ),
+                          ),
+                          if (hasTopic)
+                            iconButton(
+                              size: 22,
+                              iconSize: 16,
+                              icon: const Icon(Icons.clear),
+                              bgColor: theme.colorScheme.onInverseSurface,
+                              iconColor: theme.colorScheme.onSurfaceVariant,
+                              onPressed: () => _topic.value = null,
+                            ),
+                        ],
+                      );
+                    }),
+                  ),
+                  const SizedBox(height: 5),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: TextField(
+                      controller: _titleEditCtr,
+                      style: const TextStyle(fontWeight: FontWeight.bold),
+                      decoration: InputDecoration(
+                        hintText: tr(
+                          'pages.dynamics_create.view.hinttext_54918800',
+                        ),
+                        isDense: true,
+                        visualDensity: .standard,
+                        contentPadding: EdgeInsets.zero,
+                        border: const OutlineInputBorder(
+                          gapPadding: 0,
+                          borderSide: BorderSide.none,
+                        ),
+                        hintStyle: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          color: theme.colorScheme.outline.withValues(
+                            alpha: 0.7,
                           ),
                         ),
                       ),
-                      if (hasTopic)
-                        iconButton(
-                          size: 22,
-                          iconSize: 16,
-                          icon: const Icon(Icons.clear),
-                          bgColor: theme.colorScheme.onInverseSurface,
-                          iconColor: theme.colorScheme.onSurfaceVariant,
-                          onPressed: () => _topic.value = null,
-                        ),
-                    ],
-                  );
-                }),
-              ),
-              const SizedBox(height: 5),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: TextField(
-                  controller: _titleEditCtr,
-                  style: const TextStyle(fontWeight: FontWeight.bold),
-                  decoration: InputDecoration(
-                    hintText: tr(
-                      'pages.dynamics_create.view.hinttext_54918800',
-                    ),
-                    isDense: true,
-                    visualDensity: .standard,
-                    contentPadding: EdgeInsets.zero,
-                    border: const OutlineInputBorder(
-                      gapPadding: 0,
-                      borderSide: BorderSide.none,
-                    ),
-                    hintStyle: TextStyle(
-                      fontWeight: FontWeight.bold,
-                      color: theme.colorScheme.outline.withValues(alpha: 0.7),
+                      inputFormatters: [LengthLimitingTextInputFormatter(20)],
                     ),
                   ),
-                  inputFormatters: [LengthLimitingTextInputFormatter(20)],
-                ),
-              ),
-              const SizedBox(height: 5),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: _buildEditWidget(),
-              ),
-              const SizedBox(height: 16),
-              _buildReserveItem(),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Obx(() => _buildPubTimeWidget),
-                    Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                  const SizedBox(height: 5),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: _buildEditWidget(),
+                  ),
+                  const SizedBox(height: 16),
+                  _buildReserveItem(),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Obx(_buildReplyOptionWidget),
-                        const SizedBox(height: 5),
-                        Obx(_buildPrivateWidget),
+                        Obx(() => _buildPubTimeWidget),
+                        Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Obx(_buildReplyOptionWidget),
+                            const SizedBox(height: 5),
+                            Obx(_buildPrivateWidget),
+                          ],
+                        ),
                       ],
                     ),
-                  ],
-                ),
+                  ),
+                  const SizedBox(height: 10),
+                  _buildImageList(),
+                ],
               ),
-              const SizedBox(height: 10),
-              _buildImageList(),
-            ],
-          ),
+            ),
+            _buildToolbar,
+            buildPanelContainer(Colors.transparent),
+          ],
         ),
-        _buildToolbar,
-        buildPanelContainer(Colors.transparent),
-      ],
+      ),
     );
   }
 
@@ -343,7 +356,7 @@ class _CreateDynPanelState extends CommonRichTextPubPageState<CreateDynPanel> {
                   theme.colorScheme.secondaryContainer,
                 ),
               ),
-              onPressed: Get.back,
+              onPressed: () => Navigator.maybePop(context),
               icon: Icon(
                 Icons.arrow_back_outlined,
                 size: 18,
@@ -795,6 +808,19 @@ class _CreateDynPanelState extends CommonRichTextPubPageState<CreateDynPanel> {
     }
   }
 
+  Widget _guard(Widget child) => DiscardGuard(
+    changed: () =>
+        editController.rawText != _initialText ||
+        !listEquals(_initialImages, imageList) ||
+        _titleEditCtr.text != (widget.title ?? '') ||
+        _topic.value != widget.topic ||
+        _replyOption.value != widget.replyOption ||
+        _isPrivate.value != widget.isPrivate ||
+        _publishTime.value != null ||
+        _reserveCard.value != null,
+    sheet: _sheet,
+    child: child,
+  );
   @override
   void onSave() {}
 

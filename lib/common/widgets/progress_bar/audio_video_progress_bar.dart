@@ -545,6 +545,7 @@ class RenderProgressBar extends RenderBox implements MouseTrackerAnnotation {
       _progress = clamp;
       _thumbValue = _proportionOfTotal(clamp);
     }
+    markNeedsSemanticsUpdate();
     markNeedsPaint();
   }
 
@@ -560,6 +561,7 @@ class RenderProgressBar extends RenderBox implements MouseTrackerAnnotation {
     if (!_userIsDraggingThumb) {
       _thumbValue = _proportionOfTotal(progress);
     }
+    markNeedsSemanticsUpdate();
     markNeedsPaint();
   }
 
@@ -589,6 +591,7 @@ class RenderProgressBar extends RenderBox implements MouseTrackerAnnotation {
       return;
     }
     _onSeek = value;
+    markNeedsSemanticsUpdate();
   }
 
   /// A callback when the thumb starts being dragged.
@@ -907,9 +910,9 @@ class RenderProgressBar extends RenderBox implements MouseTrackerAnnotation {
           tr(
             'common.widgets.progress_bar.audio_video_progress_bar.label_cd2e8707',
           ) //'Progress bar';
-      ..value = '${(_thumbValue * 100).round()}%'
-      // increase action
-      ..onIncrease = increaseAction;
+      ..value = '${(_thumbValue * 100).round()}%';
+    if (onSeek == null || total <= 0) return;
+    config.onIncrease = increaseAction;
     final increased = _thumbValue + _semanticActionUnit;
     config
       ..increasedValue = '${((increased).clamp(0.0, 1.0) * 100).round()}%'
@@ -926,7 +929,7 @@ class RenderProgressBar extends RenderBox implements MouseTrackerAnnotation {
   void increaseAction() {
     final newValue = _thumbValue + _semanticActionUnit;
     _thumbValue = (newValue).clamp(0.0, 1.0);
-    onSeek?.call(_currentThumbDuration());
+    onSeek?.call(_currentThumbDurationInMilliseconds());
     markNeedsPaint();
     markNeedsSemanticsUpdate();
   }
@@ -934,7 +937,7 @@ class RenderProgressBar extends RenderBox implements MouseTrackerAnnotation {
   void decreaseAction() {
     final newValue = _thumbValue - _semanticActionUnit;
     _thumbValue = (newValue).clamp(0.0, 1.0);
-    onSeek?.call(_currentThumbDuration());
+    onSeek?.call(_currentThumbDurationInMilliseconds());
     markNeedsPaint();
     markNeedsSemanticsUpdate();
   }

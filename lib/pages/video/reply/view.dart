@@ -1,7 +1,7 @@
+import 'package:pilinarafuture/pages/video/reply/locate.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/skeleton/video_reply.dart';
 import 'package:pilinarafuture/common/sliver_single_child_delegate.dart';
-import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/filtered_replies.dart';
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
@@ -15,6 +15,7 @@ import 'package:pilinarafuture/pages/common/reply/reply_footer_mixin.dart';
 import 'package:pilinarafuture/pages/common/reply/vote/reply_vote_item.dart';
 import 'package:pilinarafuture/pages/video/reply/controller.dart';
 import 'package:pilinarafuture/pages/video/reply/widgets/reply_item_grpc.dart';
+import 'package:pilinarafuture/pages/video/reply/widgets/reply_sort_button.dart';
 import 'package:pilinarafuture/utils/feed_back.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
@@ -90,23 +91,21 @@ class _VideoReplyPanelState extends State<VideoReplyPanel>
                     return Row(
                       mainAxisAlignment: .spaceBetween,
                       children: [
-                        Text(
-                          sortType.desc,
-                          style: const TextStyle(fontSize: 13),
-                        ),
-                        TextButton.icon(
-                          style: Style.buttonStyle,
-                          onPressed: controller.queryBySort,
-                          icon: Icon(
-                            Icons.sort,
-                            size: 16,
-                            color: colorScheme.secondary,
+                        Expanded(
+                          child: Text(
+                            sortType.desc,
+                            style: const TextStyle(
+                              fontSize: 14,
+                              fontWeight: .w600,
+                            ),
                           ),
-                          label: Text(
-                            sortType.descShort,
-                            style: TextStyle(
-                              fontSize: 13,
-                              color: colorScheme.secondary,
+                        ),
+                        Flexible(
+                          child: Align(
+                            alignment: Alignment.centerRight,
+                            child: ReplySortButton(
+                              label: sortType.descShort,
+                              onPressed: controller.queryBySort,
                             ),
                           ),
                         ),
@@ -156,6 +155,30 @@ class _VideoReplyPanelState extends State<VideoReplyPanel>
     );
   }
 
+  final _targetKey = GlobalKey();
+  bool _locating = false;
+
+  void _locate(ScrollPosition position) {
+    final id = controller.targetRootRpId;
+    if (id == null || _locating) return;
+    _locating = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      bool active() =>
+          mounted && !controller.isClosed && controller.targetRootRpId == id;
+      try {
+        if (await revealVideoReply(position, _targetKey, active) && active()) {
+          await controller.colorAnimController.forward(from: 0);
+        }
+      } finally {
+        if (active()) {
+          controller.clearTargetRootRpId();
+          controller.loadingState.refresh();
+        }
+        _locating = false;
+      }
+    });
+  }
+
   Widget _buildBody(LoadingState<List<ReplyInfo>?> loadingState) {
     switch (loadingState) {
       case Loading():
@@ -174,8 +197,15 @@ class _VideoReplyPanelState extends State<VideoReplyPanel>
           if (hasVote) {
             count++;
           }
+          final target = controller.targetRootRpId;
+          final targetIndex = target == null
+              ? -1
+              : response.indexWhere((item) => item.id == target);
           return SliverList.builder(
             itemBuilder: (context, index) {
+              if (targetIndex >= 0 && !_locating) {
+                _locate(Scrollable.of(context).position);
+              }
               if (hasVote) {
                 if (index == 0) {
                   return buildVoteCard(context, colorScheme, voteCard);
@@ -204,8 +234,12 @@ class _VideoReplyPanelState extends State<VideoReplyPanel>
                     controller.replyType,
                   ),
                 );
-                if (item.id == controller.targetRootRpId) {
-                  return controller.colorAnimWrapper(colorScheme, child);
+                if (index == targetIndex &&
+                    controller.targetRootRpId == target) {
+                  return KeyedSubtree(
+                    key: _targetKey,
+                    child: controller.colorAnimWrapper(colorScheme, child),
+                  );
                 }
                 return child;
               }

@@ -106,15 +106,16 @@ Future<void> _initAppPath() async {
 }
 
 void configureNavigation(AppNavigation nav) {
-  nav.onAddressChanged = RouteRestoreService.instance.addressChanged;
-  nav.observers = [
-    GetObserver(null, Get.routing),
-    RouteParametersObserver(),
-    routeObserver,
-    routeStackObserver,
-    RouteRestoreService.instance,
-    FlutterSmartDialog.observer,
-  ];
+  nav
+    ..onAddressChanged = RouteRestoreService.instance.addressChanged
+    ..observers = [
+      GetObserver(null, Get.routing),
+      RouteParametersObserver(),
+      routeObserver,
+      routeStackObserver,
+      RouteRestoreService.instance,
+      FlutterSmartDialog.observer,
+    ];
 }
 
 void main() async {
@@ -266,9 +267,9 @@ void main() async {
             : .hidden
         ..isWindowControlButtonsVisible = true
         ..bounds = bounds
-        ..minimumSize = minSize
         ..isVisibleInTaskbar = true
         ..title = Constants.appName;
+      if (!PlatformUtils.isLinux) window.minimumSize = minSize;
       if (useContentUnderTitleBar) window.setContentUnderTitleBar(true);
       // phosh 等 Wayland 手机/平板的面板是 layer-shell，窗口以全屏状态恢复时
       // 会压在状态栏下面（GDK 不感知 exclusive zone）。
@@ -279,8 +280,8 @@ void main() async {
         window.maximize();
       }
       void show([_]) => window
-        ..focus()
-        ..show();
+        ..show()
+        ..focus();
       switch (WidgetsBinding.instance.schedulerPhase) {
         case .idle || .postFrameCallbacks:
           WidgetsBinding.instance.scheduleFrameCallback(show);
@@ -377,7 +378,10 @@ class MyApp extends StatelessWidget {
   static Widget _builder(BuildContext context, Widget? child) {
     final uiScale = Pref.uiScale;
     var mediaQuery = MediaQuery.of(context);
-    final textScaler = TextScaler.linear(Pref.defaultTextScale);
+    final scale = Pref.defaultTextScale;
+    final textScaler = scale == 1
+        ? mediaQuery.textScaler
+        : TextScaler.linear(scale);
 
     // 修复 HyperOS 小窗/自由窗口模式下 MediaQuery 异常上报接近整个窗口
     // 高度的安全区 padding，导致内容被顶出屏幕只剩底栏的问题。

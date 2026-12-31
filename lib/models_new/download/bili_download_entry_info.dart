@@ -127,7 +127,7 @@ class BiliDownloadEntryInfo with MultiSelectData {
                   tr(
                     'models_new.download.bili_download_entry_info.text_c25d74d1',
                   ),
-                  style: TextStyle(fontSize: 13),
+                  style: const TextStyle(fontSize: 13),
                 ),
                 onTap: () {
                   if (ep case final ep?) {
@@ -159,7 +159,7 @@ class BiliDownloadEntryInfo with MultiSelectData {
                     tr(
                       'models_new.download.bili_download_entry_info.text_51541381',
                     ),
-                    style: TextStyle(fontSize: 13),
+                    style: const TextStyle(fontSize: 13),
                   ),
                   onTap: () => PathUtils.openDir(entryDirPath),
                 )
@@ -170,7 +170,7 @@ class BiliDownloadEntryInfo with MultiSelectData {
                     tr(
                       'models_new.download.bili_download_entry_info.text_40a9e8d2',
                     ),
-                    style: TextStyle(fontSize: 13),
+                    style: const TextStyle(fontSize: 13),
                   ),
                   onTap: () => Utils.copyText(entryDirPath),
                 ),

@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/common/widgets/video_card/cover_flight.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/button/icon_button.dart';
@@ -29,6 +30,7 @@ class VideoCardHLater extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final flight = VideoCardFlight(context, videoItem.pic);
     final theme = Theme.of(context);
     final enableMultiSelect = ctr.enableMultiSelect.value;
 
@@ -43,9 +45,11 @@ class VideoCardHLater extends StatelessWidget {
       child: InkWell(
         onLongPress: onLongPress,
         onSecondaryTap: PlatformUtils.isMobile ? null : onLongPress,
-        onTap: enableMultiSelect
-            ? () => ctr.onSelect(videoItem)
-            : () => onPushLater(videoItem, onViewLater: onViewLater),
+        onTap: flight.tap(
+          enableMultiSelect
+              ? () => ctr.onSelect(videoItem)
+              : () => onPushLater(videoItem, onViewLater: onViewLater),
+        ),
         child: Padding(
           padding: const EdgeInsets.symmetric(
             horizontal: Style.safeSpace,
@@ -63,11 +67,13 @@ class VideoCardHLater extends StatelessWidget {
                     return Stack(
                       clipBehavior: Clip.none,
                       children: [
-                        NetworkImgLayer(
-                          src: videoItem.pic,
-                          width: maxWidth,
-                          height: maxHeight,
-                          cacheWidth: videoItem.dimension?.cacheWidth,
+                        flight.cover(
+                          NetworkImgLayer(
+                            src: videoItem.pic,
+                            width: maxWidth,
+                            height: maxHeight,
+                            cacheWidth: videoItem.dimension?.cacheWidth,
+                          ),
                         ),
                         ?videoItem.label,
                         ...videoItem.progressIndicator(theme.colorScheme),

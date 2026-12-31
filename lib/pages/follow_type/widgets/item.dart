@@ -1,6 +1,5 @@
+import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/router/navigation.dart';
-import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
-import 'package:pilinarafuture/models/common/image_type.dart';
 import 'package:pilinarafuture/models_new/follow/list.dart';
 import 'package:pilinarafuture/utils/global_data.dart';
 import 'package:material_ui/material_ui.dart';
@@ -35,11 +34,11 @@ class FollowTypeItem extends StatelessWidget {
           child: Row(
             spacing: 10,
             children: [
-              NetworkImgLayer(
-                width: 45,
-                height: 45,
-                type: ImageType.avatar,
-                src: item.face,
+              PendantAvatar(
+                pendantImage: item.pendantImage,
+                item.face,
+                size: 45,
+                mid: item.mid,
               ),
               Expanded(
                 child: Column(

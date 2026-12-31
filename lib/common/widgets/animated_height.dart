@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/common/app_motion.dart';
 import 'package:pilinarafuture/utils/extension/num_ext.dart';
 import 'package:flutter/rendering.dart'
     show ClipRectLayer, LayerHandle, RenderAnimatedSize, RenderProxyBox;
@@ -7,142 +8,11 @@ typedef Heights = ({double from, double to});
 
 /// ref [AnimatedSize]
 
-class AnimatedHeightWidgetExt extends AnimatedHeightWidget {
-  const AnimatedHeightWidgetExt({
-    super.key,
-    required super.child,
-    super.curve,
-    required super.duration,
-    super.reverseDuration,
-    super.clipBehavior,
-    required super.expand,
-  });
-
-  @override
-  State<AnimatedHeightWidget> createState() => _AnimatedHeightWidgetExtState();
-}
-
-class _AnimatedHeightWidgetExtState extends _AnimatedHeightWidgetState {
-  @override
-  Widget build(BuildContext context) {
-    return AnimatedHeightExt(
-      curve: widget.curve,
-      duration: widget.duration,
-      reverseDuration: widget.reverseDuration,
-      vsync: this,
-      clipBehavior: widget.clipBehavior,
-      expand: widget.expand,
-      child: widget.child,
-    );
-  }
-}
-
-class AnimatedHeightExt extends AnimatedHeight {
-  const AnimatedHeightExt({
-    super.key,
-    required super.child,
-    super.curve,
-    required super.duration,
-    super.reverseDuration,
-    required super.vsync,
-    super.clipBehavior,
-    required super.expand,
-  });
-
-  @override
-  RenderAnimatedHeight createRenderObject(BuildContext context) {
-    return RenderAnimatedHeightExt(
-      duration: duration,
-      reverseDuration: reverseDuration,
-      curve: curve,
-      vsync: vsync,
-      clipBehavior: clipBehavior,
-      expand: expand,
-    );
-  }
-}
-
-class RenderAnimatedHeightExt extends RenderAnimatedHeight {
-  RenderAnimatedHeightExt({
-    required super.vsync,
-    required super.duration,
-    super.reverseDuration,
-    super.curve,
-    super.clipBehavior,
-    required super.expand,
-  });
-
-  bool get _isInvisible => !isAnimating && !expand;
-
-  @override
-  double animTo(Size childSize) => expand ? childSize.height : 0.0;
-
-  @override
-  void performLayout() {
-    if (_isInvisible) {
-      _heights = const (from: 0, to: 0);
-      child!.layout(constraints);
-      size = constraints.constrain(.zero);
-      return;
-    }
-
-    super.performLayout();
-  }
-
-  @override
-  void paint(PaintingContext context, Offset offset) {
-    if (_isInvisible) {
-      _clipRectLayer.layer = null;
-      return;
-    }
-
-    super.paint(context, offset);
-  }
-}
-
-class AnimatedHeightWidget extends StatefulWidget {
-  const AnimatedHeightWidget({
-    super.key,
-    required this.child,
-    this.curve = Curves.linear,
-    required this.duration,
-    this.reverseDuration,
-    this.clipBehavior = .hardEdge,
-    required this.expand,
-  });
-
-  final Widget child;
-  final Curve curve;
-  final Duration duration;
-  final Duration? reverseDuration;
-  final Clip clipBehavior;
-  final bool expand;
-
-  @override
-  State<AnimatedHeightWidget> createState() => _AnimatedHeightWidgetState();
-}
-
-class _AnimatedHeightWidgetState extends State<AnimatedHeightWidget>
-    with SingleTickerProviderStateMixin {
-  @override
-  Widget build(BuildContext context) {
-    return AnimatedHeight(
-      curve: widget.curve,
-      duration: widget.duration,
-      reverseDuration: widget.reverseDuration,
-      vsync: this,
-      clipBehavior: widget.clipBehavior,
-      expand: widget.expand,
-      child: widget.child,
-    );
-  }
-}
-
 class AnimatedHeight extends SingleChildRenderObjectWidget {
   const AnimatedHeight({
     super.key,
     required Widget super.child,
-    this.curve = Curves.linear,
+    this.curve = AppMotion.move,
     required this.duration,
     this.reverseDuration,
     required this.vsync,
@@ -190,7 +60,7 @@ class RenderAnimatedHeight extends RenderProxyBox {
     required this._vsync,
     required Duration duration,
     Duration? reverseDuration,
-    this._curve = Curves.linear,
+    this._curve = AppMotion.move,
     this._clipBehavior = .hardEdge,
     required this._expand,
   }) {

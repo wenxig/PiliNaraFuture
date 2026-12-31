@@ -1,3 +1,6 @@
+import 'package:pilinarafuture/plugin/pl_player/widgets/common_btn.dart';
+import 'package:pilinarafuture/common/app_motion.dart';
+import 'package:pilinarafuture/common/widgets/press_feedback.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 
 import 'dart:async';
@@ -28,7 +31,7 @@ class PlayOrPauseButtonState extends State<PlayOrPauseButton>
     controller = AnimationController(
       vsync: this,
       value: player.state.playing ? 1 : 0,
-      duration: const Duration(milliseconds: 200),
+      duration: AppMotion.standard,
     );
     subscription = player.stream.playing.listen((playing) {
       if (playing) {
@@ -49,24 +52,27 @@ class PlayOrPauseButtonState extends State<PlayOrPauseButton>
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      width: 42,
-      height: 34,
+      width: ComBtn.bottomTarget,
+      height: ComBtn.bottomTarget,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: widget.plPlayerController.onDoubleTapCenter,
-        child: Center(
-          child: AnimatedIcon(
-            semanticLabel: player.state.playing
-                ? tr(
-                    'plugin.pl_player.widgets.play_pause_btn.semanticlabel_8d12fc0d',
-                  )
-                : tr(
-                    'plugin.pl_player.widgets.play_pause_btn.semanticlabel_c3396195',
-                  ),
-            progress: controller,
-            icon: AnimatedIcons.play_pause,
-            color: Colors.white,
-            size: 20,
+        child: PressFeedback(
+          enabled: true,
+          child: Center(
+            child: AnimatedIcon(
+              semanticLabel: player.state.playing
+                  ? tr(
+                      'plugin.pl_player.widgets.play_pause_btn.semanticlabel_8d12fc0d',
+                    )
+                  : tr(
+                      'plugin.pl_player.widgets.play_pause_btn.semanticlabel_c3396195',
+                    ),
+              progress: controller.drive(CurveTween(curve: Curves.easeInOut)),
+              icon: AnimatedIcons.play_pause,
+              color: Colors.white,
+              size: 20,
+            ),
           ),
         ),
       ),

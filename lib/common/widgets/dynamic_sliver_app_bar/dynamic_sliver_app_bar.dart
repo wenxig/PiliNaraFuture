@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/common/app_motion.dart';
 /*
  * This file is part of PiliPlus
  *
@@ -117,8 +118,8 @@ class _SliverAppBarDelegate extends SliverPersistentHeaderDelegate {
         (shrinkOffset > maxExtent - minExtent);
     final effectiveTitle = AnimatedOpacity(
       opacity: isScrolledUnder ? 1 : 0,
-      duration: const Duration(milliseconds: 500),
-      curve: const Cubic(0.2, 0.0, 0.0, 1.0),
+      duration: AppMotion.title,
+      curve: AppMotion.out,
       child: title,
     );
 
@@ -200,6 +201,21 @@ class _SliverAppBarDelegate extends SliverPersistentHeaderDelegate {
   String toString() {
     return '${describeIdentity(this)}(topPadding: ${topPadding.toStringAsFixed(1)}, bottomHeight: ${_bottomHeight.toStringAsFixed(1)}, ...)';
   }
+}
+
+/// Extra height shared by a stretching cover and its enclosing pinned sliver.
+/// The rest of the scroll view keeps its original layout while idle.
+class HeaderStretch extends InheritedWidget {
+  const HeaderStretch({super.key, required this.extent, required super.child});
+
+  final double extent;
+
+  static double of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<HeaderStretch>()?.extent ?? 0;
+
+  @override
+  bool updateShouldNotify(HeaderStretch oldWidget) =>
+      oldWidget.extent != extent;
 }
 
 class DynamicSliverAppBar extends StatelessWidget {
@@ -307,6 +323,7 @@ class DynamicSliverAppBar extends StatelessWidget {
         topPadding + kToolbarHeight + bottomHeight + 1;
 
     return SliverPinnedHeader(
+      stretch: HeaderStretch.of(context),
       onPerformLayout: onPerformLayout,
       delegate: _SliverAppBarDelegate(
         leading: leading,

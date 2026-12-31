@@ -1,3 +1,7 @@
+import 'package:pilinarafuture/models/video_reply_preview.dart';
+import 'package:pilinarafuture/grpc/reply.dart';
+import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
+    show Mode;
 import 'package:pilinarafuture/i18n/strings.dart';
 
 import 'dart:math';
@@ -107,6 +111,36 @@ class SearchVideoController
     return super.customHandleResponse(isRefresh, response);
   }
 
+  final _previews = <int, Future<VideoReplyPreview?>>{};
+
+  Future<VideoReplyPreview?> previewFor(int aid) =>
+      _previews.putIfAbsent(aid, () async {
+        try {
+          final result = await ReplyGrpc.mainList(
+            type: 1,
+            oid: aid,
+            mode: Mode.MAIN_LIST_HOT,
+            skipEmptyPages: false,
+            offset: null,
+          );
+          final data = result.dataOrNull;
+          if (data == null) return null;
+          for (final reply in data.replies) {
+            final text = reply.content.message.trim();
+            if (text.isNotEmpty && reply.id.toInt() > 0) {
+              return VideoReplyPreview(
+                id: reply.id,
+                author: reply.member.name,
+                text: text,
+              );
+            }
+          }
+        } catch (e) {
+          debugPrint('Search reply preview: $e');
+        }
+        return null;
+      });
+
   final Rx<ArchiveFilterType> selectedType = ArchiveFilterType.totalrank.obs;
   VideoPubTimeType? pubTimeType = VideoPubTimeType.all;
   late DateTime pubBeginDate;
@@ -199,7 +233,7 @@ class SearchVideoController
                 const SizedBox(height: 10),
                 Text(
                   tr('pages.search_panel.video.controller.text_e8ff4d33'),
-                  style: TextStyle(fontSize: 16),
+                  style: const TextStyle(fontSize: 16),
                 ),
                 const SizedBox(height: 10),
                 Wrap(
@@ -260,7 +294,7 @@ class SearchVideoController
                     Expanded(child: dateWidget()),
                     Text(
                       tr('pages.search_panel.video.controller.text_65edbf9f'),
-                      style: TextStyle(fontSize: 13),
+                      style: const TextStyle(fontSize: 13),
                     ),
                     Expanded(child: dateWidget(false)),
                   ],
@@ -268,7 +302,7 @@ class SearchVideoController
                 const SizedBox(height: 20),
                 Text(
                   tr('pages.search_panel.video.controller.text_541b7c68'),
-                  style: TextStyle(fontSize: 16),
+                  style: const TextStyle(fontSize: 16),
                 ),
                 const SizedBox(height: 10),
                 Wrap(
@@ -294,7 +328,7 @@ class SearchVideoController
                 const SizedBox(height: 20),
                 Text(
                   tr('pages.search_panel.video.controller.text_c61e3c70'),
-                  style: TextStyle(fontSize: 16),
+                  style: const TextStyle(fontSize: 16),
                 ),
                 const SizedBox(height: 10),
                 Wrap(

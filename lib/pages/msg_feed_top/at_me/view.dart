@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/common/widgets/video_card/cover_flight.dart';
+import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/skeleton/msg_feed_top.dart';
@@ -11,7 +13,6 @@ import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/grpc/bilibili/app/im/v1.pbenum.dart'
     show IMSettingType;
 import 'package:pilinarafuture/http/loading_state.dart';
-import 'package:pilinarafuture/models/common/image_type.dart';
 import 'package:pilinarafuture/models_new/msg/msg_at/item.dart';
 import 'package:pilinarafuture/pages/msg_feed_top/at_me/controller.dart';
 import 'package:pilinarafuture/pages/whisper_settings/view.dart';
@@ -100,6 +101,7 @@ class _AtMePageState extends State<AtMePage> {
                 _atMeController.onLoadMore();
               }
               final item = response[index];
+              final flight = VideoCardFlight(context, item.item?.image);
               void onLongPress() => showConfirmDialog(
                 context: context,
                 title: Text(tr('pages.msg_feed_top.at_me.view.text_a05abc4a')),
@@ -107,7 +109,7 @@ class _AtMePageState extends State<AtMePage> {
               );
               return ListTile(
                 safeArea: true,
-                onTap: () {
+                onTap: flight.tap(() {
                   String? nativeUri = item.item?.nativeUri;
                   if (nativeUri == null ||
                       nativeUri.isEmpty ||
@@ -115,16 +117,15 @@ class _AtMePageState extends State<AtMePage> {
                     return;
                   }
                   PiliScheme.routePushFromUrl(nativeUri);
-                },
+                }),
                 onLongPress: onLongPress,
                 onSecondaryTap: PlatformUtils.isMobile ? null : onLongPress,
                 leading: GestureDetector(
                   onTap: () => nav.space(item.user?.mid),
-                  child: NetworkImgLayer(
-                    width: 45,
-                    height: 45,
-                    type: ImageType.avatar,
-                    src: item.user?.avatar,
+                  child: PendantAvatar(
+                    item.user?.avatar,
+                    size: 45,
+                    mid: item.user?.mid,
                   ),
                 ),
                 title: Text.rich(
@@ -173,12 +174,14 @@ class _AtMePageState extends State<AtMePage> {
                   ],
                 ),
                 trailing: item.item?.image?.isNotEmpty == true
-                    ? NetworkImgLayer(
-                        width: 45,
-                        height: 45,
-                        src: item.item?.image,
-                        borderRadius: const BorderRadius.all(
-                          Radius.circular(8),
+                    ? flight.cover(
+                        NetworkImgLayer(
+                          width: 45,
+                          height: 45,
+                          src: item.item?.image,
+                          borderRadius: const BorderRadius.all(
+                            Radius.circular(8),
+                          ),
                         ),
                       )
                     : null,

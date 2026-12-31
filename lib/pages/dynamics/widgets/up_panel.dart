@@ -1,13 +1,13 @@
+import 'package:pilinarafuture/common/widgets/sliver/sliver_morph.dart';
+import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
-import 'package:pilinarafuture/common/assets.dart';
-import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
+import 'package:pilinarafuture/common/widgets/custom_icon.dart';
 import 'package:pilinarafuture/models/common/dynamic/up_panel_position.dart';
 import 'package:pilinarafuture/models/dynamics/up.dart';
 import 'package:pilinarafuture/pages/dynamics/controller.dart';
 import 'package:pilinarafuture/utils/accounts.dart';
-import 'package:pilinarafuture/utils/extension/num_ext.dart';
 import 'package:pilinarafuture/utils/feed_back.dart';
 import 'package:pilinarafuture/utils/global_data.dart';
 import 'package:pilinarafuture/utils/page_utils.dart';
@@ -102,12 +102,15 @@ class _UpPanelState extends State<UpPanel> {
             ),
           ),
         ),
-        if (controller.showLiveUp && liveList != null && liveList.isNotEmpty)
-          SliverList.builder(
-            itemCount: liveList.length,
-            itemBuilder: (context, index) {
-              return upItemBuild(theme, liveList[index]);
-            },
+        if (liveList != null && liveList.isNotEmpty)
+          SliverMorph(
+            open: controller.showLiveUp,
+            sliver: SliverList.builder(
+              itemCount: liveList.length,
+              itemBuilder: (context, index) {
+                return upItemBuild(theme, liveList[index]);
+              },
+            ),
           ),
         SliverToBoxAdapter(
           child: upItemBuild(theme, UpItem(face: '', uname: '全部动态', mid: -1)),
@@ -163,27 +166,29 @@ class _UpPanelState extends State<UpPanel> {
 
     Widget avatar;
     if (isAll) {
-      avatar = DecoratedBox(
-        decoration: const BoxDecoration(
+      avatar = Container(
+        width: 38,
+        height: 38,
+        decoration: BoxDecoration(
           shape: .circle,
-          color: Color(0xFF5CB67B),
+          color: theme.colorScheme.primary,
         ),
-        child: Image.asset(
-          width: 38,
-          height: 38,
-          cacheWidth: 38.cacheSize(context),
-          Assets.logo2,
+        child: Icon(
+          currentMid == item.mid
+              ? CustomIcons.motion_photos_on
+              : CustomIcons.motion_photos_on_outlined,
+          size: 24,
           color: Colors.white,
         ),
       );
     } else {
       avatar = Padding(
         padding: const .symmetric(horizontal: 4),
-        child: NetworkImgLayer(
-          width: 38,
-          height: 38,
-          src: item.face,
-          type: .avatar,
+        child: PendantAvatar(
+          pendantImage: item.pendantImage,
+          item.face,
+          size: 38,
+          mid: item.mid,
         ),
       );
       if (isLive) {
@@ -239,7 +244,7 @@ class _UpPanelState extends State<UpPanel> {
         onLongPress: !isAll ? toMemberPage : null,
         onSecondaryTap: !isAll && !PlatformUtils.isMobile ? toMemberPage : null,
         child: Opacity(
-          opacity: isCurrent ? 1 : 0.6,
+          opacity: isAll || isCurrent ? 1 : 0.6,
           child: Column(
             spacing: 4,
             mainAxisSize: .min,

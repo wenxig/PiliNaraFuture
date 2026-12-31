@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/common/widgets/video_card/cover_flight.dart';
+import 'package:pilinarafuture/common/widgets/video_card/card_title.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/badge.dart';
@@ -32,6 +34,7 @@ class VideoCardHMemberVideo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final flight = VideoCardFlight(context, videoItem.cover);
     final theme = Theme.of(context);
     void onLongPress() => imageSaveDialog(
       title: videoItem.title,
@@ -46,34 +49,36 @@ class VideoCardHMemberVideo extends StatelessWidget {
           InkWell(
             onLongPress: onLongPress,
             onSecondaryTap: PlatformUtils.isMobile ? null : onLongPress,
-            onTap:
-                onTap ??
-                () {
-                  final isPgc = videoItem.isPgc == true;
-                  final isPugv = videoItem.isPugv == true;
-                  if ((isPgc || isPugv) && videoItem.uri?.isNotEmpty == true) {
-                    if (PageUtils.viewPgcFromUri(
-                      videoItem.uri!,
-                      isPgc: isPgc,
-                    )) {
+            onTap: flight.tap(
+              onTap ??
+                  () {
+                    final isPgc = videoItem.isPgc == true;
+                    final isPugv = videoItem.isPugv == true;
+                    if ((isPgc || isPugv) &&
+                        videoItem.uri?.isNotEmpty == true) {
+                      if (PageUtils.viewPgcFromUri(
+                        videoItem.uri!,
+                        isPgc: isPgc,
+                      )) {
+                        return;
+                      }
+                    }
+                    if (videoItem.bvid == null || videoItem.cid == null) {
                       return;
                     }
-                  }
-                  if (videoItem.bvid == null || videoItem.cid == null) {
-                    return;
-                  }
-                  bool isVertical = false;
-                  if (videoItem.uri case final uri?) {
-                    isVertical = uri.isVerticalFromUri;
-                  }
-                  PageUtils.toVideoPage(
-                    bvid: videoItem.bvid,
-                    cid: videoItem.cid!,
-                    cover: videoItem.cover,
-                    title: videoItem.title,
-                    isVertical: isVertical,
-                  );
-                },
+                    bool isVertical = false;
+                    if (videoItem.uri case final uri?) {
+                      isVertical = uri.isVerticalFromUri;
+                    }
+                    PageUtils.toVideoPage(
+                      bvid: videoItem.bvid,
+                      cid: videoItem.cid!,
+                      cover: videoItem.cover,
+                      title: videoItem.title,
+                      isVertical: isVertical,
+                    );
+                  },
+            ),
             child: Padding(
               padding: const EdgeInsets.symmetric(
                 horizontal: Style.safeSpace,
@@ -91,15 +96,17 @@ class VideoCardHMemberVideo extends StatelessWidget {
                         return Stack(
                           clipBehavior: Clip.none,
                           children: [
-                            NetworkImgLayer(
-                              src: videoItem.cover,
-                              width: maxWidth,
-                              height: maxHeight,
+                            flight.cover(
+                              NetworkImgLayer(
+                                src: videoItem.cover,
+                                width: maxWidth,
+                                height: maxHeight,
+                              ),
                             ),
                             if (fromViewAid == videoItem.param)
                               Positioned.fill(
                                 child: DecoratedBox(
-                                  decoration: BoxDecoration(
+                                  decoration: const BoxDecoration(
                                     borderRadius: Style.mdRadius,
                                     color: Colors.black54,
                                   ),
@@ -108,7 +115,7 @@ class VideoCardHMemberVideo extends StatelessWidget {
                                       tr(
                                         'pages.member_video.widgets.video_card_h_member_video.text_8072653a',
                                       ),
-                                      style: TextStyle(
+                                      style: const TextStyle(
                                         color: Colors.white,
                                         fontSize: 15,
                                         letterSpacing: 5,
@@ -128,55 +135,31 @@ class VideoCardHMemberVideo extends StatelessWidget {
                                     ? PBadgeType.error
                                     : PBadgeType.primary,
                               ),
-                            if (videoItem.history != null) ...[
-                              Builder(
-                                builder: (context) {
-                                  try {
-                                    return Positioned(
-                                      left: 0,
-                                      right: 0,
-                                      bottom: 0,
-                                      child: VideoProgressIndicator(
-                                        color: theme.colorScheme.primary,
-                                        backgroundColor: theme
-                                            .colorScheme
-                                            .secondaryContainer,
-                                        progress:
-                                            videoItem.history!.progress! /
-                                            videoItem.history!.duration!,
-                                      ),
-                                    );
-                                  } catch (_) {
-                                    return const SizedBox.shrink();
-                                  }
-                                },
+                            if (videoItem.history case final history?
+                                when (history.duration ?? 0) > 0 &&
+                                    history.progress != null) ...[
+                              Positioned(
+                                left: 0,
+                                right: 0,
+                                bottom: 0,
+                                child: VideoProgressIndicator(
+                                  color: theme.colorScheme.primary,
+                                  backgroundColor:
+                                      theme.colorScheme.secondaryContainer,
+                                  progress:
+                                      (history.progress! / history.duration!)
+                                          .clamp(0.0, 1.0),
+                                ),
                               ),
-                              Builder(
-                                builder: (context) {
-                                  try {
-                                    return PBadge(
-                                      text:
-                                          videoItem.history!.progress ==
-                                              videoItem.history!.duration
-                                          ? tr(
-                                              'pages.member_video.widgets.video_card_h_member_video.text_4715b1c2',
-                                            )
-                                          : '${DurationUtils.formatDuration(videoItem.history!.progress)}/${DurationUtils.formatDuration(videoItem.history!.duration)}',
-                                      right: 6.0,
-                                      bottom: 6.0,
-                                      type: PBadgeType.gray,
-                                    );
-                                  } catch (_) {
-                                    return PBadge(
-                                      text: DurationUtils.formatDuration(
-                                        videoItem.duration,
-                                      ),
-                                      right: 6.0,
-                                      bottom: 6.0,
-                                      type: PBadgeType.gray,
-                                    );
-                                  }
-                                },
+                              PBadge(
+                                text: history.progress! >= history.duration!
+                                    ? tr(
+                                        'pages.member_video.widgets.video_card_h_member_video.text_4715b1c2',
+                                      )
+                                    : '${DurationUtils.formatDuration(history.progress)}/${DurationUtils.formatDuration(history.duration)}',
+                                right: 6,
+                                bottom: 6,
+                                type: PBadgeType.gray,
                               ),
                             ] else if (videoItem.duration > 0)
                               PBadge(
@@ -218,7 +201,7 @@ class VideoCardHMemberVideo extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Expanded(
+          ExpandedCardTitle(
             child: Text(
               videoItem.title,
               textAlign: TextAlign.start,
@@ -229,7 +212,6 @@ class VideoCardHMemberVideo extends StatelessWidget {
                 letterSpacing: 0.3,
                 color: isCurr ? theme.colorScheme.primary : null,
               ),
-              maxLines: 2,
               overflow: TextOverflow.ellipsis,
             ),
           ),
@@ -246,12 +228,23 @@ class VideoCardHMemberVideo extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 3),
-          Row(
-            spacing: 8,
-            children: [
-              StatWidget(type: StatType.play, value: videoItem.stat.view),
-              StatWidget(type: StatType.danmaku, value: videoItem.stat.danmu),
-            ],
+          Padding(
+            padding: const EdgeInsets.only(right: 29),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: AlignmentDirectional.centerStart,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                spacing: 8,
+                children: [
+                  StatWidget(type: StatType.play, value: videoItem.stat.view),
+                  StatWidget(
+                    type: StatType.danmaku,
+                    value: videoItem.stat.danmu,
+                  ),
+                ],
+              ),
+            ),
           ),
         ],
       ),

@@ -28,7 +28,8 @@ class SettingsSlider extends StatefulWidget {
 class _SettingsSliderState extends State<SettingsSlider> {
   Timer? _previewTimer, _commitTimer;
   double? _draft, _start, _preview;
-  bool _touch = false, _cancelled = false;
+  int? _pointer;
+  bool _cancelled = false;
   void _changed(double v) {
     if (_cancelled) return;
     _start ??= widget.value;
@@ -36,8 +37,9 @@ class _SettingsSliderState extends State<SettingsSlider> {
     if (widget.onPreview != null && _previewTimer == null) {
       _previewTimer = Timer(const Duration(milliseconds: 32), () {
         _previewTimer = null;
-        if (_draft != null && _preview != _draft)
+        if (_draft != null && _preview != _draft) {
           widget.onPreview!(_preview = _draft!);
+        }
       });
     }
   }
@@ -56,7 +58,7 @@ class _SettingsSliderState extends State<SettingsSlider> {
 
   void _cancel() {
     _cancelled = true;
-    _touch = false;
+    _pointer = null;
     _commitTimer?.cancel();
     _previewTimer?.cancel();
     _previewTimer = null;
@@ -85,14 +87,18 @@ class _SettingsSliderState extends State<SettingsSlider> {
 
   @override
   Widget build(BuildContext context) => Listener(
-    onPointerDown: (_) {
-      _touch = true;
+    onPointerDown: (event) {
+      if (_pointer != null) return;
+      _pointer = event.pointer;
       _cancelled = false;
     },
-    onPointerCancel: (_) => _cancel(),
-    onPointerUp: (_) {
+    onPointerCancel: (event) {
+      if (_pointer == event.pointer) _cancel();
+    },
+    onPointerUp: (event) {
+      if (_pointer != event.pointer) return;
       scheduleMicrotask(() {
-        _touch = false;
+        _pointer = null;
         if (mounted && !_cancelled && _draft != null) {
           _commitTimer?.cancel();
           _commit();
@@ -113,7 +119,7 @@ class _SettingsSliderState extends State<SettingsSlider> {
       },
       onChanged: _changed,
       onChangeEnd: (v) {
-        if (_touch || _cancelled || _draft == null) return;
+        if (_pointer != null || _cancelled || _draft == null) return;
         _commitTimer?.cancel();
         _commitTimer = Timer(
           const Duration(milliseconds: 180),

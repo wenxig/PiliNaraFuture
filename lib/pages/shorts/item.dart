@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/common/widgets/image/platform_image.dart';
 import 'package:pilinarafuture/utils/image_utils.dart';
 import 'package:pilinarafuture/pages/danmaku/view.dart';
@@ -11,7 +12,6 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'dart:async';
 import 'dart:ui' as ui;
 
-import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/http/loading_state.dart';
 import 'package:pilinarafuture/http/video.dart';
 import 'package:pilinarafuture/http/browser_ua.dart';
@@ -101,7 +101,7 @@ class _ShortsItemState extends State<ShortsItem> with TickerProviderStateMixin {
   bool _muted = false;
   bool _fast = false;
   int _lastLoopAt = 0;
-  Timer? _iconTimer;
+  Timer? _iconTimer, _heartTimer;
 
   @override
   void initState() {
@@ -135,6 +135,7 @@ class _ShortsItemState extends State<ShortsItem> with TickerProviderStateMixin {
   void dispose() {
     _iconTimer?.cancel();
     _backgroundModeSub.cancel();
+    _heartTimer?.cancel();
     _heartCtrl.dispose();
     _teardown();
     _position.dispose();
@@ -142,7 +143,9 @@ class _ShortsItemState extends State<ShortsItem> with TickerProviderStateMixin {
     super.dispose();
   }
 
+  bool _scrubbing = false;
   void _teardown() {
+    _scrubbing = false;
     for (final s in _subs) {
       try {
         s.cancel();
@@ -228,7 +231,7 @@ class _ShortsItemState extends State<ShortsItem> with TickerProviderStateMixin {
         kIsWeb
             ? Media(
                 source.video,
-                extras: {if (source.audio case final url?) 'audio': url},
+                extras: {'audio': ?source.audio},
               )
             : Media(
                 source.url,
@@ -250,7 +253,7 @@ class _ShortsItemState extends State<ShortsItem> with TickerProviderStateMixin {
       _subs.add(player.stream.playing.listen(dm.syncShortsPlaying));
       _subs.add(
         player.stream.position.listen((d) {
-          _position.value = d;
+          if (!_scrubbing) _position.value = d;
           dm.syncShortsPosition(d);
         }),
       );
@@ -261,8 +264,9 @@ class _ShortsItemState extends State<ShortsItem> with TickerProviderStateMixin {
           if (now - _lastLoopAt < 1000) return;
           _lastLoopAt = now;
           try {
-            player.seek(Duration.zero);
-            player.play();
+            player
+              ..seek(Duration.zero)
+              ..play();
           } catch (_) {}
         }),
       );
@@ -359,13 +363,18 @@ class _ShortsItemState extends State<ShortsItem> with TickerProviderStateMixin {
     });
   }
 
-  void _onDoubleTapDown(TapDownDetails d) => _heartAt = d.globalPosition;
+  void _onDoubleTapDown(TapDownDetails d) => _heartAt = d.localPosition;
 
   void _onDoubleTap() {
     _it.likeIfNeeded();
     setState(() => _showHeart = true);
-    _heartCtrl.forward(from: 0);
-    Timer(const Duration(milliseconds: 780), () {
+    _heartTimer?.cancel();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _heartCtrl.value = 1;
+    } else {
+      _heartCtrl.forward(from: 0);
+    }
+    _heartTimer = Timer(const Duration(milliseconds: 780), () {
       if (mounted) setState(() => _showHeart = false);
     });
   }
@@ -395,6 +404,7 @@ class _ShortsItemState extends State<ShortsItem> with TickerProviderStateMixin {
     if (total.inMilliseconds <= 0) return;
     final ms = (total.inMilliseconds * factor.clamp(0.0, 1.0)).toInt();
     _position.value = Duration(milliseconds: ms);
+    if (_scrubbing) return;
     try {
       player.seek(Duration(milliseconds: ms));
     } catch (_) {}
@@ -566,25 +576,31 @@ class _ShortsItemState extends State<ShortsItem> with TickerProviderStateMixin {
               left: _heartAt.dx - 55,
               top: _heartAt.dy - 55,
               child: IgnorePointer(
-                child: ScaleTransition(
-                  scale: Tween<double>(begin: 0.2, end: 1.25).animate(
-                    CurvedAnimation(
-                      parent: _heartCtrl,
-                      curve: Curves.elasticOut,
-                    ),
-                  ),
-                  child: FadeTransition(
-                    opacity: CurvedAnimation(
-                      parent: _heartCtrl,
-                      curve: Curves.easeOut,
-                    ),
-                    child: const Icon(
-                      Icons.favorite,
-                      size: 110,
-                      color: Colors.redAccent,
-                    ),
-                  ),
-                ),
+                child: MediaQuery.disableAnimationsOf(context)
+                    ? const Icon(
+                        Icons.favorite,
+                        size: 110,
+                        color: Colors.redAccent,
+                      )
+                    : ScaleTransition(
+                        scale: Tween<double>(begin: 0.2, end: 1.25).animate(
+                          CurvedAnimation(
+                            parent: _heartCtrl,
+                            curve: Curves.elasticOut,
+                          ),
+                        ),
+                        child: FadeTransition(
+                          opacity: CurvedAnimation(
+                            parent: _heartCtrl,
+                            curve: Curves.easeOut,
+                          ),
+                          child: const Icon(
+                            Icons.favorite,
+                            size: 110,
+                            color: Colors.redAccent,
+                          ),
+                        ),
+                      ),
               ),
             ),
           // 暂停 / 播放 图标反馈
@@ -617,7 +633,7 @@ class _ShortsItemState extends State<ShortsItem> with TickerProviderStateMixin {
                     ),
                     child: Text(
                       tr('pages.shorts.item.text_1ed4ce50'),
-                      style: TextStyle(color: Colors.white, fontSize: 12),
+                      style: const TextStyle(color: Colors.white, fontSize: 12),
                     ),
                   ),
                 ),
@@ -682,15 +698,18 @@ class _ShortsItemState extends State<ShortsItem> with TickerProviderStateMixin {
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: <Widget>[
-                          Icon(
+                          const Icon(
                             Icons.smart_display_outlined,
                             size: 15,
                             color: Colors.white,
                           ),
-                          SizedBox(width: 5),
+                          const SizedBox(width: 5),
                           Text(
                             tr('pages.shorts.item.text_3c784a16'),
-                            style: TextStyle(color: Colors.white, fontSize: 12),
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 12,
+                            ),
                           ),
                         ],
                       ),
@@ -746,24 +765,35 @@ class _ShortsItemState extends State<ShortsItem> with TickerProviderStateMixin {
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
         // 头像 + 关注
-        GestureDetector(
-          onTap: _openMember,
-          child: SizedBox(
-            width: 52,
-            height: 62,
-            child: Stack(
-              clipBehavior: Clip.none,
-              children: <Widget>[
-                ClipOval(
-                  child: m.face == null || m.face!.isEmpty
-                      ? Container(width: 46, height: 46, color: Colors.white24)
-                      : NetworkImgLayer(src: m.face, width: 46, height: 46),
-                ),
-                Positioned(
-                  bottom: 0,
-                  left: 15,
-                  child: GestureDetector(
-                    onTap: m.followed ? null : () => _it.follow(context),
+        Column(
+          children: [
+            GestureDetector(
+              onTap: _openMember,
+              child: m.face == null || m.face!.isEmpty
+                  ? const SizedBox.square(
+                      dimension: 46,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: Colors.white24,
+                        ),
+                      ),
+                    )
+                  : PendantAvatar(m.face, size: 46, mid: m.mid),
+            ),
+            Semantics(
+              button: true,
+              label: tr(
+                m.followed
+                    ? 'common.widgets.video_card.video_card_v.text_9fe1d0c9'
+                    : 'models.statType.follow',
+              ),
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: m.followed ? null : () => _it.follow(context),
+                child: SizedBox.square(
+                  dimension: 44,
+                  child: Center(
                     child: Container(
                       width: 20,
                       height: 20,
@@ -780,9 +810,9 @@ class _ShortsItemState extends State<ShortsItem> with TickerProviderStateMixin {
                     ),
                   ),
                 ),
-              ],
+              ),
             ),
-          ),
+          ],
         ),
         ActionItem(
           overlay: true,
@@ -879,49 +909,83 @@ class _ShortsItemState extends State<ShortsItem> with TickerProviderStateMixin {
     );
   }
 
+  void _cancelScrub() {
+    if (!_scrubbing) return;
+    _scrubbing = false;
+    _position.value = _player?.state.position ?? Duration.zero;
+  }
+
   Widget _progressBar() {
     return LayoutBuilder(
       builder: (context, box) {
         final width = box.maxWidth;
-        return GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onHorizontalDragUpdate: (d) =>
-              _seekTo(d.localPosition.dx / width, width),
-          onTapDown: (d) => _seekTo(d.localPosition.dx / width, width),
-          child: SizedBox(
-            height: 14,
-            width: double.infinity,
-            child: ValueListenableBuilder<Duration>(
-              valueListenable: _position,
-              builder: (context, pos, _) {
-                final totalMs = _total.value.inMilliseconds;
-                final double ratio = totalMs > 0
-                    ? (pos.inMilliseconds / totalMs).clamp(0.0, 1.0).toDouble()
-                    : 0.0;
-                return Stack(
-                  alignment: Alignment.centerLeft,
-                  children: <Widget>[
-                    Container(height: 2, color: Colors.white24),
-                    FractionallySizedBox(
-                      widthFactor: ratio,
-                      child: Container(height: 2, color: Colors.white),
-                    ),
-                    Positioned(
-                      left: (width * ratio - 4)
-                          .clamp(0.0, width - 8)
-                          .toDouble(),
-                      child: Container(
-                        width: 8,
-                        height: 8,
-                        decoration: const BoxDecoration(
-                          color: Colors.white,
-                          shape: BoxShape.circle,
+        return Listener(
+          onPointerCancel: (_) => _cancelScrub(),
+          child: GestureDetector(
+            excludeFromSemantics: true,
+            behavior: HitTestBehavior.opaque,
+            onHorizontalDragStart: (d) {
+              if (_player == null || _total.value <= Duration.zero) return;
+              _scrubbing = true;
+              _seekTo(d.localPosition.dx / width, width);
+            },
+            onHorizontalDragCancel: _cancelScrub,
+            onHorizontalDragEnd: (_) {
+              if (!_scrubbing) return;
+              _scrubbing = false;
+              _player?.seek(_position.value);
+            },
+            onHorizontalDragUpdate: (d) {
+              if (_scrubbing) _seekTo(d.localPosition.dx / width, width);
+            },
+            onTapUp: (d) => _seekTo(d.localPosition.dx / width, width),
+            child: SizedBox(
+              height: 44,
+              width: double.infinity,
+              child: ValueListenableBuilder<Duration>(
+                valueListenable: _position,
+                builder: (context, pos, _) {
+                  final totalMs = _total.value.inMilliseconds;
+                  final double ratio = totalMs > 0
+                      ? (pos.inMilliseconds / totalMs)
+                            .clamp(0.0, 1.0)
+                            .toDouble()
+                      : 0.0;
+                  void step(int ms) =>
+                      _seekTo((pos.inMilliseconds + ms) / totalMs, width);
+                  String time(Duration d) => d.toString().split('.').first;
+                  return Semantics(
+                    slider: true,
+                    label: tr('pages.video.reply_new.view.title_7dbd24c9'),
+                    value: '${time(pos)} / ${time(_total.value)}',
+                    onIncrease: totalMs > 0 ? () => step(5000) : null,
+                    onDecrease: totalMs > 0 ? () => step(-5000) : null,
+                    child: Stack(
+                      alignment: Alignment.centerLeft,
+                      children: <Widget>[
+                        Container(height: 2, color: Colors.white24),
+                        FractionallySizedBox(
+                          widthFactor: ratio,
+                          child: Container(height: 2, color: Colors.white),
                         ),
-                      ),
+                        Positioned(
+                          left: (width * ratio - 4)
+                              .clamp(0.0, width < 8 ? 0.0 : width - 8)
+                              .toDouble(),
+                          child: Container(
+                            width: 8,
+                            height: 8,
+                            decoration: const BoxDecoration(
+                              color: Colors.white,
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
-                  ],
-                );
-              },
+                  );
+                },
+              ),
             ),
           ),
         );

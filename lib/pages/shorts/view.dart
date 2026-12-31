@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/common/widgets/video_card/cover_flight.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/pages/shorts/controller.dart';
 import 'package:pilinarafuture/pages/shorts/item.dart';
@@ -14,6 +15,7 @@ class ShortsPage extends StatefulWidget {
     this.initialAid,
     this.initialTitle,
     this.initialCover,
+    this.coverTag,
   });
 
   final bool active;
@@ -21,6 +23,7 @@ class ShortsPage extends StatefulWidget {
   final int? initialAid;
   final String? initialTitle;
   final String? initialCover;
+  final String? coverTag;
 
   @override
   State<ShortsPage> createState() => _ShortsPageState();
@@ -105,7 +108,7 @@ class _ShortsPageState extends State<ShortsPage> with WidgetsBindingObserver {
                             const SizedBox(height: 14),
                             Text(
                               tr('pages.shorts.view.text_5925013f'),
-                              style: TextStyle(
+                              style: const TextStyle(
                                 color: Colors.white54,
                                 fontSize: 12,
                               ),
@@ -124,7 +127,7 @@ class _ShortsPageState extends State<ShortsPage> with WidgetsBindingObserver {
                             const SizedBox(height: 12),
                             Text(
                               tr('pages.shorts.view.text_3c784a16'),
-                              style: TextStyle(color: Colors.white70),
+                              style: const TextStyle(color: Colors.white70),
                             ),
                             const SizedBox(height: 8),
                             Text(
@@ -161,6 +164,17 @@ class _ShortsPageState extends State<ShortsPage> with WidgetsBindingObserver {
             }),
           ),
         ),
+        if (widget.coverTag case final tag?
+            when !MediaQuery.disableAnimationsOf(context) &&
+                Get.defaultTransition != Transition.noTransition)
+          Positioned.fill(
+            child: Obx(() {
+              final initial =
+                  _c.activeIndex.value == 0 &&
+                  _c.items.firstOrNull?.bvid == widget.initialBvid;
+              return initial ? playerCoverTarget(tag) : const SizedBox.shrink();
+            }),
+          ),
         if (ModalRoute.of(context)?.settings.name == '/shorts' ||
             widget.initialBvid != null)
           const SafeArea(

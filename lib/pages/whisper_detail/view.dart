@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/common/widgets/flutter/morph_menu.dart';
+import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 
@@ -9,7 +11,6 @@ import 'package:pilinarafuture/common/widgets/dialog/report.dart';
 import 'package:pilinarafuture/common/widgets/flutter/chat_list_view.dart';
 import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
 import 'package:pilinarafuture/common/widgets/flutter/text_field/text_field.dart';
-import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
@@ -17,7 +18,6 @@ import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
 import 'package:pilinarafuture/grpc/bilibili/im/type.pb.dart' show Msg;
 import 'package:pilinarafuture/http/loading_state.dart';
 import 'package:pilinarafuture/http/msg.dart';
-import 'package:pilinarafuture/models/common/image_type.dart';
 import 'package:pilinarafuture/pages/common/publish/common_rich_text_pub_page.dart';
 import 'package:pilinarafuture/pages/emote/view.dart';
 import 'package:pilinarafuture/pages/whisper_detail/controller.dart';
@@ -47,6 +47,13 @@ class WhisperDetailPage extends CommonRichTextPubPage {
 
 class _WhisperDetailPageState
     extends CommonRichTextPubPageState<WhisperDetailPage> {
+  int _revision = 0;
+  @override
+  void onChanged(String value) {
+    _revision++;
+    super.onChanged(value);
+  }
+
   final _whisperDetailController = Get.put(
     WhisperDetailController(),
     tag: Utils.makeHeroTag(Get.parameters['talkerId']),
@@ -73,11 +80,10 @@ class _WhisperDetailPageState
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              NetworkImgLayer(
-                width: 34,
-                height: 34,
-                type: ImageType.avatar,
-                src: _whisperDetailController.face,
+              PendantAvatar(
+                _whisperDetailController.face,
+                size: 34,
+                mid: _whisperDetailController.mid,
               ),
               const SizedBox(width: 6),
               Flexible(
@@ -194,7 +200,7 @@ class _WhisperDetailPageState
   }
 
   void _showMenu(Offset offset, int index, Msg item, bool isOwner) {
-    showMenu(
+    showMorphMenu(
       context: context,
       position: PageUtils.menuPosition(offset),
       clipBehavior: Clip.antiAlias,
@@ -204,13 +210,13 @@ class _WhisperDetailPageState
             height: 42,
             onTap: () => _whisperDetailController.sendMsg(
               message: '${item.msgKey}',
-              onClearText: editController.clear,
+
               msgType: .EN_MSG_TYPE_DRAW_BACK,
               index: index,
             ),
             child: Text(
               tr('pages.whisper_detail.view.text_6b581989'),
-              style: TextStyle(fontSize: 14),
+              style: const TextStyle(fontSize: 14),
             ),
           )
         else
@@ -219,7 +225,7 @@ class _WhisperDetailPageState
             onTap: () => onReport(item),
             child: Text(
               tr('pages.whisper_detail.view.text_d2433b5a'),
-              style: TextStyle(fontSize: 14),
+              style: const TextStyle(fontSize: 14),
             ),
           ),
       ],
@@ -251,7 +257,7 @@ class _WhisperDetailPageState
                   Get.back();
                   _whisperDetailController.sendMsg(
                     message: '${item.msgKey}',
-                    onClearText: editController.clear,
+
                     msgType: .EN_MSG_TYPE_DRAW_BACK,
                     index: index,
                   );
@@ -259,7 +265,7 @@ class _WhisperDetailPageState
                 dense: true,
                 title: Text(
                   tr('pages.whisper_detail.view.text_6b581989'),
-                  style: TextStyle(fontSize: 14),
+                  style: const TextStyle(fontSize: 14),
                 ),
               )
             : ListTile(
@@ -270,7 +276,7 @@ class _WhisperDetailPageState
                 dense: true,
                 title: Text(
                   tr('pages.whisper_detail.view.text_d2433b5a'),
-                  style: TextStyle(fontSize: 14),
+                  style: const TextStyle(fontSize: 14),
                 ),
               ),
       ),
@@ -318,13 +324,29 @@ class _WhisperDetailPageState
             ),
           ),
           Obx(() {
+            if (_whisperDetailController.sending.value) {
+              return const SizedBox.square(
+                dimension: 48,
+                child: Padding(
+                  padding: EdgeInsets.all(14),
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                ),
+              );
+            }
             final enablePublish = this.enablePublish.value;
             return IconButton(
               onPressed: () async {
                 if (enablePublish) {
+                  final sent = editController.rawText;
+                  final revision = _revision;
                   _whisperDetailController.sendMsg(
-                    message: editController.rawText,
+                    message: sent,
                     onClearText: () {
+                      if (!mounted ||
+                          revision != _revision ||
+                          editController.rawText != sent) {
+                        return;
+                      }
                       editController.clear();
                       this.enablePublish.value = false;
                     },
@@ -365,7 +387,6 @@ class _WhisperDetailPageState
                         await _whisperDetailController
                             .sendMsg(
                               picMsg: picMsg,
-                              onClearText: editController.clear,
                             )
                             .whenComplete(() {
                               if (PlatformUtils.isMobile) {

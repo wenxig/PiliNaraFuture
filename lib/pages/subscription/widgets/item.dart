@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/common/widgets/video_card/card_title.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/style.dart';
@@ -75,31 +76,37 @@ class SubItem extends StatelessWidget {
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Expanded(
+              ExpandedCardTitle(
                 child: Text(
-                  item.title!,
-                  maxLines: 2,
+                  item.title ?? '—',
                   overflow: TextOverflow.ellipsis,
                   textAlign: TextAlign.start,
                   style: const TextStyle(letterSpacing: 0.3),
                 ),
               ),
-              Text(
-                tr('pages.subscription.widgets.item.text_d40b1a2f', [
-                  item.upper!.name!,
-                ]),
-                textAlign: TextAlign.start,
-                style: style,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
+              if (item.upper?.name != null)
+                Text(
+                  tr('pages.subscription.widgets.item.text_d40b1a2f', [
+                    item.upper!.name!,
+                  ]),
+                  textAlign: TextAlign.start,
+                  style: style,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
               const SizedBox(height: 4),
-              Text(
-                tr('pages.subscription.widgets.item.text_58ab443f', [
-                  item.mediaCount,
-                ]),
-                textAlign: TextAlign.start,
-                style: style,
+              Padding(
+                padding: const EdgeInsets.only(right: 35),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    tr('pages.subscription.widgets.item.text_58ab443f', [
+                      item.mediaCount ?? '—',
+                    ]),
+                    textAlign: TextAlign.start,
+                    style: style,
+                  ),
+                ),
               ),
             ],
           ),

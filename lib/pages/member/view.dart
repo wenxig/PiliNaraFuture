@@ -8,6 +8,8 @@ import 'package:pilinarafuture/common/widgets/button/icon_button.dart';
 import 'package:pilinarafuture/common/widgets/dialog/report_member.dart';
 import 'package:pilinarafuture/common/widgets/dynamic_sliver_app_bar/dynamic_sliver_app_bar.dart';
 import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
+import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart'
+    show RefreshGestureRegion;
 import 'package:pilinarafuture/common/widgets/gesture/tap_gesture_recognizer.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart';
 import 'package:pilinarafuture/common/widgets/scroll_behavior.dart'
@@ -18,11 +20,14 @@ import 'package:pilinarafuture/http/live.dart';
 import 'package:pilinarafuture/http/loading_state.dart';
 import 'package:pilinarafuture/http/user.dart';
 import 'package:pilinarafuture/models_new/live/live_medal_wall/data.dart';
+import 'package:pilinarafuture/models_new/space/space/data.dart';
 import 'package:pilinarafuture/models_new/space/space/reservation_card_list.dart';
 import 'package:pilinarafuture/pages/coin_log/controller.dart';
 import 'package:pilinarafuture/pages/exp_log/controller.dart';
 import 'package:pilinarafuture/pages/log_table/view.dart';
 import 'package:pilinarafuture/pages/login_log/controller.dart';
+import 'package:pilinarafuture/pages/member/collection/header.dart';
+import 'package:pilinarafuture/pages/member/collection/view.dart';
 import 'package:pilinarafuture/pages/member/controller.dart';
 import 'package:pilinarafuture/pages/member/widget/medal_wall.dart';
 import 'package:pilinarafuture/pages/member/widget/reserve_button.dart';
@@ -61,6 +66,7 @@ class MemberPage extends StatefulWidget {
 }
 
 class _MemberPageState extends State<MemberPage> {
+  final _listKey = GlobalKey();
   late final int _mid;
   late final String _heroTag;
   late final MemberController _userController;
@@ -97,84 +103,134 @@ class _MemberPageState extends State<MemberPage> {
       child: Obx(
         () => switch (_userController.loadingState.value) {
           Loading() => m3eLoading,
-          Success(:final response) => ExtendedNestedScrollView(
-            onlyOneScrollInBody: true,
-            key: _userController.scrollKey,
-            scrollBehavior: const NoOverscrollIndicator(),
-            pinnedHeaderSliverHeightBuilder: (_) =>
-                kToolbarHeight + MediaQuery.viewPaddingOf(context).top,
-            headerSliverBuilder: (context, innerBoxIsScrolled) {
-              if (response != null) {
-                return [
-                  DynamicSliverAppBar.medium(
-                    actions: _actions(theme),
-                    title: Text(_userController.username ?? ''),
-                    flexibleSpace: Obx(
-                      () => UserInfoCard(
-                        isOwner:
-                            _userController.mid == _userController.account.mid,
-                        relation: _userController.relation.value,
-                        card: response.card!,
-                        images: response.images!,
-                        onFollow: () => _userController.onFollow(context),
-                        remark: _userController.remark.value,
-                        onEditRemark: () => _userController.editRemark(context),
-                        live: _userController.live,
-                        silence: _userController.silence,
-                        headerControllerBuilder: getHeaderController,
-                        showLiveMedalWall: _showLiveMedalWall,
-                        charges: _userController.charges,
-                        chargeCount: _userController.chargeCount,
-                        guards: _userController.guards,
-                        guardCount: _userController.guardCount,
-                        hasMedal: _userController.medal == 1,
-                      ),
-                    ),
-                  ),
-                ];
-              }
-              return [
-                SliverAppBar(
-                  pinned: true,
-                  actions: _actions(theme),
-                  title: GestureDetector(
-                    onTap: _userController.onReload,
-                    behavior: HitTestBehavior.opaque,
-                    child: Text(_userController.username ?? ''),
-                  ),
-                ),
-              ];
-            },
-            body: _userController.tab2?.isNotEmpty == true
-                ? Padding(
-                    padding: .only(left: padding.left, right: padding.right),
-                    child: Column(
-                      children: [
-                        if ((_userController.tab2?.length ?? 0) > 1)
-                          SizedBox(
-                            height: 45,
-                            child: TabBar(
-                              labelPadding: .zero,
-                              controller: _userController.tabController,
-                              tabs: _userController.tabs,
-                              onTap: _userController.onTapTab,
-                              dividerColor: theme.outline.withValues(
-                                alpha: 0.2,
-                              ),
-                            ),
-                          ),
-                        Expanded(child: _buildBody),
-                      ],
-                    ),
-                  )
-                : scrollableError,
-          ),
+          Success(:final response) => _space(response, theme, padding),
           Error(:final errMsg) => scrollErrorWidget(
             errMsg: errMsg,
             onReload: _userController.onReload,
           ),
         },
       ),
+    );
+  }
+
+  Widget _space(SpaceData? response, ColorScheme theme, EdgeInsets padding) {
+    final collection = response?.images?.collectionTopSimple;
+    final owner = _userController.mid == _userController.account.mid;
+    final canOpen = collection != null && (owner || collection.isPublic);
+    final width = MediaQuery.widthOf(context);
+    final pull = canOpen && collection.images.isNotEmpty && width < 600;
+    void open([double? velocity]) {
+      if (!canOpen) return;
+      final controller = _headerController;
+      final page = controller != null && controller.hasClients
+          ? controller.page?.round()
+          : null;
+      nav.open(
+        RouteId.memberCollection,
+        fade: velocity != null,
+        arguments: CollectionArgs(
+          mid: _mid,
+          isOwner: owner,
+          collection: collection,
+          initialPage: page ?? 0,
+          pullVelocity: velocity,
+          onSelected: (index) {
+            if (controller != null && controller.hasClients) {
+              controller.jumpToPage(index);
+            }
+          },
+        ),
+      );
+    }
+
+    final scroll = ExtendedNestedScrollView(
+      onlyOneScrollInBody: true,
+      physics: pull ? const ClampingScrollPhysics() : null,
+      key: _userController.scrollKey,
+      scrollBehavior: const NoOverscrollIndicator(),
+      pinnedHeaderSliverHeightBuilder: (_) =>
+          kToolbarHeight + MediaQuery.viewPaddingOf(context).top,
+      headerSliverBuilder: (context, innerBoxIsScrolled) {
+        if (response != null) {
+          return [
+            DynamicSliverAppBar.medium(
+              actions: _actions(theme),
+              title: Text(_userController.username ?? ''),
+              flexibleSpace: Obx(
+                () => UserInfoCard(
+                  isOwner: owner,
+                  relation: _userController.relation.value,
+                  card: response.card!,
+                  images: response.images!,
+                  onFollow: () => _userController.onFollow(context),
+                  remark: _userController.remark.value,
+                  onEditRemark: () => _userController.editRemark(context),
+                  live: _userController.live,
+                  silence: _userController.silence,
+                  headerControllerBuilder: getHeaderController,
+                  onCollection: canOpen ? open : null,
+                  showLiveMedalWall: _showLiveMedalWall,
+                  charges: _userController.charges,
+                  chargeCount: _userController.chargeCount,
+                  guards: _userController.guards,
+                  guardCount: _userController.guardCount,
+                  hasMedal: _userController.medal == 1,
+                ),
+              ),
+            ),
+          ];
+        }
+        return [
+          SliverAppBar(
+            pinned: true,
+            actions: _actions(theme),
+            title: GestureDetector(
+              onTap: _userController.onReload,
+              behavior: HitTestBehavior.opaque,
+              child: Text(_userController.username ?? ''),
+            ),
+          ),
+        ];
+      },
+      body: _userController.tab2?.isNotEmpty == true
+          ? Padding(
+              padding: .only(left: padding.left, right: padding.right),
+              child: Column(
+                children: [
+                  if ((_userController.tab2?.length ?? 0) > 1)
+                    SizedBox(
+                      height: 45,
+                      child: TabBar(
+                        labelPadding: .zero,
+                        controller: _userController.tabController,
+                        tabs: _userController.tabs,
+                        onTap: _userController.onTapTab,
+                        dividerColor: theme.outline.withValues(
+                          alpha: 0.2,
+                        ),
+                      ),
+                    ),
+                  Expanded(
+                    child: RefreshGestureRegion(
+                      key: _listKey,
+                      child: _buildBody,
+                    ),
+                  ),
+                ],
+              ),
+            )
+          : scrollableError,
+    );
+    if (!pull) return scroll;
+    return CollectionPull(
+      listKey: _listKey,
+      height: collectionHeight(width),
+      atTop: () {
+        final outer = _userController.scrollKey.currentState?.outerController;
+        return outer != null && outer.hasClients && outer.offset <= 0;
+      },
+      onOpen: open,
+      child: scroll,
     );
   }
 
@@ -398,8 +454,8 @@ class _MemberPageState extends State<MemberPage> {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(Icons.remove_circle_outline_outlined, size: 19),
-                  SizedBox(width: 10),
+                  const Icon(Icons.remove_circle_outline_outlined, size: 19),
+                  const SizedBox(width: 10),
                   Text(tr('pages.member.view.text_3154b4f0')),
                 ],
               ),
@@ -426,8 +482,8 @@ class _MemberPageState extends State<MemberPage> {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(Icons.add_box_outlined, size: 19),
-                SizedBox(width: 10),
+                const Icon(Icons.add_box_outlined, size: 19),
+                const SizedBox(width: 10),
                 Text(tr('pages.member.view.text_67dbec34')),
               ],
             ),
@@ -470,8 +526,8 @@ class _MemberPageState extends State<MemberPage> {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(Icons.extension_outlined, size: 19),
-                SizedBox(width: 10),
+                const Icon(Icons.extension_outlined, size: 19),
+                const SizedBox(width: 10),
                 Text(tr('pages.member.view.text_184cea2b')),
               ],
             ),
@@ -492,8 +548,8 @@ class _MemberPageState extends State<MemberPage> {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(Icons.upcoming_outlined, size: 19),
-                    SizedBox(width: 10),
+                    const Icon(Icons.upcoming_outlined, size: 19),
+                    const SizedBox(width: 10),
                     Text(tr('pages.member.view.text_61a813ea')),
                   ],
                 ),
@@ -503,8 +559,8 @@ class _MemberPageState extends State<MemberPage> {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(Icons.devices, size: 18),
-                  SizedBox(width: 10),
+                  const Icon(Icons.devices, size: 18),
+                  const SizedBox(width: 10),
                   Text(tr('pages.member.view.text_cd438f5d')),
                 ],
               ),
@@ -515,8 +571,8 @@ class _MemberPageState extends State<MemberPage> {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(Icons.login, size: 18),
-                  SizedBox(width: 10),
+                  const Icon(Icons.login, size: 18),
+                  const SizedBox(width: 10),
                   Text(tr('pages.member.view.text_fa21729e')),
                 ],
               ),
@@ -527,8 +583,8 @@ class _MemberPageState extends State<MemberPage> {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(FontAwesomeIcons.b, size: 16),
-                  SizedBox(width: 10),
+                  const Icon(FontAwesomeIcons.b, size: 16),
+                  const SizedBox(width: 10),
                   Text(tr('pages.member.view.text_378f344d')),
                 ],
               ),
@@ -539,8 +595,8 @@ class _MemberPageState extends State<MemberPage> {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(Icons.linear_scale, size: 18),
-                  SizedBox(width: 10),
+                  const Icon(Icons.linear_scale, size: 18),
+                  const SizedBox(width: 10),
                   Text(tr('pages.member.view.text_19460e45')),
                 ],
               ),
@@ -554,8 +610,8 @@ class _MemberPageState extends State<MemberPage> {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(Icons.settings_outlined, size: 19),
-                  SizedBox(width: 10),
+                  const Icon(Icons.settings_outlined, size: 19),
+                  const SizedBox(width: 10),
                   Text(tr('pages.member.view.text_731c8e5a')),
                 ],
               ),
@@ -567,8 +623,8 @@ class _MemberPageState extends State<MemberPage> {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(Icons.more_time_outlined, size: 19),
-                    SizedBox(width: 10),
+                    const Icon(Icons.more_time_outlined, size: 19),
+                    const SizedBox(width: 10),
                     Text(tr('pages.member.view.text_20fa4eab')),
                   ],
                 ),
@@ -664,7 +720,7 @@ class _MemberPageState extends State<MemberPage> {
       if (!mounted) return;
       showDialog(
         context: context,
-        builder: (context) => MedalWall(response: _cacheMedalData!),
+        builder: (context) => MedalWall(mid: _mid, response: _cacheMedalData!),
       );
     }
 

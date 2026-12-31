@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/common/widgets/video_card/cover_flight.dart';
 import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/badge.dart';
 import 'package:pilinarafuture/common/widgets/button/icon_button.dart';
@@ -33,6 +34,7 @@ class FavPgcItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final flight = VideoCardFlight(context, item.cover);
     final colorScheme = ColorScheme.of(context);
     return Material(
       type: MaterialType.transparency,
@@ -40,13 +42,13 @@ class FavPgcItem extends StatelessWidget {
         clipBehavior: Clip.none,
         children: [
           InkWell(
-            onTap: () {
+            onTap: flight.tap(() {
               if (ctr.enableMultiSelect.value) {
                 onSelect();
                 return;
               }
               PageUtils.viewPgc(seasonId: item.seasonId);
-            },
+            }),
             onLongPress: onLongPress,
             onSecondaryTap: PlatformUtils.isMobile ? null : onLongPress,
             child: Padding(
@@ -64,12 +66,14 @@ class FavPgcItem extends StatelessWidget {
                         return Stack(
                           clipBehavior: Clip.none,
                           children: [
-                            NetworkImgLayer(
-                              src: item.cover,
-                              width: boxConstraints.maxWidth,
-                              height: boxConstraints.maxHeight,
-                              borderRadius: const BorderRadius.all(
-                                Radius.circular(4),
+                            flight.cover(
+                              NetworkImgLayer(
+                                src: item.cover,
+                                width: boxConstraints.maxWidth,
+                                height: boxConstraints.maxHeight,
+                                borderRadius: const BorderRadius.all(
+                                  Radius.circular(4),
+                                ),
                               ),
                             ),
                             PBadge(

@@ -174,6 +174,13 @@ class _DanmakuScreenState<T> extends State<DanmakuScreen<T>>
     super.dispose();
   }
 
+  double? _imageHeight(DanmakuContentItem content) => content.images.isEmpty
+      ? null
+      : max(
+          1.0,
+          min(_danmakuHeight * content.rows, _viewHeight) - _option.strokeWidth,
+        );
+
   bool _handleNormalDanmaku(
     DanmakuContentItem<T> content,
     bool Function(int, double) canAdd, {
@@ -185,7 +192,10 @@ class _DanmakuScreenState<T> extends State<DanmakuScreen<T>>
       _option.fontSize,
       _option.smallFontScale,
     );
+    if (_trackCount == 0) return false;
+    final imageHeight = _imageHeight(content);
     final paragraph = DmUtils.generateParagraph(
+      imageHeight: imageHeight,
       content: content,
       fontSize: fontSize,
       fontWeight: _option.fontWeight,
@@ -203,16 +213,19 @@ class _DanmakuScreenState<T> extends State<DanmakuScreen<T>>
         content.type != DanmakuItemType.scroll &&
         _option.static2Scroll &&
         danmakuWidth > _viewWidth) {
+      paragraph.dispose();
       return false;
     }
 
     DanmakuItem<T> getItem() => DanmakuItem<T>(
       onNeedsPaint: _repaintPrefix,
+      imageHeight: imageHeight,
       xPosition: _viewWidth,
       width: danmakuWidth,
       height: danmakuHeight,
       content: content,
       image: DmUtils.recordDanmakuImage(
+        imageHeight: imageHeight,
         contentParagraph: paragraph,
         content: content,
         fontSize: fontSize,
@@ -220,7 +233,7 @@ class _DanmakuScreenState<T> extends State<DanmakuScreen<T>>
         strokeWidth: _option.strokeWidth,
         fontFamily: _option.fontFamily,
       ),
-    );
+    )..layoutImages(paragraph, _option.strokeWidth);
 
     for (var i = 0; i < _trackCount; i++) {
       final index = content.type == DanmakuItemType.bottom
@@ -530,6 +543,16 @@ class _DanmakuScreenState<T> extends State<DanmakuScreen<T>>
     newCount = max(1, newCount);
 
     final oldCount = _trackCount;
+    void updateImageHeight(DanmakuItem item) {
+      if (item.content.images.isEmpty) return;
+      final height = _imageHeight(item.content);
+      if (height != item.imageHeight) {
+        item
+          ..imageHeight = height
+          ..clearImage();
+      }
+    }
+
     int preferredTrack(int track) =>
         oldCount <= 1 ? 0 : ((track * (newCount - 1)) / (oldCount - 1)).round();
 
@@ -543,7 +566,8 @@ class _DanmakuScreenState<T> extends State<DanmakuScreen<T>>
                 0.0,
                 1.0,
               );
-        if (remeasure) {
+        updateImageHeight(item);
+        if (remeasure || item.image == null) {
           item.clearImage();
           item.drawParagraphIfNeeded(
             item.content.scaledSize(_option.fontSize, _option.smallFontScale),
@@ -587,6 +611,7 @@ class _DanmakuScreenState<T> extends State<DanmakuScreen<T>>
     for (var index = 0; index < statics.length; index++) {
       final item = statics[index];
       if (item == null) continue;
+      updateImageHeight(item);
       final isBottom = item.content.type == DanmakuItemType.bottom;
       final fraction = item.staticLaneFraction ??= oldCount <= 1
           ? (isBottom ? 1.0 : 0.0)
@@ -756,12 +781,16 @@ class _DanmakuScreenState<T> extends State<DanmakuScreen<T>>
 
     final dx = position.dx;
     final dy = position.dy;
-    final start = min(dy ~/ _danmakuHeight, _trackCount - 1);
+    // A tall sticker on the last lane extends upwards into its neighbour.
+    final start = min(dy ~/ _danmakuHeight + 1, _trackCount - 1);
+    double top(int track, DanmakuItem item) =>
+        item.paintTop(track * _danmakuHeight, _viewHeight);
 
     bool hit(int track, DanmakuItem<T> item) =>
         item.xPosition <= dx &&
         dx <= item.xPosition + item.width &&
-        dy - track * _danmakuHeight < max(item.height, _danmakuHeight);
+        dy >= top(track, item) &&
+        dy - top(track, item) < max(item.height, _danmakuHeight);
 
     // 静态层叠在滚动层之上；同层内轨道号大的后绘制，优先命中
     for (var j = start; j >= 0; j--) {
@@ -769,19 +798,19 @@ class _DanmakuScreenState<T> extends State<DanmakuScreen<T>>
       for (var i = statics.length - 1; i >= _trackCount; i--) {
         final item = statics[i];
         if (item != null && item.staticTrack == j && hit(j, item)) {
-          yield (j * _danmakuHeight, item);
+          yield (top(j, item), item);
         }
       }
       final item = statics[j];
       if (item != null && hit(j, item)) {
-        yield (j * _danmakuHeight, item);
+        yield (top(j, item), item);
       }
     }
 
     for (var j = start; j >= 0; j--) {
       for (var i in _scrollDanmakuItems[j].reversed) {
         if (hit(j, i)) {
-          yield (j * _danmakuHeight, i);
+          yield (top(j, i), i);
         }
       }
     }

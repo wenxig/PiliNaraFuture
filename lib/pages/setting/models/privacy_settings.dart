@@ -42,7 +42,7 @@ List<SettingsModel> get privacySettings => [
   ),
   NormalModel(
     title: tr('pages.setting.models.privacy_settings.title_6b494e18'),
-    leading: Icon(CustomIcons.identifier_circle),
+    leading: const Icon(CustomIcons.identifier_circle),
     onTap: _showBuvidDialog,
   ),
   NormalModel(

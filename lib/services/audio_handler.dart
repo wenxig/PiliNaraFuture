@@ -5,7 +5,8 @@ import 'package:get/get.dart';
 import 'package:pilinarafuture/pages/audio/controller.dart';
 
 import 'package:pilinarafuture/common/constants.dart';
-import 'package:pilinarafuture/grpc/bilibili/app/listener/v1.pb.dart' show DetailItem;
+import 'package:pilinarafuture/grpc/bilibili/app/listener/v1.pb.dart'
+    show DetailItem;
 import 'package:pilinarafuture/models_new/download/bili_download_entry_info.dart';
 import 'package:pilinarafuture/models_new/live/live_room_info_h5/data.dart';
 import 'package:pilinarafuture/models_new/pgc/pgc_info_model/episode.dart';
@@ -291,29 +292,21 @@ class VideoPlayerServiceHandler extends BaseAudioHandler with SeekHandler {
   }
 
   bool _hasEpisodes() {
-    if (currentHeroTag == null) return false;
-    // 优先匹配 AudioController（听视频模式）
-    try {
-      final ctr = Get.find<AudioController>(tag: currentHeroTag!);
-      return ctr.playlist != null && ctr.playlist!.isNotEmpty;
-    } catch (_) {}
-    try {
-      final ctr = Get.find<UgcIntroController>(tag: currentHeroTag!);
-      final videoDetail = ctr.videoDetail.value;
-      final isSeason = videoDetail.ugcSeason != null;
-      final isPart = videoDetail.pages != null && videoDetail.pages!.length > 1;
-      final isPlayAll = ctr.videoDetailCtr.isPlayAll;
-      return isSeason || isPart || isPlayAll;
-    } catch (_) {}
-    try {
-      Get.find<PgcIntroController>(tag: currentHeroTag!);
-      return true;
-    } catch (_) {}
-    try {
-      final ctr = Get.find<LocalIntroController>(tag: currentHeroTag!);
-      return ctr.list.length > 1;
-    } catch (_) {}
-    return false;
+    final tag = currentHeroTag;
+    if (tag == null) return false;
+    if (Get.isRegistered<AudioController>(tag: tag)) {
+      final audio = Get.find<AudioController>(tag: tag);
+      return (audio.playlist?.length ?? 0) > 1 ||
+          (audio.audioItem.value?.parts.length ?? 0) > 1;
+    }
+    if (Get.isRegistered<UgcIntroController>(tag: tag)) {
+      return Get.find<UgcIntroController>(tag: tag).hasEpisodes;
+    }
+    if (Get.isRegistered<PgcIntroController>(tag: tag)) {
+      return Get.find<PgcIntroController>(tag: tag).hasEpisodes;
+    }
+    return Get.isRegistered<LocalIntroController>(tag: tag) &&
+        Get.find<LocalIntroController>(tag: tag).hasEpisodes;
   }
 
   Duration? _lastPos;
@@ -449,7 +442,9 @@ class VideoPlayerServiceHandler extends BaseAudioHandler with SeekHandler {
     // 将图床处理参数的 .webp 后缀换为 .jpg（由图床转码），其他平台维持原状
     Uri getUri(String? cover) {
       String url = ImageUtils.safeThumbnailUrl(cover);
-      if (PlatformUtils.isWindows && url.contains('@') && url.endsWith('.webp')) {
+      if (PlatformUtils.isWindows &&
+          url.contains('@') &&
+          url.endsWith('.webp')) {
         url = '${url.substring(0, url.length - '.webp'.length)}.jpg';
       }
       return Uri.parse(url);

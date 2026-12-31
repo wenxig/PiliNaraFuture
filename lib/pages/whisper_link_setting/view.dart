@@ -79,7 +79,7 @@ class _WhisperLinkSettingPageState extends State<WhisperLinkSettingPage> {
             onTap: _controller.report,
             title: Text(
               tr('pages.whisper_link_setting.view.text_d2433b5a'),
-              style: TextStyle(fontSize: 14),
+              style: const TextStyle(fontSize: 14),
             ),
             trailing: Icon(
               Icons.keyboard_arrow_right,
@@ -98,7 +98,7 @@ class _WhisperLinkSettingPageState extends State<WhisperLinkSettingPage> {
       onTap: () => _controller.setBlock(isBlocked),
       title: Text(
         tr('pages.whisper_link_setting.view.text_010bbe20'),
-        style: TextStyle(fontSize: 14),
+        style: const TextStyle(fontSize: 14),
       ),
       trailing: Transform.scale(
         alignment: Alignment.centerRight,
@@ -203,7 +203,7 @@ class _WhisperLinkSettingPageState extends State<WhisperLinkSettingPage> {
                   onTap: () => _controller.setPush(response.pushSetting == 0),
                   title: Text(
                     tr('pages.whisper_link_setting.view.text_666ebfa0'),
-                    style: TextStyle(fontSize: 14),
+                    style: const TextStyle(fontSize: 14),
                   ),
                   subtitle: Text(
                     tr('pages.whisper_link_setting.view.text_545a8501'),
@@ -226,7 +226,7 @@ class _WhisperLinkSettingPageState extends State<WhisperLinkSettingPage> {
                   onTap: _controller.setPin,
                   title: Text(
                     tr('pages.whisper_link_setting.view.text_856e892a'),
-                    style: TextStyle(fontSize: 14),
+                    style: const TextStyle(fontSize: 14),
                   ),
                   trailing: Transform.scale(
                     alignment: Alignment.centerRight,
@@ -259,7 +259,7 @@ class _WhisperLinkSettingPageState extends State<WhisperLinkSettingPage> {
                 onTap: () => _controller.setMute(response.first.setting == 1),
                 title: Text(
                   tr('pages.whisper_link_setting.view.text_5c3604c3'),
-                  style: TextStyle(fontSize: 14),
+                  style: const TextStyle(fontSize: 14),
                 ),
                 trailing: Transform.scale(
                   alignment: Alignment.centerRight,

@@ -2,7 +2,7 @@ import 'package:pilinarafuture/http/network_proxy.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 
-import 'browser_transport_stub.dart'
+import 'package:pilinarafuture/http/browser_transport_stub.dart'
     if (dart.library.js_interop) 'browser_transport.dart';
 
 /// Independent clients for Bilibili APIs and media share the browser transport

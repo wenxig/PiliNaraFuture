@@ -1,7 +1,8 @@
+import 'package:pilinarafuture/common/widgets/list_morph.dart';
+import 'package:pilinarafuture/pages/video/reply_reply/tree.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/skeleton/video_reply.dart';
 import 'package:pilinarafuture/common/sliver_single_child_delegate.dart';
-import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/dialog/dialog.dart';
 import 'package:pilinarafuture/common/widgets/filtered_replies.dart';
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
@@ -17,6 +18,7 @@ import 'package:pilinarafuture/http/loading_state.dart';
 import 'package:pilinarafuture/pages/common/reply/reply_footer_mixin.dart';
 import 'package:pilinarafuture/pages/common/slide/common_slide_page.dart';
 import 'package:pilinarafuture/pages/video/reply/widgets/reply_item_grpc.dart';
+import 'package:pilinarafuture/pages/video/reply/widgets/reply_sort_button.dart';
 import 'package:pilinarafuture/pages/video/reply_reply/controller.dart';
 import 'package:pilinarafuture/utils/app_scheme.dart';
 import 'package:pilinarafuture/utils/extension/widget_ext.dart';
@@ -103,7 +105,7 @@ class VideoReplyReplyPanel extends CommonSlidePage {
 }
 
 class _VideoReplyReplyPanelState extends State<VideoReplyReplyPanel>
-    with SingleTickerProviderStateMixin, CommonSlideMixin, ReplyFooterMixin {
+    with TickerProviderStateMixin, CommonSlideMixin, ReplyFooterMixin {
   @override
   late final VideoReplyReplyController controller;
   late final _tag = Utils.makeHeroTag('${widget.rpid}${widget.dialog}');
@@ -140,6 +142,7 @@ class _VideoReplyReplyPanelState extends State<VideoReplyReplyPanel>
 
   @override
   void dispose() {
+    _branchMotion.dispose();
     Get.delete<VideoReplyReplyController>(tag: _tag);
     super.dispose();
   }
@@ -272,92 +275,144 @@ class _VideoReplyReplyPanelState extends State<VideoReplyReplyPanel>
       backgroundColor: colorScheme.surface,
       child: Padding(
         padding: const .fromLTRB(12, 2.5, 6, 2.5),
-        child: Row(
-          spacing: 6,
-          children: [
-            Obx(() {
-              final count = controller.count.value;
-              return count != -1
-                  ? Text(
-                      tr('pages.video.reply_reply.view.text_eb421855', [
-                        NumUtils.numFormat(count),
-                      ]),
-                      style: const TextStyle(fontSize: 13),
-                    )
-                  : const SizedBox.shrink();
-            }),
-            IconButton(
-              visualDensity: .compact,
-              onPressed: () {
-                if (controller.replyTree.rawValue != null) {
-                  controller
-                    ..showReplyTree = !controller.showReplyTree
-                    ..replyTree.refresh();
-                  return;
-                }
-
-                if (controller.isEnd && controller.foldCard == null) {
-                  controller.buildTree();
-                } else if (controller.inFetchReply) {
-                  SmartDialog.showToast(
-                    tr('pages.video.reply_reply.view.showtoast_75dcccba'),
-                  );
-                } else {
-                  if (controller.foldCard != null) {
-                    controller.nextReplyRound();
-                    return;
-                  }
-                  final count = controller.count.rawValue;
-                  if (count != -1) {
-                    final total = (count / 20).ceil();
-                    final remain = total - (controller.page - 1);
-                    if (remain < 5) {
-                      controller.nextReplyRound();
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final limit = BoxConstraints(maxWidth: constraints.maxWidth * .38);
+            return Row(
+              spacing: 6,
+              children: [
+                ConstrainedBox(
+                  constraints: limit,
+                  child: Obx(() {
+                    final count = controller.count.value;
+                    return count != -1
+                        ? Text(
+                            tr('pages.video.reply_reply.view.text_eb421855', [
+                              NumUtils.numFormat(count),
+                            ]),
+                            style: const TextStyle(
+                              fontSize: 14,
+                              fontWeight: .w600,
+                            ),
+                          )
+                        : const SizedBox.shrink();
+                  }),
+                ),
+                IconButton(
+                  visualDensity: .compact,
+                  onPressed: () {
+                    if (controller.replyTree.rawValue != null) {
+                      controller
+                        ..showReplyTree = !controller.showReplyTree
+                        ..replyTree.refresh();
                       return;
                     }
-                  }
-                  showConfirmDialog(
-                    context: context,
-                    title: Text(
-                      tr('pages.video.reply_reply.view.text_512bad90'),
-                    ),
-                    content: Text(
-                      tr('pages.video.reply_reply.view.text_5b34e868'),
-                    ),
-                    onConfirm: controller.nextReplyRound,
-                  );
-                }
-              },
-              icon: const Icon(Icons.view_comfortable_outlined, size: 22),
-              color: colorScheme.outline,
-              tooltip: tr('pages.video.reply_reply.view.tooltip_9ee93365'),
-            ),
-            Expanded(
-              child: Obx(
-                () => LinearProgressIndicator(
-                  // ignore: deprecated_member_use
-                  year2023: true,
-                  borderRadius: const .all(.circular(4)),
-                  value: controller.progress.value,
-                  stopIndicatorColor: Colors.transparent,
+
+                    if (controller.isEnd && controller.foldCard == null) {
+                      controller.buildTree();
+                    } else if (controller.inFetchReply) {
+                      SmartDialog.showToast(
+                        tr('pages.video.reply_reply.view.showtoast_75dcccba'),
+                      );
+                    } else {
+                      if (controller.foldCard != null) {
+                        controller.nextReplyRound();
+                        return;
+                      }
+                      final count = controller.count.rawValue;
+                      if (count != -1) {
+                        final total = (count / 20).ceil();
+                        final remain = total - (controller.page - 1);
+                        if (remain < 5) {
+                          controller.nextReplyRound();
+                          return;
+                        }
+                      }
+                      showConfirmDialog(
+                        context: context,
+                        title: Text(
+                          tr('pages.video.reply_reply.view.text_512bad90'),
+                        ),
+                        content: Text(
+                          tr('pages.video.reply_reply.view.text_5b34e868'),
+                        ),
+                        onConfirm: controller.nextReplyRound,
+                      );
+                    }
+                  },
+                  icon: const Icon(Icons.view_comfortable_outlined, size: 22),
+                  color: colorScheme.outline,
+                  tooltip: tr('pages.video.reply_reply.view.tooltip_9ee93365'),
                 ),
-              ),
-            ),
-            TextButton.icon(
-              style: Style.buttonStyle,
-              onPressed: controller.queryBySort,
-              icon: Icon(Icons.sort, size: 16, color: colorScheme.secondary),
-              label: Obx(
-                () => Text(
-                  controller.sortType.value.label,
-                  style: TextStyle(fontSize: 13, color: colorScheme.secondary),
+                Expanded(
+                  child: Obx(
+                    () => LinearProgressIndicator(
+                      // ignore: deprecated_member_use
+                      year2023: true,
+                      borderRadius: const .all(.circular(4)),
+                      value: controller.progress.value,
+                      stopIndicatorColor: Colors.transparent,
+                    ),
+                  ),
                 ),
-              ),
-            ),
-          ],
+                ConstrainedBox(
+                  constraints: limit,
+                  child: Obx(
+                    () => ReplySortButton(
+                      label: controller.sortType.value.label,
+                      onPressed: controller.queryBySort,
+                    ),
+                  ),
+                ),
+              ],
+            );
+          },
         ),
       ),
     );
+  }
+
+  // The model changes immediately. Only the outgoing rows stay in the lazy
+  // builder until the spring settles, with their actions and focus excluded.
+  late final _branchMotion = AnimationController(vsync: this);
+  ReplyTreeNode? _branch;
+  int _branchIndex = -1;
+  int _branchLength = 0;
+  List<ReplyTreeNode> _outgoing = const [];
+
+  void _toggleBranch(ReplyTree tree, int index) {
+    final parent = tree[index];
+    final open = parent.collapsed != 0;
+    final reduced = MediaQuery.disableAnimationsOf(context);
+    if (!identical(_branch, parent) || reduced) {
+      _branchMotion.value = open ? 0 : 1;
+    }
+    _branch = reduced ? null : parent;
+    _branchIndex = index;
+    _outgoing = open || reduced
+        ? const []
+        : tree
+              .skip(index + 1)
+              .takeWhile((row) => row.depth > parent.depth)
+              .toList();
+    final before = tree.length;
+    controller.toggleCollapseTree(index);
+    _branchLength = (tree.length - before).abs();
+    if (reduced) return;
+    final spring = disclosureSpring(
+      _branchMotion.value,
+      _branchMotion.velocity,
+      open,
+    );
+    (open
+            ? _branchMotion.animateWith(spring)
+            : _branchMotion.animateBackWith(spring))
+        .then((_) {
+          if (!mounted) return;
+          _outgoing = const [];
+          _branch = null;
+          controller.replyTree.refresh();
+        });
   }
 
   Widget _buildBody(LoadingState<List<ReplyInfo>?> loadingState) {
@@ -374,15 +429,25 @@ class _VideoReplyReplyPanelState extends State<VideoReplyReplyPanel>
       case Success(:final response!):
         if (controller.replyTree.value case final tree?
             when controller.showReplyTree) {
+          final active =
+              _branchIndex >= 0 &&
+              _branchIndex < tree.length &&
+              identical(tree[_branchIndex], _branch);
+          final outgoing = active ? _outgoing : const <ReplyTreeNode>[];
+          final first = _branchIndex + 1;
+          final last = active ? first + _branchLength : first;
           return SuperSliverList.builder(
             listController: controller.listController,
-            itemCount: tree.length + 1,
-            itemBuilder: (context, index) {
-              if (index == tree.length) {
+            itemCount: tree.length + outgoing.length + 1,
+            itemBuilder: (context, slot) {
+              final inBranch = slot >= first && slot < last;
+              final leaving = inBranch && outgoing.isNotEmpty;
+              final index = slot >= last ? slot - outgoing.length : slot;
+              if (!leaving && index == tree.length) {
                 return buildEndItem();
               }
 
-              final node = tree[index];
+              final node = leaving ? outgoing[slot - first] : tree[index];
               final child = ReplyItemGrpc(
                 replyItem: node.reply,
                 replyLevel: 2,
@@ -399,11 +464,23 @@ class _VideoReplyReplyPanelState extends State<VideoReplyReplyPanel>
                 collapsed: node.collapsed,
                 toggleCollapse: node.isLeaf
                     ? null
-                    : () => controller.toggleCollapseTree(index),
+                    : () => _toggleBranch(tree, index),
                 onScrollLeft: node.depth > 0
                     ? () => controller.setIndexByTreeNode(index, node.parent)
                     : null,
               );
+              if (inBranch) {
+                return AnimatedBuilder(
+                  animation: _branchMotion,
+                  child: child,
+                  builder: (_, value) => MorphBody(
+                    progress: _branchMotion.value,
+                    open: !leaving,
+                    origin: Alignment.topLeft,
+                    child: value!,
+                  ),
+                );
+              }
               if (jumpIndex == index) {
                 return controller.colorAnimWrapper(colorScheme, child);
               }

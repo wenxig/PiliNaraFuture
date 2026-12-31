@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 
 import 'dart:io';
@@ -194,7 +195,7 @@ class _ArchiveState extends State<_ArchiveContent> {
         .toList();
     final focus = entries.indexWhere((r) => r['cid'] == widget.cid);
     if (focus > 0) entries.insert(0, entries.removeAt(focus));
-    if (entries.isEmpty)
+    if (entries.isEmpty) {
       return Center(
         child: Text(
           downloaded
@@ -202,6 +203,7 @@ class _ArchiveState extends State<_ArchiveContent> {
               : tr('pages.danmaku.archive_page.text_a760b56a'),
         ),
       );
+    }
     return ListView.builder(
       itemCount: entries.length,
       itemBuilder: (context, index) {
@@ -260,7 +262,7 @@ class _ArchiveState extends State<_ArchiveContent> {
               if (r['error'] != '') r['error'],
             ].join('\n'),
           ),
-          trailing: PopupMenuButton<_ArchiveAction>(
+          trailing: StaticPopupMenuButton<_ArchiveAction>(
             onSelected: (v) => action(v, cid),
             itemBuilder: (_) => [
               for (final a in actions)

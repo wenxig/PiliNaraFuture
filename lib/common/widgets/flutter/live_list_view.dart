@@ -139,9 +139,9 @@ class RenderLiveSliverList extends RenderSliverList {
         parentUsesSize: true,
       );
       if (earliestUsefulChild == null) {
-        final childParentData =
-            firstChild!.parentData! as SliverMultiBoxAdaptorParentData;
-        childParentData.layoutOffset = 0.0;
+        (firstChild!.parentData! as SliverMultiBoxAdaptorParentData)
+                .layoutOffset =
+            0.0;
 
         if (scrollOffset == 0.0) {
           firstChild!.layout(childConstraints, parentUsesSize: true);
@@ -162,15 +162,15 @@ class RenderLiveSliverList extends RenderSliverList {
         geometry = SliverGeometry(
           scrollOffsetCorrection: -firstChildScrollOffset,
         );
-        final childParentData =
-            firstChild!.parentData! as SliverMultiBoxAdaptorParentData;
-        childParentData.layoutOffset = 0.0;
+        (firstChild!.parentData! as SliverMultiBoxAdaptorParentData)
+                .layoutOffset =
+            0.0;
         return;
       }
 
-      final childParentData =
-          earliestUsefulChild.parentData! as SliverMultiBoxAdaptorParentData;
-      childParentData.layoutOffset = firstChildScrollOffset;
+      (earliestUsefulChild.parentData! as SliverMultiBoxAdaptorParentData)
+              .layoutOffset =
+          firstChildScrollOffset;
       assert(earliestUsefulChild == firstChild);
       leadingChildWithLayout = earliestUsefulChild;
       trailingChildWithLayout ??= earliestUsefulChild;
@@ -218,8 +218,8 @@ class RenderLiveSliverList extends RenderSliverList {
       }
       assert(child != null);
       final childParentData =
-          child!.parentData! as SliverMultiBoxAdaptorParentData;
-      childParentData.layoutOffset = endScrollOffset;
+          (child!.parentData! as SliverMultiBoxAdaptorParentData)
+            ..layoutOffset = endScrollOffset;
       assert(childParentData.index == index);
       endScrollOffset = childScrollOffset(child!)! + paintExtentOf(child!);
       return true;

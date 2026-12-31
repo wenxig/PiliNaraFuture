@@ -118,7 +118,7 @@ class _PgcReviewPageState extends State<PgcReviewPage>
                 DialogOption(
                   child: Text(
                     tr('pages.pgc_review.view.text_61575424'),
-                    style: TextStyle(fontSize: 14),
+                    style: const TextStyle(fontSize: 14),
                   ),
                   onPressed: () {
                     Get.back();
@@ -138,7 +138,7 @@ class _PgcReviewPageState extends State<PgcReviewPage>
                 DialogOption(
                   child: Text(
                     tr('pages.pgc_review.view.text_6a01f79c'),
-                    style: TextStyle(fontSize: 14),
+                    style: const TextStyle(fontSize: 14),
                   ),
                   onPressed: () {
                     Get.back();

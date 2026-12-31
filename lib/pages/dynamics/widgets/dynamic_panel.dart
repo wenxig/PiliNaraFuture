@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/common/widgets/video_card/cover_flight.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/widgets/avatars.dart';
 import 'package:pilinarafuture/common/widgets/image/image_save.dart';
@@ -63,23 +64,25 @@ class DynamicPanel extends StatelessWidget {
 
     void showMore() => _imageSaveDialog(context, authorWidget.morePanel);
 
+    final flight = VideoCardFlight(context, 'dynamic/${item.idStr}');
     final child = Material(
       type: MaterialType.transparency,
       child: InkWell(
-        onTap:
-            isDetail &&
-                !const {
-                  'DYNAMIC_TYPE_AV',
-                  'DYNAMIC_TYPE_UGC_SEASON',
-                  'DYNAMIC_TYPE_PGC_UNION',
-                  'DYNAMIC_TYPE_PGC',
-                  'DYNAMIC_TYPE_LIVE',
-                  'DYNAMIC_TYPE_LIVE_RCMD',
-                  'DYNAMIC_TYPE_MEDIALIST',
-                  'DYNAMIC_TYPE_COURSES_SEASON',
-                }.contains(item.type)
-            ? null
-            : () => PageUtils.pushDynDetail(item, onUpdate: onUpdate),
+        onTap: flight.tap(
+          isDetail &&
+                  !const {
+                    'DYNAMIC_TYPE_AV',
+                    'DYNAMIC_TYPE_UGC_SEASON',
+                    'DYNAMIC_TYPE_PGC_UNION',
+                    'DYNAMIC_TYPE_PGC',
+                    'DYNAMIC_TYPE_LIVE',
+                    'DYNAMIC_TYPE_LIVE_RCMD',
+                    'DYNAMIC_TYPE_MEDIALIST',
+                    'DYNAMIC_TYPE_COURSES_SEASON',
+                  }.contains(item.type)
+              ? null
+              : () => PageUtils.pushDynDetail(item, onUpdate: onUpdate),
+        ),
         onLongPress: showMore,
         onSecondaryTap: PlatformUtils.isMobile ? null : showMore,
         child: Column(
@@ -106,7 +109,14 @@ class DynamicPanel extends StatelessWidget {
                 :final items,
               ))
                 if (items != null && items.isNotEmpty)
-                  dynInteraction(theme: theme, items: items),
+                  dynInteraction(
+                    theme: theme,
+                    items: items,
+                    aid: item.type == 'DYNAMIC_TYPE_AV'
+                        ? item.modules.moduleDynamic?.major?.archive?.aid ??
+                              item.basic?.replyInfo?.oid
+                        : null,
+                  ),
               ActionPanel(item: item),
               if (item.modules.moduleFold case final moduleFold?) ...[
                 Divider(

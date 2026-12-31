@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/models/model_avatar.dart';
 import 'package:pilinarafuture/utils/extension/map_ext.dart';
 import 'package:hive_ce/hive.dart';
 
@@ -54,6 +55,8 @@ class UserInfoData {
   Map? officialVerify;
   @HiveField(10)
   Map? pendant;
+
+  String? get pendantImage => Pendant.imageFrom(pendant);
   @HiveField(11)
   int? scores;
   @HiveField(12)
@@ -122,6 +125,7 @@ class UserInfoData {
         other is UserInfoData &&
             isLogin == other.isLogin &&
             face == other.face &&
+            pendantImage == other.pendantImage &&
             levelInfo == other.levelInfo &&
             mid == other.mid &&
             money == other.money &&

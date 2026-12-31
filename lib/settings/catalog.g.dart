@@ -82,6 +82,8 @@ abstract final class K {
   static const enableQuickDouble = BoolKey._('enableQuickDouble', false);
   static const fastForBackwardDuration = IntKey._('fastForBackwardDuration', 10, null, null);
   static const enableTwoFingerTapPause = BoolKey._('enableTwoFingerTapPause', false);
+  static const enableTwoFingerDoubleTapDm = BoolKey._('enableTwoFingerDoubleTapDm', false);
+  static const videoPaneShowDragHandle = BoolKey._('videoPaneShowDragHandle', false);
   static const enableSlideVolumeBrightness = BoolKey._('enableSlideVolumeBrightness', true);
   static const enableScrollVolume = BoolKey._('enableScrollVolume', true);
   static const enableSlideFS = BoolKey._('enableSlideFS', true);
@@ -152,6 +154,7 @@ abstract final class K {
   static const danmakuShowArea = DoubleKey._('danmakuShowArea', 1.0, null, null, 2);
   static const danmakuOpacity = DoubleKey._('danmakuOpacity', 0.8, null, null, 2);
   static const enableSmallDanmaku = BoolKey._('enableSmallDanmaku', true);
+  static const featuredDanmakuScale = DoubleKey._('featuredDanmakuScale', 1.0, null, null, 1);
   static const danmakuLineHeight = DoubleKey._('danmakuLineHeight', 1.2, null, null, 1);
   static const enableCustomDanmakuFont = BoolKey._('enableCustomDanmakuFont', false);
   static const danmakuDuration = DoubleKey._('danmakuDuration', 12.0, null, null, 1);
@@ -658,6 +661,8 @@ const registeredFields = <String, ReadKey<Object>>{
   'enableQuickDouble': K.enableQuickDouble,
   'fastForBackwardDuration': K.fastForBackwardDuration,
   'enableTwoFingerTapPause': K.enableTwoFingerTapPause,
+  'enableTwoFingerDoubleTapDm': K.enableTwoFingerDoubleTapDm,
+  'videoPaneShowDragHandle': K.videoPaneShowDragHandle,
   'enableSlideVolumeBrightness': K.enableSlideVolumeBrightness,
   'enableScrollVolume': K.enableScrollVolume,
   'enableSlideFS': K.enableSlideFS,
@@ -728,6 +733,7 @@ const registeredFields = <String, ReadKey<Object>>{
   'danmakuShowArea': K.danmakuShowArea,
   'danmakuOpacity': K.danmakuOpacity,
   'enableSmallDanmaku': K.enableSmallDanmaku,
+  'featuredDanmakuScale': K.featuredDanmakuScale,
   'danmakuLineHeight': K.danmakuLineHeight,
   'enableCustomDanmakuFont': K.enableCustomDanmakuFont,
   'danmakuDuration': K.danmakuDuration,
@@ -982,6 +988,8 @@ const policies = <String, BackupPolicy>{
   'doubleTapBackwardZone': BackupPolicy.standard,
   'doubleTapForwardZone': BackupPolicy.standard,
   'enableTwoFingerTapPause': BackupPolicy.standard,
+  'enableTwoFingerDoubleTapDm': BackupPolicy.standard,
+  'videoPaneShowDragHandle': BackupPolicy.standard,
   'enableSlideVolumeBrightness': BackupPolicy.standard,
   'enableScrollVolume': BackupPolicy.standard,
   'enableSlideFS': BackupPolicy.standard,
@@ -1090,6 +1098,7 @@ const policies = <String, BackupPolicy>{
   'enableSmallDanmaku': BackupPolicy.standard,
   'danmakuFontScale': BackupPolicy.standard,
   'danmakuFontScaleFS': BackupPolicy.standard,
+  'featuredDanmakuScale': BackupPolicy.standard,
   'danmakuLineHeight': BackupPolicy.standard,
   'strokeWidth': BackupPolicy.standard,
   'fontWeight': BackupPolicy.standard,
@@ -1280,6 +1289,8 @@ const policies = <String, BackupPolicy>{
   'aiModelListCacheTime': BackupPolicy.cache,
   'localCache.mixinKey': BackupPolicy.cache,
   'localCache.timeStamp': BackupPolicy.cache,
+  'localCache.sponsorBlockServerList': BackupPolicy.cache,
+  'localCache.sponsorBlockServerListTime': BackupPolicy.cache,
   'localCache.cdnNodeList': BackupPolicy.cache,
   'localCache.cdnNodeListTime': BackupPolicy.cache,
   'appRcmd': BackupPolicy.standard,
@@ -1340,6 +1351,8 @@ const _group9 = Node('group3_3', 'settings.group3_3', children: [
 Node('useRelativeSlide', 'pages.setting.models.play_settings.title_1f99ec1a', description: 'settings.useRelativeSlide.help', icon: Icons.swap_horiz_outlined, field: K.useRelativeSlide),
 Node('enableQuickDouble', 'pages.setting.models.play_settings.title_809c4a4a', description: 'pages.setting.models.play_settings.subtitle_7d395608', icon: Icons.touch_app_outlined, field: K.enableQuickDouble),
 Node('enableTwoFingerTapPause', 'pages.setting.models.play_settings.title_8fc1619b', description: 'pages.setting.models.play_settings.subtitle_7c4042d4', icon: Icons.touch_app, field: K.enableTwoFingerTapPause),
+Node('enableTwoFingerDoubleTapDm', 'enableTwoFingerDoubleTapDm.title', description: 'enableTwoFingerDoubleTapDm.desc', icon: Icons.touch_app, field: K.enableTwoFingerDoubleTapDm),
+Node('videoPaneShowDragHandle', 'videoPaneShowDragHandle.title', description: 'videoPaneShowDragHandle.desc', icon: Icons.touch_app, field: K.videoPaneShowDragHandle),
 Node('enableScrollVolume', 'pages.setting.models.play_settings.title_e126f467', description: 'settings.enableScrollVolume.help', icon: Icons.mouse_outlined, field: K.enableScrollVolume),
 Node('enablePinchRotate', 'pages.setting.models.play_settings.title_073b9b64', description: 'pages.setting.models.play_settings.subtitle_e7f0b14d', icon: Icons.rotate_90_degrees_ccw, field: K.enablePinchRotate),
 Node('enableShrinkVideoSize', 'pages.setting.models.play_settings.title_37505b59', description: 'settings.enableShrinkVideoSize.help', icon: Icons.pinch, field: K.enableShrinkVideoSize),

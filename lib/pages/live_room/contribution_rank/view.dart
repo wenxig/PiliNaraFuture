@@ -1,9 +1,10 @@
+import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
-import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart';
-import 'package:pilinarafuture/common/widgets/scroll_physics.dart' show tabBarView;
+import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
+    show tabBarView;
 import 'package:pilinarafuture/common/widgets/view_sliver_safe_area.dart';
 import 'package:pilinarafuture/http/loading_state.dart';
 import 'package:pilinarafuture/models/common/live/live_contribution_rank_type.dart';
@@ -237,11 +238,10 @@ class _Item extends StatelessWidget {
                 ),
               ),
             ),
-            NetworkImgLayer(
-              src: item.face,
-              width: 42,
-              height: 42,
-              type: .avatar,
+            PendantAvatar(
+              item.face,
+              size: 42,
+              mid: item.uid,
             ),
             Expanded(child: child),
             if (showScore)

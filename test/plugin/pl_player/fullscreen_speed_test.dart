@@ -7,10 +7,13 @@ import 'package:pilinarafuture/pages/video/controller.dart';
 import 'package:pilinarafuture/pages/video/widgets/playback_download_speed.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
 import 'package:pilinarafuture/plugin/pl_player/widgets/bottom_control.dart';
+import 'package:pilinarafuture/plugin/pl_player/models/fullscreen_layout.dart';
 
 class _Player extends Fake implements PlPlayerController {
   @override
   final isFullScreen = false.obs;
+  @override
+  final fullscreenLayout = FullscreenLayout.defaults(isMobile: true).obs;
   @override
   bool get usesFullscreenLayout => isFullScreen.value;
   @override
@@ -56,6 +59,7 @@ void main() {
             width: 320,
             child: BottomControl(
               maxWidth: 320,
+              rightControlInset: 90,
               animCtr: animation,
               controller: player,
               videoDetailController: _Video(),
@@ -74,8 +78,22 @@ void main() {
       await tester.pumpAndSettle();
       expect(speed, findsOneWidget);
       final bar = tester.getRect(find.byType(ProgressBar));
+      final edge = tester.getRect(find.byType(BottomControl)).right;
+      expect(tester.getRect(speed).right, edge - 90 - 34 - 8);
+      player.fullscreenLayout.value = FullscreenLayout.legacy(
+        isMobile: true,
+        showScreenshot: false,
+      );
+      await tester.pumpAndSettle();
       expect(tester.getRect(speed).right, bar.right);
       expect(tester.getRect(speed).bottom, bar.top - 4);
+      player.fullscreenLayout.value = FullscreenLayout.legacy(
+        isMobile: true,
+        lockOnRight: true,
+        showScreenshot: false,
+      );
+      await tester.pumpAndSettle();
+      expect(tester.getRect(speed).right, edge - 90 - 34 - 8);
       player.isFullScreen.value = false;
       await tester.pumpAndSettle();
       expect(speed, findsNothing);

@@ -1,13 +1,9 @@
-import 'package:pilinarafuture/common/widgets/animated_multi_height.dart';
+import 'package:flutter/rendering.dart' show RenderStack;
 import 'package:material_ui/material_ui.dart';
+import 'package:pilinarafuture/common/widgets/list_morph.dart';
 
+/// Both faces keep their natural line breaks throughout the transition.
 class ExpandablePanel extends StatelessWidget {
-  final bool expand;
-
-  final Widget collapsed;
-
-  final Widget expanded;
-
   const ExpandablePanel({
     super.key,
     required this.expand,
@@ -15,126 +11,87 @@ class ExpandablePanel extends StatelessWidget {
     required this.expanded,
   });
 
-  @override
-  Widget build(BuildContext context) {
-    return _AnimatedCross(
-      alignment: .topLeft,
-      firstChild: collapsed,
-      secondChild: expanded,
-      sizeCurve: Curves.linear,
-      crossFadeState: expand ? .showSecond : .showFirst,
-      duration: const Duration(milliseconds: 300),
-    );
-  }
-}
-
-/// ref [AnimatedCrossFade]
-class _AnimatedCross extends StatefulWidget {
-  const _AnimatedCross({
-    required this.firstChild,
-    required this.secondChild,
-    this.sizeCurve = Curves.linear,
-    this.alignment = Alignment.topCenter,
-    required this.crossFadeState,
-    required this.duration,
-  });
-
-  final Widget firstChild;
-
-  final Widget secondChild;
-
-  final CrossFadeState crossFadeState;
-
-  final Duration duration;
-
-  final Curve sizeCurve;
-
-  final AlignmentGeometry alignment;
+  final bool expand;
+  final Widget collapsed;
+  final Widget expanded;
 
   @override
-  State<_AnimatedCross> createState() => _AnimatedCrossState();
-}
-
-class _AnimatedCrossState extends State<_AnimatedCross> {
-  late bool _showFirst;
-  AnimationStatus? _status;
-
-  @override
-  void initState() {
-    super.initState();
-    switch (widget.crossFadeState) {
-      case .showFirst:
-        _showFirst = true;
-      case .showSecond:
-        _showFirst = false;
-    }
-  }
-
-  @override
-  void didUpdateWidget(_AnimatedCross oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (widget.crossFadeState != oldWidget.crossFadeState) {
-      switch (widget.crossFadeState) {
-        case .showFirst:
-          _status = .reverse;
-        case .showSecond:
-          _status = .forward;
-      }
-      _showFirst = false;
-    }
-  }
-
-  void _onEnd() {
-    if (_status == .reverse) {
-      _showFirst = true;
-    }
-    setState(() {});
-  }
-
-  Widget get firstChild => _widgetBuilder(_showFirst, widget.firstChild);
-
-  Widget get secondChild => _widgetBuilder(!_showFirst, widget.secondChild);
-
-  static Widget _widgetBuilder(bool visible, Widget child) =>
-      Opacity(opacity: visible ? 1.0 : 0.0, child: child);
-
-  @override
-  Widget build(BuildContext context) {
-    const Key kFirstChildKey = ValueKey<CrossFadeState>(.showFirst);
-    const Key kSecondChildKey = ValueKey<CrossFadeState>(.showSecond);
-
-    final bool expand;
-    final Key topKey;
-    Widget topChild;
-    final Key bottomKey;
-    Widget bottomChild;
-
-    switch (widget.crossFadeState) {
-      case .showFirst:
-        expand = false;
-        topKey = kFirstChildKey;
-        topChild = firstChild;
-        bottomKey = kSecondChildKey;
-        bottomChild = secondChild;
-      case .showSecond:
-        expand = true;
-        topKey = kSecondChildKey;
-        topChild = secondChild;
-        bottomKey = kFirstChildKey;
-        bottomChild = firstChild;
-    }
-
-    return AnimatedMultiHeight(
-      duration: widget.duration,
-      curve: widget.sizeCurve,
-      onEnd: _onEnd,
-      expand: expand,
-      child: AnimatedCrossFade.defaultLayoutBuilder(
-        topChild,
-        topKey,
-        bottomChild,
-        bottomKey,
+  Widget build(BuildContext context) => DisclosureMotion(
+    open: expand,
+    builder: (context, t, _) => ClipRRect(
+      borderRadius: BorderRadius.circular(14 * (1 - t)),
+      clipBehavior: t == 0 || t == 1 ? Clip.none : Clip.antiAlias,
+      child: _MorphStack(
+        progress: t,
+        children: [
+          _face(collapsed, 1 - t, !expand),
+          _face(expanded, t, expand),
+        ],
       ),
+    ),
+  );
+
+  Widget _face(Widget child, double opacity, bool active) => ExcludeFocus(
+    excluding: !active,
+    child: ExcludeSemantics(
+      excluding: !active,
+      child: IgnorePointer(
+        ignoring: !active,
+        child: Opacity(
+          opacity: opacity,
+          child: Transform.scale(
+            alignment: Alignment.topLeft,
+            scale: .94 + .06 * opacity,
+            child: opacity == 0 && !active ? const SizedBox.shrink() : child,
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+class _MorphStack extends MultiChildRenderObjectWidget {
+  const _MorphStack({required this.progress, required super.children});
+  final double progress;
+
+  @override
+  _RenderMorphStack createRenderObject(BuildContext context) =>
+      _RenderMorphStack(progress);
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderMorphStack renderObject,
+  ) {
+    renderObject.progress = progress;
+  }
+}
+
+class _RenderMorphStack extends RenderStack {
+  _RenderMorphStack(this._progress)
+    : super(alignment: Alignment.topLeft, clipBehavior: Clip.none);
+
+  double _progress;
+  set progress(double value) {
+    if (_progress == value) return;
+    _progress = value;
+    markNeedsLayout();
+  }
+
+  @override
+  void performLayout() {
+    super.performLayout();
+    size = constraints.constrain(
+      Size.lerp(firstChild!.size, lastChild!.size, _progress)!,
     );
   }
+
+  @override
+  Size computeDryLayout(BoxConstraints constraints) => constraints.constrain(
+    Size.lerp(
+      firstChild!.getDryLayout(constraints.loosen()),
+      lastChild!.getDryLayout(constraints.loosen()),
+      _progress,
+    )!,
+  );
 }

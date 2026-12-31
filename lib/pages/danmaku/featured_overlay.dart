@@ -1,4 +1,6 @@
+import 'package:pilinarafuture/common/app_motion.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/pages/danmaku/entrance.dart';
 
 import 'dart:convert';
 
@@ -13,6 +15,7 @@ import 'package:pilinarafuture/http/loading_state.dart';
 import 'package:pilinarafuture/models/dynamics/vote_model.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
 import 'package:pilinarafuture/utils/accounts.dart';
+import 'package:pilinarafuture/settings/settings.dart';
 
 part 'grade_card.dart';
 
@@ -97,19 +100,34 @@ class _FeaturedDanmakuOverlayState extends State<FeaturedDanmakuOverlay> {
   Widget build(BuildContext context) {
     final cue = active;
     if (cue == null) return const SizedBox.shrink();
+    return StreamBuilder<double>(
+      stream: prefs.watch(K.featuredDanmakuScale),
+      initialData: prefs.read(K.featuredDanmakuScale),
+      builder: (context, snapshot) => _buildCard(cue, snapshot.requireData),
+    );
+  }
+
+  Widget _buildCard(FeaturedDanmakuCue cue, double multiplier) {
+    final scale = 4 / 3 * multiplier.clamp(0.5, 2.5);
     return Align(
       alignment: cue.alignment,
-      child: Transform.scale(
-        scale: 2 / 3,
-        alignment: cue.alignment,
+      child: DanmakuEntrance(
+        key: ObjectKey(cue),
         child: FittedBox(
           fit: BoxFit.scaleDown,
-          child: cue.build(() {
-            cue.dismissed = true;
-            update(
-              Duration(milliseconds: widget.player.positionInMilliseconds),
-            );
-          }),
+          child: Align(
+            widthFactor: scale,
+            heightFactor: scale,
+            child: Transform.scale(
+              scale: scale,
+              child: cue.build(() {
+                cue.dismissed = true;
+                update(
+                  Duration(milliseconds: widget.player.positionInMilliseconds),
+                );
+              }),
+            ),
+          ),
         ),
       ),
     );
@@ -223,7 +241,7 @@ class _VoteCardState extends State<_VoteCard> {
     return DefaultTextStyle(
       style: const TextStyle(color: Colors.white, fontSize: 13),
       child: Container(
-        width: 224,
+        width: 150,
         padding: const EdgeInsets.all(9),
         decoration: BoxDecoration(
           color: const Color(0xd4303033),
@@ -235,19 +253,13 @@ class _VoteCardState extends State<_VoteCard> {
             Row(
               children: [
                 Expanded(
-                  child: Text(
-                    cue.title,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-                AnimatedOpacity(
-                  opacity: voted ? 1 : 0,
-                  duration: const Duration(milliseconds: 350),
-                  child: Text(
-                    tr('pages.danmaku.featured_overlay.text_68b116d4', [
-                      cue.total,
-                    ]),
+                  child: _VoteLine(
+                    label: cue.title,
+                    count: voted
+                        ? tr('pages.danmaku.featured_overlay.text_68b116d4', [
+                            cue.total,
+                          ])
+                        : null,
                   ),
                 ),
                 GestureDetector(
@@ -303,67 +315,44 @@ class _VoteRow extends StatelessWidget {
             child: TweenAnimationBuilder<double>(
               tween: Tween(end: voted ? 1.0 : 0.0),
               duration: const Duration(milliseconds: 750),
-              builder: (context, t, _) {
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                child: _VoteLine(
+                  label: option.optDesc ?? '',
+                  count: voted
+                      ? tr('pages.danmaku.featured_overlay.text_24eba3a6', [
+                          option.cnt,
+                        ])
+                      : null,
+                  percent: '${(fraction * 100).round()}%',
+                ),
+              ),
+              builder: (context, t, child) {
                 final shrink = Curves.easeOut.transform((t / 0.65).clamp(0, 1));
-                final roll = Curves.easeOut.transform(
-                  ((t - 0.45) / 0.55).clamp(0, 1),
-                );
-                return SizedBox(
-                  height: 30,
+                return ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 30),
                   child: Stack(
-                    fit: StackFit.expand,
+                    alignment: Alignment.centerLeft,
                     children: [
-                      FractionallySizedBox(
-                        alignment: Alignment.centerLeft,
-                        widthFactor: 1 - (1 - fraction) * shrink,
-                        child: DecoratedBox(
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              colors: selected
-                                  ? [primary, primary.withValues(alpha: 0.8)]
-                                  : const [
-                                      Color(0xff656569),
-                                      Color(0xff555558),
-                                    ],
+                      Positioned.fill(
+                        child: FractionallySizedBox(
+                          alignment: Alignment.centerLeft,
+                          widthFactor: 1 - (1 - fraction) * shrink,
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                colors: selected
+                                    ? [primary, primary.withValues(alpha: 0.8)]
+                                    : const [
+                                        Color(0xff656569),
+                                        Color(0xff555558),
+                                      ],
+                              ),
                             ),
                           ),
                         ),
                       ),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 8),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                option.optDesc ?? '',
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                            if (voted) ...[
-                              Opacity(
-                                opacity: shrink,
-                                child: Text(
-                                  tr(
-                                    'pages.danmaku.featured_overlay.text_24eba3a6',
-                                    [option.cnt],
-                                  ),
-                                ),
-                              ),
-                              ClipRect(
-                                child: Align(
-                                  widthFactor: roll,
-                                  child: FractionalTranslation(
-                                    translation: Offset(0, 1 - roll),
-                                    child: Text(
-                                      '  ${(fraction * 100).round()}%',
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ],
-                        ),
-                      ),
+                      child!,
                     ],
                   ),
                 );
@@ -372,6 +361,64 @@ class _VoteRow extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _VoteLine extends StatelessWidget {
+  const _VoteLine({required this.label, required this.count, this.percent});
+
+  final String label;
+  final String? count, percent;
+
+  @override
+  Widget build(BuildContext context) {
+    final title = Text(label, maxLines: 2, overflow: TextOverflow.ellipsis);
+    final votes = count;
+    if (votes == null) return SizedBox(width: double.infinity, child: title);
+    final style = DefaultTextStyle.of(context).style;
+    final scaler = MediaQuery.textScalerOf(context);
+    const gap = 4.0;
+    final width =
+        TextPainter.computeWidth(
+          text: TextSpan(text: votes + (percent ?? ''), style: style),
+          textDirection: Directionality.of(context),
+          textScaler: scaler,
+        ) +
+        (percent == null ? 0 : gap);
+    final stats = TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: AppMotion.standard,
+      curve: AppMotion.out,
+      builder: (_, t, child) => Opacity(opacity: t, child: child),
+      child: Wrap(
+        alignment: WrapAlignment.end,
+        spacing: gap,
+        children: [
+          Text(votes),
+          if (percent != null) Text(percent!),
+        ],
+      ),
+    );
+    return LayoutBuilder(
+      builder: (_, constraints) {
+        // Keep at least two characters visible beside the results.
+        if (width + gap + 2 * scaler.scale(style.fontSize!) <=
+            constraints.maxWidth) {
+          return Row(
+            children: [
+              Expanded(child: title),
+              const SizedBox(width: gap),
+              stats,
+            ],
+          );
+        }
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [title, stats],
+        );
+      },
     );
   }
 }

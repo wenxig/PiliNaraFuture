@@ -1,3 +1,8 @@
+import 'package:pilinarafuture/http/user.dart';
+import 'package:pilinarafuture/models_new/live/room_board.dart';
+import 'package:pilinarafuture/models_new/live/live_contribution_rank/item.dart';
+import 'package:pilinarafuture/common/widgets/image/platform_image.dart';
+import 'package:pilinarafuture/common/app_motion.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
@@ -108,21 +113,43 @@ class LiveRoomController extends GetxController
       !plPlayerController.isFullScreen.value &&
       !plPlayerController.isDesktopPip;
 
-  void startService({bool startDM = true}) {
+  void startService({bool startTrace = true, bool startDM = true}) {
+    if (startTrace) _startRoomHeartbeat();
     _startLiveTimeTimer();
     if (startDM) startLiveMsgStream();
   }
 
-  void stopService({bool stopDM = true}) {
+  void stopService({bool stopTrace = true, bool stopDM = true}) {
+    if (stopTrace) LiveHttp.cancelLiveHeartbeat(owner: _heartbeatOwner);
     _stopLiveTimeTimer();
     if (stopDM) stopLiveMsgStream();
+  }
+
+  late final PlayerInitCallback _needsPlayerInitCallback =
+      _handleNeedsPlayerInit;
+
+  Future<void> _handleNeedsPlayerInit() => queryLiveUrl();
+
+  /// 绑定或恢复播放器单例的重初始化兜底回调（供自动只听与直播恢复使用）。
+  void bindNeedsPlayerInit() {
+    plPlayerController.onNeedsPlayerInit = _needsPlayerInitCallback;
+  }
+
+  void _unbindNeedsPlayerInitIfOwned() {
+    if (identical(
+      plPlayerController.onNeedsPlayerInit,
+      _needsPlayerInitCallback,
+    )) {
+      plPlayerController.onNeedsPlayerInit = null;
+    }
   }
 
   /// 退休小窗保活的旧直播 controller：清理定时器、弹幕流、点赞防抖与粉丝牌 controller
   void disposeAfterPip() {
     isInPipMode.value = false;
+    _unbindNeedsPlayerInitIfOwned();
     stopService();
-    _stopLiveLikeTimer();
+    _flushLikes();
     danmakuController = null;
     Get.delete<FansMedalController>(tag: heroTag);
   }
@@ -130,7 +157,7 @@ class LiveRoomController extends GetxController
   @override
   void onInit() {
     super.onInit();
-    plPlayerController.onNeedsPlayerInit = () => queryLiveUrl();
+    bindNeedsPlayerInit();
 
     // 直接透传构造函数传入的 fromPip 标志，因为它在 view.dart 中已经经过了校验
     isReturningFromPip = fromPip;
@@ -138,6 +165,7 @@ class LiveRoomController extends GetxController
     final Future<void> urlFuture;
     if (isReturningFromPip) {
       isPortrait.value = plPlayerController.isVertical;
+      _startSizeSub();
       isLoaded.value = true;
       // 播放器无需重建，但 stream/ruid/liveTime 等元数据随旧 controller 丢失，
       // 必须重新拉取；playerInit 会因 isReturningFromPip 跳过数据源初始化
@@ -409,10 +437,57 @@ class LiveRoomController extends GetxController
     return url;
   }
 
+  final relation = RxnInt();
+  final viewers = <LiveContributionRankItem>[].obs;
+
+  Future<void> _loadHeader(int id, int anchor) async {
+    Future<void> optional(Future<void> Function() load) async {
+      try {
+        await load();
+      } catch (error, stack) {
+        if (kDebugMode) Utils.reportError(error, stack);
+      }
+    }
+
+    if (isMainLogin && mid != anchor) {
+      optional(() async {
+        final result = await UserHttp.userRelation(anchor);
+        if (isControllerClosed) return;
+        if (result case Success(:final response)) {
+          relation.value = response.attribute;
+        }
+      });
+    }
+    optional(() async {
+      final result = await LiveHttp.liveContributionRank(
+        ruid: anchor,
+        roomId: id,
+        page: 1,
+        type: .online_rank,
+      );
+      if (isControllerClosed) return;
+      if (result case Success(:final response)) {
+        viewers.assignAll(response.item?.take(3) ?? const []);
+      }
+    });
+    final revision = viewsRevision;
+    await optional(() async {
+      final result = await LiveHttp.roomBoard(RoomBoard.views, id, anchor);
+      if (!isControllerClosed && revision == viewsRevision) {
+        views.assignAll(result.entries);
+      }
+    });
+  }
+
   Future<void> queryLiveInfoH5() async {
     final res = await LiveHttp.liveRoomInfoH5(roomId: roomId);
     if (res case Success(:final response)) {
+      if (isControllerClosed) return;
       roomInfoH5.value = response;
+      likes.value = response.likes;
+      if (response.roomInfo?.uid case final anchor?) {
+        _loadHeader(response.roomInfo?.roomId ?? roomId, anchor);
+      }
       title.value = response.roomInfo?.title ?? '';
       watchedShow.value = response.watchedShow?.textLarge;
       videoPlayerServiceHandler?.onVideoDetailChange(response, roomId, heroTag);
@@ -463,18 +538,19 @@ class LiveRoomController extends GetxController
     );
   }
 
+  final _heartbeatOwner = Object();
+
   void _startRoomHeartbeat() {
     final upId = ruid;
     if (!isClosed && heartbeat.isLogin && upId != null) {
-      LiveHttp.startLiveHeartbeat(roomId, upId);
+      LiveHttp.startLiveHeartbeat(roomId, upId, owner: _heartbeatOwner);
     }
   }
 
   @override
   void onClose() {
-    LiveHttp.cancelLiveHeartbeat();
-    plPlayerController.onNeedsPlayerInit = null;
     if (!isInPipMode.value) {
+      _unbindNeedsPlayerInitIfOwned();
       stopService();
     }
     super.onClose();

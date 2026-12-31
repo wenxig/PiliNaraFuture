@@ -64,27 +64,29 @@ class _SearchPageState extends State<SearchPage> {
 
     return SimpleScaffold(
       appBar: _buildAppBar,
-      body: Padding(
-        padding: .only(left: padding.left, right: padding.right),
-        child: ViewInsetsSafeArea(
-          child: CustomScrollView(
-            slivers: [
-              if (_searchController.searchSuggestion) _buildSearchSuggest(),
-              if (isPortrait) ...[
-                ?trending,
-                _buildHistory,
-                ?rcmd,
-              ] else if (trending != null || rcmd != null)
-                SliverCrossAxisGroup(
-                  slivers: [
-                    SliverMainAxisGroup(slivers: [?trending, ?rcmd]),
-                    _buildHistory,
-                  ],
-                )
-              else
-                _buildHistory,
-              SliverPadding(padding: .only(bottom: padding.bottom)),
-            ],
+      body: RouteAccent(
+        child: Padding(
+          padding: .only(left: padding.left, right: padding.right),
+          child: ViewInsetsSafeArea(
+            child: CustomScrollView(
+              slivers: [
+                if (_searchController.searchSuggestion) _buildSearchSuggest(),
+                if (isPortrait) ...[
+                  ?trending,
+                  _buildHistory,
+                  ?rcmd,
+                ] else if (trending != null || rcmd != null)
+                  SliverCrossAxisGroup(
+                    slivers: [
+                      SliverMainAxisGroup(slivers: [?trending, ?rcmd]),
+                      _buildHistory,
+                    ],
+                  )
+                else
+                  _buildHistory,
+                SliverPadding(padding: .only(bottom: padding.bottom)),
+              ],
+            ),
           ),
         ),
       ),
@@ -120,20 +122,22 @@ class _SearchPageState extends State<SearchPage> {
       ),
       const SizedBox(width: 10),
     ],
-    title: TextField(
-      autofocus: true,
-      focusNode: _searchController.searchFocusNode,
-      controller: _searchController.controller,
-      textInputAction: TextInputAction.search,
-      onChanged: _searchController.onChange,
-      decoration: InputDecoration(
-        visualDensity: .standard,
-        hintText:
-            _searchController.hintText ??
-            tr('pages.search.view.hinttext_44ce7ae9'),
-        border: InputBorder.none,
+    title: RouteAccent.searchField(
+      child: TextField(
+        autofocus: true,
+        focusNode: _searchController.searchFocusNode,
+        controller: _searchController.controller,
+        textInputAction: TextInputAction.search,
+        onChanged: _searchController.onChange,
+        decoration: InputDecoration(
+          visualDensity: .standard,
+          hintText:
+              _searchController.hintText ??
+              tr('pages.search.view.hinttext_44ce7ae9'),
+          border: InputBorder.none,
+        ),
+        onSubmitted: (value) => _searchController.submit(),
       ),
-      onSubmitted: (value) => _searchController.submit(),
     ),
   );
 
@@ -148,10 +152,7 @@ class _SearchPageState extends State<SearchPage> {
                   .map(
                     (item) => InkWell(
                       borderRadius: const .all(.circular(4)),
-                      onTap: () => _searchController.onClickKeyword(
-                        item.term!,
-                        clearSuggest: false,
-                      ),
+                      onTap: () => _searchController.onClickKeyword(item.term!),
                       child: Padding(
                         padding: const .only(left: 20, top: 9, bottom: 9),
                         child: Text.rich(

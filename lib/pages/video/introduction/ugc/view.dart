@@ -3,12 +3,11 @@ import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/assets.dart';
 import 'package:pilinarafuture/common/constants.dart';
 import 'package:pilinarafuture/common/style.dart';
-import 'package:pilinarafuture/common/widgets/animated_height.dart';
+import 'package:pilinarafuture/common/widgets/list_morph.dart';
 import 'package:pilinarafuture/common/widgets/custom_icon.dart';
 import 'package:pilinarafuture/common/widgets/dialog/dialog.dart';
 import 'package:pilinarafuture/common/widgets/expandable.dart';
 import 'package:pilinarafuture/common/widgets/gesture/tap_gesture_recognizer.dart';
-import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show ReloadScrollPhysics;
@@ -28,6 +27,7 @@ import 'package:pilinarafuture/pages/search/widgets/search_text.dart';
 import 'package:pilinarafuture/pages/video/controller.dart';
 import 'package:pilinarafuture/pages/video/introduction/ugc/controller.dart';
 import 'package:pilinarafuture/pages/video/introduction/ugc/widgets/action_item.dart';
+import 'package:pilinarafuture/pages/video/introduction/ugc/widgets/ugc_action.dart';
 import 'package:pilinarafuture/pages/video/introduction/ugc/widgets/page.dart';
 import 'package:pilinarafuture/pages/video/introduction/ugc/widgets/season.dart';
 import 'package:pilinarafuture/utils/app_scheme.dart';
@@ -69,7 +69,7 @@ class UgcIntroPanel extends StatefulWidget {
   final Function showAiBottomSheet;
   final VoidCallback showAiChatBottomSheet;
   final ShowEpisodes showEpisodes;
-  final ValueChanged<int?> onShowMemberPage;
+  final ValueChanged<int> onShowMemberPage;
   final bool isPortrait;
   final bool isHorizontal;
 
@@ -113,11 +113,12 @@ class _UgcIntroPanelState extends State<UgcIntroPanel> {
         final isLoading = videoDetail.bvid == null;
         return SliverToBoxAdapter(
           child: GestureDetector(
-            onTap: () {
-              if (isLoading) return;
-              feedBack();
-              introController.expand.toggle();
-            },
+            onTap: isLoading
+                ? null
+                : () {
+                    feedBack();
+                    introController.expand.toggle();
+                  },
             child: TranslucentColumn(
               crossAxisAlignment: .start,
               children: [
@@ -155,13 +156,15 @@ class _UgcIntroPanelState extends State<UgcIntroPanel> {
                   ..._infos(videoDetail)
                 else
                   Obx(
-                    () => AnimatedHeightWidgetExt(
-                      expand: introController.expand.value,
-                      duration: const Duration(milliseconds: 300),
-                      child: TranslucentColumn(
-                        mainAxisSize: .min,
-                        crossAxisAlignment: .start,
-                        children: _infos(videoDetail),
+                    () => PassthroughArea(
+                      child: ListMorph(
+                        open: introController.expand.value,
+                        origin: Alignment.topLeft,
+                        child: TranslucentColumn(
+                          mainAxisSize: .min,
+                          crossAxisAlignment: .start,
+                          children: _infos(videoDetail),
+                        ),
                       ),
                     ),
                   ),
@@ -485,19 +488,10 @@ class _UgcIntroPanelState extends State<UgcIntroPanel> {
       child: Row(
         crossAxisAlignment: .start,
         children: [
-          Obx(
-            () => ActionItem(
-              animation: introController.tripleAnimation,
-              icon: const Icon(FontAwesomeIcons.thumbsUp),
-              selectIcon: const Icon(FontAwesomeIcons.solidThumbsUp),
-              selectStatus: introController.hasLike.value,
-              semanticsLabel: tr(
-                'pages.video.introduction.ugc.view.semanticslabel_aced5d7f',
-              ),
-              text: !isLoading ? NumUtils.numFormat(stat!.like) : null,
-              onStartTriple: introController.onStartTriple,
-              onCancelTriple: introController.onCancelTriple,
-            ),
+          UgcAction(
+            type: .like,
+            intro: introController,
+            count: () => !isLoading ? NumUtils.numFormat(stat!.like) : null,
           ),
           Obx(
             () => ActionItem(
@@ -513,35 +507,15 @@ class _UgcIntroPanelState extends State<UgcIntroPanel> {
               text: tr('pages.video.introduction.ugc.view.text_85b73b13'),
             ),
           ),
-          Obx(
-            () => ActionItem(
-              animation: introController.tripleAnimation,
-              icon: const Icon(FontAwesomeIcons.b),
-              selectIcon: const Icon(FontAwesomeIcons.b),
-              onTap: introController.actionCoinVideo,
-              selectStatus: introController.hasCoin,
-              semanticsLabel: tr(
-                'pages.video.introduction.ugc.view.semanticslabel_9e7e005e',
-              ),
-              text: !isLoading ? NumUtils.numFormat(stat!.coin) : null,
-            ),
+          UgcAction(
+            type: .coin,
+            intro: introController,
+            count: () => !isLoading ? NumUtils.numFormat(stat!.coin) : null,
           ),
-          Obx(
-            () => ActionItem(
-              animation: introController.tripleAnimation,
-              icon: const Icon(FontAwesomeIcons.star),
-              selectIcon: const Icon(FontAwesomeIcons.solidStar),
-              onTap: () => introController.showFavBottomSheet(context),
-              onLongPress: () => introController.showFavBottomSheet(
-                context,
-                isLongPress: true,
-              ),
-              selectStatus: introController.hasFav.value,
-              semanticsLabel: tr(
-                'pages.video.introduction.ugc.view.semanticslabel_60a53514',
-              ),
-              text: !isLoading ? NumUtils.numFormat(stat!.favorite) : null,
-            ),
+          UgcAction(
+            type: .favorite,
+            intro: introController,
+            count: () => !isLoading ? NumUtils.numFormat(stat!.favorite) : null,
           ),
           if (Pref.showCacheBtn)
             ActionItem(
@@ -835,7 +809,8 @@ class _UgcIntroPanelState extends State<UgcIntroPanel> {
     return GestureDetector(
       behavior: .opaque,
       onTap: () {
-        if (item.mid == ownerMid &&
+        if (ownerMid != null &&
+            item.mid == ownerMid &&
             !isPortrait &&
             introController.horizontalMemberPage) {
           widget.onShowMemberPage(ownerMid);
@@ -852,13 +827,10 @@ class _UgcIntroPanelState extends State<UgcIntroPanel> {
           Stack(
             clipBehavior: .none,
             children: [
-              NetworkImgLayer(
-                type: .avatar,
-                src: item.face,
-                width: 35,
-                height: 35,
-                fadeInDuration: Duration.zero,
-                fadeOutDuration: Duration.zero,
+              PendantAvatar(
+                item.face,
+                size: 35,
+                mid: item.mid,
               ),
               if (item.official?.type case final type? when type != -1)
                 Positioned(
@@ -969,6 +941,7 @@ class _UgcIntroPanelState extends State<UgcIntroPanel> {
             userStat.card?.face,
             size: 35,
             badgeSize: 14,
+            pendantImage: userStat.card?.pendant?.image,
             vipStatus: userStat.card?.vip?.status,
             officialType: userStat.card?.official?.type,
           ),
@@ -1054,7 +1027,10 @@ class _UgcIntroPanelState extends State<UgcIntroPanel> {
             ),
           ),
         if (!videoDetailCtr.isFileSource)
-          PlaybackDownloadSpeed(controller: videoDetailCtr.plPlayerController),
+          PlaybackDownloadSpeed(
+            controller: videoDetailCtr.plPlayerController,
+            inlineColor: colorScheme.outline,
+          ),
       ],
     );
   }
@@ -1115,7 +1091,7 @@ class _UgcIntroPanelState extends State<UgcIntroPanel> {
                     RouteId.dynTopic,
                     parameters: {'id': item.tagId!.toString()},
                   ),
-                  _ => (tagName) => nav.results(tagName),
+                  _ => nav.results,
                 },
                 onLongPress: Utils.copyText,
               ),

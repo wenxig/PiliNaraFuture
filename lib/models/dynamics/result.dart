@@ -1,5 +1,8 @@
 import 'dart:convert';
 
+import 'package:pilinarafuture/models/video_reply_preview.dart';
+import 'package:pilinarafuture/utils/reply_scheme_helper.dart';
+
 import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/models/common/dynamic/dynamics_type.dart';
 import 'package:pilinarafuture/models/dynamics/article_content_model.dart';
@@ -346,11 +349,29 @@ class ModuleInteractionItem {
   int? type;
   DynamicDescModel? desc;
 
+  VideoReplyPreview? preview;
+
   ModuleInteractionItem.fromJson(Map<String, dynamic> json) {
     type = json['type'];
     desc = json["desc"] == null
         ? null
         : DynamicDescModel.fromJson(json["desc"]);
+    if (type != 1) return;
+    final nodes = desc?.richTextNodes ?? const <RichTextNodeItem>[];
+    final first = nodes.firstOrNull;
+    final hasAuthor = first?.type == 'RICH_TEXT_NODE_TYPE_AT';
+    final body = hasAuthor
+        ? nodes
+              .skip(1)
+              .map((e) => e.origText ?? e.text ?? '')
+              .join()
+              .replaceFirst(RegExp(r'^\s*[:：]\s*'), '')
+        : desc?.text ?? '';
+    preview = VideoReplyPreview(
+      id: commentId((json['rpid_str'] ?? json['rpid'])?.toString()),
+      mid: hasAuthor ? commentId(first?.rid) : null,
+      text: body,
+    );
   }
 }
 
@@ -513,8 +534,6 @@ class ModuleAuthorModel extends Avatar {
       if (decorate != null) {
         this.decorate = Decorate.fromJson(decorate);
       }
-    } else {
-      pendant = null;
     }
     isTop = json['is_top'];
     badgeText = nonNullOrEmptyString(json['icon_badge']?['text']);

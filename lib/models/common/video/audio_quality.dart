@@ -4,10 +4,9 @@ class AudioQuality extends BaseQuality {
   /// 音质优先级，数值越大音质越高。未知音质为 0。
   final int rank;
 
-  const AudioQuality(int code, String desc, {this.rank = 0})
-    : super(code, desc);
-  const AudioQuality._localized(int code, String descKey, {this.rank = 0})
-    : super.localized(code, descKey);
+  const AudioQuality(super.code, super.desc, {this.rank = 0});
+  const AudioQuality._localized(super.code, super.descKey, {this.rank = 0})
+    : super.localized();
 
   static const AudioQuality hiRes = ._localized(
     30251,

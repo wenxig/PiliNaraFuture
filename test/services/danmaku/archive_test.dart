@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 import 'dart:ui';
 
@@ -61,10 +62,11 @@ void main() {
         ),
     ];
     final ids = burst.map(danmakuId).toSet();
-    archive.enqueue(42, '标题', 'P1', '2026-12-10');
-    archive.enqueue(43, '标题', 'P2', '2026-12-10');
-    archive.ingest(42, burst, day: '2026-12-10');
-    archive.db.close();
+    archive
+      ..enqueue(42, '标题', 'P1', '2026-12-10')
+      ..enqueue(43, '标题', 'P2', '2026-12-10')
+      ..ingest(42, burst, day: '2026-12-10')
+      ..db.close();
     archive = DanmakuArchive(path);
     expect(
       archive.db
@@ -113,8 +115,9 @@ void main() {
       throwsFormatException,
     );
     expect(archive.window(42, 0, 2000), hasLength(100));
-    archive.ingest(42, [], day: '2021-01-01');
-    archive.update(42, '2026-12-12');
+    archive
+      ..ingest(42, [], day: '2021-01-01')
+      ..update(42, '2026-12-12');
     expect(
       archive.db.select('SELECT floor FROM tasks WHERE cid=42').first['floor'],
       '2026-12-09',
@@ -175,8 +178,9 @@ void main() {
       },
       fetch: (path, {query, cdn = false}) async {
         attempts++;
-        if (attempts == 1)
+        if (attempts == 1) {
           throw const ArchiveFailure(429, '限流', Duration(seconds: 90));
+        }
         if (attempts == 2) {
           inFlight.complete();
           return pending.future;
@@ -281,8 +285,9 @@ void main() {
     queue.addListener(() {
       if (!done.isCompleted &&
           queue.activeCid == null &&
-          queue.entries.first['state'] == 'done')
+          queue.entries.first['state'] == 'done') {
         done.complete();
+      }
     });
     queue.resumeAfterLogin();
     await done.future;
@@ -313,6 +318,41 @@ void main() {
       expect(nextHistoryDay('2021-01-01', [e]), '2020-12-31');
     }
   });
+  test('主客户端先解压弹幕和业务错误，CDN 已自动解压', () {
+    Response compressed(List<int> data, String encoding, String type) =>
+        Response(
+          requestOptions: RequestOptions(),
+          statusCode: 200,
+          data: data,
+          headers: Headers.fromMap({
+            'content-type': [type],
+            'content-encoding': [encoding],
+          }),
+        );
+
+    const binary = 'application/octet-stream';
+    final snapshot = DmSegMobileReply(
+      elems: [DanmakuElem(id: Int64.ONE, content: '测试')],
+    ).writeToBuffer();
+    final response = compressed(gzip.encode(snapshot), 'gzip', binary);
+    expect(decodeSnapshot(archivePayload(response)).single.content, '测试');
+    expect(
+      archivePayload(compressed(snapshot, 'gzip', binary), cdn: true),
+      snapshot,
+    );
+
+    // Brotli 未压缩块，内容为 {"code":-101}。
+    final error = compressed(
+      [0x0b, 0x06, 0x80, ...utf8.encode('{"code":-101}'), 0x03],
+      'br',
+      'application/json',
+    );
+    expect(
+      () => archivePayload(error),
+      throwsA(isA<ArchiveFailure>().having((e) => e.code, 'code', -101)),
+    );
+  });
+
   test('空快照、业务错误与异常 protobuf 分开处理', () {
     Response response(List<int> data, int status, String type) => Response(
       requestOptions: RequestOptions(),

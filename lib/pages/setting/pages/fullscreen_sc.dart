@@ -137,7 +137,10 @@ class _FullScreenScState extends State<FullScreenSc> {
                     child: Transform.scale(
                       scale: _scale,
                       alignment: .bottomLeft,
-                      child: _buildSC,
+                      child: LayoutBuilder(
+                        builder: (_, constraints) =>
+                            _buildSC(constraints.maxWidth),
+                      ),
                     ),
                   ),
                 ),
@@ -213,14 +216,15 @@ class _FullScreenScState extends State<FullScreenSc> {
     );
   }
 
-  Widget get _buildSC {
+  double? _beforeDrag;
+  Widget _buildSC(double limit) {
     return Align(
       alignment: .bottomLeft,
       child: ExtraHitTestStack(
         clipBehavior: .none,
         children: [
           SizedBox(
-            width: _width,
+            width: math.min(limit, _width),
             child: IgnorePointer(
               child: SuperChatCard(item: _randomSC, persistentSC: true),
             ),
@@ -232,21 +236,27 @@ class _FullScreenScState extends State<FullScreenSc> {
             width: 34,
             child: MouseRegion(
               cursor: SystemMouseCursors.resizeRight,
-              child: GestureDetector(
-                behavior: .opaque,
-                onHorizontalDragUpdate: _onHorizontalDragUpdate,
-                onHorizontalDragEnd: _onHorizontalDragEnd,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    shape: .circle,
-                    color: _colorScheme.secondaryContainer.withValues(
-                      alpha: .8,
+              child: Listener(
+                onPointerCancel: (_) => _cancelWidth(),
+                child: GestureDetector(
+                  behavior: .opaque,
+                  onHorizontalDragStart: (_) => _beforeDrag = _width,
+                  onHorizontalDragCancel: _cancelWidth,
+                  onHorizontalDragUpdate: (details) =>
+                      _onHorizontalDragUpdate(details, limit),
+                  onHorizontalDragEnd: _onHorizontalDragEnd,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      shape: .circle,
+                      color: _colorScheme.secondaryContainer.withValues(
+                        alpha: .8,
+                      ),
                     ),
-                  ),
-                  child: Icon(
-                    size: 18,
-                    CustomIcons.open_in_full_rotate_45,
-                    color: _colorScheme.onSecondaryContainer,
+                    child: Icon(
+                      size: 18,
+                      CustomIcons.open_in_full_rotate_45,
+                      color: _colorScheme.onSecondaryContainer,
+                    ),
                   ),
                 ),
               ),
@@ -257,12 +267,23 @@ class _FullScreenScState extends State<FullScreenSc> {
     );
   }
 
-  void _onHorizontalDragUpdate(DragUpdateDetails details) {
-    _width = math.max(25.0, _width + details.delta.dx);
+  void _cancelWidth() {
+    if (_beforeDrag == null) return;
+    setState(() => _width = _beforeDrag!);
+    _beforeDrag = null;
+  }
+
+  void _onHorizontalDragUpdate(DragUpdateDetails details, double limit) {
+    _width = (math.min(_width, limit) + details.delta.dx).clamp(
+      math.min(25.0, limit),
+      limit,
+    );
     setState(() {});
   }
 
   void _onHorizontalDragEnd(DragEndDetails details) {
+    if (_beforeDrag == null) return;
+    _beforeDrag = null;
     prefs.write(K.fullScreenSCWidth.to(_width));
   }
 }

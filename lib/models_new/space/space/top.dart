@@ -1,73 +1,122 @@
-import 'package:pilinarafuture/utils/extension/iterable_ext.dart';
-import 'package:pilinarafuture/utils/parse_string.dart';
+typedef CollectionCursor = ({int id, int type});
 
-class Top {
-  List<TopImage>? imgUrls;
+class CollectionPage {
+  final List<TopImage> items;
+  final int total;
+  final CollectionCursor? next;
+  final bool isPublic;
 
-  Top({this.imgUrls});
-
-  @pragma('vm:notify-debugger-on-exception')
-  Top.fromJson(Map<String, dynamic> json) {
-    try {
-      imgUrls = (json['result'] as List?)
-          ?.map((e) => TopImage.fromJson(e))
-          .toList();
-    } catch (_) {}
-  }
+  CollectionPage.fromJson(Map json)
+    : items = TopImage.parseList(json['result']),
+      total = _integer(json['total']),
+      isPublic = json['collection_public'] != false,
+      next = switch (json['page']) {
+        {'has_more': true, 'last_id': final id, 'last_type': final type}
+            when _integer(id) > 0 =>
+          (id: _integer(id), type: _integer(type)),
+        _ => null,
+      };
 }
 
+int _integer(Object? value) => int.tryParse('$value') ?? 0;
+String _text(Object? value) => value is String ? value.trim() : '';
+
+String? _detail(Object? value) {
+  final uri = Uri.tryParse(_text(value));
+  if (uri == null ||
+      !['http', 'https'].contains(uri.scheme) ||
+      uri.userInfo.isNotEmpty ||
+      uri.hasPort ||
+      !(uri.host == 'bilibili.com' || uri.host.endsWith('.bilibili.com'))) {
+    return null;
+  }
+  return uri.replace(scheme: 'https').toString();
+}
+
+// 精选头图和全部收藏共用标题、封面和跳转信息。只有精选区播放动态资源。
 class TopImage {
-  String? _defaultImage;
-  late final String fullCover;
-  String get header => _defaultImage ?? fullCover;
-  late final double dy;
-  TopTitle? title;
+  final String fullCover;
+  final String header;
+  final double dy;
+  final String title;
+  final String number;
+  final String icon;
+  final int? color;
+  final String? detailUrl;
+  final int owned;
+  final int total;
+  final String? video;
+  final bool hasSound;
 
-  @pragma('vm:notify-debugger-on-exception')
-  TopImage.fromJson(Map<String, dynamic> json) {
+  const TopImage._({
+    required this.fullCover,
+    required this.header,
+    required this.dy,
+    required this.title,
+    required this.number,
+    required this.icon,
+    required this.color,
+    required this.detailUrl,
+    required this.owned,
+    required this.total,
+    required this.video,
+    required this.hasSound,
+  });
+
+  static List<TopImage> parseList(Object? entries) => [
+    if (entries is List)
+      for (final entry in entries.whereType<Map>())
+        ?_parse(entry),
+  ];
+
+  static TopImage? _parse(Map json) {
+    final extra = json['extra'];
+    if (extra is Map && extra['hidden'] == true) return null;
     final item = json['item'];
-    final img = item['image'];
-    title = json['title'] == null ? null : TopTitle.fromJson(json['title']);
-    _defaultImage = nonNullOrEmptyString(img?['default_image']);
-    fullCover = json['cover'];
-    double dy = 0;
-    try {
-      final Map image = img ?? item['animation'];
-      if (image['location'] case String locStr when (locStr.isNotEmpty)) {
-        final location = locStr
-            .split('-')
-            .skip(1)
-            .take(2)
-            .map(num.parse)
-            .toList();
-        if (location.length == 2) {
-          final num height = image['height'];
-          final start = location[0];
-          final end = location[1];
-          dy = (start + end) / height - 1;
-        }
-      }
-    } catch (_) {}
-    this.dy = dy;
+    final image = item is Map ? item['image'] : null;
+    final animation = item is Map ? item['animation'] : null;
+    final cover = [
+      _text(json['cover']),
+      if (item is Map) _text(item['cover']),
+      if (image is Map) _text(image['default_image']),
+      if (animation is Map) _text(animation['animation_first_frame']),
+    ].where((url) => url.isNotEmpty).firstOrNull;
+    if (cover == null) return null;
+    final header = image is Map ? _text(image['default_image']) : '';
+    final title = json['title'];
+    final color = title is Map ? _text(title['title_color']) : '';
+    final urls = animation is Map ? animation['animation_video_urls'] : null;
+    return TopImage._(
+      fullCover: cover,
+      header: header.isEmpty ? cover : header,
+      dy: _alignment(image ?? animation),
+      title: title is Map ? _text(title['title']) : '',
+      number: title is Map ? _text(title['sub_title']) : '',
+      icon: title is Map ? _text(title['title_icon']) : '',
+      color: color.length == 7 && color.startsWith('#')
+          ? int.tryParse('ff${color.substring(1)}', radix: 16)
+          : null,
+      detailUrl: extra is Map ? _detail(extra['detail_jump_url']) : null,
+      owned: extra is Map ? _integer(extra['owned']) : 0,
+      total: extra is Map ? _integer(extra['total']) : 0,
+      video: urls is List
+          ? urls
+                .whereType<String>()
+                .where((s) => s.startsWith('https://'))
+                .firstOrNull
+          : null,
+      hasSound: animation is Map && animation['is_silence'] == false,
+    );
   }
-}
 
-class TopTitle {
-  String? title;
-  String? subTitle;
-  SubTitleColorFormat? subTitleColorFormat;
-
-  TopTitle.fromJson(Map<String, dynamic> json)
-    : title = json["title"],
-      subTitle = json["sub_title"],
-      subTitleColorFormat = json["sub_title_color_format"] == null
-          ? null
-          : SubTitleColorFormat.fromJson(json["sub_title_color_format"]);
-}
-
-class SubTitleColorFormat {
-  List<String>? colors;
-
-  SubTitleColorFormat.fromJson(Map<String, dynamic> json)
-    : colors = (json["colors"] as List?)?.fromCast();
+  static double _alignment(Object? image) {
+    if (image is! Map) return 0;
+    final height = _integer(image['height']);
+    final coords = _text(image['location']).split('-');
+    if (height <= 0 || coords.length < 3) return 0;
+    final start = int.tryParse(coords[1]);
+    final end = int.tryParse(coords[2]);
+    if (start == null || end == null || end <= start) return 0;
+    return ((start + end) / height - 1).clamp(-1.0, 1.0);
+  }
 }

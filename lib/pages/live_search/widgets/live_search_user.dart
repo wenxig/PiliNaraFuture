@@ -1,7 +1,6 @@
+import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/assets.dart';
-import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
-import 'package:pilinarafuture/models/common/image_type.dart';
 import 'package:pilinarafuture/models_new/live/live_search/user_item.dart';
 import 'package:pilinarafuture/utils/extension/num_ext.dart';
 import 'package:pilinarafuture/utils/num_utils.dart';
@@ -24,43 +23,56 @@ class LiveSearchUserItem extends StatelessWidget {
         child: Row(
           children: [
             const SizedBox(width: 15),
-            NetworkImgLayer(
-              src: item.face,
-              width: 42,
-              height: 42,
-              type: ImageType.avatar,
+            PendantAvatar(
+              item.face,
+              size: 42,
+              mid: item.uid,
             ),
             const SizedBox(width: 10),
-            Column(
-              mainAxisSize: MainAxisSize.max,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Row(
+            Expanded(
+              child: MediaQuery.withClampedTextScaling(
+                maxScaleFactor: 1.45,
+                child: Column(
+                  mainAxisSize: MainAxisSize.max,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Text(item.name!, style: const TextStyle(fontSize: 14)),
-                    if (item.liveStatus == 1) ...[
-                      const SizedBox(width: 10),
-                      Image.asset(
-                        height: 14,
-                        cacheHeight: 14.cacheSize(context),
-                        Assets.livingRect,
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            item.name ?? item.roomid?.toString() ?? '—',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontSize: 14),
+                          ),
+                        ),
+                        if (item.liveStatus == 1) ...[
+                          const SizedBox(width: 10),
+                          Image.asset(
+                            height: 14,
+                            cacheHeight: 14.cacheSize(context),
+                            Assets.livingRect,
+                          ),
+                        ],
+                      ],
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      tr(
+                        'pages.live_search.widgets.live_search_user.text_e85f45cb',
+                        [
+                          item.areaName ?? '',
+                          NumUtils.numFormat(item.fansNum ?? 0),
+                        ],
                       ),
-                    ],
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: style,
+                    ),
                   ],
                 ),
-                const SizedBox(height: 2),
-                Text(
-                  tr(
-                    'pages.live_search.widgets.live_search_user.text_e85f45cb',
-                    [
-                      item.areaName ?? '',
-                      NumUtils.numFormat(item.fansNum ?? 0),
-                    ],
-                  ),
-                  style: style,
-                ),
-              ],
+              ),
             ),
           ],
         ),

@@ -1,5 +1,6 @@
 import 'dart:math' show max;
 
+import 'package:pilinarafuture/common/app_motion.dart';
 import 'package:pilinarafuture/common/widgets/gesture/horizontal_drag_gesture_recognizer.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
@@ -51,7 +52,7 @@ mixin CommonSlideMixin<T extends CommonSlidePage> on State<T>, TickerProvider {
     if (enableSlide) {
       _animController = AnimationController(
         vsync: this,
-        reverseDuration: const Duration(milliseconds: 500),
+        reverseDuration: AppMotion.feedback,
       );
       _slideDragGestureRecognizer =
           SlideDragGestureRecognizer(
@@ -116,7 +117,13 @@ mixin CommonSlideMixin<T extends CommonSlidePage> on State<T>, TickerProvider {
         100) {
       Get.back();
     } else {
-      _animController.reverse();
+      _animController.animateBack(
+        0,
+        duration: MediaQuery.disableAnimationsOf(context)
+            ? Duration.zero
+            : AppMotion.feedback,
+        curve: AppMotion.out,
+      );
     }
     _downDx = null;
   }

@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/common/app_motion.dart';
+import 'package:pilinarafuture/common/widgets/entry_fade.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 
@@ -111,33 +113,11 @@ class _LoginPageState extends State<LoginPage> {
               ),
           ],
         ),
-        RepaintBoundary(
-          key: globalKey,
-          child: Obx(
-            () => switch (_loginPageCtr.codeInfo.value) {
-              Loading() => const SizedBox(
-                height: 200,
-                width: 200,
-                child: m3eLoading,
-              ),
-              Success(:final response) => Container(
-                width: 200,
-                height: 200,
-                color: Colors.white,
-                padding: const EdgeInsets.all(8),
-                child: PrettyQrView.data(
-                  data: response.url,
-                  decoration: const PrettyQrDecoration(
-                    shape: PrettyQrSquaresSymbol(color: Colors.black87),
-                  ),
-                ),
-              ),
-              Error(:final errMsg) => HttpError(
-                isSliver: false,
-                errMsg: errMsg,
-                onReload: _loginPageCtr.refreshQRCode,
-              ),
-            },
+        Obx(
+          () => LoginQrDisplay(
+            state: _loginPageCtr.codeInfo.value,
+            boundaryKey: globalKey,
+            onReload: _loginPageCtr.refreshQRCode,
           ),
         ),
         const SizedBox(height: 10),
@@ -338,7 +318,7 @@ class _LoginPageState extends State<LoginPage> {
                     contentPadding: const .only(top: 2, bottom: 16),
                     children: [
                       Padding(
-                        padding: .fromLTRB(25, 0, 25, 10),
+                        padding: const .fromLTRB(25, 0, 25, 10),
                         child: Text(tr('pages.login.view.text_9f48d216')),
                       ),
                       ListTile(
@@ -505,7 +485,7 @@ class _LoginPageState extends State<LoginPage> {
                   child: TextField(
                     controller: _loginPageCtr.smsCodeTextController,
                     decoration: InputDecoration(
-                      prefixIcon: Icon(Icons.sms_outlined),
+                      prefixIcon: const Icon(Icons.sms_outlined),
                       border: InputBorder.none,
                       labelText: tr('pages.login.view.labeltext_bb015c60'),
                     ),
@@ -579,7 +559,7 @@ class _LoginPageState extends State<LoginPage> {
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(Icons.password),
+                            const Icon(Icons.password),
                             Text(tr('pages.login.view.text_99cb50c1')),
                           ],
                         ),
@@ -588,7 +568,7 @@ class _LoginPageState extends State<LoginPage> {
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(Icons.sms_outlined),
+                            const Icon(Icons.sms_outlined),
                             Text(tr('pages.login.view.text_d1ad0611')),
                           ],
                         ),
@@ -597,7 +577,7 @@ class _LoginPageState extends State<LoginPage> {
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(Icons.qr_code),
+                            const Icon(Icons.qr_code),
                             Text(tr('pages.login.view.text_06e7f943')),
                           ],
                         ),
@@ -606,7 +586,7 @@ class _LoginPageState extends State<LoginPage> {
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(Icons.cookie_outlined),
+                            const Icon(Icons.cookie_outlined),
                             Text(tr('pages.login.view.text_79f7dd7d')),
                           ],
                         ),
@@ -625,19 +605,19 @@ class _LoginPageState extends State<LoginPage> {
             TabBar(
               tabs: [
                 Tab(
-                  icon: Icon(Icons.password),
+                  icon: const Icon(Icons.password),
                   text: tr('pages.login.view.text_a621ab60'),
                 ),
                 Tab(
-                  icon: Icon(Icons.sms_outlined),
+                  icon: const Icon(Icons.sms_outlined),
                   text: tr('pages.login.view.text_81a4ceb7'),
                 ),
                 Tab(
-                  icon: Icon(Icons.qr_code),
+                  icon: const Icon(Icons.qr_code),
                   text: tr('pages.login.view.text_0e5a6b3f'),
                 ),
                 Tab(
-                  icon: Icon(Icons.cookie_outlined),
+                  icon: const Icon(Icons.cookie_outlined),
                   text: tr('pages.login.view.text_45823eaa'),
                 ),
               ],
@@ -675,4 +655,55 @@ class _LoginPageState extends State<LoginPage> {
       child: child.constraintWidth(),
     );
   }
+}
+
+class LoginQrDisplay extends StatelessWidget {
+  const LoginQrDisplay({
+    super.key,
+    required this.state,
+    required this.boundaryKey,
+    required this.onReload,
+  });
+  final LoadingState<({String authCode, String url})> state;
+  final GlobalKey boundaryKey;
+  final VoidCallback onReload;
+  @override
+  Widget build(BuildContext context) => SizedBox.square(
+    dimension: 200,
+    child: KeyedSubtree(
+      key: ValueKey((state.runtimeType, state.dataOrNull?.url)),
+      child: EntryFade(
+        duration: AppMotion.title,
+        child: RepaintBoundary(
+          key: boundaryKey,
+          child: switch (state) {
+            Loading() => const SizedBox(
+              height: 200,
+              width: 200,
+              child: m3eLoading,
+            ),
+            Success(:final response) => Container(
+              width: 200,
+              height: 200,
+              color: Colors.white,
+              padding: const EdgeInsets.all(8),
+              child: PrettyQrView.data(
+                data: response.url,
+                decoration: const PrettyQrDecoration(
+                  shape: PrettyQrSquaresSymbol(color: Colors.black87),
+                ),
+              ),
+            ),
+            Error(:final errMsg) => SingleChildScrollView(
+              child: HttpError(
+                isSliver: false,
+                errMsg: errMsg,
+                onReload: onReload,
+              ),
+            ),
+          },
+        ),
+      ),
+    ),
+  );
 }

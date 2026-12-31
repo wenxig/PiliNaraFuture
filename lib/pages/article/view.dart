@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
@@ -532,7 +533,7 @@ class _ArticlePageState extends CommonDynPageState<ArticlePage>
               spacing: 10,
               mainAxisSize: .min,
               children: [
-                Icon(Icons.share_outlined, size: 19),
+                const Icon(Icons.share_outlined, size: 19),
                 Text(tr('pages.article.view.text_7e564575')),
               ],
             ),
@@ -543,7 +544,7 @@ class _ArticlePageState extends CommonDynPageState<ArticlePage>
               spacing: 10,
               mainAxisSize: .min,
               children: [
-                Icon(Icons.copy_rounded, size: 19),
+                const Icon(Icons.copy_rounded, size: 19),
                 Text(tr('pages.article.view.text_8e86f9b1')),
               ],
             ),
@@ -582,7 +583,7 @@ class _ArticlePageState extends CommonDynPageState<ArticlePage>
                 spacing: 10,
                 mainAxisSize: .min,
                 children: [
-                  Icon(Icons.forward_to_inbox, size: 19),
+                  const Icon(Icons.forward_to_inbox, size: 19),
                   Text(tr('pages.article.view.text_49a4223a')),
                 ],
               ),
@@ -690,6 +691,7 @@ class _ArticlePageState extends CommonDynPageState<ArticlePage>
                               context: context,
                               isScrollControlled: true,
                               useSafeArea: true,
+                              enableDrag: false,
                               builder: (context) => RepostPanel(
                                 item: controller.opusData,
                                 dynIdStr: controller.articleData?.dynIdStr,
@@ -859,11 +861,10 @@ class _ArticlePageState extends CommonDynPageState<ArticlePage>
           child: Row(
             spacing: 10,
             children: [
-              NetworkImgLayer(
-                width: 40,
-                height: 40,
-                type: .avatar,
-                src: controller.summary.author?.face,
+              PendantAvatar(
+                controller.summary.author?.face,
+                size: 40,
+                mid: controller.summary.author?.mid,
               ),
               Flexible(
                 child: Column(

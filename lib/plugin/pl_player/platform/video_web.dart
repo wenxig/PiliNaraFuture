@@ -1,10 +1,11 @@
+import 'package:pilinarafuture/common/app_motion.dart';
+
 import 'dart:async' show StreamSubscription;
 
-import 'package:flutter/material.dart';
-import 'package:media_kit/src/models/subtitle.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:web/web.dart' as web;
 
-import 'player_web.dart';
+import 'package:pilinarafuture/plugin/pl_player/platform/player_web.dart';
 
 class VideoControllerConfiguration {
   const VideoControllerConfiguration({
@@ -26,6 +27,7 @@ class VideoController {
     });
   }
   final Player player;
+  Future<void> get waitUntilFirstFrameRendered => player.firstFrame;
   final rect = ValueNotifier<Rect?>(null);
   final id = ValueNotifier<int?>(null);
   static Future<VideoController> create(
@@ -130,7 +132,8 @@ class _SubtitleViewState extends State<SubtitleView> {
             _subtitle.second,
             secondaryStyle,
             configuration.secondaryStyle == null
-                ? configuration.secondaryStrokeStyle ?? configuration.strokeStyle
+                ? configuration.secondaryStrokeStyle ??
+                      configuration.strokeStyle
                 : configuration.secondaryStrokeStyle,
           )
         : _subtitle.second.isEmpty
@@ -138,18 +141,24 @@ class _SubtitleViewState extends State<SubtitleView> {
         : Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              _line(_subtitle.first, configuration.style, configuration.strokeStyle),
+              _line(
+                _subtitle.first,
+                configuration.style,
+                configuration.strokeStyle,
+              ),
               SizedBox(height: configuration.spacing),
               _line(
                 _subtitle.second,
                 secondaryStyle,
                 configuration.secondaryStyle == null
-                    ? configuration.secondaryStrokeStyle ?? configuration.strokeStyle
+                    ? configuration.secondaryStrokeStyle ??
+                          configuration.strokeStyle
                     : configuration.secondaryStrokeStyle,
               ),
             ],
           );
     return AnimatedContainer(
+      curve: AppMotion.out,
       margin: _padding,
       duration: const Duration(milliseconds: 100),
       alignment: Alignment.bottomCenter,
@@ -158,7 +167,10 @@ class _SubtitleViewState extends State<SubtitleView> {
               behavior: HitTestBehavior.opaque,
               onVerticalDragUpdate: (details) => setState(() {
                 _padding = _padding.copyWith(
-                  bottom: (_padding.bottom - details.delta.dy).clamp(0.0, 200.0),
+                  bottom: (_padding.bottom - details.delta.dy).clamp(
+                    0.0,
+                    200.0,
+                  ),
                 );
               }),
               onVerticalDragEnd: (_) => widget.onUpdatePadding?.call(_padding),

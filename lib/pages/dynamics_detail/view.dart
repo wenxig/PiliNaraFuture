@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/common/app_motion.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 
 import 'dart:async';
@@ -253,6 +254,7 @@ class _DynamicDetailPageState extends CommonDynPageMultiState<DynamicDetailPage>
       child: Obx(() {
         final showTitle = controller.showTitle.value;
         return AnimatedOpacity(
+          curve: AppMotion.out,
           opacity: showTitle ? 1 : 0,
           duration: const Duration(milliseconds: 300),
           child: IgnorePointer(
@@ -550,6 +552,7 @@ class _DynamicDetailPageState extends CommonDynPageMultiState<DynamicDetailPage>
                           context: context,
                           isScrollControlled: true,
                           useSafeArea: true,
+                          enableDrag: false,
                           builder: (context) => RepostPanel(
                             item: dynItem,
                             onSuccess: () {

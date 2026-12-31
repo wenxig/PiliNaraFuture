@@ -1,4 +1,5 @@
 class LiveSearchUserItemModel {
+  int? uid;
   String? face;
   String? name;
   int? liveStatus;
@@ -7,7 +8,8 @@ class LiveSearchUserItemModel {
   int? roomid;
 
   LiveSearchUserItemModel.fromJson(Map<String, dynamic> json)
-    : face = json['face'] as String?,
+    : uid = int.tryParse("${json['uid'] ?? json['mid']}"),
+      face = json['face'] as String?,
       name = json['name'] as String?,
       liveStatus = json['live_status'] as int?,
       areaName = json['areaName'] as String?,

@@ -1,8 +1,9 @@
 {
   "name": "tampermonkey",
-  "version": "2.5.0-next.1",
+  "version": "2.5.0-next.6",
   "type": "module",
   "devDependencies": {
+    "brotli-dec-wasm": "2.3.2",
     "vite-plugin-monkey": "catalog:"
   }
 }

@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/common/widgets/flutter/morph_menu.dart';
+import 'package:pilinarafuture/models/avatar_layers.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 
@@ -68,8 +70,10 @@ class WhisperSessionItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final resource =
-        item.sessionInfo.avatar.fallbackLayers.layers.first.resource;
-    final avatar = resource.hasResImage()
+        item.sessionInfo.avatar.fallbackLayers.layers.firstOrNull?.resource;
+    final avatar = resource == null
+        ? null
+        : resource.hasResImage()
         ? resource.resImage.imageSrc.remote.url
         : resource.hasResAnimation()
         ? resource.resAnimation.webpSrc.remote.url
@@ -143,7 +147,7 @@ class WhisperSessionItem extends StatelessWidget {
         ),
       ),
       onSecondaryTapUp: PlatformUtils.isDesktop
-          ? (details) => showMenu(
+          ? (details) => showMorphMenu(
               context: context,
               position: PageUtils.menuPosition(details.globalPosition),
               clipBehavior: Clip.antiAlias,
@@ -280,9 +284,6 @@ class WhisperSessionItem extends StatelessWidget {
       },
       leading: Builder(
         builder: (context) {
-          final pendant = item.sessionInfo.avatar.fallbackLayers.layers
-              .elementAtOrNull(1)
-              ?.resource;
           final official = item
               .sessionInfo
               .avatar
@@ -301,9 +302,8 @@ class WhisperSessionItem extends StatelessWidget {
               avatar,
               size: 42,
               badgeSize: 14,
-              pendantImage: pendant?.resImage.imageSrc.remote.hasUrl() == true
-                  ? pendant!.resImage.imageSrc.remote.url
-                  : pendant?.resAnimation.webpSrc.remote.url,
+              mid: item.sessionInfo.avatar.mid,
+              pendantImage: item.sessionInfo.avatar.pendantUrl,
               vipStatus: vipInfo?['status'],
               officialType: official?.hasLocalValue() == true
                   ? switch (official!.localValue) {

@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
@@ -97,12 +98,13 @@ class _ArticleSpeechSettingsPageState extends State<ArticleSpeechSettingsPage> {
         });
       }
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         setState(
           () => _cacheError = tr(
             'pages.article.listen.settings_view.label_e32aab43',
           ),
         );
+      }
     }
   }
 
@@ -119,12 +121,13 @@ class _ArticleSpeechSettingsPageState extends State<ArticleSpeechSettingsPage> {
       await _speechCache.enforceLimit();
       await _refreshCacheSize();
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         setState(
           () => _cacheError = tr(
             'pages.article.listen.settings_view.label_de30defc',
           ),
         );
+      }
     }
   }
 
@@ -153,12 +156,13 @@ class _ArticleSpeechSettingsPageState extends State<ArticleSpeechSettingsPage> {
       widget.onCacheCleared?.call();
       await _refreshCacheSize();
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         setState(
           () => _cacheError = tr(
             'pages.article.listen.settings_view.label_11da51c6',
           ),
         );
+      }
     } finally {
       if (mounted) setState(() => _cacheBusy = false);
     }
@@ -558,8 +562,8 @@ class _ArticleSpeechSettingsPageState extends State<ArticleSpeechSettingsPage> {
               style: TextStyle(color: Theme.of(context).colorScheme.error),
             ),
           ),
-        DropdownButtonFormField<SpeechProvider>(
-          initialValue: provider,
+        MorphDropdown<SpeechProvider>(
+          value: provider,
           decoration: InputDecoration(
             labelText: tr(
               'pages.article.listen.settings_view.labeltext_f48b7aa7',
@@ -583,9 +587,9 @@ class _ArticleSpeechSettingsPageState extends State<ArticleSpeechSettingsPage> {
         const SizedBox(height: 20),
         if (provider == SpeechProvider.system) ...[
           if (PlatformUtils.isAndroid)
-            DropdownButtonFormField<String>(
+            MorphDropdown<String>(
               key: ValueKey('engine:$engine'),
-              initialValue: engines.contains(engine) ? engine : '',
+              value: engines.contains(engine) ? engine : '',
               decoration: InputDecoration(
                 labelText: tr(
                   'pages.article.listen.settings_view.labeltext_9fadbe31',
@@ -616,9 +620,9 @@ class _ArticleSpeechSettingsPageState extends State<ArticleSpeechSettingsPage> {
               isExpanded: true,
             ),
           const SizedBox(height: 16),
-          DropdownButtonFormField<String>(
+          MorphDropdown<String>(
             key: ValueKey('voice:$engine:${voices.length}'),
-            initialValue: voices.any((e) => e['name'] == voice) ? voice : '',
+            value: voices.any((e) => e['name'] == voice) ? voice : '',
             decoration: InputDecoration(
               labelText: tr(
                 'pages.article.listen.settings_view.labeltext_6ab9d2bd',

@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/models/video_reply_preview.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:fixnum/fixnum.dart' show Int64;
 // ignore_for_file: constant_identifier_names
@@ -905,6 +906,7 @@ abstract final class PiliScheme {
     bool off = false,
     int? progress, // milliseconds
     String? part,
+    VideoReplyPreview? preview,
     Int64? rootRpId,
     Int64? secondRpId,
   }) async {
@@ -931,7 +933,7 @@ abstract final class PiliScheme {
           progress: progress,
           off: off,
           dimension: res!.dimension,
-          // title: res.title,
+          extraArguments: preview == null ? null : {replyPreviewKey: preview},
           rootRpId: rootRpId,
           secondRpId: secondRpId,
         );

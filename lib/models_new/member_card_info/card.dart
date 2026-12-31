@@ -4,6 +4,7 @@ class Card {
   String? mid;
   String? name;
   String? face;
+  Pendant? pendant;
   BaseOfficialVerify? official;
   Vip? vip;
 
@@ -11,6 +12,7 @@ class Card {
     this.mid,
     this.name,
     this.face,
+    this.pendant,
     this.official,
     this.vip,
   });
@@ -19,6 +21,10 @@ class Card {
     mid: json['mid'] as String?,
     name: json['name'] as String?,
     face: json['face'] as String?,
+    pendant: switch (json['pendant']) {
+      final Map<String, dynamic> data => Pendant.fromJson(data),
+      _ => null,
+    },
     official: json['Official'] == null
         ? null
         : BaseOfficialVerify.fromJson(

@@ -90,12 +90,12 @@ class _ViewPointsPageState extends State<ViewPointsPage>
             Expanded(
               child: Text(
                 tr('pages.video.view_point.view.text_dbb3bdfd'),
-                style: TextStyle(fontSize: 16),
+                style: const TextStyle(fontSize: 16),
               ),
             ),
             Text(
               tr('pages.video.view_point.view.text_a5d8c6f7'),
-              style: TextStyle(fontSize: 16),
+              style: const TextStyle(fontSize: 16),
             ),
             Obx(
               () => Transform.scale(

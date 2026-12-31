@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
+import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/common/widgets/video_card/video_card_h.dart';
 import 'package:pilinarafuture/http/loading_state.dart';
 import 'package:pilinarafuture/models/common/search/search_type.dart';
@@ -69,6 +70,7 @@ class _PagingController
 SearchVideoItemModel _video(String title, [int aid = 1, String? tag]) =>
     SearchVideoItemModel.fromJson({
       'aid': aid,
+      'review': 0, // 过滤测试不请求评论预览。
       'title': title,
       'tag': tag,
       'mid': 100,
@@ -146,12 +148,16 @@ List<SearchVideoItemModel> _visibleVideos(WidgetTester tester) => tester
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   late Directory tempDir;
+  late bool previousShowDecorate;
 
   setUpAll(() async {
     tempDir = await Directory.systemTemp.createTemp('pilinarafuture-search-test-');
     Hive.init(tempDir.path);
     GStorage.setting = await Hive.openBox('setting');
     GStorage.localCache = await Hive.openBox('localCache');
+    // 搜索筛选测试无需联网查询用户头像挂件。
+    previousShowDecorate = PendantAvatar.showDecorate;
+    PendantAvatar.showDecorate = false;
   });
 
   late bool previousTestMode;
@@ -172,6 +178,7 @@ void main() {
   });
 
   tearDownAll(() async {
+    PendantAvatar.showDecorate = previousShowDecorate;
     await Hive.close();
     await tempDir.delete(recursive: true);
   });

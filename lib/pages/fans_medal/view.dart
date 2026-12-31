@@ -174,7 +174,7 @@ class _FansMedalPageState extends State<FansMedalPage> with MedalSettingMixin {
                         ),
                         child: Text(
                           tr('pages.fans_medal.view.text_99bd7e7d'),
-                          style: TextStyle(
+                          style: const TextStyle(
                             height: 1,
                             fontSize: 12,
                             color: BiliColors.linkBlue,
@@ -203,7 +203,7 @@ class _FansMedalPageState extends State<FansMedalPage> with MedalSettingMixin {
                           ),
                           child: Text(
                             tr('pages.fans_medal.view.text_b908432b'),
-                            style: TextStyle(
+                            style: const TextStyle(
                               height: 1,
                               fontSize: 12,
                               color: BiliColors.linkPurple,
@@ -227,7 +227,7 @@ class _FansMedalPageState extends State<FansMedalPage> with MedalSettingMixin {
                           ),
                           child: Text(
                             tr('pages.fans_medal.view.text_2f9daa82'),
-                            style: TextStyle(
+                            style: const TextStyle(
                               height: 1,
                               fontSize: 12,
                               color: BiliColors.linkOrange,
@@ -257,7 +257,7 @@ class _FansMedalPageState extends State<FansMedalPage> with MedalSettingMixin {
     return DefaultTextStyle(
       style: TextStyle(fontSize: 13, color: colorScheme.onSurfaceVariant),
       child: Padding(
-        padding: .fromLTRB(12, 0, 12, 10),
+        padding: const .fromLTRB(12, 0, 12, 10),
         child: Row(
           children: [
             Expanded(

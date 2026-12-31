@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/common/widgets/video_card/cover_flight.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/widgets/badge.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
@@ -36,9 +37,10 @@ class MineHistoryItem extends StatelessWidget {
     final coverSrc = item.cover?.isNotEmpty == true
         ? item.cover
         : item.covers?.firstOrNull ?? '';
+    final flight = VideoCardFlight(context, coverSrc);
 
     return GestureDetector(
-      onTap: () => onPushHistory(item).whenComplete(onPop),
+      onTap: flight.tap(() => onPushHistory(item).whenComplete(onPop)),
       behavior: HitTestBehavior.opaque,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -65,10 +67,12 @@ class MineHistoryItem extends StatelessWidget {
                 child: Stack(
                   clipBehavior: Clip.hardEdge,
                   children: [
-                    NetworkImgLayer(
-                      src: coverSrc,
-                      width: _cardWidth,
-                      height: _cardHeight,
+                    flight.cover(
+                      NetworkImgLayer(
+                        src: coverSrc,
+                        width: _cardWidth,
+                        height: _cardHeight,
+                      ),
                     ),
                     // 右上角：直播状态 / 专栏 / 已收藏 / 角标
                     if (_isLive)

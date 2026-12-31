@@ -1,4 +1,4 @@
-import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
+import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/models/model_owner.dart';
 import 'package:collection/collection.dart';
 import 'package:material_ui/material_ui.dart';
@@ -13,11 +13,10 @@ Widget avatars({
   final offset = size - gap;
   const imgSize = size - 2 * padding;
   if (users.length == 1) {
-    return NetworkImgLayer(
-      src: users.first.face,
-      width: imgSize,
-      height: imgSize,
-      type: .avatar,
+    return PendantAvatar(
+      users.first.face,
+      size: imgSize,
+      mid: users.first.mid,
     );
   } else {
     final decoration = BoxDecoration(
@@ -40,11 +39,10 @@ Widget avatars({
                   decoration: decoration,
                   child: Padding(
                     padding: const .all(padding),
-                    child: NetworkImgLayer(
-                      src: e.face,
-                      width: imgSize,
-                      height: imgSize,
-                      type: .avatar,
+                    child: PendantAvatar(
+                      e.face,
+                      size: imgSize,
+                      mid: e.mid,
                     ),
                   ),
                 ),

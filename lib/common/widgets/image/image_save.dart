@@ -38,7 +38,7 @@ void imageSaveDialog({
 }) {
   Get.key.currentState!.push(
     PublishRoute(
-      transitionDuration: const Duration(milliseconds: 200),
+      motion: PublishMotion.scale,
       pageBuilder: (context, animation, secondaryAnimation) {
         final colorScheme = ColorScheme.of(context);
         final double width, height;
@@ -149,8 +149,6 @@ void imageSaveDialog({
           ),
         );
       },
-      transitionBuilder: (context, animation, secondaryAnimation, child) =>
-          ScaleTransition(scale: animation, child: child),
     ),
   );
 }

@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/common/widgets/video_card/cover_flight.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/badge.dart';
@@ -32,6 +33,7 @@ class SearchArchiveGrpc extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final arc = item.archive;
+    final flight = VideoCardFlight(context, arc.pic);
     final bvid = IdUtils.av2bv(arc.aid.toInt());
     final regTitle = Em.regTitle(arc.title);
     final titleStr = regTitle.map((e) => e.text).join();
@@ -45,7 +47,7 @@ class SearchArchiveGrpc extends StatelessWidget {
           InkWell(
             onLongPress: onLongPress,
             onSecondaryTap: PlatformUtils.isMobile ? null : onLongPress,
-            onTap: () {
+            onTap: flight.tap(() {
               if (item.isPugv) {
                 PageUtils.viewPgcFromUri(item.uri, isPgc: false);
                 return;
@@ -61,7 +63,7 @@ class SearchArchiveGrpc extends StatelessWidget {
                 title: titleStr,
                 isVertical: arc.dimension.isVertical,
               );
-            },
+            }),
             child: Padding(
               padding: const .symmetric(
                 horizontal: Style.safeSpace,
@@ -79,10 +81,12 @@ class SearchArchiveGrpc extends StatelessWidget {
                         return Stack(
                           clipBehavior: Clip.none,
                           children: [
-                            NetworkImgLayer(
-                              src: arc.pic,
-                              width: maxWidth,
-                              height: maxHeight,
+                            flight.cover(
+                              NetworkImgLayer(
+                                src: arc.pic,
+                                width: maxWidth,
+                                height: maxHeight,
+                              ),
                             ),
                             if (item.isPugv)
                               PBadge(
@@ -142,12 +146,12 @@ class SearchArchiveGrpc extends StatelessWidget {
                   child: Row(
                     spacing: 6,
                     children: [
-                      Icon(MdiIcons.clockTimeEightOutline, size: 16),
+                      const Icon(MdiIcons.clockTimeEightOutline, size: 16),
                       Text(
                         tr(
                           'pages.member_search.child.widgets.search_archive_grpc.text_5d2cb017',
                         ),
-                        style: TextStyle(fontSize: 13),
+                        style: const TextStyle(fontSize: 13),
                       ),
                     ],
                   ),

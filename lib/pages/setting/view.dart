@@ -228,16 +228,16 @@ class _SettingPageState extends State<SettingPage> {
         onTap: () => nav.open(RouteId.settingsSearch),
         borderRadius: const BorderRadius.all(Radius.circular(50)),
         child: Padding(
-          padding: EdgeInsets.symmetric(vertical: 8),
+          padding: const EdgeInsets.symmetric(vertical: 8),
           child: Center(
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(size: 18, applyTextScaling: true, Icons.search),
+                const Icon(size: 18, applyTextScaling: true, Icons.search),
                 Text(
                   tr('pages.setting.view.text_bc562a34'),
-                  style: TextStyle(height: 1),
-                  strutStyle: StrutStyle(height: 1, leading: 0),
+                  style: const TextStyle(height: 1),
+                  strutStyle: const StrutStyle(height: 1, leading: 0),
                 ),
               ],
             ),

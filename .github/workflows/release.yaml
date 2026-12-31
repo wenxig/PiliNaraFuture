@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
     inputs:
       build_only:
-        description: Build all artifacts without publishing
+        description: Build branch artifacts without publishing
         type: boolean
         default: false
 
@@ -165,9 +165,9 @@ jobs:
 
   ios:
     needs: plan
-    if: needs.plan.outputs.has-release == 'true'
+    if: needs.plan.outputs.has-release == 'true' && github.ref == 'refs/heads/main'
     name: Release iOS
-    runs-on: macos-latest
+    runs-on: macos-26
     env:
       RELEASE_VERSION: ${{ needs.plan.outputs.version }}
     steps:
@@ -204,7 +204,7 @@ jobs:
 
   desktop:
     needs: plan
-    if: needs.plan.outputs.has-release == 'true'
+    if: needs.plan.outputs.has-release == 'true' && github.ref == 'refs/heads/main'
     name: Build ${{ matrix.target }}
     strategy:
       fail-fast: false
@@ -212,7 +212,7 @@ jobs:
         include:
           - { target: linux-x64, runner: ubuntu-24.04, platform: linux }
           - { target: linux-arm64, runner: ubuntu-24.04-arm, platform: linux }
-          - { target: macos-arm64, runner: macos-latest, platform: macos, arch: arm64 }
+          - { target: macos-arm64, runner: macos-26, platform: macos, arch: arm64 }
           - { target: macos-x64, runner: macos-15-intel, platform: macos, arch: x86_64 }
           - { target: windows-x64, runner: windows-latest, platform: windows }
     runs-on: ${{ matrix.runner }}
@@ -291,7 +291,7 @@ jobs:
 
   web:
     needs: plan
-    if: needs.plan.outputs.has-release == 'true'
+    if: needs.plan.outputs.has-release == 'true' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     env:
       HUSKY: 0
@@ -322,8 +322,6 @@ jobs:
         run: dart tool/build.dart web
 
       - name: Package Web, Tampermonkey and browser extensions
-        env:
-          PILI_WEB_URL: ${{ vars.PILI_WEB_URL || 'http://127.0.0.1:8765/index.html' }}
         run: bash tool/package-web.sh
 
       - uses: actions/upload-artifact@v7.0.2
@@ -338,7 +336,13 @@ jobs:
       contents: write
       issues: write
       pull-requests: write
-    if: needs.plan.outputs.has-release == 'true' && !inputs.build_only
+    if: >-
+      !cancelled() && needs.plan.outputs.has-release == 'true' && !inputs.build_only &&
+      needs.android.result == 'success' &&
+      ((github.ref == 'refs/heads/next' && needs.ios.result == 'skipped' &&
+        needs.desktop.result == 'skipped' && needs.web.result == 'skipped') ||
+       (github.ref == 'refs/heads/main' && needs.ios.result == 'success' &&
+        needs.desktop.result == 'success' && needs.web.result == 'success'))
     runs-on: ubuntu-latest
     env:
       HUSKY: 0
@@ -372,14 +376,18 @@ jobs:
           code=$(git rev-list --count HEAD)
           version="$RELEASE_VERSION+$code"
           cd dist/release
-          for file in \
-            PiliNaraFuture_android_"$version"_{arm64-v8a,armeabi-v7a,x86_64}.apk \
-            "PiliNaraFuture_ios_${version}_unsigned.ipa" \
-            PiliNaraFuture_macos_"${version}"_{arm64,x86_64}.dmg \
-            PiliNaraFuture_windows_"${version}"_x64_{portable.zip,setup.exe} \
-            "PiliNaraFuture_tampermonkey_${version}.user.js" \
-            PiliNaraFuture_{web,chrome,firefox}_"$version".zip \
-            PiliNaraFuture_linux_"${version}"_{amd64,arm64}.{tar.gz,deb,rpm,AppImage}; do
+          assets=(PiliNaraFuture_android_"${version}"_{arm64-v8a,armeabi-v7a,x86_64}.apk)
+          if [[ "$GITHUB_REF" == refs/heads/main ]]; then
+            assets+=(
+              "PiliNaraFuture_ios_${version}_unsigned.ipa"
+              PiliNaraFuture_macos_"${version}"_{arm64,x86_64}.dmg
+              PiliNaraFuture_windows_"${version}"_x64_{portable.zip,setup.exe}
+              "PiliNaraFuture_tampermonkey_${version}.user.js"
+              PiliNaraFuture_{web,chrome,firefox}_"$version".zip
+              PiliNaraFuture_linux_"${version}"_{amd64,arm64}.{tar.gz,deb,rpm,AppImage}
+            )
+          fi
+          for file in "${assets[@]}"; do
             test -s "$file" || { echo "Missing or empty: $file" >&2; exit 1; }
           done
           jq -n --arg version "$RELEASE_VERSION" --argjson code "$code" --arg sha "$GITHUB_SHA" \

@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/common/widgets/count_transition.dart';
 import 'package:pilinarafuture/common/widgets/custom_arc.dart';
 import 'package:pilinarafuture/utils/extension/theme_ext.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
@@ -15,6 +16,7 @@ class ActionItem extends StatelessWidget {
     required this.semanticsLabel,
     this.expand = true,
     this.overlay = false,
+    this.iconSize,
     this.animation,
     this.onStartTriple,
     this.onCancelTriple,
@@ -30,6 +32,7 @@ class ActionItem extends StatelessWidget {
   final String semanticsLabel;
   final bool expand;
   final bool overlay;
+  final double? iconSize;
   final Animation<double>? animation;
   final VoidCallback? onStartTriple;
   final void Function([bool])? onCancelTriple;
@@ -45,7 +48,7 @@ class ActionItem extends StatelessWidget {
         : colorScheme.primary;
     Widget child = Icon(
       selectStatus ? selectIcon!.icon! : icon.icon,
-      size: overlay ? 32 : 18,
+      size: iconSize ?? (overlay ? 32 : 18),
       color: selectStatus
           ? selectIcon!.color ?? primary
           : icon.color ?? (overlay ? Colors.white : colorScheme.outline),
@@ -65,7 +68,8 @@ class ActionItem extends StatelessWidget {
           child,
         ],
       );
-    } else {
+    }
+    if (overlay || animation == null) {
       child = SizedBox.square(dimension: overlay ? 32 : 28, child: child);
     }
 
@@ -109,10 +113,7 @@ class ActionItem extends StatelessWidget {
             ),
     );
     if (hasText) {
-      return AnimatedSwitcher(
-        duration: const Duration(milliseconds: 300),
-        transitionBuilder: (child, animation) =>
-            ScaleTransition(scale: animation, child: child),
+      return CountTransition(
         child: child,
       );
     }

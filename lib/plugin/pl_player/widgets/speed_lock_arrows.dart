@@ -27,7 +27,18 @@ class _SpeedLockArrowsState extends State<SpeedLockArrows>
   late final AnimationController _controller = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 700),
-  )..repeat();
+  );
+  bool _reduced = false;
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _reduced = MediaQuery.disableAnimationsOf(context);
+    if (_reduced) {
+      _controller.stop();
+    } else if (!_controller.isAnimating) {
+      _controller.repeat();
+    }
+  }
 
   @override
   void dispose() {
@@ -66,11 +77,17 @@ class _SpeedLockArrowsState extends State<SpeedLockArrows>
             children: [
               Positioned(
                 top: -size * 0.2,
-                child: Opacity(opacity: _glow(t, topPhase), child: icon),
+                child: Opacity(
+                  opacity: _reduced ? 1 : _glow(t, topPhase),
+                  child: icon,
+                ),
               ),
               Positioned(
                 top: size * 0.2,
-                child: Opacity(opacity: _glow(t, bottomPhase), child: icon),
+                child: Opacity(
+                  opacity: _reduced ? 1 : _glow(t, bottomPhase),
+                  child: icon,
+                ),
               ),
             ],
           );

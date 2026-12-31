@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/common/widgets/video_card/cover_flight.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/badge.dart';
@@ -105,6 +106,7 @@ Widget module(
     case 'DYNAMIC_TYPE_COMMON_SQUARE':
       final common = major?.common ?? major?.upowerCommon;
       if (common == null) return const SizedBox.shrink();
+      final flight = VideoCardFlight(context, common.cover);
       return Material(
         color: floor == 1
             ? theme.dividerColor.withValues(alpha: 0.08)
@@ -114,7 +116,7 @@ Widget module(
             : const RoundedRectangleBorder(borderRadius: Style.mdRadius),
         child: InkWell(
           borderRadius: floor == 1 ? null : Style.mdRadius,
-          onTap: () {
+          onTap: flight.tap(() {
             try {
               String url = common.jumpUrl!;
               if (url.contains('bangumi/play') &&
@@ -123,7 +125,7 @@ Widget module(
               }
               PageUtils.handleWebview(url, inApp: true);
             } catch (_) {}
-          },
+          }),
           child: Padding(
             padding: const EdgeInsets.only(
               left: 12,
@@ -135,14 +137,16 @@ Widget module(
               spacing: 10,
               children: [
                 if (common.cover?.isNotEmpty ?? false)
-                  ClipRRect(
-                    borderRadius: const BorderRadius.all(Radius.circular(6)),
-                    child: CachedNetworkImage(
-                      width: 45,
-                      height: 45,
-                      fit: BoxFit.cover,
-                      memCacheWidth: 45.cacheSize(context),
-                      imageUrl: ImageUtils.safeThumbnailUrl(common.cover),
+                  flight.cover(
+                    ClipRRect(
+                      borderRadius: const BorderRadius.all(Radius.circular(6)),
+                      child: CachedNetworkImage(
+                        width: 45,
+                        height: 45,
+                        fit: BoxFit.cover,
+                        memCacheWidth: 45.cacheSize(context),
+                        imageUrl: ImageUtils.safeThumbnailUrl(common.cover),
+                      ),
                     ),
                   ),
                 Expanded(

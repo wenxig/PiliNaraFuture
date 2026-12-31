@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/common/widgets/list_morph.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 
@@ -278,12 +279,12 @@ class _LiveHeaderControlState extends State<LiveHeaderControl>
                     child: Row(
                       spacing: 8,
                       children: [
-                        Icon(Icons.alt_route, size: 20),
+                        const Icon(Icons.alt_route, size: 20),
                         Text(
                           tr(
                             'pages.live_room.widgets.header_control.text_25255078',
                           ),
-                          style: TextStyle(fontSize: 14),
+                          style: const TextStyle(fontSize: 14),
                         ),
                       ],
                     ),
@@ -295,12 +296,12 @@ class _LiveHeaderControlState extends State<LiveHeaderControl>
                       child: Row(
                         spacing: 8,
                         children: [
-                          Icon(Icons.cast, size: 20),
+                          const Icon(Icons.cast, size: 20),
                           Text(
                             tr(
                               'pages.live_room.widgets.header_control.text_f842e7a3',
                             ),
-                            style: TextStyle(fontSize: 14),
+                            style: const TextStyle(fontSize: 14),
                           ),
                         ],
                       ),
@@ -315,12 +316,15 @@ class _LiveHeaderControlState extends State<LiveHeaderControl>
                       child: Row(
                         spacing: 8,
                         children: [
-                          Icon(Icons.picture_in_picture_alt_outlined, size: 20),
+                          const Icon(
+                            Icons.picture_in_picture_alt_outlined,
+                            size: 20,
+                          ),
                           Text(
                             tr(
                               'pages.live_room.widgets.header_control.text_001777b0',
                             ),
-                            style: TextStyle(fontSize: 14),
+                            style: const TextStyle(fontSize: 14),
                           ),
                         ],
                       ),
@@ -330,12 +334,12 @@ class _LiveHeaderControlState extends State<LiveHeaderControl>
                     child: Row(
                       spacing: 8,
                       children: [
-                        Icon(Icons.info_outline, size: 20),
+                        const Icon(Icons.info_outline, size: 20),
                         Text(
                           tr(
                             'pages.live_room.widgets.header_control.text_e3c4de28',
                           ),
-                          style: TextStyle(fontSize: 14),
+                          style: const TextStyle(fontSize: 14),
                         ),
                       ],
                     ),
@@ -350,12 +354,12 @@ class _LiveHeaderControlState extends State<LiveHeaderControl>
                     child: Row(
                       spacing: 8,
                       children: [
-                        Icon(Icons.graphic_eq, size: 20),
+                        const Icon(Icons.graphic_eq, size: 20),
                         Text(
                           tr(
                             'pages.live_room.widgets.header_control.text_5431dc7b',
                           ),
-                          style: TextStyle(fontSize: 14),
+                          style: const TextStyle(fontSize: 14),
                         ),
                       ],
                     ),
@@ -367,12 +371,12 @@ class _LiveHeaderControlState extends State<LiveHeaderControl>
                       child: Row(
                         spacing: 8,
                         children: [
-                          Icon(Icons.tune, size: 20),
+                          const Icon(Icons.tune, size: 20),
                           Text(
                             tr(
                               'pages.live_room.widgets.header_control.text_9f1e237d',
                             ),
-                            style: TextStyle(fontSize: 14),
+                            style: const TextStyle(fontSize: 14),
                           ),
                         ],
                       ),
@@ -574,7 +578,7 @@ class _LiveHeaderControlState extends State<LiveHeaderControl>
   }
 }
 
-class _ExpansionTile extends ExpansionTile {
+class _ExpansionTile extends MorphExpansionTile {
   const _ExpansionTile({
     required super.title,
     super.initiallyExpanded,
