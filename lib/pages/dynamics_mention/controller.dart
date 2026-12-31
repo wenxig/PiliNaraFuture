@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/design/item_selection.dart';
 import 'package:pilinarafuture/http/dynamics.dart';
 import 'package:pilinarafuture/http/loading_state.dart';
 import 'package:pilinarafuture/models_new/dynamic/dyn_mention/group.dart';
@@ -13,12 +14,7 @@ class DynMentionController
 
   final RxBool enableClear = false.obs;
 
-  final RxBool showBtn = false.obs;
-  Set<MentionItem>? mentionList;
-
-  void updateBtn() {
-    showBtn.value = mentionList?.isNotEmpty == true;
-  }
+  final selection = ItemSelection<MentionItem>.byValue();
 
   @override
   void onInit() {
@@ -28,8 +24,7 @@ class DynMentionController
 
   @override
   Future<void> onRefresh() {
-    mentionList?.clear();
-    showBtn.value = false;
+    selection.clear();
     return super.onRefresh();
   }
 
@@ -41,17 +36,7 @@ class DynMentionController
   void onClose() {
     focusNode.dispose();
     controller.dispose();
-    mentionList?.clear();
-    mentionList = null;
+    selection.dispose();
     super.onClose();
-  }
-
-  void onCheck(bool? value, MentionItem item) {
-    if (value == true) {
-      (mentionList ??= <MentionItem>{}).add(item);
-    } else {
-      mentionList!.remove(item);
-    }
-    updateBtn();
   }
 }

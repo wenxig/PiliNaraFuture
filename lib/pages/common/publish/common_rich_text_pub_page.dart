@@ -320,10 +320,9 @@ abstract class CommonRichTextPubPageState<T extends CommonRichTextPubPage>
         _onInsertUser(res, fromClick);
       } else if (res is Set<MentionItem>) {
         for (final e in res) {
-          _onInsertUser(e..checked = false, fromClick);
+          _onInsertUser(e, fromClick);
           fromClick = true;
         }
-        res.clear();
       }
     }
   }

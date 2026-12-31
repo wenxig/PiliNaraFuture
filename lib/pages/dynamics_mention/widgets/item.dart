@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/design/item_selection.dart';
 import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/dynamic/dyn_mention/item.dart';
@@ -9,12 +10,12 @@ class DynMentionItem extends StatelessWidget {
     super.key,
     required this.item,
     required this.onTap,
-    this.onCheck,
+    this.selection,
   });
 
   final MentionItem item;
   final VoidCallback onTap;
-  final ValueChanged<bool?>? onCheck;
+  final ItemSelection<MentionItem>? selection;
 
   @override
   Widget build(BuildContext context) {
@@ -41,17 +42,16 @@ class DynMentionItem extends StatelessWidget {
                 ]),
                 style: TextStyle(color: ColorScheme.of(context).outline),
               ),
-        trailing: onCheck == null
-            ? null
-            : Checkbox(
-                tristate: false,
-                value: item.checked,
-                onChanged: (value) {
-                  item.checked = value!;
-                  (context as Element).markNeedsBuild();
-                  onCheck!(value);
-                },
-              ),
+        trailing: switch (selection) {
+          null => null,
+          final selected => ListenableBuilder(
+            listenable: selected,
+            builder: (_, _) => Checkbox(
+              value: selected.contains(item),
+              onChanged: (_) => selected.toggle(item),
+            ),
+          ),
+        },
       ),
     );
   }

@@ -194,34 +194,44 @@ class _DynMentionPanelState
                 ],
               ),
             ),
-            fab: Obx(() {
-              return Padding(
-                padding: .only(
-                  right: kFloatingActionButtonMargin,
-                  bottom: kFloatingActionButtonMargin + padding,
-                ),
-                child: ViewInsetsSafeArea(
-                  child: AnimatedSlide(
-                    curve: AppMotion.out,
-                    offset: _controller.showBtn.value
-                        ? .zero
-                        : const Offset(0, 3),
-                    duration: const Duration(milliseconds: 120),
-                    child: FloatingActionButton(
-                      onPressed: () {
-                        if (_controller.mentionList.isNullOrEmpty) {
-                          _controller.showBtn.value = false;
-                          return;
-                        }
-                        Get.back(result: _controller.mentionList);
-                        _controller.showBtn.value = false;
-                      },
-                      child: const Icon(Icons.check),
+            fab: ListenableBuilder(
+              listenable: _controller.selection,
+              builder: (context, _) {
+                final selection = _controller.selection;
+                final hidden = selection.isEmpty;
+                return Padding(
+                  padding: .only(
+                    right: kFloatingActionButtonMargin,
+                    bottom: kFloatingActionButtonMargin + padding,
+                  ),
+                  child: ViewInsetsSafeArea(
+                    child: IgnorePointer(
+                      ignoring: hidden,
+                      child: ExcludeSemantics(
+                        excluding: hidden,
+                        child: AnimatedSlide(
+                          curve: AppMotion.out,
+                          offset: hidden ? const Offset(0, 3) : Offset.zero,
+                          duration: MediaQuery.disableAnimationsOf(context)
+                              ? Duration.zero
+                              : AppMotion.press,
+                          child: FloatingActionButton(
+                            onPressed: () {
+                              if (!selection.isEmpty) {
+                                Get.back(
+                                  result: Set<MentionItem>.of(selection.items),
+                                );
+                              }
+                            },
+                            child: const Icon(Icons.check),
+                          ),
+                        ),
+                      ),
                     ),
                   ),
-                ),
-              );
-            }),
+                );
+              },
+            ),
           ),
         ),
       ],
@@ -276,8 +286,7 @@ class _DynMentionPanelState
                             return DynMentionItem(
                               item: item,
                               onTap: () => Get.back(result: item),
-                              onCheck: (value) =>
-                                  _controller.onCheck(value, item),
+                              selection: _controller.selection,
                             );
                           },
                         ),
