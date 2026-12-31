@@ -20,6 +20,7 @@ import 'package:pilinarafuture/pages/main/destination_icons.dart';
 import 'package:pilinarafuture/pages/mine/view.dart';
 import 'package:pilinarafuture/pages/shorts/view.dart';
 import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/runtime/feature_scope.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/utils/android/android_helper.dart';
 import 'package:pilinarafuture/utils/extension/theme_ext.dart';
@@ -347,7 +348,10 @@ class _MainAppState extends PopScopeState<MainApp>
           padding = .only(top: _padding.top, right: _padding.right);
         }
 
-        final body = Padding(padding: padding, child: child);
+        final body = Padding(
+          padding: padding,
+          child: FeatureScope(value: _mainController.panes, child: child),
+        );
         Widget buildLayout(double hiddenFraction) => MainLayout(
           sideBar: sideBar,
           bottomNav: bottomNav,

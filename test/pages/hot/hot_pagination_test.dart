@@ -1,5 +1,9 @@
 import 'dart:async';
 
+import 'package:flutter_test/flutter_test.dart';
+import 'package:hive_ce/hive.dart';
+import 'package:material_ui/material_ui.dart';
+
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/http/video.dart';
 import 'package:pilinarafuture/models/model_hot_video_item.dart';
@@ -7,10 +11,6 @@ import 'package:pilinarafuture/pages/hot/controller.dart';
 import 'package:pilinarafuture/pages/hot/view.dart';
 import 'package:pilinarafuture/storage/boxes.dart';
 import 'package:pilinarafuture/utils/storage_key.dart';
-import 'package:flutter_test/flutter_test.dart';
-import 'package:get/get.dart';
-import 'package:hive_ce/hive.dart';
-import 'package:material_ui/material_ui.dart';
 
 class _MemoryBox extends Fake implements Box<dynamic> {
   final Map<dynamic, dynamic> _data = <dynamic, dynamic>{};
@@ -66,12 +66,6 @@ void main() {
     localBoxes.video = _MemoryBox();
     await localBoxes.setting.put(SettingBoxKey.showHotRcmd, false);
   });
-
-  setUp(() {
-    Get.testMode = true;
-  });
-
-  tearDown(Get.reset);
 
   test('截图2场景：第1页剩2条、第2页过滤空(立即发)、第3页补齐(等1.2s)', () async {
     var clock = DateTime(2026, 12, 19, 23, 0, 0);
@@ -464,10 +458,11 @@ void main() {
       },
     );
 
-    Get.put<HotController>(controller);
-
-    // Get.put 已触发 onInit -> pn=1；pumpWidget 后渲染 2 条视频 + 挂载底部 Obx 按钮并调度帧末加载
-    await tester.pumpWidget(const MaterialApp(home: Scaffold(body: HotPage())));
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(body: HotPage(create: () => controller)),
+      ),
+    );
     await tester.pump();
     // 推进异步微任务与帧末回调：触发 pn=2(空) -> pn=3(1条)，全程不应抛 build 期 setState 异常
     await tester.pump();

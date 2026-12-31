@@ -3,9 +3,31 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/features/shell/presentation/session.dart';
+import 'package:pilinarafuture/models/common/nav_bar_config.dart';
+import 'package:pilinarafuture/presentation/refresh_tabs.dart';
+import 'package:pilinarafuture/runtime/feature_scope.dart';
+import 'package:pilinarafuture/runtime/tab_children.dart';
 
 abstract class CommonPageState<T extends StatefulWidget> extends State<T> {
   late final shell = context.shell;
+  late final rootPages = context
+      .maybeReadFeature<TabChildren<NavigationBarType, RefreshTarget>>();
+  NavigationBarType get destination;
+  RefreshTarget get actions;
+  void Function()? _detach;
+
+  @override
+  void initState() {
+    super.initState();
+    _detach = rootPages?.attach(destination, actions);
+  }
+
+  @override
+  void dispose() {
+    _detach?.call();
+    super.dispose();
+  }
+
   bool get needsCorrection => false;
 
   late final _barOffset = shell.barOffset;

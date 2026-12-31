@@ -8,16 +8,13 @@ import 'package:pilinarafuture/models/common/home_tab_type.dart';
 import 'package:pilinarafuture/models_new/fav/fav_pgc/list.dart';
 import 'package:pilinarafuture/models_new/pgc/pgc_index_result/list.dart';
 import 'package:pilinarafuture/models_new/pgc/pgc_timeline/result.dart';
-import 'package:pilinarafuture/pages/common/common_controller.dart'
-    show RefreshImplMixin;
-import 'package:pilinarafuture/pages/common/common_list_controller.dart';
+import 'package:pilinarafuture/presentation/page_model.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/extension/scroll_controller_ext.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 
-class PgcController
-    extends CommonListController<List<PgcIndexItem>?, PgcIndexItem>
-    with ProfileListener, RefreshImplMixin {
+class PgcController extends ListPageModel<List<PgcIndexItem>?, PgcIndexItem>
+    with ProfileBinding {
   PgcController({required this.tabType})
     : indexType = tabType == HomeTabType.cinema ? 102 : null;
 
@@ -28,8 +25,8 @@ class PgcController
       tabType == HomeTabType.bangumi && Pref.showPgcTimeline;
 
   @override
-  void onInit() {
-    super.onInit();
+  void initialize() {
+    super.initialize();
 
     queryData();
     queryPgcFollow();
@@ -139,9 +136,9 @@ class PgcController
   );
 
   @override
-  void onClose() {
+  void release() {
     followController.dispose();
-    super.onClose();
+    super.release();
   }
 
   @override

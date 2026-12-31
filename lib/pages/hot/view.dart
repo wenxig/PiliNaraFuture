@@ -1,4 +1,3 @@
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
@@ -14,21 +13,35 @@ import 'package:pilinarafuture/pages/home/controller.dart';
 import 'package:pilinarafuture/pages/home/home_preview_scope.dart';
 import 'package:pilinarafuture/pages/hot/controller.dart';
 import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/runtime/feature_scope.dart';
+import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/utils/grid.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 
 class HotPage extends StatefulWidget {
-  const HotPage({super.key});
+  const HotPage({super.key, this.create});
+  final HotController Function()? create;
 
   @override
   State<HotPage> createState() => _HotPageState();
 }
 
 class _HotPageState extends State<HotPage>
-    with AutomaticKeepAliveClientMixin, GridMixin {
-  final HotController controller = Get.put(HotController());
+    with AutomaticKeepAliveClientMixin, GridMixin, ModelOwner {
+  late final HotController controller = own(
+    widget.create?.call() ?? HotController(),
+  );
   bool _loadMoreScheduled = false;
   bool _hasConsumedScrollReset = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final home = context.maybeReadFeature<HomeController>();
+    if (home != null) {
+      onDispose(home.panes.attach(.hot, controller));
+    }
+  }
 
   @override
   bool get wantKeepAlive => true;
@@ -44,7 +57,7 @@ class _HotPageState extends State<HotPage>
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _loadMoreScheduled = false;
       if (!mounted ||
-          controller.isClosed ||
+          controller.disposed ||
           controller.isLoading ||
           controller.isEnd ||
           controller.hitAutoLoadCap) {
@@ -120,17 +133,11 @@ class _HotPageState extends State<HotPage>
                         iconUrl: 'https://i0.hdslb.com/bfs/archive/a3f11218aaf4521b4967db2ae164ecd3052586b9.png',
                         title: tr('pages.hot.view.title_1ee95aa9'),
                         onTap: () {
-                          try {
-                            final homeController = Get.find<HomeController>();
-                            final index = homeController.tabs.indexOf(
-                              HomeTabType.rank,
-                            );
-                            if (index != -1) {
-                              homeController.tabController.animateTo(index);
-                            } else {
-                              nav.open(RouteId.rank);
-                            }
-                          } catch (_) {}
+                          final home = context
+                              .maybeReadFeature<HomeController>();
+                          if (home?.select(HomeTabType.rank) != true) {
+                            nav.open(RouteId.rank);
+                          }
                         },
                       ),
                       _buildEntranceItem(

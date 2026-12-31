@@ -1,6 +1,5 @@
 import 'dart:math';
 
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
@@ -16,12 +15,15 @@ import 'package:pilinarafuture/models/common/home_tab_type.dart';
 import 'package:pilinarafuture/models_new/fav/fav_pgc/list.dart';
 import 'package:pilinarafuture/models_new/pgc/pgc_index_result/list.dart';
 import 'package:pilinarafuture/models_new/pgc/pgc_timeline/result.dart';
+import 'package:pilinarafuture/pages/home/controller.dart';
 import 'package:pilinarafuture/pages/home/home_preview_scope.dart';
 import 'package:pilinarafuture/pages/pgc/controller.dart';
 import 'package:pilinarafuture/pages/pgc/widgets/pgc_card_v.dart';
 import 'package:pilinarafuture/pages/pgc/widgets/pgc_card_v_timeline.dart';
 import 'package:pilinarafuture/pages/pgc_index/widgets/pgc_card_v_pgc_index.dart';
 import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/runtime/feature_scope.dart';
+import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/utils/grid.dart';
 
 class PgcPage extends StatefulWidget {
@@ -33,16 +35,17 @@ class PgcPage extends StatefulWidget {
   State<PgcPage> createState() => _PgcPageState();
 }
 
-class _PgcPageState extends State<PgcPage> with AutomaticKeepAliveClientMixin {
-  late final PgcController controller;
+class _PgcPageState extends State<PgcPage>
+    with AutomaticKeepAliveClientMixin, ModelOwner {
+  late final controller = own(PgcController(tabType: widget.tabType));
 
   @override
   void initState() {
-    controller = Get.put(
-      PgcController(tabType: widget.tabType),
-      tag: widget.tabType.name,
-    );
     super.initState();
+    final home = context.maybeReadFeature<HomeController>();
+    if (home != null) {
+      onDispose(home.panes.attach(widget.tabType, controller));
+    }
   }
 
   @override

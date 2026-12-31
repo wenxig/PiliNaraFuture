@@ -10,6 +10,7 @@ import 'package:pilinarafuture/http/observe_load.dart';
 import 'package:pilinarafuture/http/transport/request_slot.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/observability/performance.dart';
+import 'package:pilinarafuture/presentation/refresh_tabs.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/extension/scroll_controller_ext.dart';
@@ -22,7 +23,7 @@ mixin RefreshImplMixin on ScrollOrRefreshMixin {
   Future<void> showRefresh() => refreshKey.currentState?.show() ?? onRefresh();
 }
 
-mixin ScrollOrRefreshMixin {
+mixin ScrollOrRefreshMixin implements RefreshTarget {
   ScrollController get scrollController;
 
   GlobalKey<RefreshIndicatorState>? get refreshKey => null;
@@ -33,10 +34,12 @@ mixin ScrollOrRefreshMixin {
   String get topAndRefreshThrottleKey =>
       'topAndRefresh_${identityHashCode(this)}';
 
+  @override
   Future<void> animateToTop() => scrollController.animToTop();
 
   Future<void> onRefresh();
 
+  @override
   void toTopAndRefresh() {
     EasyThrottle.throttle(
       topAndRefreshThrottleKey,
@@ -51,8 +54,10 @@ mixin ScrollOrRefreshMixin {
     );
   }
 
+  @override
   Future<void> showRefresh() => onRefresh();
 
+  @override
   void toTopOrRefresh() {
     if (scrollController.hasClients) {
       if (scrollController.position.pixels == 0) {

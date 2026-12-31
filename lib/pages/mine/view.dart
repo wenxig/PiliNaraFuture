@@ -28,6 +28,7 @@ import 'package:pilinarafuture/pages/mine/widgets/fav_item.dart';
 import 'package:pilinarafuture/pages/mine/widgets/history_item.dart';
 import 'package:pilinarafuture/pages/mine/widgets/later_item.dart';
 import 'package:pilinarafuture/pages/mine/widgets/sub_item.dart';
+import 'package:pilinarafuture/presentation/refresh_tabs.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/settings/appearance.dart';
 import 'package:pilinarafuture/utils/bili_utils.dart';
@@ -46,6 +47,11 @@ class MinePage extends StatefulWidget {
 
 class _MediaPageState extends CommonPageState<MinePage>
     with AutomaticKeepAliveClientMixin {
+  @override
+  NavigationBarType get destination => .mine;
+  @override
+  RefreshTarget get actions => controller;
+
   final MineController controller = Get.putOrFind(MineController.new);
   late ThemeData theme;
 

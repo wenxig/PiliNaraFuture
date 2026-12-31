@@ -1,19 +1,16 @@
-import 'package:easy_debounce/easy_throttle.dart';
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/common/app_motion.dart';
+import 'package:pilinarafuture/domain/elapsed.dart';
 import 'package:pilinarafuture/features/shell/presentation/session.dart';
 import 'package:pilinarafuture/models/common/home_tab_type.dart';
 import 'package:pilinarafuture/models/common/nav_bar_config.dart';
 import 'package:pilinarafuture/observability/performance.dart';
-import 'package:pilinarafuture/pages/dynamics/controller.dart';
 import 'package:pilinarafuture/pages/home/controller.dart';
-import 'package:pilinarafuture/pages/mine/controller.dart';
+import 'package:pilinarafuture/presentation/refresh_tabs.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/services/route_restore_service.dart';
-import 'package:pilinarafuture/utils/extension/get_ext.dart';
 import 'package:pilinarafuture/utils/feed_back.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/update.dart';
@@ -31,7 +28,8 @@ class _MainTabController extends TabController {
       AppMotion.reduced ? Duration.zero : AppMotion.layout;
 }
 
-final class MainController extends ViewModel {
+final class MainController extends ViewModel
+    with RefreshTabs<NavigationBarType> {
   MainController(this.shell, this.vsync);
   final ShellSession shell;
   final TickerProvider vsync;
@@ -40,11 +38,14 @@ final class MainController extends ViewModel {
   late final PageController? pageController;
   late final navigationBars = shell.navigationBars;
   late final selectedIndex = shell.selectedIndex;
-  late final dynamicController = Get.putOrFind(DynamicsController.new);
-  late final homeController = Get.putOrFind(() => HomeController(shell));
-
-  static const _period = 5 * 60 * 1000;
-  late int _lastSelectTime = 0;
+  @override
+  NavigationBarType get activeTab => shell.active;
+  HomeController? get _home => switch (panes[NavigationBarType.home]) {
+    final HomeController home => home,
+    _ => null,
+  };
+  Duration? _lastSelect;
+  Duration? _lastRefresh;
 
   @override
   void initialize() {
@@ -74,17 +75,8 @@ final class MainController extends ViewModel {
   }
 
   void checkDefaultSearch([bool shouldCheck = false]) {
-    if (shell.hasHome && homeController.enableSearchWord) {
-      if (shouldCheck &&
-          navigationBars[selectedIndex.value] != NavigationBarType.home) {
-        return;
-      }
-      int now = DateTime.now().millisecondsSinceEpoch;
-      if (now - homeController.lateCheckSearchAt >= _period) {
-        homeController
-          ..lateCheckSearchAt = now
-          ..querySearchDefault();
-      }
+    if (!shouldCheck || activeTab == NavigationBarType.home) {
+      _home?.checkSuggestion();
     }
   }
 
@@ -102,13 +94,11 @@ final class MainController extends ViewModel {
     if (index >= 0 && index != selectedIndex.value) {
       setIndex(index, report: false);
     }
-    if (target == 'home' && shell.hasHome) {
-      final idx = homeController.tabs.indexWhere(
-        (e) => e.name == (tab ?? 'rcmd'),
-      );
-      if (idx >= 0 && homeController.tabController.index != idx) {
-        homeController.tabController.index = idx;
-      }
+    if (target == NavigationBarType.home.name) {
+      final restored = HomeTabType.values
+          .where((value) => value.name == (tab ?? HomeTabType.rcmd.name))
+          .firstOrNull;
+      if (restored != null) _home?.select(restored, animate: false);
     }
   }
 
@@ -126,6 +116,8 @@ final class MainController extends ViewModel {
 
     final currentNav = navigationBars[value];
     if (value != selectedIndex.value) {
+      _lastSelect = null;
+      _lastRefresh = null;
       selectedIndex.value = value;
       _selectScene(currentNav);
       RouteRestoreService.instance.updateTabs(main: currentNav.name);
@@ -133,7 +125,7 @@ final class MainController extends ViewModel {
         nav.selectTab(
           currentNav.name,
           tab: currentNav == NavigationBarType.home
-              ? homeController.tabs[homeController.tabController.index].name
+              ? _home?.activeTab.name ?? RouteRestoreService.instance.homeTab
               : null,
         );
       }
@@ -148,79 +140,29 @@ final class MainController extends ViewModel {
       } else if (currentNav == NavigationBarType.dynamics) {
         shell.badges.feed.clear(visited: true);
       }
+    } else if (Pref.enableCurrentPageRefresh) {
+      toTopAndRefresh();
     } else {
-      if (Pref.enableCurrentPageRefresh) {
-        _refreshCurrentNav(currentNav);
-      } else {
-        _toTopOrRefreshCurrentNav(currentNav);
+      const threshold = Duration(milliseconds: 500);
+      final now = elapsedTime();
+      final previous = _lastSelect;
+      _lastSelect = now;
+      if (previous == null || now - previous >= threshold) {
+        toTopOrRefresh();
+      } else if (_lastRefresh == null || now - _lastRefresh! >= threshold) {
+        _lastRefresh = now;
+        showRefresh();
       }
-    }
-  }
-
-  void _toTopOrRefreshCurrentNav(NavigationBarType currentNav) {
-    int now = DateTime.now().millisecondsSinceEpoch;
-    if (now - _lastSelectTime < 500) {
-      EasyThrottle.throttle(
-        'topOrRefresh',
-        const Duration(milliseconds: 500),
-        () {
-          switch (currentNav) {
-            case NavigationBarType.home:
-              homeController.showRefresh();
-              break;
-            case NavigationBarType.dynamics:
-              dynamicController.showRefresh();
-              break;
-            case NavigationBarType.mine:
-              Get.putOrFind(MineController.new).onRefresh();
-              break;
-            case NavigationBarType.shorts:
-              break;
-          }
-        },
-      );
-    } else {
-      switch (currentNav) {
-        case NavigationBarType.home:
-          homeController.toTopOrRefresh();
-          break;
-        case NavigationBarType.dynamics:
-          dynamicController.toTopOrRefresh();
-          break;
-        case NavigationBarType.mine:
-          Get.putOrFind(MineController.new).toTopOrRefresh();
-          break;
-        case NavigationBarType.shorts:
-          break;
-      }
-    }
-    _lastSelectTime = now;
-  }
-
-  void _refreshCurrentNav(NavigationBarType currentNav) {
-    switch (currentNav) {
-      case NavigationBarType.home:
-        homeController.toTopAndRefresh();
-        break;
-      case NavigationBarType.dynamics:
-        dynamicController.toTopAndRefresh();
-        break;
-      case NavigationBarType.mine:
-        Get.putOrFind(MineController.new).toTopAndRefresh();
-        break;
-      case NavigationBarType.shorts:
-        break;
     }
   }
 
   bool refreshRecommendations() {
-    if (navigationBars[selectedIndex.value] == NavigationBarType.home &&
-        homeController.tabs[homeController.tabController.index] ==
-            HomeTabType.rcmd) {
-      homeController.showRefresh();
-      return true;
+    if (activeTab != NavigationBarType.home ||
+        _home?.activeTab != HomeTabType.rcmd) {
+      return false;
     }
-    return false;
+    showRefresh();
+    return true;
   }
 
   @override

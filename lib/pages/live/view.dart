@@ -1,4 +1,3 @@
-import 'package:get/get.dart';
 import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
@@ -18,12 +17,15 @@ import 'package:pilinarafuture/http/web_theme.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/live/live_feed_index/card_data_list_item.dart';
 import 'package:pilinarafuture/models_new/live/live_feed_index/card_list.dart';
+import 'package:pilinarafuture/pages/home/controller.dart';
 import 'package:pilinarafuture/pages/home/home_preview_scope.dart';
 import 'package:pilinarafuture/pages/live/controller.dart';
 import 'package:pilinarafuture/pages/live/widgets/live_item_app.dart';
 import 'package:pilinarafuture/pages/live/widgets/sliver_pinned_header.dart';
 import 'package:pilinarafuture/pages/search/widgets/search_text.dart';
 import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/runtime/feature_scope.dart';
+import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/utils/extension/theme_ext.dart';
 import 'package:pilinarafuture/utils/grid.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
@@ -36,10 +38,19 @@ class LivePage extends StatefulWidget {
 }
 
 class _LivePageState extends State<LivePage>
-    with AutomaticKeepAliveClientMixin {
-  final LiveController controller = Get.put(LiveController());
+    with AutomaticKeepAliveClientMixin, ModelOwner {
+  late final LiveController controller = own(LiveController());
   late TextScaler textScaler;
   late ColorScheme colorScheme;
+
+  @override
+  void initState() {
+    super.initState();
+    final home = context.maybeReadFeature<HomeController>();
+    if (home != null) {
+      onDispose(home.panes.attach(.live, controller));
+    }
+  }
 
   @override
   bool get wantKeepAlive => true;

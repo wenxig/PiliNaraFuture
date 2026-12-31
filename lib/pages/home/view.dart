@@ -1,4 +1,3 @@
-import 'package:get/get.dart';
 import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
@@ -12,6 +11,7 @@ import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/features/shell/presentation/session.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/models/common/nav_bar_config.dart';
 import 'package:pilinarafuture/pages/common/common_page.dart';
 import 'package:pilinarafuture/pages/home/controller.dart';
 import 'package:pilinarafuture/pages/home/home_preview_scope.dart';
@@ -21,8 +21,11 @@ import 'package:pilinarafuture/pages/pgc/view.dart';
 import 'package:pilinarafuture/pages/quick_nav/view.dart';
 import 'package:pilinarafuture/pages/rank/view.dart';
 import 'package:pilinarafuture/pages/rcmd/view.dart';
+import 'package:pilinarafuture/presentation/refresh_tabs.dart';
 import 'package:pilinarafuture/router/navigation.dart';
-import 'package:pilinarafuture/utils/extension/get_ext.dart';
+import 'package:pilinarafuture/runtime/feature_scope.dart';
+import 'package:pilinarafuture/runtime/view_model.dart';
+import 'package:pilinarafuture/services/route_restore_service.dart';
 import 'package:pilinarafuture/utils/extension/size_ext.dart';
 import 'package:pilinarafuture/utils/feed_back.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
@@ -47,12 +50,32 @@ class HomePage extends StatefulWidget {
 }
 
 class _HomePageState extends CommonPageState<HomePage>
-    with AutomaticKeepAliveClientMixin {
+    with
+        AutomaticKeepAliveClientMixin,
+        SingleTickerProviderStateMixin,
+        ModelOwner {
+  @override
+  NavigationBarType get destination => .home;
+  @override
+  RefreshTarget get actions => _homeController;
+
   late ColorScheme _colorScheme;
-  late final _homeController = Get.putOrFind(() => HomeController(shell));
+  late final _homeController = own(
+    HomeController(
+      this,
+      initial: nav.homeTab ?? RouteRestoreService.instance.homeTab,
+      selected: (tab) {
+        if (rootPages == null || widget.preview) return;
+        RouteRestoreService.instance.updateTabs(home: tab.name);
+        if (shell.active == NavigationBarType.home) {
+          nav.selectTab('home', tab: tab.name, replace: true);
+        }
+      },
+    ),
+  );
 
   @override
-  bool get needsCorrection => _homeController.hideTopBar;
+  bool get needsCorrection => shell.hideTopBar;
 
   @override
   bool get wantKeepAlive => true;
@@ -106,35 +129,38 @@ class _HomePageState extends CommonPageState<HomePage>
         _quickActions(),
       ],
     );
-    if (_homeController.hideTopBar && shell.barHideType == .instant) {
+    if (shell.hideTopBar && shell.barHideType == .instant) {
       tabBar = Material(color: _colorScheme.surface, child: tabBar);
     }
-    return HomePreviewScope(
-      enabled: widget.preview,
-      child: Column(
-        children: [
-          if (!shell.layout.sideOnly &&
-              (MediaQuery.orientationOf(context) == Orientation.portrait))
-            customAppBar(),
-          tabBar,
-          Expanded(
-            child: onBuild(
-              tabBarView(
-                controller: _homeController.tabController,
-                children: [
-                  for (final tab in _homeController.tabs)
-                    switch (tab) {
-                      .live => const LivePage(),
-                      .rcmd => const RcmdPage(),
-                      .hot => const HotPage(),
-                      .rank => const RankPage(),
-                      .bangumi || .cinema => PgcPage(tabType: tab),
-                    },
-                ],
+    return FeatureScope(
+      value: _homeController,
+      child: HomePreviewScope(
+        enabled: widget.preview,
+        child: Column(
+          children: [
+            if (!shell.layout.sideOnly &&
+                (MediaQuery.orientationOf(context) == Orientation.portrait))
+              customAppBar(),
+            tabBar,
+            Expanded(
+              child: onBuild(
+                tabBarView(
+                  controller: _homeController.tabController,
+                  children: [
+                    for (final tab in _homeController.tabs)
+                      switch (tab) {
+                        .live => const LivePage(),
+                        .rcmd => const RcmdPage(),
+                        .hot => const HotPage(),
+                        .rank => const RankPage(),
+                        .bangumi || .cinema => PgcPage(tabType: tab),
+                      },
+                  ],
+                ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -150,7 +176,7 @@ class _HomePageState extends CommonPageState<HomePage>
         userAvatar(colorScheme: _colorScheme, shell: shell),
       ],
     );
-    if (_homeController.hideTopBar) {
+    if (shell.hideTopBar) {
       if (shell.barOffset case final barOffset?) {
         return SignalBuilder(
           builder: (_) {

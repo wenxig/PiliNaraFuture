@@ -1,18 +1,16 @@
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/http/video.dart';
-import 'package:pilinarafuture/pages/common/common_controller.dart'
-    show RefreshImplMixin;
-import 'package:pilinarafuture/pages/common/common_list_controller.dart';
+import 'package:pilinarafuture/presentation/page_model.dart';
 
-class ZoneController extends CommonListController with RefreshImplMixin {
+class ZoneController extends ListPageModel {
   ZoneController({this.rid, this.seasonType});
 
-  int? rid;
-  int? seasonType;
+  final int? rid;
+  final int? seasonType;
 
   @override
-  void onInit() {
-    super.onInit();
+  void initialize() {
+    super.initialize();
     queryData();
   }
 

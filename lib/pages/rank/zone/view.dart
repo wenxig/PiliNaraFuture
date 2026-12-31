@@ -1,4 +1,3 @@
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
@@ -6,34 +5,36 @@ import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/video_card/video_card_h.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/models/common/rank_type.dart';
 import 'package:pilinarafuture/models/model_hot_video_item.dart';
 import 'package:pilinarafuture/pages/home/home_preview_scope.dart';
+import 'package:pilinarafuture/pages/rank/controller.dart';
 import 'package:pilinarafuture/pages/rank/zone/controller.dart';
 import 'package:pilinarafuture/pages/rank/zone/widget/pgc_rank_item.dart';
-import 'package:pilinarafuture/state/signals.dart';
+import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/utils/grid.dart';
 
 class ZonePage extends StatefulWidget {
-  const ZonePage({super.key, this.rid, this.seasonType});
-
-  final int? rid;
-  final int? seasonType;
+  const ZonePage({super.key, required this.rank, required this.parent});
+  final RankType rank;
+  final RankController parent;
 
   @override
   State<ZonePage> createState() => _ZonePageState();
 }
 
 class _ZonePageState extends State<ZonePage>
-    with AutomaticKeepAliveClientMixin, GridMixin {
+    with AutomaticKeepAliveClientMixin, GridMixin, ModelOwner {
   late final ZoneController controller;
 
   @override
   void initState() {
-    controller = Get.put(
-      ZoneController(rid: widget.rid, seasonType: widget.seasonType),
-      tag: '${widget.rid}${widget.seasonType}',
-    );
     super.initState();
+    final rank = widget.rank;
+    controller = own(
+      ZoneController(rid: rank.rid, seasonType: rank.seasonType),
+    );
+    onDispose(widget.parent.panes.attach(rank, controller));
   }
 
   @override
@@ -72,9 +73,8 @@ class _ZonePageState extends State<ZonePage>
                   if (item is HotVideoItemModel) {
                     return VideoCardH(
                       videoItem: item,
-                      onRemove: () => controller.loadingState
-                        ..value.data!.removeAt(index)
-                        ..notifyMutation(),
+                      onRemove: () =>
+                          controller.removeRows((row) => identical(row, item)),
                     );
                   }
                   return PgcRankItem(item: item);

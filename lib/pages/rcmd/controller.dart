@@ -10,7 +10,7 @@ import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/rcmd_source.dart';
 import 'package:pilinarafuture/models/model_rec_video_item.dart';
 import 'package:pilinarafuture/observability/performance.dart';
-import 'package:pilinarafuture/pages/common/common_list_controller.dart';
+import 'package:pilinarafuture/presentation/page_model.dart';
 import 'package:pilinarafuture/services/logger.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/state/signals.dart';
@@ -26,10 +26,7 @@ typedef _RcmdBatchContext = ({
 
 class RcmdController
     extends
-        CommonListController<
-          List<BaseRcmdVideoItemModel>,
-          BaseRcmdVideoItemModel
-        > {
+        ListPageModel<List<BaseRcmdVideoItemModel>, BaseRcmdVideoItemModel> {
   late bool enableSaveLastData = Pref.enableSaveLastData;
   List<RcmdSource> rcmdSources = Pref.rcmdSources;
   int? lastRefreshAt;
@@ -54,9 +51,9 @@ class RcmdController
   void Function()? _detach;
 
   @override
-  void onClose() {
+  void release() {
     _detach?.call();
-    super.onClose();
+    super.release();
   }
 
   void _updateRetention() {
@@ -67,8 +64,8 @@ class RcmdController
   }
 
   @override
-  void onInit() {
-    super.onInit();
+  void initialize() {
+    super.initialize();
     _detach = prefs.observe({
       K.rcmdSources: () => switchSources(Pref.rcmdSources),
       K.enableSaveLastData: _updateRetention,
@@ -119,7 +116,7 @@ class RcmdController
     final results = await Future.wait([
       for (final source in sources) _fetch(source, _sourcePages[source] ?? 0),
     ]);
-    if (isClosed || generation != _generation) return const Success([]);
+    if (disposed || generation != _generation) return const Success([]);
 
     final lists = <List<BaseRcmdVideoItemModel>>[];
     Failure? error;
@@ -194,7 +191,7 @@ class RcmdController
 
   @override
   Future<void> queryData([bool isRefresh = true]) {
-    if (isClosed) return Future.value();
+    if (disposed) return Future.value();
     final context = _readBatchContext();
     if (_hasBatchContextChanged(context)) _invalidateBatchContext(context);
     if (_loadingFuture != null) {
@@ -227,7 +224,7 @@ class RcmdController
               isRefresh ? Operation.page : Operation.pagination,
               customGetData,
             ));
-      if (isClosed || generation != _generation) return;
+      if (disposed || generation != _generation) return;
       isRefresh |= _refreshRequested;
       final context = _readBatchContext();
       if (_hasBatchContextChanged(context)) {

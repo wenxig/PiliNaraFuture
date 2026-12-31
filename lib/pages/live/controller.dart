@@ -9,16 +9,14 @@ import 'package:pilinarafuture/models_new/live/live_feed_index/card_list.dart';
 import 'package:pilinarafuture/models_new/live/live_feed_index/data.dart';
 import 'package:pilinarafuture/models_new/live/live_second_list/data.dart';
 import 'package:pilinarafuture/models_new/live/live_second_list/tag.dart';
-import 'package:pilinarafuture/pages/common/common_controller.dart';
-import 'package:pilinarafuture/pages/common/common_list_controller.dart';
+import 'package:pilinarafuture/presentation/page_model.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/extension/scroll_controller_ext.dart';
 
-class LiveController extends CommonListController
-    with ProfileListener, RefreshImplMixin {
+class LiveController extends ListPageModel with ProfileBinding {
   @override
-  void onInit() {
-    super.onInit();
+  void initialize() {
+    super.initialize();
     queryData();
   }
 
@@ -169,8 +167,8 @@ class LiveController extends CommonListController
   void onChangeAccount(bool isLogin) => onReload();
 
   @override
-  void onClose() {
+  void release() {
     followController.dispose();
-    super.onClose();
+    super.release();
   }
 }

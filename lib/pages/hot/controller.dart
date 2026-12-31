@@ -1,15 +1,11 @@
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/http/video.dart';
 import 'package:pilinarafuture/models/model_hot_video_item.dart';
-import 'package:pilinarafuture/pages/common/common_controller.dart'
-    show RefreshImplMixin;
-import 'package:pilinarafuture/pages/common/common_list_controller.dart';
+import 'package:pilinarafuture/presentation/page_model.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/recommend_filter.dart';
 
-class HotController
-    extends CommonListController<HotVideoListData, HotVideoItemModel>
-    with RefreshImplMixin {
+class HotController extends ListPageModel<HotVideoListData, HotVideoItemModel> {
   /// 开启过滤时，单轮无人工干预的最大请求页数（1 次初始请求 + 最多 2 次自动续拉）。
   static const int maxFilteredRequestsPerRound = 3;
 
@@ -53,8 +49,8 @@ class HotController
   bool get endIfNullOrEmpty => false;
 
   @override
-  void onInit() {
-    super.onInit();
+  void initialize() {
+    super.initialize();
     queryData();
   }
 
@@ -76,12 +72,12 @@ class HotController
     if (elapsed < _requestInterval) {
       await _delay(_requestInterval - elapsed);
     }
-    return !isClosed && generation == _requestGeneration;
+    return !disposed && generation == _requestGeneration;
   }
 
   @override
   Future<void> queryData([bool isRefresh = true]) async {
-    if (isClosed) return;
+    if (disposed) return;
     if (!isRefresh && (isLoading || isEnd || hitAutoLoadCap)) return;
     if (isRefresh) {
       _requestGeneration++;
@@ -119,7 +115,7 @@ class HotController
 
         final res = await customGetData();
         _lastRequestFinishedAt = _now();
-        if (isClosed || generation != _requestGeneration) return;
+        if (disposed || generation != _requestGeneration) return;
 
         if (res case Success(:final response)) {
           final dataList = response.list;
