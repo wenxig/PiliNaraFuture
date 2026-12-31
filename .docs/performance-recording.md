@@ -69,3 +69,9 @@ dart tool/performance/compare.dart build/measure/before.json build/measure/after
 运行 `./tool/test.sh --no-pub tool/performance/thumbnail_test.dart -r expanded`。以 256 个有无裁剪参数和不同协议的合成地址为输入，最低画质在 1 和 80 之间切换，用户配置为 65。旧版在 b98237133 上调用 `ImageUtils.thumbnailUrl`。新版使用相同参数调用 `thumbnailUrl`。
 
 [两组九轮计时](performance/thumbnail.json)均在 Intel Mac 的 Flutter 测试运行器中完成。去除预热轮后，每 10 万次处理耗时中位数从 465.84 毫秒降至 194.85 毫秒，累计输出字符数相同。另用固定随机种子对照了 45,000 组输入，两种入口的输出均与旧实现逐字相同。计时仅覆盖 JIT 下的地址生成，不含网络、图片解码和页面绘制。
+
+## AI 对话的字幕整理
+
+用 `.fvm/flutter_sdk/bin/dart tool/performance/transcript.dart` 在 Intel Mac 的 Dart 3.14.2 JIT 环境重放 7 种大小的合成中文字幕。每种跑 9 轮，首轮预热，其余取中位数。[完整计时](performance/transcript.json)记录同一段文本直接执行、交给独立 isolate 和派发后主事件循环首次重新获执行的耗时。后者包含复制输入和调度的开销，不能直接当作一帧用时。
+
+与 dfa8f7612 的整段正则替换相比，按首字筛选并逐行写入后，1,000 条的同步处理从 11.626 毫秒降至 1.358 毫秒，5,000 条从 66.230 降至 7.159 毫秒。后者交给独立 isolate 时，主事件循环在 1.343 毫秒后再次获执行，结果在 8.505 毫秒后返回。耗时不含网络、模型推理或页面布局。另有固定随机种子的 12,288 条混合输入与旧规则逐字比对，包括互相重叠的口头语、空行和多语言文字。

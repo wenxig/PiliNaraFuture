@@ -548,7 +548,7 @@ class AiChatController extends ViewModel {
         ..clear()
         ..addAll(addedPages);
 
-      if (totalLoadedChars > 20000) {
+      if (totalLoadedChars > Transcript.warningLength) {
         _showSubtitleWarning();
       } else {
         _hideSubtitleWarning();
