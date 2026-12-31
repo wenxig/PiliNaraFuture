@@ -17,7 +17,6 @@ abstract final class Api {
   static const String hotList = '/x/web-interface/popular';
 
   // 视频流
-  // https://github.com/SocialSisterYi/bilibili-API-collect/blob/master/docs/video/videostream_url.md
   static const String ugcUrl = '/x/player/wbi/playurl';
 
   // 番剧视频流
@@ -41,7 +40,6 @@ abstract final class Api {
   // 视频详情 超详细
   // https://api.bilibili.com/x/web-interface/view/detail?aid=527403921
 
-  /// https://github.com/SocialSisterYi/bilibili-API-collect/blob/master/docs/video/action.md
   // 点赞 Post
   /// aid	num	稿件avid	必要（可选）	avid与bvid任选一个
   /// bvid	str	稿件bvid	必要（可选）	avid与bvid任选一个
@@ -189,11 +187,9 @@ abstract final class Api {
   static const String hateReply = '/x/v2/reply/hate';
 
   // 发表评论
-  // https://github.com/SocialSisterYi/bilibili-API-collect/blob/master/docs/comment/action.md
   static const String replyAdd = '/x/v2/reply/add';
 
   // 删除评论
-  // https://github.com/SocialSisterYi/bilibili-API-collect/blob/master/docs/comment/action.md
   static const String replyDel = '/x/v2/reply/del';
 
   // 用户(被)关注数、投稿数
@@ -279,7 +275,6 @@ abstract final class Api {
   static const String searchAll = '/x/web-interface/wbi/search/all/v2';
 
   // 记录视频播放进度
-  // https://github.com/SocialSisterYi/bilibili-API-collect/blob/master/docs/video/report.md
   static const String heartBeat = '/x/click-interface/web/heartbeat';
 
   static const String historyReport = '/x/v2/history/report';
@@ -427,7 +422,6 @@ abstract final class Api {
   // static const String webDanmaku = '/x/v2/dm/web/seg.so';
 
   // 发送视频弹幕
-  //https://github.com/SocialSisterYi/bilibili-API-collect/blob/master/docs/danmaku/action.md
   static const String shootDanmaku = '/x/v2/dm/post';
 
   // 弹幕屏蔽查询（Get）
@@ -694,7 +688,6 @@ abstract final class Api {
 
   static const String dynamicReport = '/x/dynamic/feed/dynamic_report/add';
 
-  // https://github.com/SocialSisterYi/bilibili-API-collect/pull/1242
   static const String articleView = '/x/article/view';
 
   static const String opusDetail = '/x/polymer/web-dynamic/v1/opus/detail';

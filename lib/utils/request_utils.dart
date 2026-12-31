@@ -70,7 +70,6 @@ abstract final class RequestUtils {
   // 11：动态
   // 16：番剧（id 为 epid）
   // 17：番剧
-  // https://github.com/SocialSisterYi/bilibili-API-collect/tree/master/docs/message/private_msg_content.md
   static Future<bool> pmShare({
     required int receiverId,
     required Map content,

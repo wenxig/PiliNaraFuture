@@ -83,7 +83,6 @@ abstract final class ClientIds {
     return base64Encoded;
   }
 
-  // https://github.com/SocialSisterYi/bilibili-API-collect/blob/master/grpc_api/readme.md#x-bili-trace-id-生成算法
   static String genTraceId() {
     final randomTraceId = StringBuffer(nonce(24));
 
