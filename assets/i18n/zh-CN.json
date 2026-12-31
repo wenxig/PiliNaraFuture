@@ -4931,6 +4931,7 @@
   "performance.op.page": "首次加载与刷新",
   "performance.op.pagination": "加载更多",
   "performance.op.api": "接口请求",
+  "performance.op.chatParts": "AI 对话分集字幕加载",
   "performance.op.subtitle": "字幕加载与转换",
   "publish.commentFailed": "转发成功，评论未能发送。",
   "publish.uploadFailed": "图片上传失败，请检查图片后重试",

@@ -40,6 +40,7 @@ enum Operation {
   buffering,
   seek,
   subtitle,
+  chatParts,
   commentFilter,
   searchFilter,
   imageUpload,

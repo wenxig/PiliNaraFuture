@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/features/chat/application/transcripts.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/data.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/page.dart';
 import 'package:pilinarafuture/utils/duration_utils.dart';
@@ -66,6 +67,23 @@ final class ChatParts {
   Part? find(int number) {
     if (number < 1) return null;
     return _byNumber[number] ?? all.elementAtOrNull(number - 1);
+  }
+
+  List<PartRequest> select(Iterable<Part> parts, Set<int> loaded) {
+    final requests = <PartRequest>[];
+    final seen = <int>{};
+    for (final part in parts) {
+      final id = part.cid;
+      if (id == null || loaded.contains(id) || !seen.add(id)) continue;
+      final page = pageOf(part);
+      requests.add((
+        cid: id,
+        page: page,
+        title: partTitle(part, page),
+        duration: part.duration,
+      ));
+    }
+    return requests..sort((a, b) => a.page.compareTo(b.page));
   }
 
   Future<ChatJump> jump(ChatPlayback playback, int seconds, {int? page}) async {

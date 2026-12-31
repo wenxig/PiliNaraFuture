@@ -4931,6 +4931,7 @@
   "performance.op.page": "Initial loads and refreshes",
   "performance.op.pagination": "Pagination",
   "performance.op.api": "API requests",
+  "performance.op.chatParts": "Video chat chapter loading",
   "performance.op.subtitle": "Subtitle loading and conversion",
   "publish.commentFailed": "Reposted, but the comment wasn’t sent.",
   "publish.uploadFailed": "Image upload failed. Check the images and try again.",

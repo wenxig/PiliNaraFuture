@@ -4,13 +4,10 @@ import 'package:collection/collection.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 
-import 'package:pilinarafuture/domain/loading_state.dart';
-import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/features/chat/application/playback.dart';
+import 'package:pilinarafuture/features/chat/application/transcripts.dart';
+import 'package:pilinarafuture/features/chat/data/transcripts.dart';
 import 'package:pilinarafuture/features/subtitles/application/transcript.dart';
-import 'package:pilinarafuture/features/subtitles/data/source.dart';
-import 'package:pilinarafuture/grpc/dm.dart';
-import 'package:pilinarafuture/http/video.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/page.dart';
 import 'package:pilinarafuture/pages/ai_chat/models.dart';
@@ -38,7 +35,9 @@ class AiChatController extends ViewModel {
   /// 最近一次追加成功的分P序号集合，用于触发新入队胶囊的弹性入场动效。
   final newlyAddedPartPages = SetSignal(<int>{});
 
-  AiChatController(this._playback);
+  AiChatController(this._playback, {ChatTranscripts? transcripts})
+    : _transcripts = transcripts ?? chatTranscripts;
+  final ChatTranscripts _transcripts;
 
   final ChatPlayback _playback;
   late final _parts = computed(() => ChatParts(_playback.details?.pages));
@@ -80,8 +79,6 @@ class AiChatController extends ViewModel {
       '『*视频中未提及此概念，为您补充相关背景知识：*』\n'
       '5. 【无字幕兜底策略】：如果某个已载入分P标记为"【警告：当前分P未提供字幕数据】"，'
       '对该分P请仅基于视频标题、简介及该分P标题作答，并在回复中明确提示该分P未提取到字幕，切勿捏造台词。';
-
-  static const int _batchFetchConcurrency = 3;
 
   // --- Cached video context for system message injection ---
   String? _cachedVideoContext;
@@ -226,18 +223,14 @@ class AiChatController extends ViewModel {
     String? subtitleText;
 
     if (hasSubs) {
-      final body = await subtitleSource.body(
-        url,
-        cancelToken: token,
-      );
+      final processed = await _transcripts.read(url, token);
       if (!_isCurrentRequest(token)) return;
-      if (body == null || body.isEmpty) {
+      if (processed == null) {
         SmartDialog.showToast(
           tr('pages.ai_chat.controller.showtoast_684829af'),
         );
         return;
       }
-      final processed = Transcript.forAnalysis(body);
       subtitleText = processed.text;
       if (processed.isTooLong) {
         _showSubtitleWarning();
@@ -263,240 +256,24 @@ class AiChatController extends ViewModel {
     }
   }
 
-  /// 拉取单个分P的字幕文本。区分「明确无字幕」与「网络/接口异常」。
-  Future<
-    ({
-      Part part,
-      int page,
-      String title,
-      bool failed,
-      bool hasSubtitle,
-      String? subtitleText,
-      int charCount,
-    })
-  >
-  _fetchPartSubtitle(Part part, int page, CancelToken token) async {
-    final title = partTitle(part, page);
-    final cid = part.cid;
-    if (cid == null) {
-      return (
-        part: part,
-        page: page,
-        title: title,
-        failed: true,
-        hasSubtitle: false,
-        subtitleText: null,
-        charCount: 0,
-      );
-    }
-
-    try {
-      String? subtitleUrl;
-      if (cid == currentCid && hasSubtitles) {
-        subtitleUrl = _playback.subtitleUrl;
-      } else {
-        final playInfoRes = await VideoHttp.playInfo(
-          bvid: _playback.bvid,
-          cid: cid,
-          cancelToken: token,
-        );
-        if (!_isCurrentRequest(token)) {
-          return (
-            part: part,
-            page: page,
-            title: title,
-            failed: true,
-            hasSubtitle: false,
-            subtitleText: null,
-            charCount: 0,
-          );
-        }
-        if (playInfoRes case Success(:final response)) {
-          final subs = response.subtitle?.subtitles;
-          if (subs != null && subs.isNotEmpty) {
-            subtitleUrl = subs.first.subtitleUrl;
-          } else if (!activeAccounts.heartbeat.isLogin) {
-            final dmRes = await DmGrpc.dmView(_playback.aid, cid);
-            if (!_isCurrentRequest(token)) {
-              return (
-                part: part,
-                page: page,
-                title: title,
-                failed: true,
-                hasSubtitle: false,
-                subtitleText: null,
-                charCount: 0,
-              );
-            }
-            if (dmRes case Success(:final response)) {
-              subtitleUrl = DmGrpc.dmViewToSubtitle(response)
-                  ?.firstOrNull
-                  ?.subtitleUrl;
-            } else {
-              return (
-                part: part,
-                page: page,
-                title: title,
-                failed: true,
-                hasSubtitle: false,
-                subtitleText: null,
-                charCount: 0,
-              );
-            }
-          }
-        } else {
-          return (
-            part: part,
-            page: page,
-            title: title,
-            failed: true,
-            hasSubtitle: false,
-            subtitleText: null,
-            charCount: 0,
-          );
-        }
-      }
-
-      if (subtitleUrl == null || subtitleUrl.isEmpty) {
-        return (
-          part: part,
-          page: page,
-          title: title,
-          failed: false,
-          hasSubtitle: false,
-          subtitleText: null,
-          charCount: 0,
-        );
-      }
-
-      final body = await subtitleSource.body(
-        subtitleUrl,
-        cancelToken: token,
-      );
-      if (!_isCurrentRequest(token)) {
-        return (
-          part: part,
-          page: page,
-          title: title,
-          failed: true,
-          hasSubtitle: false,
-          subtitleText: null,
-          charCount: 0,
-        );
-      }
-      if (body == null || body.isEmpty) {
-        return (
-          part: part,
-          page: page,
-          title: title,
-          failed: true,
-          hasSubtitle: false,
-          subtitleText: null,
-          charCount: 0,
-        );
-      }
-
-      final processed = Transcript.forAnalysis(body);
-      return (
-        part: part,
-        page: page,
-        title: title,
-        failed: false,
-        hasSubtitle: processed.text.isNotEmpty,
-        subtitleText: processed.text,
-        charCount: processed.text.length,
-      );
-    } on DioException catch (e) {
-      if (CancelToken.isCancel(e)) rethrow;
-      return (
-        part: part,
-        page: page,
-        title: title,
-        failed: true,
-        hasSubtitle: false,
-        subtitleText: null,
-        charCount: 0,
-      );
-    } catch (_) {
-      return (
-        part: part,
-        page: page,
-        title: title,
-        failed: true,
-        hasSubtitle: false,
-        subtitleText: null,
-        charCount: 0,
-      );
-    }
-  }
-
-  /// 并发受限地批量拉取多个分P上下文并追加到对话流（不截断已有分P历史）。
+  /// 仅合并当前会话中成功加载的分 P。失败的条目保留在选择器中供重试。
   Future<bool> _loadMultiPartContexts(
     List<Part> rawParts,
     CancelToken token, {
     bool showNoSubtitleNotice = true,
   }) async {
-    final entries = <({Part part, int page})>[];
-    final seenCid = <int>{};
-    for (final p in rawParts) {
-      final cid = p.cid;
-      if (cid == null || isPartLoaded(cid) || !seenCid.add(cid)) continue;
-      entries.add((part: p, page: partPageOf(p)));
-    }
+    final entries = _parts.value.select(rawParts, _loadedCids.value);
     if (entries.isEmpty) return true;
-    entries.sort((a, b) => a.page.compareTo(b.page));
-
-    loadingPartPages.addAll(entries.map((e) => e.page));
+    final clip = (
+      aid: _playback.aid,
+      bvid: _playback.bvid,
+      cid: currentCid,
+      subtitleUrl: _playback.subtitleUrl,
+    );
+    loadingPartPages.addAll(entries.map((entry) => entry.page));
     try {
-      final results =
-          List<
-            ({
-              Part part,
-              int page,
-              String title,
-              bool failed,
-              bool hasSubtitle,
-              String? subtitleText,
-              int charCount,
-            })?
-          >.filled(entries.length, null);
-
-      var cursor = 0;
-      final workerCount = entries.length < _batchFetchConcurrency
-          ? entries.length
-          : _batchFetchConcurrency;
-
-      Future<void> runWorker() async {
-        while (true) {
-          if (!_isCurrentRequest(token)) return;
-          final index = cursor++;
-          if (index >= entries.length) return;
-          final entry = entries[index];
-          results[index] = await _fetchPartSubtitle(
-            entry.part,
-            entry.page,
-            token,
-          );
-        }
-      }
-
-      await Future.wait(List.generate(workerCount, (_) => runWorker()));
+      final succeeded = await _transcripts.load(clip, entries, token);
       if (!_isCurrentRequest(token)) return false;
-
-      final succeeded = results
-          .whereType<
-            ({
-              Part part,
-              int page,
-              String title,
-              bool failed,
-              bool hasSubtitle,
-              String? subtitleText,
-              int charCount,
-            })
-          >()
-          .where((r) => !r.failed)
-          .toList();
       final failedCount = entries.length - succeeded.length;
 
       if (succeeded.isEmpty) {
@@ -512,6 +289,7 @@ class AiChatController extends ViewModel {
       }
 
       final payloadBuf = StringBuffer();
+      final merged = [...loadedParts];
       for (final item in succeeded) {
         if (payloadBuf.isNotEmpty) payloadBuf.writeln();
         final dur = partDuration(item.part.duration);
@@ -526,9 +304,9 @@ class AiChatController extends ViewModel {
           payloadBuf.writeln('【警告：当前分P未提供字幕数据】');
         }
 
-        loadedParts.add(
+        merged.add(
           LoadedPartContext(
-            cid: item.part.cid!,
+            cid: item.part.cid,
             page: item.page,
             title: item.title,
             durationSeconds: item.part.duration,
@@ -536,18 +314,15 @@ class AiChatController extends ViewModel {
             charCount: item.charCount,
           ),
         );
-        if (!_pendingFocusPartPages.contains(item.page)) {
-          _pendingFocusPartPages.add(item.page);
-        }
       }
-      loadedParts.sort((a, b) => a.page.compareTo(b.page));
-      _pendingFocusPartPages.sort();
-
-      final addedPages = succeeded.map((e) => e.page).toSet();
-      newlyAddedPartPages
+      loadedParts.value = merged..sort((a, b) => a.page.compareTo(b.page));
+      final addedPages = succeeded.map((item) => item.page).toSet();
+      final focus = {..._pendingFocusPartPages, ...addedPages};
+      _pendingFocusPartPages
         ..clear()
-        ..addAll(addedPages);
-
+        ..addAll(focus)
+        ..sort();
+      newlyAddedPartPages.value = addedPages;
       if (totalLoadedChars > Transcript.warningLength) {
         _showSubtitleWarning();
       } else {
@@ -594,18 +369,7 @@ class AiChatController extends ViewModel {
   }
 
   String _formatMultiPartDivider(
-    List<
-      ({
-        Part part,
-        int page,
-        String title,
-        bool failed,
-        bool hasSubtitle,
-        String? subtitleText,
-        int charCount,
-      })
-    >
-    succeeded, {
+    List<PartTranscript> succeeded, {
     required bool isFirstLoad,
   }) {
     final prefix = isFirstLoad ? '已载入目录及 ' : '已追加 ';
