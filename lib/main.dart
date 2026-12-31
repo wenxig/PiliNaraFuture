@@ -32,7 +32,7 @@ import 'package:pilinarafuture/utils/desktop/calc_window_position.dart';
 import 'package:pilinarafuture/utils/device_utils.dart';
 import 'package:pilinarafuture/utils/font_utils.dart';
 import 'package:pilinarafuture/utils/ios/pip_helper.dart';
-import 'package:pilinarafuture/utils/json_file_handler.dart';
+import 'package:pilinarafuture/features/diagnostics/data/logs.dart';
 import 'package:pilinarafuture/utils/max_screen_size.dart';
 import 'package:pilinarafuture/utils/path_utils.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
@@ -189,7 +189,7 @@ void main() async {
         'MPV Api Version':
             '${NativePlayer.apiVersion >> 16}.${NativePlayer.apiVersion & 0xFFFF}',
     };
-    final fileHandler = kIsWeb ? null : await JsonFileHandler.init();
+    final fileHandler = kIsWeb ? null : LocalReportHandler(diagnosticLog);
 
     Catcher2(
       [?fileHandler, const ConsoleHandler()],

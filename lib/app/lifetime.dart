@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/features/diagnostics/data/logs.dart';
 import 'package:flutter/widgets.dart';
 import 'package:pilinarafuture/http/client.dart';
 import 'package:pilinarafuture/http/network_proxy.dart';
@@ -50,6 +51,7 @@ AppHost hostApplication({
       'writes': CoalescingWriter.flushAll,
       if (desktop) 'compact': appStorage.compact,
       'storage': appStorage.close,
+      'logs': diagnosticLog.flush,
     },
     exit: DeviceUtils.exitApp,
     onFailure: (step, type) => LoggerUtils.recordDiagnostic('应用生命周期操作失败', {

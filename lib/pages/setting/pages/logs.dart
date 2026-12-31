@@ -3,7 +3,6 @@ import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 
 import 'dart:async' show Timer;
-import 'dart:convert' show jsonDecode;
 
 import 'package:pilinarafuture/common/constants.dart';
 import 'package:pilinarafuture/common/widgets/button/icon_button.dart';
@@ -51,29 +50,14 @@ class _LogsPageState extends State<LogsPage> {
     }
   }
 
+  int _revision = 0;
   Future<void> getLog() async {
-    final logsPath = await LoggerUtils.getLogsPath();
-    logsContent = (await logsPath.readAsLines()).reversed.map((i) {
-      try {
-        final log = Report.fromJson(jsonDecode(i));
-        return _ExpandedItem(log);
-      } catch (e, s) {
-        return _ExpandedItem(
-          Report(
-            'Parse log failed: $e\n\n\n$i',
-            s,
-            DateTime.now(),
-            const {},
-            const {},
-            const {},
-            null,
-          ),
-        );
-      }
-    }).toList();
-    if (mounted) {
-      setState(() {});
-    }
+    final revision = ++_revision;
+    final reports = await LoggerUtils.readLogs();
+    if (!mounted || revision != _revision) return;
+    setState(() {
+      logsContent = reports.map(_ExpandedItem<Report>.new).toList();
+    });
   }
 
   void copyLogs() {
@@ -90,6 +74,7 @@ class _LogsPageState extends State<LogsPage> {
 
   Future<void> clearLogs() async {
     if (await LoggerUtils.clearLogs()) {
+      _revision++;
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
