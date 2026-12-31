@@ -41,6 +41,8 @@ enum Operation {
   seek,
   subtitle,
   chatParts,
+  chatResponse,
+  chatFirstDelta,
   commentFilter,
   searchFilter,
   imageUpload,

@@ -1,12 +1,14 @@
-import 'package:pilinarafuture/http/network_proxy.dart';
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart' show kDebugMode, debugPrint;
+
+import 'package:pilinarafuture/features/chat/domain/delta.dart';
+import 'package:pilinarafuture/http/network_proxy.dart';
 import 'package:pilinarafuture/services/ai_chat/codex.dart';
 import 'package:pilinarafuture/services/logger.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
-import 'package:dio/dio.dart';
-import 'package:flutter/foundation.dart' show kDebugMode, debugPrint;
 
 /// AI 接口请求异常，toString 输出带实际请求地址的用户可读文案
 class AiApiException implements Exception {
@@ -33,18 +35,6 @@ class AiPromptTemplate {
 
   factory AiPromptTemplate.fromJson(Map<String, dynamic> json) =>
       AiPromptTemplate(name: json['name'] ?? '', prompt: json['prompt'] ?? '');
-}
-
-/// 规范化流式增量：服务层负责协议字段提取与 `<think>` 解析，
-/// 控制器只负责把两个增量追加到当前助手消息
-class AiStreamDelta {
-  const AiStreamDelta({this.contentDelta = '', this.reasoningDelta = ''});
-
-  /// 回答正文增量
-  final String contentDelta;
-
-  /// 思考内容增量
-  final String reasoningDelta;
 }
 
 /// 一次响应内思考内容的来源。以最先产生非空思考内容的来源为准，

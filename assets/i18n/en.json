@@ -4931,6 +4931,8 @@
   "performance.op.page": "Initial loads and refreshes",
   "performance.op.pagination": "Pagination",
   "performance.op.api": "API requests",
+  "performance.op.chatFirstDelta": "Time to first AI text",
+  "performance.op.chatResponse": "Full AI response",
   "performance.op.chatParts": "Video chat chapter loading",
   "performance.op.subtitle": "Subtitle loading and conversion",
   "publish.commentFailed": "Reposted, but the comment wasn’t sent.",
