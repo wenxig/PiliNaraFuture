@@ -57,3 +57,9 @@ dart tool/performance/compare.dart build/measure/before.json build/measure/after
 运行 `./tool/test.sh --no-pub tool/performance/settings_read_test.dart -r expanded`。每轮在内存中分别读取普通设置、嵌套设置、视频和本地缓存各 50,000 次，记录总耗时并核对累加值。丢弃第一轮预热，取随后八轮的中位数。要复测旧实现，可将同一个测试文件放到 7919944c2 版本的相同目录执行。
 
 [原始计时](performance/settings-read.json)来自同一台 Intel Mac、同一套 Flutter 测试运行器。每 20 万次读取从 94.84 毫秒降至 27.76 毫秒。用归档的脚本再次运行，中位数为 35.88 毫秒。该测试只衡量 JIT 下的配置查询，不涉及磁盘写入、首屏或真机帧率。
+
+## 自定义字体等待
+
+在 Intel Mac 的 Flutter 测试运行器中，将同一个 `assets/fonts/digital_id_num.ttf` 按不同字体族名注册，三轮分别按旧新、新旧、旧新顺序交替加载。对调用方沿用启动时的 2 秒等待上限，计时后再次请求已注册字体，检查引擎成功装载后不再重复注册。
+
+[六次计时](performance/font-load.json)中的旧版均已注册成功但等待超时。新版成功返回，用时 6.737、2.305、1.427 毫秒。超时仅代表已等待至少 2 秒。该对照只度量调用方的等待，不能外推为每次启动都快 2 秒。修复后在设置里录制性能时，装载会分别计为完成、取消或失败，字体名称和本地路径不参与记录。执行 `./tool/test.sh --no-pub test/utils/font_loading_test.dart` 可复核完成、失败重试和脱敏行为。

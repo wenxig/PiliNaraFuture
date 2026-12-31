@@ -19,6 +19,7 @@ enum Scene {
 enum Operation {
   startup,
   storage,
+  fontLoad,
   navigation,
   pointerToFrame,
   page,

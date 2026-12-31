@@ -4937,6 +4937,7 @@
   "performance.scene.other": "其他",
   "performance.op.startup": "启动到首帧提交",
   "performance.op.storage": "存储初始化",
+  "performance.op.fontLoad": "自定义字体装载",
   "performance.op.navigation": "切换页面到首帧提交",
   "performance.op.pointerToFrame": "按下到下一帧提交",
   "performance.op.page": "首次加载与刷新",

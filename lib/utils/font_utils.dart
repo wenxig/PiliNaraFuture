@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/observability/performance.dart';
 import 'package:pilinarafuture/domain/in_flight.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
@@ -127,13 +128,20 @@ abstract final class FontUtils {
   /// 装载失败时不记入 _loadedFonts，后续仍可重试
   @pragma('vm:notify-debugger-on-exception')
   static Future<void> _loadFont(String fontFamily) async {
+    final span = appPerformance.begin(Operation.fontLoad);
     try {
       final filePath = customFonts[fontFamily];
-      if (filePath == null) return;
+      if (filePath == null) {
+        span?.end(Outcome.cancelled);
+        return;
+      }
       final bytes = await File(filePath).readAsBytes();
       await loadFontFromList(bytes, fontFamily: fontFamily);
       _loadedFonts.add(fontFamily);
-    } catch (_) {}
+      span?.end();
+    } catch (_) {
+      span?.end(Outcome.failed);
+    }
   }
 
   /// 导入字体文件（可多选），返回本批次第一个成功导入的字体族名。
