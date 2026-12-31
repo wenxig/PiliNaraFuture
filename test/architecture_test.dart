@@ -37,6 +37,31 @@ void main() {
     );
   });
 
+  test('only the app composes routes with pages and network lookups', () {
+    final graph = Architecture({
+      'main.dart': Source('main.dart', "import 'app/pages.dart';"),
+      'app/pages.dart': Source(
+        'app/pages.dart',
+        "import '../pages/home.dart';",
+      ),
+      'pages/home.dart': Source(
+        'pages/home.dart',
+        "import '../router/navigation.dart';",
+      ),
+      'router/navigation.dart': Source('router/navigation.dart', '''
+        import '../app/pages.dart';
+        import '../pages/home.dart';
+        import '../http/feed.dart';
+      '''),
+      'http/feed.dart': Source('http/feed.dart', ''),
+    });
+    expect(graph.violations, hasLength(3));
+    expect(
+      graph.violations,
+      everyElement(contains('router/navigation.dart ->')),
+    );
+  });
+
   test('protected layers reject UI imports and indirect cycles', () {
     final graph = Architecture({
       'domain/a.dart': Source('domain/a.dart', "export 'b.dart';"),

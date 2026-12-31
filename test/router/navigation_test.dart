@@ -1,4 +1,4 @@
-import 'package:pilinarafuture/main.dart' show configureNavigation;
+import 'package:pilinarafuture/app/routing.dart' show configureNavigation;
 import 'package:pilinarafuture/utils/id_utils.dart';
 
 import 'dart:async';
@@ -10,10 +10,12 @@ import 'package:pilinarafuture/router/history_scroll.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:pilinarafuture/router/app_pages.dart';
+import 'package:pilinarafuture/app/pages.dart';
 import 'package:pilinarafuture/router/location.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/router/route_input.dart';
+
+Widget _noView(RouteInput _) => throw StateError('Headless navigation');
 
 int visitNumber(AppNavigation router) {
   final state = router.currentConfiguration.state;
@@ -162,7 +164,10 @@ void main() {
     'late resource loads and disposed players cannot overwrite replay',
     () async {
       final pending = Completer<RouteInput>();
-      final router = AppNavigation(resolve: (input) => pending.future);
+      final router = AppNavigation(
+        builder: _noView,
+        resolve: (input) => pending.future,
+      );
       final root = router.currentConfiguration;
       final lateLoad = router.setNewRoutePath(
         RouteInformation(uri: Uri.parse('/opus/42')),
@@ -174,7 +179,10 @@ void main() {
       await lateLoad;
       expect(router.currentConfiguration.uri.path, '/space/7');
       await router.setNewRoutePath(root);
-      final replay = AppNavigation(resolve: (input) async => input);
+      final replay = AppNavigation(
+        builder: _noView,
+        resolve: (input) async => input,
+      );
       final args = {'bvid': 'BV17x411w7KC', 'aid': 170001, 'cid': 1};
       replay.open(RouteId.videoV, arguments: args);
       final saved = replay.currentConfiguration;
@@ -298,16 +306,20 @@ void main() {
     );
     const longId = '$video?comment_root_id=987654321098765432';
     expect(canonical(longId), longId);
-    final args = parseLocation(Uri.parse(
-      '$longId&comment_secondary_id=987654321098765433',
-    )).arguments as Map;
+    final args =
+        parseLocation(
+              Uri.parse(
+                '$longId&comment_secondary_id=987654321098765433',
+              ),
+            ).arguments
+            as Map;
     expect(args['comment_root_id'].toString(), '987654321098765432');
     expect(args['comment_secondary_id'].toString(), '987654321098765433');
     expect(() => canonical('/bangumi%2Fplay/ep123'), throwsFormatException);
   });
 
   test('only the active visit can update playback and restored addresses', () {
-    final router = AppNavigation();
+    final router = AppNavigation(builder: _noView);
     final args = {'bvid': 'BV17x411w7KC', 'aid': 170001, 'cid': 1};
     router.open(RouteId.videoV, arguments: args);
     final first = visitNumber(router);

@@ -2,7 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pilinarafuture/common/app_motion.dart';
-import 'package:pilinarafuture/main.dart' show configureNavigation;
+import 'package:pilinarafuture/app/routing.dart' show configureNavigation;
 import 'package:pilinarafuture/router/navigation.dart';
 
 void main() {

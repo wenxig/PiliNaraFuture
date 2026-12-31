@@ -106,7 +106,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   setUpAll(() async {
-    nav.observers = [];
+    nav = AppNavigation(builder: (_) => const SizedBox())..observers = [];
     GStorage.setting = await Hive.openBox('setting', bytes: Uint8List(0));
     GStorage.video = await Hive.openBox('video', bytes: Uint8List(0));
     GStorage.localCache = await Hive.openBox('localCache', bytes: Uint8List(0));

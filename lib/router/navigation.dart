@@ -14,20 +14,22 @@ import 'package:get/get.dart';
 import 'package:flutter/widgets.dart';
 import 'package:pilinarafuture/routes/layout.dart';
 import 'package:pilinarafuture/routes/not_found.dart';
-import 'package:pilinarafuture/router/app_pages.dart';
 import 'package:pilinarafuture/utils/id_utils.dart';
 import 'package:pilinarafuture/router/browser_stub.dart'
     if (dart.library.js_interop) 'package:pilinarafuture/router/browser_web.dart'
     as browser;
 import 'package:pilinarafuture/router/location.dart';
-import 'package:pilinarafuture/router/resolve.dart';
 import 'package:pilinarafuture/router/route_id.dart';
 import 'package:pilinarafuture/router/route_input.dart';
 export 'package:pilinarafuture/router/route_id.dart';
 
 export 'package:pilinarafuture/router/targets.dart';
 
-final nav = AppNavigation();
+/// Installed once by the application before bootstrapping any feature.
+late final AppNavigation nav;
+
+typedef PageFactory = Widget Function(RouteInput);
+typedef RouteResolver = Future<RouteInput> Function(RouteInput);
 
 class RouteParametersObserver extends NavigatorObserver {
   RouteParametersObserver([this.activity]);
@@ -210,7 +212,7 @@ class _Entry extends Page<dynamic> {
     this.failure,
     this.retry,
     this.home,
-    this.builder,
+    required this.builder,
     this.fade = false,
   }) : instanceId = instanceId ?? number,
        visit = _Visit(locationOf(input)),
@@ -219,7 +221,7 @@ class _Entry extends Page<dynamic> {
          name: input.id.legacy,
          arguments: input.arguments,
        );
-  final Widget Function(RouteInput)? builder;
+  final PageFactory builder;
   final RouteInput input;
   final bool fade;
   bool get isPlayback =>
@@ -246,9 +248,7 @@ class _Entry extends Page<dynamic> {
         if (failure != null) {
           return RouteFailurePage(message: failure!, retry: retry, home: home!);
         }
-        return (builder ?? pageFactories[input.id]!)(
-          input.forVisit(instanceId),
-        );
+        return builder(input.forVisit(instanceId));
       },
     );
     route.popped.then((value) {
@@ -260,10 +260,13 @@ class _Entry extends Page<dynamic> {
 
 class AppNavigation extends RouterDelegate<RouteInformation>
     with ChangeNotifier, PopNavigatorRouterDelegateMixin<RouteInformation> {
-  AppNavigation({this.builder, this.resolve = resolveLocation});
+  AppNavigation({required this.builder, this.resolve = _identity});
+
+  static Future<RouteInput> _identity(RouteInput input) =>
+      SynchronousFuture(input);
   final activity = RouteActivity(appPerformance);
-  final Future<RouteInput> Function(RouteInput) resolve;
-  final Widget Function(RouteInput)? builder;
+  final RouteResolver resolve;
+  final PageFactory builder;
   late final _pages = [
     _Entry(const RouteInput(RouteId.root), 0, builder: builder),
   ];
@@ -581,6 +584,7 @@ class AppNavigation extends RouterDelegate<RouteInformation>
           const RouteInput(RouteId.root),
           id,
           home: home,
+          builder: builder,
           failure: error is FormatException ? error.message : '加载失败，请稍后重试',
           retry: () {
             if (_pages.last.number != id || _pages.last.failure == null) return;

@@ -14,7 +14,7 @@ import 'package:pilinarafuture/build_config.dart';
 import 'package:pilinarafuture/common/constants.dart';
 import 'package:pilinarafuture/common/widgets/back_detector.dart';
 import 'package:pilinarafuture/common/widgets/custom_toast.dart';
-import 'package:pilinarafuture/common/widgets/route_aware_mixin.dart';
+import 'package:pilinarafuture/app/routing.dart';
 import 'package:pilinarafuture/common/widgets/scale_app.dart';
 import 'package:pilinarafuture/common/widgets/scroll_behavior.dart';
 import 'package:pilinarafuture/http/init.dart';
@@ -27,7 +27,6 @@ import 'package:pilinarafuture/services/download/download_library_service.dart';
 import 'package:pilinarafuture/services/download/download_service.dart';
 import 'package:pilinarafuture/services/logger.dart';
 import 'package:pilinarafuture/services/route_restore_service.dart';
-import 'package:pilinarafuture/services/route_stack_observer.dart';
 import 'package:pilinarafuture/services/service_locator.dart';
 import 'package:pilinarafuture/utils/cache_manager.dart';
 import 'package:pilinarafuture/utils/date_utils.dart';
@@ -106,21 +105,9 @@ Future<void> _initAppPath() async {
       : (await getApplicationSupportDirectory()).path;
 }
 
-void configureNavigation(AppNavigation nav) {
-  nav
-    ..onAddressChanged = RouteRestoreService.instance.addressChanged
-    ..observers = [
-      GetObserver(null, Get.routing),
-      RouteParametersObserver(nav.activity),
-      routeObserver,
-      routeStackObserver,
-      RouteRestoreService.instance,
-      FlutterSmartDialog.observer,
-    ];
-}
-
 void main() async {
   ScaledWidgetsFlutterBinding.ensureInitialized();
+  nav = createAppNavigation();
   if (const bool.fromEnvironment('pili.captureStartup')) {
     appPerformance.start();
   }

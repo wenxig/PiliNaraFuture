@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:hive_ce/hive.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:pilinarafuture/main.dart' show configureNavigation;
+import 'package:pilinarafuture/app/routing.dart' show configureNavigation;
 import 'package:pilinarafuture/pages/search/view.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/utils/storage.dart';

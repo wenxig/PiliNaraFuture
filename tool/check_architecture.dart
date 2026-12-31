@@ -131,6 +131,14 @@ final class Architecture {
             !sources.containsKey(target)) {
           yield 'Missing dependency: $file -> $target';
         }
+        final destination = moduleOf(target);
+        if (destination == 'app' && module != 'app' && file != 'main.dart') {
+          yield 'Application assembly is private: $file -> $target';
+        }
+        if (module == 'router' &&
+            const {'pages', 'http', 'grpc'}.contains(destination)) {
+          yield 'Navigation needs an injected builder or resolver: $file -> $target';
+        }
         final allowed = switch (module) {
           'domain' => const {'domain', 'package:collection', 'package:meta'},
           'observability' => const {'observability', 'package:flutter'},
