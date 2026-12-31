@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/observability/performance.dart';
+import 'package:pilinarafuture/http/observe_load.dart';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -56,7 +58,17 @@ abstract final class GrpcReq {
     GeneratedMessage request,
     T Function(Uint8List) grpcParser, {
     bool isolate = false,
-  }) async {
+  }) => observeLoad(
+    Operation.grpc,
+    () => _request(url, request, grpcParser, isolate),
+  );
+
+  static Future<LoadingState<T>> _request<T extends GeneratedMessage>(
+    String url,
+    GeneratedMessage request,
+    T Function(Uint8List) grpcParser,
+    bool isolate,
+  ) async {
     final response = await Request().post<Uint8List>(
       HttpString.appBaseUrl + url,
       data: compressProtobuf(request.writeToBuffer()),

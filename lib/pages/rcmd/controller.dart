@@ -196,7 +196,7 @@ class RcmdController
       // 缓存也异步交付，避免列表构建时触发加载更多并立即修改响应式列表。
       final res = await (usePending
           ? Future.value(Success(_pendingVideos))
-          : customGetData());
+          : loadPage(isRefresh));
       if (isClosed || generation != _generation) return;
       isRefresh |= _refreshRequested;
       final context = _readBatchContext();

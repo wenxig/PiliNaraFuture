@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/observability/performance.dart';
+import 'package:pilinarafuture/http/observe_load.dart';
 import 'package:pilinarafuture/pages/video/first_frame.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
@@ -1281,8 +1283,9 @@ class VideoDetailController extends GetxController
     queryVideoUrl(fromReset: true);
   }
 
-  Future<LoadingState<PlayUrlModel>> _getVideoUrl(int quality) {
-    return VideoHttp.videoUrl(
+  Future<LoadingState<PlayUrlModel>> _getVideoUrl(int quality) => observeLoad(
+    Operation.playUrl,
+    () => VideoHttp.videoUrl(
       cid: cid.value,
       bvid: bvid,
       qn: quality,
@@ -1292,8 +1295,8 @@ class VideoDetailController extends GetxController
       videoType: _actualVideoType ?? videoType,
       language: currLang.value,
       voiceBalance: true,
-    );
-  }
+    ),
+  );
 
   Future<void> _supplementVideoQualities(PlayUrlModel data) async {
     final quality = data.missingVideoQualityBelowHighest;

@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/http/performance_interceptor.dart';
 import 'package:pilinarafuture/http/network_proxy.dart';
 
 import 'dart:async';
@@ -138,9 +139,10 @@ class Request {
     final interceptors = h11.interceptors;
     for (var i = 0; i < interceptors.length; i++) {
       final elem = interceptors[i];
-      if (elem is RetryInterceptor) {
+      if (elem is PerformanceInterceptor) {
+        interceptors[i] = PerformanceInterceptor.resource();
+      } else if (elem is RetryInterceptor) {
         interceptors[i] = elem.copyWith(client: h11);
-        break;
       }
     }
     return h11;

@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/observability/performance.dart';
 import 'dart:async';
 
 import 'package:dio/dio.dart';
@@ -69,8 +70,11 @@ class RetryInterceptor extends Interceptor {
               Duration(
                 milliseconds: ++err.requestOptions.extra['_rt'] * _delay,
               ),
-              () => _client
-                  .fetch(err.requestOptions)
+              () => appPerformance
+                  .measure(
+                    Operation.retry,
+                    () => _client.fetch(err.requestOptions),
+                  )
                   .then(handler.resolve)
                   .onError<DioException>((error, _) => handler.reject(error)),
             );

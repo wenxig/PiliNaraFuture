@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/observability/performance.dart';
+import 'package:pilinarafuture/http/observe_load.dart';
 import 'dart:async';
 
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart'
@@ -71,6 +73,11 @@ abstract class CommonController<R, T> extends GetxController
   Rx<LoadingState> get loadingState;
 
   Future<LoadingState<R>> customGetData();
+
+  Future<LoadingState<R>> loadPage(bool refresh) => observeLoad(
+    refresh ? Operation.page : Operation.pagination,
+    customGetData,
+  );
 
   Future<void> queryData([bool isRefresh = true]);
 

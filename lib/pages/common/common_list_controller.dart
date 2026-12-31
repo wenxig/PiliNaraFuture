@@ -36,7 +36,7 @@ abstract class CommonListController<R, T> extends CommonController<R, T> {
     isLoading = true;
     final revision = _revision;
     try {
-      final LoadingState<R> res = await customGetData();
+      final LoadingState<R> res = await loadPage(isRefresh);
       if (revision != _revision || isClosed) return;
       if (res case Success(:final response)) {
         if (!customHandleResponse(isRefresh, res)) {
