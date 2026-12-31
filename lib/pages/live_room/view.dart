@@ -52,7 +52,7 @@ import 'package:pilinarafuture/services/logger.dart';
 import 'package:pilinarafuture/services/pip_overlay_service.dart';
 import 'package:pilinarafuture/services/pip_transition_coordinator.dart';
 import 'package:pilinarafuture/services/service_locator.dart';
-import 'package:pilinarafuture/utils/extension/num_ext.dart';
+import 'package:pilinarafuture/design/image_dimensions.dart';
 import 'package:pilinarafuture/utils/extension/theme_ext.dart';
 import 'package:pilinarafuture/utils/image_utils.dart';
 import 'package:pilinarafuture/utils/max_screen_size.dart';

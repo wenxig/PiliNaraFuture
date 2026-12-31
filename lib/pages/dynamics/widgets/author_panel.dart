@@ -22,7 +22,7 @@ import 'package:pilinarafuture/utils/accounts.dart';
 import 'package:pilinarafuture/utils/bili_utils.dart';
 import 'package:pilinarafuture/utils/color_utils.dart';
 import 'package:pilinarafuture/utils/date_utils.dart';
-import 'package:pilinarafuture/utils/extension/num_ext.dart';
+import 'package:pilinarafuture/design/image_dimensions.dart';
 import 'package:pilinarafuture/utils/extension/theme_ext.dart';
 import 'package:pilinarafuture/utils/feed_back.dart';
 import 'package:pilinarafuture/utils/global_data.dart';

@@ -82,7 +82,7 @@ import 'package:pilinarafuture/utils/danmaku_density_trend.dart';
 import 'package:pilinarafuture/utils/extension/nested_scroll_ext.dart';
 import 'package:pilinarafuture/utils/extension/num_ext.dart';
 import 'package:pilinarafuture/utils/page_utils.dart';
-import 'package:pilinarafuture/utils/path_utils.dart';
+import 'package:pilinarafuture/domain/media_files.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/utils/reply_scheme_helper.dart';
 import 'package:pilinarafuture/utils/storage.dart';
@@ -172,7 +172,7 @@ class VideoDetailController extends GetxController
   final RxBool videoState = false.obs;
   final firstFrame = FirstFrame();
   late final File? initialCoverFile = isFileSource
-      ? File(path.join(entry.entryDirPath, PathUtils.coverName))
+      ? File(path.join(entry.entryDirPath, MediaFiles.coverName))
       : null;
 
   /// 播放器配置 画质 音质 解码格式
@@ -1732,7 +1732,7 @@ class VideoDetailController extends GetxController
     final localEntry = entry;
     final localCid = cid.value;
     final metaFile = File(
-      path.join(entry.entryDirPath, PathUtils.playbackMetaName),
+      path.join(entry.entryDirPath, MediaFiles.playbackMetaName),
     );
     if (!metaFile.existsSync()) {
       return;
@@ -1793,8 +1793,8 @@ class VideoDetailController extends GetxController
     final indexFile = File(
       path.join(
         entry.entryDirPath,
-        PathUtils.subtitlesDirName,
-        PathUtils.subtitleIndexName,
+        MediaFiles.subtitleDir,
+        MediaFiles.subtitleIndexName,
       ),
     );
     var loaded = <Subtitle>[];
@@ -1816,8 +1816,8 @@ class VideoDetailController extends GetxController
       if (languages.contains(sub.lan)) continue;
       final vttPath = path.join(
         entry.entryDirPath,
-        PathUtils.subtitlesDirName,
-        PathUtils.subtitleVttName(sub.lan),
+        MediaFiles.subtitleDir,
+        MediaFiles.subtitleVttName(sub.lan),
       );
       if (File(vttPath).existsSync()) {
         legacyPaths[sub] = vttPath;
@@ -1935,7 +1935,7 @@ class VideoDetailController extends GetxController
         if (rawSub is LocalSubtitle) {
           subtitle = await loadFileSubtitle(
             path: rawSub.path,
-            fileName: PathUtils.subtitleExt,
+            fileName: MediaFiles.subtitleExt,
             cacheIndex: subIdx,
           );
         } else if (rawSub.subtitleUrl case final url? when url.isNotEmpty) {
@@ -2446,7 +2446,7 @@ class VideoDetailController extends GetxController
         }
       }
       final local = await DanmakuDensityTrend.buildFromFile(
-        filePath: path.join(localDir, PathUtils.danmakuName),
+        filePath: path.join(localDir, MediaFiles.danmakuName),
         cid: requestCid,
         durationMs: durationMs,
         shouldCancel: shouldCancel,

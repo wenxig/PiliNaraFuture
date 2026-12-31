@@ -24,7 +24,7 @@ import 'package:pilinarafuture/pages/whisper_detail/controller.dart';
 import 'package:pilinarafuture/pages/whisper_detail/widget/chat_item.dart';
 import 'package:pilinarafuture/pages/whisper_link_setting/view.dart';
 import 'package:pilinarafuture/utils/extension/file_ext.dart';
-import 'package:pilinarafuture/utils/extension/num_ext.dart';
+import 'package:pilinarafuture/design/image_dimensions.dart';
 import 'package:pilinarafuture/utils/feed_back.dart';
 import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';

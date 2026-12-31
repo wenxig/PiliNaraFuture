@@ -22,7 +22,7 @@ import 'package:pilinarafuture/plugin/pl_player/models/play_status.dart';
 import 'package:pilinarafuture/utils/android/android_helper.dart';
 import 'package:pilinarafuture/utils/device_utils.dart';
 import 'package:pilinarafuture/utils/image_utils.dart';
-import 'package:pilinarafuture/utils/path_utils.dart';
+import 'package:pilinarafuture/domain/media_files.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:audio_service/audio_service.dart';
 import 'package:audio_service_mpris/audio_service_mpris.dart';
@@ -508,7 +508,7 @@ class VideoPlayerServiceHandler extends BaseAudioHandler with SeekHandler {
         );
       case BiliDownloadEntryInfo():
         final coverFile = File(
-          path.join(data.entryDirPath, PathUtils.coverName),
+          path.join(data.entryDirPath, MediaFiles.coverName),
         );
         final uri = coverFile.existsSync()
             ? coverFile.absolute.uri

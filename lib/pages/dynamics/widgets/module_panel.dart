@@ -12,7 +12,7 @@ import 'package:pilinarafuture/pages/dynamics/widgets/live_panel.dart';
 import 'package:pilinarafuture/pages/dynamics/widgets/live_panel_sub.dart';
 import 'package:pilinarafuture/pages/dynamics/widgets/live_rcmd_panel.dart';
 import 'package:pilinarafuture/pages/dynamics/widgets/video_panel.dart';
-import 'package:pilinarafuture/utils/extension/num_ext.dart';
+import 'package:pilinarafuture/design/image_dimensions.dart';
 import 'package:pilinarafuture/utils/image_utils.dart';
 import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:pilinarafuture/common/widgets/image/platform_image.dart';

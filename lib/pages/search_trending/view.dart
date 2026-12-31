@@ -14,7 +14,7 @@ import 'package:pilinarafuture/models_new/search/search_trending/list.dart';
 import 'package:pilinarafuture/pages/search_trending/controller.dart';
 import 'package:pilinarafuture/utils/color_utils.dart';
 import 'package:pilinarafuture/utils/extension/get_ext.dart';
-import 'package:pilinarafuture/utils/extension/num_ext.dart';
+import 'package:pilinarafuture/design/image_dimensions.dart';
 import 'package:pilinarafuture/utils/extension/size_ext.dart';
 import 'package:pilinarafuture/utils/image_utils.dart';
 import 'package:pilinarafuture/common/widgets/image/platform_image.dart';

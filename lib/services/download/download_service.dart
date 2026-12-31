@@ -31,6 +31,7 @@ import 'package:pilinarafuture/utils/danmaku_utils.dart';
 import 'package:pilinarafuture/utils/extension/file_ext.dart';
 import 'package:pilinarafuture/utils/extension/string_ext.dart';
 import 'package:pilinarafuture/utils/id_utils.dart';
+import 'package:pilinarafuture/domain/media_files.dart';
 import 'package:pilinarafuture/utils/path_utils.dart';
 import 'package:pilinarafuture/utils/write_buffer.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
@@ -401,7 +402,7 @@ class DownloadService extends GetxService {
     }
     return _danmakuLock.synchronized<bool>(() async {
       final danmakuFile = File(
-        path.join(entry.entryDirPath, PathUtils.danmakuName),
+        path.join(entry.entryDirPath, MediaFiles.danmakuName),
       );
       if (isUpdate || !danmakuFile.existsSync()) {
         try {
@@ -447,7 +448,7 @@ class DownloadService extends GetxService {
     required BiliDownloadEntryInfo entry,
   }) async {
     try {
-      final filePath = path.join(entry.entryDirPath, PathUtils.coverName);
+      final filePath = path.join(entry.entryDirPath, MediaFiles.coverName);
       if (File(filePath).existsSync()) {
         return true;
       }
@@ -502,7 +503,7 @@ class DownloadService extends GetxService {
   }) async {
     try {
       final playbackMetaFile = File(
-        path.join(entry.entryDirPath, PathUtils.playbackMetaName),
+        path.join(entry.entryDirPath, MediaFiles.playbackMetaName),
       );
       DownloadPlaybackMeta? previous;
       if (playbackMetaFile.existsSync()) {
@@ -839,7 +840,7 @@ class DownloadService extends GetxService {
           final first = mediaFileInfo.segmentList.first;
           _downloadManager = DownloadManager(
             url: first.url,
-            path: path.join(videoDir.path, PathUtils.videoNameType1),
+            path: path.join(videoDir.path, MediaFiles.videoNameType1),
             onReceiveProgress: _onReceive,
             onDone: _onDone,
           );
@@ -847,7 +848,7 @@ class DownloadService extends GetxService {
         case Type2 mediaFileInfo:
           _downloadManager = DownloadManager(
             url: mediaFileInfo.video.first.baseUrl,
-            path: path.join(videoDir.path, PathUtils.videoNameType2),
+            path: path.join(videoDir.path, MediaFiles.videoNameType2),
             onReceiveProgress: _onReceive,
             onDone: _onDone,
           );
@@ -855,7 +856,7 @@ class DownloadService extends GetxService {
           if (audio != null && audio.isNotEmpty) {
             _audioDownloadManager = DownloadManager(
               url: audio.first.baseUrl,
-              path: path.join(videoDir.path, PathUtils.audioNameType2),
+              path: path.join(videoDir.path, MediaFiles.audioNameType2),
               onReceiveProgress: null,
               onDone: _onAudioDone,
             );

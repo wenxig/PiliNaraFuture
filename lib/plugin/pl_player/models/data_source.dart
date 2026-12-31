@@ -1,4 +1,4 @@
-import 'package:pilinarafuture/utils/path_utils.dart';
+import 'package:pilinarafuture/domain/media_files.dart';
 import 'package:path/path.dart' as path;
 
 sealed class DataSource {
@@ -34,10 +34,10 @@ class FileSource extends DataSource {
          videoSource: path.join(
            dir,
            typeTag,
-           isMp4 ? PathUtils.videoNameType1 : PathUtils.videoNameType2,
+           isMp4 ? MediaFiles.videoNameType1 : MediaFiles.videoNameType2,
          ),
          audioSource: isMp4 || !hasDashAudio
              ? null
-             : path.join(dir, typeTag, PathUtils.audioNameType2),
+             : path.join(dir, typeTag, MediaFiles.audioNameType2),
        );
 }

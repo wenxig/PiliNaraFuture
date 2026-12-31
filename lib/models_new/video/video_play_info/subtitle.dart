@@ -1,4 +1,4 @@
-import 'package:pilinarafuture/utils/path_utils.dart';
+import 'package:pilinarafuture/domain/media_files.dart';
 import 'package:path/path.dart' as path;
 
 class Subtitle implements Comparable<Subtitle> {
@@ -11,8 +11,8 @@ class Subtitle implements Comparable<Subtitle> {
 
   String toPath(String entryDirPath) => path.join(
     entryDirPath,
-    PathUtils.subtitleDir,
-    '$id${PathUtils.subtitleExt}',
+    MediaFiles.subtitleDir,
+    '$id${MediaFiles.subtitleExt}',
   );
 
   LocalSubtitle toLocal(String entryDirPath) => LocalSubtitle(

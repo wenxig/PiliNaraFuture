@@ -36,6 +36,7 @@ import 'package:pilinarafuture/utils/font_utils.dart';
 import 'package:pilinarafuture/utils/ios/pip_helper.dart';
 import 'package:pilinarafuture/utils/json_file_handler.dart';
 import 'package:pilinarafuture/utils/max_screen_size.dart';
+import 'package:pilinarafuture/domain/media_files.dart';
 import 'package:pilinarafuture/utils/path_utils.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/utils/request_utils.dart';
@@ -81,7 +82,7 @@ Future<void> _initDownPath() async {
   } else if (PlatformUtils.isAndroid) {
     final externalStorageDirPath = (await getExternalStorageDirectory())?.path;
     downloadPath = externalStorageDirPath != null
-        ? path.join(externalStorageDirPath, PathUtils.downloadDir)
+        ? path.join(externalStorageDirPath, MediaFiles.downloadDir)
         : defDownloadPath;
   } else {
     downloadPath = defDownloadPath;

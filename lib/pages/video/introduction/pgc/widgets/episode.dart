@@ -10,7 +10,7 @@ import 'package:pilinarafuture/models_new/video/video_detail/episode.dart'
     hide EpisodeItem;
 import 'package:pilinarafuture/pages/video/introduction/pgc/controller.dart';
 import 'package:pilinarafuture/utils/accounts.dart';
-import 'package:pilinarafuture/utils/extension/num_ext.dart';
+import 'package:pilinarafuture/design/image_dimensions.dart';
 import 'package:pilinarafuture/utils/extension/theme_ext.dart';
 import 'package:pilinarafuture/utils/scroll_offset_helper.dart';
 import 'package:pilinarafuture/utils/utils.dart';

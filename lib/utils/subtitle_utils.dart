@@ -5,7 +5,7 @@ import 'package:pilinarafuture/http/init.dart';
 import 'package:pilinarafuture/models/common/enum_with_label.dart';
 import 'package:pilinarafuture/utils/accounts/account.dart';
 import 'package:pilinarafuture/utils/extension/string_ext.dart';
-import 'package:pilinarafuture/utils/path_utils.dart';
+import 'package:pilinarafuture/domain/media_files.dart';
 import 'package:collection/collection.dart' show IterableExtension;
 import 'package:dio/dio.dart' show Options;
 
@@ -25,9 +25,16 @@ abstract final class SubtitleUtils {
   static bool isJson(String fileName) =>
       fileName.endsWith(_json) ||
       fileName.endsWith(_bcc) ||
-      fileName.endsWith(PathUtils.subtitleExt);
+      fileName.endsWith(MediaFiles.subtitleExt);
 
-  static const exts = [_json, 'vtt', 'srt', 'ass', _bcc, PathUtils.subtitleExt];
+  static const exts = [
+    _json,
+    'vtt',
+    'srt',
+    'ass',
+    _bcc,
+    MediaFiles.subtitleExt,
+  ];
 
   static String _vttTimecode(num seconds) {
     final h = (seconds ~/ 3600).toString().padLeft(2, '0');

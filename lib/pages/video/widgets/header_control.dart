@@ -53,7 +53,7 @@ import 'package:pilinarafuture/utils/image_utils.dart';
 import 'package:pilinarafuture/utils/ios/pip_helper.dart';
 import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
-import 'package:pilinarafuture/utils/path_utils.dart';
+import 'package:pilinarafuture/domain/media_files.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/storage_utils.dart';
 import 'package:pilinarafuture/utils/subtitle_utils.dart';
@@ -1736,7 +1736,7 @@ class HeaderControlState extends State<HeaderControl>
     if (subtitle == null && item is LocalSubtitle) {
       subtitle = await videoDetailCtr.loadFileSubtitle(
         path: item.path,
-        fileName: PathUtils.subtitleExt,
+        fileName: MediaFiles.subtitleExt,
         cacheIndex: index,
       );
     }

@@ -14,7 +14,7 @@ import 'package:pilinarafuture/plugin/pl_player/models/data_source.dart';
 import 'package:pilinarafuture/utils/accounts.dart';
 import 'package:pilinarafuture/utils/danmaku_merge/models.dart';
 import 'package:pilinarafuture/utils/danmaku_merge/worker_client.dart';
-import 'package:pilinarafuture/utils/path_utils.dart';
+import 'package:pilinarafuture/domain/media_files.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 import 'package:flutter/foundation.dart';
@@ -63,7 +63,7 @@ List<DanmakuElem> _decodeLocalDanmaku(Uint8List bytes) =>
     DmSegMobileReply.fromBuffer(bytes).elems;
 
 Future<List<DanmakuElem>> readLocalDanmaku(FileSource source) async {
-  final file = File(path.join(source.dir, PathUtils.danmakuName));
+  final file = File(path.join(source.dir, MediaFiles.danmakuName));
   if (!file.existsSync()) return [];
   final bytes = await file.readAsBytes();
   if (bytes.length > 64 * 1024) return compute(_decodeLocalDanmaku, bytes);

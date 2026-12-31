@@ -23,9 +23,10 @@ import 'package:pilinarafuture/pages/download/utils/cache_export.dart';
 import 'package:pilinarafuture/pages/download/utils/open_download_entry.dart';
 import 'package:pilinarafuture/services/download/download_service.dart';
 import 'package:pilinarafuture/utils/duration_utils.dart';
+import 'package:pilinarafuture/design/image_dimensions.dart';
 import 'package:pilinarafuture/utils/extension/num_ext.dart';
 import 'package:pilinarafuture/utils/page_utils.dart';
-import 'package:pilinarafuture/utils/path_utils.dart';
+import 'package:pilinarafuture/domain/media_files.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/utils/storage.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
@@ -176,7 +177,7 @@ class DetailItem extends StatelessWidget {
                     child: LayoutBuilder(
                       builder: (context, constraints) {
                         final cover = File(
-                          path.join(entry.entryDirPath, PathUtils.coverName),
+                          path.join(entry.entryDirPath, MediaFiles.coverName),
                         );
                         final maxWidth = constraints.maxWidth;
                         final maxHeight = constraints.maxHeight;

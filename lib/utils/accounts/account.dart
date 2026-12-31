@@ -4,7 +4,7 @@ import 'package:pilinarafuture/http/init.dart';
 import 'package:pilinarafuture/models/common/account_type.dart';
 import 'package:pilinarafuture/utils/accounts.dart';
 import 'package:pilinarafuture/utils/accounts/grpc_headers.dart';
-import 'package:pilinarafuture/utils/id_utils.dart';
+import 'package:pilinarafuture/http/client_ids.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:cookie_jar/cookie_jar.dart';
 import 'package:dio/dio.dart' show Options;
@@ -93,7 +93,7 @@ class LoginAccount extends Account {
   late final Map<String, String> headers = {
     ...Constants.baseHeaders,
     'x-bili-mid': _midStr,
-    'x-bili-aurora-eid': IdUtils.genAuroraEid(mid),
+    'x-bili-aurora-eid': ClientIds.genAuroraEid(mid),
   };
 
   @override
@@ -274,7 +274,7 @@ extension BiliCookieJar on DefaultCookieJar {
     (domainCookies['bilibili.com'] ??= {
       '/': {},
     })['/']!['buvid3'] ??= SerializableCookie(
-      Cookie('buvid3', IdUtils.genBuvid3())..setBiliDomain(),
+      Cookie('buvid3', ClientIds.genBuvid3())..setBiliDomain(),
     );
   }
 

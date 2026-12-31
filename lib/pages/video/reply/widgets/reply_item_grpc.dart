@@ -47,7 +47,7 @@ import 'package:pilinarafuture/utils/danmaku_utils.dart';
 import 'package:pilinarafuture/utils/date_utils.dart';
 import 'package:pilinarafuture/utils/duration_utils.dart';
 import 'package:pilinarafuture/utils/extension/iterable_ext.dart';
-import 'package:pilinarafuture/utils/extension/num_ext.dart';
+import 'package:pilinarafuture/design/image_dimensions.dart';
 import 'package:pilinarafuture/utils/extension/selectable_region_ext.dart';
 import 'package:pilinarafuture/utils/extension/string_ext.dart';
 import 'package:pilinarafuture/utils/extension/theme_ext.dart';
@@ -886,7 +886,9 @@ class ReplyItemGrpc extends StatelessWidget {
       builder: (context) => _morePanel(
         context: context,
         item: childReply,
-        onDelete: onDelete == null ? null : () => onDelete!(replyItem, sourceIndex),
+        onDelete: onDelete == null
+            ? null
+            : () => onDelete!(replyItem, sourceIndex),
         isSubReply: true,
       ),
     );

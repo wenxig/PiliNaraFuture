@@ -1,26 +1,17 @@
 import 'dart:math' show pow;
 
-import 'package:flutter/widgets.dart' show BuildContext, MediaQuery;
+const _units = ['B', 'K', 'M', 'G', 'T', 'P'];
 
-const unitArr = ['B', 'K', 'M', 'G', 'T', 'P'];
-
-extension ImageExtension on num {
-  int? cacheSize(BuildContext context) {
-    if (this == 0) {
-      return null;
-    }
-    return (this * MediaQuery.devicePixelRatioOf(context)).round();
-  }
-
+extension SizeFormatting on num {
   String get formatSize {
     var value = this;
     int index = 0;
     while (value >= 1024) {
       index++;
       value = value / 1024;
-      if (index == unitArr.length - 1) break;
+      if (index == _units.length - 1) break;
     }
-    return '${value.toStringAsFixed(2)}${unitArr[index]}';
+    return '${value.toStringAsFixed(2)}${_units[index]}';
   }
 }
 
