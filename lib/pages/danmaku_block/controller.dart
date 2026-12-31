@@ -2,8 +2,6 @@ import 'dart:convert';
 
 import 'package:archive/archive.dart' show getCrc32;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
@@ -11,16 +9,15 @@ import 'package:pilinarafuture/http/danmaku_block.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/dm_block_type.dart';
 import 'package:pilinarafuture/models/user/danmaku_block.dart';
+import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/state/signals.dart';
 
-class DanmakuBlockController extends GetxController
-    with GetSingleTickerProviderStateMixin {
+class DanmakuBlockController extends ViewModel {
   late final List<ListSignal<SimpleRule>> rules = List.generate(
     DmBlockType.values.length,
     (_) => ListSignal(<SimpleRule>[]),
   );
 
-  late TabController tabController;
   final Signal<LoadingState<void>> syncState = signal(
     LoadingState<void>.loading(),
   );
@@ -29,7 +26,7 @@ class DanmakuBlockController extends GetxController
   bool get hasLoadedRules => syncState.value.isSuccess;
 
   bool ensureRulesLoaded() {
-    if (isClosed) return false;
+    if (disposed) return false;
     if (hasLoadedRules) return true;
     SmartDialog.showToast(
       tr('pages.danmaku_block.controller.showtoast_91414a52'),
@@ -38,25 +35,18 @@ class DanmakuBlockController extends GetxController
   }
 
   @override
-  void onInit() {
-    super.onInit();
+  void initialize() {
+    super.initialize();
     queryDanmakuFilter();
-    tabController = TabController(length: 3, vsync: this);
-  }
-
-  @override
-  void onClose() {
-    tabController.dispose();
-    super.onClose();
   }
 
   Future<void> queryDanmakuFilter() async {
-    if (_querying || hasLoadedRules || isClosed) return;
+    if (_querying || hasLoadedRules || disposed) return;
     _querying = true;
     syncState.value = LoadingState.loading();
     try {
       final result = await DanmakuFilterHttp.danmakuFilter();
-      if (isClosed) return;
+      if (disposed) return;
       if (result case Success(:final response)) {
         rules[0].value = [...response.rule];
         rules[1].value = [...response.rule1];
@@ -70,7 +60,7 @@ class DanmakuBlockController extends GetxController
         result.toast();
       }
     } catch (error) {
-      if (isClosed) return;
+      if (disposed) return;
       syncState.value = Failure(error.toString());
       syncState.value.toast();
     } finally {

@@ -1,7 +1,6 @@
 import 'package:dio/dio.dart' show CancelToken, DioException;
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 import 'package:url_launcher/url_launcher.dart';
@@ -11,6 +10,7 @@ import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/pages/setting/ai_setting/controller.dart';
 import 'package:pilinarafuture/pages/setting/widgets/searchable_picker.dart';
 import 'package:pilinarafuture/pages/setting/widgets/settings_slider.dart';
+import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/services/ai_chat/codex.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 
@@ -39,12 +39,24 @@ InputDecoration _filledDecoration(
   suffixIcon: suffixIcon,
 );
 
-class AiSettingPage extends StatelessWidget {
+class AiSettingPage extends StatefulWidget {
   const AiSettingPage({super.key});
 
   @override
+  State<AiSettingPage> createState() => _AiSettingPageState();
+}
+
+class _AiSettingPageState extends State<AiSettingPage> with ModelOwner {
+  late final AiSettingController controller;
+
+  @override
+  void initState() {
+    super.initState();
+    controller = own(AiSettingController());
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final controller = Get.put(AiSettingController());
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
 

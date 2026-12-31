@@ -1,14 +1,14 @@
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/services/ai_chat/ai_chat_service.dart';
 import 'package:pilinarafuture/services/ai_chat/codex.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 
-class AiSettingController extends GetxController {
+class AiSettingController extends ViewModel {
   /// reasoning_effort 可选值，界面直接显示英文协议名，
   /// 'default' 显示为「默认」且不下发该字段
   static const reasoningEffortOptions = <String>[
@@ -49,8 +49,8 @@ class AiSettingController extends GetxController {
   late final TextEditingController modelCtl;
 
   @override
-  void onInit() {
-    super.onInit();
+  void initialize() {
+    super.initialize();
     enableAiChat.value = Pref.enableAiChat;
     profiles.value = [...Pref.aiApiProfiles];
     activeProfile.value = Pref.activeAiApiProfile;
@@ -63,11 +63,11 @@ class AiSettingController extends GetxController {
   }
 
   @override
-  void onClose() {
+  void release() {
     apiUrlCtl.dispose();
     apiKeyCtl.dispose();
     modelCtl.dispose();
-    super.onClose();
+    super.release();
   }
 
   void _resetModels() {
@@ -129,7 +129,7 @@ class AiSettingController extends GetxController {
         SmartDialog.showToast(tr('codex.clearFailed'));
         return;
       }
-      if (isClosed || !isCodex) return;
+      if (disposed || !isCodex) return;
     }
     profiles.removeAt(activeProfile.value);
     selectProfile(0);
@@ -146,7 +146,7 @@ class AiSettingController extends GetxController {
     isLoadingModels.value = true;
     try {
       final models = await AiChatService.fetchModels();
-      if (isClosed || request != _modelRequest) return;
+      if (disposed || request != _modelRequest) return;
       modelList.value = models;
       if (models.isEmpty) {
         SmartDialog.showToast(
@@ -154,13 +154,13 @@ class AiSettingController extends GetxController {
         );
       }
     } catch (e) {
-      if (!isClosed && request == _modelRequest) {
+      if (!disposed && request == _modelRequest) {
         SmartDialog.showToast(
           tr('pages.setting.ai_setting.controller.showtoast_66998b87', [e]),
         );
       }
     } finally {
-      if (!isClosed && request == _modelRequest) {
+      if (!disposed && request == _modelRequest) {
         isLoadingModels.value = false;
       }
     }

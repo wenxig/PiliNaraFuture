@@ -6,6 +6,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive.dart';
+
 import 'package:pilinarafuture/pages/setting/ai_setting/controller.dart';
 import 'package:pilinarafuture/services/ai_chat/codex.dart';
 import 'package:pilinarafuture/storage/boxes.dart';
@@ -130,8 +131,8 @@ void main() {
         'key': 'local-key',
       };
       Pref.saveAiApiProfiles([original], 0);
-      final settings = AiSettingController()..onInit();
-      addTearDown(settings.onClose);
+      final settings = AiSettingController()..start();
+      addTearDown(settings.dispose);
       settings.selectCodex();
       expect(settings.isCodex, isTrue);
       expect(Pref.aiApiKey, isEmpty);

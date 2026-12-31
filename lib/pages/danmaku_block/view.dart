@@ -1,6 +1,5 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
@@ -21,25 +20,30 @@ import 'package:pilinarafuture/models/user/danmaku_rule.dart';
 import 'package:pilinarafuture/pages/danmaku_block/controller.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
 import 'package:pilinarafuture/plugin/pl_player/utils/danmaku_options.dart';
+import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 
 class DanmakuBlockPage extends StatefulWidget {
-  const DanmakuBlockPage({super.key});
+  const DanmakuBlockPage({super.key, this.player});
+
+  final PlPlayerController? player;
 
   @override
   State<DanmakuBlockPage> createState() => _DanmakuBlockPageState();
 }
 
-class _DanmakuBlockPageState extends State<DanmakuBlockPage> {
-  final DanmakuBlockController _controller = Get.put(DanmakuBlockController());
-  late PlPlayerController? plPlayerController;
+class _DanmakuBlockPageState extends State<DanmakuBlockPage>
+    with SingleTickerProviderStateMixin, ModelOwner {
+  late final DanmakuBlockController _controller;
+  late final TabController _tabs;
   late EdgeInsets padding;
 
   @override
   void initState() {
     super.initState();
-    plPlayerController = Get.arguments as PlPlayerController?;
+    _controller = own(DanmakuBlockController());
+    _tabs = TabController(length: DmBlockType.values.length, vsync: this);
   }
 
   @override
@@ -50,6 +54,7 @@ class _DanmakuBlockPageState extends State<DanmakuBlockPage> {
 
   @override
   void dispose() {
+    _tabs.dispose();
     DanmakuOptions.saveFilterEnabled();
     if (_controller.hasLoadedRules) {
       final ruleFilter = RuleFilter.fromRuleTypeEntries(
@@ -65,8 +70,8 @@ class _DanmakuBlockPageState extends State<DanmakuBlockPage> {
           Utils.reportError('Invalid danmaku regular expression', trace);
         },
       );
-      if (plPlayerController?.filters.hasSameRules(ruleFilter) != true) {
-        plPlayerController?.filters = ruleFilter;
+      if (widget.player?.filters.hasSameRules(ruleFilter) != true) {
+        widget.player?.filters = ruleFilter;
         prefs.write(K.danmakuFilterRules.to(ruleFilter));
       }
     }
@@ -119,7 +124,7 @@ class _DanmakuBlockPageState extends State<DanmakuBlockPage> {
       body: Column(
         children: [
           TabBar(
-            controller: _controller.tabController,
+            controller: _tabs,
             tabs: DmBlockType.values
                 .map(
                   (e) => SignalBuilder(
@@ -171,7 +176,7 @@ class _DanmakuBlockPageState extends State<DanmakuBlockPage> {
           ),
           Expanded(
             child: tabBarView(
-              controller: _controller.tabController,
+              controller: _tabs,
               children: DmBlockType.values
                   .map(
                     (e) => KeepAliveWrapper(
@@ -203,7 +208,7 @@ class _DanmakuBlockPageState extends State<DanmakuBlockPage> {
         child: FloatingActionButton(
           tooltip: tr('pages.danmaku_block.view.tooltip_7a8a11ea'),
           onPressed: () => _showAddDialog(
-            DmBlockType.values[_controller.tabController.index],
+            DmBlockType.values[_tabs.index],
           ),
           child: const Icon(Icons.add),
         ),
@@ -246,7 +251,7 @@ class _DanmakuBlockPageState extends State<DanmakuBlockPage> {
                       tooltip: tr('pages.danmaku_block.view.tooltip_05183656'),
                       icon: const Icon(Icons.edit_outlined),
                       onPressed: () => _showAddDialog(
-                        DmBlockType.values[_controller.tabController.index],
+                        DmBlockType.values[_tabs.index],
                         initFilter: item.filter,
                         itemIndex: itemIndex,
                         itemId: item.id,
@@ -304,7 +309,7 @@ class _DanmakuBlockPageState extends State<DanmakuBlockPage> {
         ),
         actions: [
           TextButton(
-            onPressed: Get.back,
+            onPressed: () => Navigator.pop(context),
             child: Text(
               tr('pages.danmaku_block.view.text_2cd0f3be'),
               style: TextStyle(color: Theme.of(context).colorScheme.outline),
@@ -314,7 +319,7 @@ class _DanmakuBlockPageState extends State<DanmakuBlockPage> {
             child: Text(tr('pages.danmaku_block.view.text_fac2a67a')),
             onPressed: () async {
               if (filter != initFilter) {
-                Get.back();
+                Navigator.pop(context);
                 if (itemId != null) {
                   await _controller.danmakuFilterDel(
                     type.index,
