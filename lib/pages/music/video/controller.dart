@@ -1,4 +1,4 @@
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/http/music.dart';
 import 'package:pilinarafuture/models_new/music/bgm_detail.dart';
 import 'package:pilinarafuture/models_new/music/bgm_recommend_list.dart';

@@ -1,5 +1,5 @@
 import 'package:pilinarafuture/http/follow.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/http/member.dart';
 import 'package:pilinarafuture/http/user.dart';
 import 'package:pilinarafuture/models_new/follow/data.dart';

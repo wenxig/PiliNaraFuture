@@ -1,4 +1,4 @@
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/http/match.dart';
 import 'package:pilinarafuture/models_new/match/match_info/contest.dart';
 import 'package:pilinarafuture/pages/common/dyn/common_dyn_controller.dart';

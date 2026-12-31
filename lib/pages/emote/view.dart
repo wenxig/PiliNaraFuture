@@ -6,7 +6,7 @@ import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart';
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show tabBarView, platformClampingPhysics;
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/models/common/image_type.dart';
 import 'package:pilinarafuture/models_new/emote/emote.dart';
 import 'package:pilinarafuture/models_new/emote/package.dart';
@@ -183,7 +183,7 @@ class _EmotePanelState extends State<EmotePanel>
                 ],
               )
             : _errorWidget(),
-      Error(:final errMsg) => _errorWidget(errMsg),
+      Failure(:final errMsg) => _errorWidget(errMsg),
     };
   }
 

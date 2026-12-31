@@ -3,7 +3,7 @@ import 'package:pilinarafuture/common/widgets/video_card/cover_flight.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/widgets/avatars.dart';
 import 'package:pilinarafuture/common/widgets/image/image_save.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/models/dynamics/result.dart';
 import 'package:pilinarafuture/pages/dynamics/widgets/action_panel.dart';
 import 'package:pilinarafuture/pages/dynamics/widgets/author_panel.dart';

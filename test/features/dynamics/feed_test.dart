@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pilinarafuture/features/dynamics/application/feed_pages.dart';
 import 'package:pilinarafuture/features/dynamics/domain/visibility.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/models/dynamics/result.dart';
 
 Map<String, dynamic> post(
@@ -88,7 +88,7 @@ void main() {
   );
 
   test('propagates the next error without retrying a failed page', () async {
-    const failure = Error('not available', code: 404);
+    const failure = Failure('not available', code: 404);
     final result = await loadDynamicPages(
       null,
       (offset) async => offset == null ? Success(page('next')) : failure,

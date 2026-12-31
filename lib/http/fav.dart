@@ -1,7 +1,7 @@
 import 'package:pilinarafuture/common/constants.dart';
 import 'package:pilinarafuture/http/api.dart';
 import 'package:pilinarafuture/http/init.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/models/common/fav_order_type.dart';
 import 'package:pilinarafuture/models_new/fav/fav_article/data.dart';
 import 'package:pilinarafuture/models_new/fav/fav_detail/data.dart';
@@ -30,7 +30,7 @@ abstract final class FavHttp {
     if (res.data['code'] == 0) {
       return const Success(null);
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -46,7 +46,7 @@ abstract final class FavHttp {
     if (res.data['code'] == 0) {
       return const Success(null);
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -77,7 +77,7 @@ abstract final class FavHttp {
         FavDetailData.fromJson(res.data['data'], pageDesc: pageDesc),
       );
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -107,7 +107,7 @@ abstract final class FavHttp {
     if (res.data['code'] == 0) {
       return const Success(null);
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -130,7 +130,7 @@ abstract final class FavHttp {
         SubDetailData.fromJson(res.data['data'], pageDesc: pageDesc),
       );
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -150,7 +150,7 @@ abstract final class FavHttp {
     if (res.data['code'] == 0) {
       return Success(SpaceCheeseData.fromJson(res.data['data']));
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -166,7 +166,7 @@ abstract final class FavHttp {
     if (res.data['code'] == 0) {
       return const Success(null);
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -182,7 +182,7 @@ abstract final class FavHttp {
     if (res.data['code'] == 0) {
       return const Success(null);
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -200,7 +200,7 @@ abstract final class FavHttp {
     if (res.data['code'] == 0) {
       return Success(FavTopicData.fromJson(res.data['data']));
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -216,7 +216,7 @@ abstract final class FavHttp {
     if (res.data['code'] == 0) {
       return const Success(null);
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -232,7 +232,7 @@ abstract final class FavHttp {
     if (res.data['code'] == 0) {
       return const Success(null);
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -254,7 +254,7 @@ abstract final class FavHttp {
     if (res.data['code'] == 0) {
       return const Success(null);
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -271,7 +271,7 @@ abstract final class FavHttp {
     if (res.data['code'] == 0) {
       return Success(FavArticleData.fromJson(res.data['data']));
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -291,7 +291,7 @@ abstract final class FavHttp {
     if (res.data['code'] == 0) {
       return const Success(null);
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -311,7 +311,7 @@ abstract final class FavHttp {
     if (res.data['code'] == 0) {
       return const Success(null);
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -332,7 +332,7 @@ abstract final class FavHttp {
           .toList();
       return Success(list);
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -353,7 +353,7 @@ abstract final class FavHttp {
           .toList();
       return Success(list);
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -374,7 +374,7 @@ abstract final class FavHttp {
     if (res.data['code'] == 0) {
       return const Success(null);
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -396,7 +396,7 @@ abstract final class FavHttp {
     if (res.data['code'] == 0) {
       return Success(FavPgcData.fromJson(res.data['data']));
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -417,7 +417,7 @@ abstract final class FavHttp {
     if (res.data['code'] == 0) {
       return Success(FavFolderData.fromJson(res.data['data']));
     } else {
-      return Error(res.data['message'] ?? '账号未登录');
+      return Failure(res.data['message'] ?? '账号未登录');
     }
   }
 
@@ -439,7 +439,7 @@ abstract final class FavHttp {
     if (res.data['code'] == 0) {
       return const Success(null);
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -463,7 +463,7 @@ abstract final class FavHttp {
     if (res.data['code'] == 0) {
       return const Success(null);
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -484,7 +484,7 @@ abstract final class FavHttp {
     if (res.data['code'] == 0) {
       return const Success(null);
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -505,7 +505,7 @@ abstract final class FavHttp {
     if (res.data['code'] == 0) {
       return const Success(null);
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -534,7 +534,7 @@ abstract final class FavHttp {
     if (res.data['code'] == 0) {
       return Success(FavFolderInfo.fromJson(res.data['data']));
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -550,7 +550,7 @@ abstract final class FavHttp {
     if (res.data['code'] == 0) {
       return Success(FavFolderInfo.fromJson(res.data['data']));
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -572,7 +572,7 @@ abstract final class FavHttp {
     if (res.data['code'] == 0) {
       return const Success(null);
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -607,7 +607,7 @@ abstract final class FavHttp {
             .toList(),
       );
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -631,7 +631,7 @@ abstract final class FavHttp {
     if (res.data['code'] == 0) {
       return const Success(null);
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -654,7 +654,7 @@ abstract final class FavHttp {
     if (res.data['code'] == 0) {
       return const Success(null);
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -675,7 +675,7 @@ abstract final class FavHttp {
     if (res.data['code'] == 0) {
       return const Success(null);
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -708,7 +708,7 @@ abstract final class FavHttp {
     if (res.data['code'] == 0) {
       return const Success(null);
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -720,7 +720,7 @@ abstract final class FavHttp {
     if (res.data['code'] == 0) {
       return Success(FavFolderData.fromJson(res.data['data']));
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -741,7 +741,7 @@ abstract final class FavHttp {
     if (res.data['code'] == 0) {
       return Success(FavFolderData.fromJson(res.data['data']));
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 }

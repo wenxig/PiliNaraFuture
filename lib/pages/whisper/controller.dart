@@ -1,9 +1,10 @@
+import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/route_id.dart';
 import 'package:pilinarafuture/grpc/bilibili/app/im/v1.pb.dart'
     show Offset, Session, SessionMainReply, SessionPageType, ThreeDotItem;
 import 'package:pilinarafuture/grpc/im.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/models_new/msg/msgfeed_unread.dart';
 import 'package:pilinarafuture/pages/common/common_whisper_controller.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';

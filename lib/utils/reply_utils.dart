@@ -5,7 +5,7 @@ import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/common/widgets/selection_text.dart';
 import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
     show ReplyInfo;
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/http/reply.dart';
 import 'package:pilinarafuture/models/common/reply/reply_sort_type.dart';
 import 'package:pilinarafuture/utils/accounts.dart';
@@ -196,7 +196,7 @@ abstract final class ReplyUtils {
         page: 1,
       );
 
-      if (res case Error(:final errMsg)) {
+      if (res case Failure(:final errMsg)) {
         SmartDialog.showToast(
           tr('utils.reply_utils.showtoast_7cb6bad9', [errMsg]),
         );
@@ -221,7 +221,7 @@ abstract final class ReplyUtils {
             type: type,
           );
 
-          if (res1 is Error) {
+          if (res1 is Failure) {
             // not found
             showReplyCheckResult(
               tr('utils.reply_utils.showreplycheckresult_2988f4cc', [message]),
@@ -240,7 +240,7 @@ abstract final class ReplyUtils {
               isCheck: true,
             );
 
-            if (res2 is Error) {
+            if (res2 is Failure) {
               // not found
               showReplyCheckResult(
                 res2.errMsg?.startsWith('12022') == true
@@ -282,7 +282,7 @@ abstract final class ReplyUtils {
           type: type,
           isCheck: true,
         );
-        if (res3 is Error) {
+        if (res3 is Failure) {
           break;
         } else {
           final data = res3.data;
@@ -311,7 +311,7 @@ abstract final class ReplyUtils {
           type: type,
           isCheck: true,
         );
-        if (res4 is Error) {
+        if (res4 is Failure) {
           break;
         } else {
           final data = res4.data;

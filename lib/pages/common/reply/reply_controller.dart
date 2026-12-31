@@ -1,10 +1,11 @@
+import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/common/app_motion.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/widgets/colored_box_transition.dart';
 import 'package:pilinarafuture/common/widgets/flutter/text_field/controller.dart';
 import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
     show MainListReply, ReplyInfo, SubjectControl, Mode, CursorReply;
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/http/reply.dart';
 import 'package:pilinarafuture/models/common/reply/reply_sort_type.dart';
 import 'package:pilinarafuture/models_new/dynamic/dyn_mention/item.dart';
@@ -244,7 +245,7 @@ abstract class ReplyController<R> extends CommonListController<R, ReplyInfo> {
     int? replyType,
     MentionItem? mentionItem,
   }) {
-    if (loadingState.value case Error(:final errMsg, :final code)) {
+    if (loadingState.value case Failure(:final errMsg, :final code)) {
       if (errMsg != null && (code == 12061 || code == 12002)) {
         SmartDialog.showToast(errMsg);
         return;

@@ -2,7 +2,7 @@ import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:get/get.dart' show RxBool;
 import 'package:pilinarafuture/pages/common/common_intro_controller.dart'
     show FavMixin;
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/http/video.dart';
 import 'package:pilinarafuture/models/shorts_video.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/data.dart';

@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/http/user.dart';

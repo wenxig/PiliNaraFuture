@@ -3,7 +3,7 @@ import 'dart:io';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/common/widgets/video_card/video_card_h.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/models/common/search/search_type.dart';
 import 'package:pilinarafuture/models/search/result.dart';
 import 'package:pilinarafuture/models/search/search_esports.dart';
@@ -84,12 +84,13 @@ SearchActivity _activity(String title) => SearchActivity(
   url: 'https://live.bilibili.com/1',
 );
 
-SearchUser _user(String name, {List<SearchVideoItemModel>? videos}) => SearchUser(
-  mid: 100,
-  uname: name,
-  level: 1,
-  res: videos,
-);
+SearchUser _user(String name, {List<SearchVideoItemModel>? videos}) =>
+    SearchUser(
+      mid: 100,
+      uname: name,
+      level: 1,
+      res: videos,
+    );
 
 SearchPgcItemModel _pgc(String title) => SearchPgcItemModel.fromJson({
   'title': title,
@@ -104,16 +105,20 @@ MatchContest _contest(String title) => MatchContest(
   liveRoom: 1,
 );
 
-SearchVideoData _mixedData() => SearchVideoData(
-  numResults: 100,
-  list: [_video('保留视频'), _video('排除视频', 2)],
-)
-  ..searchActivity = [_activity('保留活动'), _activity('排除活动')]
-  ..searchUser = [_user('保留用户'), _user('排除用户')]
-  ..searchMedia = [_pgc('保留番剧'), _pgc('排除番剧')]
-  ..searchEsports = SearchEsports(contest: [_contest('保留赛事')]);
+SearchVideoData _mixedData() =>
+    SearchVideoData(
+        numResults: 100,
+        list: [_video('保留视频'), _video('排除视频', 2)],
+      )
+      ..searchActivity = [_activity('保留活动'), _activity('排除活动')]
+      ..searchUser = [_user('保留用户'), _user('排除用户')]
+      ..searchMedia = [_pgc('保留番剧'), _pgc('排除番剧')]
+      ..searchEsports = SearchEsports(contest: [_contest('保留赛事')]);
 
-Future<void> _pumpPanel(WidgetTester tester, _SearchController controller) async {
+Future<void> _pumpPanel(
+  WidgetTester tester,
+  _SearchController controller,
+) async {
   tester.view.physicalSize = const Size(1000, 1800);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.resetPhysicalSize);
@@ -129,10 +134,14 @@ Future<void> _pumpPanel(WidgetTester tester, _SearchController controller) async
       home: Scaffold(
         body: isAll
             ? const SearchAllPanel(
-                keyword: 'filter-test', searchType: SearchType.all, tag: 'test',
+                keyword: 'filter-test',
+                searchType: SearchType.all,
+                tag: 'test',
               )
             : const SearchVideoPanel(
-                keyword: 'filter-test', searchType: SearchType.video, tag: 'test',
+                keyword: 'filter-test',
+                searchType: SearchType.video,
+                tag: 'test',
               ),
       ),
     ),
@@ -151,7 +160,9 @@ void main() {
   late bool previousShowDecorate;
 
   setUpAll(() async {
-    tempDir = await Directory.systemTemp.createTemp('pilinarafuture-search-test-');
+    tempDir = await Directory.systemTemp.createTemp(
+      'pilinarafuture-search-test-',
+    );
     Hive.init(tempDir.path);
     GStorage.setting = await Hive.openBox('setting');
     GStorage.localCache = await Hive.openBox('localCache');
@@ -214,7 +225,9 @@ void main() {
     ];
     List<({String title, List<String> tags})> filtered() =>
         controller.filterKeywords(
-          items, (item) => item.title, getTags: (item) => item.tags,
+          items,
+          (item) => item.title,
+          getTags: (item) => item.tags,
         );
     controller.includeKeywords.add('#历史');
     expect(filtered(), [items[0], items[2]]);
@@ -242,7 +255,9 @@ void main() {
     controller.excludeKeywords.addAll(['付费', '#广告']);
     expect(
       controller.filterKeywords(
-        items, (item) => item.title, getTags: (item) => item.tags,
+        items,
+        (item) => item.title,
+        getTags: (item) => item.tags,
       ),
       [items[0], items[1]],
     );
@@ -260,7 +275,9 @@ void main() {
     ];
     List<({String? title, List<String>? tags})> filtered() =>
         controller.filterKeywords(
-          items, (item) => item.title, getTags: (item) => item.tags,
+          items,
+          (item) => item.title,
+          getTags: (item) => item.tags,
         );
     controller.includeKeywords.add('#历史');
     expect(filtered(), [items[1], items[3]]);
@@ -371,18 +388,25 @@ void main() {
   testWidgets('编辑器拒绝空标签，标签特殊字符按字面接受，标题仍校验正则', (tester) async {
     final controller = _SearchController();
     addTearDown(controller.onClose);
-    await tester.pumpWidget(MaterialApp(
-      home: Scaffold(
-        body: StatefulBuilder(
-          builder: (context, setState) => controller.buildKeywordFilterSection(
-            context, Theme.of(context), setState,
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: StatefulBuilder(
+            builder: (context, setState) =>
+                controller.buildKeywordFilterSection(
+                  context,
+                  Theme.of(context),
+                  setState,
+                ),
           ),
         ),
       ),
-    ));
+    );
     await tester.tap(find.text('添加包含词'));
     await tester.pumpAndSettle();
-    final editor = tester.widget<ListEditorDialog>(find.byType(ListEditorDialog));
+    final editor = tester.widget<ListEditorDialog>(
+      find.byType(ListEditorDialog),
+    );
     expect(editor.hintText, contains('#'));
     expect(editor.validator!('#'), '请输入 # 后的标签文字');
     expect(editor.validator!('#   '), '请输入 # 后的标签文字');
@@ -564,8 +588,7 @@ void main() {
     final activity = _activity('保留活动');
     final controller = _SearchController()
       ..seed(
-        SearchVideoData(list: [_video('隐藏视频')])
-          ..searchActivity = [activity],
+        SearchVideoData(list: [_video('隐藏视频')])..searchActivity = [activity],
       );
     controller.includeKeywords.add('保留');
     await _pumpPanel(tester, controller);
@@ -595,7 +618,8 @@ void main() {
       final controller = _PagingController(searchType: type);
       addTearDown(controller.onClose);
       controller.responses.addAll([
-        SearchVideoData(list: [video]), SearchVideoData(list: []),
+        SearchVideoData(list: [video]),
+        SearchVideoData(list: []),
       ]);
       await controller.queryData();
       final endStates = <bool>[];

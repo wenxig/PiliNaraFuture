@@ -8,7 +8,7 @@ import 'package:pilinarafuture/http/endpoint.dart';
 import 'package:pilinarafuture/http/browser_ua.dart';
 import 'package:pilinarafuture/http/constants.dart';
 import 'package:pilinarafuture/http/init.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/models/common/account_type.dart';
 import 'package:pilinarafuture/models/common/video/video_type.dart';
 import 'package:pilinarafuture/models/home/rcmd/result.dart';
@@ -116,7 +116,7 @@ abstract final class VideoHttp {
       }
       return Success(list);
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -220,7 +220,7 @@ abstract final class VideoHttp {
       }
       return Success(list);
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -274,7 +274,7 @@ abstract final class VideoHttp {
         ),
       );
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -304,7 +304,7 @@ abstract final class VideoHttp {
           (Pref.bangumiRegionServers.isEmpty &&
               Pref.bangumiRoamingUrl.isEmpty) ||
           !BangumiRoaming.isRegionRestricted(code, message)) {
-        return Error(original);
+        return Failure(original);
       }
       return BangumiRoaming.playUrl(
         address: Pref.bangumiRoamingUrl,
@@ -395,7 +395,7 @@ abstract final class VideoHttp {
               if (reason != null) {
                 return await playbackError(reason['code'], reason['message']);
               } else {
-                return const Error('B 站未返回可播放的视频流');
+                return const Failure('B 站未返回可播放的视频流');
               }
             }
 
@@ -429,7 +429,7 @@ abstract final class VideoHttp {
       }
       return await playbackError(res.data['code'], res.data['message']);
     } catch (e, s) {
-      return Error('$e\n\n$s');
+      return Failure('$e\n\n$s');
     }
   }
 
@@ -452,7 +452,7 @@ abstract final class VideoHttp {
     if (res.data['code'] == 0) {
       return Success(VideoDetailData.fromJson(res.data['data']));
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -466,7 +466,7 @@ abstract final class VideoHttp {
     if (res.data['code'] == 0) {
       return Success(VideoRelation.fromJson(res.data['data']));
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -488,7 +488,7 @@ abstract final class VideoHttp {
           : items?.toList();
       return Success(list);
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -503,7 +503,7 @@ abstract final class VideoHttp {
     if (res.data['code'] == 0) {
       return Success(PgcLCF.fromJson(res.data['data']));
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -542,7 +542,7 @@ abstract final class VideoHttp {
     if (res.data['code'] == 0) {
       return const Success(null);
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -567,7 +567,7 @@ abstract final class VideoHttp {
     if (res.data['code'] == 0) {
       return Success(PgcTriple.fromJson(res.data['data']));
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -599,7 +599,7 @@ abstract final class VideoHttp {
     if (res.data['code'] == 0) {
       return Success(UgcTriple.fromJson(res.data['data']));
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -633,7 +633,7 @@ abstract final class VideoHttp {
     if (res.data['code'] == 0) {
       return Success(res.data['data']?['toast'] as String? ?? '点赞成功');
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -643,7 +643,7 @@ abstract final class VideoHttp {
     required bool type,
   }) async {
     if (Accounts.main.accessKey.isNullOrEmpty) {
-      return const Error('请退出账号后重新登录');
+      return const Failure('请退出账号后重新登录');
     }
     final res = await Request().post(
       Api.dislikeVideo,
@@ -656,7 +656,7 @@ abstract final class VideoHttp {
     if (res.data is! String && res.data['code'] == 0) {
       return const Success(null);
     } else {
-      return Error(res.data is String ? res.data : res.data['message']);
+      return Failure(res.data is String ? res.data : res.data['message']);
     }
   }
 
@@ -668,7 +668,7 @@ abstract final class VideoHttp {
     int? feedbackId,
   }) async {
     if (Accounts.get(AccountType.recommend).accessKey.isNullOrEmpty) {
-      return const Error('请退出账号后重新登录');
+      return const Failure('请退出账号后重新登录');
     }
     assert((reasonId != null) ^ (feedbackId != null));
     final res = await Request().get(
@@ -685,7 +685,7 @@ abstract final class VideoHttp {
     if (res.data['code'] == 0) {
       return const Success(null);
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -697,7 +697,7 @@ abstract final class VideoHttp {
     int? feedbackId,
   }) async {
     if (Accounts.get(AccountType.recommend).accessKey.isNullOrEmpty) {
-      return const Error('请退出账号后重新登录');
+      return const Failure('请退出账号后重新登录');
     }
     final res = await Request().get(
       Api.feedDislikeCancel,
@@ -713,7 +713,7 @@ abstract final class VideoHttp {
     if (res.data['code'] == 0) {
       return const Success(null);
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -768,7 +768,7 @@ abstract final class VideoHttp {
         return const Success(null);
       }
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -791,7 +791,7 @@ abstract final class VideoHttp {
       GStorage.reply?.delete(rpid.toString());
       return const Success(null);
     } else {
-      return const Error('请退出账号后重新登录');
+      return const Failure('请退出账号后重新登录');
     }
   }
 
@@ -845,7 +845,7 @@ abstract final class VideoHttp {
       }
       return const Success(null);
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -923,7 +923,7 @@ abstract final class VideoHttp {
     if (res.data['code'] == 0) {
       return Success(res.data['result']['toast']);
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -937,7 +937,7 @@ abstract final class VideoHttp {
     if (res.data['code'] == 0) {
       return Success(res.data['result']['toast']);
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -957,7 +957,7 @@ abstract final class VideoHttp {
     if (res.data['code'] == 0) {
       return Success(res.data['result']['toast']);
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -975,7 +975,7 @@ abstract final class VideoHttp {
     if (res.data['code'] == 0) {
       return Success(res.data['data']['total']);
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -996,10 +996,10 @@ abstract final class VideoHttp {
       if (dataCode == 0) {
         return Success(AiConclusionData.fromJson(res.data['data']));
       } else {
-        return Error(null, code: dataCode);
+        return Failure(null, code: dataCode);
       }
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -1026,7 +1026,7 @@ abstract final class VideoHttp {
     if (res.data['code'] == 0) {
       return Success(PlayInfoData.fromJson(res.data['data']));
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -1147,7 +1147,7 @@ abstract final class VideoHttp {
       }
       return Success(list);
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -1178,7 +1178,7 @@ abstract final class VideoHttp {
             .toList(),
       );
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -1209,7 +1209,7 @@ abstract final class VideoHttp {
             .toList(),
       );
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -1232,7 +1232,7 @@ abstract final class VideoHttp {
     if (res.data['code'] == 0) {
       return Success(VideoNoteData.fromJson(res.data['data']));
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -1258,7 +1258,7 @@ abstract final class VideoHttp {
             .toList(),
       );
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -1282,7 +1282,7 @@ abstract final class VideoHttp {
     if (res.data['code'] == 0) {
       return Success(PopularSeriesOneData.fromJson(res.data['data']));
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -1307,7 +1307,7 @@ abstract final class VideoHttp {
     if (res.data['code'] == 0) {
       return Success(PopularPreciousData.fromJson(res.data['data']));
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -1337,7 +1337,7 @@ abstract final class VideoHttp {
     if (res.data['code'] == 0) {
       return Success(PlayUrlModel.fromJson(res.data['data']));
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -1365,9 +1365,9 @@ abstract final class VideoHttp {
       if (data.index.isNotEmpty) {
         return Success(data);
       } else {
-        return const Error(null);
+        return const Failure(null);
       }
     }
-    return Error(res.data['message']);
+    return Failure(res.data['message']);
   }
 }

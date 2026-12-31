@@ -1,5 +1,6 @@
+import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/http/dynamics.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/models_new/dynamic/dyn_reserve_info/data.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 import 'package:get/get.dart';

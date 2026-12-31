@@ -3,7 +3,7 @@ import 'package:pilinarafuture/i18n/strings.dart';
 import 'dart:async';
 
 import 'package:pilinarafuture/grpc/dm.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/http/video.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/page.dart';
 import 'package:pilinarafuture/pages/ai_chat/models.dart';

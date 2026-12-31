@@ -9,7 +9,7 @@ import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart';
 import 'package:pilinarafuture/common/widgets/sliver/trending_header.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/models_new/search/search_trending/list.dart';
 import 'package:pilinarafuture/pages/search_trending/controller.dart';
 import 'package:pilinarafuture/utils/color_utils.dart';
@@ -199,7 +199,7 @@ class _SearchTrendingPageState extends State<SearchTrendingPage> {
           );
         }
         return HttpError(onReload: _controller.onReload);
-      case Error(:final errMsg):
+      case Failure(:final errMsg):
         return HttpError(errMsg: errMsg, onReload: _controller.onReload);
     }
   }

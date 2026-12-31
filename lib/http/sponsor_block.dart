@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'package:pilinarafuture/build_config.dart';
 import 'package:pilinarafuture/common/constants.dart';
 import 'package:pilinarafuture/http/init.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/http/sponsor_block_api.dart';
 import 'package:pilinarafuture/models/common/sponsor_block/post_segment_model.dart';
 import 'package:pilinarafuture/models_new/sponsor_block/segment_item.dart';
@@ -32,7 +32,7 @@ abstract final class SponsorBlock {
     extra: {'account': const NoAccount()},
   );
 
-  static Error getErrMsg(Response res) {
+  static Failure getErrMsg(Response res) {
     String statusMessage = switch (res.statusCode) {
       200 => '意料之外的响应',
       400 => '参数错误',
@@ -51,7 +51,7 @@ abstract final class SponsorBlock {
         statusMessage = '$statusMessage：$data';
       }
     }
-    return Error(statusMessage, code: res.statusCode);
+    return Failure(statusMessage, code: res.statusCode);
   }
 
   static String _api(String url) => '$blockServer/api/$url';

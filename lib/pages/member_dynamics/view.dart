@@ -2,7 +2,7 @@ import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/models/dynamics/result.dart';
 import 'package:pilinarafuture/pages/dynamics/widgets/dynamic_panel.dart';
 import 'package:pilinarafuture/pages/member_dynamics/controller.dart';
@@ -104,7 +104,7 @@ class _MemberDynamicsPageState extends State<MemberDynamicsPage>
                       itemCount: response.length,
                     )
             : HttpError(onReload: _memberDynamicController.onReload),
-      Error(:final errMsg) => HttpError(
+      Failure(:final errMsg) => HttpError(
         errMsg: errMsg,
         onReload: _memberDynamicController.onReload,
       ),

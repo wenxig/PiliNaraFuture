@@ -10,7 +10,7 @@ import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/domain/tuples.dart';
 import 'package:pilinarafuture/common/widgets/sliver/sliver_pinned_header.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/models_new/live/live_feed_index/card_data_list_item.dart';
 import 'package:pilinarafuture/models_new/live/live_feed_index/card_list.dart';
 import 'package:pilinarafuture/pages/live/controller.dart';
@@ -268,7 +268,7 @@ class _LivePageState extends State<LivePage>
               : HttpError(onReload: controller.onReload),
         ],
       ),
-      Error(:final errMsg) => HttpError(
+      Failure(:final errMsg) => HttpError(
         errMsg: errMsg,
         onReload: controller.onReload,
       ),

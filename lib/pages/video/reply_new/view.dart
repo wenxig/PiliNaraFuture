@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 
 import 'dart:async';
@@ -14,7 +15,7 @@ import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
 import 'package:pilinarafuture/common/widgets/view_safe_area.dart';
 import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
     show ReplyInfo;
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/http/video.dart';
 import 'package:pilinarafuture/models/dynamics/result.dart' show FilePicModel;
 import 'package:pilinarafuture/models_new/dynamic/dyn_mention/item.dart';

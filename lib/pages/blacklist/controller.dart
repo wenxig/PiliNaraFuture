@@ -1,7 +1,7 @@
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/widgets/dialog/dialog.dart';
 import 'package:pilinarafuture/http/black.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/http/video.dart';
 import 'package:pilinarafuture/models_new/blacklist/data.dart';
 import 'package:pilinarafuture/models_new/blacklist/list.dart';
@@ -24,7 +24,7 @@ class BlackListController
     if (Accounts.main.isLogin) {
       queryData();
     } else {
-      loadingState.value = Error(
+      loadingState.value = Failure(
         tr('pages.blacklist.controller.error_14a2c5dc'),
       );
     }

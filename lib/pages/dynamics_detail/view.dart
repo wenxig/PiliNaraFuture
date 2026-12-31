@@ -23,7 +23,7 @@ import 'package:pilinarafuture/common/widgets/sliver/sliver_to_box_adapter.dart'
 import 'package:pilinarafuture/common/widgets/tap_region_surface.dart';
 import 'package:pilinarafuture/http/constants.dart';
 import 'package:pilinarafuture/http/dynamics.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/models/common/reply/reply_option_type.dart';
 import 'package:pilinarafuture/models/dynamics/result.dart';
 import 'package:pilinarafuture/pages/common/dyn/common_dyn_page.dart';
@@ -219,7 +219,7 @@ class _DynamicDetailPageState extends CommonDynPageMultiState<DynamicDetailPage>
       }
     }
     ReplyOptionType? replyOption;
-    if (controller.loadingState.value case Error(:final code)) {
+    if (controller.loadingState.value case Failure(:final code)) {
       if (code == 12061 || code == 12002) {
         replyOption = .close;
       }

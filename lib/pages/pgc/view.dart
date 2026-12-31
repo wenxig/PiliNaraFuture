@@ -8,7 +8,7 @@ import 'package:pilinarafuture/common/widgets/button/more_btn.dart';
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/models/common/fav_type.dart';
 import 'package:pilinarafuture/models/common/home_tab_type.dart';
 import 'package:pilinarafuture/models_new/fav/fav_pgc/list.dart';
@@ -179,7 +179,7 @@ class _PgcPageState extends State<PgcPage> with AutomaticKeepAliveClientMixin {
               },
             )
           : const SizedBox.shrink(),
-    Error(:final errMsg) => GestureDetector(
+    Failure(:final errMsg) => GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: controller.queryPgcTimeline,
       child: Container(
@@ -252,7 +252,7 @@ class _PgcPageState extends State<PgcPage> with AutomaticKeepAliveClientMixin {
                 itemCount: response.length,
               )
             : HttpError(onReload: controller.onReload),
-      Error(:final errMsg) => HttpError(
+      Failure(:final errMsg) => HttpError(
         errMsg: errMsg,
         onReload: controller.onReload,
       ),
@@ -360,7 +360,7 @@ class _PgcPageState extends State<PgcPage> with AutomaticKeepAliveClientMixin {
                   ]),
                 ),
               ),
-      Error(:final errMsg) => Container(
+      Failure(:final errMsg) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 16),
         alignment: Alignment.center,
         child: Text(errMsg ?? '', textAlign: TextAlign.center),

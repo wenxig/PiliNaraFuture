@@ -1,5 +1,5 @@
 import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/http/video.dart';
 import 'package:pilinarafuture/models/home/rcmd/result.dart';
 import 'package:pilinarafuture/models/shorts_video.dart';

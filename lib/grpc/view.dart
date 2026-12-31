@@ -2,7 +2,7 @@ import 'package:pilinarafuture/grpc/bilibili/app/viewunite/v1.pb.dart'
     show ViewReq, ViewReply;
 import 'package:pilinarafuture/grpc/grpc_req.dart';
 import 'package:pilinarafuture/grpc/url.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 
 abstract final class ViewGrpc {
   static Future<LoadingState<ViewReply>> view({

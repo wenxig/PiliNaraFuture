@@ -3,7 +3,7 @@ import 'package:pilinarafuture/router/navigation.dart';
 
 import 'dart:math';
 
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/models/common/search/article_search_type.dart';
 import 'package:pilinarafuture/models/search/result.dart';
 import 'package:pilinarafuture/pages/search/widgets/search_text.dart';

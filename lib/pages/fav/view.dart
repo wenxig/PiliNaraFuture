@@ -12,7 +12,7 @@ import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show tabBarView;
 import 'package:pilinarafuture/common/widgets/view_safe_area.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/models/common/fav_type.dart';
 import 'package:pilinarafuture/pages/fav/article/controller.dart';
 import 'package:pilinarafuture/pages/fav/cheese/controller.dart';

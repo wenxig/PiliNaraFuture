@@ -1,6 +1,7 @@
+import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/http/member.dart';
 import 'package:pilinarafuture/models/member/tags.dart';
 import 'package:pilinarafuture/utils/extension/iterable_ext.dart';
@@ -116,7 +117,7 @@ class _GroupPanelState extends State<GroupPanel> {
           );
         },
       ),
-      Error(:final errMsg) => scrollErrorWidget(
+      Failure(:final errMsg) => scrollErrorWidget(
         controller: widget.scrollController,
         errMsg: errMsg,
         onReload: _queryFollowUpTags,

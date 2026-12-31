@@ -1,6 +1,6 @@
 import 'package:pilinarafuture/grpc/bilibili/app/listener/v1.pbenum.dart'
     show PlaylistSource;
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/http/member.dart';
 import 'package:pilinarafuture/models_new/space/space_audio/data.dart';
 import 'package:pilinarafuture/models_new/space/space_audio/item.dart';

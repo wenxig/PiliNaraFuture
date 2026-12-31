@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'package:pilinarafuture/http/api.dart';
 import 'package:pilinarafuture/http/constants.dart';
 import 'package:pilinarafuture/http/init.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/models_new/msg/im_user_infos/datum.dart';
 import 'package:pilinarafuture/models_new/msg/msg_at/data.dart';
 import 'package:pilinarafuture/models_new/msg/msg_dnd/uid_setting.dart';
@@ -38,7 +38,7 @@ abstract final class MsgHttp {
     if (res.data['code'] == 0) {
       return Success(MsgReplyData.fromJson(res.data['data']));
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -60,7 +60,7 @@ abstract final class MsgHttp {
     if (res.data['code'] == 0) {
       return Success(MsgAtData.fromJson(res.data['data']));
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -82,7 +82,7 @@ abstract final class MsgHttp {
     if (res.data['code'] == 0) {
       return Success(MsgLikeData.fromJson(res.data['data']));
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -106,7 +106,7 @@ abstract final class MsgHttp {
     if (res.data['code'] == 0) {
       return Success(MsgLikeDetailData.fromJson(res.data['data']));
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -131,7 +131,7 @@ abstract final class MsgHttp {
             .toList(),
       );
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -147,7 +147,7 @@ abstract final class MsgHttp {
     if (res.data['code'] == 0) {
       return const Success(null);
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -168,7 +168,7 @@ abstract final class MsgHttp {
     if (res.data['code'] == 0) {
       return Success(res.data['data']);
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -191,7 +191,7 @@ abstract final class MsgHttp {
     if (res.data['code'] == 0) {
       return Success(UploadBfsResData.fromJson(res.data['data']));
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -215,7 +215,7 @@ abstract final class MsgHttp {
     if (res.data['code'] == 0) {
       return const Success(null);
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -239,7 +239,7 @@ abstract final class MsgHttp {
     if (res.data['code'] == 0) {
       return const Success(null);
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -263,7 +263,7 @@ abstract final class MsgHttp {
     if (res.data['code'] == 0) {
       return const Success(null);
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -287,7 +287,7 @@ abstract final class MsgHttp {
     if (res.data['code'] == 0) {
       return const Success(null);
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -312,7 +312,7 @@ abstract final class MsgHttp {
     if (res.data['code'] == 0) {
       return const Success(null);
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -338,7 +338,7 @@ abstract final class MsgHttp {
     if (res.data['code'] == 0) {
       return const Success(null);
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -361,7 +361,7 @@ abstract final class MsgHttp {
     if (res.data['code'] == 0) {
       return const Success(null);
     } else {
-      return Error(
+      return Failure(
         "message: ${res.data['message']},"
         " msg: ${res.data['msg']},"
         " code: ${res.data['code']}",
@@ -393,7 +393,7 @@ abstract final class MsgHttp {
     if (res.data['code'] == 0) {
       return const Success(null);
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -419,7 +419,7 @@ abstract final class MsgHttp {
     if (res.data['code'] == 0) {
       return const Success(null);
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -443,7 +443,7 @@ abstract final class MsgHttp {
     if (res.data['code'] == 0) {
       return const Success(null);
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -468,7 +468,7 @@ abstract final class MsgHttp {
             .toList(),
       );
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -489,7 +489,7 @@ abstract final class MsgHttp {
     if (res.data['code'] == 0) {
       return Success(SessionSsData.fromJson(res.data['data']));
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -515,7 +515,7 @@ abstract final class MsgHttp {
             .toList(),
       );
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -532,7 +532,7 @@ abstract final class MsgHttp {
     if (res.data['code'] == 0) {
       return Success(SingleUnreadData.fromJson(res.data['data']));
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -548,7 +548,7 @@ abstract final class MsgHttp {
     if (res.data['code'] == 0) {
       return Success(MsgFeedUnreadData.fromJson(res.data['data']));
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -577,7 +577,7 @@ abstract final class MsgHttp {
     if (res.data['code'] == 0) {
       return const Success(null);
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 }

@@ -3,7 +3,7 @@ import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/view_sliver_safe_area.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/models_new/sub/sub/list.dart';
 import 'package:pilinarafuture/pages/subscription/controller.dart';
 import 'package:pilinarafuture/pages/subscription/widgets/item.dart';
@@ -59,7 +59,7 @@ class _SubPageState extends State<SubPage> with GridMixin {
                 itemCount: response.length,
               )
             : HttpError(onReload: _subController.onReload),
-      Error(:final errMsg) => HttpError(
+      Failure(:final errMsg) => HttpError(
         errMsg: errMsg,
         onReload: _subController.onReload,
       ),

@@ -12,7 +12,7 @@ import 'package:pilinarafuture/common/widgets/sliver/sliver_floating_header.dart
 import 'package:pilinarafuture/common/widgets/view_safe_area.dart';
 import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
     show ReplyInfo, MainListReply;
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/pages/common/fab_mixin.dart';
 import 'package:pilinarafuture/pages/common/reply/reply_footer_mixin.dart';
 import 'package:pilinarafuture/pages/main_reply/controller.dart';
@@ -158,7 +158,7 @@ class _MainReplyPageState extends State<MainReplyPage>
                 },
               )
             : emptyWidget(),
-      Error(:final errMsg) => HttpError(
+      Failure(:final errMsg) => HttpError(
         errMsg: errMsg,
         onReload: controller.onReload,
       ),

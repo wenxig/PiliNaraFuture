@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/utils/request_utils.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 
@@ -7,7 +8,7 @@ import 'dart:math' as math;
 import 'package:pilinarafuture/common/widgets/dialog/simple_dialog_option.dart';
 import 'package:pilinarafuture/http/constants.dart';
 import 'package:pilinarafuture/http/fav.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/http/pgc.dart';
 import 'package:pilinarafuture/http/search.dart';
 import 'package:pilinarafuture/http/video.dart';

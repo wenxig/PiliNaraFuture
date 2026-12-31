@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/common/widgets/flutter/morph_menu.dart';
 import 'package:pilinarafuture/models/avatar_layers.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
@@ -15,7 +16,7 @@ import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/grpc/bilibili/app/im/v1.pb.dart'
     show Session, SessionId, SessionPageType;
 import 'package:pilinarafuture/grpc/im.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/http/msg.dart';
 import 'package:pilinarafuture/pages/whisper_secondary/view.dart';
 import 'package:pilinarafuture/utils/date_utils.dart';

@@ -11,7 +11,7 @@ import 'package:pilinarafuture/http/browser_ua.dart';
 import 'package:pilinarafuture/http/constants.dart';
 import 'package:pilinarafuture/http/error_msg.dart';
 import 'package:pilinarafuture/http/init.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/models/common/member/archive_order_type_app.dart';
 import 'package:pilinarafuture/models/common/member/archive_order_type_web.dart';
 import 'package:pilinarafuture/models/common/member/archive_sort_type_app.dart';
@@ -97,7 +97,7 @@ abstract final class MemberHttp {
     if (res.data['code'] == 0) {
       return Success(SpaceArticleData.fromJson(res.data['data']));
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -114,7 +114,7 @@ abstract final class MemberHttp {
         SpaceSsData.fromJson(res.data['data']?['items_lists'] ?? {}),
       );
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -164,7 +164,7 @@ abstract final class MemberHttp {
     if (res.data['code'] == 0) {
       return Success(SpaceArchiveData.fromJson(res.data['data']));
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -185,7 +185,7 @@ abstract final class MemberHttp {
     if (res.data['code'] == 0) {
       return Success(SpaceAudioData.fromJson(res.data['data']));
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -205,7 +205,7 @@ abstract final class MemberHttp {
     if (res.data['code'] == 0) {
       return Success(SpaceCheeseData.fromJson(res.data['data']));
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -229,7 +229,7 @@ abstract final class MemberHttp {
     );
     final data = res.data;
     if (data['code'] != 0 || data['data'] is! Map) {
-      throw Error(data['message'], code: data['code']);
+      throw Failure(data['message'], code: data['code']);
     }
     return CollectionPage.fromJson(data['data']);
   }
@@ -263,7 +263,7 @@ abstract final class MemberHttp {
     if (res.data['code'] == 0) {
       return Success(SpaceData.fromJson(res.data['data']));
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -297,7 +297,7 @@ abstract final class MemberHttp {
     if (res.data['code'] == 0) {
       return Success(MemberInfoModel.fromJson(res.data['data']));
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -309,7 +309,7 @@ abstract final class MemberHttp {
     if (res.data['code'] == 0) {
       return Success(res.data['data']);
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -323,7 +323,7 @@ abstract final class MemberHttp {
     if (res.data['code'] == 0) {
       return Success(MemberCardInfoData.fromJson(res.data['data']));
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -368,7 +368,7 @@ abstract final class MemberHttp {
     if (res.data['code'] == 0) {
       return Success(SearchArchiveData.fromJson(res.data['data']));
     } else {
-      return Error(errorMsg[res.data['code']] ?? res.data['message']);
+      return Failure(errorMsg[res.data['code']] ?? res.data['message']);
     }
   }
 
@@ -411,7 +411,7 @@ abstract final class MemberHttp {
     if (res.data['code'] == 0) {
       return Success(SeasonWebData.fromJson(res.data['data']));
     } else {
-      return Error(errorMsg[res.data['code']] ?? res.data['message']);
+      return Failure(errorMsg[res.data['code']] ?? res.data['message']);
     }
   }
 
@@ -458,10 +458,10 @@ abstract final class MemberHttp {
           );
           return Success(data);
         } catch (e, s) {
-          return Error('$e\n\n$s');
+          return Failure('$e\n\n$s');
         }
       } else {
-        return Error(errorMsg[res.data['code']] ?? res.data['message']);
+        return Failure(errorMsg[res.data['code']] ?? res.data['message']);
       }
     });
   }
@@ -491,7 +491,7 @@ abstract final class MemberHttp {
         ),
       );
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -505,7 +505,7 @@ abstract final class MemberHttp {
             .toList(),
       );
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -521,7 +521,7 @@ abstract final class MemberHttp {
     if (res.data['code'] == 0) {
       return const Success(null);
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -544,7 +544,7 @@ abstract final class MemberHttp {
     if (res.data['code'] == 0) {
       return const Success(null);
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -577,7 +577,7 @@ abstract final class MemberHttp {
         ),
       );
     } else {
-      return Error(errorMsg[res.data['code']] ?? res.data['message']);
+      return Failure(errorMsg[res.data['code']] ?? res.data['message']);
     }
   }
 
@@ -594,7 +594,7 @@ abstract final class MemberHttp {
     if (res.data['code'] == 0) {
       return Success(res.data['data']['tagid']);
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -614,7 +614,7 @@ abstract final class MemberHttp {
     if (res.data['code'] == 0) {
       return const Success(null);
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -631,7 +631,7 @@ abstract final class MemberHttp {
     if (res.data['code'] == 0) {
       return const Success(null);
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -644,7 +644,7 @@ abstract final class MemberHttp {
     if (res.data['code'] == 0) {
       return Success(res.data['data']);
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -677,7 +677,7 @@ abstract final class MemberHttp {
     if (res.data['code'] == 0) {
       return Success(FollowData.fromJson(res.data['data']));
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -700,7 +700,7 @@ abstract final class MemberHttp {
     if (res.data['code'] == 0) {
       return Success(SpaceOpusData.fromJson(res.data['data']));
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -724,7 +724,7 @@ abstract final class MemberHttp {
     if (res.data['code'] == 0) {
       return Success(UpowerRankData.fromJson(res.data['data']));
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -739,7 +739,7 @@ abstract final class MemberHttp {
     if (res.data['code'] == 0) {
       return Success(CoinLikeArcData.fromJson(res.data['data']));
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -754,7 +754,7 @@ abstract final class MemberHttp {
     if (res.data['code'] == 0) {
       return Success(CoinLikeArcData.fromJson(res.data['data']));
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -784,7 +784,7 @@ abstract final class MemberHttp {
     if (res.data['code'] == 0) {
       return Success(SpaceShopData.fromJson(res.data['data']));
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -799,7 +799,7 @@ abstract final class MemberHttp {
     if (res.data['code'] == 0) {
       return Success(MemberGuardData.fromJson(res.data['data']));
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 }

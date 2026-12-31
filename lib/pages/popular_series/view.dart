@@ -10,7 +10,7 @@ import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
 import 'package:pilinarafuture/common/widgets/sliver/sliver_floating_header.dart';
 import 'package:pilinarafuture/common/widgets/video_card/video_card_h.dart';
 import 'package:pilinarafuture/common/widgets/view_sliver_safe_area.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/models/common/video/source_type.dart';
 import 'package:pilinarafuture/models/model_hot_video_item.dart';
 import 'package:pilinarafuture/models_new/popular/popular_series_one/config.dart';
@@ -99,7 +99,7 @@ class _PopularSeriesPageState extends State<PopularSeriesPage> with GridMixin {
           );
         }
         return sliver;
-      case Error(:final errMsg):
+      case Failure(:final errMsg):
         return HttpError(errMsg: errMsg, onReload: _controller.onReload);
     }
   }

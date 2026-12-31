@@ -1,5 +1,5 @@
 import 'package:pilinarafuture/http/live.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/models_new/live/live_follow/data.dart';
 import 'package:pilinarafuture/models_new/live/live_follow/item.dart';
 import 'package:pilinarafuture/pages/common/common_list_controller.dart';

@@ -1,6 +1,6 @@
 import 'package:pilinarafuture/http/api.dart';
 import 'package:pilinarafuture/http/init.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/utils/accounts.dart';
 import 'package:dio/dio.dart';
 
@@ -21,7 +21,7 @@ abstract final class ValidateHttp {
     if (res.data['code'] == 0) {
       return Success(res.data['data']);
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -46,7 +46,7 @@ abstract final class ValidateHttp {
     if (res.data['code'] == 0) {
       return Success(res.data['data']);
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 }

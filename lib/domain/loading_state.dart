@@ -1,6 +1,3 @@
-import 'package:flutter/foundation.dart' show immutable;
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-
 sealed class LoadingState<T> {
   const LoadingState();
 
@@ -17,11 +14,9 @@ sealed class LoadingState<T> {
     Success(:final response) => response,
     _ => null,
   };
-
-  Future<void> toast() => SmartDialog.showToast(toString());
 }
 
-class Loading extends LoadingState<Never> {
+final class Loading extends LoadingState<Never> {
   const Loading._internal();
 
   @override
@@ -30,8 +25,7 @@ class Loading extends LoadingState<Never> {
   }
 }
 
-@immutable
-class Success<T> extends LoadingState<T> {
+final class Success<T> extends LoadingState<T> {
   final T response;
   const Success(this.response);
 
@@ -40,7 +34,7 @@ class Success<T> extends LoadingState<T> {
     if (identical(this, other)) {
       return true;
     }
-    if (other is Success<T>) {
+    if (other is Success) {
       return response == other.response;
     }
     return false;
@@ -50,25 +44,36 @@ class Success<T> extends LoadingState<T> {
   int get hashCode => response.hashCode;
 }
 
-@immutable
-class Error extends LoadingState<Never> {
+/// Transport failures are classified before they reach a feature. A protocol
+/// error keeps its original business code and localized message.
+enum FailureKind {
+  business,
+  malformed,
+  network,
+  timeout,
+  cancelled,
+  unavailable,
+}
+
+final class Failure extends LoadingState<Never> implements Exception {
   final int? code;
   final String? errMsg;
-  const Error(this.errMsg, {this.code});
+  final FailureKind kind;
+  const Failure(this.errMsg, {this.code, this.kind = FailureKind.business});
 
   @override
   bool operator ==(Object other) {
     if (identical(this, other)) {
       return true;
     }
-    if (other is Error) {
-      return errMsg == other.errMsg && code == other.code;
+    if (other is Failure) {
+      return errMsg == other.errMsg && code == other.code && kind == other.kind;
     }
     return false;
   }
 
   @override
-  int get hashCode => Object.hash(errMsg, code);
+  int get hashCode => Object.hash(errMsg, code, kind);
 
   @override
   String toString() {

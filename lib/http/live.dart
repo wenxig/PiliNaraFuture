@@ -11,7 +11,7 @@ import 'package:pilinarafuture/common/constants.dart';
 import 'package:pilinarafuture/http/api.dart';
 import 'package:pilinarafuture/http/browser_ua.dart';
 import 'package:pilinarafuture/http/init.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/models/common/account_type.dart';
 import 'package:pilinarafuture/models/common/live/live_contribution_rank_type.dart';
 import 'package:pilinarafuture/models/common/live/live_search_type.dart';
@@ -84,7 +84,7 @@ abstract final class LiveHttp {
     if (res.data['code'] == 0) {
       return const Success(null);
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -113,10 +113,10 @@ abstract final class LiveHttp {
       try {
         return Success(RoomPlayInfoData.fromJson(res.data['data']));
       } catch (e) {
-        return Error(e.toString());
+        return Failure(e.toString());
       }
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -130,7 +130,7 @@ abstract final class LiveHttp {
     if (res.data['code'] == 0) {
       return Success(RoomInfoH5Data.fromJson(res.data['data']));
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -156,10 +156,10 @@ abstract final class LiveHttp {
               .toList(),
         );
       } catch (e) {
-        return Error(e.toString());
+        return Failure(e.toString());
       }
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -177,10 +177,10 @@ abstract final class LiveHttp {
       try {
         return Success(LiveDmInfoData.fromJson(res.data['data']));
       } catch (e) {
-        return Error(e.toString());
+        return Failure(e.toString());
       }
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -197,7 +197,7 @@ abstract final class LiveHttp {
     if (res.data['code'] == 0) {
       return Success(LiveEmoteData.fromJson(res.data['data']).data);
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -256,7 +256,7 @@ abstract final class LiveHttp {
         ),
       );
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -273,7 +273,7 @@ abstract final class LiveHttp {
     if (res.data['code'] == 0) {
       return Success(LiveFollowData.fromJson(res.data['data']));
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -339,7 +339,7 @@ abstract final class LiveHttp {
         ),
       );
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -370,7 +370,7 @@ abstract final class LiveHttp {
             .toList(),
       );
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -403,7 +403,7 @@ abstract final class LiveHttp {
             <AreaItem>[],
       );
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -435,7 +435,7 @@ abstract final class LiveHttp {
     if (res.data['code'] == 0) {
       return const Success(null);
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -469,7 +469,7 @@ abstract final class LiveHttp {
         (res.data['data'] as List?)?.map((e) => AreaItem.fromJson(e)).toList(),
       );
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -505,7 +505,7 @@ abstract final class LiveHttp {
     if (res.data['code'] == 0) {
       return Success(LiveSearchData.fromJson(res.data['data']));
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -524,7 +524,7 @@ abstract final class LiveHttp {
     if (res.data['code'] == 0) {
       return Success(LiveInfoByUserData.fromJson(res.data['data']));
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -546,7 +546,7 @@ abstract final class LiveHttp {
     if (res.data['code'] == 0) {
       return const Success(null);
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -566,7 +566,7 @@ abstract final class LiveHttp {
     if (res.data['code'] == 0) {
       return const Success(null);
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -586,7 +586,7 @@ abstract final class LiveHttp {
     if (res.data['code'] == 0) {
       return const Success(null);
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -610,7 +610,7 @@ abstract final class LiveHttp {
     if (res.data['code'] == 0) {
       return Success(ShieldUserList.fromJson(res.data['data']));
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -635,7 +635,7 @@ abstract final class LiveHttp {
     if (res.data['code'] == 0) {
       return const Success(null);
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -659,10 +659,10 @@ abstract final class LiveHttp {
           ),
         );
       } catch (e, s) {
-        return Error('$e\n\n$s');
+        return Failure('$e\n\n$s');
       }
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -702,7 +702,7 @@ abstract final class LiveHttp {
     if (res.data['code'] == 0) {
       return const Success(null);
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -759,10 +759,10 @@ abstract final class LiveHttp {
       try {
         return Success(LiveContributionRankData.fromJson(res.data['data']));
       } catch (e, s) {
-        return Error('$e\n\n$s');
+        return Failure('$e\n\n$s');
       }
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -798,7 +798,7 @@ abstract final class LiveHttp {
     if (res.data['code'] == 0) {
       return const Success(null);
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -812,7 +812,7 @@ abstract final class LiveHttp {
     if (res.data['code'] == 0) {
       return Success(MedalWallData.fromJson(res.data['data']));
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -826,7 +826,11 @@ abstract final class LiveHttp {
 
   static Object? _heartbeatOwner;
 
-  static void startLiveHeartbeat(int roomId, int upId, {required Object owner}) {
+  static void startLiveHeartbeat(
+    int roomId,
+    int upId, {
+    required Object owner,
+  }) {
     if (identical(_heartbeatOwner, owner) && _heartbeatTimer != null) return;
     _heartbeatTimer?.cancel();
     _heartbeatOwner = owner;
@@ -857,7 +861,10 @@ abstract final class LiveHttp {
   }
 
   static String _hex(Random random, int length) {
-    return List.generate(length, (_) => random.nextInt(16).toRadixString(16)).join();
+    return List.generate(
+      length,
+      (_) => random.nextInt(16).toRadixString(16),
+    ).join();
   }
 
   static String _hexVariant(Random random) {
@@ -865,9 +872,13 @@ abstract final class LiveHttp {
   }
 
   static String _randomString(int length) {
-    const chars = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+    const chars =
+        'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
     final random = Random();
-    return List.generate(length, (_) => chars[random.nextInt(chars.length)]).join();
+    return List.generate(
+      length,
+      (_) => chars[random.nextInt(chars.length)],
+    ).join();
   }
 
   static String _clientSign(Map<String, dynamic> data) {
@@ -887,7 +898,8 @@ abstract final class LiveHttp {
   }) async {
     final uuid = _hbUuid;
     final clickId = _hbClickId;
-    if (uuid == null || clickId == null) return const Error('heartbeat not initialized');
+    if (uuid == null || clickId == null)
+      return const Failure('heartbeat not initialized');
 
     _hbSeqId++;
     final now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
@@ -946,9 +958,9 @@ abstract final class LiveHttp {
       if (res.data?['code'] == 0) {
         return const Success(null);
       }
-      return Error(res.data?['message'] ?? 'heartbeat failed');
+      return Failure(res.data?['message'] ?? 'heartbeat failed');
     } catch (e) {
-      return Error(e.toString());
+      return Failure(e.toString());
     }
   }
 
@@ -985,7 +997,7 @@ abstract final class LiveHttp {
     if (res.data['code'] == 0) {
       return const Success(null);
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -998,10 +1010,10 @@ abstract final class LiveHttp {
       try {
         return Success(res.data['data']['medal_name'] as String);
       } catch (e) {
-        return Error(e.toString());
+        return Failure(e.toString());
       }
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -1023,7 +1035,7 @@ abstract final class LiveHttp {
     if (res.data['code'] == 0) {
       return Success(FansMedalData.fromJson(res.data['data']));
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -1041,7 +1053,7 @@ abstract final class LiveHttp {
     if (res.data['code'] == 0) {
       return Success(Medal.fromJson(res.data['data']));
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -1063,7 +1075,7 @@ abstract final class LiveHttp {
     if (res.data['code'] == 0) {
       return const Success(null);
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -1082,7 +1094,7 @@ abstract final class LiveHttp {
     if (res.data['code'] == 0) {
       return const Success(null);
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -1102,7 +1114,7 @@ abstract final class LiveHttp {
     if (res.data['code'] == 0) {
       return const Success(null);
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -1111,7 +1123,7 @@ abstract final class LiveHttp {
     if (res.data['code'] == 0) {
       return Success(ConfigPlusData.fromJson(res.data['data']));
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -1133,7 +1145,7 @@ abstract final class LiveHttp {
     if (res.data['code'] == 0) {
       return const Success(null);
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 }

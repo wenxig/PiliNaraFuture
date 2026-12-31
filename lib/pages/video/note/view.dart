@@ -6,7 +6,7 @@ import 'package:pilinarafuture/common/sliver_single_child_delegate.dart';
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/mini_scaffold.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/models_new/video/video_note_list/list.dart';
 import 'package:pilinarafuture/pages/common/slide/common_slide_page.dart';
 import 'package:pilinarafuture/pages/video/note/controller.dart';
@@ -193,7 +193,7 @@ class _NoteListPageState extends State<NoteListPage>
           );
         }
         return HttpError(onReload: _controller.onReload);
-      case Error(:final errMsg):
+      case Failure(:final errMsg):
         return HttpError(errMsg: errMsg, onReload: _controller.onReload);
     }
   }

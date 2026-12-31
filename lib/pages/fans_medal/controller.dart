@@ -1,5 +1,6 @@
+import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/http/live.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/models_new/live/live_config_plugs/data.dart';
 import 'package:pilinarafuture/models_new/live/live_fans_medal/data.dart';
 import 'package:pilinarafuture/models_new/live/live_fans_medal/item.dart';

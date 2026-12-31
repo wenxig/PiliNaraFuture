@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 
 import 'dart:async';
@@ -6,7 +7,7 @@ import 'package:pilinarafuture/common/widgets/dialog/dialog.dart';
 import 'package:pilinarafuture/common/widgets/dialog/report_member.dart';
 import 'package:pilinarafuture/grpc/bilibili/app/im/v1.pb.dart';
 import 'package:pilinarafuture/grpc/im.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/http/msg.dart';
 import 'package:pilinarafuture/http/video.dart';
 import 'package:pilinarafuture/models_new/msg/im_user_infos/datum.dart';

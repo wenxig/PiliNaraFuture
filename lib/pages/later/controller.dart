@@ -1,6 +1,7 @@
+import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/widgets/dialog/dialog.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/http/user.dart';
 import 'package:pilinarafuture/models/common/later_view_type.dart';
 import 'package:pilinarafuture/models/common/video/source_type.dart';

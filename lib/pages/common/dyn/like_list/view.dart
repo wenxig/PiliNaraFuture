@@ -5,7 +5,7 @@ import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show platformAlwaysClampingPhysics;
 import 'package:pilinarafuture/grpc/bilibili/app/dynamic/v2.pb.dart'
     show ModuleAuthor;
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/pages/common/dyn/common_dyn_page.dart';
 import 'package:pilinarafuture/pages/common/dyn/like_list/controller.dart';
 import 'package:pilinarafuture/pages/common/dyn/like_list/widgets/item.dart';
@@ -45,7 +45,7 @@ class DynLikePage extends StatelessWidget {
                   },
                 )
               : HttpError(onReload: controller.onReload),
-        Error(:final errMsg) => HttpError(
+        Failure(:final errMsg) => HttpError(
           errMsg: errMsg,
           onReload: controller.onReload,
         ),

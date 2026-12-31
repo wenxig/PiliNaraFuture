@@ -8,7 +8,7 @@ import 'dart:math' as math;
 
 import 'package:pilinarafuture/common/widgets/view_safe_area.dart';
 import 'package:pilinarafuture/grpc/dyn.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/http/msg.dart';
 import 'package:pilinarafuture/models/common/dynamic/dynamic_badge_mode.dart';
 import 'package:pilinarafuture/models/common/floating_nav_bar_style.dart';

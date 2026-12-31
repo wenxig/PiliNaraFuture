@@ -1,7 +1,7 @@
 import 'dart:math';
 
 import 'package:pilinarafuture/http/live.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/models_new/live/live_feed_index/card_data_list_item.dart';
 import 'package:pilinarafuture/models_new/live/live_second_list/data.dart';
 import 'package:pilinarafuture/models_new/live/live_second_list/tag.dart';

@@ -11,7 +11,7 @@ import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/selection_text.dart';
 import 'package:pilinarafuture/common/widgets/sliver/sliver_floating_header.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/models/common/pgc_review_type.dart';
 import 'package:pilinarafuture/models_new/pgc/pgc_review/list.dart';
 import 'package:pilinarafuture/pages/pgc_review/child/controller.dart';
@@ -118,7 +118,7 @@ class _PgcReviewChildPageState extends State<PgcReviewChildPage>
           );
         }
         return HttpError(onReload: _controller.onReload);
-      case Error(:final errMsg):
+      case Failure(:final errMsg):
         return HttpError(errMsg: errMsg, onReload: _controller.onReload);
     }
   }

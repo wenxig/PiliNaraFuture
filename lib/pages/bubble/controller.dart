@@ -1,5 +1,5 @@
 import 'package:pilinarafuture/http/dynamics.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/models_new/bubble/category_list.dart';
 import 'package:pilinarafuture/models_new/bubble/data.dart';
 import 'package:pilinarafuture/models_new/bubble/dyn_list.dart';

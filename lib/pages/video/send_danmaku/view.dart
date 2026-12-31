@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/models/danmaku/record.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 
@@ -8,7 +9,7 @@ import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show platformClampingPhysics;
 import 'package:pilinarafuture/common/widgets/view_safe_area.dart';
 import 'package:pilinarafuture/http/danmaku.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/models/common/publish_panel_type.dart';
 import 'package:pilinarafuture/pages/common/publish/common_text_pub_page.dart';
 import 'package:pilinarafuture/domain/danmaku/metadata.dart';

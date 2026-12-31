@@ -4,7 +4,7 @@ import 'dart:io';
 import 'package:fixnum/fixnum.dart';
 import 'package:pilinarafuture/design/item_selection.dart';
 import 'package:get/get.dart' show RxBool;
-import 'package:pilinarafuture/http/loading_state.dart' as loading;
+import 'package:pilinarafuture/domain/loading_state.dart' as loading;
 import 'package:pilinarafuture/grpc/bilibili/app/im/v1.pb.dart' show Session;
 import 'package:pilinarafuture/grpc/bilibili/dagw/component/avatar/v1.pb.dart'
     show Layer;
@@ -630,7 +630,7 @@ Map<String, WidgetBuilder> cases(int mode, double scale) {
         state: n == 0
             ? loading.LoadingState<({String authCode, String url})>.loading()
             : partial
-            ? const loading.Error('验证码已失效，请重新获取')
+            ? const loading.Failure('验证码已失效，请重新获取')
             : loading.Success((
                 authCode: 'demo',
                 url: stress

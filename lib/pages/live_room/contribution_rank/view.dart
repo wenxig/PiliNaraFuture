@@ -6,7 +6,7 @@ import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show tabBarView;
 import 'package:pilinarafuture/common/widgets/view_sliver_safe_area.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/models/common/live/live_contribution_rank_type.dart';
 import 'package:pilinarafuture/models_new/live/live_contribution_rank/item.dart';
 import 'package:pilinarafuture/pages/live_room/contribution_rank/controller.dart';
@@ -170,7 +170,7 @@ class _ContributionRankTypeState extends State<_ContributionRankType>
                 itemExtent: 60,
               )
             : HttpError(onReload: _controller.onReload),
-      Error(:final errMsg) => HttpError(
+      Failure(:final errMsg) => HttpError(
         errMsg: errMsg,
         onReload: _controller.onReload,
       ),

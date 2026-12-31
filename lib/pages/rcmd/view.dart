@@ -8,7 +8,7 @@ import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart';
 import 'package:pilinarafuture/common/widgets/video_card/video_card_v.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/pages/rcmd/controller.dart';
 import 'package:pilinarafuture/pages/home/home_preview_scope.dart';
 import 'package:pilinarafuture/pages/rcmd/grid_layout.dart';
@@ -151,7 +151,7 @@ class _RcmdPageState extends State<RcmdPage>
                     : response.length,
               )
             : HttpError(onReload: controller.onReload),
-      Error(:final errMsg) => HttpError(
+      Failure(:final errMsg) => HttpError(
         errMsg: errMsg,
         onReload: controller.onReload,
       ),

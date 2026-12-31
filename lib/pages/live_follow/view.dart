@@ -5,7 +5,7 @@ import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/models_new/live/live_follow/item.dart';
 import 'package:pilinarafuture/pages/live_follow/controller.dart';
 import 'package:pilinarafuture/pages/live_follow/widgets/live_item_follow.dart';
@@ -86,7 +86,7 @@ class _LiveFollowPageState extends State<LiveFollowPage> {
                 itemCount: response.length,
               )
             : HttpError(onReload: _controller.onReload),
-      Error(:final errMsg) => HttpError(
+      Failure(:final errMsg) => HttpError(
         errMsg: errMsg,
         onReload: _controller.onReload,
       ),

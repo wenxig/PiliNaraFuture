@@ -2,7 +2,7 @@ import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pilinarafuture/pages/login/view.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pretty_qr_code/pretty_qr_code.dart';
 
 void main() {
@@ -45,7 +45,7 @@ void main() {
       await show(loading);
       expect(find.byType(PrettyQrView), findsNothing);
     }
-    await show(Error('network ' * 80), reduced: true);
+    await show(Failure('network ' * 80), reduced: true);
     await t.pump();
     expect(t.getSize(find.byKey(key)), const Size.square(200));
     await t.ensureVisible(find.bySubtype<FilledButton>());

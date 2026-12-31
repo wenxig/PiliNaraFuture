@@ -5,7 +5,7 @@ import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show tabBarView;
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/models/common/image_type.dart';
 import 'package:pilinarafuture/models_new/live/live_area_list/area_item.dart';
 import 'package:pilinarafuture/pages/live_area_detail/child/controller.dart';
@@ -159,7 +159,7 @@ class _LiveAreaDetailPageState extends State<LiveAreaDetailPage> {
                 parentAreaId: widget.parentAreaId,
                 showFirstFrame: _controller.showFirstFrame,
               ),
-      Error() => LiveAreaChildPage(
+      Failure() => LiveAreaChildPage(
         areaId: widget.areaId,
         parentAreaId: widget.parentAreaId,
         showFirstFrame: _controller.showFirstFrame,

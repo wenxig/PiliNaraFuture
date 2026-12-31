@@ -6,7 +6,7 @@ import 'dart:math' show log;
 import 'package:pilinarafuture/grpc/bilibili/community/service/dm/v1.pb.dart';
 import 'package:pilinarafuture/grpc/dm.dart';
 import 'package:pilinarafuture/services/danmaku/download_queue.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/http/danmaku.dart';
 import 'package:pilinarafuture/domain/danmaku/metadata.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';

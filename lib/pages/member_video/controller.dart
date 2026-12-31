@@ -1,7 +1,8 @@
 import 'dart:math' show max;
 
-import 'package:pilinarafuture/common/widgets/scroll_physics.dart' show ReloadMixin;
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
+    show ReloadMixin;
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/http/member.dart';
 import 'package:pilinarafuture/http/search.dart';
 import 'package:pilinarafuture/models/common/member/archive_order_type_app.dart';
@@ -399,25 +400,25 @@ class MemberVideoCtr
 
   @override
   Future<LoadingState<SpaceArchiveData>> customGetData() => _archiveLoader(
-        type: type,
-        mid: mid,
-        aid: isVideo
-            ? isLoadPrevious
-                  ? firstAid
-                  : lastAid
-            : null,
-        order: isVideo ? order : null,
-        sort: isVideo
-            ? isLoadPrevious
-                  ? .asc
-                  : null
-            : sort,
-        pn: type == .charging ? page : null,
-        next: next,
-        seasonId: seasonId,
-        seriesId: seriesId,
-        includeCursor: isLocating && page == 0,
-      );
+    type: type,
+    mid: mid,
+    aid: isVideo
+        ? isLoadPrevious
+              ? firstAid
+              : lastAid
+        : null,
+    order: isVideo ? order : null,
+    sort: isVideo
+        ? isLoadPrevious
+              ? .asc
+              : null
+        : sort,
+    pn: type == .charging ? page : null,
+    next: next,
+    seasonId: seasonId,
+    seriesId: seriesId,
+    includeCursor: isLocating && page == 0,
+  );
 
   void queryBySort() {
     if (isLoading) return;

@@ -4,7 +4,7 @@ import 'package:pilinarafuture/common/sliver_single_child_delegate.dart';
 import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/models/common/live/live_search_type.dart';
 import 'package:pilinarafuture/pages/live_search/child/controller.dart';
 import 'package:pilinarafuture/pages/live_search/widgets/live_search_room.dart';
@@ -124,7 +124,7 @@ class _LiveSearchChildPageState extends State<LiveSearchChildPage>
                 },
               )
             : HttpError(onReload: _controller.onReload),
-      Error(:final errMsg) => HttpError(
+      Failure(:final errMsg) => HttpError(
         errMsg: errMsg,
         onReload: _controller.onReload,
       ),

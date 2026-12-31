@@ -11,7 +11,7 @@ import 'package:pilinarafuture/common/widgets/flutter/list_tile.dart';
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/common/widgets/player_bar.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/models/common/mine_tab_type.dart';
 import 'package:pilinarafuture/models/common/nav_bar_config.dart';
 import 'package:pilinarafuture/pages/common/common_page.dart';
@@ -534,7 +534,7 @@ class _MediaPageState extends CommonPageState<MinePage>
             separatorBuilder: (_, _) => const SizedBox(width: 14),
           ),
         );
-      case Error(:final errMsg):
+      case Failure(:final errMsg):
         if (errMsg == null) return const SizedBox.shrink();
         child = SizedBox(
           height: 160,

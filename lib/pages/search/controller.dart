@@ -4,7 +4,7 @@ import 'package:pilinarafuture/router/navigation.dart';
 import 'dart:async';
 
 import 'package:pilinarafuture/common/widgets/dialog/dialog.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/http/search.dart';
 import 'package:pilinarafuture/models/search/suggest.dart';
 import 'package:pilinarafuture/models_new/search/search_rcmd/data.dart';

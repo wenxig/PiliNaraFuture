@@ -3,7 +3,7 @@ import 'package:pilinarafuture/i18n/strings.dart';
 import 'dart:async' show unawaited;
 
 import 'package:pilinarafuture/common/widgets/dialog/dialog.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/models_new/download/bili_download_entry_info.dart';
 import 'package:pilinarafuture/pages/common/multi_select/base.dart'
     show MultiSelectMixin;

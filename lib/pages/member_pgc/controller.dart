@@ -1,4 +1,4 @@
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/http/member.dart';
 import 'package:pilinarafuture/models/common/member/contribute_type.dart';
 import 'package:pilinarafuture/models_new/space/space/data.dart';

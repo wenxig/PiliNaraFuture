@@ -1,7 +1,8 @@
+import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/http/dynamics.dart';
 import 'package:pilinarafuture/http/fav.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/models_new/dynamic/dyn_topic_feed/item.dart';
 import 'package:pilinarafuture/models_new/dynamic/dyn_topic_feed/topic_card_list.dart';
 import 'package:pilinarafuture/models_new/dynamic/dyn_topic_feed/topic_sort_by_conf.dart';

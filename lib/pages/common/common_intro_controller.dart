@@ -1,10 +1,11 @@
+import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 
 import 'dart:async' show FutureOr, Timer;
 
 import 'package:pilinarafuture/http/fav.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/http/user.dart';
 import 'package:pilinarafuture/http/video.dart';
 import 'package:pilinarafuture/models/common/video/source_type.dart';

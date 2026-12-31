@@ -1,4 +1,4 @@
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/models/search/result.dart';
 import 'package:pilinarafuture/models/search/search_esports.dart';
 import 'package:pilinarafuture/pages/search_panel/video/controller.dart';

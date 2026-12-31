@@ -4,7 +4,7 @@ import 'dart:typed_data' show Uint8List;
 
 import 'package:pilinarafuture/grpc/bilibili/community/service/dm/v1.pb.dart';
 import 'package:pilinarafuture/grpc/dm.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:characters/characters.dart';
 import 'package:flutter/foundation.dart' show kDebugMode, debugPrint, compute;
 
@@ -121,10 +121,12 @@ abstract final class DanmakuDensityTrend {
         );
     if (allElems == null) return null;
 
-    final int stepMs = math.max(
-      _minStepMs,
-      durationMs ~/ _targetPointCount,
-    ).toInt();
+    final int stepMs = math
+        .max(
+          _minStepMs,
+          durationMs ~/ _targetPointCount,
+        )
+        .toInt();
     final pointCount = (durationMs / stepMs).ceil() + 1;
     if (pointCount <= 1) return null;
 
@@ -163,11 +165,15 @@ abstract final class DanmakuDensityTrend {
     final durationMinutes = durationMs / 1000 / 60;
     final density = elemCount / durationMinutes;
 
-    final densityFactor = math.sqrt(math.max(1.0, density / _baseDensityPerMin));
+    final densityFactor = math.sqrt(
+      math.max(1.0, density / _baseDensityPerMin),
+    );
     final calculatedWindow = _baseWindowMs / densityFactor;
 
     final maxAllowedWindow = durationMs * 0.12;
-    return calculatedWindow.clamp(_minWindowMs, _maxWindowMs).clamp(0, maxAllowedWindow);
+    return calculatedWindow
+        .clamp(_minWindowMs, _maxWindowMs)
+        .clamp(0, maxAllowedWindow);
   }
 
   static List<double>? _buildGaussian(
@@ -189,8 +195,14 @@ abstract final class DanmakuDensityTrend {
       final weight = _dispval(elem);
       if (weight <= 0) continue;
 
-      final startIdx = ((progress - range) / stepMs).floor().clamp(0, pointCount - 1);
-      final endIdx = ((progress + range) / stepMs).ceil().clamp(0, pointCount - 1);
+      final startIdx = ((progress - range) / stepMs).floor().clamp(
+        0,
+        pointCount - 1,
+      );
+      final endIdx = ((progress + range) / stepMs).ceil().clamp(
+        0,
+        pointCount - 1,
+      );
 
       for (var i = startIdx; i <= endIdx; i++) {
         final ti = i * stepMs;

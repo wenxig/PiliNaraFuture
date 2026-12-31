@@ -1,4 +1,4 @@
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/pages/common/common_controller.dart';
 import 'package:flutter/foundation.dart' show debugPrintStack;
 import 'package:get/get.dart';
@@ -62,13 +62,13 @@ abstract class CommonListController<R, T> extends CommonController<R, T> {
         }
         page++;
       } else {
-        if (isRefresh && !handleError(res is Error ? res.errMsg : null)) {
-          loadingState.value = res as Error;
+        if (isRefresh && !handleError(res is Failure ? res.errMsg : null)) {
+          loadingState.value = res as Failure;
         }
       }
     } catch (error, stack) {
       if (revision != _revision || isClosed) return;
-      if (isRefresh) loadingState.value = Error(error.toString());
+      if (isRefresh) loadingState.value = Failure(error.toString());
       debugPrintStack(label: error.toString(), stackTrace: stack);
     } finally {
       if (revision == _revision) isLoading = false;

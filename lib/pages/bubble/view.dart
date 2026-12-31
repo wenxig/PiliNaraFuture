@@ -8,7 +8,7 @@ import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show tabBarView;
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/models_new/bubble/dyn_list.dart';
 import 'package:pilinarafuture/pages/bubble/controller.dart';
 import 'package:pilinarafuture/utils/extension/scroll_controller_ext.dart';
@@ -217,7 +217,7 @@ class _BubblePageState extends State<BubblePage>
           );
         }
         return HttpError(onReload: _controller.onReload);
-      case Error(:final errMsg):
+      case Failure(:final errMsg):
         return HttpError(errMsg: errMsg, onReload: _controller.onReload);
     }
   }

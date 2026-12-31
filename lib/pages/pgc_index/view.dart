@@ -5,7 +5,7 @@ import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/self_sized_horizontal_list.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/models_new/pgc/pgc_index_condition/data.dart';
 import 'package:pilinarafuture/models_new/pgc/pgc_index_condition/sort.dart';
 import 'package:pilinarafuture/models_new/pgc/pgc_index_condition/value.dart';
@@ -95,7 +95,7 @@ class _PgcIndexPageState extends State<PgcIndexPage>
           );
         },
       ),
-      Error(:final errMsg) => scrollErrorWidget(
+      Failure(:final errMsg) => scrollErrorWidget(
         errMsg: errMsg,
         onReload: () => _ctr
           ..conditionState.value = LoadingState.loading()
@@ -250,7 +250,7 @@ class _PgcIndexPageState extends State<PgcIndexPage>
                 itemCount: response.length,
               )
             : HttpError(onReload: _ctr.onReload),
-      Error(:final errMsg) => HttpError(
+      Failure(:final errMsg) => HttpError(
         errMsg: errMsg,
         onReload: _ctr.onReload,
       ),

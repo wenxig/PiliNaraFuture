@@ -1,7 +1,7 @@
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/models_new/fav/fav_folder/list.dart';
 import 'package:pilinarafuture/pages/common/common_intro_controller.dart';
 import 'package:pilinarafuture/utils/bili_utils.dart';
@@ -125,7 +125,7 @@ class _FavPanelState extends State<FavPanel> {
             );
           },
         );
-      case Error(:final errMsg):
+      case Failure(:final errMsg):
         return scrollErrorWidget(
           errMsg: errMsg,
           controller: widget.scrollController,

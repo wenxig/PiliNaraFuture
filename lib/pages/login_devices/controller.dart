@@ -1,4 +1,4 @@
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/http/login.dart';
 import 'package:pilinarafuture/models_new/login_devices/data.dart';
 import 'package:pilinarafuture/models_new/login_devices/device.dart';

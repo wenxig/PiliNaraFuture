@@ -4,7 +4,7 @@ import 'dart:async';
 
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/http/dynamics.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/models_new/article/article_list/article.dart';
 import 'package:pilinarafuture/pages/article/listen/speech_text.dart';
 import 'package:pilinarafuture/common/widgets/node_slider.dart';

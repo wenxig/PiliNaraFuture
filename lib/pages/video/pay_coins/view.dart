@@ -9,7 +9,7 @@ import 'dart:math' show max;
 import 'package:pilinarafuture/common/assets.dart';
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show tabBarScrollPhysics;
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/http/user.dart';
 import 'package:pilinarafuture/pages/common/publish/publish_route.dart';
 import 'package:pilinarafuture/design/image_dimensions.dart';

@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:pilinarafuture/http/dynamics.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/models/common/dynamic/dynamics_type.dart';
 import 'package:pilinarafuture/models/dynamics/up.dart';
 import 'package:pilinarafuture/pages/common/common_data_controller.dart';
@@ -92,10 +92,12 @@ class DynamicsController
   void markUpRead(UpItem item) {
     if (item.hasUpdate != true || item.mid <= 0) return;
     item.hasUpdate = false;
-    _upRead.markRead(Accounts.main.mid, item.mid).catchError(
-      (Object error, StackTrace stackTrace) =>
-          logger.e('保存动态已读状态失败', error: error, stackTrace: stackTrace),
-    );
+    _upRead
+        .markRead(Accounts.main.mid, item.mid)
+        .catchError(
+          (Object error, StackTrace stackTrace) =>
+              logger.e('保存动态已读状态失败', error: error, stackTrace: stackTrace),
+        );
   }
 
   Future<void> singleRefresh() {
@@ -114,8 +116,7 @@ class DynamicsController
   }
 
   @override
-  Future<void> showRefresh() =>
-      _showRefreshFor(controller);
+  Future<void> showRefresh() => _showRefreshFor(controller);
 
   Future<void> _showRefreshFor(DynamicsTabController? ctr) {
     final refreshState = ctr?.refreshKey.currentState;
@@ -239,7 +240,9 @@ class DynamicsController
       _upRead.filterRead(
         account,
         items,
-        isCurrent: () => !isClosed && generation == _upListGeneration &&
+        isCurrent: () =>
+            !isClosed &&
+            generation == _upListGeneration &&
             account == Accounts.main.mid,
         onChange: loadingState.refresh,
       );

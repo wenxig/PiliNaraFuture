@@ -1,6 +1,6 @@
 import 'package:pilinarafuture/http/api.dart';
 import 'package:pilinarafuture/http/init.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/models_new/blacklist/data.dart';
 import 'package:pilinarafuture/utils/accounts.dart';
 
@@ -22,7 +22,7 @@ abstract final class BlackHttp {
     if (res.data['code'] == 0) {
       return Success(BlackListData.fromJson(res.data['data']));
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 }

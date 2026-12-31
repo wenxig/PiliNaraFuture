@@ -9,7 +9,7 @@ import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/sliver/sliver_pinned_header.dart';
 import 'package:pilinarafuture/common/widgets/view_insets_safe_area.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/models_new/dynamic/dyn_mention/group.dart';
 import 'package:pilinarafuture/models_new/dynamic/dyn_mention/item.dart';
 import 'package:pilinarafuture/pages/dynamics_mention/controller.dart';
@@ -76,7 +76,7 @@ class _DynMentionPanelState
   @override
   void initState() {
     super.initState();
-    if (_controller.loadingState.value is Error) {
+    if (_controller.loadingState.value is Failure) {
       _controller.onReload();
     }
   }
@@ -296,7 +296,7 @@ class _DynMentionPanelState
                 ],
               )
             : HttpError(onReload: _controller.onReload),
-      Error(:final errMsg) => HttpError(
+      Failure(:final errMsg) => HttpError(
         errMsg: errMsg,
         onReload: _controller.onReload,
       ),

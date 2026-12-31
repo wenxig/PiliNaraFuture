@@ -1,5 +1,6 @@
+import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/http/pgc.dart';
 import 'package:pilinarafuture/models/common/pgc_review_type.dart';
 import 'package:pilinarafuture/models_new/pgc/pgc_review/data.dart';

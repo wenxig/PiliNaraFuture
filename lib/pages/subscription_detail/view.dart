@@ -3,7 +3,7 @@ import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/models_new/sub/sub/list.dart';
 import 'package:pilinarafuture/models_new/sub/sub_detail/data.dart';
 import 'package:pilinarafuture/models_new/sub/sub_detail/media.dart';
@@ -94,7 +94,7 @@ class _SubDetailPageState extends State<SubDetailPage>
                 itemCount: response.length,
               )
             : HttpError(onReload: controller.onReload),
-      Error(:final errMsg) => HttpError(
+      Failure(:final errMsg) => HttpError(
         errMsg: errMsg,
         onReload: controller.onReload,
       ),
@@ -106,7 +106,7 @@ class _SubDetailPageState extends State<SubDetailPage>
     if (info != null) return _buildAppBar(theme, padding, info);
     return Obx(() {
       return switch (controller.loadingState.value) {
-        Loading() || Error() => const SliverAppBar(),
+        Loading() || Failure() => const SliverAppBar(),
         Success() => _buildAppBar(theme, padding, controller.subInfo!),
       };
     });

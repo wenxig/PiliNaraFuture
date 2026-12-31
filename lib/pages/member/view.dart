@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 
@@ -17,7 +18,7 @@ import 'package:pilinarafuture/common/widgets/scroll_behavior.dart'
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show tabBarView;
 import 'package:pilinarafuture/http/live.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/http/user.dart';
 import 'package:pilinarafuture/models_new/live/live_medal_wall/data.dart';
 import 'package:pilinarafuture/models_new/space/space/data.dart';
@@ -104,7 +105,7 @@ class _MemberPageState extends State<MemberPage> {
         () => switch (_userController.loadingState.value) {
           Loading() => m3eLoading,
           Success(:final response) => _space(response, theme, padding),
-          Error(:final errMsg) => scrollErrorWidget(
+          Failure(:final errMsg) => scrollErrorWidget(
             errMsg: errMsg,
             onReload: _userController.onReload,
           ),

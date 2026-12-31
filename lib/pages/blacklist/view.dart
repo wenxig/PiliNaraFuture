@@ -11,7 +11,7 @@ import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart';
 import 'package:pilinarafuture/common/widgets/sliver_wrap.dart';
 import 'package:pilinarafuture/common/widgets/view_sliver_safe_area.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/models/common/enum_with_label.dart';
 import 'package:pilinarafuture/models_new/blacklist/list.dart';
 import 'package:pilinarafuture/pages/blacklist/controller.dart';
@@ -301,7 +301,7 @@ class _BlackListPageState extends State<BlackListPage>
                 },
               )
             : HttpError(onReload: _blackListController.onReload),
-      Error(:final errMsg) => HttpError(
+      Failure(:final errMsg) => HttpError(
         errMsg: errMsg,
         onReload: _blackListController.onReload,
       ),

@@ -1,4 +1,4 @@
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/http/reply.dart';
 import 'package:pilinarafuture/models_new/emote/package.dart';
 import 'package:pilinarafuture/pages/common/common_list_controller.dart';

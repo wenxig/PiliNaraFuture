@@ -6,7 +6,7 @@ import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show tabBarView;
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/models/common/image_type.dart';
 import 'package:pilinarafuture/models_new/live/live_area_list/area_item.dart';
 import 'package:pilinarafuture/models_new/live/live_area_list/area_list.dart';
@@ -172,7 +172,7 @@ class _LiveAreaPageState extends State<LiveAreaPage> {
                 ],
               )
             : scrollErrorWidget(onReload: _controller.onReload),
-      Error(:final errMsg) => scrollErrorWidget(
+      Failure(:final errMsg) => scrollErrorWidget(
         errMsg: errMsg,
         onReload: _controller.onReload,
       ),

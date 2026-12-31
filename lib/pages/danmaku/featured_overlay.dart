@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/common/app_motion.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/pages/danmaku/entrance.dart';
@@ -11,7 +12,7 @@ import 'package:pilinarafuture/grpc/bilibili/community/service/dm/v1.pb.dart';
 import 'package:pilinarafuture/http/dynamics.dart';
 import 'package:pilinarafuture/http/danmaku.dart';
 import 'package:pilinarafuture/http/init.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/models/dynamics/vote_model.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
 import 'package:pilinarafuture/utils/accounts.dart';
@@ -62,7 +63,7 @@ class _FeaturedDanmakuOverlayState extends State<FeaturedDanmakuOverlay> {
           submitGrade: (id, score) {
             if (!Accounts.main.isLogin) {
               return Future.value(
-                Error(tr('pages.danmaku.featured_overlay.error_18ea8aee')),
+                Failure(tr('pages.danmaku.featured_overlay.error_18ea8aee')),
               );
             }
             return DanmakuHttp.grade(

@@ -12,7 +12,7 @@ import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/selection_text.dart';
 import 'package:pilinarafuture/common/widgets/sliver/sliver_pinned_header.dart';
 import 'package:pilinarafuture/http/constants.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/models_new/dynamic/dyn_topic_feed/fold_card_item.dart';
 import 'package:pilinarafuture/models_new/dynamic/dyn_topic_feed/item.dart';
 import 'package:pilinarafuture/models_new/dynamic/dyn_topic_top/top_details.dart';
@@ -377,7 +377,7 @@ class _DynTopicPageState extends State<DynTopicPage>
                       itemCount: response.length,
                     )
             : HttpError(onReload: _controller.onReload),
-      Error(:final errMsg) => HttpError(
+      Failure(:final errMsg) => HttpError(
         errMsg: errMsg,
         onReload: _controller.onReload,
       ),

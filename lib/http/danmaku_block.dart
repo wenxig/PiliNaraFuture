@@ -1,6 +1,6 @@
 import 'package:pilinarafuture/http/api.dart';
 import 'package:pilinarafuture/http/init.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/models/user/danmaku_block.dart';
 import 'package:pilinarafuture/utils/accounts.dart';
 import 'package:dio/dio.dart';
@@ -11,7 +11,7 @@ abstract final class DanmakuFilterHttp {
     if (res.data['code'] == 0) {
       return Success(DanmakuBlockDataModel.fromJson(res.data['data']));
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -27,7 +27,7 @@ abstract final class DanmakuFilterHttp {
     if (res.data['code'] == 0) {
       return const Success(null);
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -47,7 +47,7 @@ abstract final class DanmakuFilterHttp {
     if (res.data['code'] == 0) {
       return Success(SimpleRule.fromJson(res.data['data']));
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 }

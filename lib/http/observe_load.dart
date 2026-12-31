@@ -1,4 +1,4 @@
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/observability/performance.dart';
 
 Future<LoadingState<T>> observeLoad<T>(
@@ -7,5 +7,9 @@ Future<LoadingState<T>> observeLoad<T>(
 ) => appPerformance.measure(
   operation,
   load,
-  classify: (state) => state.isSuccess ? Outcome.success : Outcome.failed,
+  classify: (state) => switch (state) {
+    Success() => Outcome.success,
+    Failure(kind: FailureKind.cancelled) => Outcome.cancelled,
+    _ => Outcome.failed,
+  },
 );

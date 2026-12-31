@@ -1,9 +1,10 @@
+import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 
 import 'dart:convert';
 
 import 'package:pilinarafuture/http/danmaku_block.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/models/common/dm_block_type.dart';
 import 'package:pilinarafuture/models/user/danmaku_block.dart';
 import 'package:archive/archive.dart' show getCrc32;
@@ -62,12 +63,12 @@ class DanmakuBlockController extends GetxController
           SmartDialog.showToast(toast);
         }
       } else {
-        syncState.value = Error(result.toString());
+        syncState.value = Failure(result.toString());
         result.toast();
       }
     } catch (error) {
       if (isClosed) return;
-      syncState.value = Error(error.toString());
+      syncState.value = Failure(error.toString());
       syncState.value.toast();
     } finally {
       _querying = false;

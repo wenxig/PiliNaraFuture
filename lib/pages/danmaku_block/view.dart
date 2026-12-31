@@ -8,7 +8,7 @@ import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show tabBarView;
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/models/common/dm_block_type.dart';
 import 'package:pilinarafuture/models/user/danmaku_block.dart';
 import 'package:pilinarafuture/models/user/danmaku_rule.dart';
@@ -176,7 +176,7 @@ class _DanmakuBlockPageState extends State<DanmakuBlockPage> {
                       child: Obx(
                         () => switch (_controller.syncState.value) {
                           Loading() => m3eLoading,
-                          Error(:final errMsg) => scrollErrorWidget(
+                          Failure(:final errMsg) => scrollErrorWidget(
                             errMsg: errMsg,
                             onReload: _controller.queryDanmakuFilter,
                           ),

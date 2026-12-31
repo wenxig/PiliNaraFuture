@@ -4,7 +4,7 @@ import 'dart:math';
 
 import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/models_new/space_setting/privacy.dart';
 import 'package:pilinarafuture/pages/space_setting/controller.dart';
 import 'package:get/get.dart';
@@ -90,7 +90,7 @@ class _SpaceSettingPageState extends State<SpaceSettingPage> {
                   );
                 },
               ),
-      Error(:final errMsg) => scrollErrorWidget(
+      Failure(:final errMsg) => scrollErrorWidget(
         errMsg: errMsg,
         onReload: _controller.onReload,
       ),

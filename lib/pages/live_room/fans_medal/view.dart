@@ -1,7 +1,7 @@
 import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/models_new/live/live_fans_medal/item.dart';
 import 'package:pilinarafuture/pages/fans_medal/controller.dart';
 import 'package:pilinarafuture/pages/live_room/controller.dart';
@@ -57,7 +57,7 @@ class _FansMedalPanelState extends State<FansMedalPanel> {
           child: Obx(() {
             return switch (_medalController.loadingState.value) {
               Loading() => const SizedBox(height: 160, child: m3eLoading),
-              Error(:final errMsg) => _ErrorView(
+              Failure(:final errMsg) => _ErrorView(
                 error:
                     errMsg ??
                     tr('pages.live_room.fans_medal.view.error_d1d04482'),

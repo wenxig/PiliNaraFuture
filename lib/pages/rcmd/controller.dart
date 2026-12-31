@@ -1,5 +1,6 @@
+import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/http/video.dart';
 import 'package:pilinarafuture/models/common/rcmd_source.dart';
 import 'package:pilinarafuture/models/model_rec_video_item.dart';
@@ -79,7 +80,7 @@ class RcmdController
         ),
       };
     } catch (e) {
-      return Error(e.toString());
+      return Failure(e.toString());
     }
   }
 
@@ -93,20 +94,20 @@ class RcmdController
     if (isClosed || generation != _generation) return const Success([]);
 
     final lists = <List<BaseRcmdVideoItemModel>>[];
-    Error? error;
+    Failure? error;
     for (var i = 0; i < results.length; i++) {
       switch (results[i]) {
         case Success(:final response):
           lists.add(response);
           _sourcePages[sources[i]] = (_sourcePages[sources[i]] ?? 0) + 1;
-        case Error failure:
+        case Failure failure:
           error = failure;
           logger.w('${sources[i].label}推荐获取失败: $failure');
         default:
       }
     }
     if (lists.isEmpty) {
-      return error ?? Error(tr('pages.rcmd.controller.error_fef75faa'));
+      return error ?? Failure(tr('pages.rcmd.controller.error_fef75faa'));
     }
     if (sources.length == 1) {
       return Success(RcmdQuality.improve(lists.single));
@@ -238,7 +239,7 @@ class RcmdController
         }
         _replaceOnNextBatch = false;
         page++;
-      } else if (res case Error failure) {
+      } else if (res case Failure failure) {
         if (isRefresh &&
             (_replaceOnNextBatch ||
                 !enableSaveLastData ||

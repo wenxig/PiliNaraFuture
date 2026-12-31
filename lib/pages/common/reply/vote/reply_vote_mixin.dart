@@ -1,6 +1,6 @@
 import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
     show MainListReply, VoteCard, ReplyInfo;
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/pages/common/common_list_controller.dart';
 
 mixin ReplyVoteMixin on CommonListController<MainListReply, ReplyInfo> {

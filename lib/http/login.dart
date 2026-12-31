@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'package:pilinarafuture/common/constants.dart';
 import 'package:pilinarafuture/http/api.dart';
 import 'package:pilinarafuture/http/init.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/models/login/captcha_config.dart';
 import 'package:pilinarafuture/models_new/login_devices/data.dart';
 import 'package:pilinarafuture/utils/accounts.dart';
@@ -47,10 +47,10 @@ abstract final class LoginHttp {
         final Map<String, dynamic> data = res.data['data'];
         return Success((authCode: data['auth_code'], url: data['url']));
       } catch (e, s) {
-        return Error('$e\n\n$s');
+        return Failure('$e\n\n$s');
       }
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -471,7 +471,7 @@ abstract final class LoginHttp {
     if (res.data['code'] == 0) {
       return const Success(null);
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -496,7 +496,7 @@ abstract final class LoginHttp {
     if (res.data['code'] == 0) {
       return Success(LoginDevicesData.fromJson(res.data['data']));
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 }

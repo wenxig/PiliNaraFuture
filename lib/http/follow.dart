@@ -1,7 +1,7 @@
 import 'package:pilinarafuture/http/api.dart';
 import 'package:pilinarafuture/http/error_msg.dart';
 import 'package:pilinarafuture/http/init.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/models_new/follow/data.dart';
 import 'package:pilinarafuture/utils/accounts.dart';
 import 'package:dio/dio.dart' show Options, Headers;
@@ -26,7 +26,7 @@ abstract final class FollowHttp {
     if (res.data['code'] == 0) {
       return Success(FollowData.fromJson(res.data['data']));
     } else {
-      return Error(errorMsg[res.data['code']] ?? res.data['message']);
+      return Failure(errorMsg[res.data['code']] ?? res.data['message']);
     }
   }
 
@@ -48,7 +48,7 @@ abstract final class FollowHttp {
     if (res.data['code'] == 0) {
       return const Success(null);
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 }

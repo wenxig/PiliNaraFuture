@@ -1,7 +1,7 @@
 import 'package:pilinarafuture/http/api.dart';
 import 'package:pilinarafuture/http/fav.dart';
 import 'package:pilinarafuture/http/init.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/models_new/space/space_fav/data.dart';
 import 'package:pilinarafuture/models_new/space/space_fav/list.dart';
 import 'package:pilinarafuture/pages/common/common_data_controller.dart';

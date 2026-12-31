@@ -7,7 +7,7 @@ import 'dart:io' show Directory, File;
 import 'package:pilinarafuture/grpc/dm.dart';
 import 'package:pilinarafuture/http/download.dart';
 import 'package:pilinarafuture/http/init.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/http/sponsor_block.dart';
 import 'package:pilinarafuture/http/video.dart';
 import 'package:pilinarafuture/models/common/video/base_quality.dart';
@@ -483,7 +483,7 @@ class DownloadService extends GetxService {
                 .map(DownloadPlaybackSkipSegment.fromSegmentItemModel)
                 .toList(),
           );
-        case Error(:final code) when code != 404:
+        case Failure(:final code) when code != 404:
           if (kDebugMode) {
             debugPrint('download sponsorblock failed: $res');
           }

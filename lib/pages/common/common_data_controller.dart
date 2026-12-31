@@ -1,4 +1,4 @@
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/pages/common/common_controller.dart';
 import 'package:get/get.dart';
 
@@ -16,8 +16,8 @@ abstract class CommonDataController<R, T> extends CommonController<R, T> {
         loadingState.value = res as LoadingState<T>;
       }
     } else {
-      if (isRefresh && !handleError(res is Error ? res.errMsg : null)) {
-        loadingState.value = res as Error;
+      if (isRefresh && !handleError(res is Failure ? res.errMsg : null)) {
+        loadingState.value = res as Failure;
       }
     }
     isLoading = false;

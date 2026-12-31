@@ -2,7 +2,7 @@ import 'package:pilinarafuture/i18n/strings.dart';
 
 import 'dart:async' show StreamSubscription, Timer;
 
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/http/search.dart';
 import 'package:pilinarafuture/models/common/search/article_search_type.dart';
 import 'package:pilinarafuture/models/common/search/search_type.dart';

@@ -1,4 +1,4 @@
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/http/video.dart';
 import 'package:pilinarafuture/models/model_hot_video_item.dart';
 import 'package:pilinarafuture/pages/common/common_controller.dart'
@@ -166,8 +166,8 @@ class HotController
           }
           break;
         } else {
-          if (isRefresh && !handleError(res is Error ? res.errMsg : null)) {
-            loadingState.value = res as Error;
+          if (isRefresh && !handleError(res is Failure ? res.errMsg : null)) {
+            loadingState.value = res as Failure;
           } else if (!isRefresh && filterActive) {
             hitAutoLoadCap = true;
             loadingState.refresh();

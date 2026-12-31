@@ -2,7 +2,7 @@ import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
     show SearchItem;
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/models/common/reply/reply_search_type.dart';
 import 'package:pilinarafuture/pages/video/reply_search_item/child/controller.dart';
 import 'package:pilinarafuture/pages/video/reply_search_item/child/widgets/item.dart';
@@ -68,7 +68,7 @@ class _ReplySearchChildPageState extends State<ReplySearchChildPage>
                 itemCount: response.length,
               )
             : HttpError(onReload: _controller.onReload),
-      Error(:final errMsg) => HttpError(
+      Failure(:final errMsg) => HttpError(
         errMsg: errMsg,
         onReload: _controller.onReload,
       ),

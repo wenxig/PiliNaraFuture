@@ -4,7 +4,7 @@ import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart';
 import 'package:pilinarafuture/common/widgets/sliver/sliver_floating_header.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/models_new/space/space_audio/item.dart';
 import 'package:pilinarafuture/pages/member_audio/controller.dart';
 import 'package:pilinarafuture/pages/member_audio/widgets/item.dart';
@@ -119,7 +119,7 @@ class _MemberAudioState extends State<MemberAudio>
                 ],
               )
             : HttpError(onReload: _controller.onReload),
-      Error(:final errMsg) => HttpError(
+      Failure(:final errMsg) => HttpError(
         errMsg: errMsg,
         onReload: _controller.onReload,
       ),

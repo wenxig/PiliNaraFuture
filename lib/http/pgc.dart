@@ -1,7 +1,7 @@
 import 'package:pilinarafuture/http/api.dart';
 import 'package:pilinarafuture/http/endpoint.dart';
 import 'package:pilinarafuture/http/init.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/models/common/pgc_review_type.dart';
 import 'package:pilinarafuture/models_new/pgc/pgc_index_condition/data.dart';
 import 'package:pilinarafuture/models_new/pgc/pgc_index_result/data.dart';
@@ -34,7 +34,7 @@ abstract final class PgcHttp {
     if (res.data['code'] == 0) {
       return Success(PgcIndexResult.fromJson(res.data['data']));
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -54,7 +54,7 @@ abstract final class PgcHttp {
     if (res.data['code'] == 0) {
       return Success(PgcIndexConditionData.fromJson(res.data['data']));
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -87,7 +87,7 @@ abstract final class PgcHttp {
     if (res.data['code'] == 0) {
       return Success(PgcIndexResult.fromJson(res.data['data']).list);
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -107,7 +107,7 @@ abstract final class PgcHttp {
     if (res.data['code'] == 0) {
       return Success(PgcTimeline.fromJson(res.data).result);
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -130,7 +130,7 @@ abstract final class PgcHttp {
     if (res.data['code'] == 0) {
       return Success(PgcReviewData.fromJson(res.data['data']));
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -151,7 +151,7 @@ abstract final class PgcHttp {
     if (res.data['code'] == 0) {
       return const Success(null);
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -172,7 +172,7 @@ abstract final class PgcHttp {
     if (res.data['code'] == 0) {
       return const Success(null);
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -196,7 +196,7 @@ abstract final class PgcHttp {
     if (res.data['code'] == 0) {
       return const Success(null);
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -220,7 +220,7 @@ abstract final class PgcHttp {
     if (res.data['code'] == 0) {
       return const Success(null);
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -240,7 +240,7 @@ abstract final class PgcHttp {
     if (res.data['code'] == 0) {
       return const Success(null);
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -252,7 +252,7 @@ abstract final class PgcHttp {
     if (res.data['code'] == 0) {
       return Success(res.data['result']);
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 }

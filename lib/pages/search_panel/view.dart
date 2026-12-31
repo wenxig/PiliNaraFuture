@@ -2,7 +2,7 @@ import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/history_scroll.dart';
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/models/common/search/search_type.dart';
 import 'package:pilinarafuture/models/search/result.dart';
 import 'package:pilinarafuture/pages/search_panel/controller.dart';
@@ -91,7 +91,7 @@ abstract class CommonSearchPanelState<
     return switch (loadingState) {
       Loading() => buildLoading,
       Success(:final response) => buildSuccess(response),
-      Error(:final errMsg) => HttpError(
+      Failure(:final errMsg) => HttpError(
         errMsg: errMsg,
         onReload: controller.onReload,
       ),

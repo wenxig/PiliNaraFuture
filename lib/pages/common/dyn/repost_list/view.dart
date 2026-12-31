@@ -3,8 +3,9 @@ import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart';
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show platformAlwaysClampingPhysics;
-import 'package:pilinarafuture/grpc/bilibili/app/dynamic/v2.pb.dart' show DynamicItem;
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/grpc/bilibili/app/dynamic/v2.pb.dart'
+    show DynamicItem;
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/pages/common/dyn/common_dyn_page.dart';
 import 'package:pilinarafuture/pages/common/dyn/repost_list/controller.dart';
 import 'package:pilinarafuture/pages/common/dyn/repost_list/widgets/item.dart';
@@ -44,7 +45,7 @@ class DynRepostPage extends StatelessWidget {
                   },
                 )
               : HttpError(onReload: controller.onReload),
-        Error(:final errMsg) => HttpError(
+        Failure(:final errMsg) => HttpError(
           errMsg: errMsg,
           onReload: controller.onReload,
         ),

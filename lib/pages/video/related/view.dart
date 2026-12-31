@@ -7,7 +7,7 @@ import 'package:pilinarafuture/common/sliver_single_child_delegate.dart';
 import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/video_card/video_card_h.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/models/model_hot_video_item.dart';
 import 'package:pilinarafuture/pages/video/related/controller.dart';
 import 'package:pilinarafuture/utils/extension/get_ext.dart';
@@ -204,7 +204,7 @@ class _RelatedVideoPanelState extends State<RelatedVideoPanel> {
                 itemCount: response.length,
               )
             : const SliverToBoxAdapter(),
-      Error(:final errMsg) => HttpError(
+      Failure(:final errMsg) => HttpError(
         errMsg: errMsg,
         onReload: _relatedController.onReload,
       ),

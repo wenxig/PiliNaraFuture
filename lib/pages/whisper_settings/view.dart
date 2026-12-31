@@ -4,7 +4,7 @@ import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/grpc/bilibili/app/im/v1.pb.dart'
     show IMSettingType, Setting;
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/pages/whisper_settings/controller.dart';
 import 'package:pilinarafuture/pages/whisper_settings/widgets/item.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
@@ -182,7 +182,7 @@ class _WhisperSettingsPageState extends State<WhisperSettingsPage> {
             );
           },
         );
-      case Error(:final errMsg):
+      case Failure(:final errMsg):
         return scrollErrorWidget(
           errMsg: errMsg,
           onReload: _controller.onReload,

@@ -1,7 +1,8 @@
+import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/http/dynamics.dart';
 import 'package:pilinarafuture/http/fav.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/http/video.dart';
 import 'package:pilinarafuture/models/common/image_preview_type.dart';
 import 'package:pilinarafuture/models/dynamics/article_content_model.dart'
@@ -143,7 +144,7 @@ class ArticleController extends CommonDynController
       }
       return true;
     } else {
-      if (allowFallback) loadingState.value = res as Error;
+      if (allowFallback) loadingState.value = res as Failure;
       return false;
     }
   }
@@ -176,7 +177,7 @@ class ArticleController extends CommonDynController
       }
       return true;
     } else {
-      loadingState.value = res as Error;
+      loadingState.value = res as Failure;
       return false;
     }
   }

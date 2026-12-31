@@ -1,5 +1,5 @@
 import 'package:pilinarafuture/http/fav.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/http/pgc.dart';
 import 'package:pilinarafuture/models/common/home_tab_type.dart';
 import 'package:pilinarafuture/models_new/fav/fav_pgc/list.dart';
@@ -129,7 +129,7 @@ class PgcController
       }
       followPage++;
     } else if (isRefresh) {
-      followState.value = res as Error;
+      followState.value = res as Failure;
     }
     followLoading = false;
   }

@@ -8,7 +8,7 @@ import 'dart:io';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/http/api.dart';
 import 'package:pilinarafuture/http/constants.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/http/retry_interceptor.dart';
 import 'package:pilinarafuture/http/user.dart';
 import 'package:pilinarafuture/services/logger.dart';

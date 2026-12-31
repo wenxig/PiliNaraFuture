@@ -1,4 +1,4 @@
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/http/search.dart';
 import 'package:pilinarafuture/models_new/search/search_trending/data.dart';
 import 'package:pilinarafuture/models_new/search/search_trending/list.dart';

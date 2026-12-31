@@ -14,7 +14,7 @@ import 'package:pilinarafuture/domain/tuples.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/grpc/bilibili/app/im/v1.pbenum.dart'
     show IMSettingType;
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/models_new/msg/msg_like/item.dart';
 import 'package:pilinarafuture/pages/msg_feed_top/like_me/controller.dart';
 import 'package:pilinarafuture/pages/whisper_settings/view.dart';
@@ -136,7 +136,7 @@ class _LikeMePageState extends State<LikeMePage> {
             return HttpError(onReload: _likeMeController.onReload);
           },
         );
-      case Error(:final errMsg):
+      case Failure(:final errMsg):
         return HttpError(errMsg: errMsg, onReload: _likeMeController.onReload);
     }
   }

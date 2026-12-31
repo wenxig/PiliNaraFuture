@@ -10,7 +10,7 @@ import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show tabBarScrollPhysics;
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/models_new/history/list.dart';
 import 'package:pilinarafuture/pages/history/base_controller.dart';
 import 'package:pilinarafuture/pages/history/controller.dart';
@@ -217,7 +217,7 @@ class _HistoryPageState extends State<HistoryPage>
                 itemCount: response.length,
               )
             : HttpError(onReload: _historyController.onReload),
-      Error(:final errMsg) => HttpError(
+      Failure(:final errMsg) => HttpError(
         errMsg: errMsg,
         onReload: _historyController.onReload,
       ),

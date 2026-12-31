@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 
 import 'dart:async' show StreamSubscription, Timer;
@@ -5,7 +6,7 @@ import 'dart:math' as math;
 
 import 'package:pilinarafuture/common/widgets/dialog/simple_dialog_option.dart';
 import 'package:pilinarafuture/common/widgets/progress_bar/segment_progress_bar.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/http/sponsor_block.dart';
 import 'package:pilinarafuture/models/common/sponsor_block/segment_model.dart';
 import 'package:pilinarafuture/models/common/sponsor_block/segment_type.dart';
@@ -84,7 +85,7 @@ mixin BlockMixin on GetxController {
     switch (result) {
       case Success<List<SegmentItemModel>>(:final response):
         handleSBData(response);
-      case Error(:final code) when code != 404:
+      case Failure(:final code) when code != 404:
         if (kDebugMode) {
           result.toast();
         }

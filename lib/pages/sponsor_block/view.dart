@@ -3,7 +3,7 @@ import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
 import 'package:pilinarafuture/domain/tuples.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/http/sponsor_block.dart';
 import 'package:pilinarafuture/models/common/sponsor_block/segment_type.dart';
 import 'package:pilinarafuture/models/common/sponsor_block/skip_type.dart';
@@ -344,7 +344,7 @@ class _SponsorBlockPageState extends State<SponsorBlockPage> {
           response.toString(),
           style: subTitleStyle,
         ),
-        Error(:final errMsg) => Text(
+        Failure(:final errMsg) => Text(
           errMsg ?? tr('pages.sponsor_block.view.text_24ad6a3d'),
           style: subTitleStyle.copyWith(color: theme.colorScheme.error),
         ),

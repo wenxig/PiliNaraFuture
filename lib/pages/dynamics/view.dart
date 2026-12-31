@@ -1,7 +1,7 @@
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show tabBarView;
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/models/common/dynamic/dynamics_type.dart';
 import 'package:pilinarafuture/models/common/dynamic/up_panel_position.dart';
 import 'package:pilinarafuture/models/dynamics/up.dart';
@@ -82,7 +82,7 @@ class _DynamicsPageState extends CommonPageState<DynamicsPage>
         upData: response,
         dynamicsController: _dynamicsController,
       ),
-      Error() => Center(
+      Failure() => Center(
         child: IconButton(
           icon: const Icon(Icons.refresh),
           onPressed: _dynamicsController.onReload,

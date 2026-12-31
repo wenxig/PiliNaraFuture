@@ -9,7 +9,7 @@ import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show tabBarView;
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/models_new/upower_rank/rank_info.dart';
 import 'package:pilinarafuture/pages/member_upower_rank/controller.dart';
 import 'package:pilinarafuture/utils/extension/widget_ext.dart';
@@ -244,7 +244,7 @@ class _UpowerRankPageState extends State<UpowerRankPage>
                 },
               )
             : HttpError(onReload: _controller.onReload),
-      Error(:final errMsg) => HttpError(
+      Failure(:final errMsg) => HttpError(
         errMsg: errMsg,
         onReload: _controller.onReload,
       ),

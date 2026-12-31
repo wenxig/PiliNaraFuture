@@ -1,4 +1,4 @@
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/models/common/member/contribute_type.dart';
 import 'package:pilinarafuture/models_new/space/space_archive/data.dart';
 import 'package:pilinarafuture/models_new/space/space_archive/item.dart';
@@ -29,8 +29,7 @@ SpaceArchiveData _page({
     hasNext: hasNext,
     hasPrev: page > 0,
     item: [
-      for (var i = 0; i < _pageSize; i++)
-        _item(id: '${page}_$i', play: play),
+      for (var i = 0; i < _pageSize; i++) _item(id: '${page}_$i', play: play),
     ],
   );
 }
@@ -59,7 +58,7 @@ class _FakeArchive {
     final index = requests++;
     if (failNext) {
       failNext = false;
-      return const Error('network down');
+      return const Failure('network down');
     }
     if (plays.isEmpty) {
       return Success(_page(page: index, play: 0, hasNext: false));

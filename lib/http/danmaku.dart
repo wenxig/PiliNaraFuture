@@ -1,6 +1,6 @@
 import 'package:pilinarafuture/http/api.dart';
 import 'package:pilinarafuture/http/init.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/models_new/danmaku/post.dart';
 import 'package:pilinarafuture/utils/accounts.dart';
 import 'package:dio/dio.dart';
@@ -14,7 +14,7 @@ abstract final class DanmakuHttp {
     required int score,
   }) async {
     if (score < 2 || score > 10 || score.isOdd) {
-      return const Error('评分必须为 2 到 10 的偶数');
+      return const Failure('评分必须为 2 到 10 的偶数');
     }
 
     final response = await Request().post(
@@ -40,7 +40,7 @@ abstract final class DanmakuHttp {
     if (response.data is Map && response.data['code'] == 0) {
       return const Success(null);
     }
-    return Error(
+    return Failure(
       response.data is Map
           ? response.data['message']?.toString() ?? '评分失败'
           : '评分失败',
@@ -100,7 +100,7 @@ abstract final class DanmakuHttp {
     if (res.data['code'] == 0) {
       return Success(DanmakuPost.fromJson(res.data['data']));
     } else {
-      return Error(res.data['message'], code: res.data['code']);
+      return Failure(res.data['message'], code: res.data['code']);
     }
   }
 
@@ -154,7 +154,7 @@ abstract final class DanmakuHttp {
     if (res.data['code'] == 0) {
       return const Success(null);
     } else {
-      return Error(res.data['message'], code: res.data['code']);
+      return Failure(res.data['message'], code: res.data['code']);
     }
   }
 
@@ -188,7 +188,7 @@ abstract final class DanmakuHttp {
     if (res.data['code'] == 0) {
       return const Success(null);
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
 
     /// res.data['data']['block']
@@ -221,7 +221,7 @@ abstract final class DanmakuHttp {
     if (res.data['code'] == 0) {
       return Success(res.data['message']);
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 }

@@ -2,7 +2,7 @@ import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/models_new/msg/im_user_infos/datum.dart';
 import 'package:pilinarafuture/models_new/msg/msg_dnd/uid_setting.dart';
 import 'package:pilinarafuture/models_new/msg/session_ss/data.dart';
@@ -175,7 +175,7 @@ class _WhisperLinkSettingPageState extends State<WhisperLinkSettingPage> {
                 ],
               )
             : const SizedBox.shrink(),
-      Error(:final errMsg) => _errWidget(errMsg, _controller.getUserInfo),
+      Failure(:final errMsg) => _errWidget(errMsg, _controller.getUserInfo),
     };
   }
 
@@ -245,7 +245,7 @@ class _WhisperLinkSettingPageState extends State<WhisperLinkSettingPage> {
           );
         },
       ),
-      Error(:final errMsg) => _errWidget(errMsg, _controller.getSessionSs),
+      Failure(:final errMsg) => _errWidget(errMsg, _controller.getSessionSs),
     };
   }
 
@@ -272,7 +272,7 @@ class _WhisperLinkSettingPageState extends State<WhisperLinkSettingPage> {
                 ),
               )
             : const SizedBox.shrink(),
-      Error(:final errMsg) => _errWidget(errMsg, _controller.getMsgDnd),
+      Failure(:final errMsg) => _errWidget(errMsg, _controller.getMsgDnd),
     };
   }
 

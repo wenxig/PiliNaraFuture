@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/http/user.dart';
 import 'package:pilinarafuture/models/user/info.dart';
 import 'package:pilinarafuture/utils/accounts.dart';
@@ -49,7 +49,7 @@ class AccountService extends GetxService {
         if (response != Pref.userInfoCache) {
           await GStorage.userInfo.put('userInfoCache', response);
         }
-      case Success() || Error(code: -101):
+      case Success() || Failure(code: -101):
         await Accounts.deleteAll({main});
       default:
         SmartDialog.showToast(result.toString());

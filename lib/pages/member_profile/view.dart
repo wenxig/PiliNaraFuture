@@ -9,7 +9,7 @@ import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/http/constants.dart';
 import 'package:pilinarafuture/http/init.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/models/common/member/profile_type.dart';
 import 'package:pilinarafuture/models/user/info.dart';
 import 'package:pilinarafuture/models_new/account_myinfo/data.dart';
@@ -116,7 +116,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
                     ..refresh();
                 } catch (_) {}
               } else {
-                _loadingState = Error(res.data['message']);
+                _loadingState = Failure(res.data['message']);
               }
             });
           }
@@ -238,7 +238,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
           divider1,
         ],
       ),
-      Error(:final errMsg) => scrollErrorWidget(
+      Failure(:final errMsg) => scrollErrorWidget(
         errMsg: errMsg,
         onReload: _getInfo,
       ),

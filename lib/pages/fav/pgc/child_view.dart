@@ -6,7 +6,7 @@ import 'package:pilinarafuture/common/widgets/button/icon_button.dart';
 import 'package:pilinarafuture/common/widgets/dialog/dialog.dart';
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/models_new/fav/fav_pgc/list.dart';
 import 'package:pilinarafuture/pages/fav/pgc/controller.dart';
 import 'package:pilinarafuture/pages/fav/pgc/pgc_layout.dart';
@@ -213,7 +213,7 @@ class _FavPgcChildPageState extends State<FavPgcChildPage>
                 itemCount: response.length,
               )
             : HttpError(onReload: _favPgcController.onReload),
-      Error(:final errMsg) => HttpError(
+      Failure(:final errMsg) => HttpError(
         errMsg: errMsg,
         onReload: _favPgcController.onReload,
       ),

@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/pages/common/common_list_controller.dart';
 
 class _Results extends CommonListController<List<String>, String> {
@@ -34,7 +34,7 @@ void main() {
     results.first.completeError(const FormatException('bad response'));
     await pending;
     expect(results.isLoading, isFalse);
-    expect(results.loadingState.value, isA<Error>());
+    expect(results.loadingState.value, isA<Failure>());
     await results.onReload();
     expect(results.loadingState.value.data, ['new-1']);
   });

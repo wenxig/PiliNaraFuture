@@ -4,7 +4,7 @@ import 'package:pilinarafuture/http/api.dart';
 import 'package:pilinarafuture/http/endpoint.dart';
 import 'package:pilinarafuture/http/browser_ua.dart';
 import 'package:pilinarafuture/http/init.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/models/common/search/search_type.dart';
 import 'package:pilinarafuture/models/search/result.dart';
 import 'package:pilinarafuture/models/search/suggest.dart';
@@ -45,7 +45,7 @@ abstract final class SearchHttp {
         if (kDebugMode) rethrow;
       }
     }
-    return const Error(null);
+    return const Failure(null);
   }
 
   // 分类搜索
@@ -83,8 +83,8 @@ abstract final class SearchHttp {
       );
       return switch (result) {
         Success(:final response) => Success(response as R),
-        final Error error => error,
-        _ => const Error('外番搜索失败'),
+        final Failure error => error,
+        _ => const Failure('外番搜索失败'),
       };
     }
     final params = await WbiSign.makSign({
@@ -124,7 +124,7 @@ abstract final class SearchHttp {
         final vVoucher = dataData['v_voucher'];
         if (vVoucher != null) {
           // RequestUtils.validate(vVoucher, onSuccess);
-          return const Error('触发风控');
+          return const Failure('触发风控');
         }
         try {
           final visibility = GlobalData().visibility;
@@ -158,13 +158,13 @@ abstract final class SearchHttp {
             } as R,
           );
         } catch (e, s) {
-          return Error('$e\n\n$s');
+          return Failure('$e\n\n$s');
         }
       } else {
-        return Error(resData['message'], code: resData['code']);
+        return Failure(resData['message'], code: resData['code']);
       }
     } else {
-      return const Error('服务器错误');
+      return const Failure('服务器错误');
     }
   }
 
@@ -228,7 +228,7 @@ abstract final class SearchHttp {
         if (episode != null || servers.isEmpty) return Success(info);
       } else if (servers.isEmpty ||
           (code != -404 && !BangumiRoaming.isRegionRestricted(code, message))) {
-        return Error(message);
+        return Failure(message);
       }
     } on DioException catch (error) {
       // HTTP 412 can also prevent the official details response from loading.
@@ -245,7 +245,7 @@ abstract final class SearchHttp {
       if (result.isSuccess) return result;
       failure ??= result;
     }
-    return failure ?? const Error('番剧漫游未配置解析服务器');
+    return failure ?? const Failure('番剧漫游未配置解析服务器');
   }
 
   static Future<LoadingState<PgcInfoModel>> pugvInfo({
@@ -262,7 +262,7 @@ abstract final class SearchHttp {
     if (res.data['code'] == 0) {
       return Success(PgcInfoModel.fromJson(res.data['data']));
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -281,7 +281,7 @@ abstract final class SearchHttp {
         SearchTrendingData.fromJson(res.data['data'], needsTop: needsTop),
       );
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -302,7 +302,7 @@ abstract final class SearchHttp {
     if (res.data['code'] == 0) {
       return Success(SearchRcmdData.fromJson(res.data['data']));
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -327,7 +327,7 @@ abstract final class SearchHttp {
     if (res.data['code'] == 0) {
       return Success(TopicPubSearchData.fromJson(res.data['data']));
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 }

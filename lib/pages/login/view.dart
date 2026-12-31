@@ -12,7 +12,7 @@ import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show tabBarView;
 import 'package:pilinarafuture/common/widgets/view_insets_safe_area.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/pages/login/controller.dart';
 import 'package:pilinarafuture/pages/login/web_login_view.dart';
 import 'package:pilinarafuture/utils/extension/widget_ext.dart';
@@ -694,7 +694,7 @@ class LoginQrDisplay extends StatelessWidget {
                 ),
               ),
             ),
-            Error(:final errMsg) => SingleChildScrollView(
+            Failure(:final errMsg) => SingleChildScrollView(
               child: HttpError(
                 isSliver: false,
                 errMsg: errMsg,

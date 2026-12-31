@@ -27,7 +27,7 @@ import 'package:pilinarafuture/common/widgets/translucent_row.dart';
 import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
     show ReplyInfo, ReplyControl, Content, Url, ReplyControl_VoteOption, Emote;
 import 'package:pilinarafuture/grpc/reply.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/http/reply.dart';
 import 'package:pilinarafuture/http/video.dart';
 import 'package:pilinarafuture/pages/dynamics/widgets/vote.dart';
@@ -749,7 +749,7 @@ class ReplyItemGrpc extends StatelessWidget {
                 ),
               );
             }
-          } else if (res case Error(:final errMsg)) {
+          } else if (res case Failure(:final errMsg)) {
             SmartDialog.showToast(
               tr(
                 'pages.video.reply.widgets.reply_item_grpc.showtoast_bb39e88f',

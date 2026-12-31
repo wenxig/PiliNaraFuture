@@ -4,7 +4,7 @@ import 'package:pilinarafuture/common/widgets/button/more_btn.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart';
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show platformAlwaysClampingPhysics;
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/models_new/space/space/data.dart';
 import 'package:pilinarafuture/models_new/space/space/tab2.dart';
 import 'package:pilinarafuture/models_new/space/space_archive/item.dart';
@@ -136,7 +136,7 @@ class _MemberHomeState extends State<MemberHome>
             ),
           ],
         );
-      case Error(:final errMsg):
+      case Failure(:final errMsg):
         return scrollErrorWidget(errMsg: errMsg);
     }
   }

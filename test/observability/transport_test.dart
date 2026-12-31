@@ -4,7 +4,7 @@ import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pilinarafuture/http/bili_client.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/http/observe_load.dart';
 import 'package:pilinarafuture/http/retry_interceptor.dart';
 import 'package:pilinarafuture/observability/performance.dart';
@@ -53,7 +53,7 @@ void main() {
       );
       expect(result.data, 'sensitive');
       expect(result.requestOptions.extra.keys, ['_rt']);
-      return const Error('sensitive');
+      return const Failure('sensitive');
     });
     expect(state.isSuccess, isFalse);
     await appPerformance.stop();
@@ -84,5 +84,17 @@ void main() {
     expect(report.spans.single.operation, Operation.resource);
     expect(report.spans.single.outcome, Outcome.cancelled);
     expect(report.operations[Operation.resource]!.duration.count, 0);
+  });
+  test('cancelled feature reads do not count as a failed operation', () async {
+    appPerformance.start();
+    final ignored = await observeLoad<int>(
+      Operation.page,
+      () async => const Failure(null, kind: FailureKind.cancelled),
+    );
+    await appPerformance.stop();
+    expect(ignored, isNot(const Failure(null)));
+    expect(appPerformance.report!.spans.single.outcome, Outcome.cancelled);
+    expect(const Success<int>(1), const Success<num>(1));
+    expect(const Success<num>(1), const Success<int>(1));
   });
 }

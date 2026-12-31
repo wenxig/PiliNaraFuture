@@ -1,12 +1,13 @@
 import 'package:pilinarafuture/observability/performance.dart';
 import 'package:pilinarafuture/http/observe_load.dart';
+
 import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:pilinarafuture/grpc/bilibili/rpc.pb.dart';
 import 'package:pilinarafuture/http/constants.dart';
 import 'package:pilinarafuture/http/init.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:archive/archive.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart' show kDebugMode, compute;
@@ -49,7 +50,7 @@ abstract final class GrpcReq {
       final grpcResponse = args.$2(data);
       return Success(grpcResponse);
     } catch (e) {
-      return Error(e.toString());
+      return Failure(e.toString());
     }
   }
 
@@ -76,7 +77,7 @@ abstract final class GrpcReq {
     );
 
     if (response.data case final Map map) {
-      return Error(map['message']);
+      return Failure(map['message']);
     }
 
     if (response.headers.value('Grpc-Status') == '0') {
@@ -86,7 +87,7 @@ abstract final class GrpcReq {
             ? compute(_parse, (data, grpcParser))
             : _parse((data, grpcParser));
       } else {
-        return Error('grpc: ${data.runtimeType} is not Uint8List');
+        return Failure('grpc: ${data.runtimeType} is not Uint8List');
       }
     } else {
       try {
@@ -114,9 +115,9 @@ abstract final class GrpcReq {
             msg = utf8.decode(msgBytes, allowMalformed: true);
           }
         }
-        return Error(msg, code: code);
+        return Failure(msg, code: code);
       } catch (e) {
-        return Error(e.toString());
+        return Failure(e.toString());
       }
     }
   }

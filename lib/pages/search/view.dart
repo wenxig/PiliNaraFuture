@@ -10,7 +10,7 @@ import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/sliver_wrap.dart';
 import 'package:pilinarafuture/common/widgets/view_insets_safe_area.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/models_new/search/search_rcmd/data.dart';
 import 'package:pilinarafuture/pages/search/controller.dart';
 import 'package:pilinarafuture/pages/search/widgets/hot_keyword.dart';
@@ -436,7 +436,7 @@ class _SearchPageState extends State<SearchPage> {
           hotSearchList: response.list!,
           onClick: _searchController.onClickKeyword,
         ),
-      Error(:final errMsg) => HttpError(
+      Failure(:final errMsg) => HttpError(
         safeArea: false,
         errMsg: errMsg,
         onReload: isTrending

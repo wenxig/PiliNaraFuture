@@ -1,5 +1,5 @@
 import 'package:pilinarafuture/http/network_proxy.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/models/search/result.dart';
 import 'package:pilinarafuture/models/video/play/url.dart';
 import 'package:pilinarafuture/models_new/pgc/pgc_info_model/result.dart';
@@ -95,10 +95,10 @@ abstract final class BangumiRoaming {
     required String page,
   }) async {
     if (address.isEmpty) {
-      return const Error('请在设置 → 哔哩漫游中配置该地区的解析服务器');
+      return const Failure('请在设置 → 哔哩漫游中配置该地区的解析服务器');
     }
     final playback = endpoint(address);
-    if (playback == null) return const Error('外番搜索服务地址无效');
+    if (playback == null) return const Failure('外番搜索服务地址无效');
 
     final prefix = playback.path.replaceFirst(
       RegExp(r'/pgc/player/web/(?:v2/)?playurl$'),
@@ -137,11 +137,11 @@ abstract final class BangumiRoaming {
           );
         }
       }
-      return const Error('外番搜索服务没有返回结果');
+      return const Failure('外番搜索服务没有返回结果');
     } on DioException {
-      return const Error('无法连接外番搜索服务');
+      return const Failure('无法连接外番搜索服务');
     } on Object {
-      return const Error('外番搜索服务返回了不兼容的数据');
+      return const Failure('外番搜索服务返回了不兼容的数据');
     } finally {
       client.close();
     }
@@ -154,7 +154,7 @@ abstract final class BangumiRoaming {
     String? area,
   }) async {
     final playback = endpoint(address);
-    if (playback == null) return const Error('番剧漫游解析地址无效');
+    if (playback == null) return const Failure('番剧漫游解析地址无效');
 
     final prefix = playback.path.replaceFirst(
       RegExp(r'/pgc/player/web/(?:v2/)?playurl$'),
@@ -180,11 +180,11 @@ abstract final class BangumiRoaming {
           if (episode != null) return Success(info);
         }
       }
-      return const Error('番剧漫游未返回详情，请检查线路是否支持番剧详情');
+      return const Failure('番剧漫游未返回详情，请检查线路是否支持番剧详情');
     } on DioException {
-      return const Error('无法连接番剧漫游详情服务');
+      return const Failure('无法连接番剧漫游详情服务');
     } on Object {
-      return const Error('番剧漫游返回了不兼容的详情数据');
+      return const Failure('番剧漫游返回了不兼容的详情数据');
     } finally {
       client.close();
     }
@@ -225,7 +225,7 @@ abstract final class BangumiRoaming {
       failure ??= result;
     }
     if (address.isEmpty || !Pref.bangumiRoamingEnabled) {
-      return failure ?? const Error('请配置番剧漫游解析服务器');
+      return failure ?? const Failure('请配置番剧漫游解析服务器');
     }
     final timer = Stopwatch()..start();
     PlaybackDiagnostics.record('开始漫游解析 · 网页备用服务');
@@ -255,10 +255,10 @@ abstract final class BangumiRoaming {
     String? bvid,
   }) async {
     final uri = useApp ? appEndpoint(address, area: area!) : endpoint(address);
-    if (uri == null) return const Error('番剧漫游解析地址无效');
+    if (uri == null) return const Failure('番剧漫游解析地址无效');
     final accessKey = useApp ? Accounts.video.accessKey : null;
     if (useApp && (accessKey == null || accessKey.isEmpty)) {
-      return const Error('播放账号缺少访问令牌，请在 PiliNaraFuture 重新登录 B 站账号');
+      return const Failure('播放账号缺少访问令牌，请在 PiliNaraFuture 重新登录 B 站账号');
     }
 
     // Send the token only to the configured HTTPS endpoint, without redirects.
@@ -300,7 +300,7 @@ abstract final class BangumiRoaming {
       final body = response.data;
       final mode = useApp ? '安卓解析' : '网页解析';
       if (body is! Map<String, dynamic>) {
-        return Error('$mode返回了非 JSON 对象');
+        return Failure('$mode返回了非 JSON 对象');
       }
       final code = int.tryParse(body['code']?.toString() ?? '');
       PlaybackDiagnostics.record('解析响应 · 状态码 ${code ?? '缺失'}');
@@ -324,21 +324,21 @@ abstract final class BangumiRoaming {
             }
           }
         }
-        return Error('$mode返回成功，但没有视频流（状态码 0）');
+        return Failure('$mode返回成功，但没有视频流（状态码 0）');
       }
       if (code == -101) {
-        return const Error('漫游服务未接受账号令牌，请在 PiliNaraFuture 重新登录后重试');
+        return const Failure('漫游服务未接受账号令牌，请在 PiliNaraFuture 重新登录后重试');
       }
       if (code == -3) {
-        return const Error('漫游服务拒绝了安卓接口签名');
+        return const Failure('漫游服务拒绝了安卓接口签名');
       }
       final message = body['message'];
       if (code == -10403 ||
           isRegionRestricted(code, message is String ? message : null)) {
-        return const Error('当前漫游线路也受地区限制，无法播放这一集');
+        return const Failure('当前漫游线路也受地区限制，无法播放这一集');
       }
       // Display only the numeric status. Server text can contain request data.
-      return Error(
+      return Failure(
         code == null ? '$mode响应缺少有效状态码' : '$mode服务拒绝了播放请求（状态码 $code）',
       );
     } on DioException catch (error) {
@@ -346,9 +346,9 @@ abstract final class BangumiRoaming {
       PlaybackDiagnostics.record(
         status == null ? '解析网络错误 · ${error.type.name}' : '解析 HTTP 错误 · $status',
       );
-      return const Error('无法从番剧漫游解析服务获取视频，请检查地址或线路');
+      return const Failure('无法从番剧漫游解析服务获取视频，请检查地址或线路');
     } on Object {
-      return const Error('番剧漫游解析服务返回了不兼容的数据');
+      return const Failure('番剧漫游解析服务返回了不兼容的数据');
     } finally {
       client.close();
     }

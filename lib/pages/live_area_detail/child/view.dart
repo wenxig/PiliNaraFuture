@@ -4,7 +4,7 @@ import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/sliver/sliver_pinned_header.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/models_new/live/live_feed_index/card_data_list_item.dart';
 import 'package:pilinarafuture/pages/live/widgets/live_item_app.dart';
 import 'package:pilinarafuture/pages/live_area_detail/child/controller.dart';
@@ -156,7 +156,7 @@ class _LiveAreaChildPageState extends State<LiveAreaChildPage>
           padding: const .only(top: Style.safeSpace),
           sliver: child,
         );
-      case Error(:final errMsg):
+      case Failure(:final errMsg):
         return HttpError(
           errMsg: errMsg,
           onReload: _controller.onReload,

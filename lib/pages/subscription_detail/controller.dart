@@ -1,5 +1,5 @@
 import 'package:pilinarafuture/http/fav.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/models_new/sub/sub/list.dart';
 import 'package:pilinarafuture/models_new/sub/sub_detail/data.dart';
 import 'package:pilinarafuture/models_new/sub/sub_detail/media.dart';

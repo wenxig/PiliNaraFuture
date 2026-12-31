@@ -8,7 +8,7 @@ import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show tabBarView;
 import 'package:pilinarafuture/common/widgets/view_safe_area.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/models/member/tags.dart';
 import 'package:pilinarafuture/pages/common/fab_mixin.dart';
 import 'package:pilinarafuture/pages/follow/child/child_controller.dart';
@@ -222,7 +222,7 @@ class _FollowPageState extends State<FollowPage>
           ),
         ],
       ),
-      Error() => _childPage(),
+      Failure() => _childPage(),
     };
   }
 

@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/pages/video/introduction/ugc/widgets/share_dialog.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 
@@ -8,7 +9,7 @@ import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show ReloadMixin;
 import 'package:pilinarafuture/http/api.dart';
 import 'package:pilinarafuture/http/init.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/http/member.dart';
 import 'package:pilinarafuture/http/search.dart';
 import 'package:pilinarafuture/http/user.dart';
@@ -765,7 +766,7 @@ class UgcIntroController extends CommonIntroController with ReloadMixin {
     SmartDialog.dismiss();
     if (res case Success(:final response)) {
       return response.modelResult;
-    } else if (res is Error && res.code == 1) {
+    } else if (res is Failure && res.code == 1) {
       SmartDialog.showToast(
         tr('pages.video.introduction.ugc.controller.showtoast_641c03af'),
       );

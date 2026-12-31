@@ -9,7 +9,7 @@ import 'package:pilinarafuture/http/api.dart';
 import 'package:pilinarafuture/http/constants.dart';
 import 'package:pilinarafuture/http/error_msg.dart';
 import 'package:pilinarafuture/http/init.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/http/reply.dart';
 import 'package:pilinarafuture/models/common/dynamic/dynamics_type.dart';
 import 'package:pilinarafuture/models/common/reply/reply_option_type.dart';
@@ -62,10 +62,10 @@ abstract final class DynamicsHttp {
           );
           return Success(data);
         } catch (e, s) {
-          return Error('$e\n\n$s');
+          return Failure('$e\n\n$s');
         }
       } else {
-        return Error(code == 4101132 ? '没有数据' : res.data['message']);
+        return Failure(code == 4101132 ? '没有数据' : res.data['message']);
       }
     });
   }
@@ -81,7 +81,7 @@ abstract final class DynamicsHttp {
     if (res.data['code'] == 0) {
       return Success(FollowUpModel.fromJson(res.data['data']));
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -97,7 +97,7 @@ abstract final class DynamicsHttp {
     if (res.data['code'] == 0) {
       return Success(FollowUpModel.fromUpList(res.data['data']));
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -120,7 +120,7 @@ abstract final class DynamicsHttp {
     if (res.data['code'] == 0) {
       return Success(FollowUpModel.fromFollowList(res.data['data']));
     } else {
-      return Error(errorMsg[res.data['code']] ?? res.data['message']);
+      return Failure(errorMsg[res.data['code']] ?? res.data['message']);
     }
   }
 
@@ -148,7 +148,7 @@ abstract final class DynamicsHttp {
     if (res.data['code'] == 0) {
       return const Success(null);
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -234,7 +234,7 @@ abstract final class DynamicsHttp {
     if (res.data['code'] == 0) {
       return Success(res.data['data']);
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -266,10 +266,10 @@ abstract final class DynamicsHttp {
       try {
         return Success(DynamicItemModel.fromJson(res.data['data']['item']));
       } catch (e, s) {
-        return Error('$e\n\n$s');
+        return Failure('$e\n\n$s');
       }
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -288,7 +288,7 @@ abstract final class DynamicsHttp {
     if (res.data['code'] == 0) {
       return const Success(null);
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -307,7 +307,7 @@ abstract final class DynamicsHttp {
     if (res.data['code'] == 0) {
       return const Success(null);
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -326,7 +326,7 @@ abstract final class DynamicsHttp {
     if (res.data['code'] == 0) {
       return Success(ArticleInfoData.fromJson(res.data['data']));
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -344,7 +344,7 @@ abstract final class DynamicsHttp {
     if (res.data['code'] == 0) {
       return Success(ArticleViewData.fromJson(res.data['data']));
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -362,7 +362,7 @@ abstract final class DynamicsHttp {
     if (res.data['code'] == 0) {
       return Success(DynamicItemModel.fromOpusJson(res.data['data']));
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -374,10 +374,10 @@ abstract final class DynamicsHttp {
     if (res.data['code'] == 0) {
       final voteInfo = VoteInfo.fromSeparatedJson(res.data['data']);
       return voteInfo.voteId == null
-          ? const Error('无效的投票id')
+          ? const Failure('无效的投票id')
           : Success(voteInfo);
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -407,7 +407,7 @@ abstract final class DynamicsHttp {
     if (res.data['code'] == 0) {
       return Success(VoteInfo.fromJson(res.data['data']['vote_info']));
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -427,7 +427,7 @@ abstract final class DynamicsHttp {
           : TopDetails.fromJson(res.data['data']['top_details']);
       return Success(data);
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -455,7 +455,7 @@ abstract final class DynamicsHttp {
         return Success(TopicCardList.fromJson(list));
       }
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -478,7 +478,7 @@ abstract final class DynamicsHttp {
         return Success(TopicCardList.fromJson(list));
       }
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -495,7 +495,7 @@ abstract final class DynamicsHttp {
     if (res.data['code'] == 0) {
       return Success(ArticleListData.fromJson(res.data['data']));
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -520,7 +520,7 @@ abstract final class DynamicsHttp {
     if (res.data['code'] == 0) {
       return Success(DynReserveData.fromJson(res.data['data']));
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -542,7 +542,7 @@ abstract final class DynamicsHttp {
             .toList(),
       );
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -561,7 +561,7 @@ abstract final class DynamicsHttp {
             .toList(),
       );
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -580,7 +580,7 @@ abstract final class DynamicsHttp {
         DynMentionData.fromJson(res.data['data']).groups,
       );
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -593,7 +593,7 @@ abstract final class DynamicsHttp {
     if (res.data['code'] == 0) {
       return Success(res.data['data']?['vote_id']);
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -606,7 +606,7 @@ abstract final class DynamicsHttp {
     if (res.data['code'] == 0) {
       return Success(res.data['data']?['vote_id']);
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -630,7 +630,7 @@ abstract final class DynamicsHttp {
     if (res.data['code'] == 0) {
       return Success(res.data['data']?['sid']);
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -656,7 +656,7 @@ abstract final class DynamicsHttp {
     if (res.data['code'] == 0) {
       return Success(res.data['data']?['sid']);
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -674,7 +674,7 @@ abstract final class DynamicsHttp {
     if (res.data['code'] == 0) {
       return Success(ReserveInfoData.fromJson(res.data['data']));
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -694,7 +694,7 @@ abstract final class DynamicsHttp {
             .toList(),
       );
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -721,7 +721,7 @@ abstract final class DynamicsHttp {
     if (res.data['code'] == 0) {
       return const Success(null);
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -800,7 +800,7 @@ abstract final class DynamicsHttp {
     if (res.data['code'] == 0) {
       return const Success(null);
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -826,7 +826,7 @@ abstract final class DynamicsHttp {
     if (res.data['code'] == 0) {
       return Success(BubbleData.fromJson(res.data['data']));
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -845,7 +845,7 @@ abstract final class DynamicsHttp {
     if (res.data['code'] == 0) {
       return Success(DynReactionData.fromJson(res.data['data']));
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 }

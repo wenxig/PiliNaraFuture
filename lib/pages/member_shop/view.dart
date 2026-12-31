@@ -4,7 +4,7 @@ import 'package:pilinarafuture/common/sliver_single_child_delegate.dart';
 import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/models_new/space/space_shop/item.dart';
 import 'package:pilinarafuture/pages/member_shop/controller.dart';
 import 'package:pilinarafuture/pages/member_shop/widgets/item.dart';
@@ -130,7 +130,7 @@ class _MemberShopState extends State<MemberShop>
           );
         }
         return sliver;
-      case Error(:final errMsg):
+      case Failure(:final errMsg):
         return HttpError(
           errMsg: errMsg,
           onReload: _controller.onReload,

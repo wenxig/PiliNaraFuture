@@ -4,7 +4,7 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/models_new/dynamic/dyn_topic_top/topic_item.dart';
 import 'package:pilinarafuture/pages/dynamics_select_topic/controller.dart';
 import 'package:pilinarafuture/pages/dynamics_select_topic/widgets/item.dart';
@@ -61,7 +61,7 @@ class _SelectTopicPanelState
   @override
   void initState() {
     super.initState();
-    if (_controller.loadingState.value is Error) {
+    if (_controller.loadingState.value is Failure) {
       _controller.onReload();
     }
   }
@@ -206,7 +206,7 @@ class _SelectTopicPanelState
                 itemCount: response.length,
               )
             : _errWidget(),
-      Error(:final errMsg) => _errWidget(errMsg),
+      Failure(:final errMsg) => _errWidget(errMsg),
     };
   }
 

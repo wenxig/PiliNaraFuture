@@ -1,5 +1,5 @@
 import 'package:pilinarafuture/http/live.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/models/common/live/live_contribution_rank_type.dart';
 import 'package:pilinarafuture/models_new/live/live_contribution_rank/data.dart';
 import 'package:pilinarafuture/models_new/live/live_contribution_rank/item.dart';

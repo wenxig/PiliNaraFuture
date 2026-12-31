@@ -1,5 +1,6 @@
-import 'package:pilinarafuture/common/widgets/scroll_physics.dart' show ReloadMixin;
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
+    show ReloadMixin;
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/http/video.dart';
 import 'package:pilinarafuture/models/model_hot_video_item.dart';
 import 'package:pilinarafuture/models_new/popular/popular_series_list/list.dart';
@@ -35,7 +36,7 @@ class PopularSeriesController
         loadingState.value = const Success(null);
       }
     } else {
-      loadingState.value = res as Error;
+      loadingState.value = res as Failure;
     }
   }
 

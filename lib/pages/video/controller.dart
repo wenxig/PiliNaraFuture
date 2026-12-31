@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/observability/performance.dart';
 import 'package:pilinarafuture/http/observe_load.dart';
 import 'package:pilinarafuture/pages/video/first_frame.dart';
@@ -23,7 +24,7 @@ import 'package:pilinarafuture/grpc/dm.dart';
 import 'package:pilinarafuture/http/browser_ua.dart';
 import 'package:pilinarafuture/http/fav.dart';
 import 'package:pilinarafuture/http/init.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/http/user.dart';
 import 'package:pilinarafuture/http/video.dart';
 import 'package:pilinarafuture/models/common/account_type.dart';
@@ -1217,7 +1218,7 @@ class VideoDetailController extends GetxController
       initSkip();
     }
     if (plPlayerController.showDmChart &&
-        (dmTrend.value == null || (isFileSource && dmTrend.value is Error))) {
+        (dmTrend.value == null || (isFileSource && dmTrend.value is Failure))) {
       unawaited(_getDmTrend());
     }
     if (!isFileSource) {
@@ -2064,7 +2065,7 @@ class VideoDetailController extends GetxController
       cid: cid.value,
       seasonId: seasonId,
       epId: epId,
-    ).catchError((Object e) => Error(e.toString()));
+    ).catchError((Object e) => Failure(e.toString()));
   }
 
   Future<void> _queryPlayInfo() async {
@@ -2454,7 +2455,7 @@ class VideoDetailController extends GetxController
       if (shouldCancel()) return;
       dmTrend.value = local?.isNotEmpty == true
           ? Success(local!)
-          : const Error(null);
+          : const Failure(null);
       return;
     }
 
@@ -2466,7 +2467,7 @@ class VideoDetailController extends GetxController
         return;
       }
       if (!source.enableLocalDensity) {
-        dmTrend.value = const Error(null);
+        dmTrend.value = const Failure(null);
         return;
       }
     }
@@ -2480,7 +2481,7 @@ class VideoDetailController extends GetxController
       }
     }
 
-    dmTrend.value = const Error(null);
+    dmTrend.value = const Failure(null);
   }
 
   Future<List<double>?> _tryGetOfficialDmTrend() async {

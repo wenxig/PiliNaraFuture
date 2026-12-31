@@ -1,7 +1,7 @@
 import 'package:pilinarafuture/common/constants.dart';
 import 'package:pilinarafuture/http/api.dart';
 import 'package:pilinarafuture/http/init.dart';
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/models_new/emote/data.dart';
 import 'package:pilinarafuture/models_new/emote/package.dart';
 import 'package:pilinarafuture/models_new/reply/data.dart';
@@ -52,7 +52,7 @@ abstract final class ReplyHttp {
     if (res.data['code'] == 0) {
       return Success(ReplyData.fromJson(res.data['data']));
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -80,7 +80,7 @@ abstract final class ReplyHttp {
       ReplyReplyData replyData = ReplyReplyData.fromJson(res.data['data']);
       return Success(replyData);
     } else {
-      return Error(
+      return Failure(
         isCheck
             ? '${res.data['code']}${res.data['message']}'
             : res.data['message'],
@@ -108,7 +108,7 @@ abstract final class ReplyHttp {
     if (res.data['code'] == 0) {
       return const Success(null);
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -133,7 +133,7 @@ abstract final class ReplyHttp {
     if (res.data['code'] == 0) {
       return const Success(null);
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -150,7 +150,7 @@ abstract final class ReplyHttp {
     if (res.data['code'] == 0) {
       return Success(EmoteModelData.fromJson(res.data['data']).packages);
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -174,7 +174,7 @@ abstract final class ReplyHttp {
     if (res.data['code'] == 0) {
       return const Success(null);
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -205,7 +205,7 @@ abstract final class ReplyHttp {
     if (res.data['code'] == 0) {
       return const Success(null);
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -225,10 +225,10 @@ abstract final class ReplyHttp {
       try {
         return Success(ReplyInteractData.fromJson(res.data['data']));
       } catch (e) {
-        return Error(e.toString());
+        return Failure(e.toString());
       }
     } else {
-      return Error(res.data['message']);
+      return Failure(res.data['message']);
     }
   }
 
@@ -254,7 +254,7 @@ abstract final class ReplyHttp {
       return const Success(null);
     } else {
       SmartDialog.showToast(res.data['message'].toString());
-      return const Error(null);
+      return const Failure(null);
     }
   }
 }

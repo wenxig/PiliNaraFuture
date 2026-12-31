@@ -13,7 +13,7 @@ import 'package:pilinarafuture/common/widgets/sliver/sliver_pinned_header.dart';
 import 'package:pilinarafuture/common/widgets/view_safe_area.dart';
 import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
     show ReplyInfo, MainListReply;
-import 'package:pilinarafuture/http/loading_state.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/models/common/enum_with_label.dart';
 import 'package:pilinarafuture/pages/article/widgets/sliver_list.dart';
 import 'package:pilinarafuture/pages/common/dyn/common_dyn_controller.dart';
@@ -236,7 +236,7 @@ mixin CommonDynPageMixin<T extends StatefulWidget>
           );
         }
         return child;
-      case Error(:final errMsg):
+      case Failure(:final errMsg):
         return httpError(errMsg: errMsg, onReload: controller.onReload);
     }
   }
