@@ -275,7 +275,7 @@ class _RepostPanelState extends CommonRichTextPubPageState<RepostPanel>
             ),
             const Spacer(),
             TextButton(
-              onPressed: onPublishThrottle,
+              onPressed: submit,
               style: TextButton.styleFrom(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 20,
@@ -334,7 +334,7 @@ class _RepostPanelState extends CommonRichTextPubPageState<RepostPanel>
               Align(
                 alignment: Alignment.centerRight,
                 child: FilledButton.tonal(
-                  onPressed: onPublishThrottle,
+                  onPressed: submit,
                   style: FilledButton.styleFrom(
                     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                     padding: const EdgeInsets.symmetric(

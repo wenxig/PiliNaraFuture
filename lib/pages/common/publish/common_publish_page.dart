@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:math' show max;
 
 import 'package:chat_bottom_container/chat_bottom_container.dart';
@@ -38,7 +37,10 @@ abstract class CommonPublishPageState<T extends CommonPublishPage>
   late final Signal<PanelType> panelType;
   late final Signal<bool> enablePublish = signal(false);
 
-  bool isPublishing = false;
+  final _publishing = signal(false);
+  bool get canSubmit => enablePublish.value && !_publishing.value;
+  bool get submitting => _publishing.value;
+  Animation<double>? _entrance;
 
   bool hasPub = false;
   void initPubState();
@@ -67,7 +69,7 @@ abstract class CommonPublishPageState<T extends CommonPublishPage>
     initPubState();
 
     if (widget.autofocus) {
-      _requestFocus(duration: const Duration(milliseconds: 300));
+      WidgetsBinding.instance.addPostFrameCallback((_) => _afterMount());
     }
   }
 
@@ -83,6 +85,7 @@ abstract class CommonPublishPageState<T extends CommonPublishPage>
 
   @override
   void dispose() {
+    _stopWaiting();
     if (!hasPub) {
       onSave();
     }
@@ -94,14 +97,33 @@ abstract class CommonPublishPageState<T extends CommonPublishPage>
     super.dispose();
   }
 
-  void _safeRequestFocus() {
-    if (mounted) {
+  void _afterMount() {
+    if (!mounted) return;
+    final animation = ModalRoute.of(context)?.animation;
+    if (animation == null || animation.isCompleted) {
+      _focusIfCurrent();
+    } else if (animation.status == AnimationStatus.forward) {
+      _entrance = animation..addStatusListener(_onEntrance);
+    }
+  }
+
+  void _focusIfCurrent() {
+    if (!mounted || _paused || ModalRoute.isCurrentOf(context) == false) return;
+    if (panelType.peek() == PanelType.none ||
+        panelType.peek() == PanelType.keyboard) {
       focusNode.requestFocus();
     }
   }
 
-  void _requestFocus({Duration duration = const Duration(microseconds: 200)}) {
-    Timer(duration, _safeRequestFocus);
+  void _onEntrance(AnimationStatus status) {
+    if (status == AnimationStatus.forward) return;
+    _stopWaiting();
+    if (status == AnimationStatus.completed) _focusIfCurrent();
+  }
+
+  void _stopWaiting() {
+    _entrance?.removeStatusListener(_onEntrance);
+    _entrance = null;
   }
 
   @override
@@ -113,12 +135,9 @@ abstract class CommonPublishPageState<T extends CommonPublishPage>
         final panelType = this.panelType.value;
         if (panelType == .keyboard || panelType == .none) {
           WidgetsBinding.instance.addPostFrameCallback((_) {
-            if (focusNode.hasFocus) {
-              focusNode.unfocus();
-              _requestFocus();
-            } else {
-              _requestFocus();
-            }
+            if (!mounted) return;
+            if (focusNode.hasFocus) focusNode.unfocus();
+            _focusIfCurrent();
           });
         }
       }
@@ -195,15 +214,19 @@ abstract class CommonPublishPageState<T extends CommonPublishPage>
   }
 
   void onSubmitted(String value) {
-    if (enablePublish.value) {
-      onPublishThrottle();
-    }
+    if (canSubmit) submit();
   }
 
-  void onPublishThrottle() {
-    if (isPublishing) return;
-    isPublishing = true;
-    onPublish().whenComplete(() => isPublishing = false);
+  Future<void> submit() => publishOnce(onPublish);
+
+  Future<void> publishOnce(Future<void> Function() task) async {
+    if (!mounted || hasPub || _publishing.peek()) return;
+    _publishing.value = true;
+    try {
+      await task();
+    } finally {
+      _publishing.value = false;
+    }
   }
 
   Future<void> onPublish();

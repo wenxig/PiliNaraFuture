@@ -179,7 +179,7 @@ class _ReplyPageState extends CommonRichTextPubPageState<LiveSendDmPanel>
             ),
             SignalBuilder(
               builder: (_) => FilledButton.tonal(
-                onPressed: enablePublish.value ? onPublishThrottle : null,
+                onPressed: canSubmit ? submit : null,
                 style: FilledButton.styleFrom(
                   visualDensity: .compact,
                   padding: const .symmetric(horizontal: 20, vertical: 10),

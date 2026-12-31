@@ -382,7 +382,7 @@ class _CreateDynPanelState extends CommonRichTextPubPageState<CreateDynPanel> {
           alignment: Alignment.centerRight,
           child: SignalBuilder(
             builder: (_) => FilledButton.tonal(
-              onPressed: enablePublish.value ? onPublishThrottle : null,
+              onPressed: canSubmit ? submit : null,
               style: FilledButton.styleFrom(
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 padding: const EdgeInsets.symmetric(

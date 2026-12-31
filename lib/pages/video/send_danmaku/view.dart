@@ -406,7 +406,7 @@ class _SendDanmakuPanelState extends CommonTextPubPageState<SendDanmakuPanel> {
               iconColor: enablePublish.value
                   ? theme.colorScheme.primary
                   : theme.colorScheme.outline,
-              onPressed: enablePublish.value ? onPublishThrottle : null,
+              onPressed: canSubmit ? submit : null,
               icon: const Icon(Icons.send),
             ),
           ),
