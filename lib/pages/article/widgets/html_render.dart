@@ -5,12 +5,12 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/common/assets.dart';
 import 'package:pilinarafuture/common/widgets/image/platform_image.dart';
+import 'package:pilinarafuture/common/widgets/image_viewer/gallery_viewer.dart';
 import 'package:pilinarafuture/common/widgets/image_viewer/hero.dart';
 import 'package:pilinarafuture/design/image_dimensions.dart';
 import 'package:pilinarafuture/models/common/image_preview_type.dart';
 import 'package:pilinarafuture/pages/article/widgets/reading_settings.dart';
 import 'package:pilinarafuture/settings/thumbnail.dart';
-import 'package:pilinarafuture/utils/page_utils.dart';
 
 class _ReadingContrastExtension extends HtmlExtension {
   const _ReadingContrastExtension(this.background);
@@ -92,7 +92,7 @@ Widget htmlRender({
           }
           final width = isEmote ? 22.0 : maxWidth;
           return GestureDetector(
-            onTap: () => PageUtils.imageView(
+            onTap: () => showGallery(
               imgList: [SourceModel(url: imgUrl)],
               quality: 60,
             ),

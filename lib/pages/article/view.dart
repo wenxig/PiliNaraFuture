@@ -16,6 +16,7 @@ import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/gesture/horizontal_drag_gesture_recognizer.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/common/widgets/image/platform_image.dart';
+import 'package:pilinarafuture/common/widgets/image_viewer/gallery_viewer.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/mini_scaffold.dart';
@@ -822,7 +823,7 @@ class _ArticlePageState extends CommonDynPageState<ArticlePage>
               }
               return GestureDetector(
                 behavior: .opaque,
-                onTap: () => PageUtils.imageView(
+                onTap: () => showGallery(
                   quality: 60,
                   imgList: pics.map((e) => SourceModel(url: e.url!)).toList(),
                   initialPage: index,

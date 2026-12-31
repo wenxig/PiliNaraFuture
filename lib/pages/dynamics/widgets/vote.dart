@@ -8,6 +8,7 @@ import 'package:pilinarafuture/common/widgets/avatars.dart';
 import 'package:pilinarafuture/common/widgets/badge.dart';
 import 'package:pilinarafuture/common/widgets/dialog/report.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
+import 'package:pilinarafuture/common/widgets/image_viewer/gallery_viewer.dart';
 import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
@@ -24,7 +25,6 @@ import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/date_utils.dart';
 import 'package:pilinarafuture/utils/grid.dart';
 import 'package:pilinarafuture/utils/num_utils.dart';
-import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 
 class VotePanel extends StatefulWidget {
@@ -329,7 +329,7 @@ class _VotePanelState extends State<VotePanel> {
   );
 
   Widget _buildPicOptions(int index, ColorScheme colorScheme) {
-    void onLongPress() => PageUtils.imageView(
+    void onLongPress() => showGallery(
       initialPage: index,
       imgList: _voteInfo.options
           .map((e) => SourceModel(url: e.imgUrl!))

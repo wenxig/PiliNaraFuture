@@ -18,6 +18,7 @@ import 'package:path/path.dart' as path;
 import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/progress_bar/segment_progress_bar.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/mini_scaffold.dart';
+import 'package:pilinarafuture/common/widgets/video_sheet.dart';
 import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
@@ -103,7 +104,6 @@ import 'package:pilinarafuture/utils/connectivity_utils.dart';
 import 'package:pilinarafuture/utils/danmaku_density_trend.dart';
 import 'package:pilinarafuture/utils/extension/nested_scroll_ext.dart';
 import 'package:pilinarafuture/utils/extension/num_ext.dart';
-import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/utils/reply_scheme_helper.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
@@ -836,7 +836,7 @@ class VideoDetailController extends GetxController
             : null,
       );
       if (plPlayerController.isFullScreen.value || showVideoSheet) {
-        PageUtils.showVideoBottomSheet(
+        showVideoBottomSheet(
           context,
           child: plPlayerController.darkVideoPage
               ? Theme(data: appTheme.darkTheme, child: panel())
@@ -1692,7 +1692,7 @@ class VideoDetailController extends GetxController
         videoDetailController: this,
         plPlayerController: plPlayerController,
       );
-      PageUtils.showVideoBottomSheet(
+      showVideoBottomSheet(
         context,
         child: plPlayerController.darkVideoPage
             ? Theme(data: appTheme.darkTheme, child: child)
@@ -2534,7 +2534,7 @@ class VideoDetailController extends GetxController
         isStein: graphVersion != null,
         title: title,
       );
-      PageUtils.showVideoBottomSheet(
+      showVideoBottomSheet(
         context,
         child: plPlayerController.darkVideoPage
             ? Theme(data: appTheme.darkTheme, child: child)

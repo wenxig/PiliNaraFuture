@@ -11,6 +11,7 @@ import 'package:pilinarafuture/common/widgets/emote_tooltip.dart';
 import 'package:pilinarafuture/common/widgets/gesture/tap_gesture_recognizer.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/common/widgets/image/platform_image.dart';
+import 'package:pilinarafuture/common/widgets/image_viewer/gallery_viewer.dart';
 import 'package:pilinarafuture/common/widgets/image_viewer/hero.dart';
 import 'package:pilinarafuture/common/widgets/selection_text.dart';
 import 'package:pilinarafuture/common/widgets/video_card/cover_flight.dart';
@@ -661,7 +662,7 @@ class ChatItem extends StatelessWidget {
       child = fromHero(tag: url, child: child);
     }
     return GestureDetector(
-      onTap: () => PageUtils.imageView(imgList: [SourceModel(url: url)]),
+      onTap: () => showGallery(imgList: [SourceModel(url: url)]),
       child: child,
     );
   }

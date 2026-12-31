@@ -8,6 +8,7 @@ import 'package:pilinarafuture/common/sliver_single_child_delegate.dart';
 import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart'
     show displacement;
+import 'package:pilinarafuture/common/widgets/image_viewer/gallery_viewer.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart';
 import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
@@ -35,7 +36,6 @@ import 'package:pilinarafuture/utils/bili_utils.dart';
 import 'package:pilinarafuture/utils/extension/get_ext.dart';
 import 'package:pilinarafuture/utils/extension/theme_ext.dart';
 import 'package:pilinarafuture/utils/num_utils.dart';
-import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:pilinarafuture/utils/request_utils.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 
@@ -438,7 +438,7 @@ class _HorizontalMemberPageState extends State<HorizontalMemberPage> {
   }
 
   Widget _buildAvatar(String face) => GestureDetector(
-    onTap: () => PageUtils.imageView(imgList: [SourceModel(url: face)]),
+    onTap: () => showGallery(imgList: [SourceModel(url: face)]),
     child: PendantAvatar(
       face,
       size: 70,

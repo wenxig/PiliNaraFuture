@@ -30,11 +30,11 @@ import 'package:pilinarafuture/common/widgets/image_grid/image_grid_builder.dart
 import 'package:pilinarafuture/common/widgets/image_viewer/gallery_viewer.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/mini_scaffold.dart';
 import 'package:pilinarafuture/design/image_dimensions.dart';
+import 'package:pilinarafuture/design/menu_position.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/image_preview_type.dart';
 import 'package:pilinarafuture/utils/image_utils.dart';
 import 'package:pilinarafuture/utils/link_opener.dart';
-import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 
@@ -110,7 +110,7 @@ class ImageGridView extends StatelessWidget {
         return;
       }
     }
-    PageUtils.imageView(
+    showGallery(
       initialPage: index,
       imgList: imgList,
       tag: hashCode.toString(),
@@ -146,7 +146,7 @@ class ImageGridView extends StatelessWidget {
     final item = picArr[index];
     showMorphMenu(
       context: context,
-      position: PageUtils.menuPosition(offset),
+      position: menuPosition(offset),
       clipBehavior: Clip.antiAlias,
       items: [
         if (PlatformUtils.isMobile)

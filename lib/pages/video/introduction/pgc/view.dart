@@ -9,11 +9,12 @@ import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/badge.dart';
 import 'package:pilinarafuture/common/widgets/button/icon_button.dart';
 import 'package:pilinarafuture/common/widgets/custom_icon.dart';
-import 'package:pilinarafuture/features/favorites/presentation/watch_status.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
+import 'package:pilinarafuture/common/widgets/image_viewer/gallery_viewer.dart';
 import 'package:pilinarafuture/common/widgets/image_viewer/hero.dart';
 import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/common/widgets/stat/stat.dart';
+import 'package:pilinarafuture/features/favorites/presentation/watch_status.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/image_preview_type.dart';
 import 'package:pilinarafuture/models_new/pgc/pgc_info_model/result.dart';
@@ -30,7 +31,6 @@ import 'package:pilinarafuture/pages/video/widgets/playback_download_speed.dart'
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/utils/extension/get_ext.dart';
 import 'package:pilinarafuture/utils/num_utils.dart';
-import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 
 class PgcIntroPage extends StatefulWidget {
@@ -174,8 +174,7 @@ class _PgcIntroPageState extends State<PgcIntroPage> {
       clipBehavior: Clip.none,
       children: [
         GestureDetector(
-          onTap: () =>
-              PageUtils.imageView(imgList: [SourceModel(url: item.cover!)]),
+          onTap: () => showGallery(imgList: [SourceModel(url: item.cover!)]),
           child: fromHero(
             tag: item.cover!,
             child: NetworkImgLayer(width: 115, height: 153, src: item.cover!),

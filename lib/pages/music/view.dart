@@ -12,6 +12,7 @@ import 'package:pilinarafuture/common/widgets/badge.dart';
 import 'package:pilinarafuture/common/widgets/custom_icon.dart';
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
+import 'package:pilinarafuture/common/widgets/image_viewer/gallery_viewer.dart';
 import 'package:pilinarafuture/common/widgets/image_viewer/hero.dart';
 import 'package:pilinarafuture/common/widgets/marquee.dart';
 import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
@@ -422,7 +423,7 @@ class _MusicDetailPageState extends CommonDynPageState<MusicDetailPage> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   GestureDetector(
-                    onTap: () => PageUtils.imageView(
+                    onTap: () => showGallery(
                       imgList: [SourceModel(url: item.mvCover!)],
                     ),
                     child: fromHero(

@@ -13,6 +13,7 @@ import 'package:pilinarafuture/common/widgets/button/icon_button.dart';
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/gesture/tap_gesture_recognizer.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
+import 'package:pilinarafuture/common/widgets/image_viewer/gallery_viewer.dart';
 import 'package:pilinarafuture/common/widgets/image_viewer/hero.dart';
 import 'package:pilinarafuture/common/widgets/list_morph.dart';
 import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
@@ -948,7 +949,7 @@ class _AudioPageState extends State<AudioPage> {
                     children: [
                       Center(
                         child: GestureDetector(
-                          onTap: () => PageUtils.imageView(
+                          onTap: () => showGallery(
                             imgList: [SourceModel(url: cover)],
                           ),
                           child: fromHero(

@@ -21,6 +21,7 @@ import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show platformAlwaysClampingPhysics;
 import 'package:pilinarafuture/design/image_dimensions.dart';
 import 'package:pilinarafuture/design/load_feedback.dart';
+import 'package:pilinarafuture/design/menu_position.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/grpc/bilibili/im/type.pb.dart' show Msg;
@@ -36,7 +37,6 @@ import 'package:pilinarafuture/routes/_session/whisper-detail/input.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/utils/extension/file_ext.dart';
 import 'package:pilinarafuture/utils/feed_back.dart';
-import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 
 const _kMaxExtent = 625.0;
@@ -213,7 +213,7 @@ class _WhisperDetailPageState
   void _showMenu(Offset offset, int index, Msg item, bool isOwner) {
     showMorphMenu(
       context: context,
-      position: PageUtils.menuPosition(offset),
+      position: menuPosition(offset),
       clipBehavior: Clip.antiAlias,
       items: [
         if (isOwner)

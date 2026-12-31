@@ -20,6 +20,7 @@ import 'package:pilinarafuture/common/widgets/image/cached_network_svg_image.dar
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/common/widgets/image/platform_image.dart';
 import 'package:pilinarafuture/common/widgets/image_grid/image_grid_view.dart';
+import 'package:pilinarafuture/common/widgets/image_viewer/gallery_viewer.dart';
 import 'package:pilinarafuture/common/widgets/image_viewer/hero.dart';
 import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/common/widgets/sliver/sliver_reverse.dart';
@@ -38,7 +39,6 @@ import 'package:pilinarafuture/settings/thumbnail.dart';
 import 'package:pilinarafuture/utils/app_scheme.dart';
 import 'package:pilinarafuture/utils/extension/theme_ext.dart';
 import 'package:pilinarafuture/utils/num_utils.dart';
-import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:pilinarafuture/utils/parse_string.dart';
 
 class OpusContent extends StatelessWidget {
@@ -388,7 +388,7 @@ class OpusContent extends StatelessWidget {
                 }
                 final images = this.images();
                 return GestureDetector(
-                  onTap: () => PageUtils.imageView(
+                  onTap: () => showGallery(
                     imgList: images,
                     initialPage: images.indexWhere((e) => e.url == pic.url),
                     quality: 60,

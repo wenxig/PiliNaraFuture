@@ -29,6 +29,7 @@ import 'package:pilinarafuture/common/widgets/simple_app_bar.dart';
 import 'package:pilinarafuture/common/widgets/sliver/video_header.dart';
 import 'package:pilinarafuture/common/widgets/svg/play_icon.dart';
 import 'package:pilinarafuture/common/widgets/video_card/cover_flight.dart';
+import 'package:pilinarafuture/common/widgets/video_sheet.dart';
 import 'package:pilinarafuture/design/motion/pages.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/features/downloads/presentation/scope.dart';
@@ -2962,7 +2963,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
       introController: introController,
     );
     if (isModal) {
-      PageUtils.showVideoBottomSheet(context, child: child);
+      showVideoBottomSheet(context, child: child);
     } else {
       videoDetailController.childKey.currentState?.showBottomSheet(
         constraints: const BoxConstraints(),
@@ -3076,7 +3077,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
         videoDetailController: videoDetailController,
         plPlayerController: plPlayerController,
       );
-      PageUtils.showVideoBottomSheet(
+      showVideoBottomSheet(
         context,
         child: videoDetailController.plPlayerController.darkVideoPage
             ? Theme(data: theme, child: child)

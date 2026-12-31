@@ -45,6 +45,7 @@ import 'package:pilinarafuture/observability/performance.dart';
 import 'package:pilinarafuture/pages/audio/controller.dart'
     show AudioController;
 import 'package:pilinarafuture/pages/sponsor_block/block_mixin.dart';
+import 'package:pilinarafuture/platform/android_pip.dart';
 import 'package:pilinarafuture/playback/audio_filters.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/auto_audio_only_state.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/data_source.dart';
@@ -81,7 +82,6 @@ import 'package:pilinarafuture/utils/extension/num_ext.dart';
 import 'package:pilinarafuture/utils/feed_back.dart';
 import 'package:pilinarafuture/utils/image_utils.dart';
 import 'package:pilinarafuture/utils/ios/pip_helper.dart';
-import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:pilinarafuture/utils/path_utils.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
@@ -472,7 +472,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
         }
         return;
       }
-      PageUtils.enterPip(
+      enterAndroidPip(
         autoEnter: autoEnter,
         width: state.width == 0 ? width : state.width,
         height: state.height == 0 ? height : state.height,

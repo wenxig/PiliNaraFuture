@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
 import 'package:pilinarafuture/common/widgets/node_slider.dart';
+import 'package:pilinarafuture/common/widgets/video_sheet.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/enum_with_label.dart';
 import 'package:pilinarafuture/pages/video/introduction/ugc/widgets/menu_row.dart';
@@ -16,7 +17,6 @@ import 'package:pilinarafuture/plugin/pl_player/controller.dart';
 import 'package:pilinarafuture/settings/appearance.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/duration_utils.dart';
-import 'package:pilinarafuture/utils/page_utils.dart';
 
 const _kSqueeze = 1.25;
 const _kItemExtent = 38.0;
@@ -542,7 +542,7 @@ class ShutdownTimerService {
       },
     );
 
-    PageUtils.showVideoBottomSheet(
+    showVideoBottomSheet(
       context,
       maxWidth: 512,
       child: isLive ? Theme(data: appTheme.darkTheme, child: child) : child,

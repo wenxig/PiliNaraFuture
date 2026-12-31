@@ -21,7 +21,6 @@ import 'dart:io' show File;
 import 'package:flutter/gestures.dart' show LongPressGestureRecognizer;
 import 'package:flutter/physics.dart' show SpringSimulation, Tolerance;
 import 'package:flutter/services.dart' show HapticFeedback;
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart' hide Image;
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
@@ -33,6 +32,7 @@ import 'package:pilinarafuture/common/widgets/gesture/image_double_tap_gesture_r
 import 'package:pilinarafuture/common/widgets/gesture/image_horizontal_drag_gesture_recognizer.dart';
 import 'package:pilinarafuture/common/widgets/gesture/image_tap_gesture_recognizer.dart';
 import 'package:pilinarafuture/common/widgets/image/platform_image.dart';
+import 'package:pilinarafuture/common/widgets/image_viewer/hero_dialog_route.dart';
 import 'package:pilinarafuture/common/widgets/image_viewer/image.dart';
 import 'package:pilinarafuture/common/widgets/image_viewer/loading_indicator.dart'
     as gallery;
@@ -40,6 +40,7 @@ import 'package:pilinarafuture/common/widgets/image_viewer/viewer.dart';
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show tabBarScrollPhysics;
 import 'package:pilinarafuture/design/image_dimensions.dart';
+import 'package:pilinarafuture/design/menu_position.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/design/viewport.dart';
 import 'package:pilinarafuture/http/network_proxy.dart';
@@ -48,6 +49,7 @@ import 'package:pilinarafuture/models/common/image_preview_type.dart';
 import 'package:pilinarafuture/plugin/pl_player/platform/player.dart';
 import 'package:pilinarafuture/plugin/pl_player/platform/video.dart';
 import 'package:pilinarafuture/plugin/pl_player/utils/fullscreen.dart';
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/settings/thumbnail.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/device_utils.dart';
@@ -56,7 +58,6 @@ import 'package:pilinarafuture/utils/extension/string_ext.dart';
 import 'package:pilinarafuture/utils/image_utils.dart';
 import 'package:pilinarafuture/utils/link_opener.dart';
 import 'package:pilinarafuture/utils/max_screen_size.dart';
-import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/utils.dart';
@@ -83,6 +84,26 @@ bool shouldDismissGallery(
   double velocityY,
   double directionY,
 ) => progress > 0 && (progress > .2 || velocityY * directionY > 110);
+
+Future<void> showGallery({
+  int initialPage = 0,
+  required List<SourceModel> imgList,
+  int? quality,
+  ValueChanged<int>? onPageChanged,
+  String tag = '',
+}) {
+  return nav.navigatorKey.currentState!.push<void>(
+    HeroDialogRoute(
+      pageBuilder: (context, animation, secondaryAnimation) => GalleryViewer(
+        sources: imgList,
+        initIndex: initialPage,
+        quality: quality ?? Pref.picQuality,
+        onPageChanged: onPageChanged,
+        tag: tag,
+      ),
+    ),
+  );
+}
 
 class GalleryViewer extends StatefulWidget {
   const GalleryViewer({
@@ -180,27 +201,15 @@ class _GalleryViewerState extends State<GalleryViewer>
 
     _pageController = PageController(initialPage: widget.initIndex);
 
-    final gestureSettings = MediaQuery.maybeGestureSettingsOf(Get.context!);
-    _tapGestureRecognizer = ImageTapGestureRecognizer()
-      // ..onTap = _onTap
-      ..gestureSettings = gestureSettings;
+    _tapGestureRecognizer = ImageTapGestureRecognizer()..onTap = _onTap;
     if (PlatformUtils.isDesktop) {
       _tapGestureRecognizer.onSecondaryTapUp = _showDesktopMenu;
     }
     _doubleTapGestureRecognizer = ImageDoubleTapGestureRecognizer()
-      ..onDoubleTap = () {}
-      ..gestureSettings = gestureSettings;
+      ..onDoubleTap = () {};
     _horizontalDragGestureRecognizer = ImageHorizontalDragGestureRecognizer();
     _longPressGestureRecognizer = LongPressGestureRecognizer()
-      ..onLongPress = _onLongPress
-      ..gestureSettings = gestureSettings;
-
-    Timer(const Duration(milliseconds: 300), () {
-      if (mounted) {
-        _tapGestureRecognizer.onTap = _onTap;
-      }
-    });
-
+      ..onLongPress = _onLongPress;
     _animateController = AnimationController(vsync: this);
 
     _opacityAnimation = _animateController.drive(
@@ -231,6 +240,11 @@ class _GalleryViewerState extends State<GalleryViewer>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    final settings = MediaQuery.maybeGestureSettingsOf(context);
+    _tapGestureRecognizer.gestureSettings = settings;
+    _doubleTapGestureRecognizer.gestureSettings = settings;
+    _horizontalDragGestureRecognizer.gestureSettings = settings;
+    _longPressGestureRecognizer.gestureSettings = settings;
     if (MediaQuery.disableAnimationsOf(context) &&
         _animateController.isAnimating) {
       _animateController.reset();
@@ -314,7 +328,7 @@ class _GalleryViewerState extends State<GalleryViewer>
         details.velocity.pixelsPerSecond.dy,
         dy,
       )) {
-        Get.back();
+        finishRoute(context);
       } else if (MediaQuery.disableAnimationsOf(context)) {
         _animateController.reset();
       } else {
@@ -583,7 +597,7 @@ class _GalleryViewerState extends State<GalleryViewer>
         _kTapDiff) {
       return;
     }
-    Get.back();
+    finishRoute(context);
   }
 
   void _onLongPress() {
@@ -694,7 +708,7 @@ class _GalleryViewerState extends State<GalleryViewer>
     if (item.sourceType == .fileImage) return;
     showMorphMenu(
       context: context,
-      position: PageUtils.menuPosition(details.globalPosition),
+      position: menuPosition(details.globalPosition),
       clipBehavior: Clip.antiAlias,
       items: [
         CustomPopupMenuItem<void>(

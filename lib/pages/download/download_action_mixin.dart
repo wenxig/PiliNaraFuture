@@ -1,13 +1,14 @@
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+import 'package:material_ui/material_ui.dart';
+
 import 'package:pilinarafuture/common/widgets/flutter/morph_menu.dart';
+import 'package:pilinarafuture/design/menu_position.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/download/bili_download_entry_info.dart';
 import 'package:pilinarafuture/models_new/download/download_info.dart';
 import 'package:pilinarafuture/pages/common/multi_select/base.dart';
 import 'package:pilinarafuture/services/download/download_service.dart';
 import 'package:pilinarafuture/utils/extension/iterable_ext.dart';
-import 'package:pilinarafuture/utils/page_utils.dart';
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:material_ui/material_ui.dart';
 
 const kUpdateConcurrency = 10;
 
@@ -204,7 +205,7 @@ mixin BaseDownloadActionMixin<T extends StatefulWidget, E> on State<T> {
     showMorphMenu(
       context: context,
       source: renderBox.localToGlobal(.zero) & renderBox.size,
-      position: PageUtils.menuPosition(
+      position: menuPosition(
         renderBox.localToGlobal(renderBox.size.bottomLeft(.zero)),
       ),
       items: [

@@ -9,6 +9,7 @@ import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
 import 'package:pilinarafuture/common/widgets/image/platform_image.dart';
 import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/common/widgets/selection_text.dart';
+import 'package:pilinarafuture/design/menu_position.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/super_chat_time_type.dart';
 import 'package:pilinarafuture/models_new/live/live_superchat/item.dart';
@@ -21,7 +22,6 @@ import 'package:pilinarafuture/utils/color_utils.dart';
 import 'package:pilinarafuture/utils/extension/iterable_ext.dart';
 import 'package:pilinarafuture/utils/extension/selectable_region_ext.dart';
 import 'package:pilinarafuture/utils/image_utils.dart';
-import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/utils/screenshot.dart';
 import 'package:pilinarafuture/utils/utils.dart';
@@ -115,7 +115,7 @@ class _SuperChatCardState extends State<SuperChatCard> {
     }
     showMorphMenu(
       context: context,
-      position: PageUtils.menuPosition(offset),
+      position: menuPosition(offset),
       clipBehavior: Clip.antiAlias,
       items: [
         CustomPopupMenuItem<void>(

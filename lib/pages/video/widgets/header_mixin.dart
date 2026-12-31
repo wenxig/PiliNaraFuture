@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
 import 'package:pilinarafuture/common/widgets/button/icon_button.dart';
+import 'package:pilinarafuture/common/widgets/video_sheet.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/audio_normalization.dart';
@@ -19,7 +20,6 @@ import 'package:pilinarafuture/services/danmaku/session.dart';
 import 'package:pilinarafuture/settings/appearance.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/utils/extension/num_ext.dart';
-import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 
 mixin HeaderMixin<T extends StatefulWidget> on State<T> {
@@ -39,7 +39,7 @@ mixin HeaderMixin<T extends StatefulWidget> on State<T> {
     ValueGetter<EdgeInsets>? padding,
   }) {
     final theme = this.theme;
-    return PageUtils.showVideoBottomSheet(
+    return showVideoBottomSheet(
       context,
       maxWidth: 512,
       padding: padding,

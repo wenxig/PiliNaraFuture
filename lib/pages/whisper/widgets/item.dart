@@ -16,6 +16,7 @@ import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/design/confirm_dialog.dart';
 import 'package:pilinarafuture/design/image_dimensions.dart';
 import 'package:pilinarafuture/design/load_feedback.dart';
+import 'package:pilinarafuture/design/menu_position.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/grpc/bilibili/app/im/v1.pb.dart'
@@ -29,7 +30,6 @@ import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/routes/_session/whisper-detail/input.dart';
 import 'package:pilinarafuture/utils/date_utils.dart';
 import 'package:pilinarafuture/utils/extension/theme_ext.dart';
-import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 
 class WhisperSessionItem extends StatelessWidget {
@@ -152,7 +152,7 @@ class WhisperSessionItem extends StatelessWidget {
       onSecondaryTapUp: PlatformUtils.isDesktop
           ? (details) => showMorphMenu(
               context: context,
-              position: PageUtils.menuPosition(details.globalPosition),
+              position: menuPosition(details.globalPosition),
               clipBehavior: Clip.antiAlias,
               items: <PopupMenuEntry<void>>[
                 CustomPopupMenuItem<void>(

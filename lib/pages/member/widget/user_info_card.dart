@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/avatars.dart';
 import 'package:pilinarafuture/common/widgets/image/platform_image.dart';
+import 'package:pilinarafuture/common/widgets/image_viewer/gallery_viewer.dart';
 import 'package:pilinarafuture/common/widgets/image_viewer/hero.dart';
 import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/common/widgets/selection_text.dart';
@@ -612,7 +613,7 @@ class UserInfoCard extends StatelessWidget {
       vipStatus: card.vip?.status,
       pendantImage: pendant,
       roomId: live?.liveStatus == 1 ? live!.roomid : null,
-      onTap: () => PageUtils.imageView(
+      onTap: () => showGallery(
         tag: hashCode.toString(),
         imgList: [SourceModel(url: card.face.http2https)],
       ),
@@ -681,7 +682,7 @@ class UserInfoCard extends StatelessWidget {
   ) {
     return GestureDetector(
       behavior: .opaque,
-      onTap: () => PageUtils.imageView(imgList: [SourceModel(url: imgUrl)]),
+      onTap: () => showGallery(imgList: [SourceModel(url: imgUrl)]),
       child: fromHero(
         tag: imgUrl,
         child: CachedNetworkImage(

@@ -7,9 +7,6 @@ import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:pilinarafuture/common/widgets/fractionally_sized_box.dart';
-import 'package:pilinarafuture/common/widgets/image_viewer/gallery_viewer.dart';
-import 'package:pilinarafuture/common/widgets/image_viewer/hero_dialog_route.dart';
 import 'package:pilinarafuture/common/widgets/video_card/cover_flight.dart';
 import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
@@ -19,18 +16,15 @@ import 'package:pilinarafuture/http/dynamics.dart';
 import 'package:pilinarafuture/http/search.dart';
 import 'package:pilinarafuture/http/video.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/models/common/image_preview_type.dart';
 import 'package:pilinarafuture/models/common/video/video_type.dart';
 import 'package:pilinarafuture/models/dynamics/result.dart';
 import 'package:pilinarafuture/models_new/pgc/pgc_info_model/episode.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/dimension.dart';
 import 'package:pilinarafuture/pages/common/common_intro_controller.dart';
-import 'package:pilinarafuture/pages/common/publish/publish_route.dart';
 import 'package:pilinarafuture/pages/contact/view.dart';
 import 'package:pilinarafuture/pages/fav_panel/view.dart';
 import 'package:pilinarafuture/pages/share/view.dart';
 import 'package:pilinarafuture/router/navigation.dart';
-import 'package:pilinarafuture/utils/android/android_helper.dart';
 import 'package:pilinarafuture/utils/app_scheme.dart';
 import 'package:pilinarafuture/utils/extension/string_ext.dart';
 import 'package:pilinarafuture/utils/feed_back.dart';
@@ -44,30 +38,6 @@ import 'package:pilinarafuture/utils/url_utils.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 
 abstract final class PageUtils {
-  static RelativeRect menuPosition(Offset offset) {
-    return .fromLTRB(offset.dx, offset.dy, offset.dx, 0);
-  }
-
-  static Future<void> imageView({
-    int initialPage = 0,
-    required List<SourceModel> imgList,
-    int? quality,
-    ValueChanged<int>? onPageChanged,
-    String tag = '',
-  }) {
-    return Get.key.currentState!.push<void>(
-      HeroDialogRoute(
-        pageBuilder: (context, animation, secondaryAnimation) => GalleryViewer(
-          sources: imgList,
-          initIndex: initialPage,
-          quality: quality ?? Pref.picQuality,
-          onPageChanged: onPageChanged,
-          tag: tag,
-        ),
-      ),
-    );
-  }
-
   static Future<void> pmShare(
     BuildContext context, {
     required Map content,
@@ -186,40 +156,6 @@ abstract final class PageUtils {
     nav.open(
       RouteId.webview,
       parameters: {'url': 'https://www.bilibili.com/appeal/?avid=$aid'},
-    );
-  }
-
-  static bool _fitsInAndroidRequirements(int width, int height) {
-    final aspectRatio = width / height;
-    const min = 1 / 2.39;
-    const max = 2.39;
-    return (min <= aspectRatio) && (aspectRatio <= max);
-  }
-
-  static void enterPip({
-    int? width,
-    int? height,
-    bool autoEnter = false,
-    required bool isLive,
-    required bool isPlaying,
-  }) {
-    if (width != null &&
-        height != null &&
-        !_fitsInAndroidRequirements(width, height)) {
-      if (height > width) {
-        width = 9;
-        height = 16;
-      } else {
-        width = 16;
-        height = 9;
-      }
-    }
-    PiliAndroidHelper.enterPip(
-      width ?? 16,
-      height ?? 9,
-      autoEnter: autoEnter,
-      isLive: isLive,
-      isPlaying: isPlaying,
     );
   }
 
@@ -440,38 +376,6 @@ abstract final class PageUtils {
     } else {
       PiliScheme.routePushFromUrl(url, parameters: parameters);
     }
-  }
-
-  static Future<void>? showVideoBottomSheet(
-    BuildContext context, {
-    required Widget child,
-    ValueGetter<EdgeInsets>? padding,
-    double maxWidth = 500,
-  }) {
-    if (!context.mounted) {
-      return null;
-    }
-    return Navigator.of(context).push(
-      PublishRoute(
-        pageBuilder: (context, animation, secondaryAnimation) {
-          final isPortrait =
-              (MediaQuery.orientationOf(context) == Orientation.portrait);
-          return SafeArea(
-            child: CustomFractionallySizedBox(
-              maxWidth: maxWidth,
-              widthFactor: isPortrait ? 1.0 : 0.5,
-              heightFactor: isPortrait ? 0.7 : 1.0,
-              alignment: isPortrait ? .bottomCenter : .centerRight,
-              child: Padding(
-                padding: isPortrait ? padding?.call() ?? .zero : .zero,
-                child: child,
-              ),
-            ),
-          );
-        },
-        motion: PublishMotion.adaptive,
-      ),
-    );
   }
 
   static void toLiveRoom(int? roomId, {bool off = false}) {
