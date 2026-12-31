@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:dio/dio.dart';
+import 'package:pilinarafuture/storage/replace_file.dart';
 import 'package:pilinarafuture/features/downloads/domain/download_range.dart';
 
 /// Never open a target for append until its range has been verified. In
@@ -39,7 +40,6 @@ final class RangeTransfer {
       _checkActive();
       final body = await read(offset, cancellation);
       var consumed = false;
-      Directory? temporary;
       try {
         _checkActive();
         final headers = Headers.fromMap(body.headers);
@@ -65,20 +65,22 @@ final class RangeTransfer {
           return;
         }
         final part = range as WriteRange;
-        if (part.replace) {
-          temporary = await target.parent.createTemp('.replacement-');
+        Future<int> save(File file) async {
+          _checkActive();
+          final sink = file.openWrite(
+            mode: part.start == 0
+                ? FileMode.writeOnly
+                : FileMode.writeOnlyAppend,
+          );
+          consumed = true;
+          final written = await _write(sink, part, body);
+          _checkActive();
+          return written;
         }
-        final file = temporary == null
-            ? target
-            : File('${temporary.path}/part');
-        _checkActive();
-        final sink = file.openWrite(
-          mode: part.start == 0 ? FileMode.writeOnly : FileMode.writeOnlyAppend,
-        );
-        consumed = true;
-        final written = await _write(sink, part, body);
-        _checkActive();
-        if (temporary != null) await file.rename(target.path);
+
+        final written = part.replace
+            ? await replaceFile(target, save)
+            : await save(target);
         if (part.complete) {
           onProgress?.call(written, written);
           return;
@@ -87,7 +89,6 @@ final class RangeTransfer {
         total = part.total;
       } finally {
         if (!consumed) await body.stream.listen(null).cancel();
-        if (temporary != null) await temporary.delete(recursive: true);
       }
     }
   }

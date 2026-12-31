@@ -1,4 +1,5 @@
 import 'package:pilinarafuture/settings/settings.dart';
+import 'package:pilinarafuture/storage/replace_file.dart';
 
 import 'dart:async';
 import 'dart:convert' show jsonDecode, jsonEncode;
@@ -57,7 +58,7 @@ class DownloadService extends GetxService {
   final _entryWrites = CoalescingWriter<String, String>((entries) async {
     await Future.wait([
       for (final item in entries.entries)
-        File(item.key).writeAsString(item.value, flush: true),
+        replaceText(File(item.key), item.value),
     ]);
   });
 
@@ -135,7 +136,7 @@ class DownloadService extends GetxService {
             final entryJson = await entryFile.readAsString();
             final json = jsonDecode(entryJson) as Map<String, dynamic>;
             if (_migrateAutoFolder(json)) {
-              await entryFile.writeAsString(jsonEncode(json));
+              await replaceText(entryFile, jsonEncode(json));
             }
             final entry = BiliDownloadEntryInfo.fromJson(json, entryDirPath)
               ..pageDirPath = pageDir.path
@@ -333,7 +334,7 @@ class DownloadService extends GetxService {
     final entryDir = await _getDownloadEntryDir(entry);
     final entryDirPath = entryDir.path;
     final entryJsonFile = File(path.join(entryDirPath, _entryFile));
-    await entryJsonFile.writeAsString(jsonEncode(entry.toJson()));
+    await replaceText(entryJsonFile, jsonEncode(entry.toJson()));
     entry
       ..pageDirPath = entryDir.parent.path
       ..entryDirPath = entryDirPath
@@ -439,7 +440,7 @@ class DownloadService extends GetxService {
             }
             responses.clear();
           }
-          await danmakuFile.writeAsBytes(danmaku.writeToBuffer());
+          await replaceBytes(danmakuFile, danmaku.writeToBuffer());
 
           return true;
         } catch (e) {
@@ -548,7 +549,7 @@ class DownloadService extends GetxService {
         }
         return;
       }
-      await playbackMetaFile.writeAsString(jsonEncode(meta.toJson()));
+      await replaceText(playbackMetaFile, jsonEncode(meta.toJson()));
     } catch (e) {
       if (kDebugMode) {
         debugPrint('write playback meta failed: $e');
@@ -692,24 +693,17 @@ class DownloadService extends GetxService {
     BiliDownloadEntryInfo entry,
     Subtitle sub,
   ) async {
-    File? temporary;
     try {
       if (sub.id == null || sub.subtitleUrl?.isNotEmpty != true) return false;
       final bytes = await SubtitleUtils.getSubtitle(sub.subtitleUrl!);
       if (bytes == null) return false;
       final file = File(sub.toPath(entry.entryDirPath));
       await file.parent.create(recursive: true);
-      temporary = File(
-        '${file.path}.${DateTime.now().microsecondsSinceEpoch}.tmp',
-      );
-      await temporary.writeAsBytes(bytes, flush: true);
-      await temporary.rename(file.path);
+      await replaceBytes(file, bytes);
       return true;
     } catch (e, s) {
       if (kDebugMode) debugPrint('$e\n\n$s');
       return false;
-    } finally {
-      if (temporary != null) await temporary.tryDel();
     }
   }
 
@@ -833,7 +827,7 @@ class DownloadService extends GetxService {
 
       final mediaJsonFile = File(path.join(videoDir.path, _indexFile));
       await Future.wait([
-        mediaJsonFile.writeAsString(jsonEncode(mediaFileInfo.toJson())),
+        replaceText(mediaJsonFile, jsonEncode(mediaFileInfo.toJson())),
         _downloadCover(entry: entry),
         _writePlaybackMeta(
           entry: entry,
