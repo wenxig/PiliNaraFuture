@@ -115,6 +115,7 @@ class PLVideoPlayer extends StatefulWidget {
     required this.headerControl,
     this.bottomControl,
     this.danmuWidget,
+    this.startupCover,
     this.showEpisodes,
     this.showViewPoints,
     this.isPipMode = false,
@@ -132,6 +133,7 @@ class PLVideoPlayer extends StatefulWidget {
   final Widget headerControl;
   final Widget? bottomControl;
   final Widget? danmuWidget;
+  final Widget? startupCover;
   final ugc.ShowEpisodes? showEpisodes;
   final VoidCallback? showViewPoints;
   final bool isPipMode;
@@ -2076,6 +2078,8 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
       key: _playerKey,
       children: <Widget>[
         _videoWidget,
+        if (widget.startupCover case final cover?)
+          Positioned.fill(child: IgnorePointer(child: cover)),
 
         if (widget.danmuWidget case final danmaku?)
           Positioned.fill(top: _kDanmakuTopInset, child: danmaku),

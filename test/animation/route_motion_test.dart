@@ -132,8 +132,9 @@ void main() {
                     return GestureDetector(
                       onTap: flight.tap(() async {
                         await ready[i].future;
-                        tapped.add(VideoCardFlight.takeTag());
-                        tapped.add(VideoCardFlight.takeTag());
+                        tapped
+                          ..add(VideoCardFlight.takeTag())
+                          ..add(VideoCardFlight.takeTag());
                       }),
                       child: flight.cover(Text('item $i')),
                     );

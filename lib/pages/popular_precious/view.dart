@@ -59,6 +59,7 @@ class _PopularPreciousPageState extends State<PopularPreciousPage>
               onTap: () {
                 PageUtils.toVideoPage(
                   bvid: item.bvid,
+                  cover: item.cover,
                   cid: item.cid!,
                   dimension: item.dimension,
                   extraArguments: {

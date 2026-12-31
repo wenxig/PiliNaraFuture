@@ -2117,6 +2117,36 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
     ],
   );
 
+  Widget _startupCover(double width, double height) => ValueListenableBuilder(
+    valueListenable: videoDetailController.firstFrame,
+    builder: (_, ready, _) {
+      if (ready) return const SizedBox.shrink();
+      Widget networkCover() => Obx(
+        () => NetworkImgLayer(
+          src: videoDetailController.cover.value,
+          type: .emote,
+          width: width,
+          height: height,
+          quality: 60,
+          cacheWidth: true,
+          fadeInDuration: Duration.zero,
+          fadeOutDuration: Duration.zero,
+          getPlaceHolder: () => Center(child: Image.asset(Assets.loading)),
+        ),
+      );
+      final file = videoDetailController.initialCoverFile;
+      return file == null
+          ? networkCover()
+          : Image.file(
+              file,
+              width: width,
+              height: height,
+              fit: BoxFit.cover,
+              errorBuilder: (_, _, _) => networkCover(),
+            );
+    },
+  );
+
   Widget plPlayer({
     required double width,
     required double height,
@@ -2139,8 +2169,11 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
             (!isPipMode && !videoDetailController.videoState.value) ||
                 !videoDetailController.autoPlay ||
                 plPlayerController?.videoController == null
-            ? const SizedBox.shrink()
+            ? (!isPipMode && videoDetailController.autoPlay
+                  ? IgnorePointer(child: _startupCover(width, height))
+                  : const SizedBox.shrink())
             : PLVideoPlayer(
+                startupCover: isPipMode ? null : _startupCover(width, height),
                 maxWidth: width,
                 maxHeight: height,
                 isPipMode: isPipMode,

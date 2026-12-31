@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/pages/video/first_frame.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
@@ -93,7 +94,7 @@ import 'package:collection/collection.dart';
 import 'package:dio/dio.dart' show Options;
 import 'package:extended_nested_scroll_view/extended_nested_scroll_view.dart'
     show ExtendedNestedScrollViewState;
-import 'package:flutter/foundation.dart' show kDebugMode, compute;
+import 'package:flutter/foundation.dart' show kDebugMode, compute, kIsWeb;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:flutter_volume_controller/flutter_volume_controller.dart';
 import 'package:get/get.dart';
@@ -167,6 +168,10 @@ class VideoDetailController extends GetxController
   // 请求返回的视频信息
   late PlayUrlModel data;
   final RxBool videoState = false.obs;
+  final firstFrame = FirstFrame();
+  late final File? initialCoverFile = isFileSource
+      ? File(path.join(entry.entryDirPath, PathUtils.coverName))
+      : null;
 
   /// 播放器配置 画质 音质 解码格式
   final Rxn<VideoQuality> currentVideoQa = Rxn<VideoQuality>();
@@ -1163,7 +1168,28 @@ class VideoDetailController extends GetxController
       pgcType: isUgc ? null : pgcType,
       videoType: videoType,
       onInit: () {
+        if (!_ownsPlayback || revision != _sourceRevision) return;
         videoState.value = true;
+        final output = plPlayerController.videoController;
+        if (output != null && !firstFrame.value) {
+          firstFrame.watch(
+            rendered: output.waitUntilFirstFrameRendered,
+            output: Listenable.merge([output.id, output.rect]),
+            sizes: output.player.stream.size,
+            hasPicture: () {
+              if (!_ownsPlayback || revision != _sourceRevision) return false;
+              if (kIsWeb) return true;
+              final rect = output.rect.value;
+              final state = output.player.state;
+              return output.id.value != null &&
+                  rect != null &&
+                  rect.width > 1 &&
+                  rect.height > 1 &&
+                  state.width > 0 &&
+                  state.height > 0;
+            },
+          );
+        }
         setSubtitle(vttSubtitlesIndex.value);
       },
       width: firstVideo.width,
@@ -2145,6 +2171,7 @@ class VideoDetailController extends GetxController
   }
 
   void _disposeOwnedResources() {
+    firstFrame.dispose();
     endScreen.dismiss();
     cancelBlockListener();
     stopSkipTimer();
@@ -2213,6 +2240,7 @@ class VideoDetailController extends GetxController
   }
 
   void onReset({bool isStein = false}) {
+    firstFrame.finish();
     endScreen.reset();
     if (isFileSource) {
       cacheLocalProgress();
