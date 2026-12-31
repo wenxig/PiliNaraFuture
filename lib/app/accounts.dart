@@ -73,6 +73,11 @@ AccountProfile createMainProfile() => AccountProfile(
   fetch: (main) => UserHttp.userInfo(account: main),
   expire: (main) => accountActions.deleteAll({main}),
   onFailure: (error) => error.toast(),
+  onCacheFailure: (type) => unawaited(
+    LoggerUtils.recordDiagnostic('资料缓存写入失败', {
+      'errorType': type.toString(),
+    }, enabled: Pref.enableLog),
+  ),
 );
 
 Future<void> _restoreCoins(Account account) async {

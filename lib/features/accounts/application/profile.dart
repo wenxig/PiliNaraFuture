@@ -19,6 +19,7 @@ final class AccountProfile {
     required this._fetch,
     required this._expire,
     required this._onFailure,
+    this.onCacheFailure,
   }) {
     syncMainAccount();
   }
@@ -30,6 +31,17 @@ final class AccountProfile {
   final Future<LoadingState<UserInfoData>> Function(Account main) _fetch;
   final Future<void> Function(Account main) _expire;
   final void Function(Failure error) _onFailure;
+  final void Function(Type error)? onCacheFailure;
+
+  Future<void> _persist(UserInfoData info) async {
+    try {
+      await _write(info);
+    } catch (error) {
+      // A paid change that the server acknowledged must never ask for a retry
+      // because the device cannot refresh its local copy.
+      onCacheFailure?.call(error.runtimeType);
+    }
+  }
 
   final _reads = InFlight<Account, void>.identity();
   int _revision = 0;
@@ -83,7 +95,7 @@ final class AccountProfile {
                   money: balance.amount,
                 );
           _userInfo.value = next;
-          if (next != _read()) await _write(next);
+          if (next != _read()) await _persist(next);
         case Success() || Failure(code: -101):
           await _expire(main);
         case Failure():
@@ -118,6 +130,6 @@ final class AccountProfile {
       money: _balances.main.amount,
     );
     _userInfo.value = updated;
-    await _write(updated);
+    await _persist(updated);
   }
 }
