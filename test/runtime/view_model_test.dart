@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:pilinarafuture/runtime/tab_children.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
 
 final class _Model extends ViewModel {
@@ -42,6 +43,8 @@ class _PageState extends State<_Page> with ModelOwner {
   );
 
   void attach(_Model model) => own(model);
+  void connect(TabChildren<String, _Model> tabs) =>
+      onDispose(tabs.attach('tab', base));
 
   @override
   Widget build(BuildContext context) {
@@ -53,6 +56,37 @@ class _PageState extends State<_Page> with ModelOwner {
 }
 
 void main() {
+  testWidgets(
+    'a departing tab cannot clear a newer instance or a sibling window',
+    (tester) async {
+      final a = GlobalKey<_PageState>();
+      final b = GlobalKey<_PageState>();
+      final first = TabChildren<String, _Model>(),
+          second = TabChildren<String, _Model>();
+      final events = <String>[];
+      Future<void> draw(bool both) => tester.pumpWidget(
+        Column(
+          children: [
+            if (both) _Page(events, key: a),
+            _Page(events, key: b),
+          ],
+        ),
+      );
+      await draw(true);
+      a.currentState!
+        ..connect(first)
+        ..connect(second);
+      b.currentState!.connect(first);
+      expect(first['tab'], same(b.currentState!.base));
+      expect(second['tab'], same(a.currentState!.base));
+      await draw(false);
+      expect(first['tab'], same(b.currentState!.base));
+      expect(second['tab'], isNull);
+      await tester.pumpWidget(const SizedBox());
+      expect(first.mounted, isEmpty);
+    },
+  );
+
   test('partial setup is released and a closed instance cannot restart', () {
     final events = <String>[];
     final model = _Model(events, 'a', fail: true);

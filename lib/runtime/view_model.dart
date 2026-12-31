@@ -56,7 +56,7 @@ abstract class ViewModel {
 /// Create models once in initState or a late final field. Apply after any
 /// TickerProvider mixin so animation controllers stop before their provider.
 mixin ModelOwner<W extends StatefulWidget> on State<W> {
-  final _models = <ViewModel>[];
+  final _cleanups = <VoidCallback>[];
   bool _closing = false;
 
   @protected
@@ -65,17 +65,39 @@ mixin ModelOwner<W extends StatefulWidget> on State<W> {
       throw StateError('Cannot attach a model to a detached view.');
     }
     model.start();
-    _models.add(model);
+    _cleanups.add(model._releaseSafely);
     return model;
+  }
+
+  /// Register an unsubscribe callback immediately after connecting to an
+  /// event source. Connections are released before the models they depend on.
+  @protected
+  void onDispose(VoidCallback cleanup) {
+    if (!mounted || _closing) {
+      cleanup();
+      return;
+    }
+    _cleanups.add(cleanup);
   }
 
   @override
   void dispose() {
     _closing = true;
-    for (final model in _models.reversed) {
-      model._releaseSafely();
+    for (final cleanup in _cleanups.reversed) {
+      try {
+        cleanup();
+      } catch (error, stack) {
+        FlutterError.reportError(
+          FlutterErrorDetails(
+            exception: error,
+            stack: stack,
+            library: 'view model',
+            context: ErrorDescription('while disconnecting $runtimeType'),
+          ),
+        );
+      }
     }
-    _models.clear();
+    _cleanups.clear();
     super.dispose();
   }
 }
