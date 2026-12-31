@@ -19,7 +19,6 @@ import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/http/api.dart';
 import 'package:pilinarafuture/http/client.dart';
-import 'package:pilinarafuture/http/constants.dart';
 import 'package:pilinarafuture/http/endpoint.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/member/profile_type.dart';
@@ -94,7 +93,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
     };
     biliHttp
         .get(
-          '${HttpString.appBaseUrl}/x/v2/account/myinfo',
+          Api.accountProfile,
           queryParameters: data,
         )
         .then((res) {

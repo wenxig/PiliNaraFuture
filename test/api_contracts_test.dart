@@ -1,7 +1,7 @@
-import 'package:flutter_test/flutter_test.dart';
-
 import '../tool/check_architecture.dart';
 import '../tool/contracts/api.dart';
+
+import 'package:flutter_test/flutter_test.dart';
 
 const _manifest = [
   'parts\tGET\thttps://api.bilibili.com/x/player/pagelist\t416378334e0',
@@ -35,6 +35,20 @@ Iterable<String> _check(
 }
 
 void main() {
+  test('detects an interpolated service origin but allows query values and external origins', () {
+    expect(
+      _check(r"""
+      void f(){
+        client.get('${HttpString.apiBaseUrl}/x/member/$id');
+        client.get('/x/outlier');
+        client.get('${Api.parts}?redirect=${HttpString.apiBaseUrl}');
+        client.get('https://media.example.test/${HttpString.base}');
+      }
+    """),
+      [contains('declare Bilibili'), contains('declare Bilibili')],
+    );
+  });
+
   test(
     'combines hosts, private constants, query strings and conditional calls',
     () {

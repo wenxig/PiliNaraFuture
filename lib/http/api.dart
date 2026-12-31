@@ -202,6 +202,10 @@ abstract final class Api {
 
   // 获取用户信息
   static const String userInfo = '/x/web-interface/nav';
+  static const String accountProfile =
+      '${HttpString.appBaseUrl}/x/v2/account/myinfo';
+  static const String formulaImage =
+      '${HttpString.apiBaseUrl}/x/web-frontend/mathjax/tex';
 
   // 获取当前用户状态
   static const String userStatOwner = '/x/web-interface/nav/stat';

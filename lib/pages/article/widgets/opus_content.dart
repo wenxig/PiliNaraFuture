@@ -1,34 +1,5 @@
-import 'package:pilinarafuture/common/widgets/video_card/cover_flight.dart';
-import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/router/navigation.dart';
-
 import 'dart:math' as math;
 
-import 'package:pilinarafuture/common/assets.dart';
-import 'package:pilinarafuture/common/widgets/badge.dart';
-import 'package:pilinarafuture/common/widgets/emote_tooltip.dart';
-import 'package:pilinarafuture/common/widgets/gesture/tap_gesture_recognizer.dart';
-import 'package:pilinarafuture/common/widgets/image/cached_network_svg_image.dart';
-import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
-import 'package:pilinarafuture/common/widgets/image_grid/image_grid_view.dart';
-import 'package:pilinarafuture/common/widgets/image_viewer/hero.dart';
-import 'package:pilinarafuture/common/widgets/sliver/sliver_reverse.dart';
-import 'package:pilinarafuture/http/constants.dart';
-import 'package:pilinarafuture/models/common/image_preview_type.dart';
-import 'package:pilinarafuture/models/dynamics/article_content_model.dart'
-    show ArticleContentModel, Rich, Style, Word, Node;
-import 'package:pilinarafuture/models/dynamics/result.dart';
-import 'package:pilinarafuture/pages/article/widgets/reading_settings.dart';
-import 'package:pilinarafuture/pages/dynamics/widgets/vote.dart';
-import 'package:pilinarafuture/utils/app_scheme.dart';
-import 'package:pilinarafuture/design/image_dimensions.dart';
-import 'package:pilinarafuture/utils/extension/theme_ext.dart';
-import 'package:pilinarafuture/utils/image_utils.dart';
-import 'package:pilinarafuture/utils/num_utils.dart';
-import 'package:pilinarafuture/utils/page_utils.dart';
-import 'package:pilinarafuture/utils/parse_string.dart';
-import 'package:pilinarafuture/common/widgets/image/platform_image.dart';
 import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
@@ -40,6 +11,35 @@ import 'package:re_highlight/languages/all.dart';
 import 'package:re_highlight/re_highlight.dart';
 import 'package:re_highlight/styles/github-dark.dart';
 import 'package:re_highlight/styles/github.dart';
+
+import 'package:pilinarafuture/common/assets.dart';
+import 'package:pilinarafuture/common/widgets/badge.dart';
+import 'package:pilinarafuture/common/widgets/emote_tooltip.dart';
+import 'package:pilinarafuture/common/widgets/gesture/tap_gesture_recognizer.dart';
+import 'package:pilinarafuture/common/widgets/image/cached_network_svg_image.dart';
+import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
+import 'package:pilinarafuture/common/widgets/image/platform_image.dart';
+import 'package:pilinarafuture/common/widgets/image_grid/image_grid_view.dart';
+import 'package:pilinarafuture/common/widgets/image_viewer/hero.dart';
+import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
+import 'package:pilinarafuture/common/widgets/sliver/sliver_reverse.dart';
+import 'package:pilinarafuture/common/widgets/video_card/cover_flight.dart';
+import 'package:pilinarafuture/design/image_dimensions.dart';
+import 'package:pilinarafuture/http/api.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/models/common/image_preview_type.dart';
+import 'package:pilinarafuture/models/dynamics/article_content_model.dart'
+    show ArticleContentModel, Rich, Style, Word, Node;
+import 'package:pilinarafuture/models/dynamics/result.dart';
+import 'package:pilinarafuture/pages/article/widgets/reading_settings.dart';
+import 'package:pilinarafuture/pages/dynamics/widgets/vote.dart';
+import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/utils/app_scheme.dart';
+import 'package:pilinarafuture/utils/extension/theme_ext.dart';
+import 'package:pilinarafuture/utils/image_utils.dart';
+import 'package:pilinarafuture/utils/num_utils.dart';
+import 'package:pilinarafuture/utils/page_utils.dart';
+import 'package:pilinarafuture/utils/parse_string.dart';
 
 class OpusContent extends StatelessWidget {
   final List<ArticleContentModel> opus;
@@ -209,7 +209,7 @@ class OpusContent extends StatelessWidget {
           child: CachedNetworkSVGImage(
             cacheKey: latex,
             semanticsLabel: latex,
-            '${HttpString.apiBaseUrl}/x/web-frontend/mathjax/tex?formula=${Uri.encodeComponent(latex)}',
+            '${Api.formulaImage}?formula=${Uri.encodeComponent(latex)}',
             colorFilter: ColorFilter.mode(
               colorScheme.onSurfaceVariant,
               BlendMode.srcIn,

@@ -1,5 +1,6 @@
 # Api field	Method	URL	Apifox page or frozen legacy entry
 ab2c	GET	https://api.bilibili.com/x/player/pagelist	416378334e0
+accountProfile	GET	https://app.bilibili.com/x/v2/account/myinfo	legacy
 ackSessionMsg	GET	https://api.vc.bilibili.com/session_svr/v1/session_svr/update_ack	legacy
 activateBuvidApi	POST	https://api.bilibili.com/x/internal/gaia-gateway/ExClimbWuzhi	legacy
 addFavArticle	POST	https://api.bilibili.com/x/article/favorites/add	legacy
@@ -94,6 +95,7 @@ followUpTag	GET	https://api.bilibili.com/x/relation/tags	413453410e0
 followedUp	GET	https://api.bilibili.com/x/relation/followings/followed_upper	legacy
 followeeVotes	GET	https://api.vc.bilibili.com/vote_svr/v1/vote_svr/followee_votes	legacy
 followings	GET	https://api.bilibili.com/x/relation/followings	413451957e0
+formulaImage	GET	https://api.bilibili.com/x/web-frontend/mathjax/tex	legacy
 gaiaVgateRegister	POST	https://api.bilibili.com/x/gaia-vgate/v1/register	legacy
 gaiaVgateValidate	POST	https://api.bilibili.com/x/gaia-vgate/v1/validate	legacy
 getCaptcha	-	https://passport.bilibili.com/x/passport-login/captcha?source=main_web	412263926e0

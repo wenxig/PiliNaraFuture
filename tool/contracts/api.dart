@@ -98,6 +98,12 @@ final class ApiAudit {
       yield 'Missing endpoint Api.$name';
     }
     yield* _requests.problems;
+    for (final (file, host) in _requests.hosts) {
+      if (_declarations.containsKey(host) &&
+          _Requests._literal.hasMatch('${_resolve(host, {})}/')) {
+        yield '$file: declare Bilibili requests in Api';
+      }
+    }
     for (final (file, verb, name) in _requests.calls) {
       final expected = contracts[name]?.verb;
       if (expected != verb) {
@@ -111,6 +117,7 @@ final class _Requests extends RecursiveAstVisitor<void> {
   late String file;
   final problems = <String>[];
   final calls = <(String, String, String)>{};
+  final hosts = <(String, String)>{};
   static const _methods = {
     'get',
     'post',
@@ -134,6 +141,9 @@ final class _Requests extends RecursiveAstVisitor<void> {
       for (final name in endpoints.names) {
         calls.add((file, method.toUpperCase(), name));
       }
+      for (final host in endpoints.hosts) {
+        hosts.add((file, host));
+      }
       if (endpoints.literals.any(_literal.hasMatch)) {
         problems.add('$file: declare Bilibili requests in Api');
       }
@@ -146,6 +156,7 @@ final class _Requests extends RecursiveAstVisitor<void> {
 final class _Endpoints extends RecursiveAstVisitor<void> {
   final names = <String>{};
   final literals = <String>{};
+  final hosts = <String>{};
 
   @override
   void visitPrefixedIdentifier(PrefixedIdentifier node) {
@@ -160,6 +171,16 @@ final class _Endpoints extends RecursiveAstVisitor<void> {
   void visitStringInterpolation(StringInterpolation node) {
     final start = node.elements.first;
     if (start is InterpolationString) literals.add(start.value);
+    // Inspect the origin only. Query parameters may contain a callback
+    // URL and cannot change the destination of a declared request.
+    if (node.elements case [
+      InterpolationString(value: ''),
+      InterpolationExpression(:final expression),
+      ...,
+    ]) {
+      final name = expression.toSource();
+      if (name.startsWith('HttpString.')) hosts.add(name);
+    }
     super.visitStringInterpolation(node);
   }
 }
