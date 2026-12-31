@@ -195,11 +195,13 @@ abstract final class MsgHttp {
     Object? dynType,
     Object? ridStr,
   }) async {
+    final actor = activeAccounts.main;
     final res = await biliHttp.post(
       Api.removeDynamic,
+      options: Options(extra: {'account': actor}),
       queryParameters: {
         'platform': 'web',
-        'csrf': activeAccounts.main.csrf,
+        'csrf': actor.csrf,
       },
       data: {
         "dyn_id_str": dynIdStr,
