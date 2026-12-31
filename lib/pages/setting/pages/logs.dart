@@ -1,23 +1,23 @@
-import 'package:pilinarafuture/common/widgets/list_morph.dart';
-import 'package:pilinarafuture/settings/settings.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-
 import 'dart:async' show Timer;
+
+import 'package:catcher_2/utils/log_printer.dart';
+import 'package:flutter/foundation.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/common/constants.dart';
 import 'package:pilinarafuture/common/widgets/button/icon_button.dart';
 import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
+import 'package:pilinarafuture/common/widgets/list_morph.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart';
 import 'package:pilinarafuture/common/widgets/selection_text.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/services/error_reporting.dart';
 import 'package:pilinarafuture/services/logger.dart';
+import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/utils/date_utils.dart';
-import 'package:pilinarafuture/utils/page_utils.dart';
+import 'package:pilinarafuture/utils/link_opener.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/utils.dart';
-import 'package:pilinarafuture/services/error_reporting.dart';
-import 'package:catcher_2/utils/log_printer.dart';
-import 'package:flutter/foundation.dart';
-import 'package:material_ui/material_ui.dart';
 
 const _snackBarDisplayDuration = Duration(seconds: 1);
 
@@ -144,7 +144,7 @@ class _LogsPageState extends State<LogsPage> {
               ),
               PopupMenuItem(
                 onTap: () =>
-                    PageUtils.launchURL('${Constants.sourceCodeUrl}/issues'),
+                    LinkOpener.open('${Constants.sourceCodeUrl}/issues'),
                 child: Text(tr('pages.setting.pages.logs.text_43dc8475')),
               ),
               PopupMenuItem(

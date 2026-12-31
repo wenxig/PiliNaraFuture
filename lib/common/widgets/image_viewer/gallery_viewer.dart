@@ -53,6 +53,7 @@ import 'package:pilinarafuture/utils/device_utils.dart';
 import 'package:pilinarafuture/utils/extension/num_ext.dart';
 import 'package:pilinarafuture/utils/extension/string_ext.dart';
 import 'package:pilinarafuture/utils/image_utils.dart';
+import 'package:pilinarafuture/utils/link_opener.dart';
 import 'package:pilinarafuture/utils/max_screen_size.dart';
 import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
@@ -641,7 +642,7 @@ class _GalleryViewerState extends State<GalleryViewer>
             DialogOption(
               onPressed: () {
                 finishRoute(context);
-                PageUtils.launchURL(item.url);
+                LinkOpener.open(item.url);
               },
               child: Text(
                 tr('common.widgets.image_viewer.gallery_viewer.text_46302248'),
@@ -723,7 +724,7 @@ class _GalleryViewerState extends State<GalleryViewer>
         ),
         CustomPopupMenuItem<void>(
           height: 42,
-          onTap: () => PageUtils.launchURL(item.url),
+          onTap: () => LinkOpener.open(item.url),
           child: Text(
             tr('common.widgets.image_viewer.gallery_viewer.text_46302248'),
             style: const TextStyle(fontSize: 14),

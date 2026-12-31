@@ -1,12 +1,10 @@
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/utils/utils.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-/// 外部链接入口 —— 0.1.0.1-beta 起移除「兼容模式 / 链接卡片」整套绕路逻辑。
-///
-/// 直接调用系统浏览器；失败就把链接复制到剪贴板。保持 open() 签名不变，
-/// page_utils / web_login_view 的调用点无需改动。
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/utils/utils.dart';
+
+/// Launch an external application and offer a clipboard fallback.
 abstract final class LinkOpener {
   static String normalize(String url) {
     final u = url.trim();

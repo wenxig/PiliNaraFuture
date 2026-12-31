@@ -27,7 +27,7 @@ import 'package:pilinarafuture/pages/login/web_login_view.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/utils/extension/widget_ext.dart';
 import 'package:pilinarafuture/utils/image_utils.dart';
-import 'package:pilinarafuture/utils/page_utils.dart';
+import 'package:pilinarafuture/utils/link_opener.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 
@@ -111,7 +111,7 @@ class _LoginPageState extends State<LoginPage> {
             ),
             if (kDebugMode || PlatformUtils.isMobile)
               TextButton.icon(
-                onPressed: () => PageUtils.launchURL(
+                onPressed: () => LinkOpener.open(
                   'bilibili://browser?url=${Uri.encodeComponent(_loginPageCtr.codeInfo.value.data.url)}',
                   mode: LaunchMode.externalNonBrowserApplication,
                 ),

@@ -21,7 +21,7 @@ import 'package:pilinarafuture/pages/sponsor_block/widgets/server_select_dialog.
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/filtering_text.dart';
-import 'package:pilinarafuture/utils/page_utils.dart';
+import 'package:pilinarafuture/utils/link_opener.dart';
 import 'package:pilinarafuture/utils/sponsor_block_server_store.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 
@@ -152,7 +152,7 @@ class _SponsorBlockPageState extends State<SponsorBlockPage> {
       style: titleStyle,
     ),
     subtitle: Text(_url, style: subTitleStyle),
-    onTap: () => PageUtils.launchURL(_url),
+    onTap: () => LinkOpener.open(_url),
   );
 
   Widget _userIdItem(

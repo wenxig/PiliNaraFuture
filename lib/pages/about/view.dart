@@ -30,7 +30,7 @@ import 'package:pilinarafuture/utils/cache_manager.dart';
 import 'package:pilinarafuture/utils/date_utils.dart';
 import 'package:pilinarafuture/utils/device_utils.dart';
 import 'package:pilinarafuture/utils/extension/num_ext.dart';
-import 'package:pilinarafuture/utils/page_utils.dart';
+import 'package:pilinarafuture/utils/link_opener.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/utils/update.dart';
 import 'package:pilinarafuture/utils/utils.dart';
@@ -171,7 +171,7 @@ class _AboutPageState extends State<AboutPage> {
               style: const TextStyle(fontSize: 14),
             ),
             leading: const Icon(Icons.info_outline),
-            onTap: () => PageUtils.launchURL(
+            onTap: () => LinkOpener.open(
               '${Constants.sourceCodeUrl}/commit/${BuildConfig.commitHash}',
             ),
             onLongPress: () => Utils.copyText(BuildConfig.commitHash),
@@ -185,13 +185,13 @@ class _AboutPageState extends State<AboutPage> {
             color: theme.colorScheme.outlineVariant,
           ),
           ListTile(
-            onTap: () => PageUtils.launchURL(Constants.sourceCodeUrl),
+            onTap: () => LinkOpener.open(Constants.sourceCodeUrl),
             leading: const Icon(Icons.code),
             title: Text(tr('pages.about.view.text_bc47da66')),
             subtitle: Text(Constants.sourceCodeUrl, style: subTitleStyle),
           ),
           ListTile(
-            onTap: () => PageUtils.launchURL(Constants.upstreamCodeUrl),
+            onTap: () => LinkOpener.open(Constants.upstreamCodeUrl),
             leading: const Icon(Icons.code),
             title: Text(tr('pages.about.view.text_c600ca36')),
             subtitle: Text(Constants.upstreamCodeUrl, style: subTitleStyle),
@@ -204,8 +204,7 @@ class _AboutPageState extends State<AboutPage> {
               trailing: Icon(Icons.arrow_forward, size: 16, color: outline),
             ),
           ListTile(
-            onTap: () =>
-                PageUtils.launchURL('${Constants.sourceCodeUrl}/issues'),
+            onTap: () => LinkOpener.open('${Constants.sourceCodeUrl}/issues'),
             leading: const Icon(Icons.feedback_outlined),
             title: Text(tr('pages.about.view.text_55a2ce13')),
             trailing: Icon(Icons.arrow_forward, size: 16, color: outline),

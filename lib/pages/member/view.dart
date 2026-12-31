@@ -54,6 +54,7 @@ import 'package:pilinarafuture/utils/android/android_helper.dart';
 import 'package:pilinarafuture/utils/cache_manager.dart';
 import 'package:pilinarafuture/utils/date_utils.dart';
 import 'package:pilinarafuture/utils/extension/string_ext.dart';
+import 'package:pilinarafuture/utils/link_opener.dart';
 import 'package:pilinarafuture/utils/num_utils.dart';
 import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
@@ -769,7 +770,7 @@ class _MemberPageState extends State<MemberPage> {
 
   void _createShortcut() {
     if (PlatformUtils.isIOS) {
-      PageUtils.launchURL(
+      LinkOpener.open(
         'https://www.bilibili.com/blackboard/disablelink/go-to-up-space.html?mid=$_mid',
       );
     } else if (PlatformUtils.isAndroid) {

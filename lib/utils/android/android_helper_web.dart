@@ -1,6 +1,6 @@
 import 'dart:ui' show VoidCallback;
 
-import 'package:pilinarafuture/utils/page_utils.dart';
+import 'package:pilinarafuture/utils/link_opener.dart';
 
 abstract final class PiliAndroidHelper {
   static const sdkInt = 0;
@@ -32,7 +32,7 @@ abstract final class PiliAndroidHelper {
     String path,
   ) {}
   static void openUrl(String url, {String domain = '*.bilibili.com'}) =>
-      PageUtils.launchURL(url);
+      LinkOpener.open(url);
   static void biliSendCommAntifraud(
     int action,
     int oid,

@@ -1,23 +1,23 @@
-import 'package:pilinarafuture/settings/settings.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-
 import 'dart:io' show Platform;
 
-import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:collection/collection.dart';
-import 'package:pilinarafuture/build_config.dart';
-import 'package:pilinarafuture/common/constants.dart';
-import 'package:pilinarafuture/http/browser_ua.dart';
-import 'package:pilinarafuture/http/client.dart';
-import 'package:pilinarafuture/utils/accounts/account.dart';
-import 'package:pilinarafuture/utils/page_utils.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:device_info_plus/device_info_plus.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'package:pilinarafuture/build_config.dart';
+import 'package:pilinarafuture/common/constants.dart';
+import 'package:pilinarafuture/http/browser_ua.dart';
+import 'package:pilinarafuture/http/client.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/settings/settings.dart';
+import 'package:pilinarafuture/utils/accounts/account.dart';
+import 'package:pilinarafuture/utils/link_opener.dart';
+import 'package:pilinarafuture/utils/platform_utils.dart';
+import 'package:pilinarafuture/utils/storage_pref.dart';
 
 class UpdateVersionInfo {
   const UpdateVersionInfo({
@@ -132,7 +132,9 @@ abstract final class Update {
     try {
       final includePreRelease = prefs.read(K.preReleaseUpdate);
       final res = await biliHttp.get(
-        includePreRelease ? Constants.releasesApi : '${Constants.releasesApi}/latest',
+        includePreRelease
+            ? Constants.releasesApi
+            : '${Constants.releasesApi}/latest',
         options: Options(
           headers: {'user-agent': BrowserUa.mob},
           extra: {'account': const NoAccount()},
@@ -257,7 +259,7 @@ abstract final class Update {
   static Future<void> onDownload(Map data, {String? ext, String? url}) async {
     SmartDialog.dismiss();
     if (url != null) {
-      PageUtils.launchURL(url);
+      LinkOpener.open(url);
       return;
     }
     try {
@@ -267,7 +269,7 @@ abstract final class Update {
             final String name = i['name'];
             if (name.contains(plat) &&
                 (ext == null || ext.isEmpty ? true : name.endsWith(ext))) {
-              PageUtils.launchURL(i['browser_download_url']);
+              LinkOpener.open(i['browser_download_url']);
               return;
             }
           }
@@ -285,7 +287,7 @@ abstract final class Update {
       }
     } catch (e) {
       if (kDebugMode) debugPrint('download error: $e');
-      PageUtils.launchURL(
+      LinkOpener.open(
         data['html_url'] ?? '${Constants.sourceCodeUrl}/releases',
       );
     }
@@ -383,7 +385,7 @@ class UpdateDialog extends StatelessWidget {
                         ),
                         const SizedBox(height: 12),
                         TextButton.icon(
-                          onPressed: () => PageUtils.launchURL(
+                          onPressed: () => LinkOpener.open(
                             '${Constants.sourceCodeUrl}/commits/main',
                           ),
                           icon: const Icon(Icons.open_in_new, size: 16),
@@ -465,7 +467,7 @@ class UpdateNotes extends StatelessWidget {
         if (uri != null &&
             uri.host.isNotEmpty &&
             (uri.scheme == 'https' || uri.scheme == 'http')) {
-          PageUtils.launchURL(href);
+          LinkOpener.open(href);
         }
       },
     );

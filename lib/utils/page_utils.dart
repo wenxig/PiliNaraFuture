@@ -6,7 +6,6 @@ import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import 'package:pilinarafuture/common/widgets/fractionally_sized_box.dart';
 import 'package:pilinarafuture/common/widgets/image_viewer/gallery_viewer.dart';
@@ -428,13 +427,6 @@ abstract final class PageUtils {
       );
     }
   }
-
-  /// 外部链接统一入口。保留原签名，内部委托给 [LinkOpener]，
-  /// 以便在 LiveContainer 等容器环境里自动降级到应用内网页。
-  static Future<void> launchURL(
-    String url, {
-    LaunchMode mode = LaunchMode.externalApplication,
-  }) => LinkOpener.open(url, mode: mode);
 
   static Future<void> handleWebview(
     String url, {

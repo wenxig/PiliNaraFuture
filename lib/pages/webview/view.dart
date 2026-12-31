@@ -35,8 +35,8 @@ import 'package:pilinarafuture/utils/app_scheme.dart';
 import 'package:pilinarafuture/utils/desktop/window_controller.dart';
 import 'package:pilinarafuture/utils/extension/num_ext.dart';
 import 'package:pilinarafuture/utils/extension/string_ext.dart';
+import 'package:pilinarafuture/utils/link_opener.dart';
 import 'package:pilinarafuture/utils/linux_cookie_manager.dart';
-import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/utils.dart';
@@ -286,11 +286,11 @@ class _WebviewPageState extends State<WebviewPage> with RouteAware {
         break;
       case WebviewMenuItem.openInBrowser:
         if (PlatformUtils.isLinux) {
-          PageUtils.launchURL(_currentUrl);
+          LinkOpener.open(_currentUrl);
         } else {
           WebUri? uri = await _webViewController?.getUrl();
           if (uri != null) {
-            PageUtils.launchURL(uri.toString());
+            LinkOpener.open(uri.toString());
           }
         }
         break;
@@ -446,7 +446,7 @@ document.addEventListener('click', function(e) {
                   );
                   if (handled) return NavigationDecision.prevent;
                 }
-                if (mounted) PageUtils.launchURL(url);
+                if (mounted) LinkOpener.open(url);
                 return NavigationDecision.prevent;
               },
             ),
@@ -585,7 +585,7 @@ document.styleSheets[0].insertRule('#app__display-area > div.control-panel {disp
                             TextButton(
                               onPressed: () {
                                 if (finishRoute(context)) {
-                                  PageUtils.launchURL(url);
+                                  LinkOpener.open(url);
                                 }
                               },
                               child: Text(
@@ -645,7 +645,7 @@ document.styleSheets[0].insertRule('#app__display-area > div.control-panel {disp
                     content: Text(tr('pages.webview.view.text_87f41334')),
                     action: SnackBarAction(
                       label: tr('pages.webview.view.label_c771248e'),
-                      onPressed: () => PageUtils.launchURL(url),
+                      onPressed: () => LinkOpener.open(url),
                     ),
                   );
                   ScaffoldMessenger.of(context).showSnackBar(snackBar);
