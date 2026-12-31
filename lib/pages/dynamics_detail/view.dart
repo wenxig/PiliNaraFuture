@@ -3,7 +3,6 @@ import 'dart:math';
 
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
@@ -44,8 +43,8 @@ import 'package:pilinarafuture/pages/dynamics/widgets/dynamic_panel.dart';
 import 'package:pilinarafuture/pages/dynamics_create/view.dart';
 import 'package:pilinarafuture/pages/dynamics_detail/controller.dart';
 import 'package:pilinarafuture/pages/dynamics_repost/view.dart';
+import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/state/signals.dart';
-import 'package:pilinarafuture/utils/extension/get_ext.dart';
 import 'package:pilinarafuture/utils/grid.dart';
 import 'package:pilinarafuture/utils/num_utils.dart';
 import 'package:pilinarafuture/utils/reply_scheme_helper.dart';
@@ -61,7 +60,7 @@ class DynamicDetailPage extends StatefulWidget {
 }
 
 class _DynamicDetailPageState extends CommonDynPageMultiState<DynamicDetailPage>
-    with DynReplyLocateStateMixin {
+    with DynReplyLocateStateMixin, ModelOwner {
   @override
   late final DynamicDetailController controller;
   late final DynRepostController _repostController;
@@ -99,22 +98,19 @@ class _DynamicDetailPageState extends CommonDynPageMultiState<DynamicDetailPage>
       WidgetsBinding.instance.addPostFrameCallback(_jumpToComment);
     }
     final stat = item.modules.moduleStat;
-    controller = Get.putOrFind<DynamicDetailController>(
-      () => DynamicDetailController(
+    controller = own(
+      DynamicDetailController(
         dynItem: item,
         onUpdate: args['onUpdate'],
         startAt: ReplyStart.from(args),
         count: stat?.comment?.count ?? -1,
       ),
-      tag: id,
     );
-    _repostController = Get.putOrFind<DynRepostController>(
-      () => DynRepostController(id, count: stat?.forward?.count ?? -1),
-      tag: id,
+    _repostController = own(
+      DynRepostController(id, count: stat?.forward?.count ?? -1),
     );
-    _likeController = Get.putOrFind<DynLikeController>(
-      () => DynLikeController(id, count: stat?.like?.count ?? -1),
-      tag: id,
+    _likeController = own(
+      DynLikeController(id, count: stat?.like?.count ?? -1),
     );
   }
 

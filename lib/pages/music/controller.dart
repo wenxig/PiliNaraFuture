@@ -22,8 +22,8 @@ class MusicDetailController extends CommonDynController {
       'https://music.bilibili.com/h5/music-detail?music_id=$musicId';
 
   @override
-  void onInit() {
-    super.onInit();
+  void initialize() {
+    super.initialize();
     getMusicDetail();
   }
 

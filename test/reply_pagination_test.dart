@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:collection';
 
 import 'package:fixnum/fixnum.dart';
@@ -5,8 +6,10 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/replies/application/start.dart';
+import 'package:pilinarafuture/features/replies/presentation/video.dart';
 import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
     show MainListReply, ReplyInfo;
+import 'package:pilinarafuture/models/common/reply/reply_sort_type.dart';
 import 'package:pilinarafuture/models/video_reply_preview.dart';
 import 'package:pilinarafuture/pages/main_reply/controller.dart';
 import 'package:pilinarafuture/pages/video/reply/controller.dart';
@@ -22,13 +25,72 @@ class _Controller extends MainReplyController {
 }
 
 class _Focused extends VideoReplyController {
-  _Focused(ReplyStart start) : super(heroTag: 'offline', startAt: start);
+  _Focused(ReplyStart start) : super(ClipDiscussion(1), startAt: start);
   final highlights = <Int64>[];
   @override
   void onAnimRootReply(ReplyInfo rootReply) => highlights.add(rootReply.id);
 }
 
+class _Source extends VideoDiscussion {
+  @override
+  int aid = 1;
+  @override
+  final sheetKey = ClipDiscussion(1).sheetKey;
+}
+
+class _Changing extends VideoReplyController {
+  _Changing(super.discussion) : super(startAt: ReplyStart(root: Int64(32)));
+  @override
+  ReplySortType get prefSortType => .hot;
+  final pending = <Completer<LoadingState<MainListReply>>>[];
+  final requests = <(int, Int64?)>[];
+  @override
+  Future<LoadingState<MainListReply>> customGetData() {
+    requests.add((oid, rootRpId));
+    final gate = Completer<LoadingState<MainListReply>>();
+    pending.add(gate);
+    return gate.future;
+  }
+
+  void finish(int index) => pending[index].complete(
+    Success(MainListReply(replies: [ReplyInfo(id: Int64(index + 1))])),
+  );
+}
+
 void main() {
+  test('同一播放会话往返切集，旧请求不能覆盖当前评论或重复消费定位参数', () async {
+    final source = _Source();
+    final ctrl = _Changing(source)..start();
+    addTearDown(ctrl.dispose);
+    final first = ctrl.queryData();
+    source.aid = 2;
+    final second = ctrl.switchSubject();
+    source.aid = 1;
+    final third = ctrl.switchSubject();
+    expect(ctrl.requests, [(1, Int64(32)), (2, null), (1, null)]);
+    ctrl.finish(2);
+    await third;
+    ctrl
+      ..finish(0)
+      ..finish(1);
+    await Future.wait([first, second]);
+    expect(ctrl.loadingState.peek().dataOrNull!.single.id, Int64(3));
+  });
+
+  test('尚未访问评论页时切集保持惰性加载并清除旧定位', () async {
+    final source = _Source();
+    final ctrl = _Changing(source)..start();
+    addTearDown(ctrl.dispose);
+    source.aid = 4;
+    await ctrl.switchSubject();
+    expect(ctrl.requests, isEmpty);
+    final first = ctrl.queryData();
+    expect(ctrl.requests, [(4, null)]);
+    ctrl.finish(0);
+    await first;
+    expect(ctrl.loadingState.peek().dataOrNull!.single.id, Int64.ONE);
+  });
+
   test('删除按主题和评论 ID 匹配刷新后的行，重复回执不会扣减计数', () {
     ReplyInfo row(int id, {int subject = 1}) =>
         ReplyInfo(id: Int64(id), oid: Int64(subject), type: Int64.ONE);

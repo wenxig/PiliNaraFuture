@@ -19,8 +19,8 @@ class MatchInfoController extends CommonDynController {
   );
 
   @override
-  void onInit() {
-    super.onInit();
+  void initialize() {
+    super.initialize();
     getMatchInfo();
   }
 

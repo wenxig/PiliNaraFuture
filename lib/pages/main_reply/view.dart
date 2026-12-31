@@ -1,6 +1,5 @@
 import 'package:easy_debounce/easy_throttle.dart';
 import 'package:fixnum/fixnum.dart' show Int64;
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
@@ -24,10 +23,10 @@ import 'package:pilinarafuture/pages/video/reply/widgets/reply_item_grpc.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/routes/_session/main-reply/input.dart';
 import 'package:pilinarafuture/routes/_session/reply-thread/input.dart';
+import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/utils/extension/widget_ext.dart';
 import 'package:pilinarafuture/utils/feed_back.dart';
 import 'package:pilinarafuture/utils/num_utils.dart';
-import 'package:pilinarafuture/utils/utils.dart';
 
 class MainReplyPage extends StatefulWidget {
   final ReplySubject input;
@@ -53,12 +52,10 @@ class _MainReplyPageState extends State<MainReplyPage>
         SingleTickerProviderStateMixin,
         BaseFabMixin,
         FabMixin,
-        ReplyFooterMixin<MainReplyPage, MainListReply> {
+        ReplyFooterMixin<MainReplyPage, MainListReply>,
+        ModelOwner {
   @override
-  late final MainReplyController controller = Get.put(
-    MainReplyController(widget.input),
-    tag: Utils.generateRandomString(8),
-  );
+  late final controller = own(MainReplyController(widget.input));
 
   @override
   late ColorScheme colorScheme;

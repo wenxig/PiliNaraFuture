@@ -1,4 +1,3 @@
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
@@ -27,12 +26,12 @@ class VideoReplyPanel extends StatefulWidget {
   const VideoReplyPanel({
     super.key,
     this.replyLevel = 1,
-    required this.heroTag,
+    required this.controller,
     required this.isNested,
   });
 
   final int replyLevel;
-  final String heroTag;
+  final VideoReplyController controller;
   final bool isNested;
 
   @override
@@ -49,9 +48,7 @@ class _VideoReplyPanelState extends State<VideoReplyPanel>
   @override
   late ColorScheme colorScheme;
   @override
-  late VideoReplyController controller;
-
-  String get heroTag => widget.heroTag;
+  VideoReplyController get controller => widget.controller;
 
   @override
   bool get wantKeepAlive => true;
@@ -59,7 +56,6 @@ class _VideoReplyPanelState extends State<VideoReplyPanel>
   @override
   void initState() {
     super.initState();
-    controller = Get.find<VideoReplyController>(tag: heroTag);
     if (controller.loadingState.value is Loading) {
       controller.queryData();
     }
@@ -197,7 +193,7 @@ class _VideoReplyPanelState extends State<VideoReplyPanel>
               target: selected,
               active: () =>
                   mounted &&
-                  !controller.isClosed &&
+                  !controller.disposed &&
                   controller.targetRootRpId == selected.id &&
                   identical(
                     response,

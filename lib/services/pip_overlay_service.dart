@@ -7,7 +7,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pilinarafuture/common/widgets/pip_window.dart';
 import 'package:pilinarafuture/pages/common/common_intro_controller.dart';
 import 'package:pilinarafuture/pages/video/controller.dart';
-import 'package:pilinarafuture/pages/video/reply/controller.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/services/logger.dart';
@@ -205,8 +204,6 @@ class PipOverlayService {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       for (final controller in additionalControllers) {
         if (controller is CommonIntroController && controller.isClosed) {
-          controller.disposeAfterPip();
-        } else if (controller is VideoReplyController && controller.isClosed) {
           controller.disposeAfterPip();
         }
       }

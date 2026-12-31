@@ -57,8 +57,8 @@ class VideoReplyReplyController extends ReplyController
   late final removedReply = HashMap<Int64, ReplyInfo>();
 
   @override
-  void onInit() {
-    super.onInit();
+  void initialize() {
+    super.initialize();
     queryData();
   }
 
@@ -151,7 +151,7 @@ class VideoReplyReplyController extends ReplyController
     if (await composeReply(context, replyItem, replyType: this.replyType)
         case final replyInfo?) {
       final rows = loadingState.peek().dataOrNull;
-      if (rows == null || isClosed) return;
+      if (rows == null || disposed) return;
       final current = index == -1
           ? -1
           : rows.indexWhere((row) => row.id == replyItem.id);
@@ -191,7 +191,7 @@ class VideoReplyReplyController extends ReplyController
     } finally {
       _inflightReply = null;
     }
-    if (!isClosed) {
+    if (!disposed) {
       if (isEnd && foldCard == null) {
         buildTree();
       } else {
@@ -238,9 +238,9 @@ class VideoReplyReplyController extends ReplyController
   }
 
   @override
-  void onClose() {
+  void release() {
     _cancelReplyTimer();
-    super.onClose();
+    super.release();
   }
 
   bool showReplyTree = false;
@@ -278,7 +278,7 @@ class VideoReplyReplyController extends ReplyController
     if (!identical(node.reply, replyItem)) return;
     if (await composeReply(context, replyItem, replyType: replyType)
         case final replyInfo?) {
-      if (isClosed || !identical(tree, replyTree.peek())) return;
+      if (disposed || !identical(tree, replyTree.peek())) return;
       final data = loadingState.peek().dataOrNull;
       final sourceIndex = data?.reverseIdentityIndexOf(replyItem) ?? -1;
       final current = tree.reverseIdentityIndexOf(node);

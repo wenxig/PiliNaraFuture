@@ -18,6 +18,7 @@ import 'package:pilinarafuture/models_new/video/video_detail/episode.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/stat_detail.dart';
 import 'package:pilinarafuture/pages/common/common_intro_controller.dart';
 import 'package:pilinarafuture/pages/video/controller.dart';
+import 'package:pilinarafuture/pages/video/discussion.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/data_source.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/data_status.dart';
@@ -882,6 +883,8 @@ void main() {
         ..put<VideoDetailController>(videoCtr, tag: tag)
         ..put<_TestIntroController>(introCtr, tag: tag);
 
+      final discussion = videoCtr.bindDiscussion(DetailDiscussion(videoCtr));
+      discussion.count.value = 43;
       // 1. Pop 收起后 300ms 内闪电展开：旧注册项尚未被 Route1 删除，
       // 通过 markAsDirty + expectStaleRouteDelete + Get.put 绑定新路由
       videoCtr
@@ -909,11 +912,20 @@ void main() {
       expect(Get.isRegistered<VideoDetailController>(tag: tag), isTrue);
       expect(Get.isRegistered<_TestIntroController>(tag: tag), isTrue);
 
+      expect(
+        videoCtr.bindDiscussion(DetailDiscussion(videoCtr)),
+        same(discussion),
+      );
+      expect(discussion.count.value, 43);
+      expect(discussion.disposed, isFalse);
+
       // 3. 模拟 Route2 最终正常退出触发 delete：彻底关闭并释放资源
       GetInstance().delete<VideoDetailController>(tag: tag);
       GetInstance().delete<_TestIntroController>(tag: tag);
 
       expect(videoCtr.isClosed, isTrue);
+      expect(discussion.disposed, isTrue);
+      expect(videoCtr.replies, isNull);
       expect(introCtr.isClosed, isTrue);
       expect(introCtr.disposedCount, 1);
       expect(Get.isRegistered<VideoDetailController>(tag: tag), isFalse);

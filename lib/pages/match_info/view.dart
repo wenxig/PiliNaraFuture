@@ -1,5 +1,4 @@
 import 'package:fixnum/fixnum.dart' show Int64;
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
@@ -17,7 +16,7 @@ import 'package:pilinarafuture/pages/match_info/controller.dart';
 import 'package:pilinarafuture/pages/match_info/widgets/match_info_item.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/routes/_session/reply-thread/input.dart';
-import 'package:pilinarafuture/utils/extension/get_ext.dart';
+import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/utils/extension/widget_ext.dart';
 
 class MatchInfoPage extends StatefulWidget {
@@ -28,11 +27,11 @@ class MatchInfoPage extends StatefulWidget {
   State<MatchInfoPage> createState() => _MatchInfoPageState();
 }
 
-class _MatchInfoPageState extends CommonDynPageState<MatchInfoPage> {
+class _MatchInfoPageState extends CommonDynPageState<MatchInfoPage>
+    with ModelOwner {
   @override
-  late final MatchInfoController controller = Get.putOrFind(
-    () => MatchInfoController(widget.id),
-    tag: widget.id,
+  late final MatchInfoController controller = own(
+    MatchInfoController(widget.id),
   );
 
   @override

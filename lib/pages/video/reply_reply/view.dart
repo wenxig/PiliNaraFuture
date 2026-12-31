@@ -1,7 +1,6 @@
 import 'package:extended_nested_scroll_view/extended_nested_scroll_view.dart';
 import 'package:fixnum/fixnum.dart' show Int64;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 import 'package:super_sliver_list/super_sliver_list.dart';
@@ -31,9 +30,9 @@ import 'package:pilinarafuture/pages/video/reply/widgets/reply_item_grpc.dart';
 import 'package:pilinarafuture/pages/video/reply/widgets/reply_sort_button.dart';
 import 'package:pilinarafuture/pages/video/reply_reply/controller.dart';
 import 'package:pilinarafuture/pages/video/reply_reply/tree.dart';
+import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/num_utils.dart';
-import 'package:pilinarafuture/utils/utils.dart';
 
 class VideoReplyReplyPanel extends CommonSlidePage {
   const VideoReplyReplyPanel({
@@ -68,10 +67,13 @@ class VideoReplyReplyPanel extends CommonSlidePage {
 }
 
 class _VideoReplyReplyPanelState extends State<VideoReplyReplyPanel>
-    with TickerProviderStateMixin, CommonSlideMixin, ReplyFooterMixin {
+    with
+        TickerProviderStateMixin,
+        CommonSlideMixin,
+        ReplyFooterMixin,
+        ModelOwner {
   @override
   late final VideoReplyReplyController controller;
-  late final _tag = Utils.makeHeroTag('${widget.rpid}${widget.dialog}');
   @override
   ColorScheme get colorScheme => theme.colorScheme;
   late final bool isDialogue = widget.dialog != null;
@@ -88,7 +90,7 @@ class _VideoReplyReplyPanelState extends State<VideoReplyReplyPanel>
   @override
   void initState() {
     super.initState();
-    controller = Get.put(
+    controller = own(
       VideoReplyReplyController(
         hasRoot: widget.firstFloor != null,
         playback: widget.playback,
@@ -98,7 +100,6 @@ class _VideoReplyReplyPanelState extends State<VideoReplyReplyPanel>
         dialog: widget.dialog,
         replyType: widget.replyType,
       ),
-      tag: _tag,
     );
   }
 
@@ -106,7 +107,6 @@ class _VideoReplyReplyPanelState extends State<VideoReplyReplyPanel>
   void dispose() {
     _list.dispose();
     _branchMotion.dispose();
-    Get.delete<VideoReplyReplyController>(tag: _tag);
     super.dispose();
   }
 

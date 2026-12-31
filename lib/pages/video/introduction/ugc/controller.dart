@@ -35,7 +35,6 @@ import 'package:pilinarafuture/pages/ai_chat/controller.dart';
 import 'package:pilinarafuture/pages/common/common_intro_controller.dart';
 import 'package:pilinarafuture/pages/video/introduction/ugc/widgets/share_dialog.dart';
 import 'package:pilinarafuture/pages/video/related/controller.dart';
-import 'package:pilinarafuture/pages/video/reply/controller.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/play_repeat.dart';
 import 'package:pilinarafuture/services/logger.dart';
 import 'package:pilinarafuture/services/service_locator.dart';
@@ -148,14 +147,12 @@ class UgcIntroController extends CommonIntroController with ReloadMixin {
                 !videoDetailCtr.isQuerying)) {
           videoDetailCtr.cover.value = response.pic ?? '';
         }
-        if (videoDetailCtr.showReply) {
-          try {
-            Get.find<VideoReplyController>(tag: heroTag)
-              ..count.value = response.stat?.reply ?? 0
-              ..intro = response.desc?.trim();
-          } catch (_) {}
-        }
       } catch (_) {}
+      if (videoDetailCtr.replies case final replies?) {
+        replies
+          ..count.value = response.stat?.reply ?? 0
+          ..intro = response.desc?.trim();
+      }
       queryUserStat(response.staff);
       videoDetailCtr.onPartsLoaded();
     } else {
@@ -509,15 +506,7 @@ class UgcIntroController extends CommonIntroController with ReloadMixin {
           } catch (_) {}
         }
 
-        // 重新请求评论
-        if (videoDetailCtr.showReply) {
-          try {
-            final replyCtr = Get.find<VideoReplyController>(tag: heroTag);
-            if (replyCtr.loadingState.value is! Loading) {
-              replyCtr.onReload();
-            }
-          } catch (_) {}
-        }
+        videoDetailCtr.replies?.switchSubject();
 
         hasLater.value = videoDetailCtr.sourceType == SourceType.watchLater;
         queryVideoIntro();

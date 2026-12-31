@@ -18,9 +18,9 @@ import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/reply/reply_sort_type.dart';
 import 'package:pilinarafuture/models_new/dynamic/dyn_mention/item.dart';
-import 'package:pilinarafuture/pages/common/common_list_controller.dart';
 import 'package:pilinarafuture/pages/common/publish/publish_route.dart';
 import 'package:pilinarafuture/pages/video/reply_new/view.dart';
+import 'package:pilinarafuture/presentation/page_model.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/feed_back.dart';
 import 'package:pilinarafuture/utils/reply_utils.dart';
@@ -54,7 +54,7 @@ mixin MainReplyLocateMixin on ReplyController<MainListReply> {
   }
 }
 
-abstract class ReplyController<R> extends CommonListController<R, ReplyInfo> {
+abstract class ReplyController<R> extends ListPageModel<R, ReplyInfo> {
   ReplyController({int count = -1, this.startAt = const ReplyStart()})
     : count = Signal<int>(count);
 
@@ -90,8 +90,8 @@ abstract class ReplyController<R> extends CommonListController<R, ReplyInfo> {
   ReplySortType get prefSortType => Pref.replySortType;
 
   @override
-  void onInit() {
-    super.onInit();
+  void initialize() {
+    super.initialize();
     final cacheSortType = prefSortType;
     sortType = signal(cacheSortType);
     mode = cacheSortType == .time ? Mode.MAIN_LIST_TIME : Mode.MAIN_LIST_HOT;
@@ -205,7 +205,7 @@ abstract class ReplyController<R> extends CommonListController<R, ReplyInfo> {
     int? replyType,
     MentionItem? mentionItem,
   }) async {
-    if (isClosed || !context.mounted) return null;
+    if (disposed || !context.mounted) return null;
     if (loadingState.value case Failure(:final errMsg?, code: 12061 || 12002)) {
       SmartDialog.showToast(errMsg);
       return null;
@@ -235,7 +235,7 @@ abstract class ReplyController<R> extends CommonListController<R, ReplyInfo> {
     );
     if (posted == null) return null;
     draft.discard();
-    if (isClosed || (origin != null && !origin.active())) return null;
+    if (disposed || (origin != null && !origin.active())) return null;
     count.value += 1;
     if (enableCommAntifraud) onCheckReply(posted, isManual: false);
     return posted;
@@ -255,7 +255,7 @@ abstract class ReplyController<R> extends CommonListController<R, ReplyInfo> {
       replyType: replyType,
       mentionItem: mentionItem,
     );
-    if (posted == null || isClosed) return;
+    if (posted == null || disposed) return;
     final rows = loadingState.peek().dataOrNull;
     if (rows == null) {
       loadingState.value = Success([posted]);
@@ -276,7 +276,7 @@ abstract class ReplyController<R> extends CommonListController<R, ReplyInfo> {
   /// An action can finish after a refresh, a reorder or another removal.
   /// Only the current instance (or its stable non-zero ID) may be removed.
   void onRemove(ReplyInfo root, ReplyInfo? child) {
-    if (isClosed) return;
+    if (disposed) return;
     final rows = loadingState.peek().dataOrNull;
     if (rows == null) return;
     final index = replyIndex(rows, root);
@@ -311,14 +311,14 @@ abstract class ReplyController<R> extends CommonListController<R, ReplyInfo> {
   int get pinSubject => oid;
 
   Future<void> onToggleTop(ReplyInfo item) async {
-    if (isClosed) return;
+    if (disposed) return;
     final actor = activeAccounts.main;
     final subject = pinSubject;
     final type = replyType;
     final result = await _pin.change(
       item,
       read: () =>
-          !isClosed &&
+          !disposed &&
               identical(actor, activeAccounts.main) &&
               pinSubject == subject &&
               replyType == type
@@ -331,7 +331,7 @@ abstract class ReplyController<R> extends CommonListController<R, ReplyInfo> {
         pinned: pinned,
       ),
     );
-    if (result == null || isClosed || !identical(actor, activeAccounts.main)) {
+    if (result == null || disposed || !identical(actor, activeAccounts.main)) {
       return;
     }
     if (result case Success(:final response)) {
@@ -353,8 +353,8 @@ abstract class ReplyController<R> extends CommonListController<R, ReplyInfo> {
   }
 
   @override
-  void onClose() {
+  void release() {
     _drafts.close();
-    super.onClose();
+    super.release();
   }
 }

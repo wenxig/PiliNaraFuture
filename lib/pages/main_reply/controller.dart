@@ -25,8 +25,8 @@ class MainReplyController extends ReplyController<MainListReply>
   int get sourceId => oid;
 
   @override
-  void onInit() {
-    super.onInit();
+  void initialize() {
+    super.initialize();
     queryData();
   }
 

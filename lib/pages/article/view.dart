@@ -4,7 +4,6 @@ import 'dart:math';
 import 'package:flutter/services.dart' show SystemUiOverlayStyle;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
-import 'package:get/get.dart';
 import 'package:html/parser.dart' as parser;
 import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
@@ -48,10 +47,10 @@ import 'package:pilinarafuture/pages/common/dyn/common_dyn_page.dart';
 import 'package:pilinarafuture/pages/dynamics_repost/view.dart';
 import 'package:pilinarafuture/pages/share/view.dart';
 import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/settings/thumbnail.dart';
 import 'package:pilinarafuture/utils/date_utils.dart';
-import 'package:pilinarafuture/utils/extension/get_ext.dart';
 import 'package:pilinarafuture/utils/extension/scroll_controller_ext.dart';
 import 'package:pilinarafuture/utils/font_utils.dart';
 import 'package:pilinarafuture/utils/grid.dart';
@@ -69,7 +68,7 @@ class ArticlePage extends StatefulWidget {
 }
 
 class _ArticlePageState extends CommonDynPageState<ArticlePage>
-    with DynReplyLocateStateMixin {
+    with DynReplyLocateStateMixin, ModelOwner {
   @override
   late final ArticleController controller;
   @override
@@ -123,10 +122,7 @@ class _ArticlePageState extends CommonDynPageState<ArticlePage>
   @override
   void initState() {
     final params = widget.params;
-    controller = Get.putOrFind(
-      () => ArticleController(params, startAt: widget.startAt),
-      tag: params['type']! + params['id']!,
-    );
+    controller = own(ArticleController(params, startAt: widget.startAt));
     if (params.containsKey('viewComment') || controller.rootRpId != null) {
       _centerKey = UniqueKey();
     }

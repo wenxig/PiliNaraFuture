@@ -3,7 +3,6 @@ import 'dart:math';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
@@ -35,9 +34,9 @@ import 'package:pilinarafuture/pages/common/dyn/common_dyn_page.dart';
 import 'package:pilinarafuture/pages/music/controller.dart';
 import 'package:pilinarafuture/pages/music/video/view.dart';
 import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/utils/android/android_helper.dart';
 import 'package:pilinarafuture/utils/date_utils.dart';
-import 'package:pilinarafuture/utils/extension/get_ext.dart';
 import 'package:pilinarafuture/utils/extension/iterable_ext.dart';
 import 'package:pilinarafuture/utils/extension/num_ext.dart';
 import 'package:pilinarafuture/utils/extension/string_ext.dart';
@@ -55,11 +54,11 @@ class MusicDetailPage extends StatefulWidget {
   State<MusicDetailPage> createState() => _MusicDetailPageState();
 }
 
-class _MusicDetailPageState extends CommonDynPageState<MusicDetailPage> {
+class _MusicDetailPageState extends CommonDynPageState<MusicDetailPage>
+    with ModelOwner {
   @override
-  late final MusicDetailController controller = Get.putOrFind(
-    () => MusicDetailController(widget.id),
-    tag: widget.id,
+  late final MusicDetailController controller = own(
+    MusicDetailController(widget.id),
   );
 
   @override

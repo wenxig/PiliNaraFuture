@@ -33,7 +33,6 @@ import 'package:pilinarafuture/common/widgets/video_sheet.dart';
 import 'package:pilinarafuture/design/motion/pages.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/features/downloads/presentation/scope.dart';
-import 'package:pilinarafuture/features/replies/application/start.dart';
 import 'package:pilinarafuture/features/video/presentation/navigation.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/episode_panel_type.dart';
@@ -49,6 +48,7 @@ import 'package:pilinarafuture/pages/episode_panel/view.dart';
 import 'package:pilinarafuture/pages/live_room/controller.dart';
 import 'package:pilinarafuture/pages/video/ai_conclusion/view.dart';
 import 'package:pilinarafuture/pages/video/controller.dart';
+import 'package:pilinarafuture/pages/video/discussion.dart';
 import 'package:pilinarafuture/pages/video/first_frame.dart';
 import 'package:pilinarafuture/pages/video/introduction/local/controller.dart';
 import 'package:pilinarafuture/pages/video/introduction/local/view.dart';
@@ -135,7 +135,6 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
 
   // 从 PiP 恢复时提前取出的 additional controllers（在 stopPip 清空前保存）
   dynamic _savedIntroControllerFromPip;
-  VideoReplyController? _savedReplyControllerFromPip;
 
   // 归位动画进行中：页面播放器以透明占位先行布局（供量取目标矩形），
   // 恢复握手完成后亮出，期间小窗是唯一可见端
@@ -222,9 +221,6 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
     _isEnteringPipMode = false;
     _transferredPlayerRefToPip = false;
     videoDetailController.isEnteringPip = false;
-    if (videoDetailController.showReply) {
-      _videoReplyController.isEnteringPip = false;
-    }
     if (videoDetailController.isFileSource) {
       localIntroController.isEnteringPip = false;
     } else if (videoDetailController.isUgc) {
@@ -391,10 +387,6 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
       if (savedController != null) {
         // 必须在 stopPip 之前取出所有 additional controllers，
         // 因为 stopPip 会调用 _savedControllers.clear() 清空缓存
-        final savedReplyControllerFromPip =
-            PipOverlayService.getAdditionalController<VideoReplyController>(
-              'reply',
-            );
         final savedIntroControllerFromPip =
             PipOverlayService.getAdditionalController('intro');
 
@@ -424,7 +416,6 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
         }
 
         // 将提前取出的 additional controllers 存回局部变量供后续使用
-        _savedReplyControllerFromPip = savedReplyControllerFromPip;
         _savedIntroControllerFromPip = savedIntroControllerFromPip;
         _logSponsorBlock(
           'Restored controller from PiP, hashCode: ${savedController.hashCode}, segmentList.length: ${savedController.segmentList.length}',
@@ -497,33 +488,9 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
     }
 
     if (videoDetailController.showReply) {
-      // 尝试从 PiP 恢复 ReplyController
-      // 注意：_savedReplyControllerFromPip 在 stopPip 之前已提前取出
-      final savedReplyController =
-          _savedReplyControllerFromPip ??
-          (restoringFromPip
-              ? PipOverlayService.getAdditionalController<VideoReplyController>(
-                  'reply',
-                )
-              : null);
-      if (savedReplyController != null) {
-        _videoReplyController = savedReplyController
-          ..isEnteringPip = false; // 重置标志
-        _rebindRestoredController<VideoReplyController>(
-          savedReplyController,
-          restoredFromPop: restoredFromPop,
-          expectStaleDelete: savedReplyController.expectStaleRouteDelete,
-        );
-        _logSponsorBlock('Restored VideoReplyController from PiP');
-      } else {
-        _videoReplyController = Get.put(
-          VideoReplyController(
-            heroTag: heroTag,
-            startAt: ReplyStart.from(widget.args),
-          ),
-          tag: heroTag,
-        );
-      }
+      _videoReplyController = videoDetailController.bindDiscussion(
+        DetailDiscussion(videoDetailController),
+      );
     }
 
     // 尝试从 PiP 恢复 IntroController
@@ -699,19 +666,6 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
             savedIntroController is LocalIntroController) {
           savedIntroController.videoDetail.notifyMutation();
           savedIntroController.update();
-        }
-
-        // 同样刷新 ReplyController
-        if (videoDetailController.showReply) {
-          try {
-            Get.find<VideoReplyController>(
-              tag: heroTag,
-            ).update();
-
-            _logSponsorBlock('Forced UI refresh for VideoReplyController');
-          } catch (e) {
-            _logSponsorBlock('Failed to refresh VideoReplyController: $e');
-          }
         }
 
         // 强制 VideoDetailController 也更新
@@ -2910,7 +2864,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
   Widget videoReplyPanel({bool isNested = false}) => VideoReplyPanel(
     key: videoReplyPanelKey,
     isNested: isNested,
-    heroTag: heroTag,
+    controller: _videoReplyController,
   );
 
   // ai总结
@@ -3288,13 +3242,6 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
 
     // 保存所有相关控制器
     final additionalControllers = <String, dynamic>{};
-    if (videoDetailController.showReply) {
-      try {
-        final replyController = Get.find<VideoReplyController>(tag: heroTag)
-          ..isEnteringPip = true;
-        additionalControllers['reply'] = replyController;
-      } catch (_) {}
-    }
     if (videoDetailController.isFileSource) {
       try {
         final intro = Get.find<LocalIntroController>(tag: heroTag)

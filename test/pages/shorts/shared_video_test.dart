@@ -1,13 +1,12 @@
 import 'dart:io';
 
-import 'package:hive_ce/hive.dart';
-import 'package:pilinarafuture/storage/boxes.dart';
-import 'package:pilinarafuture/utils/path_utils.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:get/get.dart';
+import 'package:hive_ce/hive.dart';
 import 'package:material_ui/material_ui.dart';
+
 import 'package:pilinarafuture/common/widgets/scaffold/mini_scaffold.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/replies/presentation/video.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/reply/reply_sort_type.dart';
 import 'package:pilinarafuture/models/shorts_video.dart';
@@ -16,14 +15,12 @@ import 'package:pilinarafuture/pages/video/introduction/ugc/widgets/action_item.
 import 'package:pilinarafuture/pages/video/introduction/ugc/widgets/share_dialog.dart';
 import 'package:pilinarafuture/pages/video/reply/controller.dart';
 import 'package:pilinarafuture/pages/video/reply/view.dart';
+import 'package:pilinarafuture/storage/boxes.dart';
+import 'package:pilinarafuture/utils/path_utils.dart';
 import 'package:pilinarafuture/utils/video_utils.dart';
 
 class _OfflineReplies extends VideoReplyController {
-  _OfflineReplies()
-    : super(
-        heroTag: 'offline',
-        standalone: (aid: 170001, sheetKey: GlobalKey<MiniScaffoldState>()),
-      );
+  _OfflineReplies() : super(ClipDiscussion(170001));
 
   @override
   ReplySortType get prefSortType => .hot;
@@ -71,15 +68,14 @@ void main() {
   });
 
   testWidgets('独立评论面板展示常规排序和发评入口', (tester) async {
-    final replies = _OfflineReplies();
-    Get.put<VideoReplyController>(replies, tag: replies.heroTag);
-    addTearDown(() => Get.delete<VideoReplyController>(tag: replies.heroTag));
+    final replies = _OfflineReplies()..start();
+    addTearDown(replies.dispose);
     await tester.pumpWidget(
       MaterialApp(
         home: Material(
           child: MiniScaffold(
-            key: replies.standalone!.sheetKey,
-            body: VideoReplyPanel(heroTag: replies.heroTag, isNested: false),
+            key: replies.discussion.sheetKey,
+            body: VideoReplyPanel(controller: replies, isNested: false),
           ),
         ),
       ),
@@ -176,10 +172,7 @@ void main() {
       cover: '',
       duration: 0,
     );
-    final replies = VideoReplyController(
-      heroTag: 'shorts',
-      standalone: (aid: video.aid, sheetKey: GlobalKey<MiniScaffoldState>()),
-    );
+    final replies = VideoReplyController(ClipDiscussion(video.aid));
     expect(replies.oid, video.aid);
     expect(replies.replyType, 1);
     expect(replies.sourceId, video.bvid);

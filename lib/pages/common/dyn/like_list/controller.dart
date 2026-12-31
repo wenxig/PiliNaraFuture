@@ -4,11 +4,10 @@ import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/grpc/bilibili/app/dynamic/v2.pb.dart'
     show LikeListReply, ModuleAuthor;
 import 'package:pilinarafuture/grpc/dyn.dart';
-import 'package:pilinarafuture/pages/common/common_list_controller.dart';
+import 'package:pilinarafuture/presentation/page_model.dart';
 import 'package:pilinarafuture/state/signals.dart';
 
-class DynLikeController
-    extends CommonListController<LikeListReply, ModuleAuthor> {
+class DynLikeController extends ListPageModel<LikeListReply, ModuleAuthor> {
   DynLikeController(this.id, {int count = -1}) : count = Signal<int>(count);
   final String id;
 

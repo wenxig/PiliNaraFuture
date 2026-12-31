@@ -1,9 +1,9 @@
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
     show MainListReply, VoteCard, ReplyInfo;
-import 'package:pilinarafuture/domain/loading_state.dart';
-import 'package:pilinarafuture/pages/common/common_list_controller.dart';
+import 'package:pilinarafuture/presentation/page_model.dart';
 
-mixin ReplyVoteMixin on CommonListController<MainListReply, ReplyInfo> {
+mixin ReplyVoteMixin on ListPageModel<MainListReply, ReplyInfo> {
   VoteCard? voteCard;
 
   @override

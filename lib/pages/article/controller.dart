@@ -1,5 +1,4 @@
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
 
 import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
@@ -20,7 +19,6 @@ import 'package:pilinarafuture/pages/common/dyn/common_dyn_controller.dart';
 import 'package:pilinarafuture/pages/common/reply/reply_controller.dart';
 import 'package:pilinarafuture/pages/video/pay_coins/view.dart';
 import 'package:pilinarafuture/state/signals.dart';
-import 'package:pilinarafuture/utils/extension/get_ext.dart';
 import 'package:pilinarafuture/utils/extension/string_ext.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/url_utils.dart';
@@ -69,8 +67,8 @@ class ArticleController extends CommonDynController
       .toList();
 
   @override
-  void onInit() {
-    super.onInit();
+  void initialize() {
+    super.initialize();
     id = params['id']!;
     type = params['type']!;
     _entryTitle = params['title'];
@@ -92,7 +90,6 @@ class ArticleController extends CommonDynController
             id = opusId;
             type = 'opus';
           }
-          Get.putOrFind(() => this, tag: type + id);
         }
         init();
       });

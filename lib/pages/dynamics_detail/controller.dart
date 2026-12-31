@@ -42,8 +42,8 @@ class DynamicDetailController extends CommonDynController
   dynamic get sourceId => replyType == 1 ? IdUtils.av2bv(oid) : oid;
 
   @override
-  void onInit() {
-    super.onInit();
+  void initialize() {
+    super.initialize();
     final commentType = dynItem.basic?.commentType;
     final commentIdStr = dynItem.basic?.commentIdStr;
     if (commentType != null &&
@@ -106,7 +106,7 @@ class DynamicDetailController extends CommonDynController
       return;
     }
     DynamicsHttp.dynamicDetail(id: dynItem.idStr).then((res) {
-      if (isClosed) {
+      if (disposed) {
         return;
       }
       if (res case Success(:final response)) {
@@ -153,7 +153,7 @@ class DynamicDetailController extends CommonDynController
     if (res case Success(:final response)) {
       if (response != null) SmartDialog.showToast(response);
       Timer(const Duration(milliseconds: 500), () {
-        if (!isClosed) {
+        if (!disposed) {
           onReload();
         }
       });

@@ -25,6 +25,8 @@ import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/domain/media_files.dart';
 import 'package:pilinarafuture/domain/tuples.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/features/replies/application/start.dart';
+import 'package:pilinarafuture/features/replies/presentation/video.dart';
 import 'package:pilinarafuture/features/subtitles/application/library.dart';
 import 'package:pilinarafuture/features/subtitles/data/source.dart';
 import 'package:pilinarafuture/features/watch_later/presentation/actions.dart';
@@ -80,6 +82,7 @@ import 'package:pilinarafuture/pages/video/introduction/ugc/controller.dart';
 import 'package:pilinarafuture/pages/video/medialist/view.dart';
 import 'package:pilinarafuture/pages/video/note/view.dart';
 import 'package:pilinarafuture/pages/video/post_panel/view.dart';
+import 'package:pilinarafuture/pages/video/reply/controller.dart';
 import 'package:pilinarafuture/pages/video/send_danmaku/view.dart';
 import 'package:pilinarafuture/pages/video/widgets/header_control.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
@@ -267,6 +270,19 @@ class VideoDetailController extends GetxController
       : isUgc
       ? _openComment || plPlayerController.showVideoReply
       : plPlayerController.showBangumiReply;
+
+  // The discussion follows this playback session through overlay changes.
+  // Restoring a page reuses the list, offset, filters and outstanding drafts.
+  VideoReplyController? _replies;
+  VideoReplyController? get replies => _replies;
+
+  VideoReplyController bindDiscussion(VideoDiscussion source) {
+    if (_resourcesDisposed) throw StateError('Closed playback session');
+    return _replies ??= (VideoReplyController(
+      source,
+      startAt: ReplyStart.from(args),
+    )..start());
+  }
 
   final endScreen = EndScreenState();
 
@@ -2204,6 +2220,8 @@ class VideoDetailController extends GetxController
   }
 
   void _disposeOwnedResources() {
+    _replies?.dispose();
+    _replies = null;
     firstFrame.dispose();
     endScreen.dismiss();
     cancelBlockListener();

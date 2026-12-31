@@ -3,7 +3,6 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/common/widgets/dialog/simple_dialog_option.dart';
@@ -29,7 +28,6 @@ import 'package:pilinarafuture/models_new/video/video_detail/stat_detail.dart';
 import 'package:pilinarafuture/pages/common/common_intro_controller.dart';
 import 'package:pilinarafuture/pages/dynamics_repost/view.dart';
 import 'package:pilinarafuture/pages/share/view.dart';
-import 'package:pilinarafuture/pages/video/reply/controller.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/play_repeat.dart';
 import 'package:pilinarafuture/services/logger.dart';
 import 'package:pilinarafuture/services/service_locator.dart';
@@ -79,8 +77,6 @@ class PgcIntroController extends CommonIntroController {
   late int episodeIndex = 0;
   late int sectionIndex = 0;
   late int pvIndex = 0;
-
-  late final _replyCtr = Get.find<VideoReplyController>(tag: heroTag);
 
   @override
   void onInit() {
@@ -349,14 +345,7 @@ class PgcIntroController extends CommonIntroController {
         videoDetailCtr.cover.value = cover;
       }
 
-      // 重新请求评论
-      if (videoDetailCtr.showReply) {
-        try {
-          if (_replyCtr.loadingState.value is! Loading) {
-            _replyCtr.onReload();
-          }
-        } catch (_) {}
-      }
+      videoDetailCtr.replies?.switchSubject();
 
       if (isPgc && isLogin) {
         queryPgcLikeCoinFav();

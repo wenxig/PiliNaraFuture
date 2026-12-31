@@ -28,7 +28,7 @@ mixin BaseReplyFoldMixin<R> on ReplyController<R> {
             upMid: upMid?.toInt(),
             pagination: foldCard!.foldPagination,
           );
-          if (isClosed || !attempt.current) return;
+          if (disposed || !attempt.current) return;
           if (res case Success(:final response)) {
             foldCard = null;
             deduplicateReplies(response.replies, isRefresh: false);
@@ -43,7 +43,7 @@ mixin BaseReplyFoldMixin<R> on ReplyController<R> {
             res.toast();
           }
         } catch (e) {
-          if (isClosed || !attempt.current) return;
+          if (disposed || !attempt.current) return;
           if (kDebugMode) rethrow;
           SmartDialog.showToast(e.toString());
         }
