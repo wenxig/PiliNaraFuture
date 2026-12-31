@@ -58,7 +58,7 @@ import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/utils/storage.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
-import 'package:pilinarafuture/utils/theme_utils.dart';
+import 'package:pilinarafuture/http/web_theme.dart';
 import 'package:pilinarafuture/utils/url_utils.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 import 'package:pilinarafuture/common/widgets/image/platform_image.dart';
@@ -1496,7 +1496,7 @@ class ReplyItemGrpc extends StatelessWidget {
                 withContent: ReportOptions.withContentReply,
                 contentRequired: ReportOptions.contentRequiredReply,
                 reportUrl:
-                    'https://www.bilibili.com/h5/comment/report?oid=$oid&pageType=${item.type}&rpid=$rpid&platform=android&build=8430300&${ThemeUtils.themeUrl(colorScheme.isDark)}',
+                    'https://www.bilibili.com/h5/comment/report?oid=$oid&pageType=${item.type}&rpid=$rpid&platform=android&build=8430300&${webThemeQuery(colorScheme.isDark)}',
                 (reasonType, reasonDesc, banUid) async {
                   final res = await ReplyHttp.report(
                     rpid: rpid,

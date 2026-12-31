@@ -1,49 +1,37 @@
 import 'package:pilinarafuture/common/widgets/press_feedback.dart';
 import 'package:pilinarafuture/common/style.dart';
-import 'package:get/get.dart';
 import 'package:pilinarafuture/utils/extension/theme_ext.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoThemeData;
-import 'package:flutter/foundation.dart' show PlatformDispatcher;
 import 'package:material_ui/material_ui.dart';
 
-abstract final class ThemeUtils {
-  static late ThemeData lightTheme;
+/// A complete style input. Theme construction never reads disk or navigation.
+@immutable
+final class ThemeStyle {
+  const ThemeStyle({
+    this.fontWeight = FontWeight.normal,
+    this.latinFont,
+    this.cjkFont,
+    this.appFont,
+    this.predictiveBack = false,
+    this.swipeBack = true,
+    this.pureBlack = false,
+  });
 
-  static late ThemeData darkTheme;
+  final FontWeight fontWeight;
+  final String? latinFont;
+  final String? cjkFont;
+  final String? appFont;
+  final bool predictiveBack;
+  final bool swipeBack;
+  final bool pureBlack;
 
-  static late ThemeMode themeMode;
-
-  static ThemeData get theme {
-    if (themeMode == .dark ||
-        (themeMode == .system &&
-            PlatformDispatcher.instance.platformBrightness == .dark)) {
-      return darkTheme;
-    }
-    return lightTheme;
-  }
-
-  static bool get isDarkMode => theme.isDark;
-
-  static String themeUrl(bool isDark) =>
-      'native.theme=${isDark ? 2 : 1}&night=${isDark ? 1 : 0}';
-
-  static ThemeData getThemeData({
-    required ColorScheme colorScheme,
-    required bool isDynamic,
-    bool isDark = false,
-  }) {
-    final fontWeight = Pref.appFontWeight;
-
-    // 双字体：拉丁字体放首位，中文字体放 glyph 级 fallback。
-    // Flutter 逐字符回退 —— 英文/数字命中首选字体，中文在首选字体缺字时
-    // 自动落到 cjk 字体，从而实现「中文一套、英文一套」的全局效果。
-    final latinFont = Pref.latinFontFamily;
-    final cjkFont = Pref.cjkFontFamily;
-    final String? fontFamily = latinFont ?? (cjkFont ?? Pref.appFont);
-    final List<String>? fontFamilyFallback = cjkFont == null
-        ? null
-        : (latinFont == null ? null : <String>[cjkFont]);
+  ThemeData build(ColorScheme colorScheme) {
+    final isDark = colorScheme.brightness == Brightness.dark;
+    // Flutter applies the CJK fallback per glyph, after the Latin font.
+    final fontFamily = latinFont ?? cjkFont ?? appFont;
+    final fontFamilyFallback = latinFont != null && cjkFont != null
+        ? <String>[cjkFont!]
+        : null;
 
     TextTheme? textTheme;
     if (fontWeight != .normal) {
@@ -211,36 +199,23 @@ abstract final class ThemeUtils {
       pageTransitionsTheme: PageTransitionsTheme(
         builders: {
           ...const PageTransitionsTheme().builders,
-          TargetPlatform.android: Pref.enablePredictiveBack
+          TargetPlatform.android: predictiveBack
               ? const PredictiveBackPageTransitionsBuilder()
               : const ZoomPageTransitionsBuilder(),
-          if (!Pref.enableSwipeBack) ...{
+          if (!swipeBack) ...{
             TargetPlatform.iOS: const ZoomPageTransitionsBuilder(),
             TargetPlatform.macOS: const ZoomPageTransitionsBuilder(),
           },
         },
       ),
     );
-    if (isDark && Pref.isPureBlackTheme) {
-      return darkenTheme(theme);
+    if (isDark && pureBlack) {
+      return _darkenTheme(theme);
     }
     return theme;
   }
 
-  static void applyNow() {
-    lightTheme = getThemeData(
-      colorScheme: lightTheme.colorScheme,
-      isDynamic: Pref.dynamicColor,
-    );
-    darkTheme = getThemeData(
-      colorScheme: darkTheme.colorScheme,
-      isDynamic: Pref.dynamicColor,
-      isDark: true,
-    );
-    Get.changeTheme(theme);
-  }
-
-  static ThemeData darkenTheme(ThemeData theme) {
+  static ThemeData _darkenTheme(ThemeData theme) {
     final colorScheme = theme.colorScheme;
     final color = colorScheme.surfaceContainerHighest.darken(0.7);
     return theme.copyWith(

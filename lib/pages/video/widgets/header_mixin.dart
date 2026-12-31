@@ -14,7 +14,7 @@ import 'package:pilinarafuture/plugin/pl_player/controller.dart';
 import 'package:pilinarafuture/plugin/pl_player/utils/danmaku_options.dart';
 import 'package:pilinarafuture/utils/extension/num_ext.dart';
 import 'package:pilinarafuture/utils/page_utils.dart';
-import 'package:pilinarafuture/utils/theme_utils.dart';
+import 'package:pilinarafuture/settings/appearance.dart';
 import 'package:get/get.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:material_ui/material_ui.dart';
@@ -26,7 +26,7 @@ mixin HeaderMixin<T extends StatefulWidget> on State<T> {
 
   ThemeData? get theme {
     if (plPlayerController.darkVideoPage) {
-      return ThemeUtils.darkTheme;
+      return appTheme.darkTheme;
     }
     return null;
   }

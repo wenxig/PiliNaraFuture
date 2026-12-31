@@ -84,7 +84,7 @@ import 'package:pilinarafuture/utils/num_utils.dart';
 import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
-import 'package:pilinarafuture/utils/theme_utils.dart';
+import 'package:pilinarafuture/settings/appearance.dart';
 import 'package:extended_nested_scroll_view/extended_nested_scroll_view.dart';
 import 'package:flutter/foundation.dart' show kDebugMode, clampDouble;
 import 'package:flutter/services.dart' show SystemChrome;
@@ -1353,7 +1353,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
           : minVideoHeight;
 
     theme = videoDetailController.plPlayerController.darkVideoPage
-        ? ThemeUtils.darkTheme
+        ? appTheme.darkTheme
         : Theme.of(context);
   }
 

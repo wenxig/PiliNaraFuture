@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/settings/appearance.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 
@@ -207,16 +208,17 @@ class _MediaPageState extends CommonPageState<MinePage>
             onPressed: () => LoginPageController.switchAccountDialog(context),
             icon: const Icon(Icons.switch_account_outlined),
           ),
-          Obx(
-            () => IconButton(
+          ListenableBuilder(
+            listenable: appTheme,
+            builder: (_, _) => IconButton(
               iconSize: iconSize,
               padding: padding,
               style: style,
               tooltip: tr('pages.mine.view.tooltip_80dfb1c7', [
-                controller.nextThemeType.label,
+                nextTheme.label,
               ]),
-              onPressed: controller.onChangeTheme,
-              icon: controller.themeType.value.icon,
+              onPressed: () => selectTheme(nextTheme),
+              icon: activeTheme.icon,
             ),
           ),
           IconButton(

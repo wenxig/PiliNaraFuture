@@ -88,7 +88,7 @@ import 'package:pilinarafuture/utils/reply_scheme_helper.dart';
 import 'package:pilinarafuture/utils/storage.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/subtitle_utils.dart';
-import 'package:pilinarafuture/utils/theme_utils.dart';
+import 'package:pilinarafuture/settings/appearance.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 import 'package:pilinarafuture/utils/video_utils.dart';
 import 'package:pilinarafuture/services/playback_diagnostics.dart';
@@ -825,7 +825,7 @@ class VideoDetailController extends GetxController
         PageUtils.showVideoBottomSheet(
           context,
           child: plPlayerController.darkVideoPage
-              ? Theme(data: ThemeUtils.darkTheme, child: panel())
+              ? Theme(data: appTheme.darkTheme, child: panel())
               : panel(),
         );
       } else {
@@ -874,7 +874,7 @@ class VideoDetailController extends GetxController
 
   @override
   Widget buildItem(Object item, Animation<double> animation) {
-    final theme = ThemeUtils.theme;
+    final theme = appTheme.theme;
     return Align(
       alignment: Alignment.centerLeft,
       child: SlideTransition(
@@ -963,7 +963,7 @@ class VideoDetailController extends GetxController
             onSaveDmConfig: (dmConfig) => this.dmConfig = dmConfig,
           );
           if (plPlayerController.darkVideoPage) {
-            return Theme(data: ThemeUtils.darkTheme, child: child);
+            return Theme(data: appTheme.darkTheme, child: child);
           }
           return child;
         },
@@ -1681,7 +1681,7 @@ class VideoDetailController extends GetxController
       PageUtils.showVideoBottomSheet(
         context,
         child: plPlayerController.darkVideoPage
-            ? Theme(data: ThemeUtils.darkTheme, child: child)
+            ? Theme(data: appTheme.darkTheme, child: child)
             : child,
       );
     } else {
@@ -2554,7 +2554,7 @@ class VideoDetailController extends GetxController
       PageUtils.showVideoBottomSheet(
         context,
         child: plPlayerController.darkVideoPage
-            ? Theme(data: ThemeUtils.darkTheme, child: child)
+            ? Theme(data: appTheme.darkTheme, child: child)
             : child,
       );
     } else {
@@ -2756,7 +2756,7 @@ class VideoDetailController extends GetxController
     );
   }
 
-  ThemeData get theme => ThemeUtils.theme;
+  ThemeData get theme => appTheme.theme;
 
   @pragma('vm:notify-debugger-on-exception')
   Future<void> onCast() async {

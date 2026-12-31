@@ -9,7 +9,7 @@ import 'package:get/get.dart';
 
 /// 中英文分别指定全局字体。
 ///
-/// 实现原理见 theme_utils.dart：拉丁字体作为 fontFamily 首选，
+/// 拉丁字体作为 fontFamily 首选，
 /// 中文字体作为 fontFamilyFallback，Flutter 按字形缺字逐字符回退。
 class DualFontPage extends StatefulWidget {
   const DualFontPage({super.key});

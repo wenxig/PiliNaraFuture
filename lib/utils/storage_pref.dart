@@ -121,16 +121,15 @@ abstract final class Pref {
   static MemberTabType get memberTab =>
       MemberTabType.values[prefs.stored(K.memberTab) ?? 0];
 
-  static int get _themeTypeInt =>
-      prefs.stored(K.themeMode) ?? ThemeType.system.index;
+  static ThemeType get themeType {
+    final index = prefs.stored(K.themeMode);
+    if (index == null || index < 0 || index >= ThemeType.values.length) {
+      return ThemeType.system;
+    }
+    return ThemeType.values[index];
+  }
 
-  static ThemeType get themeType => ThemeType.values[_themeTypeInt];
-
-  static ThemeMode get themeMode => switch (_themeTypeInt) {
-    0 => ThemeMode.light,
-    1 => ThemeMode.dark,
-    _ => ThemeMode.system,
-  };
+  static ThemeMode get themeMode => themeType.toThemeMode;
 
   static List<double> get springDescription => List<double>.from(
     prefs.stored(K.springDescription) ??

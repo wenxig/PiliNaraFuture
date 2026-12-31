@@ -10,7 +10,7 @@ import 'package:pilinarafuture/plugin/pl_player/controller.dart';
 import 'package:pilinarafuture/utils/device_utils.dart';
 import 'package:pilinarafuture/utils/duration_utils.dart';
 import 'package:pilinarafuture/utils/page_utils.dart';
-import 'package:pilinarafuture/utils/theme_utils.dart';
+import 'package:pilinarafuture/settings/appearance.dart';
 import 'package:collection/collection.dart';
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoPicker;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
@@ -544,7 +544,7 @@ class ShutdownTimerService {
     PageUtils.showVideoBottomSheet(
       context,
       maxWidth: 512,
-      child: isLive ? Theme(data: ThemeUtils.darkTheme, child: child) : child,
+      child: isLive ? Theme(data: appTheme.darkTheme, child: child) : child,
     );
   }
 }

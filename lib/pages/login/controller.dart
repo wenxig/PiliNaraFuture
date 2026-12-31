@@ -21,7 +21,7 @@ import 'package:pilinarafuture/utils/accounts.dart';
 import 'package:pilinarafuture/utils/accounts/account.dart';
 import 'package:pilinarafuture/utils/login_utils.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
-import 'package:pilinarafuture/utils/theme_utils.dart';
+import 'package:pilinarafuture/settings/appearance.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter_inappwebview/flutter_inappwebview.dart' as web;
@@ -558,7 +558,7 @@ class LoginPageController extends GetxController
                 onPressed: Get.back,
                 child: Text(
                   tr('pages.login.controller.text_2cd0f3be'),
-                  style: TextStyle(color: ThemeUtils.theme.colorScheme.outline),
+                  style: TextStyle(color: appTheme.theme.colorScheme.outline),
                 ),
               ),
               TextButton(

@@ -3,7 +3,7 @@ import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/widgets/button/icon_button.dart';
 import 'package:pilinarafuture/http/member.dart';
 import 'package:pilinarafuture/utils/extension/theme_ext.dart';
-import 'package:pilinarafuture/utils/theme_utils.dart';
+import 'package:pilinarafuture/http/web_theme.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
 import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
@@ -71,7 +71,7 @@ Future<void> showMemberReportDialog(
                 RouteId.webview,
                 parameters: {
                   'url':
-                      'https://account.bilibili.com/h5/account-h5/gr/report?navhide=1&targetmid=$mid&${ThemeUtils.themeUrl(theme.isDark)}',
+                      'https://account.bilibili.com/h5/account-h5/gr/report?navhide=1&targetmid=$mid&${webThemeQuery(theme.isDark)}',
                 },
               ),
               icon: const Icon(MdiIcons.web),

@@ -26,7 +26,7 @@ import 'package:pilinarafuture/utils/global_data.dart';
 import 'package:pilinarafuture/utils/num_utils.dart';
 import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:pilinarafuture/utils/share_utils.dart';
-import 'package:pilinarafuture/utils/theme_utils.dart';
+import 'package:pilinarafuture/http/web_theme.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 import 'package:pilinarafuture/utils/waterfall.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
@@ -343,7 +343,7 @@ class _DynTopicPageState extends State<DynTopicPage>
                       return;
                     }
                     PageUtils.inAppWebview(
-                      '${HttpString.baseUrl}/h5/topic-active/topic-report?topic_id=${_controller.topicId}&topic_name=${_controller.topicName}&${ThemeUtils.themeUrl(colorScheme.isDark)}',
+                      '${HttpString.baseUrl}/h5/topic-active/topic-report?topic_id=${_controller.topicId}&topic_name=${_controller.topicName}&${webThemeQuery(colorScheme.isDark)}',
                     );
                   },
                 ),

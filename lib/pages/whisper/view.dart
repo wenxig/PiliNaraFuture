@@ -12,7 +12,7 @@ import 'package:pilinarafuture/pages/whisper/controller.dart';
 import 'package:pilinarafuture/pages/whisper/widgets/item.dart';
 import 'package:pilinarafuture/utils/extension/theme_ext.dart';
 import 'package:pilinarafuture/utils/extension/three_dot_ext.dart';
-import 'package:pilinarafuture/utils/theme_utils.dart';
+import 'package:pilinarafuture/http/web_theme.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
@@ -41,7 +41,7 @@ class _WhisperPageState extends State<WhisperPage> {
               RouteId.webview,
               parameters: {
                 'url':
-                    'https://www.bilibili.com/h5/follow/newFans?navhide=1&${ThemeUtils.themeUrl(theme.isDark)}',
+                    'https://www.bilibili.com/h5/follow/newFans?navhide=1&${webThemeQuery(theme.isDark)}',
               },
             ),
             icon: const Icon(Icons.account_circle_outlined),

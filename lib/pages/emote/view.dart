@@ -12,7 +12,7 @@ import 'package:pilinarafuture/models_new/emote/emote.dart';
 import 'package:pilinarafuture/models_new/emote/package.dart';
 import 'package:pilinarafuture/pages/emote/controller.dart';
 import 'package:pilinarafuture/utils/extension/theme_ext.dart';
-import 'package:pilinarafuture/utils/theme_utils.dart';
+import 'package:pilinarafuture/http/web_theme.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -149,7 +149,7 @@ class _EmotePanelState extends State<EmotePanel>
                             RouteId.webview,
                             parameters: {
                               'url':
-                                  'https://www.bilibili.com/h5/mall/emoji-package/home?navhide=1&${ThemeUtils.themeUrl(theme.isDark)}',
+                                  'https://www.bilibili.com/h5/mall/emoji-package/home?navhide=1&${webThemeQuery(theme.isDark)}',
                             },
                           ),
                           icon: const Icon(Icons.settings),

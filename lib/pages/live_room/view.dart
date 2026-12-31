@@ -61,7 +61,7 @@ import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/utils/share_utils.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
-import 'package:pilinarafuture/utils/theme_utils.dart';
+import 'package:pilinarafuture/settings/appearance.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 import 'package:pilinarafuture/common/widgets/image/platform_image.dart';
 import 'package:canvas_danmaku/danmaku_screen.dart';
@@ -96,9 +96,9 @@ class _LiveRoomPageState extends State<LiveRoomPage>
   late PlPlayerController plPlayerController;
   bool get isFullScreen => plPlayerController.isFullScreen.value;
   @override
-  ThemeData get pageTheme => ThemeUtils.darkTheme;
+  ThemeData get pageTheme => appTheme.darkTheme;
   @override
-  ColorScheme get colorScheme => ThemeUtils.darkTheme.colorScheme;
+  ColorScheme get colorScheme => appTheme.darkTheme.colorScheme;
   @override
   FansMedalController get medalController => liveController.medalController;
 

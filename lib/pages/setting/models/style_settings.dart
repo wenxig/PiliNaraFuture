@@ -30,7 +30,6 @@ import 'package:pilinarafuture/models/common/nav_bar_config.dart';
 import 'package:pilinarafuture/models/common/theme/theme_color_type.dart';
 import 'package:pilinarafuture/models/common/theme/theme_type.dart';
 import 'package:pilinarafuture/pages/main/controller.dart';
-import 'package:pilinarafuture/pages/mine/controller.dart';
 import 'package:pilinarafuture/pages/setting/models/model.dart';
 import 'package:pilinarafuture/pages/setting/slide_color_picker.dart';
 import 'package:pilinarafuture/pages/setting/widgets/dual_slider_dialog.dart';
@@ -40,7 +39,6 @@ import 'package:pilinarafuture/pages/setting/widgets/select_dialog.dart';
 import 'package:pilinarafuture/pages/setting/widgets/slider_dialog.dart';
 import 'package:pilinarafuture/plugin/pl_player/utils/fullscreen.dart';
 import 'package:pilinarafuture/utils/extension/file_ext.dart';
-import 'package:pilinarafuture/utils/extension/get_ext.dart';
 import 'package:pilinarafuture/utils/extension/num_ext.dart';
 import 'package:pilinarafuture/utils/extension/theme_ext.dart';
 import 'package:pilinarafuture/utils/global_data.dart';
@@ -48,7 +46,7 @@ import 'package:pilinarafuture/utils/path_utils.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
-import 'package:pilinarafuture/utils/theme_utils.dart';
+import 'package:pilinarafuture/settings/appearance.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
@@ -443,7 +441,7 @@ List<SettingsModel> get styleSettings => [
   PopupModel(
     leading: const Icon(Icons.flashlight_on_outlined),
     title: tr('pages.setting.models.style_settings.title_44fb814b'),
-    value: () => Pref.themeType,
+    value: () => activeTheme,
     items: ThemeType.values,
     onSelected: _setThemeType,
   ),
@@ -452,11 +450,7 @@ List<SettingsModel> get styleSettings => [
     title: tr('pages.setting.models.style_settings.title_9e2d11e7'),
     setKey: SettingBoxKey.isPureBlackTheme,
     defaultVal: false,
-    onChanged: (value) {
-      if (ThemeUtils.isDarkMode || Pref.darkVideoPage) {
-        Get.updateMyAppTheme();
-      }
-    },
+    onChanged: (_) => appTheme.refresh(),
   ),
   NormalModel(
     onTap: (context, setState) => nav.open(RouteId.colorSetting),
@@ -838,7 +832,7 @@ void _showSpringDialog(BuildContext context, _) {
 
 /// 侧滑开关改完立即重建主题，新打开的二级页面即时生效，不用重启。
 void _onSwipeBackChanged(bool enabled) {
-  ThemeUtils.applyNow();
+  appTheme.refresh();
 }
 
 /// 导航形态开关改完立即重建主框架，不用重启。
@@ -1075,11 +1069,7 @@ Future<void> _showToastDialog(
 }
 
 void _setThemeType(ThemeType value, VoidCallback setState) {
-  try {
-    Get.find<MineController>().themeType.value = value;
-  } catch (_) {}
-  prefs.write(K.themeMode.to(value.index));
-  Get.changeThemeMode(ThemeUtils.themeMode = value.toThemeMode);
+  selectTheme(value);
   setState();
 }
 

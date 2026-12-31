@@ -36,7 +36,7 @@ import 'package:pilinarafuture/utils/extension/theme_ext.dart';
 import 'package:pilinarafuture/utils/feed_back.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
-import 'package:pilinarafuture/utils/theme_utils.dart';
+import 'package:pilinarafuture/http/web_theme.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/services.dart' show LengthLimitingTextInputFormatter;
@@ -353,7 +353,7 @@ abstract final class RequestUtils {
                         RouteId.webview,
                         parameters: {
                           'url':
-                              'https://www.bilibili.com/h5/comment/appeal?${ThemeUtils.themeUrl(colorScheme.isDark)}',
+                              'https://www.bilibili.com/h5/comment/appeal?${webThemeQuery(colorScheme.isDark)}',
                         },
                       );
                     },

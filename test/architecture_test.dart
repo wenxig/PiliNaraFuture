@@ -80,4 +80,12 @@ void main() {
       contains(contains('package:flutter/widgets.dart')),
     );
   });
+
+  test('features and infrastructure cannot import the startup entrypoint', () {
+    final graph = Architecture({
+      'main.dart': Source('main.dart', 'void main() {}'),
+      'pages/login.dart': Source('pages/login.dart', "import '../main.dart';"),
+    });
+    expect(graph.violations.single, contains('pages/login.dart -> main.dart'));
+  });
 }

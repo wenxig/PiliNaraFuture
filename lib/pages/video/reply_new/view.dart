@@ -30,7 +30,7 @@ import 'package:pilinarafuture/utils/image_utils.dart';
 import 'package:pilinarafuture/utils/latex_to_unicode.dart';
 import 'package:pilinarafuture/utils/path_utils.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
-import 'package:pilinarafuture/utils/theme_utils.dart';
+import 'package:pilinarafuture/settings/appearance.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
@@ -82,7 +82,7 @@ class _ReplyPageState extends CommonRichTextPubPageState<ReplyPage> {
 
   @override
   void initTheme() {
-    theme = darkVideoPage ? ThemeUtils.darkTheme : Theme.of(context);
+    theme = darkVideoPage ? appTheme.darkTheme : Theme.of(context);
   }
 
   late final darkVideoPage =

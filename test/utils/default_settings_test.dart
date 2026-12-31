@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive.dart';
 import 'package:pilinarafuture/models/common/nav_bar_config.dart';
 import 'package:pilinarafuture/models/common/rcmd_source.dart';
+import 'package:pilinarafuture/models/common/theme/theme_type.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/fullscreen_mode.dart';
 import 'package:pilinarafuture/utils/storage.dart';
 import 'package:pilinarafuture/utils/storage_key.dart';
@@ -23,6 +24,23 @@ void main() {
   setUp(() async {
     await GStorage.setting.clear();
   });
+
+  test(
+    'theme storage preserves legacy order and tolerates invalid indices',
+    () async {
+      for (final (stored, expected) in const [
+        (0, ThemeType.light),
+        (1, ThemeType.dark),
+        (2, ThemeType.system),
+        (-1, ThemeType.system),
+        (99, ThemeType.system),
+      ]) {
+        await GStorage.setting.put(SettingBoxKey.themeMode, stored);
+        expect(Pref.themeType, expected);
+        expect(Pref.themeMode, expected.toThemeMode);
+      }
+    },
+  );
 
   test(
     'applies defaults without persisting values in a fresh settings box',

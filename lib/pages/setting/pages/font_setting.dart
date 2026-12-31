@@ -6,7 +6,7 @@ import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/models/common/danmaku/danmaku_font_sync_mode.dart';
 import 'package:pilinarafuture/pages/setting/widgets/searchable_picker.dart';
-import 'package:pilinarafuture/utils/extension/get_ext.dart';
+import 'package:pilinarafuture/settings/appearance.dart';
 import 'package:pilinarafuture/utils/extension/num_ext.dart';
 import 'package:pilinarafuture/utils/font_utils.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
@@ -123,9 +123,8 @@ class _FontSettingPageState extends State<FontSettingPage> {
       K.customDanmakuFontFamily.optional(danmakuFamily),
     ]);
 
-    Get
-      ..back()
-      ..updateMyAppTheme();
+    Get.back();
+    appTheme.refresh();
   }
 
   /// 选中后再按需装载。必须先反馈选中态再装载：

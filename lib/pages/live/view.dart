@@ -22,7 +22,7 @@ import 'package:pilinarafuture/utils/extension/theme_ext.dart';
 import 'package:pilinarafuture/utils/grid.dart';
 import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
-import 'package:pilinarafuture/utils/theme_utils.dart';
+import 'package:pilinarafuture/http/web_theme.dart';
 import 'package:get/get.dart';
 import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
 import 'package:material_ui/material_ui.dart';
@@ -168,7 +168,7 @@ class _LivePageState extends State<LivePage>
               parameters: {
                 'uaType': 'mob',
                 'url':
-                    'https://www.bilibili.com/h5/match/data/home?navhide=1&${ThemeUtils.themeUrl(colorScheme.isDark)}',
+                    'https://www.bilibili.com/h5/match/data/home?navhide=1&${webThemeQuery(colorScheme.isDark)}',
               },
             ),
           ),

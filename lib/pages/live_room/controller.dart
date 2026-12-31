@@ -53,7 +53,7 @@ import 'package:pilinarafuture/utils/global_data.dart';
 import 'package:pilinarafuture/utils/num_utils.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
-import 'package:pilinarafuture/utils/theme_utils.dart';
+import 'package:pilinarafuture/settings/appearance.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 import 'package:pilinarafuture/utils/video_utils.dart';
 import 'package:canvas_danmaku/canvas_danmaku.dart';
@@ -519,7 +519,7 @@ class LiveRoomController extends GetxController
             onPressed: Get.back,
             child: Text(
               tr('pages.live_room.controller.text_3fd47edc'),
-              style: TextStyle(color: ThemeUtils.theme.colorScheme.outline),
+              style: TextStyle(color: appTheme.theme.colorScheme.outline),
             ),
           ),
           TextButton(
@@ -580,7 +580,7 @@ class LiveRoomController extends GetxController
         barrierColor: Colors.transparent,
         pageBuilder: (context, animation, secondaryAnimation) {
           return Theme(
-            data: ThemeUtils.darkTheme,
+            data: appTheme.darkTheme,
             child: LiveSendDmPanel(
               liveRoomController: this,
               items: savedDanmaku,

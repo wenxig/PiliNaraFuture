@@ -132,7 +132,8 @@ final class Architecture {
           yield 'Missing dependency: $file -> $target';
         }
         final destination = moduleOf(target);
-        if (destination == 'app' && module != 'app' && file != 'main.dart') {
+        if (target == 'main.dart' ||
+            destination == 'app' && module != 'app' && file != 'main.dart') {
           yield 'Application assembly is private: $file -> $target';
         }
         if (module == 'router' &&

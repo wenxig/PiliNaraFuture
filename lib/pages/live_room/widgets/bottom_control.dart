@@ -10,7 +10,7 @@ import 'package:pilinarafuture/plugin/pl_player/controller.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/video_fit_type.dart';
 import 'package:pilinarafuture/plugin/pl_player/widgets/common_btn.dart';
 import 'package:pilinarafuture/plugin/pl_player/widgets/play_pause_btn.dart';
-import 'package:pilinarafuture/utils/theme_utils.dart';
+import 'package:pilinarafuture/settings/appearance.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
@@ -42,7 +42,7 @@ class _BottomControlState extends State<BottomControl> with HeaderMixin {
   @override
   late final PlPlayerController plPlayerController = widget.plPlayerController;
   @override
-  ThemeData get theme => ThemeUtils.darkTheme;
+  ThemeData get theme => appTheme.darkTheme;
 
   @override
   Widget build(BuildContext context) {

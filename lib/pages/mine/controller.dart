@@ -1,4 +1,3 @@
-import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/widgets/custom_icon.dart';
@@ -10,7 +9,6 @@ import 'package:pilinarafuture/http/user.dart';
 import 'package:pilinarafuture/models/common/account_type.dart';
 import 'package:pilinarafuture/models/common/later_view_type.dart';
 import 'package:pilinarafuture/models/common/mine_tab_type.dart';
-import 'package:pilinarafuture/models/common/theme/theme_type.dart';
 import 'package:pilinarafuture/models/user/info.dart';
 import 'package:pilinarafuture/models/user/stat.dart';
 import 'package:pilinarafuture/models_new/fav/fav_folder/data.dart';
@@ -29,7 +27,6 @@ import 'package:pilinarafuture/utils/accounts.dart';
 import 'package:pilinarafuture/utils/accounts/account.dart';
 import 'package:pilinarafuture/utils/extension/scroll_controller_ext.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
-import 'package:pilinarafuture/utils/theme_utils.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
 import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
@@ -60,11 +57,6 @@ class MineController extends GetxController
   Rx<UserInfoData> get userInfo => accountService.userInfo;
   // 用户状态 动态、关注、粉丝
   final Rx<UserStat> userStat = const UserStat().obs;
-
-  final Rx<ThemeType> themeType = Pref.themeType.obs;
-
-  ThemeType get nextThemeType =>
-      ThemeType.values[(themeType.value.index + 1) % ThemeType.values.length];
 
   static RxBool anonymity =
       (Accounts.account.isNotEmpty && !Accounts.heartbeat.isLogin).obs;
@@ -285,13 +277,6 @@ class MineController extends GetxController
         },
       );
     }
-  }
-
-  void onChangeTheme() {
-    final newVal = nextThemeType;
-    themeType.value = newVal;
-    prefs.write(K.themeMode.to(newVal.index));
-    Get.changeThemeMode(ThemeUtils.themeMode = newVal.toThemeMode);
   }
 
   void push(String name) {
