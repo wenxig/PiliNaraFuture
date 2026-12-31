@@ -8,6 +8,7 @@ import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
 import 'package:pilinarafuture/common/widgets/view_safe_area.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/features/favorites/presentation/watch_status.dart';
 import 'package:pilinarafuture/http/fav.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/fav_type.dart';
@@ -205,8 +206,8 @@ class _FavPageState extends State<FavPage>
                         builder: (_) =>
                             FavVideoPage(controller: _favController),
                       ),
-                      .bangumi => const FavPgcPage(type: 1),
-                      .cinema => const FavPgcPage(type: 2),
+                      .bangumi => const FavPgcPage(target: FollowTarget.anime),
+                      .cinema => const FavPgcPage(target: FollowTarget.series),
                       .article => FavArticlePage(
                         onAttach: (scroll) => _tabs.attach(tab, scroll),
                       ),

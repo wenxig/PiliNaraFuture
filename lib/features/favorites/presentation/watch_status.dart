@@ -15,8 +15,11 @@ enum WatchStatus {
 }
 
 enum FollowTarget {
-  anime,
-  series;
+  anime(1),
+  series(2);
+
+  const FollowTarget(this.code);
+  final int code;
 
   String get follow => switch (this) {
     anime => tr('favorites.anime.follow'),

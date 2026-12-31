@@ -46,7 +46,8 @@ class _DownloadPagePageState extends State<DownloadPagePage>
     with
         MultiSelectMixin<DownloadPageInfo>,
         GridMixin,
-        BaseDownloadActionMixin<DownloadPagePage, DownloadPageInfo> {
+        BaseDownloadActionMixin<DownloadPagePage, DownloadPageInfo>
+    implements RemovableSelection<DownloadPageInfo> {
   final _pages = ListSignal<DownloadPageInfo>([]);
   late final _folders = context.downloads.folders;
   late final _libraryService = context.downloads.library;

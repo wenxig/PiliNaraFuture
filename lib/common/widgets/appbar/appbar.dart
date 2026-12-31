@@ -6,7 +6,7 @@ import 'package:pilinarafuture/pages/common/multi_select/base.dart';
 
 class MultiSelectAppBarWidget extends StatelessWidget
     implements PreferredSizeWidget {
-  final MultiSelectBase ctr;
+  final RemovableSelection ctr;
   final bool? visible;
   final AppBar child;
   final List<Widget>? actions;

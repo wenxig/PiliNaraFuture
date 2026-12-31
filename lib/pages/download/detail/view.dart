@@ -16,7 +16,7 @@ import 'package:pilinarafuture/models_new/download/bili_download_entry_info.dart
 import 'package:pilinarafuture/models_new/download/download_folder.dart';
 import 'package:pilinarafuture/models_new/download/download_playback.dart';
 import 'package:pilinarafuture/pages/common/multi_select/base.dart'
-    show MultiSelectMixin;
+    show MultiSelectMixin, RemovableSelection;
 import 'package:pilinarafuture/pages/download/detail/widgets/item.dart';
 import 'package:pilinarafuture/pages/download/download_action_mixin.dart';
 import 'package:pilinarafuture/pages/download/utils/cache_delete_confirm.dart';
@@ -49,7 +49,8 @@ class _DownloadDetailPageState extends State<DownloadDetailPage>
         MultiSelectMixin<BiliDownloadEntryInfo>,
         GridMixin,
         BaseDownloadActionMixin<DownloadDetailPage, BiliDownloadEntryInfo>,
-        CommonDownloadActionMixin<DownloadDetailPage> {
+        CommonDownloadActionMixin<DownloadDetailPage>
+    implements RemovableSelection<BiliDownloadEntryInfo> {
   final _downloadItems = ListSignal<BiliDownloadEntryInfo>([]);
   late final _folders = context.downloads.folders;
   late final _libraryService = context.downloads.library;

@@ -17,7 +17,7 @@ import 'package:pilinarafuture/models_new/download/bili_download_entry_info.dart
 import 'package:pilinarafuture/models_new/download/download_folder.dart';
 import 'package:pilinarafuture/models_new/download/download_playback.dart';
 import 'package:pilinarafuture/pages/common/multi_select/base.dart'
-    show MultiSelectMixin;
+    show MultiSelectMixin, RemovableSelection;
 import 'package:pilinarafuture/pages/download/detail/widgets/item.dart';
 import 'package:pilinarafuture/pages/download/download/widgets/page.dart';
 import 'package:pilinarafuture/pages/download/download/widgets/season.dart';
@@ -57,7 +57,8 @@ class _DownloadFolderPageState extends State<DownloadFolderPage>
     with
         MultiSelectMixin<DownloadFolderItem>,
         GridMixin,
-        BaseDownloadActionMixin<DownloadFolderPage, DownloadFolderItem> {
+        BaseDownloadActionMixin<DownloadFolderPage, DownloadFolderItem>
+    implements RemovableSelection<DownloadFolderItem> {
   late final _folderService = context.downloads.folders;
   late final _libraryService = context.downloads.library;
   final _resolved = ListSignal<ResolvedFolderItem>([]);

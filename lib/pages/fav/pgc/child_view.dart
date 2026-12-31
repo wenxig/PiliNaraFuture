@@ -1,4 +1,3 @@
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
@@ -6,10 +5,10 @@ import 'package:pilinarafuture/common/app_motion.dart';
 import 'package:pilinarafuture/common/skeleton/fav_pgc_item.dart';
 import 'package:pilinarafuture/common/sliver_single_child_delegate.dart';
 import 'package:pilinarafuture/common/widgets/button/icon_button.dart';
-import 'package:pilinarafuture/features/favorites/presentation/watch_status.dart';
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/favorites/presentation/watch_status.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/fav/fav_pgc/list.dart';
 import 'package:pilinarafuture/pages/fav/pgc/controller.dart';
@@ -18,14 +17,8 @@ import 'package:pilinarafuture/pages/fav/pgc/widget/item.dart';
 import 'package:pilinarafuture/utils/grid.dart';
 
 class FavPgcChildPage extends StatefulWidget {
-  const FavPgcChildPage({
-    super.key,
-    required this.type,
-    required this.followStatus,
-  });
-
-  final int type;
-  final int followStatus;
+  const FavPgcChildPage({super.key, required this.controller});
+  final FavPgcController controller;
 
   @override
   State<FavPgcChildPage> createState() => _FavPgcChildPageState();
@@ -33,16 +26,7 @@ class FavPgcChildPage extends StatefulWidget {
 
 class _FavPgcChildPageState extends State<FavPgcChildPage>
     with AutomaticKeepAliveClientMixin, GridMixin {
-  late final FavPgcController _favPgcController;
-
-  @override
-  void initState() {
-    super.initState();
-    _favPgcController = Get.put(
-      FavPgcController(widget.type, widget.followStatus),
-      tag: '${widget.type}${widget.followStatus}',
-    );
-  }
+  FavPgcController get _favPgcController => widget.controller;
 
   @override
   Widget build(BuildContext context) {
@@ -72,7 +56,9 @@ class _FavPgcChildPageState extends State<FavPgcChildPage>
           offset: _favPgcController.enableMultiSelect.value
               ? const Offset(0, -1)
               : Offset.zero,
-          duration: const Duration(milliseconds: 150),
+          duration: MediaQuery.disableAnimationsOf(context)
+              ? Duration.zero
+              : AppMotion.title,
           child: Container(
             padding: .only(bottom: padding.bottom),
             decoration: BoxDecoration(
@@ -92,7 +78,7 @@ class _FavPgcChildPageState extends State<FavPgcChildPage>
                   tooltip: tr('pages.fav.pgc.child_view.tooltip_2cd0f3be'),
                   context: context,
                   icon: const Icon(Icons.clear),
-                  onPressed: _favPgcController.onDisable,
+                  onPressed: _favPgcController.handleSelect,
                 ),
                 const SizedBox(width: 12),
                 SignalBuilder(
@@ -123,7 +109,7 @@ class _FavPgcChildPageState extends State<FavPgcChildPage>
                 ),
                 const Spacer(),
                 ...WatchStatus.values
-                    .where((item) => item.code != widget.followStatus)
+                    .where((item) => item != _favPgcController.status)
                     .map(
                       (item) => Padding(
                         padding: const EdgeInsets.only(left: 25),
@@ -131,7 +117,10 @@ class _FavPgcChildPageState extends State<FavPgcChildPage>
                           behavior: HitTestBehavior.opaque,
                           onTap: () {
                             if (_favPgcController.checkedCount != 0) {
-                              _favPgcController.onUpdateList(item.code);
+                              _favPgcController.change(
+                                _favPgcController.allChecked,
+                                item,
+                              );
                             }
                           },
                           child: Padding(
@@ -184,21 +173,16 @@ class _FavPgcChildPageState extends State<FavPgcChildPage>
                     onSelect: () => _favPgcController.onSelect(item),
                     onUpdateStatus: () => showPgcFollowDialog(
                       context: context,
-                      target: widget.type == 0
-                          ? FollowTarget.anime
-                          : FollowTarget.series,
-                      followStatus: widget.followStatus,
-                      onUpdateStatus: (followStatus) {
-                        if (followStatus == -1) {
-                          _favPgcController.pgcDel(index, item.seasonId);
-                        } else {
-                          _favPgcController.onUpdate(
-                            index,
-                            followStatus,
-                            item.seasonId,
-                          );
-                        }
-                      },
+                      target: _favPgcController.shelf.target,
+                      followStatus: _favPgcController.status.code,
+                      onUpdateStatus: (code) => _favPgcController.change(
+                        [item],
+                        code == -1
+                            ? null
+                            : WatchStatus.values.firstWhere(
+                                (e) => e.code == code,
+                              ),
+                      ),
                     ),
                   );
                 },

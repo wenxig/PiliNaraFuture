@@ -8,6 +8,9 @@ abstract interface class MultiSelectBase<T> {
   int get checkedCount;
   void onSelect(T item);
   void handleSelect({bool checked = false, bool disableSelect = true});
+}
+
+abstract interface class RemovableSelection<T> implements MultiSelectBase<T> {
   void onRemove();
 }
 
@@ -58,7 +61,8 @@ mixin MultiSelectMixin<T> implements MultiSelectBase<T> {
   }
 }
 
-mixin DeleteItemMixin<R, T> on ListQuery<R, T>, MultiSelectMixin<T> {
+mixin DeleteItemMixin<R, T> on ListQuery<R, T>, MultiSelectMixin<T>
+    implements RemovableSelection<T> {
   @override
   List<T> get list => loadingState.value.dataOrNull ?? const [];
 

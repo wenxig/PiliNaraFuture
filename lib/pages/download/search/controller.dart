@@ -6,13 +6,14 @@ import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/search/presentation/results.dart';
 import 'package:pilinarafuture/models_new/download/bili_download_entry_info.dart';
 import 'package:pilinarafuture/pages/common/multi_select/base.dart'
-    show MultiSelectMixin;
+    show MultiSelectMixin, RemovableSelection;
 import 'package:pilinarafuture/services/download/download_library_service.dart';
 import 'package:pilinarafuture/state/signals.dart';
 
 class DownloadSearchController
     extends SearchResults<List<BiliDownloadEntryInfo>, BiliDownloadEntryInfo>
-    with MultiSelectMixin<BiliDownloadEntryInfo> {
+    with MultiSelectMixin<BiliDownloadEntryInfo>
+    implements RemovableSelection<BiliDownloadEntryInfo> {
   DownloadSearchController(this._libraryService, this._confirm);
   final DownloadLibraryService _libraryService;
   final Future<bool> Function() _confirm;

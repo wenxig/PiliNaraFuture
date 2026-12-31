@@ -86,7 +86,7 @@ abstract class CommonSearchPageState<S extends StatefulWidget, R, T>
     );
     if (multiSelect) {
       return MultiSelectAppBarWidget(
-        ctr: controller as MultiSelectBase,
+        ctr: controller as RemovableSelection,
         actions: multiSelectActions,
         child: bar,
       );

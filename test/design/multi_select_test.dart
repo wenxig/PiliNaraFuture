@@ -1,13 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+
 import 'package:pilinarafuture/common/widgets/select_mask.dart';
 import 'package:pilinarafuture/pages/common/multi_select/base.dart';
 
 class _ListOwner with MultiSelectMixin<Object> {
   @override
   final list = List.generate(3, (_) => Object());
-  @override
-  void onRemove() => throw UnimplementedError();
 }
 
 void main() {

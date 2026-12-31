@@ -13,7 +13,7 @@ import 'package:pilinarafuture/features/downloads/presentation/scope.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/download/bili_download_entry_info.dart';
 import 'package:pilinarafuture/pages/common/multi_select/base.dart'
-    show MultiSelectMixin;
+    show MultiSelectMixin, RemovableSelection;
 import 'package:pilinarafuture/pages/download/detail/widgets/item.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/grid.dart';
@@ -26,7 +26,8 @@ class DownloadingPage extends StatefulWidget {
 }
 
 class _DownloadingPageState extends State<DownloadingPage>
-    with MultiSelectMixin<BiliDownloadEntryInfo>, GridMixin {
+    with MultiSelectMixin<BiliDownloadEntryInfo>, GridMixin
+    implements RemovableSelection<BiliDownloadEntryInfo> {
   late final _downloadService = context.downloads.queue;
   late final _waitDownloadQueue = _downloadService.waitDownloadQueue;
   @override
