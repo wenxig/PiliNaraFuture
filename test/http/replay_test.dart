@@ -1,33 +1,11 @@
-import 'dart:async';
-import 'dart:typed_data';
-
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pilinarafuture/http/retry_interceptor.dart';
 import 'package:pilinarafuture/http/transport/replay.dart';
 
-final class _Adapter implements HttpClientAdapter {
-  _Adapter(this.reply);
-  final ResponseBody Function(RequestOptions) reply;
-  final requests = <RequestOptions>[];
-  final first = Completer<void>();
+import 'support/recording_adapter.dart';
 
-  @override
-  Future<ResponseBody> fetch(
-    RequestOptions options,
-    Stream<Uint8List>? requestStream,
-    Future<void>? cancelFuture,
-  ) async {
-    requests.add(options);
-    if (!first.isCompleted) first.complete();
-    return reply(options);
-  }
-
-  @override
-  void close({bool force = false}) {}
-}
-
-Dio _client(_Adapter adapter, {int retries = 1, int delay = 1}) {
+Dio _client(RecordingAdapter adapter, {int retries = 1, int delay = 1}) {
   final dio = Dio()..httpClientAdapter = adapter;
   dio.interceptors.add(RetryInterceptor(dio, retries, delay));
   addTearDown(dio.close);
@@ -84,7 +62,7 @@ void main() {
   );
 
   test('a cancelled backoff never opens another transport', () async {
-    final adapter = _Adapter((r) => throw _disconnected(r));
+    final adapter = RecordingAdapter((r) => throw _disconnected(r));
     final client = _client(adapter, delay: 50);
     final token = CancelToken();
     final pending = expectLater(
@@ -106,7 +84,7 @@ void main() {
   });
 
   test('a transport failure cannot duplicate a write', () async {
-    final adapter = _Adapter((r) => throw _disconnected(r));
+    final adapter = RecordingAdapter((r) => throw _disconnected(r));
     final client = _client(adapter);
     await expectLater(
       client.post(target, data: {'value': 1}),
@@ -118,7 +96,7 @@ void main() {
   test(
     'relative redirect chain replaces query and sheds cross-origin credentials',
     () async {
-      final adapter = _Adapter(
+      final adapter = RecordingAdapter(
         (request) => switch (request.uri.path) {
           '/start' => _redirect(302, '/next?page=3'),
           '/next' => _redirect(307, 'https://cdn.example.test/final'),

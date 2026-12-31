@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/utils/accounts/api_type.dart';
 import 'package:pilinarafuture/http/transport/executor.dart';
 import 'package:pilinarafuture/http/performance_interceptor.dart';
 import 'package:pilinarafuture/http/network_proxy.dart';
@@ -33,7 +34,6 @@ final class Request extends RequestExecutor {
   static const brotli = BrotliDecoder();
 
   static final Request _instance = Request._internal();
-  static late AccountManager accountManager;
   static final _enableHttp2 = !kIsWeb && Pref.enableHttp2;
   static late final Dio dio;
   static bool _initialized = false;
@@ -44,17 +44,38 @@ final class Request extends RequestExecutor {
 
   /// 设置cookie
   static void setCookie({required void Function(DioException) onFailure}) {
-    accountManager = AccountManager();
-    dio.interceptors
-      ..add(accountManager)
-      ..add(
-        InterceptorsWrapper(
-          onError: (error, handler) {
-            handler.next(error);
-            onFailure(error);
-          },
+    final accountManager = AccountManager(
+      resolve: (path) => switch (ApiType.forPath(path)) {
+        final type? => Accounts.get(type),
+        null => AnonymousAccount(),
+      },
+      onCookieFailure: () => unawaited(
+        LoggerUtils.recordDiagnostic(
+          '账号 Cookie 保存失败',
+          const {},
+          enabled: Pref.enableLog,
         ),
-      );
+      ),
+    );
+    dio.interceptors.addAll([
+      accountManager,
+      RetryInterceptor(dio, Pref.retryCount, Pref.retryDelay),
+      InterceptorsWrapper(
+        onError: (error, handler) {
+          if (error.type != DioExceptionType.cancel && Pref.enableLog) {
+            unawaited(
+              LoggerUtils.recordDiagnostic('网络请求失败', {
+                'method': error.requestOptions.method,
+                'statusCode': error.response?.statusCode,
+                'errorType': error.type.name,
+              }),
+            );
+          }
+          handler.next(error);
+          onFailure(error);
+        },
+      ),
+    ]);
     unawaited(AnonymousAccount().refreshCookies());
     Accounts.refresh();
     LoginUtils.setWebCookie();
@@ -265,30 +286,6 @@ final class Request extends RequestExecutor {
           ? Http2Adapter(connectionManager, fallbackAdapter: h11)
           : h11;
     }
-
-    // 先于其他Interceptor
-    if (Pref.retryCount != 0) {
-      dio.interceptors.add(
-        RetryInterceptor(dio, Pref.retryCount, Pref.retryDelay),
-      );
-    }
-    dio.interceptors.add(
-      InterceptorsWrapper(
-        onError: (error, handler) {
-          if (error.type != DioExceptionType.cancel && Pref.enableLog) {
-            unawaited(
-              LoggerUtils.recordDiagnostic('网络请求失败', {
-                'method': error.requestOptions.method,
-                'host': error.requestOptions.uri.host,
-                'statusCode': error.response?.statusCode,
-                'errorType': error.type.name,
-              }),
-            );
-          }
-          handler.next(error);
-        },
-      ),
-    );
 
     dio
       ..transformer = BackgroundTransformer()

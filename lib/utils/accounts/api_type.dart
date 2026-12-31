@@ -2,6 +2,14 @@ import 'package:pilinarafuture/http/api.dart';
 import 'package:pilinarafuture/models/common/account_type.dart';
 
 abstract final class ApiType {
+  static AccountType? forPath(String path) {
+    if (loginApi.contains(path)) return null;
+    return AccountType.values.firstWhere(
+      (type) => apiTypeSet[type]?.contains(path) == true,
+      orElse: () => AccountType.main,
+    );
+  }
+
   // TODO: grpc api type
   static const Map<AccountType, Set<String>> apiTypeSet = {
     AccountType.heartbeat: {

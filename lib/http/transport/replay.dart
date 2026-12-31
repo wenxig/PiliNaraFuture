@@ -8,6 +8,18 @@ final class ReplayPolicy {
 
   static const skipRetry = 'skipTransportRetry';
   static const _counter = '_rt';
+  static const _managed = 'bili.manualRedirect';
+
+  /// Native clients otherwise follow Location before interceptors can check
+  /// the destination. Preserve an explicit opt-out (e.g. resolving b23 links).
+  static void manageRedirects(RequestOptions options) {
+    if (options.followRedirects &&
+        options.responseType != ResponseType.stream) {
+      options.followRedirects = false;
+      options.extra[_managed] = true;
+    }
+  }
+
   final int count;
   final int delayMs;
 
@@ -49,7 +61,7 @@ final class ReplayPolicy {
   RequestOptions? redirect(Response response) {
     final request = response.requestOptions;
     final status = response.statusCode;
-    if (!request.followRedirects ||
+    if ((!request.followRedirects && request.extra[_managed] != true) ||
         request.maxRedirects <= 0 ||
         request.cancelToken?.isCancelled == true ||
         request.responseType == ResponseType.stream ||
