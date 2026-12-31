@@ -539,9 +539,9 @@ Map<String, WidgetBuilder> cases(int mode, double scale) {
         ..number = Int64(collectionSize);
       return WhisperSessionItem(
         item: session,
-        onSetTop: (_, _) {},
-        onSetMute: (_, _) {},
-        onRemove: (_) {},
+        onAction: (_) {},
+        onOpen: () {},
+        openFolder: (_) {},
       );
     }),
     '关注列表': (_) => rows(

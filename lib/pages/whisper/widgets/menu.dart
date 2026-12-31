@@ -3,11 +3,13 @@ import 'package:material_design_icons_flutter/material_design_icons_flutter.dart
 import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/design/confirm_dialog.dart';
+import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/design/motion/pages.dart';
+import 'package:pilinarafuture/features/messages/data/inbox.dart';
+import 'package:pilinarafuture/features/messages/presentation/inbox.dart';
 import 'package:pilinarafuture/grpc/bilibili/app/im/v1.pb.dart'
     show ThreeDotItem, ThreeDotItemType, IMSettingType;
 import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/pages/common/common_whisper_controller.dart';
 import 'package:pilinarafuture/pages/contact/view.dart';
 import 'package:pilinarafuture/pages/whisper_settings/view.dart';
 import 'package:pilinarafuture/router/navigation.dart';
@@ -44,23 +46,35 @@ extension ThreeDotItemTypeExt on ThreeDotItemType {
 
   void action({
     required BuildContext context,
-    required CommonWhisperController controller,
+    required InboxController controller,
     required ThreeDotItem item,
   }) {
+    Future<void> apply(InboxBulk operation) async {
+      final response = await controller.bulk(operation);
+      if (response == null) return;
+      if (!response.isSuccess) {
+        response.toast();
+      } else if (operation == InboxBulk.read) {
+        SmartDialog.showToast(
+          tr('pages.common.common_whisper_controller.showtoast_0e194cdf'),
+        );
+      }
+    }
+
     switch (this) {
       case ThreeDotItemType.THREE_DOT_ITEM_TYPE_READ_ALL:
         showConfirmDialog(
           context: context,
           title: Text(tr('utils.extension.three_dot_ext.text_a8f013fe')),
           content: Text(tr('utils.extension.three_dot_ext.text_f9b28b78')),
-          onConfirm: controller.onClearUnread,
+          onConfirm: () => apply(.read),
         );
       case ThreeDotItemType.THREE_DOT_ITEM_TYPE_CLEAR_LIST:
         showConfirmDialog(
           context: context,
           title: Text(tr('utils.extension.three_dot_ext.text_a23802c6')),
           content: Text(tr('utils.extension.three_dot_ext.text_013e856d')),
-          onConfirm: controller.onDeleteList,
+          onConfirm: () => apply(.delete),
         );
       case ThreeDotItemType.THREE_DOT_ITEM_TYPE_MSG_SETTING:
         openPage<void>(

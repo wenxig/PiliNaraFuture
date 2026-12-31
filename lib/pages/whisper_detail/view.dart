@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:io' show File;
 
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart' hide TextField;
 import 'package:mime/mime.dart';
@@ -22,6 +21,7 @@ import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
 import 'package:pilinarafuture/design/image_dimensions.dart';
 import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/design/menu_position.dart';
+import 'package:pilinarafuture/design/motion/pages.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/grpc/bilibili/im/type.pb.dart' show Msg;
@@ -124,8 +124,9 @@ class _WhisperDetailPageState
         actions: [
           IconButton(
             tooltip: tr('pages.whisper_detail.view.tooltip_df3d58c7'),
-            onPressed: () => Get.to(
-              WhisperLinkSettingPage(
+            onPressed: () => openPage<void>(
+              context,
+              (_) => WhisperLinkSettingPage(
                 talkerUid: _whisperDetailController.talkerId,
               ),
             ),
