@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:fixnum/fixnum.dart';
+import 'package:pilinarafuture/design/item_selection.dart';
 import 'package:get/get.dart' show RxBool;
 import 'package:pilinarafuture/http/loading_state.dart' as loading;
 import 'package:pilinarafuture/grpc/bilibili/app/im/v1.pb.dart' show Session;
@@ -121,6 +122,8 @@ const title = '从入门到实践：城市轨道交通摄影与后期处理完�
 const host =
     'edge-shanghai-telecom-01.northwind-industries-holdings.example.com';
 Map<String, WidgetBuilder> cases(int mode, double scale) {
+  final mentions = ItemSelection<MentionItem>.byValue();
+  addTearDown(mentions.dispose);
   // Same data boundary in every capture. Empty only clears collections.
   final partial = mode == 5;
   final stress = mode == 1 || mode == 4;
@@ -419,7 +422,7 @@ Map<String, WidgetBuilder> cases(int mode, double scale) {
           'fans': partial ? null : count,
         }),
         onTap: () {},
-        onCheck: (_) {},
+        selection: mentions,
       ),
     ),
     '动态话题': (_) => rows(
