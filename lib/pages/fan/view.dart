@@ -1,4 +1,3 @@
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
@@ -10,9 +9,9 @@ import 'package:pilinarafuture/pages/fan/controller.dart';
 import 'package:pilinarafuture/pages/follow_type/view.dart';
 import 'package:pilinarafuture/pages/follow_type/widgets/item.dart';
 import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/utils/parse_int.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
-import 'package:pilinarafuture/utils/utils.dart';
 
 class FansPage extends StatefulWidget {
   const FansPage({
@@ -40,7 +39,7 @@ class FansPage extends StatefulWidget {
   }
 }
 
-class _FansPageState extends FollowTypePageState<FansPage> {
+class _FansPageState extends FollowTypePageState<FansPage> with ModelOwner {
   @override
   late final FansController controller;
   late final flag = widget.onSelect == null && controller.isOwner;
@@ -48,9 +47,8 @@ class _FansPageState extends FollowTypePageState<FansPage> {
   @override
   void initState() {
     super.initState();
-    controller = Get.put(
+    controller = own(
       FansController(widget.showName, widget.userId, widget.userName),
-      tag: Utils.generateRandomString(8),
     );
   }
 
@@ -76,7 +74,7 @@ class _FansPageState extends FollowTypePageState<FansPage> {
     void onRemove() => showConfirmDialog(
       context: context,
       title: Text(tr('pages.fan.view.text_d94c5a50', [item.uname])),
-      onConfirm: () => controller.onRemoveFan(index, item.mid),
+      onConfirm: () => controller.onRemoveFan(item.mid),
     );
 
     return FollowTypeItem(
@@ -86,8 +84,8 @@ class _FansPageState extends FollowTypePageState<FansPage> {
           widget.onSelect!(
             Contact(
               mid: item.mid,
-              name: item.uname!,
-              avatar: item.face!,
+              name: item.uname ?? 'UID ${item.mid}',
+              avatar: item.face ?? '',
             ),
           );
           return;

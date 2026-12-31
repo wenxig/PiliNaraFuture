@@ -2,28 +2,34 @@ import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/http/follow.dart';
 import 'package:pilinarafuture/http/member.dart';
 import 'package:pilinarafuture/http/user.dart';
+import 'package:pilinarafuture/models/common/follow_order_type.dart';
 import 'package:pilinarafuture/models_new/follow/data.dart';
 import 'package:pilinarafuture/models_new/follow/list.dart';
-import 'package:pilinarafuture/pages/common/common_list_controller.dart';
-import 'package:pilinarafuture/pages/follow/controller.dart';
+import 'package:pilinarafuture/presentation/page_model.dart';
 import 'package:pilinarafuture/state/signals.dart';
 
-class FollowChildController
-    extends CommonListController<FollowData, FollowItemModel> {
-  FollowChildController(this.controller, this.mid, this.tagid);
-  final FollowController? controller;
+class FollowChildController extends ListPageModel<FollowData, FollowItemModel> {
+  FollowChildController({
+    required this.mid,
+    this.tagid,
+    this.order,
+    this.onTotal,
+    this.loadSameFollow = false,
+  });
+  final ReadonlySignal<FollowOrderType>? order;
+  final void Function(int?)? onTotal;
+  final bool loadSameFollow;
   final int? tagid;
   final int mid;
   int? total;
 
-  late final loadSameFollow = controller?.isOwner == false;
   late final Signal<LoadingState<List<FollowItemModel>?>> sameState = signal(
     LoadingState<List<FollowItemModel>?>.loading(),
   );
 
   @override
-  void onInit() {
-    super.onInit();
+  void initialize() {
+    super.initialize();
     queryData();
     if (loadSameFollow) {
       _loadSameFollow();
@@ -45,18 +51,7 @@ class FollowChildController
 
   @override
   bool customHandleResponse(bool isRefresh, Success<FollowData> response) {
-    if (controller != null) {
-      try {
-        if (controller!.isOwner &&
-            tagid == null &&
-            isRefresh &&
-            controller!.followState.value.isSuccess) {
-          controller!.tabs
-            ..[0].count = response.response.total
-            ..notifyMutation();
-        }
-      } catch (_) {}
-    }
+    if (tagid == null && isRefresh) onTotal?.call(response.response.total);
     return false;
   }
 
@@ -67,19 +62,20 @@ class FollowChildController
         mid: mid,
         tagid: tagid,
         pn: page,
-        orderType: controller?.orderType.value.type ?? '',
+        orderType: order?.peek().type ?? '',
       );
     }
 
     return FollowHttp.followings(
       vmid: mid,
       pn: page,
-      orderType: controller?.orderType.value.type ?? '',
+      orderType: order?.peek().type ?? '',
     );
   }
 
   Future<void> _loadSameFollow() async {
     final res = await UserHttp.sameFollowing(mid: mid);
+    if (disposed) return;
     if (res case Success(:final response)) {
       sameState.value = Success(response.list);
     }

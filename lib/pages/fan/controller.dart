@@ -7,7 +7,6 @@ import 'package:pilinarafuture/http/video.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/follow/data.dart';
 import 'package:pilinarafuture/pages/follow_type/controller.dart';
-import 'package:pilinarafuture/state/signals.dart';
 
 class FansController extends FollowTypeController {
   FansController(this.showName, super.userId, super.userName);
@@ -20,15 +19,21 @@ class FansController extends FollowTypeController {
   Future<LoadingState<FollowData>> customGetData() =>
       FanHttp.fans(vmid: mid, pn: page, orderType: 'attention');
 
-  Future<void> onRemoveFan(int index, int mid) async {
-    final res = await VideoHttp.relationMod(mid: mid, act: 7, reSrc: 11);
-    if (res.isSuccess) {
-      loadingState
-        ..value.data!.removeAt(index)
-        ..notifyMutation();
-      SmartDialog.showToast(tr('pages.fan.controller.showtoast_1ca489cc'));
-    } else {
-      res.toast();
+  final _pending = <int>{};
+  Future<void> onRemoveFan(int mid) async {
+    if (!isOwner || !current || !_pending.add(mid)) return;
+    try {
+      final res = await VideoHttp.relationMod(mid: mid, act: 7, reSrc: 11);
+      if (!current) return;
+      if (res.isSuccess) {
+        final removed = removeRows((item) => item.mid == mid);
+        if (removed > 0 && total.peek() > 0) total.value = total.peek() - 1;
+        SmartDialog.showToast(tr('pages.fan.controller.showtoast_1ca489cc'));
+      } else {
+        res.toast();
+      }
+    } finally {
+      _pending.remove(mid);
     }
   }
 }

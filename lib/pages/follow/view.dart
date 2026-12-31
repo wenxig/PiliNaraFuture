@@ -1,5 +1,4 @@
 import 'package:flutter/services.dart' show LengthLimitingTextInputFormatter;
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
@@ -23,11 +22,12 @@ import 'package:pilinarafuture/pages/follow/child/child_view.dart';
 import 'package:pilinarafuture/pages/follow/controller.dart';
 import 'package:pilinarafuture/presentation/order_page.dart';
 import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/runtime/tab_children.dart';
+import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/utils/bili_utils.dart';
 import 'package:pilinarafuture/utils/parse_int.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/utils/request_utils.dart';
-import 'package:pilinarafuture/utils/utils.dart';
 
 class FollowPage extends StatefulWidget {
   const FollowPage({super.key, this.userId, this.userName});
@@ -45,16 +45,15 @@ class FollowPage extends StatefulWidget {
 }
 
 class _FollowPageState extends State<FollowPage>
-    with SingleTickerProviderStateMixin, BaseFabMixin, LazyFabMixin {
-  final _tag = Utils.generateRandomString(8);
+    with TickerProviderStateMixin, BaseFabMixin, LazyFabMixin, ModelOwner {
+  final _children = TabChildren<int?, FollowChildController>();
   late final FollowController _followController;
 
   @override
   void initState() {
     super.initState();
-    _followController = Get.put(
-      FollowController(_tag, widget.userId, widget.userName),
-      tag: _tag,
+    _followController = own(
+      FollowController(this, widget.userId, widget.userName),
     );
   }
 
@@ -69,7 +68,7 @@ class _FollowPageState extends State<FollowPage>
   Future<void> _sortGroups() async {
     final owner = _followController;
     final account = activeAccounts.main;
-    if (!owner.followState.peek().isSuccess) return;
+    if (!owner.current || !owner.followState.peek().isSuccess) return;
     final fixed = <MemberTagItemModel>[];
     final custom = <MemberTagItemModel>[];
     for (final item in owner.tabs) {
@@ -100,11 +99,7 @@ class _FollowPageState extends State<FollowPage>
       ),
     );
     if (!mounted || order == null) return;
-    final tabs = [...fixed, ...order];
-    owner
-      ..tabs.value = tabs
-      ..onInitTab()
-      ..followState.value = Success(tabs.hashCode);
+    owner.reorder([...fixed, ...order]);
   }
 
   @override
@@ -198,16 +193,17 @@ class _FollowPageState extends State<FollowPage>
   );
 
   Widget _childPage([MemberTagItemModel? item]) => FollowChildPage(
-    tag: _tag,
-    controller: _followController,
+    key: ValueKey(item?.tagid),
+    parent: _followController,
+    children: _children,
     mid: _followController.mid,
     tagid: item?.tagid,
   );
 
-  Widget _buildBody(LoadingState loadingState) {
+  Widget _buildBody(LoadingState<List<MemberTagItemModel>> loadingState) {
     return switch (loadingState) {
       Loading() => m3eLoading,
-      Success() => Column(
+      Success(:final response) => Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           ViewSafeArea(
@@ -215,49 +211,38 @@ class _FollowPageState extends State<FollowPage>
               isScrollable: true,
               tabAlignment: TabAlignment.start,
               controller: _followController.tabController,
-              tabs: List.generate(_followController.tabs.length, (index) {
-                return SignalBuilder(
-                  builder: (_) {
-                    final item = _followController.tabs[index];
-                    int? count = item.count;
-                    if (BiliUtils.isCustomFollowTag(item.tagid)) {
-                      return GestureDetector(
-                        behavior: HitTestBehavior.translucent,
-                        onLongPress: () {
-                          Feedback.forLongPress(context);
-                          _onHandleTag(index, item);
-                        },
-                        onSecondaryTap: PlatformUtils.isMobile
-                            ? null
-                            : () => _onHandleTag(index, item),
-                        child: Tab(
-                          child: Row(
-                            children: [
-                              Text(
-                                '${item.name}${count != null ? '($count)' : ''} ',
-                              ),
-                              const Icon(Icons.menu, size: 18),
-                            ],
+              tabs: response.map((item) {
+                int? count = item.count;
+                if (BiliUtils.isCustomFollowTag(item.tagid)) {
+                  return GestureDetector(
+                    behavior: HitTestBehavior.translucent,
+                    onLongPress: () {
+                      Feedback.forLongPress(context);
+                      _onHandleTag(item);
+                    },
+                    onSecondaryTap: PlatformUtils.isMobile
+                        ? null
+                        : () => _onHandleTag(item),
+                    child: Tab(
+                      child: Row(
+                        children: [
+                          Text(
+                            '${item.name}${count != null ? '($count)' : ''} ',
                           ),
-                        ),
-                      );
-                    }
-                    return Tab(
-                      text: '${item.name}${count != null ? '($count)' : ''}',
-                    );
-                  },
+                          const Icon(Icons.menu, size: 18),
+                        ],
+                      ),
+                    ),
+                  );
+                }
+                return Tab(
+                  text: '${item.name}${count != null ? '($count)' : ''}',
                 );
-              }),
+              }).toList(),
               onTap: (value) {
                 if (!_followController.tabController!.indexIsChanging) {
-                  final item = _followController.tabs[value];
-                  // if (_isCustomTag(item.tagid)) {
-                  //   _onHandleTag(value, item);
-                  // }
-                  try {
-                    Get.find<FollowChildController>(tag: '$_tag${item.tagid}')
-                        .animateToTop();
-                  } catch (_) {}
+                  final item = response[value];
+                  _children[item.tagid]?.animateToTop();
                 }
               },
             ),
@@ -265,7 +250,7 @@ class _FollowPageState extends State<FollowPage>
           Expanded(
             child: tabBarView(
               controller: _followController.tabController,
-              children: _followController.tabs.map(_childPage).toList(),
+              children: response.map(_childPage).toList(),
             ),
           ),
         ],
@@ -274,16 +259,16 @@ class _FollowPageState extends State<FollowPage>
     };
   }
 
-  void _onHandleTag(int index, MemberTagItemModel item) {
+  void _onHandleTag(MemberTagItemModel item) {
     showDialog(
       context: context,
-      builder: (context) => SimpleDialog(
+      builder: (dialog) => SimpleDialog(
         clipBehavior: Clip.hardEdge,
         contentPadding: const EdgeInsets.symmetric(vertical: 12),
         children: [
           DialogOption(
             onPressed: () {
-              finishRoute(context);
+              finishRoute(dialog);
               String tagName = item.name!;
               showConfirmDialog(
                 context: context,
@@ -311,12 +296,12 @@ class _FollowPageState extends State<FollowPage>
           ),
           DialogOption(
             onPressed: () {
-              finishRoute(context);
+              finishRoute(dialog);
               showConfirmDialog(
                 context: context,
                 title: Text(tr('pages.follow.view.text_7605c1d8')),
                 content: Text(tr('pages.follow.view.text_cff3d2ca')),
-                onConfirm: () => _followController.onDelTag(index, item.tagid!),
+                onConfirm: () => _followController.onDelTag(item),
               );
             },
             child: Text(

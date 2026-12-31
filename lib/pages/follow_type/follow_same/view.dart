@@ -1,4 +1,3 @@
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
@@ -8,8 +7,8 @@ import 'package:pilinarafuture/pages/follow_type/view.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/routes/_session/members.dart';
 import 'package:pilinarafuture/routes/_session/same-following/input.dart';
+import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/utils/parse_int.dart';
-import 'package:pilinarafuture/utils/utils.dart';
 
 class FollowSamePage extends StatefulWidget {
   final FollowedBy input;
@@ -25,11 +24,11 @@ class FollowSamePage extends StatefulWidget {
   }
 }
 
-class _FollowSamePageState extends FollowTypePageState<FollowSamePage> {
+class _FollowSamePageState extends FollowTypePageState<FollowSamePage>
+    with ModelOwner {
   @override
-  late final controller = Get.put(
+  late final controller = own(
     FollowSameController(widget.input.mid, widget.input.name),
-    tag: Utils.generateRandomString(8),
   );
 
   @override

@@ -1,6 +1,5 @@
 import 'package:flutter/services.dart' show LengthLimitingTextInputFormatter;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/common/widgets/button/icon_button.dart';
@@ -9,6 +8,7 @@ import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/common/widgets/press_feedback.dart';
 import 'package:pilinarafuture/common/widgets/self_sized_horizontal_list.dart';
 import 'package:pilinarafuture/common/widgets/view_insets_safe_area.dart';
+import 'package:pilinarafuture/design/motion/pages.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/features/messages/application/sharing.dart';
 import 'package:pilinarafuture/features/messages/data/sharing.dart';
@@ -39,8 +39,7 @@ Future<void> showPrivateShare(
 }
 
 Future<Contact?> _chooseContact(BuildContext context) =>
-    Navigator.of(context)
-        .push(GetPageRoute<Contact>(page: () => const ContactPage()));
+    openPage<Contact>(context, (_) => const ContactPage());
 
 class _SharePanel extends StatefulWidget {
   const _SharePanel({required this.draft});
