@@ -1,5 +1,36 @@
+import 'dart:async';
+
 import 'package:get/get.dart' show Get, GetNavigation, Transition;
 import 'package:material_ui/material_ui.dart';
+
+/// Keep the tapped cover attached to this one async lookup, even when two
+/// playlist or episode requests complete in the opposite order.
+class VideoCardFlight {
+  VideoCardFlight(BuildContext context, String? source)
+    : tag = coverFlightTag(context, source);
+
+  final String? tag;
+  Widget cover(Widget child) => flightCover(tag, child);
+
+  VoidCallback? tap(VoidCallback? open) {
+    if (open == null || tag == null) return open;
+    return () => runZoned(open, zoneValues: {_key: _PendingCover(tag!)});
+  }
+
+  static final _key = Object();
+
+  static String? takeTag() {
+    final pending = Zone.current[_key] as _PendingCover?;
+    final tag = pending?.tag;
+    pending?.tag = null;
+    return tag;
+  }
+}
+
+class _PendingCover {
+  _PendingCover(this.tag);
+  String? tag;
+}
 
 // The same video may appear twice. Keep the identity across card rebuilds
 // without retaining the source element in navigation history.

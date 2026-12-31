@@ -74,6 +74,7 @@ class _PopularSeriesPageState extends State<PopularSeriesPage> with GridMixin {
                   final config = _controller.config.value;
                   PageUtils.toVideoPage(
                     bvid: item.bvid,
+                    cover: item.cover,
                     cid: item.cid!,
                     dimension: item.dimension,
                     extraArguments: {

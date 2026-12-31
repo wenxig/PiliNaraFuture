@@ -80,7 +80,7 @@ void main() {
     show(true);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 48));
-    expect(animation.value, inExclusiveRange(.5, .7));
+    expect(animation.value, inExclusiveRange(.39, .46));
     expect(center('top').dy, greaterThan(top.dy));
     expect(center('bottom').dy, lessThan(bottom.dy));
     expect(center('side').dx, lessThan(side.dx));
@@ -99,6 +99,17 @@ void main() {
     await tester.pumpAndSettle();
     expect(animation.value, 1);
     expect(center('top'), top + const Offset(0, 10));
+    for (final visible in [false, true]) {
+      show(visible);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 96));
+      final target = visible ? 1.0 : 0.0;
+      expect((animation.value - target).abs(), inExclusiveRange(.17, .24));
+      await tester.pump(const Duration(milliseconds: 64));
+      expect((animation.value - target).abs(), inExclusiveRange(.03, .06));
+      await tester.pumpAndSettle();
+      expect(animation.value, target);
+    }
     show(false, reduced: true);
     expect(animation.value, 0);
     expect(animation.isAnimating, isFalse);

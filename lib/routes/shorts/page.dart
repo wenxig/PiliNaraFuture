@@ -9,6 +9,7 @@ ShortsPage shorts(RouteInput input) {
     initialBvid: bv,
     initialAid: bv == null ? null : IdUtils.bv2av(bv),
     initialTitle: args is Map ? args['title'] : null,
+    coverTag: args is Map ? args['coverTag'] : null,
     initialCover: args is Map ? args['cover'] : null,
   );
 }

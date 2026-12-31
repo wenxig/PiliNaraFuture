@@ -1,4 +1,6 @@
+import 'package:pilinarafuture/common/widgets/video_card/cover_flight.dart';
 import 'package:pilinarafuture/router/navigation.dart';
+
 import 'dart:math' as math;
 
 import 'package:pilinarafuture/common/style.dart';
@@ -51,8 +53,14 @@ class ArticleOpus extends StatelessWidget {
                       ? null
                       : width * card.height! / card.width!;
                   width ??= maxWidth;
+                  final flight = VideoCardFlight(
+                    context,
+                    item.attributes?.clazz == 'video-card card'
+                        ? card.url
+                        : null,
+                  );
                   return GestureDetector(
-                    onTap: () {
+                    onTap: flight.tap(() {
                       switch (item.attributes?.clazz) {
                         case 'article-card card':
                           if (card.id != null) {
@@ -73,16 +81,18 @@ class ArticleOpus extends StatelessWidget {
                             showVoteDialog(context, int.parse(card.id!));
                           }
                       }
-                    },
-                    child: ClipRRect(
-                      borderRadius: Style.mdRadius,
-                      child: CachedNetworkImage(
-                        width: width,
-                        height: height,
-                        gaplessPlayback: true,
-                        memCacheWidth: width.cacheSize(context),
-                        imageUrl: ImageUtils.thumbnailUrl(card.url, 60),
-                        placeholder: (_, _) => const SizedBox.shrink(),
+                    }),
+                    child: flight.cover(
+                      ClipRRect(
+                        borderRadius: Style.mdRadius,
+                        child: CachedNetworkImage(
+                          width: width,
+                          height: height,
+                          gaplessPlayback: true,
+                          memCacheWidth: width.cacheSize(context),
+                          imageUrl: ImageUtils.thumbnailUrl(card.url, 60),
+                          placeholder: (_, _) => const SizedBox.shrink(),
+                        ),
                       ),
                     ),
                   );

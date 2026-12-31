@@ -37,7 +37,7 @@ class VideoCardV extends StatelessWidget {
 
   const VideoCardV({super.key, required this.videoItem, this.onRemove});
 
-  Future<void> onPushDetail(String? tag) async {
+  Future<void> onPushDetail() async {
     switch (videoItem.goto) {
       case 'bangumi':
         PageUtils.viewPgc(epId: videoItem.param!);
@@ -65,7 +65,6 @@ class VideoCardV extends StatelessWidget {
             bvid: bvid,
             cid: cid,
             cover: videoItem.cover,
-            coverTag: tag,
             title: videoItem.title,
             isVertical: isVertical,
             dimension: dimension,
@@ -94,14 +93,12 @@ class VideoCardV extends StatelessWidget {
       cover: videoItem.cover,
       bvid: videoItem.bvid,
     );
-    final tag = videoItem.goto == 'av'
-        ? coverFlightTag(context, videoItem.cover)
-        : null;
+    final flight = VideoCardFlight(context, videoItem.cover);
     return routeLink(
       () => videoItem.goto == 'av' && videoItem.bvid != null
           ? videoAddress(bvid: videoItem.bvid!, cid: videoItem.cid)
           : null,
-      () => onPushDetail(tag),
+      flight.tap(onPushDetail)!,
       (follow) => Stack(
         clipBehavior: Clip.none,
         children: [
@@ -124,8 +121,7 @@ class VideoCardV extends StatelessWidget {
                         return Stack(
                           clipBehavior: Clip.none,
                           children: [
-                            flightCover(
-                              tag,
+                            flight.cover(
                               NetworkImgLayer(
                                 src: videoItem.cover,
                                 width: maxWidth,

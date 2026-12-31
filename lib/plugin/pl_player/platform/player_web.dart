@@ -17,6 +17,7 @@ export 'package:media_kit/src/models/playable.dart';
 export 'package:media_kit/src/models/player_log.dart';
 export 'package:media_kit/src/models/player_state.dart';
 export 'package:media_kit/src/models/track.dart';
+export 'package:media_kit/src/models/subtitle.dart' show Subtitle;
 export 'package:media_kit/src/player/platform_player.dart';
 
 typedef NativePlayer = Player;
@@ -26,6 +27,8 @@ class Player extends PlatformPlayer {
     PlayerConfiguration configuration = const PlayerConfiguration(),
   }) async => Player._(configuration);
   static const apiVersion = 0;
+  var _firstFrame = Completer<void>();
+  Future<void> get firstFrame => _firstFrame.future;
   final video = web.HTMLVideoElement()..playsInline = true;
   final audio = web.HTMLAudioElement();
   final events = web.AbortController();
@@ -45,7 +48,15 @@ class Player extends PlatformPlayer {
       ..width = '100%'
       ..height = '100%'
       ..pointerEvents = 'none';
+    void frameReady() {
+      if (video.videoWidth > 0 && !_firstFrame.isCompleted) {
+        _firstFrame.complete();
+      }
+    }
+
+    on('loadeddata', frameReady);
     on('playing', () {
+      frameReady();
       bufferingController.add(state.buffering = false);
       playingController.add(state.playing = true);
       if (_split && audio.paused) _startAudio();
@@ -122,6 +133,7 @@ class Player extends PlatformPlayer {
     final separateAudio = media.extras?['audio'];
     _split = separateAudio != null;
     if (separateAudio != null) audio.src = BrowserRelay.media(separateAudio);
+    if (_firstFrame.isCompleted) _firstFrame = Completer<void>();
     video.src = BrowserRelay.media(media.uri);
     if (media.start case final start?) await seek(start);
     if (play) await this.play();

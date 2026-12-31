@@ -121,8 +121,14 @@ class _AppPageRoute extends GetPageRoute<dynamic> {
 /// Keep the platform transition and gesture controller in charge of the page.
 /// Only the wrapped content moves relative to its toolbar or player.
 class RouteAccent extends StatelessWidget {
-  const RouteAccent({super.key, required this.child, this.sidePanel = false});
+  const RouteAccent({super.key, required this.child, this.sidePanel = false})
+    : _field = false;
 
+  const RouteAccent.searchField({super.key, required this.child})
+    : sidePanel = false,
+      _field = true;
+
+  final bool _field;
   final bool sidePanel;
 
   final Widget child;
@@ -136,6 +142,15 @@ class RouteAccent extends StatelessWidget {
             CurveTween(curve: AppMotion.move),
           )
         : kAlwaysCompleteAnimation;
+    if (_field) {
+      return ScaleTransition(
+        alignment: AlignmentDirectional.centerStart.resolve(
+          Directionality.of(context),
+        ),
+        scale: progress.drive(Tween(begin: .9, end: 1.0)),
+        child: FadeTransition(opacity: progress, child: child),
+      );
+    }
     if (route._id == RouteId.member) {
       return ScaleTransition(
         scale: progress.drive(Tween(begin: .88, end: 1.0)),
@@ -152,6 +167,7 @@ class RouteAccent extends StatelessWidget {
       _ => Offset.zero,
     };
     return ClipRect(
+      clipper: route._id == RouteId.search ? _SearchReveal(progress) : null,
       child: AnimatedBuilder(
         animation: progress,
         builder: (_, child) => Transform.translate(
@@ -162,6 +178,20 @@ class RouteAccent extends StatelessWidget {
       ),
     );
   }
+}
+
+// Reveal the list without resizing the viewport or moving keyboard focus.
+class _SearchReveal extends CustomClipper<Rect> {
+  _SearchReveal(this.progress) : super(reclip: progress);
+  final Animation<double> progress;
+
+  @override
+  Rect getClip(Size size) =>
+      Offset.zero & Size(size.width, size.height * progress.value);
+
+  @override
+  bool shouldReclip(_SearchReveal oldClipper) =>
+      oldClipper.progress != progress;
 }
 
 class _Entry extends Page<dynamic> {

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
@@ -112,6 +114,76 @@ void main() {
     }
   });
 
+  testWidgets(
+    'custom card callbacks keep independent one-shot covers across awaits',
+    (t) async {
+      final ready = [Completer<void>(), Completer<void>()];
+      final tapped = <String?>[];
+      final tags = <int, String?>{};
+      await t.pumpWidget(
+        GetMaterialApp(
+          home: Row(
+            children: [
+              for (var i = 0; i < 2; i++)
+                Builder(
+                  builder: (context) {
+                    final flight = VideoCardFlight(context, 'same');
+                    tags[i] = flight.tag;
+                    return GestureDetector(
+                      onTap: flight.tap(() async {
+                        await ready[i].future;
+                        tapped
+                          ..add(VideoCardFlight.takeTag())
+                          ..add(VideoCardFlight.takeTag());
+                      }),
+                      child: flight.cover(Text('item $i')),
+                    );
+                  },
+                ),
+            ],
+          ),
+        ),
+      );
+      await t.pumpAndSettle();
+      expect(tags[0], isNotNull);
+      expect(tags[0], isNot(tags[1]));
+      await t.tap(find.text('item 0'));
+      await t.tap(find.text('item 1'));
+      expect(VideoCardFlight.takeTag(), isNull);
+      for (final gate in ready.reversed) {
+        gate.complete();
+        await t.pump();
+      }
+      expect(tapped, [tags[1], null, tags[0], null]);
+    },
+  );
+
+  testWidgets(
+    'missing covers and reduced motion skip both ends of a card link',
+    (t) async {
+      await t.pumpWidget(
+        GetMaterialApp(
+          home: MediaQuery(
+            data: const MediaQueryData(disableAnimations: true),
+            child: Builder(
+              builder: (context) {
+                final flight = VideoCardFlight(context, 'cover');
+                expect(flight.tag, isNull);
+                expect(VideoCardFlight(context, null).tag, isNull);
+                expect(flight.tap(null), isNull);
+                return flight.cover(const Text('still'));
+              },
+            ),
+          ),
+        ),
+      );
+      expect(
+        find.ancestor(of: find.text('still'), matching: find.byType(Hero)),
+        findsNothing,
+      );
+    },
+  );
+
   testWidgets('identical covers fly independently without moving the player', (
     t,
   ) async {
@@ -123,9 +195,9 @@ void main() {
             for (var i = 0; i < 2; i++)
               Builder(
                 builder: (context) {
-                  final tag = tags[i] = coverFlightTag(context, 'same')!;
-                  return flightCover(
-                    tag,
+                  final flight = VideoCardFlight(context, 'same');
+                  tags[i] = flight.tag!;
+                  return flight.cover(
                     SizedBox(width: 100, height: 60, child: Text('card $i')),
                   );
                 },

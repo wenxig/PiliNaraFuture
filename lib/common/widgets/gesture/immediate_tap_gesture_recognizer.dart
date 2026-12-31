@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 
@@ -21,8 +23,18 @@ class ImmediateTapGestureRecognizer extends OneSequenceGestureRecognizer {
 
   /// 双击识别器可能暂时保留仲裁。仅提前执行可撤销的反馈，确认后不重复执行。
   bool Function(PointerUpEvent)? onPendingTapUp;
+  Timer? _pendingTap;
+  bool _suppressed = false;
   bool _handledEarly = false;
   bool get handledEarly => _handledEarly;
+
+  // 第二次按下时停止等待，即使随后双击取消也不要补发单击。
+  void cancelPendingTap() {
+    if (_pendingTap == null) return;
+    _pendingTap!.cancel();
+    _pendingTap = null;
+    _suppressed = true;
+  }
 
   GestureTapCancelCallback? onTapCancel;
 
@@ -44,7 +56,9 @@ class ImmediateTapGestureRecognizer extends OneSequenceGestureRecognizer {
   @override
   void handleNonAllowedPointer(PointerDownEvent event) {
     // 第二次按下交给双击识别器，保留第一次抬手的状态直到仲裁结束。
-    if (!_handledEarly) super.handleNonAllowedPointer(event);
+    if (!_handledEarly && !_suppressed && _pendingTap == null) {
+      super.handleNonAllowedPointer(event);
+    }
   }
 
   @override
@@ -100,13 +114,18 @@ class ImmediateTapGestureRecognizer extends OneSequenceGestureRecognizer {
   void _handlePointerUp(PointerUpEvent event) {
     if (_wonArena) {
       _handleTapUp(event);
-    } else {
-      _handledEarly = onPendingTapUp?.call(event) ?? false;
+    } else if (event.kind == PointerDeviceKind.touch &&
+        onPendingTapUp != null) {
+      // 为快速双击留出短暂窗口，无需等满系统双击超时。
+      _pendingTap = Timer(const Duration(milliseconds: 120), () {
+        _pendingTap = null;
+        _handledEarly = onPendingTapUp?.call(event) ?? false;
+      });
     }
   }
 
   void _handleTapUp(PointerUpEvent event) {
-    if (_handledEarly) {
+    if (_handledEarly || _suppressed) {
       _reset();
       return;
     }
@@ -133,7 +152,16 @@ class ImmediateTapGestureRecognizer extends OneSequenceGestureRecognizer {
     _reset();
   }
 
+  @override
+  void dispose() {
+    _pendingTap?.cancel();
+    super.dispose();
+  }
+
   void _reset([int? pointer]) {
+    _pendingTap?.cancel();
+    _pendingTap = null;
+    _suppressed = false;
     _handledEarly = false;
     _activePointer = pointer;
     _up = null;

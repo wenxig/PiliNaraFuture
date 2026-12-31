@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/common/widgets/video_card/cover_flight.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/widgets/badge.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
@@ -20,11 +21,12 @@ class MineLaterItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final flight = VideoCardFlight(context, item.pic);
     final theme = Theme.of(context);
     final hasDuration = item.duration != null && item.duration != 0;
 
     return GestureDetector(
-      onTap: () => onPushLater(item).whenComplete(onPop),
+      onTap: flight.tap(() => onPushLater(item).whenComplete(onPop)),
       behavior: HitTestBehavior.opaque,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -51,10 +53,12 @@ class MineLaterItem extends StatelessWidget {
                 child: Stack(
                   clipBehavior: Clip.hardEdge,
                   children: [
-                    NetworkImgLayer(
-                      src: item.pic,
-                      width: _cardWidth,
-                      height: _cardHeight,
+                    flight.cover(
+                      NetworkImgLayer(
+                        src: item.pic,
+                        width: _cardWidth,
+                        height: _cardHeight,
+                      ),
                     ),
                     // 右上角：充电专属 / 合作 / pgc / 课堂
                     ?item.label,

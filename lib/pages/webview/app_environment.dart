@@ -35,33 +35,59 @@ const biliAppEnvironment =
   }
 
   // B站 H5 SDK owns BiliJsBridge and installs biliCallbackReceived itself.
-  // V1 puts callbackId inside data, V2 puts it at the top level.
-  function bridge() {
+  // V1 callbacks consume raw arrays/objects. V2 wraps results in {code, data}.
+  // Some V1 clients skip capability checks and consume the callback directly.
+  // Never expose native credentials or advertise these partial fallbacks.
+  function legacyUserInfo() {
+    let mid = 0;
+    try {
+      const match = (document.cookie + ';').match(/(?:^|; *)DedeUserID=([0-9]+);/);
+      if (match && Number.isSafeInteger(Number(match[1]))) mid = Number(match[1]);
+    } catch (_) {} // Cookie access can be disabled by the WebView.
+    return {state: mid > 0 ? 1 : 0, mid, userName: '', face: ''};
+  }
+
+  function bridge(v2) {
     return {
       postMessage(raw) {
         let request;
         try { request = typeof raw === 'string' ? JSON.parse(raw) : raw; }
         catch (_) { return; }
-        const id = request?.callbackId ?? request?.data?.callbackId;
+        let data = request?.data;
+        if (!v2 && typeof data === 'string') {
+          try { data = JSON.parse(data); } catch (_) { return; }
+        }
+        const id = v2 ? request?.callbackId : data?.callbackId ?? request?.callbackId;
         if (id == null) return;
         let reply;
         switch (request.method) {
-          case 'global.getAllSupport':
-            reply = {code: 0, data: {methods: ['global.getContainerInfo']}};
+          case 'global.getAllSupport': {
+            const methods = ['global.getContainerInfo'];
+            reply = v2 ? {code: 0, data: {methods}} : methods;
             break;
-          case 'global.getContainerInfo':
-            reply = {code: 0, data: {
-              platform: 'android', device: 'phone', mobiApp: 'android', version, build
-            }};
+          }
+          case 'global.getContainerInfo': {
+            const info = {
+              platform: 'android', device: 'phone', mobiApp: 'android', version, build,
+              deviceName: 'android', modelName: 'android', devicePlatform: 'android'
+            };
+            reply = v2 ? {code: 0, data: info} : {...info, mobi_app: info.mobiApp};
             break;
+          }
           default:
-            reply = {code: 404, msg: 'Unsupported method', data: {}};
+            if (!v2 && request.method === 'auth.getUserInfo') {
+              reply = legacyUserInfo();
+            } else if (!v2 && request.method === 'share.supportChannels') {
+              reply = [];
+            } else {
+              reply = {code: 103, msg: 'not support', data: null};
+            }
         }
         Promise.resolve().then(() => this.biliCallbackReceived?.(id, reply));
       }
     };
   }
-  window.biliInject ??= bridge();
-  window.biliInjectV2 ??= bridge();
+  window.biliInject ??= bridge(false);
+  window.biliInjectV2 ??= bridge(true);
 })();
 ''';

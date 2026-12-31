@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/common/widgets/video_card/cover_flight.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:fixnum/fixnum.dart' show Int64;
 import 'package:pilinarafuture/router/navigation.dart';
@@ -512,6 +513,7 @@ abstract final class PageUtils {
     Int64? rootRpId,
     Int64? secondRpId,
   }) {
+    final tappedCover = VideoCardFlight.takeTag();
     // 自动进入 Shorts 由播放器设置控制，视频宽高不参与判断。
     if (!off &&
         progress == null &&
@@ -526,7 +528,11 @@ abstract final class PageUtils {
         return nav.open<void>(
           RouteId.shorts,
           parameters: {'bvid': targetBvid},
-          arguments: {'title': title, 'cover': cover},
+          arguments: {
+            'title': title,
+            'cover': cover,
+            'coverTag': ?(coverTag ?? tappedCover),
+          },
           preventDuplicates: false,
         );
       }
@@ -539,7 +545,7 @@ abstract final class PageUtils {
       'epId': ?epId,
       'pgcType': ?pgcType,
       'cover': ?cover,
-      'coverTag': ?coverTag,
+      'coverTag': ?(coverTag ?? tappedCover),
       'title': ?title,
       'progress': ?progress,
       'videoType': videoType,

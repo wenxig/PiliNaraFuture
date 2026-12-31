@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/pages/video/first_frame.dart';
 import 'package:pilinarafuture/common/widgets/video_card/cover_flight.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
@@ -2117,6 +2118,41 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
     ],
   );
 
+  // Keep the outgoing image when the player replaces the loading placeholder.
+  final _startupCoverKey = GlobalKey();
+
+  Widget _startupCover(double width, double height) => FirstFrameCover(
+    key: _startupCoverKey,
+    frame: videoDetailController.firstFrame,
+    child: Builder(
+      builder: (_) {
+        Widget networkCover() => Obx(
+          () => NetworkImgLayer(
+            src: videoDetailController.cover.value,
+            type: .emote,
+            width: width,
+            height: height,
+            quality: 60,
+            cacheWidth: true,
+            fadeInDuration: Duration.zero,
+            fadeOutDuration: Duration.zero,
+            getPlaceHolder: () => Center(child: Image.asset(Assets.loading)),
+          ),
+        );
+        final file = videoDetailController.initialCoverFile;
+        return file == null
+            ? networkCover()
+            : Image.file(
+                file,
+                width: width,
+                height: height,
+                fit: BoxFit.cover,
+                errorBuilder: (_, _, _) => networkCover(),
+              );
+      },
+    ),
+  );
+
   Widget plPlayer({
     required double width,
     required double height,
@@ -2139,8 +2175,11 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
             (!isPipMode && !videoDetailController.videoState.value) ||
                 !videoDetailController.autoPlay ||
                 plPlayerController?.videoController == null
-            ? const SizedBox.shrink()
+            ? (!isPipMode && videoDetailController.autoPlay
+                  ? IgnorePointer(child: _startupCover(width, height))
+                  : const SizedBox.shrink())
             : PLVideoPlayer(
+                startupCover: isPipMode ? null : _startupCover(width, height),
                 maxWidth: width,
                 maxHeight: height,
                 isPipMode: isPipMode,

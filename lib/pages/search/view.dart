@@ -122,20 +122,22 @@ class _SearchPageState extends State<SearchPage> {
       ),
       const SizedBox(width: 10),
     ],
-    title: TextField(
-      autofocus: true,
-      focusNode: _searchController.searchFocusNode,
-      controller: _searchController.controller,
-      textInputAction: TextInputAction.search,
-      onChanged: _searchController.onChange,
-      decoration: InputDecoration(
-        visualDensity: .standard,
-        hintText:
-            _searchController.hintText ??
-            tr('pages.search.view.hinttext_44ce7ae9'),
-        border: InputBorder.none,
+    title: RouteAccent.searchField(
+      child: TextField(
+        autofocus: true,
+        focusNode: _searchController.searchFocusNode,
+        controller: _searchController.controller,
+        textInputAction: TextInputAction.search,
+        onChanged: _searchController.onChange,
+        decoration: InputDecoration(
+          visualDensity: .standard,
+          hintText:
+              _searchController.hintText ??
+              tr('pages.search.view.hinttext_44ce7ae9'),
+          border: InputBorder.none,
+        ),
+        onSubmitted: (value) => _searchController.submit(),
       ),
-      onSubmitted: (value) => _searchController.submit(),
     ),
   );
 

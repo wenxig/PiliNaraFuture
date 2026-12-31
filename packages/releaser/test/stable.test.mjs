@@ -7,6 +7,18 @@ import test from 'node:test'
 
 import { StableRelease, expectedAssets } from '../src/stable.ts'
 
+test('preview requires only Android APKs while stable retains every platform', () => {
+  assert.deepEqual(expectedAssets('2.5.0-next.5', '6772', true), [
+    'PiliNaraFuture_android_2.5.0-next.5+6772_arm64-v8a.apk',
+    'PiliNaraFuture_android_2.5.0-next.5+6772_armeabi-v7a.apk',
+    'PiliNaraFuture_android_2.5.0-next.5+6772_x86_64.apk',
+  ])
+  const stable = expectedAssets('2.5.0', '6773', false)
+  assert.equal(new Set(stable).size, 21)
+  assert.ok(stable.includes('altstore.json'))
+  assert.ok(stable.includes('PiliNaraFuture_ios_2.5.0+6773_unsigned.ipa'))
+})
+
 function fixture(t) {
   const dir = mkdtempSync(join(tmpdir(), 'stable-test-'))
   t.after(() => rmSync(dir, { recursive: true, force: true }))
@@ -90,7 +102,7 @@ test('dry run preserves dirty worktree and rejects unrelated conflicts', async t
 
 test('missing preview asset blocks main push', async t => {
   const { release, head } = fixture(t)
-  release.omit = 'PiliNaraFuture_web_1.1.0-next.1+1.zip'
+  release.omit = 'PiliNaraFuture_android_1.1.0-next.1+1_arm64-v8a.apk'
   await assert.rejects(release.promote(false, false), /缺少发布产物/)
   assert.equal(head('origin/main'), head('main'))
 })

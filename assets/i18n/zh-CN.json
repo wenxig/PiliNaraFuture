@@ -4225,8 +4225,6 @@
   "pages.webview.view.undock": "展开操作栏",
   "pages.webview.view.landscape": "横屏",
   "pages.webview.view.portrait": "竖屏",
-  "pages.webview.view.expand": "扩大",
-  "pages.webview.view.restore": "恢复顶栏",
   "pages.webview.view.label_c771248e": "打开",
   "pages.webview.view.showtoast_99d694de": "设置成功，刷新或重新打开网页",
   "pages.webview.view.showtoast_ca7945f0": "已清理缓存并刷新",

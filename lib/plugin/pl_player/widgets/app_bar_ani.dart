@@ -85,8 +85,8 @@ class PlayerControlTransition extends StatelessWidget {
     // 临界阻尼。中途反向时沿用当前位置和速度，退出略快。
     final spring = SpringSimulation(
       visible
-          ? const SpringDescription(mass: 1, stiffness: 1600, damping: 80)
-          : const SpringDescription(mass: 1, stiffness: 2500, damping: 100),
+          ? const SpringDescription(mass: 1, stiffness: 900, damping: 60)
+          : const SpringDescription(mass: 1, stiffness: 1024, damping: 64),
       controller.value,
       target,
       controller.velocity,
