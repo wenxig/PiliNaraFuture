@@ -4944,6 +4944,7 @@
   "performance.op.page": "Initial loads and refreshes",
   "performance.op.pagination": "Pagination",
   "performance.op.api": "API requests",
+  "performance.op.downloadTransfer": "Media download",
   "performance.op.resource": "Resource requests",
   "performance.op.requestQueue": "Waiting for a network slot",
   "performance.op.sharedRead": "Waiting for a shared read",

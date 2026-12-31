@@ -1,112 +1,78 @@
-import 'dart:async';
 import 'dart:io';
 
-import 'package:pilinarafuture/http/client.dart';
-import 'package:pilinarafuture/models_new/download/bili_download_entry_info.dart';
-import 'package:pilinarafuture/utils/extension/file_ext.dart';
-import 'package:pilinarafuture/utils/extension/string_ext.dart';
 import 'package:dio/dio.dart';
+import 'package:pilinarafuture/features/downloads/data/range_transfer.dart';
+import 'package:pilinarafuture/models_new/download/bili_download_entry_info.dart';
+import 'package:pilinarafuture/observability/performance.dart';
+import 'package:pilinarafuture/utils/extension/string_ext.dart';
 
-class DownloadManager {
-  final String url;
-  final String path;
-  final void Function(int, int)? onReceiveProgress;
-  final void Function([Object? error]) onDone;
-
-  DownloadStatus _status = DownloadStatus.downloading;
-
-  DownloadStatus get status => _status;
-  final _cancelToken = CancelToken();
-  late Future<void> task;
-
+final class DownloadManager {
   DownloadManager({
-    required this.url,
-    required this.path,
-    required this.onReceiveProgress,
-    required this.onDone,
+    required Dio client,
+    required String url,
+    required String path,
+    required void Function(int, int)? onReceiveProgress,
+    required void Function([Object? error]) onDone,
   }) {
-    task = _start();
+    final transfer = RangeTransfer(
+      target: File(path),
+      read: (offset, token) async {
+        final response = await client.get<ResponseBody>(
+          url.http2https,
+          options: Options(
+            headers: {'range': 'bytes=$offset-', 'accept-encoding': 'identity'},
+            responseType: ResponseType.stream,
+            validateStatus: (status) =>
+                status == 200 || status == 206 || status == 416,
+          ),
+          cancelToken: token,
+        );
+        return response.data!;
+      },
+      cancellation: _cancelToken,
+      onProgress: onReceiveProgress,
+    );
+    task = _start(transfer, onDone);
   }
 
-  Future<void> _start() async {
-    int received;
+  DownloadStatus _status = DownloadStatus.downloading;
+  DownloadStatus get status => _status;
+  final _cancelToken = CancelToken();
+  late final Future<void> task;
 
-    final file = File(path);
-    if (file.existsSync()) {
-      received = await file.length();
-    } else {
-      file.createSync(recursive: true);
-      received = 0;
-    }
-
-    final sink = file.openWrite(
-      mode: received == 0 ? FileMode.writeOnly : FileMode.writeOnlyAppend,
+  Future<void> _start(
+    RangeTransfer transfer,
+    void Function([Object? error]) onDone,
+  ) async {
+    final issue = await appPerformance.measure(
+      Operation.downloadTransfer,
+      () async {
+        try {
+          await transfer.run();
+          if (_cancelToken.cancelError case final error?) throw error;
+          _status = DownloadStatus.completed;
+          return null;
+        } catch (error) {
+          if (_status == DownloadStatus.downloading) {
+            _status = DownloadStatus.failDownload;
+          }
+          return error;
+        }
+      },
+      classify: (error) => error == null
+          ? Outcome.success
+          : _cancelToken.isCancelled
+          ? Outcome.cancelled
+          : Outcome.failed,
     );
-
-    Future<void> onError(Object e, {bool delete = false}) async {
-      try {
-        await sink.close();
-      } catch (_) {}
-      if (_status == DownloadStatus.downloading) {
-        _status = DownloadStatus.failDownload;
-        if (delete && file.existsSync()) {
-          await file.tryDel();
-        }
-      }
-      onDone(e);
-    }
-
-    Response<ResponseBody> response;
-    try {
-      response = await biliHttp.resources.get<ResponseBody>(
-        url.http2https,
-        options: Options(
-          headers: {'range': 'bytes=$received-'},
-          responseType: ResponseType.stream,
-          validateStatus: (status) =>
-              status != null &&
-              (status == 416 || (status >= 200 && status < 300)),
-        ),
-        cancelToken: _cancelToken,
-      );
-    } on DioException catch (e) {
-      await onError(e, delete: true);
-      return;
-    }
-    final data = response.data!;
-    final contentLength = data.contentLength + received;
-
-    if (received == 0) {
-      onReceiveProgress?.call(0, contentLength);
-    }
-
-    int? last;
-    try {
-      await for (final chunk in data.stream) {
-        sink.add(chunk);
-        received += chunk.length;
-        final now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
-        if (last != now) {
-          last = now;
-          onReceiveProgress?.call(received, contentLength);
-        }
-      }
-      await sink.close();
-      _status = DownloadStatus.completed;
-      onDone();
-    } catch (e) {
-      await onError(e);
-      return;
-    }
+    onDone(issue);
   }
 
   Future<void> cancel({required bool isDelete}) {
     if (!isDelete && _status == DownloadStatus.downloading) {
       _status = DownloadStatus.pause;
     }
-    if (!_cancelToken.isCancelled) {
-      _cancelToken.cancel();
-    }
+    if (!_cancelToken.isCancelled) _cancelToken.cancel();
     return task;
   }
 }

@@ -28,6 +28,7 @@ enum Operation {
   api,
   decode,
   resource,
+  downloadTransfer,
   retry,
   requestQueue,
   sharedRead,

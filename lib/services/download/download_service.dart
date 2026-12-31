@@ -850,6 +850,7 @@ class DownloadService extends GetxService {
         case Type1 mediaFileInfo:
           final first = mediaFileInfo.segmentList.first;
           _downloadManager = DownloadManager(
+            client: biliHttp.resources,
             url: first.url,
             path: path.join(videoDir.path, MediaFiles.videoNameType1),
             onReceiveProgress: _onReceive,
@@ -858,6 +859,7 @@ class DownloadService extends GetxService {
           break;
         case Type2 mediaFileInfo:
           _downloadManager = DownloadManager(
+            client: biliHttp.resources,
             url: mediaFileInfo.video.first.baseUrl,
             path: path.join(videoDir.path, MediaFiles.videoNameType2),
             onReceiveProgress: _onReceive,
@@ -866,6 +868,7 @@ class DownloadService extends GetxService {
           final audio = mediaFileInfo.audio;
           if (audio != null && audio.isNotEmpty) {
             _audioDownloadManager = DownloadManager(
+              client: biliHttp.resources,
               url: audio.first.baseUrl,
               path: path.join(videoDir.path, MediaFiles.audioNameType2),
               onReceiveProgress: null,
@@ -901,7 +904,7 @@ class DownloadService extends GetxService {
 
   void _onReceive(int progress, int total) {
     if (curDownload.value case final entry?) {
-      if (progress == 0 && total != 0) {
+      if (total > 0 && total != entry.totalBytes) {
         _updateBiliDownloadEntryJson(entry..totalBytes = total);
       }
       entry

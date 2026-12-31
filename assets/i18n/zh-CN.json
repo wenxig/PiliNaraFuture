@@ -4944,6 +4944,7 @@
   "performance.op.page": "首次加载与刷新",
   "performance.op.pagination": "加载更多",
   "performance.op.api": "接口请求",
+  "performance.op.downloadTransfer": "离线媒体下载",
   "performance.op.resource": "资源请求",
   "performance.op.requestQueue": "等待网络请求调度",
   "performance.op.sharedRead": "等待已发起的相同请求",
