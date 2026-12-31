@@ -1,6 +1,30 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:pilinarafuture/common/app_motion.dart';
+
+class FirstFrameCover extends StatelessWidget {
+  const FirstFrameCover({super.key, required this.frame, required this.child});
+
+  final FirstFrame frame;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder(
+    valueListenable: frame,
+    child: child,
+    builder: (context, ready, cover) {
+      if (MediaQuery.disableAnimationsOf(context)) {
+        return ready ? const SizedBox.shrink() : cover!;
+      }
+      return AnimatedSwitcher(
+        duration: AppMotion.feedback,
+        switchOutCurve: Curves.easeIn,
+        child: ready ? null : cover,
+      );
+    },
+  );
+}
 
 /// One gate per detail page. The shared player can already have completed its
 /// first-frame future for another video, or still expose a 1x1 idle texture.
