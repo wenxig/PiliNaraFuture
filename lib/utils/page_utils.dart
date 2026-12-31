@@ -1,5 +1,3 @@
-import 'dart:math';
-
 import 'package:collection/collection.dart';
 import 'package:fixnum/fixnum.dart' show Int64;
 import 'package:flutter/foundation.dart' show kDebugMode;
@@ -18,15 +16,12 @@ import 'package:pilinarafuture/models/common/video/video_type.dart';
 import 'package:pilinarafuture/models/dynamics/result.dart';
 import 'package:pilinarafuture/models_new/pgc/pgc_info_model/episode.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/dimension.dart';
-import 'package:pilinarafuture/pages/common/common_intro_controller.dart';
-import 'package:pilinarafuture/pages/fav_panel/view.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/utils/app_scheme.dart';
 import 'package:pilinarafuture/utils/extension/string_ext.dart';
 import 'package:pilinarafuture/utils/feed_back.dart';
 import 'package:pilinarafuture/utils/id_utils.dart';
 import 'package:pilinarafuture/utils/link_opener.dart';
-import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/utils/reply_scheme_helper.dart';
 import 'package:pilinarafuture/utils/shorts_gate.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
@@ -72,38 +67,6 @@ abstract final class PageUtils {
     } else {
       SmartDialog.showToast('${type != null ? 'type: $type ' : ''}$res');
     }
-  }
-
-  static void showFavBottomSheet({
-    required BuildContext context,
-    required FavMixin ctr,
-  }) {
-    showModalBottomSheet(
-      context: context,
-      useSafeArea: true,
-      isScrollControlled: true,
-      constraints: BoxConstraints(
-        maxWidth: min(640, MediaQuery.sizeOf(context).shortestSide),
-      ),
-      builder: (BuildContext context) {
-        final maxChildSize =
-            PlatformUtils.isMobile &&
-                !(MediaQuery.orientationOf(context) == Orientation.portrait)
-            ? 1.0
-            : 0.7;
-        return DraggableScrollableSheet(
-          minChildSize: 0,
-          maxChildSize: 1,
-          snap: true,
-          expand: false,
-          snapSizes: [maxChildSize],
-          initialChildSize: maxChildSize,
-          builder: (BuildContext context, ScrollController scrollController) {
-            return FavPanel(ctr: ctr, scrollController: scrollController);
-          },
-        );
-      },
-    );
   }
 
   static void reportVideo(int aid) {

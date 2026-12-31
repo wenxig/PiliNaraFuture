@@ -1,19 +1,19 @@
-import 'package:pilinarafuture/settings/settings.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-
 import 'dart:async';
 import 'dart:io' show exit;
 import 'dart:math' as math;
 
-import 'package:pilinarafuture/pages/common/common_intro_controller.dart';
-import 'package:pilinarafuture/pages/video/introduction/ugc/controller.dart';
-import 'package:pilinarafuture/plugin/pl_player/controller.dart';
-import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:collection/collection.dart';
 import 'package:flutter/services.dart'
     show KeyDownEvent, KeyUpEvent, LogicalKeyboardKey, HardwareKeyboard;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/pages/common/common_intro_controller.dart';
+import 'package:pilinarafuture/pages/video/introduction/ugc/controller.dart';
+import 'package:pilinarafuture/plugin/pl_player/controller.dart';
+import 'package:pilinarafuture/settings/settings.dart';
+import 'package:pilinarafuture/utils/platform_utils.dart';
 
 class PlayerFocus extends StatelessWidget {
   const PlayerFocus({
@@ -301,7 +301,7 @@ class PlayerFocus extends StatelessWidget {
             return true;
 
           case LogicalKeyboardKey.keyE:
-            introController?.actionFavVideo(isQuick: true);
+            introController?.quickFavorite();
             return true;
 
           case LogicalKeyboardKey.keyT || LogicalKeyboardKey.keyV:

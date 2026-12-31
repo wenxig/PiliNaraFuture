@@ -36,10 +36,7 @@ class LocalIntroController extends CommonIntroController {
   void actionTriple() {}
 
   @override
-  Future<void> actionFavVideo({bool isQuick = false}) async {}
-
-  @override
-  (Object, int) get getFavRidType => throw UnimplementedError();
+  (Object, int)? get getFavRidType => null;
 
   @override
   StatDetail? getStat() => null;

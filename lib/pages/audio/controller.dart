@@ -13,6 +13,7 @@ import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/accounts/application/balance.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/features/favorites/presentation/actions.dart';
 import 'package:pilinarafuture/features/replies/presentation/playback.dart';
 import 'package:pilinarafuture/grpc/audio.dart';
 import 'package:pilinarafuture/grpc/bilibili/app/listener/v1.pb.dart'
@@ -32,8 +33,6 @@ import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/video/play/url.dart'
     as http_model
     show Volume;
-import 'package:pilinarafuture/pages/common/common_intro_controller.dart'
-    show FavMixin;
 import 'package:pilinarafuture/pages/dynamics_repost/view.dart';
 import 'package:pilinarafuture/pages/main_reply/view.dart';
 import 'package:pilinarafuture/pages/share/view.dart';
@@ -55,7 +54,6 @@ import 'package:pilinarafuture/utils/connectivity_utils.dart';
 import 'package:pilinarafuture/utils/extension/iterable_ext.dart';
 import 'package:pilinarafuture/utils/extension/num_ext.dart';
 import 'package:pilinarafuture/utils/id_utils.dart';
-import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/utils/share_utils.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
@@ -672,23 +670,6 @@ class AudioController extends GetxController
     }
   }
 
-  @override
-  void showFavBottomSheet(BuildContext context, {bool isLongPress = false}) {
-    if (!isLogin) {
-      SmartDialog.showToast(tr('pages.audio.controller.showtoast_14a2c5dc'));
-      return;
-    }
-    if (enableQuickFav) {
-      if (!isLongPress) {
-        actionFavVideo(isQuick: true);
-      } else {
-        PageUtils.showFavBottomSheet(context: context, ctr: this);
-      }
-    } else if (!isLongPress) {
-      PageUtils.showFavBottomSheet(context: context, ctr: this);
-    }
-  }
-
   void showReply() {
     final item = oid;
     MainReplyPage.toMainReplyPage(
@@ -870,6 +851,8 @@ class AudioController extends GetxController
   @override
   (Object, int) get getFavRidType => (oid, isUgc ? 2 : 12);
 
+  @override
+  bool get favoriteActive => !isClosed;
   @override
   void updateFavCount(int count) {
     try {

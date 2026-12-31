@@ -4,12 +4,11 @@ import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/features/favorites/presentation/actions.dart';
 import 'package:pilinarafuture/http/video.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/shorts_video.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/data.dart';
-import 'package:pilinarafuture/pages/common/common_intro_controller.dart'
-    show FavMixin;
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/request_utils.dart';
 
@@ -37,6 +36,17 @@ class ShortsInteraction extends ChangeNotifier with FavMixin {
   ShortsInteraction(this.video);
 
   final ShortsVideo video;
+  bool _disposed = false;
+
+  @override
+  bool get favoriteActive => !_disposed;
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
+  }
+
   final ShortsMeta meta = ShortsMeta();
 
   void applyDetail(VideoDetailData d) {
@@ -52,9 +62,11 @@ class ShortsInteraction extends ChangeNotifier with FavMixin {
   }
 
   Future<void> loadRelation() async {
-    if (!activeAccounts.main.isLogin) return;
+    final owner = activeAccounts.main;
+    if (_disposed || !owner.isLogin) return;
     try {
       final res = await VideoHttp.videoRelation(bvid: video.bvid);
+      if (_disposed || !identical(owner, activeAccounts.main)) return;
       if (res case Success(:final response)) {
         hasFav.value = response.favorite ?? false;
         meta
@@ -74,9 +86,11 @@ class ShortsInteraction extends ChangeNotifier with FavMixin {
   }
 
   Future<bool> toggleLike() async {
-    if (!_login()) return false;
+    if (_disposed || !_login()) return false;
+    final owner = activeAccounts.main;
     final next = !meta.liked;
     if (!await RequestUtils.setVideoLike(video.bvid, next)) return false;
+    if (_disposed || !identical(owner, activeAccounts.main)) return false;
     meta
       ..liked = next
       ..like = (meta.like + (next ? 1 : -1)).clamp(0, 1 << 31);
@@ -103,7 +117,8 @@ class ShortsInteraction extends ChangeNotifier with FavMixin {
   }
 
   Future<void> follow(BuildContext context) async {
-    if (!_login() || meta.followed) return;
+    if (_disposed || !_login() || meta.followed) return;
+    final owner = activeAccounts.main;
     final mid = meta.mid;
     if (mid == null) {
       SmartDialog.showToast(tr('pages.shorts.interaction.showtoast_e26fcafb'));
@@ -114,6 +129,7 @@ class ShortsInteraction extends ChangeNotifier with FavMixin {
       mid: mid,
       isFollow: false,
       afterMod: (attribute) {
+        if (_disposed || !identical(owner, activeAccounts.main)) return;
         meta.followed = attribute != 0;
         notifyListeners();
       },

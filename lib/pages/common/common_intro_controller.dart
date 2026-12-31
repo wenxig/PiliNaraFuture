@@ -1,7 +1,5 @@
 import 'dart:async' show FutureOr, Timer;
 
-import 'package:collection/collection.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
@@ -10,23 +8,20 @@ import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/accounts/application/balance.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/features/favorites/presentation/actions.dart';
 import 'package:pilinarafuture/features/watch_later/presentation/actions.dart';
-import 'package:pilinarafuture/http/fav.dart';
 import 'package:pilinarafuture/http/user.dart';
 import 'package:pilinarafuture/http/video.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/video/source_type.dart';
-import 'package:pilinarafuture/models_new/fav/fav_folder/data.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/data.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/episode.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/stat_detail.dart';
 import 'package:pilinarafuture/models_new/video/video_tag/data.dart';
 import 'package:pilinarafuture/pages/video/controller.dart';
 import 'package:pilinarafuture/pages/video/introduction/ugc/widgets/triple_mixin.dart';
-import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/id_utils.dart';
-import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 
 abstract class CommonIntroController extends GetxController
@@ -60,6 +55,8 @@ abstract class CommonIntroController extends GetxController
 
   StatDetail? getStat();
 
+  @override
+  bool get favoriteActive => !isClosed;
   @override
   void updateFavCount(int count) {
     getStat()?.favorite += count;
@@ -232,160 +229,5 @@ abstract class CommonIntroController extends GetxController
         ? removeFromWatchLater(aids: aid)
         : addToWatchLater(bvid: bvid));
     if (res.isSuccess) hasLater.invert();
-  }
-}
-
-mixin FavMixin {
-  Signal<bool> get hasFav;
-  Set? favIds;
-  int? quickFavId;
-  late final enableQuickFav = Pref.enableQuickFav;
-  final Signal<FavFolderData> favFolderData = signal(FavFolderData());
-
-  (Object, int) get getFavRidType;
-
-  Future<LoadingState<FavFolderData>> queryVideoInFolder() async {
-    favIds = null;
-    final (rid, type) = getFavRidType;
-    final res = await FavHttp.videoInFolder(
-      mid: activeAccounts.main.mid,
-      rid: rid,
-      type: type,
-    );
-    if (res case Success(:final response)) {
-      favFolderData.value = response;
-      favIds = response.list
-          ?.where((item) => item.favState == 1)
-          .map((item) => item.id)
-          .toSet();
-    }
-    return res;
-  }
-
-  int get favFolderId {
-    if (this.quickFavId != null) {
-      return this.quickFavId!;
-    }
-    final quickFavId = Pref.quickFavId;
-    final list = favFolderData.value.list!;
-    if (quickFavId != null) {
-      final folderInfo = list.firstWhereOrNull((e) => e.id == quickFavId);
-      if (folderInfo != null) {
-        return this.quickFavId = quickFavId;
-      } else {
-        prefs.remove(K.quickFavId);
-      }
-    }
-    return this.quickFavId = list.first.id;
-  }
-
-  // 收藏
-  void showFavBottomSheet(BuildContext context, {bool isLongPress = false}) {
-    if (!activeAccounts.main.isLogin) {
-      SmartDialog.showToast(
-        tr('pages.common.common_intro_controller.showtoast_14a2c5dc'),
-      );
-      return;
-    }
-    // 快速收藏 &
-    // 点按 收藏至默认文件夹
-    // 长按选择文件夹
-    if (enableQuickFav) {
-      if (!isLongPress) {
-        actionFavVideo(isQuick: true);
-      } else {
-        PageUtils.showFavBottomSheet(context: context, ctr: this);
-      }
-    } else if (!isLongPress) {
-      PageUtils.showFavBottomSheet(context: context, ctr: this);
-    }
-  }
-
-  void updateFavCount(int count);
-
-  Future<void> actionFavVideo({bool isQuick = false}) async {
-    final (rid, type) = getFavRidType;
-    // 收藏至默认文件夹
-    if (isQuick) {
-      SmartDialog.showLoading(
-        msg: tr('pages.common.common_intro_controller.msg_7af78bc8'),
-      );
-      queryVideoInFolder().then((res) async {
-        if (res.isSuccess) {
-          final hasFav = this.hasFav.value;
-          final result = hasFav
-              ? await FavHttp.unfavAll(rid: rid, type: type)
-              : await FavHttp.favVideo(
-                  resources: '$rid:$type',
-                  addIds: favFolderId.toString(),
-                );
-          SmartDialog.dismiss();
-          if (result.isSuccess) {
-            updateFavCount(hasFav ? -1 : 1);
-            this.hasFav.invert();
-            SmartDialog.showToast(
-              hasFav
-                  ? tr(
-                      'pages.common.common_intro_controller.showtoast_90368c21',
-                    )
-                  : tr(
-                      'pages.common.common_intro_controller.showtoast_76f8baa2',
-                    ),
-            );
-          } else {
-            result.toast();
-          }
-        } else {
-          SmartDialog.dismiss();
-        }
-      });
-      return;
-    }
-
-    List<int?> addMediaIdsNew = [];
-    List<int?> delMediaIdsNew = [];
-    try {
-      for (final i in favFolderData.value.list!) {
-        bool isFaved = favIds?.contains(i.id) == true;
-        if (i.favState == 1) {
-          if (!isFaved) {
-            addMediaIdsNew.add(i.id);
-          }
-        } else {
-          if (isFaved) {
-            delMediaIdsNew.add(i.id);
-          }
-        }
-      }
-    } catch (e) {
-      if (kDebugMode) debugPrint(e.toString());
-    }
-    SmartDialog.showLoading(
-      msg: tr('pages.common.common_intro_controller.msg_7af78bc8'),
-    );
-    final result = await FavHttp.favVideo(
-      resources: '$rid:$type',
-      addIds: addMediaIdsNew.join(','),
-      delIds: delMediaIdsNew.join(','),
-    );
-    SmartDialog.dismiss();
-    if (result.isSuccess) {
-      Get.back();
-      final newVal =
-          addMediaIdsNew.isNotEmpty || favIds?.length != delMediaIdsNew.length;
-      if (hasFav.value != newVal) {
-        updateFavCount(newVal ? 1 : -1);
-        hasFav.value = newVal;
-      }
-      SmartDialog.showToast(
-        tr('pages.common.common_intro_controller.showtoast_d8b6e2a7', [
-          newVal
-              ? ''
-              : tr('pages.common.common_intro_controller.argument_2cd0f3be'),
-        ]),
-      );
-    } else {
-      result.toast();
-    }
   }
 }
