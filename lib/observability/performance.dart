@@ -5,6 +5,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:pilinarafuture/observability/recording.dart';
 import 'package:pilinarafuture/observability/report.dart';
+import 'package:pilinarafuture/observability/resources.dart';
 
 export 'package:pilinarafuture/observability/recording.dart' show TraceSpan;
 export 'package:pilinarafuture/observability/report.dart';
@@ -26,6 +27,7 @@ final class PerformanceMonitor extends ChangeNotifier {
   Recording? _recording;
   PerformanceReport? _report;
   Timer? _timer;
+  Timer? _sampler;
   Completer<void>? _draining;
   int _generation = 0;
   final _pointers = <int, TraceSpan>{};
@@ -63,10 +65,17 @@ final class PerformanceMonitor extends ChangeNotifier {
     _report = null;
     _recording = Recording();
     _timer = Timer(limit, stop);
+    _sample();
+    _sampler = Timer.periodic(const Duration(seconds: 5), (_) => _sample());
     GestureBinding.instance.pointerRouter.addGlobalRoute(_pointer);
     SchedulerBinding.instance.addTimingsCallback(_timings);
     _observeFrame(++_generation);
     notifyListeners();
+  }
+
+  void _sample() {
+    final active = _recording;
+    if (active != null) active.sample(readResources(active.elapsedUs, scene));
   }
 
   void _pointer(PointerEvent event) {
@@ -115,6 +124,8 @@ final class PerformanceMonitor extends ChangeNotifier {
     final active = _recording;
     if (active == null) return Future.value();
     final drained = _draining = Completer<void>();
+    _sampler?.cancel();
+    _sample();
     active.stop();
     GestureBinding.instance.pointerRouter.removeGlobalRoute(_pointer);
     _pointers.clear();
@@ -135,6 +146,8 @@ final class PerformanceMonitor extends ChangeNotifier {
   }
 
   void _detach() {
+    _sampler?.cancel();
+    _sampler = null;
     _timer?.cancel();
     _timer = null;
     if (_recording == null) return;

@@ -49,6 +49,33 @@ typedef SpanSample = ({
   Outcome outcome,
 });
 
+final class ResourceSample {
+  const ResourceSample({
+    required this.atUs,
+    required this.scene,
+    required this.residentBytes,
+    required this.imageBytes,
+    required this.pendingImages,
+    required this.liveImages,
+  });
+
+  final int atUs;
+  final Scene scene;
+  final int? residentBytes;
+  final int imageBytes;
+  final int pendingImages;
+  final int liveImages;
+
+  Map<String, Object> toJson() => {
+    'atUs': atUs,
+    'scene': scene.name,
+    'residentBytes': ?residentBytes,
+    'imageBytes': imageBytes,
+    'pendingImages': pendingImages,
+    'liveImages': liveImages,
+  };
+}
+
 final class FrameSample {
   const FrameSample({
     required this.scene,
@@ -67,7 +94,9 @@ final class FrameSample {
   final double hz;
 
   // UI and raster run in a pipeline. Total latency alone doesn't imply a miss.
-  bool get overBudget => buildUs * hz > 1000000 || rasterUs * hz > 1000000;
+  double get budgetRatio =>
+      (buildUs > rasterUs ? buildUs : rasterUs) * hz / 1000000;
+  bool get overBudget => budgetRatio > 1;
 
   Map<String, Object> toJson() => {
     'scene': scene.name,
@@ -89,8 +118,12 @@ final class Distribution {
     return count == 0 ? null : _values[(count * percent - 1) ~/ 100];
   }
 
-  Map<String, int?> toJson() => {
+  double? get mean =>
+      count == 0 ? null : _values.reduce((a, b) => a + b) / count;
+
+  Map<String, num?> toJson() => {
     'count': count,
+    'mean': mean,
     'p50': percentile(50),
     'p95': percentile(95),
     'p99': percentile(99),
@@ -148,22 +181,50 @@ final class PerformanceReport {
     required this.durationUs,
     required List<FrameSample> frames,
     required List<SpanSample> spans,
+    List<ResourceSample> resources = const [],
     required this.omittedFrames,
     required this.omittedSpans,
     required this.unreportedFrames,
     required this.estimatedRefreshRates,
   }) : frames = List.unmodifiable(frames),
+       resources = List.unmodifiable(resources),
        spans = List.unmodifiable(spans);
 
   final int durationUs;
   final List<FrameSample> frames;
   final List<SpanSample> spans;
+  final List<ResourceSample> resources;
   final int omittedFrames;
   final int omittedSpans;
   final int unreportedFrames;
   final int estimatedRefreshRates;
 
   late final frameStats = FrameStats(frames);
+  late final slowFrames = _slowest(
+    frames.where((f) => f.overBudget),
+    (f) => f.budgetRatio,
+  );
+  late final slowOperations = _slowest(
+    spans.where((s) => s.outcome == Outcome.success),
+    (s) => s.durationUs,
+  );
+
+  // Keep the five most expensive samples without sorting or copying a trace.
+  static List<T> _slowest<T>(Iterable<T> samples, num Function(T) score) {
+    final top = <T>[];
+    for (final sample in samples) {
+      final value = score(sample);
+      if (top.length == 5 && score(top.last) >= value) continue;
+      var index = top.length;
+      while (index > 0 && score(top[index - 1]) < value) {
+        index--;
+      }
+      top.insert(index, sample);
+      if (top.length > 5) top.removeLast();
+    }
+    return List.unmodifiable(top);
+  }
+
   late final scenes = _group(frames, (f) => f.scene, FrameStats.new);
   late final operations = _group(spans, (s) => s.operation, OperationStats.new);
 
@@ -189,6 +250,7 @@ final class PerformanceReport {
     'summary': frameStats,
     'scenes': scenes.map((k, v) => MapEntry(k.name, v)),
     'operations': operations.map((k, v) => MapEntry(k.name, v)),
+    'resources': resources,
     'frames': frames,
     'spans': [
       for (final s in spans)

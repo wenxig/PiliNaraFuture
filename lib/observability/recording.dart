@@ -54,6 +54,7 @@ final class Recording {
   final _spans = <TraceSpan>[];
   final _pending = <int, _FrameLabel>{};
   final _frames = <FrameSample>[];
+  final _resources = <ResourceSample>[];
   int _omittedSpans = 0, _omittedFrames = 0, _estimatedRates = 0;
   int? _endUs;
 
@@ -101,6 +102,10 @@ final class Recording {
     }
   }
 
+  void sample(ResourceSample resources) {
+    if (_endUs == null && _resources.length < 64) _resources.add(resources);
+  }
+
   void submitted(int number, Scene scene, double hz) {
     if (_endUs != null) return;
     if (_pending.length + _frames.length >= maxFrames) {
@@ -146,6 +151,7 @@ final class Recording {
     return PerformanceReport(
       durationUs: elapsedUs,
       frames: _frames,
+      resources: _resources,
       spans: [for (final span in _spans) span._sample],
       omittedFrames: _omittedFrames,
       omittedSpans: _omittedSpans,
