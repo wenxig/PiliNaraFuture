@@ -929,7 +929,8 @@ abstract final class LiveHttp {
   static Future<LoadingState<void>> wearFansMedal({
     required Object medalId,
   }) async {
-    final csrf = activeAccounts.main.csrf;
+    final actor = activeAccounts.main;
+    final csrf = actor.csrf;
     final res = await biliHttp.post(
       Api.wearFansMedal,
       data: {
@@ -939,13 +940,17 @@ abstract final class LiveHttp {
         'csrf_token': csrf,
         'csrf': csrf,
       },
-      options: Options(contentType: Headers.formUrlEncodedContentType),
+      options: Options(
+        extra: {'account': actor},
+        contentType: Headers.formUrlEncodedContentType,
+      ),
     );
     return res.acknowledge();
   }
 
   static Future<LoadingState<void>> takeOffFansMedal() async {
-    final csrf = activeAccounts.main.csrf;
+    final actor = activeAccounts.main;
+    final csrf = actor.csrf;
     final res = await biliHttp.post(
       Api.takeOffFansMedal,
       data: {
@@ -954,7 +959,10 @@ abstract final class LiveHttp {
         'csrf_token': csrf,
         'csrf': csrf,
       },
-      options: Options(contentType: Headers.formUrlEncodedContentType),
+      options: Options(
+        extra: {'account': actor},
+        contentType: Headers.formUrlEncodedContentType,
+      ),
     );
     return res.acknowledge();
   }
@@ -984,7 +992,8 @@ abstract final class LiveHttp {
     required String key,
     required int status,
   }) async {
-    final csrf = activeAccounts.main.csrf;
+    final actor = activeAccounts.main;
+    final csrf = actor.csrf;
     final res = await biliHttp.post(
       Api.liveEditPlugs,
       data: {
@@ -993,7 +1002,10 @@ abstract final class LiveHttp {
         'csrf_token': csrf,
         'csrf': csrf,
       },
-      options: Options(contentType: Headers.formUrlEncodedContentType),
+      options: Options(
+        extra: {'account': actor},
+        contentType: Headers.formUrlEncodedContentType,
+      ),
     );
     return res.acknowledge();
   }
