@@ -1,19 +1,19 @@
-import 'package:pilinarafuture/app/routing.dart' show configureNavigation;
-import 'package:pilinarafuture/utils/id_utils.dart';
-
 import 'dart:async';
 
-import 'package:pilinarafuture/pages/search_result/view.dart';
-import 'package:pilinarafuture/pages/member/view.dart';
-import 'package:pilinarafuture/pages/video/view.dart';
-import 'package:pilinarafuture/router/history_scroll.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
+
 import 'package:pilinarafuture/app/pages.dart';
+import 'package:pilinarafuture/app/routing.dart' show configureNavigation;
+import 'package:pilinarafuture/pages/member/view.dart';
+import 'package:pilinarafuture/pages/search_result/view.dart';
+import 'package:pilinarafuture/pages/video/view.dart';
+import 'package:pilinarafuture/router/history_scroll.dart';
 import 'package:pilinarafuture/router/location.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/router/route_input.dart';
+import 'package:pilinarafuture/utils/id_utils.dart';
 
 Widget _noView(RouteInput _) => throw StateError('Headless navigation');
 
@@ -394,7 +394,14 @@ void main() {
     'root delegate keeps page arguments, results and back/forward separate',
     (tester) async {
       final router = AppNavigation(
-        builder: (input) => Scaffold(body: Text(input.id.name)),
+        builder: (input) => Scaffold(
+          body: Text(switch (input.id) {
+            RouteId.searchResult =>
+              'search ${input.params['keyword']} tab ${input.tab}',
+            RouteId.member => 'member ${input.params['mid']}',
+            _ => input.id.name,
+          }),
+        ),
       );
       configureNavigation(router);
       expect(router.onAddressChanged, isNotNull);
@@ -413,22 +420,26 @@ void main() {
       );
       await tester.pumpAndSettle();
       final search = router.currentConfiguration;
-      expect(Get.arguments['initIndex'], 4);
+      expect(find.text('search A&B tab 4'), findsOneWidget);
       router.open<void>(RouteId.member, parameters: {'mid': '42'});
       await tester.pumpAndSettle();
       final space = router.currentConfiguration;
-      expect(Get.parameters['mid'], '42');
+      expect(find.text('member 42'), findsOneWidget);
+      expect(
+        find.text('search A&B tab 4', skipOffstage: false),
+        findsOneWidget,
+      );
       await router.setNewRoutePath(search);
       router.notifyListeners();
       await tester.pumpAndSettle();
-      expect(Get.parameters['keyword'], 'A&B');
+      expect(find.text('search A&B tab 4'), findsOneWidget);
       await router.setNewRoutePath(space);
       router.notifyListeners();
       await tester.pumpAndSettle();
-      expect(find.text('member'), findsOneWidget);
-      Get.back();
+      expect(find.text('member 42'), findsOneWidget);
+      router.navigatorKey.currentState!.pop();
       await tester.pumpAndSettle();
-      Get.back(result: true);
+      router.navigatorKey.currentState!.pop(true);
       await tester.pumpAndSettle();
       expect(await pending, true);
       expect(router.currentConfiguration.uri.path, '/');

@@ -1,27 +1,29 @@
-import 'package:pilinarafuture/router/history_scroll.dart';
-import 'package:pilinarafuture/observability/performance.dart';
-import 'package:pilinarafuture/router/route_activity.dart';
-import 'package:pilinarafuture/common/app_motion.dart';
-import 'package:pilinarafuture/services/route_stack_observer.dart';
-import 'package:pilinarafuture/routes/space/[mid]/params.dart'
-    show memberTarget;
-import 'package:pilinarafuture/router/route_contract.dart';
-import 'package:pilinarafuture/routes/search/results/params.dart';
-
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
-import 'package:get/get.dart';
 import 'package:flutter/widgets.dart';
+import 'package:get/get.dart';
+
+import 'package:pilinarafuture/common/app_motion.dart';
+import 'package:pilinarafuture/observability/performance.dart';
+import 'package:pilinarafuture/router/history_scroll.dart';
+import 'package:pilinarafuture/router/route_activity.dart';
+import 'package:pilinarafuture/router/route_contract.dart';
 import 'package:pilinarafuture/routes/layout.dart';
 import 'package:pilinarafuture/routes/not_found.dart';
+import 'package:pilinarafuture/routes/search/results/params.dart';
+import 'package:pilinarafuture/routes/space/[mid]/params.dart'
+    show memberTarget;
+import 'package:pilinarafuture/services/route_stack_observer.dart';
 import 'package:pilinarafuture/utils/id_utils.dart';
+
 import 'package:pilinarafuture/router/browser_stub.dart'
     if (dart.library.js_interop) 'package:pilinarafuture/router/browser_web.dart'
     as browser;
 import 'package:pilinarafuture/router/location.dart';
 import 'package:pilinarafuture/router/route_id.dart';
 import 'package:pilinarafuture/router/route_input.dart';
+
 export 'package:pilinarafuture/router/route_id.dart';
 
 export 'package:pilinarafuture/router/targets.dart';
@@ -32,17 +34,20 @@ late final AppNavigation nav;
 typedef PageFactory = Widget Function(RouteInput);
 typedef RouteResolver = Future<RouteInput> Function(RouteInput);
 
-class RouteParametersObserver extends NavigatorObserver {
-  RouteParametersObserver([this.activity]);
-  final RouteActivity? activity;
+/// Track the last visible page without retaining route data. A popup does not
+/// count as a page entry, but replacing the page below one must be recorded.
+final class RouteActivityObserver extends NavigatorObserver {
+  RouteActivityObserver(this.activity);
+  final RouteActivity activity;
+  int? _visit;
 
   @override
   void didChangeTop(Route<dynamic> topRoute, Route<dynamic>? previousTopRoute) {
-    if (topRoute is _AppPageRoute && previousTopRoute is! PopupRoute) {
-      activity?.show(topRoute._id);
-    }
-    if (topRoute is GetPageRoute) {
-      Get.parameters = topRoute.parameter ?? <String, String>{};
+    if (topRoute.settings case _Entry(:final instanceId, :final input)) {
+      if (_visit != instanceId) activity.show(input.id);
+      _visit = instanceId;
+    } else if (topRoute is PageRoute) {
+      _visit = null;
     }
   }
 }
@@ -68,7 +73,7 @@ class _Visit {
 }
 
 class _AppPageRoute extends GetPageRoute<dynamic> {
-  _AppPageRoute({super.settings, super.parameter, super.routeName, super.page});
+  _AppPageRoute({super.settings, super.routeName, super.page});
 
   bool get _fade => settings is _Entry && (settings as _Entry).fade;
 
@@ -243,7 +248,6 @@ class _Entry extends Page<dynamic> {
     visit.installed = true;
     final route = _AppPageRoute(
       settings: this,
-      parameter: input.params,
       routeName: name,
       page: () {
         if (failure != null) {

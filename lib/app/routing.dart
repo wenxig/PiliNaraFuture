@@ -1,5 +1,6 @@
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
+
 import 'package:pilinarafuture/app/pages.dart';
 import 'package:pilinarafuture/app/resolve.dart';
 import 'package:pilinarafuture/common/widgets/route_aware_mixin.dart';
@@ -17,7 +18,7 @@ void configureNavigation(AppNavigation nav) {
     ..onAddressChanged = RouteRestoreService.instance.addressChanged
     ..observers = [
       GetObserver(null, Get.routing),
-      RouteParametersObserver(nav.activity),
+      RouteActivityObserver(nav.activity),
       routeObserver,
       routeStackObserver,
       RouteRestoreService.instance,
