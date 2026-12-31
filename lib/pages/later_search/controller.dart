@@ -4,13 +4,14 @@ import 'package:pilinarafuture/models_new/later/data.dart';
 import 'package:pilinarafuture/models_new/later/list.dart';
 import 'package:pilinarafuture/pages/common/multi_select/base.dart';
 import 'package:pilinarafuture/pages/common/search/common_search_controller.dart';
-import 'package:pilinarafuture/pages/later/controller.dart' show BaseLaterController;
+import 'package:pilinarafuture/pages/later/controller.dart'
+    show BaseLaterController;
 import 'package:get/get.dart';
 
 class LaterSearchController
     extends CommonSearchController<LaterData, LaterItemModel>
     with
-        CommonMultiSelectMixin<LaterItemModel>,
+        MultiSelectMixin<LaterItemModel>,
         DeleteItemMixin,
         BaseLaterController {
   dynamic mid;

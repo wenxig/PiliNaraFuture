@@ -21,7 +21,7 @@ import 'package:material_ui/material_ui.dart';
 ///
 /// 多选对象由 [selectable] 给出：在缓存首页就是这张卡片对应的
 /// [DownloadSeasonInfo]，在手动文件夹里则是那张卡片的替身条目。
-class SeasonInfoItem<T extends MultiSelectData> extends StatelessWidget {
+class SeasonInfoItem<T> extends StatelessWidget {
   const SeasonInfoItem({
     super.key,
     required this.controller,
@@ -38,7 +38,7 @@ class SeasonInfoItem<T extends MultiSelectData> extends StatelessWidget {
     required this.updateSeasonSeasonInfo,
   });
 
-  final BaseMultiSelectMixin<T> controller;
+  final MultiSelectMixin<T> controller;
   final DownloadService downloadService;
   final DownloadSeasonInfo season;
   final SeasonInfo seasonInfo;
@@ -194,7 +194,11 @@ class SeasonInfoItem<T extends MultiSelectData> extends StatelessWidget {
                     type: .gray,
                   ),
                   Positioned.fill(
-                    child: selectMask(colorScheme, selectable.checked),
+                    child: selectedItemMask(
+                      colorScheme,
+                      controller.selection,
+                      selectable,
+                    ),
                   ),
                 ],
               ),

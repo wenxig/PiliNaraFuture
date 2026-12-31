@@ -6,12 +6,11 @@ import 'package:pilinarafuture/models_new/later/bangumi.dart';
 import 'package:pilinarafuture/models_new/later/rights.dart';
 import 'package:pilinarafuture/models_new/later/stat.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/dimension.dart';
-import 'package:pilinarafuture/pages/common/multi_select/base.dart';
 import 'package:pilinarafuture/utils/duration_utils.dart';
 import 'package:material_ui/material_ui.dart'
     show ColorScheme, Widget, Positioned;
 
-class LaterItemModel with MultiSelectData {
+class LaterItemModel {
   int? aid;
   String? pic;
   String? title;

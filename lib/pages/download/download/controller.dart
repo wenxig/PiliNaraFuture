@@ -1,7 +1,7 @@
 import 'package:pilinarafuture/models_new/download/download_folder.dart';
 import 'package:pilinarafuture/models_new/download/download_info.dart';
 import 'package:pilinarafuture/pages/common/multi_select/base.dart'
-    show BaseMultiSelectMixin;
+    show MultiSelectMixin;
 import 'package:pilinarafuture/pages/download/utils/cache_delete_confirm.dart';
 import 'package:pilinarafuture/services/download/download_folder_service.dart';
 import 'package:pilinarafuture/services/download/download_library_service.dart';
@@ -13,7 +13,7 @@ import 'package:get/get.dart';
 /// 分组结果由 [DownloadLibraryService] 持有，这里不再自己算，避免出现第二份
 /// 需要在删除后同步的分组数据。
 class DownloadController extends GetxController
-    with BaseMultiSelectMixin<DownloadSeasonInfo> {
+    with MultiSelectMixin<DownloadSeasonInfo> {
   final downloadService = Get.find<DownloadService>();
   final libraryService = Get.find<DownloadLibraryService>();
   final folderService = Get.find<DownloadFolderService>();
@@ -24,9 +24,6 @@ class DownloadController extends GetxController
 
   @override
   List<DownloadSeasonInfo> get list => seasons;
-
-  @override
-  RxList<DownloadSeasonInfo> get state => seasons;
 
   @override
   void onRemove() {
@@ -40,8 +37,7 @@ class DownloadController extends GetxController
       pages: [for (final season in checked) ...season.pages],
     ).then((deleted) {
       if (deleted) {
-        rxCount.value = 0;
-        enableMultiSelect.value = false;
+        handleSelect();
       }
     });
   }

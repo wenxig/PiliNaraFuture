@@ -25,7 +25,7 @@ String laterRemoveAids(Iterable<LaterItemModel> items) =>
 mixin BaseLaterController
     on
         CommonListController<LaterData, LaterItemModel>,
-        CommonMultiSelectMixin<LaterItemModel>,
+        MultiSelectMixin<LaterItemModel>,
         DeleteItemMixin<LaterData, LaterItemModel> {
   ValueChanged<int>? updateCount;
 

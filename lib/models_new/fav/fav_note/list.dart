@@ -1,6 +1,4 @@
-import 'package:pilinarafuture/pages/common/multi_select/base.dart';
-
-class FavNoteItemModel with MultiSelectData {
+class FavNoteItemModel {
   FavNoteItemModel({
     this.webUrl,
     this.title,

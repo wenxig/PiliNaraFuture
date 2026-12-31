@@ -7,7 +7,7 @@ import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/view_sliver_safe_area.dart';
 import 'package:pilinarafuture/models_new/download/bili_download_entry_info.dart';
 import 'package:pilinarafuture/pages/common/multi_select/base.dart'
-    show BaseMultiSelectMixin;
+    show MultiSelectMixin;
 import 'package:pilinarafuture/pages/download/detail/widgets/item.dart';
 import 'package:pilinarafuture/services/download/download_service.dart';
 import 'package:pilinarafuture/utils/grid.dart';
@@ -24,13 +24,11 @@ class DownloadingPage extends StatefulWidget {
 }
 
 class _DownloadingPageState extends State<DownloadingPage>
-    with BaseMultiSelectMixin<BiliDownloadEntryInfo>, GridMixin {
+    with MultiSelectMixin<BiliDownloadEntryInfo>, GridMixin {
   final _downloadService = Get.find<DownloadService>();
   late final _waitDownloadQueue = _downloadService.waitDownloadQueue;
   @override
   RxList<BiliDownloadEntryInfo> get list => _waitDownloadQueue;
-  @override
-  RxList<BiliDownloadEntryInfo> get state => _waitDownloadQueue;
 
   @override
   Widget build(BuildContext context) {
@@ -131,8 +129,7 @@ class _DownloadingPageState extends State<DownloadingPage>
           _downloadService.nextDownload();
         }
         if (enableMultiSelect.value) {
-          rxCount.value = 0;
-          enableMultiSelect.value = false;
+          handleSelect();
         }
         SmartDialog.dismiss();
       },

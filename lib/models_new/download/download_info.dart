@@ -1,10 +1,8 @@
 import 'package:pilinarafuture/models_new/download/bili_download_entry_info.dart';
-import 'package:pilinarafuture/pages/common/multi_select/base.dart'
-    show MultiSelectData;
 
 /// 一个「视频页」：PGC 的一季、UGC 合集里的单个视频、或单P/分P 视频本身。
 /// 页内条目按 [sortKey] 排列，即分P 序号或番剧集序号。
-class DownloadPageInfo with MultiSelectData {
+class DownloadPageInfo {
   final String pageId;
   final String dirPath;
   final String title;
@@ -28,7 +26,7 @@ class DownloadPageInfo with MultiSelectData {
 ///
 /// [seasonInfo] 为空时表示这不是合集成员（PGC 一季或单视频），此时
 /// [pageId] 就是分组键（PGC 为 seasonId，UGC 为 avid）。
-class DownloadSeasonInfo with MultiSelectData {
+class DownloadSeasonInfo {
   SeasonInfo? seasonInfo;
   final String pageId;
   final List<DownloadPageInfo> pages;

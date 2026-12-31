@@ -23,15 +23,6 @@ class FavPgcController
   }
 
   @override
-  final RxBool allSelected = false.obs;
-
-  @override
-  void handleSelect({bool checked = false, bool disableSelect = true}) {
-    allSelected.value = checked;
-    super.handleSelect(checked: checked, disableSelect: disableSelect);
-  }
-
-  @override
   List<FavPgcItemModel>? getDataList(FavPgcData response) {
     return response.list;
   }
@@ -80,11 +71,9 @@ class FavPgcController
         if (ctr.loadingState.value case Success(:final response)) {
           response?.insertAll(
             0,
-            removeList.map((item) => item..checked = false),
+            removeList,
           );
-          ctr
-            ..loadingState.refresh()
-            ..allSelected.value = false;
+          ctr.loadingState.refresh();
         }
       } catch (e) {
         if (kDebugMode) debugPrint('fav pgc onUpdate: $e');
@@ -109,9 +98,7 @@ class FavPgcController
         final ctr = Get.find<FavPgcController>(tag: '$type$followStatus');
         if (ctr.loadingState.value case Success(:final response)) {
           response?.insert(0, item);
-          ctr
-            ..loadingState.refresh()
-            ..allSelected.value = false;
+          ctr.loadingState.refresh();
         }
       } catch (e) {
         if (kDebugMode) debugPrint('fav pgc pgcUpdate: $e');

@@ -1,7 +1,6 @@
 import 'package:pilinarafuture/models_new/fav/fav_pgc/new_ep.dart';
-import 'package:pilinarafuture/pages/common/multi_select/base.dart';
 
-class FavPgcItemModel with MultiSelectData {
+class FavPgcItemModel {
   int? seasonId;
   String? title;
   String? cover;

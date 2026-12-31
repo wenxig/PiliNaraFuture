@@ -6,7 +6,7 @@ import 'package:pilinarafuture/common/widgets/dialog/dialog.dart';
 import 'package:pilinarafuture/http/loading_state.dart';
 import 'package:pilinarafuture/models_new/download/bili_download_entry_info.dart';
 import 'package:pilinarafuture/pages/common/multi_select/base.dart'
-    show BaseMultiSelectMixin;
+    show MultiSelectMixin;
 import 'package:pilinarafuture/pages/common/search/common_search_controller.dart';
 import 'package:pilinarafuture/services/download/download_library_service.dart';
 import 'package:pilinarafuture/services/download/download_service.dart';
@@ -21,14 +21,13 @@ class DownloadSearchController
           List<BiliDownloadEntryInfo>,
           BiliDownloadEntryInfo
         >
-    with BaseMultiSelectMixin<BiliDownloadEntryInfo> {
+    with MultiSelectMixin<BiliDownloadEntryInfo> {
   final _downloadService = Get.find<DownloadService>();
   final _libraryService = Get.find<DownloadLibraryService>();
 
   @override
-  List<BiliDownloadEntryInfo> get list => loadingState.value.data!;
-  @override
-  Rx<LoadingState<List<BiliDownloadEntryInfo>?>> get state => loadingState;
+  List<BiliDownloadEntryInfo> get list =>
+      loadingState.value.dataOrNull ?? const [];
 
   @override
   Future<LoadingState<List<BiliDownloadEntryInfo>>> customGetData() async {
@@ -78,8 +77,7 @@ class DownloadSearchController
           ..refresh();
         _downloadService.flagNotifier.refresh();
         if (enableMultiSelect.value) {
-          rxCount.value = 0;
-          enableMultiSelect.value = false;
+          handleSelect();
         }
         SmartDialog.dismiss();
       },

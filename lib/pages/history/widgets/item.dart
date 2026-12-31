@@ -89,9 +89,10 @@ class HistoryItem extends StatelessWidget {
                             if (hasDuration)
                               ...item.progressIndicator(theme.colorScheme),
                             Positioned.fill(
-                              child: selectMask(
+                              child: selectedItemMask(
                                 theme.colorScheme,
-                                item.checked,
+                                ctr.selection,
+                                item,
                               ),
                             ),
                           ],

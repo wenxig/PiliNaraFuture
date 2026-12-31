@@ -4,7 +4,6 @@ import 'package:pilinarafuture/http/loading_state.dart';
 import 'package:pilinarafuture/models_new/fav/fav_note/list.dart';
 import 'package:pilinarafuture/pages/common/multi_select/multi_select_controller.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
 
 class FavNoteController
     extends MultiSelectController<List<FavNoteItemModel>?, FavNoteItemModel> {
@@ -16,15 +15,6 @@ class FavNoteController
   void onInit() {
     super.onInit();
     queryData();
-  }
-
-  @override
-  final RxBool allSelected = false.obs;
-
-  @override
-  void handleSelect({bool checked = false, bool disableSelect = true}) {
-    allSelected.value = checked;
-    super.handleSelect(checked: checked, disableSelect: disableSelect);
   }
 
   @override

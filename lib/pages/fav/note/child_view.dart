@@ -87,10 +87,10 @@ class _FavNoteChildPageState extends State<FavNoteChildPage>
                 const SizedBox(width: 12),
                 Obx(
                   () => Checkbox(
-                    value: _favNoteController.allSelected.value,
+                    value: _favNoteController.allSelected,
                     onChanged: (value) {
                       _favNoteController.handleSelect(
-                        checked: !_favNoteController.allSelected.value,
+                        checked: !_favNoteController.allSelected,
                         disableSelect: false,
                       );
                     },
@@ -99,7 +99,7 @@ class _FavNoteChildPageState extends State<FavNoteChildPage>
                 GestureDetector(
                   behavior: HitTestBehavior.opaque,
                   onTap: () => _favNoteController.handleSelect(
-                    checked: !_favNoteController.allSelected.value,
+                    checked: !_favNoteController.allSelected,
                     disableSelect: false,
                   ),
                   child: Padding(

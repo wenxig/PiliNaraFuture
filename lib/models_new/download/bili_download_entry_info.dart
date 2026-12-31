@@ -9,8 +9,6 @@ import 'package:pilinarafuture/models_new/download/download_info.dart';
 import 'package:pilinarafuture/models_new/sponsor_block/segment_item.dart';
 import 'package:pilinarafuture/models_new/video/video_play_info/subtitle.dart';
 import 'package:pilinarafuture/models_new/video/video_play_info/view_point.dart';
-import 'package:pilinarafuture/pages/common/multi_select/base.dart'
-    show MultiSelectData;
 import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:pilinarafuture/utils/path_utils.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
@@ -21,7 +19,7 @@ int downloadEntrySort(BiliDownloadEntryInfo a, BiliDownloadEntryInfo b) {
   return a.sortKey.compareTo(b.sortKey);
 }
 
-class BiliDownloadEntryInfo with MultiSelectData {
+class BiliDownloadEntryInfo {
   int mediaType;
   bool hasDashAudio;
   bool isCompleted;

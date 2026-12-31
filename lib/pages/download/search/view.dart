@@ -41,7 +41,7 @@ class _DownloadSearchPageState
   final downloadService = Get.find<DownloadService>();
 
   @override
-  BaseMultiSelectMixin<BiliDownloadEntryInfo> get multiSelectCtr => controller;
+  MultiSelectMixin<BiliDownloadEntryInfo> get multiSelectCtr => controller;
 
   @override
   List<Widget>? get extraActions => [

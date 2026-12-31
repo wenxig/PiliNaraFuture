@@ -22,7 +22,7 @@ import 'package:material_ui/material_ui.dart';
 ///
 /// 多选对象由 [selectable] 给出：在分组列表里就是这张卡片对应的
 /// [DownloadPageInfo]，在手动文件夹里则是那张卡片的替身条目。
-class PageInfoItem<T extends MultiSelectData> extends StatelessWidget {
+class PageInfoItem<T> extends StatelessWidget {
   const PageInfoItem({
     super.key,
     required this.controller,
@@ -39,7 +39,7 @@ class PageInfoItem<T extends MultiSelectData> extends StatelessWidget {
     required this.updatePageSeasonInfo,
   });
 
-  final BaseMultiSelectMixin<T> controller;
+  final MultiSelectMixin<T> controller;
   final DownloadService downloadService;
   final T selectable;
   final DownloadPageInfo pageInfo;
@@ -191,7 +191,11 @@ class PageInfoItem<T extends MultiSelectData> extends StatelessWidget {
                     if (BiliUtils.pgcType2Label(pgcType) case final label?)
                       PBadge(text: label, right: 6.0, top: 6.0),
                   Positioned.fill(
-                    child: selectMask(colorScheme, selectable.checked),
+                    child: selectedItemMask(
+                      colorScheme,
+                      controller.selection,
+                      selectable,
+                    ),
                   ),
                 ],
               ),

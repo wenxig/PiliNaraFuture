@@ -94,10 +94,10 @@ class _FavPgcChildPageState extends State<FavPgcChildPage>
                 const SizedBox(width: 12),
                 Obx(
                   () => Checkbox(
-                    value: _favPgcController.allSelected.value,
+                    value: _favPgcController.allSelected,
                     onChanged: (value) {
                       _favPgcController.handleSelect(
-                        checked: !_favPgcController.allSelected.value,
+                        checked: !_favPgcController.allSelected,
                         disableSelect: false,
                       );
                     },
@@ -106,7 +106,7 @@ class _FavPgcChildPageState extends State<FavPgcChildPage>
                 GestureDetector(
                   behavior: HitTestBehavior.opaque,
                   onTap: () => _favPgcController.handleSelect(
-                    checked: !_favPgcController.allSelected.value,
+                    checked: !_favPgcController.allSelected,
                     disableSelect: false,
                   ),
                   child: Padding(

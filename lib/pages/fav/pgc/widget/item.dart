@@ -88,9 +88,10 @@ class FavPgcItem extends StatelessWidget {
                               ),
                             ),
                             Positioned.fill(
-                              child: selectMask(
+                              child: selectedItemMask(
                                 colorScheme,
-                                item.checked,
+                                ctr.selection,
+                                item,
                                 borderRadius: const BorderRadius.all(
                                   Radius.circular(4),
                                 ),

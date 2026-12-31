@@ -13,7 +13,7 @@ import 'package:get/get.dart';
 
 class HistorySearchController
     extends CommonSearchController<HistoryData, HistoryItemModel>
-    with CommonMultiSelectMixin<HistoryItemModel>, DeleteItemMixin {
+    with MultiSelectMixin<HistoryItemModel>, DeleteItemMixin {
   @override
   Future<LoadingState<HistoryData>> customGetData() => UserHttp.searchHistory(
     pn: page,

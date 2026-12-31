@@ -139,7 +139,11 @@ class FavVideoCardH extends StatelessWidget {
                           ),
                         if (!isSort)
                           Positioned.fill(
-                            child: selectMask(colorScheme, item.checked),
+                            child: selectedItemMask(
+                              colorScheme,
+                              ctr!.selection,
+                              item,
+                            ),
                           ),
                       ],
                     );

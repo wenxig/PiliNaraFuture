@@ -46,7 +46,7 @@ class DownloadPagePage extends StatefulWidget {
 
 class _DownloadPagePageState extends State<DownloadPagePage>
     with
-        BaseMultiSelectMixin<DownloadPageInfo>,
+        MultiSelectMixin<DownloadPageInfo>,
         GridMixin,
         BaseDownloadActionMixin<DownloadPagePage, DownloadPageInfo> {
   final _pages = RxList<DownloadPageInfo>();
@@ -54,14 +54,12 @@ class _DownloadPagePageState extends State<DownloadPagePage>
 
   @override
   RxList<DownloadPageInfo> get list => _pages;
-  @override
-  RxList<DownloadPageInfo> get state => _pages;
 
   @override
   final downloadService = Get.find<DownloadService>();
 
   @override
-  BaseMultiSelectMixin<DownloadPageInfo> get multiSelectCtr => this;
+  MultiSelectMixin<DownloadPageInfo> get multiSelectCtr => this;
 
   @override
   void initState() {
@@ -175,8 +173,7 @@ class _DownloadPagePageState extends State<DownloadPagePage>
       pages: allChecked,
     ).then((deleted) {
       if (deleted) {
-        rxCount.value = 0;
-        enableMultiSelect.value = false;
+        handleSelect();
       }
     });
   }
@@ -257,8 +254,7 @@ class _DownloadPagePageState extends State<DownloadPagePage>
                           downloadService: downloadService,
                           showTitle: true,
                           controller: this,
-                          checked: page.checked,
-                          onSelect: (_) => onSelect(page),
+                          selectionItem: page,
                           playContext: DownloadVideoPlayContext.season(
                             widget.seasonKey,
                           ),

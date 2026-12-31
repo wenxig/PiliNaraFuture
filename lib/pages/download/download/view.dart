@@ -59,7 +59,7 @@ class _DownloadPageState extends State<DownloadPage>
   final downloadService = Get.find<DownloadService>();
 
   @override
-  BaseMultiSelectMixin<DownloadSeasonInfo> get multiSelectCtr => _controller;
+  MultiSelectMixin<DownloadSeasonInfo> get multiSelectCtr => _controller;
 
   @override
   void dispose() {
@@ -539,9 +539,7 @@ class _DownloadPageState extends State<DownloadPage>
                                       entries: [entry],
                                     ),
                                     controller: _controller,
-                                    checked: season.checked,
-                                    onSelect: (_) =>
-                                        _controller.onSelect(season),
+                                    selectionItem: season,
                                     playContext:
                                         const DownloadVideoPlayContext.all(),
                                     extraMoreItemsBuilder: (menuContext) =>

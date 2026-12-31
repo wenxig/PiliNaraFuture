@@ -2,9 +2,8 @@ import 'package:pilinarafuture/models/model_owner.dart';
 import 'package:pilinarafuture/models_new/fav/fav_detail/cnt_info.dart';
 import 'package:pilinarafuture/models_new/fav/fav_detail/ogv.dart';
 import 'package:pilinarafuture/models_new/fav/fav_detail/ugc.dart';
-import 'package:pilinarafuture/pages/common/multi_select/base.dart';
 
-class FavDetailItemModel with MultiSelectData {
+class FavDetailItemModel {
   int? id;
   int? type;
   String? title;

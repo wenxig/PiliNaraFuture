@@ -1,7 +1,22 @@
+import 'package:pilinarafuture/design/item_selection.dart';
 import 'package:pilinarafuture/common/app_motion.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/style.dart';
 import 'package:material_ui/material_ui.dart';
+
+Widget selectedItemMask<T>(
+  ColorScheme colorScheme,
+  ItemSelection<T> selection,
+  T item, {
+  BorderRadiusGeometry borderRadius = Style.mdRadius,
+}) => ListenableBuilder(
+  listenable: selection,
+  builder: (_, _) => selectMask(
+    colorScheme,
+    selection.contains(item),
+    borderRadius: borderRadius,
+  ),
+);
 
 Widget selectMask(
   ColorScheme colorScheme,

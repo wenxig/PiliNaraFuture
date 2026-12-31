@@ -49,8 +49,7 @@ class DetailItem extends StatelessWidget {
     this.showMoreButton = true,
     //
     required this.controller,
-    this.checked,
-    this.onSelect,
+    this.selectionItem,
   });
 
   final BiliDownloadEntryInfo entry;
@@ -68,8 +67,7 @@ class DetailItem extends StatelessWidget {
   final bool showMoreButton;
   //
   final MultiSelectBase controller;
-  final bool? checked;
-  final ValueChanged<BiliDownloadEntryInfo>? onSelect;
+  final Object? selectionItem;
 
   void showSegmentsDetail(BuildContext context) => showDialog(
     context: context,
@@ -121,7 +119,7 @@ class DetailItem extends StatelessWidget {
                     return;
                   }
                   if (enableMultiSelect) {
-                    (onSelect ?? controller.onSelect).call(entry);
+                    controller.onSelect(selectionItem ?? entry);
                     return;
                   }
                   if (entry.isCompleted) {
@@ -275,9 +273,10 @@ class DetailItem extends StatelessWidget {
                       type: PBadgeType.gray,
                     ),
                   Positioned.fill(
-                    child: selectMask(
+                    child: selectedItemMask(
                       theme.colorScheme,
-                      checked ?? entry.checked,
+                      controller.selection,
+                      selectionItem ?? entry,
                     ),
                   ),
                 ],

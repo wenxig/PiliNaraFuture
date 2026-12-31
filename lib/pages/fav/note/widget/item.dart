@@ -66,9 +66,10 @@ class FavNoteItem extends StatelessWidget {
                             height: boxConstraints.maxHeight,
                           ),
                           Positioned.fill(
-                            child: selectMask(
+                            child: selectedItemMask(
                               colorScheme,
-                              item.checked,
+                              ctr.selection,
+                              item,
                             ),
                           ),
                         ],

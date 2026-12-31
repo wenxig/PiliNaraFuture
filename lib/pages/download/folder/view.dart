@@ -10,7 +10,7 @@ import 'package:pilinarafuture/models_new/download/bili_download_entry_info.dart
 import 'package:pilinarafuture/models_new/download/download_folder.dart';
 import 'package:pilinarafuture/models_new/download/download_playback.dart';
 import 'package:pilinarafuture/pages/common/multi_select/base.dart'
-    show BaseMultiSelectMixin;
+    show MultiSelectMixin;
 import 'package:pilinarafuture/pages/download/detail/widgets/item.dart';
 import 'package:pilinarafuture/pages/download/download/widgets/page.dart';
 import 'package:pilinarafuture/pages/download/download/widgets/season.dart';
@@ -51,7 +51,7 @@ class DownloadFolderPage extends StatefulWidget {
 
 class _DownloadFolderPageState extends State<DownloadFolderPage>
     with
-        BaseMultiSelectMixin<DownloadFolderItem>,
+        MultiSelectMixin<DownloadFolderItem>,
         GridMixin,
         BaseDownloadActionMixin<DownloadFolderPage, DownloadFolderItem> {
   final _folderService = Get.find<DownloadFolderService>();
@@ -67,13 +67,10 @@ class _DownloadFolderPageState extends State<DownloadFolderPage>
   ];
 
   @override
-  RxList<ResolvedFolderItem> get state => _resolved;
-
-  @override
   final downloadService = Get.find<DownloadService>();
 
   @override
-  BaseMultiSelectMixin<DownloadFolderItem> get multiSelectCtr => this;
+  MultiSelectMixin<DownloadFolderItem> get multiSelectCtr => this;
 
   @override
   void initState() {
@@ -103,13 +100,8 @@ class _DownloadFolderPageState extends State<DownloadFolderPage>
       }
       return;
     }
-    final checkedBefore = checkedCount;
     _resolved.value = _folderService.resolveItems(widget.folderId);
-    rxCount.value = allChecked.length;
-    // 刷新只校正计数：多选态下一条都还没勾时，不该被后台的缓存变化顶掉。
-    if (rxCount.value == 0 && checkedBefore > 0) {
-      enableMultiSelect.value = false;
-    }
+    reconcileSelection();
   }
 
   Future<void> _addSelectedToFolder() async {
@@ -438,8 +430,7 @@ class _DownloadFolderPageState extends State<DownloadFolderPage>
       downloadService: downloadService,
       showTitle: true,
       controller: this,
-      checked: item.checked,
-      onSelect: (_) => onSelect(item),
+      selectionItem: item,
       playContext: DownloadVideoPlayContext.folder(widget.folderId),
       onDelete: () => deleteLocalEntries(
         downloadService: downloadService,

@@ -447,10 +447,10 @@ abstract final class RequestUtils {
     }
   }
 
-  static void onCopyOrMove<T extends MultiSelectData>({
+  static void onCopyOrMove<T>({
     required BuildContext context,
     required bool isCopy,
-    required CommonMultiSelectMixin<T> ctr,
+    required DeleteItemMixin<dynamic, T> ctr,
     required dynamic mediaId,
     required dynamic mid,
   }) {

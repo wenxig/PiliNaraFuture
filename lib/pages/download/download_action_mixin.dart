@@ -76,14 +76,10 @@ mixin CommonDownloadActionMixin<T extends StatefulWidget>
   }
 }
 
-mixin BaseDownloadActionMixin<
-  T extends StatefulWidget,
-  E extends MultiSelectData
->
-    on State<T> {
+mixin BaseDownloadActionMixin<T extends StatefulWidget, E> on State<T> {
   late ColorScheme colorScheme;
   DownloadService get downloadService;
-  BaseMultiSelectMixin<E> get multiSelectCtr;
+  MultiSelectMixin<E> get multiSelectCtr;
 
   @override
   void didChangeDependencies() {

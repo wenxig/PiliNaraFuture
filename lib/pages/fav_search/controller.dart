@@ -13,7 +13,7 @@ import 'package:get/get.dart';
 class FavSearchController
     extends CommonSearchController<FavDetailData, FavDetailItemModel>
     with
-        CommonMultiSelectMixin<FavDetailItemModel>,
+        MultiSelectMixin<FavDetailItemModel>,
         DeleteItemMixin,
         BaseFavController {
   late int type;

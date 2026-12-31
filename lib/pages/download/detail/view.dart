@@ -10,7 +10,7 @@ import 'package:pilinarafuture/models_new/download/bili_download_entry_info.dart
 import 'package:pilinarafuture/models_new/download/download_folder.dart';
 import 'package:pilinarafuture/models_new/download/download_playback.dart';
 import 'package:pilinarafuture/pages/common/multi_select/base.dart'
-    show BaseMultiSelectMixin;
+    show MultiSelectMixin;
 import 'package:pilinarafuture/pages/download/detail/widgets/item.dart';
 import 'package:pilinarafuture/pages/download/download_action_mixin.dart';
 import 'package:pilinarafuture/pages/download/utils/cache_delete_confirm.dart';
@@ -48,7 +48,7 @@ class DownloadDetailPage extends StatefulWidget {
 
 class _DownloadDetailPageState extends State<DownloadDetailPage>
     with
-        BaseMultiSelectMixin<BiliDownloadEntryInfo>,
+        MultiSelectMixin<BiliDownloadEntryInfo>,
         GridMixin,
         BaseDownloadActionMixin<DownloadDetailPage, BiliDownloadEntryInfo>,
         CommonDownloadActionMixin<DownloadDetailPage> {
@@ -57,14 +57,12 @@ class _DownloadDetailPageState extends State<DownloadDetailPage>
 
   @override
   RxList<BiliDownloadEntryInfo> get list => _downloadItems;
-  @override
-  RxList<BiliDownloadEntryInfo> get state => _downloadItems;
 
   @override
   final downloadService = Get.find<DownloadService>();
 
   @override
-  BaseMultiSelectMixin<BiliDownloadEntryInfo> get multiSelectCtr => this;
+  MultiSelectMixin<BiliDownloadEntryInfo> get multiSelectCtr => this;
 
   @override
   void initState() {
@@ -137,8 +135,7 @@ class _DownloadDetailPageState extends State<DownloadDetailPage>
       entries: allChecked,
     ).then((deleted) {
       if (deleted) {
-        rxCount.value = 0;
-        enableMultiSelect.value = false;
+        handleSelect();
       }
     });
   }
