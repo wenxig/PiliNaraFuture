@@ -1,3 +1,22 @@
+**请谨慎更新，当前版本为预发布版本，可能包含未完成的功能或兼容性问题**
+
+# [2.5.0-next.6](https://github.com/wenxig/pilinarafuture/compare/2.5.0-next.5...2.5.0-next.6) (2026-12-31)
+
+### Bug Fixes
+
+* **player:** 为控制栏轻触显隐留出双击间隔并放缓动效收尾 ([06f5e73](https://github.com/wenxig/pilinarafuture/commit/06f5e73554868b28fe02cbf37d672b05d7a471ca))
+* **releaser:** 晋级正式版前仅校验预览版的 Android 包 ([1204943](https://github.com/wenxig/pilinarafuture/commit/1204943ec1c814561b84b81839d2ed1c21aba532))
+* **search:** 让输入框和搜索正文跟随路由进度展开与收起 ([c2b8d1c](https://github.com/wenxig/pilinarafuture/commit/c2b8d1cdd1a962054c7931a21f570252218336a1))
+* **webview:** 区分新旧版 B 站桥接返回格式，修复收藏集页面报错 ([75d9c53](https://github.com/wenxig/pilinarafuture/commit/75d9c53c71d1a0dd780aa162de2c5121c1b13cef))
+* **webview:** 补齐旧版用户状态、分享渠道和容器信息的回调格式 ([91a41d1](https://github.com/wenxig/pilinarafuture/commit/91a41d18e11f1b0b3f88ee67786914665ccf7677))
+
+### Features
+
+* **player:** 首帧就绪后淡出视频封面 ([e5fc270](https://github.com/wenxig/pilinarafuture/commit/e5fc270160c5f8868fb66a6d8507dc88bff5fd53))
+* **player:** 首次打开视频详情时保留封面直至首帧就绪 ([7a3f8e6](https://github.com/wenxig/pilinarafuture/commit/7a3f8e64969d88c11693c8ae72cd2edc7e9ad674))
+* **video:** 从各类视频卡片和异步播放入口衔接封面转场 ([fd1be23](https://github.com/wenxig/pilinarafuture/commit/fd1be230baa05d5174a689bec81fbb46d5b99e5a))
+* **webview:** 合并扩大与全屏操作并统一使用悬浮球 ([a61bc7e](https://github.com/wenxig/pilinarafuture/commit/a61bc7e81ec13905007ea490b6684e46a834d67e))
+
 # [2.4.0](https://github.com/wenxig/pilinarafuture/compare/2.3.1...2.4.0) (2026-12-21)
 
 ### Bug Fixes
