@@ -1,18 +1,19 @@
 import 'dart:convert';
 
+import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart' show kDebugMode;
+
 import 'package:pilinarafuture/build_config.dart';
 import 'package:pilinarafuture/common/constants.dart';
-import 'package:pilinarafuture/http/client.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/http/client.dart';
 import 'package:pilinarafuture/http/sponsor_block_api.dart';
 import 'package:pilinarafuture/models/common/sponsor_block/post_segment_model.dart';
 import 'package:pilinarafuture/models_new/sponsor_block/segment_item.dart';
 import 'package:pilinarafuture/models_new/sponsor_block/user_info.dart';
 import 'package:pilinarafuture/utils/accounts/account.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/extension/string_ext.dart';
-import 'package:dio/dio.dart';
-import 'package:flutter/foundation.dart' show kDebugMode;
+import 'package:pilinarafuture/utils/storage_pref.dart';
 
 /// https://github.com/hanydd/BilibiliSponsorBlock/wiki/API
 abstract final class SponsorBlock {
@@ -167,7 +168,7 @@ abstract final class SponsorBlock {
         'segments': segments
             .map(
               (item) => {
-                'segment': [item.segment.first, item.segment.second],
+                'segment': [item.segment.start, item.segment.end],
                 'category': item.wireCategory,
                 'actionType': item.actionType.name,
               },

@@ -23,10 +23,11 @@ import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/domain/media_files.dart';
-import 'package:pilinarafuture/domain/tuples.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/features/replies/application/start.dart';
 import 'package:pilinarafuture/features/replies/presentation/video.dart';
+import 'package:pilinarafuture/features/segments/application/drafts.dart';
+import 'package:pilinarafuture/features/segments/application/preview.dart';
 import 'package:pilinarafuture/features/subtitles/application/library.dart';
 import 'package:pilinarafuture/features/subtitles/data/source.dart';
 import 'package:pilinarafuture/features/watch_later/presentation/actions.dart';
@@ -40,15 +41,13 @@ import 'package:pilinarafuture/http/browser_ua.dart';
 import 'package:pilinarafuture/http/client.dart';
 import 'package:pilinarafuture/http/fav.dart';
 import 'package:pilinarafuture/http/observe_load.dart';
+import 'package:pilinarafuture/http/sponsor_block.dart';
 import 'package:pilinarafuture/http/user.dart';
 import 'package:pilinarafuture/http/video.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/account_type.dart';
 import 'package:pilinarafuture/models/common/list_order.dart';
-import 'package:pilinarafuture/models/common/sponsor_block/action_type.dart';
-import 'package:pilinarafuture/models/common/sponsor_block/post_segment_model.dart';
 import 'package:pilinarafuture/models/common/sponsor_block/segment_model.dart';
-import 'package:pilinarafuture/models/common/sponsor_block/segment_type.dart';
 import 'package:pilinarafuture/models/common/video/base_quality.dart';
 import 'package:pilinarafuture/models/common/video/source_type.dart';
 import 'package:pilinarafuture/models/common/video/video_decode_type.dart';
@@ -1688,39 +1687,55 @@ class VideoDetailController extends GetxController
     }
   }
 
-  late final List<PostSegmentModel> postList = <PostSegmentModel>[];
+  final _postDrafts = SegmentDrafts(SponsorBlock.postSkipSegments);
+
   void onBlock(BuildContext context) {
-    if (postList.isEmpty) {
-      postList.add(
-        PostSegmentModel(
-          segment: Pair(
-            first: 0,
-            second: plPlayerController.positionInMilliseconds / 1000,
-          ),
-          category: SegmentType.sponsor,
-          actionType: ActionType.skip,
-        ),
-      );
-    }
-    if (plPlayerController.isFullScreen.value || showVideoSheet) {
-      final child = PostPanel(
-        enableSlide: false,
-        videoDetailController: this,
-        plPlayerController: plPlayerController,
-      );
+    final media = plPlayerController;
+    final target = (bvid: bvid, cid: cid.value);
+    final player = media.videoPlayerController;
+    bool current() =>
+        !_resourcesDisposed &&
+        cid.value == target.cid &&
+        bvid == target.bvid &&
+        identical(media, plPlayerController) &&
+        media.matchesVideoSource(bvid: target.bvid, cid: target.cid);
+    double position() => media.positionInMilliseconds / 1000;
+    final draft = _postDrafts.edit(target, position());
+    final modal = media.isFullScreen.value || showVideoSheet;
+    final child = PostPanel(
+      enableSlide: !modal,
+      draft: draft,
+      current: current,
+      position: position,
+      duration: media.durationInMilliseconds / 1000,
+      preview: player == null
+          ? null
+          : SegmentPreview(
+              current: () =>
+                  current() && identical(player, media.videoPlayerController),
+              positions: player.stream.position,
+              seek: media.seekTo,
+              playIfPaused: () async {
+                if (!player.state.playing) await media.play();
+              },
+            ),
+      applied: (rows) async {
+        if (!current()) return;
+        await handleSBData(rows);
+        if (current() && blockListener == null) initSkip();
+      },
+    );
+    if (modal) {
       showVideoBottomSheet(
         context,
-        child: plPlayerController.darkVideoPage
+        child: media.darkVideoPage
             ? Theme(data: appTheme.darkTheme, child: child)
             : child,
       );
     } else {
       childKey.currentState?.showBottomSheet(
         constraints: const BoxConstraints(),
-        (context) => PostPanel(
-          videoDetailController: this,
-          plPlayerController: plPlayerController,
-        ),
+        (context) => child,
       );
     }
   }

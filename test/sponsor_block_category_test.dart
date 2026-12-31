@@ -1,13 +1,13 @@
 import 'dart:ui';
 
-import 'package:pilinarafuture/domain/tuples.dart';
+import 'package:flutter_test/flutter_test.dart';
+
 import 'package:pilinarafuture/models/common/sponsor_block/action_type.dart';
 import 'package:pilinarafuture/models/common/sponsor_block/post_segment_model.dart';
 import 'package:pilinarafuture/models/common/sponsor_block/segment_model.dart';
 import 'package:pilinarafuture/models/common/sponsor_block/segment_type.dart';
-import 'package:pilinarafuture/models_new/sponsor_block/segment_item.dart';
 import 'package:pilinarafuture/models/common/sponsor_block/skip_type.dart';
-import 'package:flutter_test/flutter_test.dart';
+import 'package:pilinarafuture/models_new/sponsor_block/segment_item.dart';
 
 void main() {
   test(
@@ -111,23 +111,23 @@ void main() {
 
   group('PostSegmentModel.wireCategory', () {
     test('always emits sub-category wire ID for category groups', () {
-      final defaultAigc = PostSegmentModel(
-        segment: Pair(first: 0, second: 0),
+      const defaultAigc = PostSegmentModel(
+        segment: (start: 0, end: 0),
         category: SegmentType.aigc,
         actionType: ActionType.full,
       );
       expect(defaultAigc.wireCategory, 'aigc_voiceover');
 
-      final videoAigc = PostSegmentModel(
-        segment: Pair(first: 0, second: 0),
+      const videoAigc = PostSegmentModel(
+        segment: (start: 0, end: 0),
         category: SegmentType.aigc,
         subCategory: SegmentSubCategory.aigc_video,
         actionType: ActionType.full,
       );
       expect(videoAigc.wireCategory, 'aigc_video');
 
-      final sponsor = PostSegmentModel(
-        segment: Pair(first: 10, second: 30),
+      const sponsor = PostSegmentModel(
+        segment: (start: 10, end: 30),
         category: SegmentType.sponsor,
         actionType: ActionType.skip,
       );
