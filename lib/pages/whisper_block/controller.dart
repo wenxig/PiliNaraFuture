@@ -1,67 +1,65 @@
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
-
-import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
-import 'package:pilinarafuture/grpc/bilibili/app/im/v1.pb.dart';
-import 'package:pilinarafuture/grpc/im.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/pages/common/common_list_controller.dart';
+import 'package:pilinarafuture/features/messages/data/keywords.dart';
+import 'package:pilinarafuture/presentation/page_model.dart';
 import 'package:pilinarafuture/state/signals.dart';
 
 class WhisperBlockController
-    extends
-        CommonListController<KeywordBlockingListReply, KeywordBlockingItem> {
+    extends DetailPageModel<BlockedKeywords, BlockedKeywords> {
+  WhisperBlockController(this.source);
+  final KeywordSource source;
+  final _pending = <String>{};
+  final adding = signal(false);
+  bool get current => !disposed && source.current;
+
   @override
-  void onInit() {
-    super.onInit();
+  void initialize() {
+    super.initialize();
     queryData();
   }
 
-  Signal<int> count = signal(0);
-  int? listLimit;
-  int? charLimit;
-
   @override
-  List<KeywordBlockingItem>? getDataList(KeywordBlockingListReply response) {
-    count.value = response.items.length;
-    listLimit = response.listLimit;
-    charLimit = response.charLimit;
-    return response.items;
+  Future<LoadingState<BlockedKeywords>> customGetData() async {
+    if (!current) return const Failure(null, kind: FailureKind.cancelled);
+    final data = await source.load();
+    return current ? data : const Failure(null, kind: FailureKind.cancelled);
   }
 
-  @override
-  Future<LoadingState<KeywordBlockingListReply>> customGetData() =>
-      ImGrpc.keywordBlockingList();
-
-  Future<void> onAdd(String keyword) async {
-    final res = await ImGrpc.keywordBlockingAdd(keyword);
-    if (res.isSuccess) {
-      Get.back();
-      loadingState
-        ..value.data!.add(KeywordBlockingItem(keyword: keyword))
-        ..notifyMutation();
-      count.value += 1;
-      SmartDialog.showToast(
-        tr('pages.whisper_block.controller.showtoast_ee1a3c93'),
-      );
-    } else {
-      res.toast();
+  Future<LoadingState<String>?> change(
+    String word, {
+    required bool block,
+  }) async {
+    final state = loadingState.peek().dataOrNull;
+    if (!current ||
+        state == null ||
+        word.isEmpty ||
+        state.words.contains(word) == block ||
+        (block && adding.peek()) ||
+        !_pending.add(word)) {
+      return null;
     }
-  }
-
-  Future<void> onRemove(KeywordBlockingItem item) async {
-    final res = await ImGrpc.keywordBlockingDelete(item.keyword);
-    if (res.isSuccess) {
-      loadingState
-        ..value.data!.remove(item)
-        ..notifyMutation();
-      count.value -= 1;
-      SmartDialog.showToast(
-        tr('pages.whisper_block.controller.showtoast_5223f91b'),
-      );
-    } else {
-      res.toast();
+    if (block) adding.value = true;
+    try {
+      final result = await source.change(word, block: block);
+      if (!current) return null;
+      final latest = loadingState.peek().dataOrNull;
+      if (result case Success(:final response) when latest != null) {
+        final words = Set.of(latest.words);
+        if (block) {
+          words.add(response);
+        } else {
+          words.remove(word);
+        }
+        loadingState.value = Success((
+          words: Set<String>.unmodifiable(words),
+          maxLength: latest.maxLength,
+          maxCount: latest.maxCount,
+          limitText: latest.limitText,
+        ));
+      }
+      return result;
+    } finally {
+      _pending.remove(word);
+      if (block && !disposed) adding.value = false;
     }
   }
 }
