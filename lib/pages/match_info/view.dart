@@ -7,6 +7,7 @@ import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/view_safe_area.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/replies/domain/share.dart';
 import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
     show ReplyInfo;
 import 'package:pilinarafuture/i18n/strings.dart';
@@ -34,7 +35,7 @@ class _MatchInfoPageState extends CommonDynPageState<MatchInfoPage> {
   );
 
   @override
-  dynamic get arguments => null;
+  ReplyShare shareReply() => const ReplyShare();
 
   @override
   Widget build(BuildContext context) {
@@ -100,7 +101,7 @@ class _MatchInfoPageState extends CommonDynPageState<MatchInfoPage> {
             isVideoDetail: false,
             replyType: controller.replyType,
             firstFloor: replyItem,
-            heroTag: arguments?['heroTag'],
+            share: shareReply,
           ),
         ).constraintWidth(),
       ),
