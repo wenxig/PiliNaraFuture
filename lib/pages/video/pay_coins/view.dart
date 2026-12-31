@@ -16,7 +16,7 @@ import 'package:pilinarafuture/design/image_dimensions.dart';
 import 'package:pilinarafuture/utils/extension/num_ext.dart';
 import 'package:pilinarafuture/utils/extension/size_ext.dart';
 import 'package:pilinarafuture/utils/extension/widget_ext.dart';
-import 'package:pilinarafuture/utils/global_data.dart';
+import 'package:pilinarafuture/features/accounts/application/balance.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
@@ -93,7 +93,7 @@ class _PayCoinsPageState extends State<PayCoinsPage>
     _timer = null;
   }
 
-  final num? _coins = GlobalData().coins;
+  final num? _coins = coinBalances.main.amount;
   final RxnInt _todayExp = RxnInt();
 
   bool _canPay(int index) {

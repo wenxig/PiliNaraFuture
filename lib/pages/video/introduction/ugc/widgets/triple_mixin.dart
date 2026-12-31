@@ -3,7 +3,7 @@ import 'package:pilinarafuture/i18n/strings.dart';
 import 'dart:async';
 
 import 'package:pilinarafuture/pages/video/pay_coins/view.dart';
-import 'package:pilinarafuture/utils/global_data.dart';
+import 'package:pilinarafuture/features/accounts/application/balance.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
@@ -58,7 +58,7 @@ mixin TripleMixin on GetxController, TickerProvider {
       return;
     }
 
-    if (GlobalData().coins != null && GlobalData().coins! < 1) {
+    if (coinBalances.main.amount case final coins? when coins < 1) {
       SmartDialog.showToast(
         tr(
           'pages.video.introduction.ugc.widgets.triple_mixin.showtoast_54e5e114',

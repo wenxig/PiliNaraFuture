@@ -1,11 +1,12 @@
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
+
 import 'dart:async';
 
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/http/user.dart';
 import 'package:pilinarafuture/models/user/info.dart';
 import 'package:pilinarafuture/features/accounts/application/actions.dart';
-import 'package:pilinarafuture/utils/global_data.dart';
+import 'package:pilinarafuture/features/accounts/application/balance.dart';
 import 'package:pilinarafuture/storage/boxes.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
@@ -28,7 +29,7 @@ class AccountService extends GetxService {
     userInfo.value = main.isLogin && cache?.mid == main.mid
         ? cache!
         : UserInfoData(mid: main.isLogin ? main.mid : null);
-    GlobalData().coins = userInfo.value.money;
+    coinBalances.main.seed(userInfo.value.money);
     face.value = userInfo.value.face ?? '';
     if (main.isLogin && isLogin.value) {
       isLogin.refresh();
@@ -40,6 +41,8 @@ class AccountService extends GetxService {
   Future<void> refreshProfile() async {
     final main = activeAccounts.main;
     if (!main.isLogin) return;
+    final balance = coinBalances.main;
+    final revision = balance.revision;
     final result = await UserHttp.userInfo(account: main);
     if (!identical(main, activeAccounts.main)) return;
     switch (result) {
@@ -47,7 +50,7 @@ class AccountService extends GetxService {
         if (response.mid != main.mid) return;
         userInfo.value = response;
         face.value = response.face ?? '';
-        GlobalData().coins = response.money;
+        balance.update(response.money, revision: revision);
         if (response != Pref.userInfoCache) {
           await localBoxes.userInfo.put('userInfoCache', response);
         }

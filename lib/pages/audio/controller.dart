@@ -42,7 +42,7 @@ import 'package:pilinarafuture/utils/android/android_helper.dart';
 import 'package:pilinarafuture/utils/connectivity_utils.dart';
 import 'package:pilinarafuture/utils/extension/iterable_ext.dart';
 import 'package:pilinarafuture/utils/extension/num_ext.dart';
-import 'package:pilinarafuture/utils/global_data.dart';
+import 'package:pilinarafuture/features/accounts/application/balance.dart';
 import 'package:pilinarafuture/utils/id_utils.dart';
 import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
@@ -603,16 +603,18 @@ class AudioController extends GetxController
       SmartDialog.showToast(tr('pages.audio.controller.showtoast_14a2c5dc'));
       return;
     }
+    final balance = coinBalances.main;
     final res = await AudioGrpc.audioTripleLike(
       oid: oid,
       subId: subId,
       itemType: itemType,
     );
+    if (!identical(balance, coinBalances.main)) return;
     if (res case Success(:final response)) {
       hasLike.value = true;
       if (response.coinOk && !hasCoin) {
         coinNum.value = 2;
-        GlobalData().afterCoin(2);
+        balance.spend(2);
         try {
           audioItem.value!.stat
             ..hasCoin_8 = true
@@ -636,6 +638,7 @@ class AudioController extends GetxController
 
   @override
   Future<void> onPayCoin(int coin, bool coinWithLike) async {
+    final balance = coinBalances.main;
     final res = await AudioGrpc.audioCoinAdd(
       oid: oid,
       subId: subId,
@@ -643,6 +646,7 @@ class AudioController extends GetxController
       num: coin,
       thumbUp: coinWithLike,
     );
+    if (!identical(balance, coinBalances.main)) return;
     if (res.isSuccess) {
       final updateLike = !hasLike.value && coinWithLike;
       if (updateLike) {
@@ -660,7 +664,7 @@ class AudioController extends GetxController
         }
         audioItem.refresh();
       } catch (_) {}
-      GlobalData().afterCoin(coin);
+      balance.spend(coin);
     } else {
       res.toast();
     }

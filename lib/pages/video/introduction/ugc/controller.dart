@@ -36,7 +36,7 @@ import 'package:pilinarafuture/utils/device_utils.dart';
 import 'package:pilinarafuture/utils/extension/size_ext.dart';
 import 'package:pilinarafuture/utils/extension/string_ext.dart';
 import 'package:pilinarafuture/utils/feed_back.dart';
-import 'package:pilinarafuture/utils/global_data.dart';
+import 'package:pilinarafuture/features/accounts/application/balance.dart';
 import 'package:pilinarafuture/utils/id_utils.dart';
 import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:pilinarafuture/utils/request_utils.dart';
@@ -258,7 +258,9 @@ class UgcIntroController extends CommonIntroController with ReloadMixin {
       );
       return;
     }
+    final balance = coinBalances.main;
     final result = await VideoHttp.ugcTriple(bvid: bvid);
+    if (!identical(balance, coinBalances.main)) return;
     if (result case Success(:final response)) {
       late final stat = videoDetail.value.stat;
       if (response.like == true && !hasLike.value) {
@@ -268,7 +270,7 @@ class UgcIntroController extends CommonIntroController with ReloadMixin {
       if (response.coin == true && !hasCoin) {
         stat?.coin += 2;
         coinNum.value = 2;
-        GlobalData().afterCoin(2);
+        balance.spend(2);
       }
       if (response.fav == true && !hasFav.value) {
         stat?.favorite++;
@@ -439,8 +441,7 @@ class UgcIntroController extends CommonIntroController with ReloadMixin {
       int? cid = episode.cid;
       Dimension? dimension;
       if (cid == null) {
-        if (await resolveVideoPart(aid: aid, bvid: bvid)
-            case final res?) {
+        if (await resolveVideoPart(aid: aid, bvid: bvid) case final res?) {
           cid = res.cid;
           dimension = res.dimension;
         }

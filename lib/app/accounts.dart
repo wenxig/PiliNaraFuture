@@ -21,7 +21,7 @@ import 'package:pilinarafuture/storage/boxes.dart';
 import 'package:pilinarafuture/utils/accounts/account.dart';
 import 'package:pilinarafuture/utils/accounts/account_manager/account_mgr.dart';
 import 'package:pilinarafuture/utils/accounts/api_type.dart';
-import 'package:pilinarafuture/utils/global_data.dart';
+import 'package:pilinarafuture/features/accounts/application/balance.dart';
 import 'package:pilinarafuture/utils/request_utils.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 
@@ -68,13 +68,15 @@ Future<void> _restoreCoins(Account account) async {
   if (!account.isLogin) return;
   final cache = Pref.userInfoCache;
   if (cache?.mid == account.mid && cache?.money != null) {
-    GlobalData().coins = cache!.money;
+    coinBalances.main.seed(cache!.money);
     return;
   }
+  final balance = coinBalances.main;
+  final revision = balance.revision;
   final res = await UserHttp.getCoin(account: account);
   if (!identical(account, activeAccounts.main)) return;
   if (res case Success(:final response)) {
-    GlobalData().coins = response;
+    balance.update(response, revision: revision);
   }
 }
 

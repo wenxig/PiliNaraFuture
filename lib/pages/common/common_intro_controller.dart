@@ -18,7 +18,7 @@ import 'package:pilinarafuture/models_new/video/video_tag/data.dart';
 import 'package:pilinarafuture/pages/video/controller.dart';
 import 'package:pilinarafuture/pages/video/introduction/ugc/widgets/triple_mixin.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
-import 'package:pilinarafuture/utils/global_data.dart';
+import 'package:pilinarafuture/features/accounts/application/balance.dart';
 import 'package:pilinarafuture/utils/id_utils.dart';
 import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
@@ -195,18 +195,20 @@ abstract class CommonIntroController extends GetxController
     if (stat == null) {
       return;
     }
+    final balance = coinBalances.main;
     final res = await VideoHttp.coinVideo(
       aid: IdUtils.bv2av(bvid),
       multiply: coin,
       selectLike: coinWithLike ? 1 : 0,
       referer: 'https://www.bilibili.com/video/$bvid',
     );
+    if (!identical(balance, coinBalances.main)) return;
     if (res.isSuccess) {
       SmartDialog.showToast(
         tr('pages.common.common_intro_controller.showtoast_b95df5a5'),
       );
       coinNum.value += coin;
-      GlobalData().afterCoin(coin);
+      balance.spend(coin);
       stat.coin += coin;
       if (coinWithLike && !hasLike.value) {
         stat.like++;

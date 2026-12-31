@@ -30,7 +30,7 @@ import 'package:pilinarafuture/services/service_locator.dart';
 import 'package:pilinarafuture/utils/android/android_helper.dart';
 import 'package:pilinarafuture/utils/bili_utils.dart';
 import 'package:pilinarafuture/utils/feed_back.dart';
-import 'package:pilinarafuture/utils/global_data.dart';
+import 'package:pilinarafuture/features/accounts/application/balance.dart';
 import 'package:pilinarafuture/utils/id_utils.dart';
 import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:pilinarafuture/utils/share_utils.dart';
@@ -471,7 +471,9 @@ class PgcIntroController extends CommonIntroController {
       );
       return;
     }
+    final balance = coinBalances.main;
     final result = await VideoHttp.pgcTriple(epId: epId, seasonId: seasonId);
+    if (!identical(balance, coinBalances.main)) return;
     if (result case Success(:final response)) {
       late final stat = pgcItem.stat;
       if (response.like == 1 && !hasLike.value) {
@@ -481,7 +483,7 @@ class PgcIntroController extends CommonIntroController {
       if (response.coin == 1 && !hasCoin) {
         stat?.coin += 2;
         coinNum.value = 2;
-        GlobalData().afterCoin(2);
+        balance.spend(2);
       }
       if (response.favorite == 1 && !hasFav.value) {
         stat?.favorite++;

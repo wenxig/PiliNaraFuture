@@ -17,7 +17,7 @@ import 'package:pilinarafuture/pages/video/pay_coins/view.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/utils/extension/get_ext.dart';
 import 'package:pilinarafuture/utils/extension/string_ext.dart';
-import 'package:pilinarafuture/utils/global_data.dart';
+import 'package:pilinarafuture/features/accounts/application/balance.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/url_utils.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
@@ -303,6 +303,7 @@ class ArticleController extends CommonDynController
   }
 
   Future<void> onPayCoin(int coin, bool coinWithLike) async {
+    final balance = coinBalances.main;
     final res = await VideoHttp.coinVideo(
       aid: commentId,
       multiply: coin,
@@ -311,10 +312,11 @@ class ArticleController extends CommonDynController
       upid: summary.author?.mid,
       referer: url,
     );
+    if (!identical(balance, coinBalances.main)) return;
     if (res.isSuccess) {
       SmartDialog.showToast(tr('pages.article.controller.showtoast_b95df5a5'));
       coinNum.value += coin;
-      GlobalData().afterCoin(coin);
+      balance.spend(coin);
       final like = stats.value?.like;
       if (coinWithLike && like != null && like.status != true) {
         like

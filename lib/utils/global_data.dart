@@ -5,14 +5,6 @@ import 'package:pilinarafuture/utils/storage_pref.dart';
 class GlobalData {
   int imgQuality = Pref.picQuality;
 
-  num? coins;
-
-  void afterCoin(num coin) {
-    if (coins != null) {
-      coins = coins! - coin;
-    }
-  }
-
   Set<int> blackMids = Pref.blackMids;
   UserVisibility get visibility =>
       UserVisibility(blocked: blackMids, allowed: whitelistMids.containsKey);
