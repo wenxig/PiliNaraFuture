@@ -1,40 +1,63 @@
-import 'package:collection/collection.dart';
 import 'package:flutter/services.dart' show FilteringTextInputFormatter;
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
-import 'package:pilinarafuture/design/confirm_dialog.dart';
 import 'package:pilinarafuture/common/widgets/keep_alive_wrapper.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show tabBarView;
+import 'package:pilinarafuture/design/confirm_dialog.dart';
+import 'package:pilinarafuture/design/load_feedback.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/live/domain/room_rules.dart';
+import 'package:pilinarafuture/features/live/presentation/blocks.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/live/live_info_by_user/shield_user_list.dart';
-import 'package:pilinarafuture/pages/live_dm_block/controller.dart';
 import 'package:pilinarafuture/pages/search/widgets/search_text.dart';
-import 'package:pilinarafuture/utils/utils.dart';
+import 'package:pilinarafuture/runtime/view_model.dart';
 
 class LiveDmBlockPage extends StatefulWidget {
-  const LiveDmBlockPage({super.key});
+  const LiveDmBlockPage({super.key, required this.roomId, this.apply});
+
+  final String roomId;
+  final ApplyRoomBlocks? apply;
 
   @override
   State<LiveDmBlockPage> createState() => _LiveDmBlockPageState();
 }
 
-class _LiveDmBlockPageState extends State<LiveDmBlockPage> {
-  final _controller = Get.put(
-    LiveDmBlockController(),
-    tag: Utils.generateRandomString(8),
-  );
+class _LiveDmBlockPageState extends State<LiveDmBlockPage>
+    with SingleTickerProviderStateMixin, ModelOwner {
+  late final RoomBlocks _rules;
+  late final TabController _tabs;
+
+  @override
+  void initState() {
+    super.initState();
+    _tabs = TabController(length: 2, vsync: this);
+    _rules = own(RoomBlocks(widget.roomId, apply: widget.apply));
+    _feedback(_rules.ready);
+  }
+
+  @override
+  void dispose() {
+    _tabs.dispose();
+    super.dispose();
+  }
+
+  Future<void> _feedback(Future<Failure?> task) async {
+    final error = await task;
+    if (mounted) error?.toast();
+  }
+
   late EdgeInsets padding;
 
   @override
   Widget build(BuildContext context) {
     padding = MediaQuery.viewPaddingOf(context);
     Widget tabBar = TabBar(
-      controller: _controller.tabController,
+      controller: _tabs,
       tabs: [
         Tab(text: tr('pages.live_dm_block.view.text_1f7f0db9')),
         Tab(text: tr('pages.live_dm_block.view.text_0d0e1a86')),
@@ -43,16 +66,16 @@ class _LiveDmBlockPageState extends State<LiveDmBlockPage> {
 
     Widget view = tabBarView(
       hitTestBehavior: .translucent,
-      controller: _controller.tabController,
+      controller: _tabs,
       children: [
         KeepAliveWrapper(
           child: SignalBuilder(
-            builder: (_) => _buildKeyword(_controller.keywordList),
+            builder: (_) => _buildKeyword(_rules.terms),
           ),
         ),
         KeepAliveWrapper(
           child: SignalBuilder(
-            builder: (_) => _buildKeyword(_controller.shieldUserList),
+            builder: (_) => _buildKeyword(_rules.users),
           ),
         ),
       ],
@@ -83,7 +106,7 @@ class _LiveDmBlockPageState extends State<LiveDmBlockPage> {
     );
   }
 
-  Widget _buildKeyword(List list) {
+  Widget _buildKeyword(List<Object> list) {
     if (list.isEmpty) {
       return scrollableError;
     }
@@ -97,13 +120,17 @@ class _LiveDmBlockPageState extends State<LiveDmBlockPage> {
       child: Wrap(
         spacing: 12,
         runSpacing: 12,
-        children: list.mapIndexed((i, e) {
+        children: list.map((e) {
           return SearchText(
             text: e is ShieldUserList ? e.uname : e as String,
             onTap: (value) => showConfirmDialog(
               context: context,
               title: Text(tr('pages.live_dm_block.view.text_657597d8')),
-              onConfirm: () => _controller.onRemove(i, e),
+              onConfirm: () => _feedback(
+                e is ShieldUserList
+                    ? _rules.user(e.uid, add: false)
+                    : _rules.keyword(e as String, add: false),
+              ),
             ),
           );
         }).toList(),
@@ -112,7 +139,7 @@ class _LiveDmBlockPageState extends State<LiveDmBlockPage> {
   }
 
   void _addShieldKeyword() {
-    bool isKeyword = _controller.tabController.index == 0;
+    bool isKeyword = _tabs.index == 0;
     String value = '';
     showConfirmDialog(
       context: context,
@@ -139,7 +166,11 @@ class _LiveDmBlockPageState extends State<LiveDmBlockPage> {
       ),
       onConfirm: () {
         if (value.isNotEmpty) {
-          _controller.addShieldKeyword(isKeyword, value);
+          _feedback(
+            isKeyword
+                ? _rules.keyword(value, add: true)
+                : _rules.user(value, add: true),
+          );
         }
       },
     );

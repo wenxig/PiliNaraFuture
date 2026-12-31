@@ -1,46 +1,30 @@
 part of 'package:pilinarafuture/pages/live_room/controller.dart';
 
 mixin _LiveBlockMixin on _LiveMedalMixin {
-  late final List<String> _keywordList = [];
-  late final Set<int> _shieldUids = {};
+  final _rules = RoomRules();
 
   Future<void> _fetchBlockRules() async {
+    final room = roomId;
     medalController
-      ..roomId = roomId
+      ..roomId = room
       ..targetId = ruid;
 
-    final res = await LiveHttp.getLiveInfoByUser(roomId);
+    final apply = _rules.beginRead(room);
+    final res = await LiveHttp.getLiveInfoByUser(room);
+    if (isControllerClosed || roomId != room) return;
     if (res case Success(:final response)) {
-      final medal = response.medal;
-      if (medal != null) {
+      if (response.medal case final medal?) {
         _handleMedalInfo(medal, isInit: true);
       }
-
-      final shieldInfo = response.shieldInfo;
-      if (shieldInfo == null) return;
-      if (shieldInfo.keywordList case final keywordList?) {
-        _keywordList
-          ..clear()
-          ..addAll(keywordList);
-      }
-      if (shieldInfo.shieldUserList case final shieldUserList?) {
-        _shieldUids
-          ..clear()
-          ..addAll(shieldUserList.map((e) => e.uid));
-      }
+      final shield = response.shieldInfo;
+      apply(
+        shield?.keywordList ?? const [],
+        shield?.shieldUserList?.map((e) => e.uid) ?? const [],
+      );
     }
   }
 
-  void updateBlockRules(List<String> keywords, Iterable<int> uids) {
-    _keywordList
-      ..clear()
-      ..addAll(keywords);
-    _shieldUids
-      ..clear()
-      ..addAll(uids);
-  }
+  ApplyRoomBlocks editBlockRules() => _rules.beginEdit(roomId);
 
-  bool isBlocked(String text, Object uid) {
-    return _keywordList.any(text.contains) || _shieldUids.contains(uid);
-  }
+  bool isBlocked(String text, Object uid) => _rules.blocks(text, uid);
 }

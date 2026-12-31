@@ -75,7 +75,7 @@ class _BottomControlState extends State<BottomControl> with HeaderMixin {
                   nav.open(
                     RouteId.liveDmBlockPage,
                     parameters: {'roomId': liveRoomCtr.roomId.toString()},
-                    arguments: liveRoomCtr,
+                    arguments: liveRoomCtr.editBlockRules(),
                   );
                 } else {
                   SmartDialog.showToast(
