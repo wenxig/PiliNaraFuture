@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/utils/global_data.dart';
+import 'package:pilinarafuture/http/constants.dart';
 import 'package:pilinarafuture/http/api.dart';
 import 'package:pilinarafuture/http/endpoint.dart';
 import 'package:pilinarafuture/http/browser_ua.dart';
@@ -125,15 +127,34 @@ abstract final class SearchHttp {
           return const Error('触发风控');
         }
         try {
+          final visibility = GlobalData().visibility;
           return Success(
             switch (searchType) {
-              .all => SearchVideoData.fromSearchAll(dataData),
-              .video => SearchVideoData.fromJson(dataData),
-              .media_bangumi || .media_ft || .taiwanBangumi || .hongKongBangumi =>
-                SearchPgcData.fromJson(dataData),
-              .live_room => SearchLiveData.fromJson(dataData),
-              .bili_user => SearchUserData.fromJson(dataData),
-              .article => SearchArticleData.fromJson(dataData),
+              .all => SearchVideoData.fromSearchAll(
+                dataData,
+                visibility: visibility,
+                liveOrigin: HttpString.liveUrl,
+              ),
+              .video => SearchVideoData.fromJson(
+                dataData,
+                visibility: visibility,
+              ),
+              .media_bangumi ||
+              .media_ft ||
+              .taiwanBangumi ||
+              .hongKongBangumi => SearchPgcData.fromJson(dataData),
+              .live_room => SearchLiveData.fromJson(
+                dataData,
+                visibility: visibility,
+              ),
+              .bili_user => SearchUserData.fromJson(
+                dataData,
+                visibility: visibility,
+              ),
+              .article => SearchArticleData.fromJson(
+                dataData,
+                visibility: visibility,
+              ),
             } as R,
           );
         } catch (e, s) {
@@ -165,8 +186,10 @@ abstract final class SearchHttp {
       if (res.data['data'] case List list) {
         final target = part != null
             ? list.getOrNull(part - 1)
-            : cid == null ? list.firstOrNull : list.where((e)=> e['cid']==cid).firstOrNull;
-        if(cid!=null && target?['cid']!=cid)return null;
+            : cid == null
+            ? list.firstOrNull
+            : list.where((e) => e['cid'] == cid).firstOrNull;
+        if (cid != null && target?['cid'] != cid) return null;
         if (target != null) {
           return PageItem.fromJson(target);
         }
@@ -204,8 +227,7 @@ abstract final class SearchHttp {
         final (episode, _) = info.findEpisode();
         if (episode != null || servers.isEmpty) return Success(info);
       } else if (servers.isEmpty ||
-          (code != -404 &&
-              !BangumiRoaming.isRegionRestricted(code, message))) {
+          (code != -404 && !BangumiRoaming.isRegionRestricted(code, message))) {
         return Error(message);
       }
     } on DioException catch (error) {

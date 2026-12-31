@@ -7,7 +7,7 @@ import 'dart:math' as math;
 import 'package:pilinarafuture/common/widgets/custom_icon.dart';
 import 'package:pilinarafuture/common/widgets/extra_hittest_stack.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
-import 'package:pilinarafuture/models_new/live/live_superchat/item.dart';
+import 'package:pilinarafuture/pages/live_room/superchat/preview.dart';
 import 'package:pilinarafuture/pages/live_room/superchat/superchat_card.dart';
 import 'package:pilinarafuture/plugin/pl_player/utils/fullscreen.dart';
 import 'package:pilinarafuture/utils/extension/num_ext.dart';
@@ -30,7 +30,7 @@ class _FullScreenScState extends State<FullScreenSc> {
   var _opacity = Pref.fullScreenSCOpacity;
   var _scale = Pref.fullScreenSCScale;
 
-  final _randomSC = SuperChatItem.random;
+  final _randomSC = previewSuperChat();
   late ColorScheme _colorScheme;
 
   @override

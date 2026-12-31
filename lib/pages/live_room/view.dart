@@ -25,7 +25,7 @@ import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show tabBarScrollPhysics;
 import 'package:pilinarafuture/models/common/live/live_contribution_rank_type.dart';
 import 'package:pilinarafuture/models_new/live/live_room_info_h5/data.dart';
-import 'package:pilinarafuture/models_new/live/live_superchat/item.dart';
+import 'package:pilinarafuture/pages/live_room/superchat/preview.dart';
 import 'package:pilinarafuture/domain/danmaku/metadata.dart';
 import 'package:pilinarafuture/pages/fans_medal/controller.dart';
 import 'package:pilinarafuture/pages/fans_medal/medal_setting_mixin.dart';
@@ -587,7 +587,7 @@ class _LiveRoomPageState extends State<LiveRoomPage>
               right: 0,
               child: TextButton(
                 onPressed: () {
-                  final item = SuperChatItem.random;
+                  final item = previewSuperChat();
                   liveController
                     ..fsSC.value = item
                     ..addDm(item);

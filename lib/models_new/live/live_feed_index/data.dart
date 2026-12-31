@@ -1,5 +1,5 @@
 import 'package:pilinarafuture/models_new/live/live_feed_index/card_list.dart';
-import 'package:pilinarafuture/utils/global_data.dart';
+import 'package:pilinarafuture/domain/user_visibility.dart';
 
 class LiveIndexData {
   List<LiveCardList>? cardList;
@@ -12,7 +12,10 @@ class LiveIndexData {
     this.hasMore,
   });
 
-  LiveIndexData.fromJson(Map<String, dynamic> json) {
+  LiveIndexData.fromJson(
+    Map<String, dynamic> json, {
+    required UserVisibility visibility,
+  }) {
     if (json['card_list'] case final List list when list.isNotEmpty) {
       // banner_v2
       // my_idol_v1
@@ -28,7 +31,7 @@ class LiveIndexData {
             break;
           case 'small_card_v1':
             final mid = json['card_data']?['small_card_v1']?['uid'];
-            if (GlobalData().blackMids.contains(mid)) continue;
+            if (visibility.blocked.contains(mid)) continue;
             (cardList ??= <LiveCardList>[]).add(LiveCardList.fromJson(json));
             break;
         }

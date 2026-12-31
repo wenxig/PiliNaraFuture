@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/utils/global_data.dart';
 import 'package:pilinarafuture/models_new/live/room_board.dart';
 
 import 'dart:async';
@@ -248,7 +249,12 @@ abstract final class LiveHttp {
       ),
     );
     if (res.data['code'] == 0) {
-      return Success(LiveIndexData.fromJson(res.data['data']));
+      return Success(
+        LiveIndexData.fromJson(
+          res.data['data'],
+          visibility: GlobalData().visibility,
+        ),
+      );
     } else {
       return Error(res.data['message']);
     }
@@ -326,7 +332,12 @@ abstract final class LiveHttp {
       ),
     );
     if (res.data['code'] == 0) {
-      return Success(LiveSecondData.fromJson(res.data['data']));
+      return Success(
+        LiveSecondData.fromJson(
+          res.data['data'],
+          visibility: GlobalData().visibility,
+        ),
+      );
     } else {
       return Error(res.data['message']);
     }
@@ -640,7 +651,13 @@ abstract final class LiveHttp {
     );
     if (res.data['code'] == 0) {
       try {
-        return Success(SuperChatData.fromJson(res.data['data'], roomId));
+        return Success(
+          SuperChatData.fromJson(
+            res.data['data'],
+            roomId,
+            showMedal: GlobalData().showMedal,
+          ),
+        );
       } catch (e, s) {
         return Error('$e\n\n$s');
       }

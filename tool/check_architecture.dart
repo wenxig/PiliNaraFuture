@@ -145,16 +145,23 @@ final class Architecture {
                   'common',
                   'design',
                   'plugin',
+                  'http',
+                  'services',
+                  'settings',
+                  'package:flutter_smart_dialog',
                   'playback',
                   'package:material_ui',
                   'package:get',
                 }.contains(destination) ||
                 const {
+                  'utils/utils.dart',
+                  'utils/global_data.dart',
+                  'utils/storage_pref.dart',
                   'package:flutter/widgets.dart',
                   'package:flutter/material.dart',
                   'package:flutter/cupertino.dart',
                 }.contains(target))) {
-          yield 'Models cannot import views, navigation or player implementations: $file -> $target';
+          yield 'Models cannot import presentation or application services: $file -> $target';
         }
         if (module == 'router' &&
             const {'pages', 'http', 'grpc'}.contains(destination)) {

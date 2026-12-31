@@ -1,4 +1,3 @@
-import 'package:pilinarafuture/http/constants.dart';
 import 'package:pilinarafuture/models/horizontal_video_model.dart';
 import 'package:pilinarafuture/models/model_avatar.dart';
 import 'package:pilinarafuture/models/model_owner.dart';
@@ -7,7 +6,7 @@ import 'package:pilinarafuture/models/search/search_esports.dart';
 import 'package:pilinarafuture/utils/duration_utils.dart';
 import 'package:pilinarafuture/utils/em.dart';
 import 'package:pilinarafuture/utils/extension/iterable_ext.dart';
-import 'package:pilinarafuture/utils/global_data.dart';
+import 'package:pilinarafuture/domain/user_visibility.dart';
 import 'package:pilinarafuture/utils/parse_int.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
 
@@ -27,10 +26,13 @@ class SearchVideoData extends SearchNumData<SearchVideoItemModel> {
     super.list,
   });
 
-  SearchVideoData.fromJson(Map<String, dynamic> json) {
+  SearchVideoData.fromJson(
+    Map<String, dynamic> json, {
+    required UserVisibility visibility,
+  }) {
     numResults = (json['numResults'] as num?)?.toInt();
     list = (json['result'] as List?)
-        ?.whereNotBlocked((e) => e['mid'])
+        ?.where((e) => visibility.accepts(e['mid']))
         .map((e) => SearchVideoItemModel.fromJson(e))
         .toList();
   }
@@ -40,20 +42,24 @@ class SearchVideoData extends SearchNumData<SearchVideoItemModel> {
   List<SearchActivity>? searchActivity;
   SearchEsports? searchEsports;
 
-  SearchVideoData.fromSearchAll(Map<String, dynamic> json) {
+  SearchVideoData.fromSearchAll(
+    Map<String, dynamic> json, {
+    required UserVisibility visibility,
+    required String liveOrigin,
+  }) {
     numResults = (json['numResults'] as num?)?.toInt();
     if (json['result'] case List result when result.isNotEmpty) {
       for (final item in result) {
         switch (item['result_type']) {
           case 'video':
             list = (item['data'] as List?)
-                ?.whereNotBlocked((e) => e['mid'])
+                ?.where((e) => visibility.accepts(e['mid']))
                 .map((e) => SearchVideoItemModel.fromJson(e))
                 .toList();
           case 'bili_user':
             if (item['data'] case List users when users.isNotEmpty) {
               for (final e in users) {
-                if (!GlobalData().blackMids.contains(e['mid'])) {
+                if (!visibility.blocked.contains(e['mid'])) {
                   (searchUser ??= <SearchUser>[]).add(SearchUser.fromJson(e));
                 }
               }
@@ -68,7 +74,10 @@ class SearchVideoData extends SearchNumData<SearchVideoItemModel> {
             if (item['data'] case List activities when activities.isNotEmpty) {
               for (final e in activities) {
                 if (e['url'] case final String url
-                    when url.startsWith(HttpString.liveUrl)) {
+                    when url == liveOrigin ||
+                        url.startsWith('$liveOrigin/') ||
+                        url.startsWith('$liveOrigin?') ||
+                        url.startsWith('$liveOrigin#')) {
                   final model = SearchActivity.fromJson(e, url);
                   (searchActivity ??= <SearchActivity>[]).add(model);
                 }
@@ -252,10 +261,13 @@ class SearchUserData extends SearchNumData<SearchUserItemModel> {
     super.list,
   });
 
-  SearchUserData.fromJson(Map<String, dynamic> json) {
+  SearchUserData.fromJson(
+    Map<String, dynamic> json, {
+    required UserVisibility visibility,
+  }) {
     numResults = (json['numResults'] as num?)?.toInt();
     list = (json['result'] as List?)
-        ?.whereNotBlocked((e) => e['mid'])
+        ?.where((e) => visibility.accepts(e['mid']))
         .map<SearchUserItemModel>((e) => SearchUserItemModel.fromJson(e))
         .toList();
   }
@@ -329,10 +341,13 @@ class SearchLiveData extends SearchNumData<SearchLiveItemModel> {
     super.list,
   });
 
-  SearchLiveData.fromJson(Map<String, dynamic> json) {
+  SearchLiveData.fromJson(
+    Map<String, dynamic> json, {
+    required UserVisibility visibility,
+  }) {
     numResults = (json['numResults'] as num?)?.toInt();
     list = (json['result'] as List?)
-        ?.whereNotBlocked((e) => e['uid'])
+        ?.where((e) => visibility.accepts(e['uid']))
         .map((e) => SearchLiveItemModel.fromJson(e))
         .toList();
   }
@@ -506,10 +521,13 @@ class SearchArticleData extends SearchNumData<SearchArticleItemModel> {
     super.list,
   });
 
-  SearchArticleData.fromJson(Map<String, dynamic> json) {
+  SearchArticleData.fromJson(
+    Map<String, dynamic> json, {
+    required UserVisibility visibility,
+  }) {
     numResults = (json['numResults'] as num?)?.toInt();
     list = (json['result'] as List?)
-        ?.whereNotBlocked((e) => e['mid'])
+        ?.where((e) => visibility.accepts(e['mid']))
         .map((e) => SearchArticleItemModel.fromJson(e))
         .toList();
   }
