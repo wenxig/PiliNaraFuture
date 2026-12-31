@@ -1,7 +1,6 @@
 part of 'package:pilinarafuture/pages/live_room/controller.dart';
 
 mixin _LiveDMMixin on ViewModel, _LiveDataMixin, _LiveSCMixin, _LiveBlockMixin {
-  LiveDmInfoData? dmInfo;
   final chatDraft = LiveChatDraft();
 
   int builtLength = 0;
@@ -18,11 +17,12 @@ mixin _LiveDMMixin on ViewModel, _LiveDataMixin, _LiveSCMixin, _LiveBlockMixin {
     super.initialize();
   }
 
-  Future<void> prefetchDM() async {
+  Future<void> prefetchDM(bool Function() current) async {
     final res = await LiveHttp.liveRoomDmPrefetch(
       roomId: roomId,
       showMedal: Pref.showMedal,
     );
+    if (disposed || !current()) return;
     if (res case Success(:final response)) {
       if (response != null && response.isNotEmpty) {
         messages.addAll(
@@ -40,21 +40,31 @@ mixin _LiveDMMixin on ViewModel, _LiveDataMixin, _LiveSCMixin, _LiveBlockMixin {
   void refreshMsgIfNeeded() {
     if (shouldRefresh) {
       WidgetsBinding.instance.addPostFrameCallback(
-        (_) => messages.notifyMutation(),
+        (_) {
+          if (!disposed) messages.notifyMutation();
+        },
       );
     }
   }
 
+  Timer? _scrollWindow;
+  bool _scrollPending = false;
   void scrollToBottom() {
-    EasyThrottle.throttle(
-      'liveDm',
-      const Duration(milliseconds: 500),
-      () => WidgetsBinding.instance.addPostFrameCallback(_scrollToBottom),
-    );
+    if (disposed) return;
+    if (_scrollWindow != null) {
+      _scrollPending = true;
+      return;
+    }
+    _scrollPending = false;
+    WidgetsBinding.instance.addPostFrameCallback(_scrollToBottom);
+    _scrollWindow = Timer(const Duration(milliseconds: 500), () {
+      _scrollWindow = null;
+      if (_scrollPending) scrollToBottom();
+    });
   }
 
   void _scrollToBottom([_]) {
-    if (scrollController.hasClients) {
+    if (!disposed && scrollController.hasClients) {
       if (disableAutoScroll.value) return;
       if (AppMotion.reduced) {
         _jumpToBottom();
@@ -79,7 +89,7 @@ mixin _LiveDMMixin on ViewModel, _LiveDataMixin, _LiveSCMixin, _LiveBlockMixin {
   }
 
   void _jumpToBottom([_]) {
-    if (scrollController.hasClients) {
+    if (!disposed && scrollController.hasClients) {
       scrollController.jumpTo(scrollController.position.maxScrollExtent);
     }
   }
@@ -99,6 +109,7 @@ mixin _LiveDMMixin on ViewModel, _LiveDataMixin, _LiveSCMixin, _LiveBlockMixin {
 
   @override
   void release() {
+    _scrollWindow?.cancel();
     messages.clear();
     chatDraft.reset();
     scrollController

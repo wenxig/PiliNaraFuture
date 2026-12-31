@@ -4933,6 +4933,8 @@
   "performance.op.api": "接口请求",
   "performance.op.chatFirstDelta": "AI 首段内容等待",
   "performance.op.chatResponse": "AI 回答总耗时",
+  "performance.op.liveConnect": "直播消息连接",
+  "performance.op.liveMessages": "直播消息解码与分发",
   "performance.op.chatParts": "AI 对话分集字幕加载",
   "performance.op.subtitle": "字幕加载与转换",
   "publish.commentFailed": "转发成功，评论未能发送。",

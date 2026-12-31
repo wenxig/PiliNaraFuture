@@ -7,8 +7,12 @@ mixin _LiveDMStreamMixin
         _LiveSCMixin,
         _LiveDMMixin,
         _LiveBlockMixin {
-  LiveMessageStream? _msgStream;
-  LiveMessageStream? get msgStream => _msgStream;
+  late final _events = RoomEvents(
+    lookup: roomSocket,
+    onMessage: _danmakuListener,
+    onError: (error) =>
+        SmartDialog.showToast(tr('tcp.live.showtoast_3e3153c4', [error])),
+  );
 
   late final headerKey = GlobalKey<TimeBatteryMixin>();
   late final Signal<String> title = signal('');
@@ -36,37 +40,15 @@ mixin _LiveDMStreamMixin
   );
 
   void startLiveMsgStream() {
-    if (messages.isEmpty) {
-      prefetchDM();
-      if (showSuperChat) getSuperChatMsg();
-    }
-    if (_msgStream != null) {
-      return;
-    }
-    if (dmInfo != null) {
-      initDm(dmInfo!);
-      return;
-    }
-    LiveHttp.liveRoomGetDanmakuToken(roomId: roomId).then((res) {
-      if (res case Success(:final response)) {
-        initDm(dmInfo = response);
-      }
-    });
-  }
-
-  Future<void> initDm(LiveDmInfoData info) async {
-    if (info.hostList.isEmpty) return;
-    _msgStream =
-        LiveMessageStream(
-            streamToken: info.token,
-            roomId: roomId,
-            uid: activeAccounts.heartbeat.mid,
-            servers: info.hostList
-                .map((host) => 'wss://${host.host}:${host.wssPort}/sub')
-                .toList(),
-          )
-          ..addEventListener(_danmakuListener)
-          ..init();
+    if (disposed) return;
+    _events.start(
+      roomId,
+      prefetch: (current) {
+        if (messages.isNotEmpty) return;
+        prefetchDM(current);
+        if (showSuperChat) getSuperChatMsg(current);
+      },
+    );
   }
 
   void addDm(dynamic msg, [DanmakuContentItem<DanmakuExtra>? item]) {
@@ -87,7 +69,7 @@ mixin _LiveDMStreamMixin
   }
 
   @pragma('vm:notify-debugger-on-exception')
-  void _danmakuListener(dynamic obj) {
+  void _danmakuListener(RoomEvent obj) {
     try {
       // logger.i(' 原始弹幕消息 ======> ${jsonEncode(obj)}');
       switch (obj['cmd']) {
@@ -246,7 +228,6 @@ mixin _LiveDMStreamMixin
   }
 
   void stopLiveMsgStream() {
-    _msgStream?.close();
-    _msgStream = null;
+    _events.stop();
   }
 }

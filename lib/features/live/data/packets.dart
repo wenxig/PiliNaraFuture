@@ -1,9 +1,8 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:pilinarafuture/features/live/domain/event.dart';
 import 'package:pilinarafuture/http/transport/codec.dart';
-
-typedef RoomEvent = Map<String, dynamic>;
 
 /// Wire format of the existing live message subscription. A websocket frame can
 /// contain many packets. A compressed packet contains another batch of packets.

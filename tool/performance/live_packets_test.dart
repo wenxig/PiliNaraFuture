@@ -3,7 +3,8 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:pilinarafuture/tcp/live.dart';
+import 'package:pilinarafuture/features/live/data/packets.dart';
+import 'package:pilinarafuture/features/live/domain/event.dart';
 
 Uint8List _batch(int count) {
   final buffer = BytesBuilder(copy: false);
@@ -25,21 +26,14 @@ Uint8List _batch(int count) {
 
 void main() {
   test('decode concatenated room messages with complete delivery', () {
-    final stream = LiveMessageStream(
-      streamToken: '',
-      roomId: 1,
-      uid: 0,
-      servers: [],
-    );
     var last = 0;
     var delivered = 0;
-    void receive(dynamic message) {
+    void receive(RoomEvent message) {
       final index = message['index'] as int;
       if (index == last + 1) delivered++;
       last = index;
     }
 
-    stream.addEventListener(receive);
     for (final count in [128, 1024, 4096, 16384]) {
       final bytes = _batch(count);
       final samples = <int>[];
@@ -48,7 +42,7 @@ void main() {
         last = 0;
         delivered = 0;
         final clock = Stopwatch()..start();
-        stream.onData(bytes);
+        LivePackets.decode(bytes, receive, () {});
         samples.add(clock.elapsedMicroseconds);
         totals.add(delivered);
       }

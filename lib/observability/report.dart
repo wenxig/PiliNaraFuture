@@ -43,6 +43,8 @@ enum Operation {
   chatParts,
   chatResponse,
   chatFirstDelta,
+  liveConnect,
+  liveMessages,
   commentFilter,
   searchFilter,
   imageUpload,

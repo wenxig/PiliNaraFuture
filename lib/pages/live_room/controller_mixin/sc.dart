@@ -22,9 +22,9 @@ mixin _LiveSCMixin on ViewModel, _LiveDataMixin {
     super.initialize();
   }
 
-  Future<void> getSuperChatMsg() async {
+  Future<void> getSuperChatMsg(bool Function() current) async {
     final res = await LiveHttp.superChatMsg(roomId);
-    if (disposed) return;
+    if (disposed || !current()) return;
     if (res.dataOrNull?.list case final list? when list.isNotEmpty) {
       superChatMsg.addAll(list);
     }
