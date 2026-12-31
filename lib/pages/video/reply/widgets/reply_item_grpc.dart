@@ -53,6 +53,7 @@ import 'package:pilinarafuture/pages/video/reply_reply/tree.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/services/ai_reply/filter.dart';
 import 'package:pilinarafuture/settings/settings.dart';
+import 'package:pilinarafuture/settings/thumbnail.dart';
 import 'package:pilinarafuture/utils/app_scheme.dart';
 import 'package:pilinarafuture/utils/bili_utils.dart';
 import 'package:pilinarafuture/utils/color_utils.dart';
@@ -64,7 +65,6 @@ import 'package:pilinarafuture/utils/extension/selectable_region_ext.dart';
 import 'package:pilinarafuture/utils/extension/string_ext.dart';
 import 'package:pilinarafuture/utils/extension/theme_ext.dart';
 import 'package:pilinarafuture/utils/feed_back.dart';
-import 'package:pilinarafuture/utils/image_utils.dart';
 import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
@@ -220,7 +220,7 @@ Widget _replyHeaderLayout({
         child: CachedNetworkImage(
           height: cardHeight,
           memCacheHeight: cardHeight.cacheSize(context),
-          imageUrl: ImageUtils.safeThumbnailUrl(cardImage),
+          imageUrl: safeThumbnailUrl(cardImage),
           placeholder: (_, _) => const SizedBox.shrink(),
         ),
       ),
@@ -1061,7 +1061,7 @@ class ReplyItemGrpc extends StatelessWidget {
               height: 19,
               memCacheHeight: 19.cacheSize(context),
               color: colorScheme.primary,
-              imageUrl: ImageUtils.thumbnailUrl(url.prefixIcon),
+              imageUrl: thumbnailUrl(url.prefixIcon),
               placeholder: (_, _) => const SizedBox.shrink(),
             ),
           ),

@@ -1,10 +1,14 @@
 import 'dart:io' show File;
 
-import 'package:pilinarafuture/utils/platform_utils.dart';
+import 'package:audio_service/audio_service.dart';
+import 'package:audio_service_mpris/audio_service_mpris.dart';
+import 'package:collection/collection.dart';
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:get/get.dart';
-import 'package:pilinarafuture/pages/audio/controller.dart';
+import 'package:path/path.dart' as path;
 
 import 'package:pilinarafuture/common/constants.dart';
+import 'package:pilinarafuture/domain/media_files.dart';
 import 'package:pilinarafuture/grpc/bilibili/app/listener/v1.pb.dart'
     show DetailItem;
 import 'package:pilinarafuture/models_new/download/bili_download_entry_info.dart';
@@ -12,6 +16,7 @@ import 'package:pilinarafuture/models_new/live/live_room_info_h5/data.dart';
 import 'package:pilinarafuture/models_new/pgc/pgc_info_model/episode.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/data.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/page.dart';
+import 'package:pilinarafuture/pages/audio/controller.dart';
 import 'package:pilinarafuture/pages/common/common_intro_controller.dart';
 import 'package:pilinarafuture/pages/live_room/controller.dart';
 import 'package:pilinarafuture/pages/video/introduction/local/controller.dart';
@@ -19,16 +24,11 @@ import 'package:pilinarafuture/pages/video/introduction/pgc/controller.dart';
 import 'package:pilinarafuture/pages/video/introduction/ugc/controller.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/play_status.dart';
+import 'package:pilinarafuture/settings/thumbnail.dart';
 import 'package:pilinarafuture/utils/android/android_helper.dart';
 import 'package:pilinarafuture/utils/device_utils.dart';
-import 'package:pilinarafuture/utils/image_utils.dart';
-import 'package:pilinarafuture/domain/media_files.dart';
+import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
-import 'package:audio_service/audio_service.dart';
-import 'package:audio_service_mpris/audio_service_mpris.dart';
-import 'package:collection/collection.dart';
-import 'package:flutter/foundation.dart' show kDebugMode;
-import 'package:path/path.dart' as path;
 
 Future<VideoPlayerServiceHandler> initAudioService() {
   if (PlatformUtils.isLinux) {
@@ -441,7 +441,7 @@ class VideoPlayerServiceHandler extends BaseAudioHandler with SeekHandler {
     // Windows SMTC 弹窗由 shell 进程渲染，仅支持系统内置解码器，WebP 会静默不显示，
     // 将图床处理参数的 .webp 后缀换为 .jpg（由图床转码），其他平台维持原状
     Uri getUri(String? cover) {
-      String url = ImageUtils.safeThumbnailUrl(cover);
+      String url = safeThumbnailUrl(cover);
       if (PlatformUtils.isWindows &&
           url.contains('@') &&
           url.endsWith('.webp')) {

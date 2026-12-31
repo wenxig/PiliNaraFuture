@@ -30,12 +30,12 @@ import 'package:pilinarafuture/pages/dynamics/controller.dart';
 import 'package:pilinarafuture/pages/save_panel/view.dart';
 import 'package:pilinarafuture/pages/setting/dynamics_setting.dart';
 import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/settings/thumbnail.dart';
 import 'package:pilinarafuture/utils/bili_utils.dart';
 import 'package:pilinarafuture/utils/color_utils.dart';
 import 'package:pilinarafuture/utils/date_utils.dart';
 import 'package:pilinarafuture/utils/extension/theme_ext.dart';
 import 'package:pilinarafuture/utils/feed_back.dart';
-import 'package:pilinarafuture/utils/image_utils.dart';
 import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:pilinarafuture/utils/request_utils.dart';
 import 'package:pilinarafuture/utils/share_utils.dart';
@@ -210,7 +210,7 @@ class AuthorPanel extends StatelessWidget {
               child: CachedNetworkImage(
                 height: height,
                 memCacheHeight: height.cacheSize(context),
-                imageUrl: ImageUtils.safeThumbnailUrl(
+                imageUrl: safeThumbnailUrl(
                   moduleAuthor.decorate!.cardUrl,
                 ),
                 placeholder: (_, _) => const SizedBox.shrink(),

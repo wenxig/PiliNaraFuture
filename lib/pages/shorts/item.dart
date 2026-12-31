@@ -30,7 +30,7 @@ import 'package:pilinarafuture/plugin/pl_player/platform/player.dart';
 import 'package:pilinarafuture/plugin/pl_player/platform/video.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/settings/settings.dart';
-import 'package:pilinarafuture/utils/image_utils.dart';
+import 'package:pilinarafuture/settings/thumbnail.dart';
 import 'package:pilinarafuture/utils/num_utils.dart';
 import 'package:pilinarafuture/utils/shorts_gate.dart';
 import 'package:pilinarafuture/utils/video_utils.dart';
@@ -505,7 +505,7 @@ class _ShortsItemState extends State<ShortsItem> with TickerProviderStateMixin {
                   child: Transform.scale(
                     scale: 1.15,
                     child: CachedNetworkImage(
-                      imageUrl: ImageUtils.thumbnailUrl(cover),
+                      imageUrl: thumbnailUrl(cover),
                       fit: BoxFit.cover,
                       memCacheWidth: 480,
                       placeholder: (_, _) =>

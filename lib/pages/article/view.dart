@@ -46,13 +46,13 @@ import 'package:pilinarafuture/pages/common/dyn/common_dyn_page.dart';
 import 'package:pilinarafuture/pages/dynamics_repost/view.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/settings/settings.dart';
+import 'package:pilinarafuture/settings/thumbnail.dart';
 import 'package:pilinarafuture/utils/app_scheme.dart';
 import 'package:pilinarafuture/utils/date_utils.dart';
 import 'package:pilinarafuture/utils/extension/get_ext.dart';
 import 'package:pilinarafuture/utils/extension/scroll_controller_ext.dart';
 import 'package:pilinarafuture/utils/font_utils.dart';
 import 'package:pilinarafuture/utils/grid.dart';
-import 'package:pilinarafuture/utils/image_utils.dart';
 import 'package:pilinarafuture/utils/num_utils.dart';
 import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:pilinarafuture/utils/share_utils.dart';
@@ -840,7 +840,7 @@ class _ArticlePageState extends CommonDynPageState<ArticlePage>
                         memCacheWidth: memCacheWidth,
                         memCacheHeight: memCacheHeight,
                         fit: pic.isLongPic == true ? BoxFit.cover : null,
-                        imageUrl: ImageUtils.thumbnailUrl(pic.url, 60),
+                        imageUrl: thumbnailUrl(pic.url, 60),
                         fadeInDuration: const Duration(milliseconds: 120),
                         fadeOutDuration: const Duration(milliseconds: 120),
                         placeholder: (_, _) => const SizedBox.shrink(),

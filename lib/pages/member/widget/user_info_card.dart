@@ -34,13 +34,13 @@ import 'package:pilinarafuture/pages/member_guard/view.dart';
 import 'package:pilinarafuture/pages/member_upower_rank/view.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/routes/_session/whisper-detail/input.dart';
+import 'package:pilinarafuture/settings/thumbnail.dart';
 import 'package:pilinarafuture/utils/app_scheme.dart';
 import 'package:pilinarafuture/utils/bili_colors.dart';
 import 'package:pilinarafuture/utils/bili_utils.dart';
 import 'package:pilinarafuture/utils/color_utils.dart';
 import 'package:pilinarafuture/utils/extension/string_ext.dart';
 import 'package:pilinarafuture/utils/extension/theme_ext.dart';
-import 'package:pilinarafuture/utils/image_utils.dart';
 import 'package:pilinarafuture/utils/num_utils.dart';
 import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
@@ -266,7 +266,7 @@ class UserInfoCard extends StatelessWidget {
             ),
           // if (card.nameplate?.imageSmall?.isNotEmpty ?? false)
           //   CachedNetworkImage(
-          //     imageUrl: ImageUtils.thumbnailUrl(card.nameplate!.imageSmall!),
+          //     imageUrl: thumbnailUrl(card.nameplate!.imageSmall!),
           //     height: 20,
           //     placeholder: (context, url) {
           //       return const SizedBox.shrink();
@@ -690,7 +690,7 @@ class UserInfoCard extends StatelessWidget {
           gaplessPlayback: true,
           width: width,
           memCacheWidth: width.cacheSize(context),
-          imageUrl: ImageUtils.thumbnailUrl(imgUrl),
+          imageUrl: thumbnailUrl(imgUrl),
           placeholder: (_, _) =>
               const SizedBox(width: .infinity, height: kHeaderHeight),
           color: isLight ? const Color(0x5DFFFFFF) : const Color(0x8D000000),
@@ -729,7 +729,7 @@ class UserInfoCard extends StatelessWidget {
             CachedNetworkImage(
               height: 20,
               memCacheHeight: 20.cacheSize(context),
-              imageUrl: ImageUtils.thumbnailUrl(icon),
+              imageUrl: thumbnailUrl(icon),
               placeholder: (_, _) => const SizedBox.shrink(),
               fadeInDuration: .zero,
               fadeOutDuration: .zero,

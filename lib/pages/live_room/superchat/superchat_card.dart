@@ -14,6 +14,7 @@ import 'package:pilinarafuture/models/common/super_chat_time_type.dart';
 import 'package:pilinarafuture/models_new/live/live_superchat/item.dart';
 import 'package:pilinarafuture/pages/member/widget/medal_widget.dart';
 import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/settings/thumbnail.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/app_scheme.dart';
 import 'package:pilinarafuture/utils/color_utils.dart';
@@ -252,7 +253,7 @@ Widget _build({
           : DecorationImage(
               alignment: .topRight,
               image: CachedNetworkImageProvider(
-                ImageUtils.safeThumbnailUrl(item.backgroundImage),
+                safeThumbnailUrl(item.backgroundImage),
               ),
             ),
     ),

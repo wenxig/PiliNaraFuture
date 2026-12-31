@@ -60,9 +60,9 @@ import 'package:pilinarafuture/services/pip_overlay_service.dart';
 import 'package:pilinarafuture/services/pip_transition_coordinator.dart';
 import 'package:pilinarafuture/services/service_locator.dart';
 import 'package:pilinarafuture/settings/appearance.dart';
+import 'package:pilinarafuture/settings/thumbnail.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/extension/theme_ext.dart';
-import 'package:pilinarafuture/utils/image_utils.dart';
 import 'package:pilinarafuture/utils/max_screen_size.dart';
 import 'package:pilinarafuture/utils/mobile_observer.dart';
 import 'package:pilinarafuture/utils/num_utils.dart';
@@ -695,7 +695,7 @@ class _LiveRoomPageState extends State<LiveRoomPage>
               CachedNetworkImage(
                 fit: BoxFit.cover,
                 memCacheWidth: width.cacheSize(context),
-                imageUrl: ImageUtils.safeThumbnailUrl(cover),
+                imageUrl: safeThumbnailUrl(cover),
                 placeholder: (_, _) => const SizedBox.shrink(),
                 errorBuilder: (_, _, _) =>
                     const ColoredBox(color: Colors.black),
@@ -1104,7 +1104,7 @@ class _LiveRoomPageState extends State<LiveRoomPage>
                       height: maxHeight,
                       gaplessPlayback: true,
                       memCacheWidth: maxWidth.cacheSize(context),
-                      imageUrl: ImageUtils.safeThumbnailUrl(appBackground),
+                      imageUrl: safeThumbnailUrl(appBackground),
                       placeholder: (_, _) => const SizedBox.shrink(),
                     );
                   } else {

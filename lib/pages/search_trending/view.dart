@@ -18,11 +18,11 @@ import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/search/search_trending/list.dart';
 import 'package:pilinarafuture/pages/search_trending/controller.dart';
 import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/settings/thumbnail.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/color_utils.dart';
 import 'package:pilinarafuture/utils/extension/get_ext.dart';
 import 'package:pilinarafuture/utils/extension/size_ext.dart';
-import 'package:pilinarafuture/utils/image_utils.dart';
 
 class SearchTrendingPage extends StatefulWidget {
   const SearchTrendingPage({super.key});
@@ -183,7 +183,7 @@ class _SearchTrendingPageState extends State<SearchTrendingPage> {
                       CachedNetworkImage(
                         height: 16,
                         memCacheHeight: 16.cacheSize(context),
-                        imageUrl: ImageUtils.thumbnailUrl(item.icon!),
+                        imageUrl: thumbnailUrl(item.icon!),
                         placeholder: (_, _) => const SizedBox.shrink(),
                       ),
                     ] else if (item.showLiveIcon == true) ...[

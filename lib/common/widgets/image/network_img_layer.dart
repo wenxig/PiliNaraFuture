@@ -1,11 +1,12 @@
+import 'package:material_ui/material_ui.dart';
+
 import 'package:pilinarafuture/common/assets.dart';
 import 'package:pilinarafuture/common/style.dart';
-import 'package:pilinarafuture/models/common/image_type.dart';
-import 'package:pilinarafuture/design/image_dimensions.dart';
-import 'package:pilinarafuture/utils/image_utils.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/common/widgets/image/platform_image.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:pilinarafuture/design/image_dimensions.dart';
+import 'package:pilinarafuture/models/common/image_type.dart';
+import 'package:pilinarafuture/settings/thumbnail.dart';
+import 'package:pilinarafuture/utils/storage_pref.dart';
 
 class NetworkImgLayer extends StatelessWidget {
   const NetworkImgLayer({
@@ -72,7 +73,7 @@ class NetworkImgLayer extends StatelessWidget {
     }
     return CachedNetworkImage(
       gaplessPlayback: true,
-      imageUrl: ImageUtils.thumbnailUrl(src, quality),
+      imageUrl: thumbnailUrl(src, quality),
       width: width,
       height: height,
       memCacheWidth: memCacheWidth,

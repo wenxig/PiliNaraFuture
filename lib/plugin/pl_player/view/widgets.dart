@@ -463,7 +463,7 @@ Future<ui.Image?> _getImg(String url) async {
   final cacheKey = Utils.getFileName(url, fileExt: false);
   try {
     final fileInfo = await CacheManager.manager.getSingleFile(
-      ImageUtils.safeThumbnailUrl(url),
+      safeThumbnailUrl(url),
       key: cacheKey,
       headers: Constants.baseHeaders,
     );

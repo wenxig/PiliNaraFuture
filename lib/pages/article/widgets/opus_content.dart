@@ -34,9 +34,9 @@ import 'package:pilinarafuture/models/dynamics/result.dart';
 import 'package:pilinarafuture/pages/article/widgets/reading_settings.dart';
 import 'package:pilinarafuture/pages/dynamics/widgets/vote.dart';
 import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/settings/thumbnail.dart';
 import 'package:pilinarafuture/utils/app_scheme.dart';
 import 'package:pilinarafuture/utils/extension/theme_ext.dart';
-import 'package:pilinarafuture/utils/image_utils.dart';
 import 'package:pilinarafuture/utils/num_utils.dart';
 import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:pilinarafuture/utils/parse_string.dart';
@@ -378,7 +378,7 @@ class OpusContent extends StatelessWidget {
                   height: height,
                   gaplessPlayback: true,
                   memCacheWidth: width.cacheSize(context),
-                  imageUrl: ImageUtils.thumbnailUrl(pic.url!, 60),
+                  imageUrl: thumbnailUrl(pic.url!, 60),
                   fadeInDuration: const Duration(milliseconds: 120),
                   fadeOutDuration: const Duration(milliseconds: 120),
                   placeholder: (_, _) => Image.asset(Assets.loading),
@@ -418,7 +418,7 @@ class OpusContent extends StatelessWidget {
                   width: maxWidth,
                   gaplessPlayback: true,
                   memCacheWidth: maxWidth.cacheSize(context),
-                  imageUrl: ImageUtils.thumbnailUrl(pic.url!),
+                  imageUrl: thumbnailUrl(pic.url!),
                   placeholder: (_, _) => const SizedBox.shrink(),
                 );
               } else {
@@ -1299,7 +1299,7 @@ Widget moduleBlockedItem(
               fit: .fill,
               image: ResizeImage(
                 CachedNetworkImageProvider(
-                  ImageUtils.thumbnailUrl(
+                  thumbnailUrl(
                     isDarkMode
                         ? moduleBlocked.bgImg!.imgDark
                         : moduleBlocked.bgImg!.imgDay,
@@ -1317,7 +1317,7 @@ Widget moduleBlockedItem(
       memCacheWidth: width.cacheSize(context),
       fit: .contain,
       gaplessPlayback: true,
-      imageUrl: ImageUtils.thumbnailUrl(
+      imageUrl: thumbnailUrl(
         isDarkMode ? moduleBlocked.icon!.imgDark : moduleBlocked.icon!.imgDay,
       ),
       placeholder: (_, _) => const SizedBox.shrink(),
@@ -1354,7 +1354,7 @@ Widget moduleBlockedItem(
               gaplessPlayback: true,
               memCacheHeight: 16.cacheSize(context),
               placeholder: (_, _) => const SizedBox.shrink(),
-              imageUrl: ImageUtils.safeThumbnailUrl(moduleBlocked.button!.icon),
+              imageUrl: safeThumbnailUrl(moduleBlocked.button!.icon),
             ),
           Text(moduleBlocked.button!.text ?? ''),
         ],

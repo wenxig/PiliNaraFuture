@@ -1,8 +1,3 @@
-import 'package:pilinarafuture/common/assets.dart';
-import 'package:pilinarafuture/models_new/search/search_trending/list.dart';
-import 'package:pilinarafuture/utils/extension/string_ext.dart';
-import 'package:pilinarafuture/utils/image_utils.dart';
-import 'package:pilinarafuture/common/widgets/image/platform_image.dart';
 import 'package:flutter/rendering.dart'
     show
         ContainerRenderObjectMixin,
@@ -10,6 +5,12 @@ import 'package:flutter/rendering.dart'
         RenderBoxContainerDefaultsMixin,
         BoxHitTestResult;
 import 'package:material_ui/material_ui.dart';
+
+import 'package:pilinarafuture/common/assets.dart';
+import 'package:pilinarafuture/common/widgets/image/platform_image.dart';
+import 'package:pilinarafuture/models_new/search/search_trending/list.dart';
+import 'package:pilinarafuture/settings/thumbnail.dart';
+import 'package:pilinarafuture/utils/extension/string_ext.dart';
 
 class SliverHotKeyword extends StatelessWidget {
   final List<SearchTrendingItemModel> hotSearchList;
@@ -66,7 +67,7 @@ class SliverHotKeyword extends StatelessWidget {
                               child: CachedNetworkImage(
                                 height: 15,
                                 memCacheHeight: cacheHeight,
-                                imageUrl: ImageUtils.thumbnailUrl(i.icon!),
+                                imageUrl: thumbnailUrl(i.icon!),
                                 placeholder: (_, _) => const SizedBox.shrink(),
                               ),
                             )

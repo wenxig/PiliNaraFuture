@@ -1,0 +1,38 @@
+{
+  "environment": "Intel macOS, Flutter test JIT",
+  "beforeRevision": "b98237133",
+  "urlsPerRound": 100000,
+  "warmupRounds": 1,
+  "measuredRounds": 8,
+  "distinctInputs": 256,
+  "before": {
+    "outputCharacters": 83362500,
+    "elapsedUs": [
+      625902,
+      434223,
+      541102,
+      843950,
+      491675,
+      512801,
+      439996,
+      412715,
+      392235
+    ],
+    "medianUs": 465835.5
+  },
+  "after": {
+    "outputCharacters": 83362500,
+    "elapsedUs": [
+      235578,
+      201012,
+      209382,
+      192640,
+      193679,
+      195537,
+      194168,
+      196150,
+      193785
+    ],
+    "medianUs": 194852.5
+  }
+}

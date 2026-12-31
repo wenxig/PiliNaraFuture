@@ -29,13 +29,13 @@ import 'package:pilinarafuture/models_new/emote/emote.dart' as e;
 import 'package:pilinarafuture/models_new/live/live_emote/emoticon.dart';
 import 'package:pilinarafuture/pages/common/publish/common_publish_page.dart';
 import 'package:pilinarafuture/pages/dynamics_mention/view.dart';
+import 'package:pilinarafuture/settings/thumbnail.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/cache_manager.dart';
 import 'package:pilinarafuture/utils/extension/file_ext.dart';
 import 'package:pilinarafuture/utils/extension/string_ext.dart';
 import 'package:pilinarafuture/utils/extension/theme_ext.dart';
 import 'package:pilinarafuture/utils/feed_back.dart';
-import 'package:pilinarafuture/utils/image_utils.dart';
 import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 
@@ -150,7 +150,7 @@ abstract class CommonRichTextPubPageState<T extends CommonRichTextPubPage>
                   cacheHeight: height.cacheSize(context),
                 ),
                 OpusPicModel e => CachedNetworkImage(
-                  imageUrl: ImageUtils.thumbnailUrl(e.url!),
+                  imageUrl: thumbnailUrl(e.url!),
                   height: height,
                   filterQuality: .low,
                   memCacheHeight: height.cacheSize(context),

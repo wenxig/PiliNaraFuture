@@ -1,14 +1,22 @@
-import 'package:pilinarafuture/i18n/strings.dart';
-
 import 'dart:async' show FutureOr;
-import 'dart:io' show File;
 import 'dart:convert' show base64Encode;
-import 'dart:math' as math;
+import 'dart:io' show File;
 import 'dart:typed_data' show Uint8List;
 import 'dart:ui' as ui;
 
+import 'package:clipboard/clipboard.dart';
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+import 'package:live_photo_maker/live_photo_maker.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:nativeapi/nativeapi.dart' as nativeapi show Clipboard, Image;
+import 'package:path/path.dart' as path;
+import 'package:saver_gallery/saver_gallery.dart';
+import 'package:share_plus/share_plus.dart';
+
 import 'package:pilinarafuture/common/constants.dart';
 import 'package:pilinarafuture/http/client.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/utils/cache_manager.dart';
 import 'package:pilinarafuture/utils/device_utils.dart';
 import 'package:pilinarafuture/utils/extension/file_ext.dart';
@@ -19,15 +27,6 @@ import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/utils/share_utils.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/utils.dart';
-import 'package:clipboard/clipboard.dart';
-import 'package:file_picker/file_picker.dart';
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:live_photo_maker/live_photo_maker.dart';
-import 'package:material_ui/material_ui.dart';
-import 'package:nativeapi/nativeapi.dart' as nativeapi show Clipboard, Image;
-import 'package:path/path.dart' as path;
-import 'package:saver_gallery/saver_gallery.dart';
-import 'package:share_plus/share_plus.dart';
 
 abstract final class ImageUtils {
   static bool silentDownImg = Pref.silentDownImg;
@@ -312,43 +311,6 @@ abstract final class ImageUtils {
     } finally {
       if (!silentDownImg) SmartDialog.dismiss(status: .loading);
     }
-  }
-
-  static final _suffixRegex = RegExp(
-    r'\.(jpg|jpeg|png|webp|gif|avif)$',
-    caseSensitive: false,
-  );
-  static String safeThumbnailUrl(String? src) {
-    if (src != null && _suffixRegex.hasMatch(src)) {
-      return thumbnailUrl(src);
-    }
-    return src.http2https;
-  }
-
-  static final _thumbRegex = RegExp(
-    r'(@(\d+[a-z]_?)*)(\..*)?$',
-    caseSensitive: false,
-  );
-  static String thumbnailUrl(String? src, [int maxQuality = 1]) {
-    if (src != null && maxQuality != 100) {
-      maxQuality = math.max(maxQuality, Pref.picQuality);
-      bool hasMatch = false;
-      src = src.splitMapJoin(
-        _thumbRegex,
-        onMatch: (match) {
-          hasMatch = true;
-          String suffix = match.group(3) ?? '.webp';
-          return '${match.group(1)}_${maxQuality}q$suffix';
-        },
-        onNonMatch: (String str) {
-          return str;
-        },
-      );
-      if (!hasMatch) {
-        src += '@${maxQuality}q.webp';
-      }
-    }
-    return src.http2https;
   }
 
   static Future<Uint8List?> uiImageToPngBytes(

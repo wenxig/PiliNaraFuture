@@ -63,3 +63,9 @@ dart tool/performance/compare.dart build/measure/before.json build/measure/after
 在 Intel Mac 的 Flutter 测试运行器中，将同一个 `assets/fonts/digital_id_num.ttf` 按不同字体族名注册，三轮分别按旧新、新旧、旧新顺序交替加载。对调用方沿用启动时的 2 秒等待上限，计时后再次请求已注册字体，检查引擎成功装载后不再重复注册。
 
 [六次计时](performance/font-load.json)中的旧版均已注册成功但等待超时。新版成功返回，用时 6.737、2.305、1.427 毫秒。超时仅代表已等待至少 2 秒。该对照只度量调用方的等待，不能外推为每次启动都快 2 秒。修复后在设置里录制性能时，装载会分别计为完成、取消或失败，字体名称和本地路径不参与记录。执行 `./tool/test.sh --no-pub test/utils/font_loading_test.dart` 可复核完成、失败重试和脱敏行为。
+
+## 卡片缩略图地址
+
+运行 `./tool/test.sh --no-pub tool/performance/thumbnail_test.dart -r expanded`。以 256 个有无裁剪参数和不同协议的合成地址为输入，最低画质在 1 和 80 之间切换，用户配置为 65。旧版在 b98237133 上调用 `ImageUtils.thumbnailUrl`。新版使用相同参数调用 `thumbnailUrl`。
+
+[两组九轮计时](performance/thumbnail.json)均在 Intel Mac 的 Flutter 测试运行器中完成。去除预热轮后，每 10 万次处理耗时中位数从 465.84 毫秒降至 194.85 毫秒，累计输出字符数相同。另用固定随机种子对照了 45,000 组输入，两种入口的输出均与旧实现逐字相同。计时仅覆盖 JIT 下的地址生成，不含网络、图片解码和页面绘制。

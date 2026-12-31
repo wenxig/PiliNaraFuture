@@ -1,18 +1,18 @@
-import 'package:pilinarafuture/common/widgets/video_card/cover_flight.dart';
-import 'package:pilinarafuture/router/navigation.dart';
-
 import 'dart:math' as math;
 
+import 'package:material_ui/material_ui.dart';
+
 import 'package:pilinarafuture/common/style.dart';
+import 'package:pilinarafuture/common/widgets/image/platform_image.dart';
+import 'package:pilinarafuture/common/widgets/sliver/sliver_reverse.dart';
+import 'package:pilinarafuture/common/widgets/video_card/cover_flight.dart';
+import 'package:pilinarafuture/design/image_dimensions.dart';
 import 'package:pilinarafuture/models_new/article/article_view/ops.dart';
 import 'package:pilinarafuture/pages/article/widgets/reading_settings.dart';
-import 'package:pilinarafuture/common/widgets/sliver/sliver_reverse.dart';
 import 'package:pilinarafuture/pages/dynamics/widgets/vote.dart';
+import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/settings/thumbnail.dart';
 import 'package:pilinarafuture/utils/app_scheme.dart';
-import 'package:pilinarafuture/design/image_dimensions.dart';
-import 'package:pilinarafuture/utils/image_utils.dart';
-import 'package:pilinarafuture/common/widgets/image/platform_image.dart';
-import 'package:material_ui/material_ui.dart';
 
 class ArticleOpus extends StatelessWidget {
   const ArticleOpus({
@@ -90,7 +90,7 @@ class ArticleOpus extends StatelessWidget {
                           height: height,
                           gaplessPlayback: true,
                           memCacheWidth: width.cacheSize(context),
-                          imageUrl: ImageUtils.thumbnailUrl(card.url, 60),
+                          imageUrl: thumbnailUrl(card.url, 60),
                           placeholder: (_, _) => const SizedBox.shrink(),
                         ),
                       ),

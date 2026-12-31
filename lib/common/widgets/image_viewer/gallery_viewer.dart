@@ -48,6 +48,7 @@ import 'package:pilinarafuture/models/common/image_preview_type.dart';
 import 'package:pilinarafuture/plugin/pl_player/platform/player.dart';
 import 'package:pilinarafuture/plugin/pl_player/platform/video.dart';
 import 'package:pilinarafuture/plugin/pl_player/utils/fullscreen.dart';
+import 'package:pilinarafuture/settings/thumbnail.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/device_utils.dart';
 import 'package:pilinarafuture/utils/extension/num_ext.dart';
@@ -139,9 +140,7 @@ class _GalleryViewerState extends State<GalleryViewer>
   bool _dragging = false;
 
   String _getActualUrl(String url) {
-    return _quality != 100
-        ? ImageUtils.thumbnailUrl(url, _quality)
-        : url.http2https;
+    return _quality != 100 ? thumbnailUrl(url, _quality) : url.http2https;
   }
 
   Future<void> _initPlayer() async {
@@ -512,7 +511,7 @@ class _GalleryViewerState extends State<GalleryViewer>
                     _containerSize.width.cacheSize(context),
                     null,
                     CachedNetworkImageProvider(
-                      ImageUtils.thumbnailUrl(item.url, widget.quality),
+                      thumbnailUrl(item.url, widget.quality),
                     ),
                   ),
                   minScale: widget.minScale,
@@ -532,7 +531,7 @@ class _GalleryViewerState extends State<GalleryViewer>
                 //   fadeOutDuration: Duration.zero,
                 //   // fit: isLongPic ? .fitWidth : null,
                 //   // alignment: isLongPic ? .topCenter : .center,
-                //   imageUrl: ImageUtils.thumbnailUrl(item.url, widget.quality),
+                //   imageUrl: thumbnailUrl(item.url, widget.quality),
                 //   placeholder: (_, _) => const SizedBox.expand(),
                 // );
               }

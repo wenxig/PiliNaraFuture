@@ -1,10 +1,15 @@
-import 'package:pilinarafuture/common/widgets/video_card/cover_flight.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
+import 'package:material_ui/material_ui.dart';
+
 import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/badge.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
+import 'package:pilinarafuture/common/widgets/image/platform_image.dart';
+import 'package:pilinarafuture/common/widgets/video_card/cover_flight.dart';
+import 'package:pilinarafuture/design/image_dimensions.dart';
 import 'package:pilinarafuture/grpc/bilibili/app/listener/v1.pbenum.dart'
     show PlaylistSource;
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/dynamics/result.dart';
 import 'package:pilinarafuture/pages/audio/view.dart';
 import 'package:pilinarafuture/pages/dynamics/widgets/forward_panel.dart';
@@ -12,12 +17,8 @@ import 'package:pilinarafuture/pages/dynamics/widgets/live_panel.dart';
 import 'package:pilinarafuture/pages/dynamics/widgets/live_panel_sub.dart';
 import 'package:pilinarafuture/pages/dynamics/widgets/live_rcmd_panel.dart';
 import 'package:pilinarafuture/pages/dynamics/widgets/video_panel.dart';
-import 'package:pilinarafuture/design/image_dimensions.dart';
-import 'package:pilinarafuture/utils/image_utils.dart';
+import 'package:pilinarafuture/settings/thumbnail.dart';
 import 'package:pilinarafuture/utils/page_utils.dart';
-import 'package:pilinarafuture/common/widgets/image/platform_image.dart';
-import 'package:font_awesome_flutter/font_awesome_flutter.dart';
-import 'package:material_ui/material_ui.dart';
 
 Widget noneWidget(ThemeData theme, String? tips) => Row(
   spacing: 5,
@@ -145,7 +146,7 @@ Widget module(
                         height: 45,
                         fit: BoxFit.cover,
                         memCacheWidth: 45.cacheSize(context),
-                        imageUrl: ImageUtils.safeThumbnailUrl(common.cover),
+                        imageUrl: safeThumbnailUrl(common.cover),
                       ),
                     ),
                   ),
