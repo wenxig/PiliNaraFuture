@@ -1,8 +1,8 @@
 import 'dart:async';
 
 import 'package:easy_debounce/easy_throttle.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart' show TabController;
+import 'package:material_ui/material_ui.dart'
+    show TabController, TickerProvider;
 
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
@@ -10,8 +10,9 @@ import 'package:pilinarafuture/features/accounts/presentation/profile_listener.d
 import 'package:pilinarafuture/http/dynamics.dart';
 import 'package:pilinarafuture/models/common/dynamic/dynamics_type.dart';
 import 'package:pilinarafuture/models/dynamics/up.dart';
-import 'package:pilinarafuture/pages/common/common_data_controller.dart';
 import 'package:pilinarafuture/pages/dynamics_tab/controller.dart';
+import 'package:pilinarafuture/presentation/page_model.dart';
+import 'package:pilinarafuture/runtime/tab_children.dart';
 import 'package:pilinarafuture/services/dynamic_up_read_service.dart';
 import 'package:pilinarafuture/services/logger.dart';
 import 'package:pilinarafuture/state/signals.dart';
@@ -19,12 +20,9 @@ import 'package:pilinarafuture/utils/extension/scroll_controller_ext.dart';
 import 'package:pilinarafuture/utils/extension/string_ext.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 
-class DynamicsController
-    extends CommonDataController<FollowUpModel, FollowUpModel>
-    with GetSingleTickerProviderStateMixin, ProfileListener {
+class DynamicsController extends DetailPageModel<FollowUpModel, FollowUpModel>
+    with ProfileBinding {
   late final TabController tabController;
-
-  final Set<int> tempBannedList = <int>{};
 
   String? _offset;
   late int _page = 1;
@@ -32,29 +30,24 @@ class DynamicsController
   Set<UpItem>? _cacheUpList;
   final _upRead = DynamicUpReadService();
   int _upListGeneration = 0;
-  int _requestedAccount = 0;
-  Future<void>? _upListRequest;
+  Object? _requestedAccount;
   late int hostMid = -1, currentMid = -1;
   late bool showLiveUp = Pref.expandDynLivePanel;
   late final _showAllUp = Pref.dynamicsShowAllFollowedUp;
 
   final upPanelPosition = Pref.upPanelPosition;
 
-  DynamicsTabController? get controller {
-    try {
-      return Get.find<DynamicsTabController>(
-        tag: DynamicsTabType.values[tabController.index].name,
-      );
-    } catch (_) {
-      return null;
-    }
-  }
+  DynamicsController(this.vsync);
+  final TickerProvider vsync;
+  final tabs = TabChildren<DynamicsTabType, DynamicsTabController>();
+  DynamicsTabController? get controller =>
+      tabs[DynamicsTabType.values[tabController.index]];
 
   @override
-  void onInit() {
-    super.onInit();
+  void initialize() {
+    super.initialize();
     tabController = TabController(
-      vsync: this,
+      vsync: vsync,
       length: DynamicsTabType.values.length,
       initialIndex: Pref.defaultDynamicTypeIndex,
     );
@@ -62,7 +55,9 @@ class DynamicsController
   }
 
   void _jumpToTab(int mid) {
-    tabController.index = mid == -1 ? 0 : 4;
+    tabController.index = mid == -1
+        ? DynamicsTabType.all.index
+        : DynamicsTabType.up.index;
   }
 
   void onSelectUp(int mid) {
@@ -77,11 +72,7 @@ class DynamicsController
 
     if (mid != -1) {
       hostMid = mid;
-      try {
-        Get.find<DynamicsTabController>(
-          tag: DynamicsTabType.up.name,
-        ).onReload();
-      } catch (_) {}
+      tabs[DynamicsTabType.up]?.onReload();
     }
 
     currentMid = mid;
@@ -180,23 +171,18 @@ class DynamicsController
   }
 
   @override
-  void onClose() {
+  void release() {
     tabController.dispose();
-    super.onClose();
+    super.release();
   }
 
   @override
-  Future<void> onChangeAccount(bool isLogin) async {
+  Future<void> onChangeAccount(bool isLogin) {
     _upListGeneration++;
-    final account = activeAccounts.main.mid;
+    hostMid = currentMid = -1;
+    if (tabController.index == DynamicsTabType.up.index) _jumpToTab(-1);
     loadingState.value = LoadingState<FollowUpModel>.loading();
-    try {
-      await _upListRequest;
-    } on Exception {
-      // An in-flight request for the old account need not delay the reload.
-    }
-    if (isClosed || account != activeAccounts.main.mid) return;
-    await singleRefresh();
+    return singleRefresh();
   }
 
   @override
@@ -217,19 +203,17 @@ class DynamicsController
   }
 
   @override
-  Future<void> queryData([bool isRefresh = true]) async {
-    if (isLoading || (!isRefresh && _isEnd)) return;
-    _requestedAccount = activeAccounts.main.mid;
-    try {
-      await (_upListRequest = super.queryData(isRefresh));
-    } finally {
-      _upListRequest = null;
-    }
+  Future<void> queryData([bool isRefresh = true]) {
+    if (!isRefresh && _isEnd) return Future.value();
+    if (!isLoading) _requestedAccount = activeAccounts.main;
+    return super.queryData(isRefresh);
   }
 
   @override
   bool customHandleResponse(bool isRefresh, Success<FollowUpModel> response) {
-    if (_requestedAccount != activeAccounts.main.mid || isClosed) return true;
+    if (!identical(_requestedAccount, activeAccounts.main) || disposed) {
+      return true;
+    }
     final res = response.response;
     if (isRefresh) _upListGeneration++;
     if (res.upList case final items? when items.isNotEmpty) {
@@ -239,7 +223,7 @@ class DynamicsController
         account,
         items,
         isCurrent: () =>
-            !isClosed &&
+            !disposed &&
             generation == _upListGeneration &&
             account == activeAccounts.main.mid,
         onChange: loadingState.notifyMutation,
@@ -270,7 +254,7 @@ class DynamicsController
 
       if (res.upList case final upList? when upList.isNotEmpty) {
         if (_showAllUp && _cacheUpList != null) {
-          upList.removeWhere(_cacheUpList!.contains);
+          upList.removeWhere((item) => !_cacheUpList!.add(item));
         }
         loadingState
           ..value.data.addAllUpList(upList)

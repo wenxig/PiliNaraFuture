@@ -15,6 +15,7 @@ import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
 import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/features/dynamics/data/feed_session.dart';
 import 'package:pilinarafuture/features/replies/data/commands.dart';
 import 'package:pilinarafuture/http/dynamics.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
@@ -482,6 +483,7 @@ class _RepostPanelState extends CommonRichTextPubPageState<RepostPanel>
 
   @override
   Future<void> onCustomPublish({List? pictures}) async {
+    final feed = activeFeed;
     SmartDialog.showLoading();
     _replyIfNeeded();
     List<Map<String, dynamic>>? richContent = getRichContent();
@@ -509,7 +511,7 @@ class _RepostPanelState extends CommonRichTextPubPageState<RepostPanel>
       );
       widget.onSuccess?.call();
       final id = response?['dyn_id'];
-      RequestUtils.insertCreatedDyn(id);
+      feed.published(id);
       RequestUtils.checkCreatedDyn(id: id, dynText: editController.rawText);
     } else {
       res.toast();

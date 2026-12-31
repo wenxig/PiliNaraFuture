@@ -24,6 +24,7 @@ import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/domain/tuples.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/features/dynamics/data/feed_session.dart';
 import 'package:pilinarafuture/features/dynamics/presentation/reserve.dart';
 import 'package:pilinarafuture/features/dynamics/presentation/vote.dart';
 import 'package:pilinarafuture/http/dynamics.dart';
@@ -729,6 +730,7 @@ class _CreateDynPanelState extends CommonRichTextPubPageState<CreateDynPanel> {
 
   @override
   Future<void> onCustomPublish({List? pictures}) async {
+    final feed = activeFeed;
     SmartDialog.showLoading(msg: tr('pages.dynamics_create.view.msg_34a13c0e'));
     List<Map<String, dynamic>>? extraContent = getRichContent();
     final hasRichText = extraContent != null;
@@ -792,7 +794,7 @@ class _CreateDynPanelState extends CommonRichTextPubPageState<CreateDynPanel> {
         tr('pages.dynamics_create.view.showtoast_cda079bc'),
       );
       final id = response?['dyn_id'];
-      RequestUtils.insertCreatedDyn(id);
+      feed.published(id);
       if (!_isPrivate.value && _publishTime.value == null) {
         RequestUtils.checkCreatedDyn(id: id, dynText: editController.rawText);
       }

@@ -15,10 +15,8 @@ import 'package:pilinarafuture/http/web_theme.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/dynamics/result.dart';
 import 'package:pilinarafuture/models/login/model.dart';
-import 'package:pilinarafuture/pages/dynamics_tab/controller.dart';
 import 'package:pilinarafuture/pages/login/geetest/geetest_webview_dialog.dart';
 import 'package:pilinarafuture/router/navigation.dart';
-import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/extension/string_ext.dart';
 import 'package:pilinarafuture/utils/extension/theme_ext.dart';
 import 'package:pilinarafuture/utils/feed_back.dart';
@@ -51,26 +49,6 @@ abstract final class RequestUtils {
     }
     result.toast();
     return false;
-  }
-
-  static Future<void> insertCreatedDyn(dynamic id) async {
-    if (id != null) {
-      try {
-        await Future.pause(const Duration(milliseconds: 450));
-        final res = await DynamicsHttp.dynamicDetail(id: id);
-        if (res case final Success<DynamicItemModel> e) {
-          final ctr = Get.find<DynamicsTabController>(tag: 'all');
-          if (ctr.loadingState.value case Success(:final response?)) {
-            response.insert(0, e.response);
-            ctr.loadingState.notifyMutation();
-            return;
-          }
-          ctr.loadingState.value = Success([e.response]);
-        }
-      } catch (e) {
-        if (kDebugMode) debugPrint('create dyn $e');
-      }
-    }
   }
 
   static Future<void> checkCreatedDyn({

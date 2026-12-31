@@ -2,7 +2,6 @@ import 'dart:math';
 
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/common/assets.dart';
@@ -18,6 +17,7 @@ import 'package:pilinarafuture/design/motion/pages.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/features/dynamics/data/feed_session.dart';
 import 'package:pilinarafuture/features/people/data/directory.dart';
 import 'package:pilinarafuture/features/people/data/relationships.dart';
 import 'package:pilinarafuture/features/people/presentation/remarks.dart';
@@ -27,7 +27,6 @@ import 'package:pilinarafuture/http/reply.dart';
 import 'package:pilinarafuture/http/user.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/dynamics/result.dart';
-import 'package:pilinarafuture/pages/dynamics/controller.dart';
 import 'package:pilinarafuture/pages/setting/dynamics_setting.dart';
 import 'package:pilinarafuture/pages/share/view.dart';
 import 'package:pilinarafuture/router/navigation.dart';
@@ -403,19 +402,17 @@ class AuthorPanel extends StatelessWidget {
                 ),
                 leading: const Icon(Icons.visibility_off_outlined, size: 19),
                 onTap: () {
-                  finishRoute(context1);
+                  if (!finishRoute(context1)) return;
+                  final mid = moduleAuthor.mid;
+                  if (mid == null || mid <= 0) return;
+                  activeFeed.hide(mid, temporary: true);
                   onBlock?.call();
-                  try {
-                    Get.find<DynamicsController>().tempBannedList.add(
-                      moduleAuthor.mid!,
-                    );
-                    SmartDialog.showToast(
-                      tr(
-                        'pages.dynamics.widgets.author_panel.showtoast_a3ea7ef7',
-                        [moduleAuthor.name, moduleAuthor.mid!],
-                      ),
-                    );
-                  } catch (_) {}
+                  SmartDialog.showToast(
+                    tr(
+                      'pages.dynamics.widgets.author_panel.showtoast_a3ea7ef7',
+                      [moduleAuthor.name, mid],
+                    ),
+                  );
                 },
                 minLeadingWidth: 0,
               ),
@@ -427,19 +424,23 @@ class AuthorPanel extends StatelessWidget {
                   style: theme.textTheme.titleSmall,
                 ),
                 leading: const Icon(Icons.block_outlined, size: 19),
-                onTap: () {
-                  finishRoute(context1);
+                onTap: () async {
+                  if (!finishRoute(context1)) return;
+                  final mid = moduleAuthor.mid;
+                  if (mid == null || mid <= 0) return;
+                  final feed = activeFeed;
+                  if (!await saveLocalChange(() => people.hideDynamics(mid)) ||
+                      !feed.current) {
+                    return;
+                  }
+                  feed.hide(mid, temporary: false);
                   onBlock?.call();
-                  try {
-                    final mid = moduleAuthor.mid!;
-                    people.hideDynamics(mid);
-                    SmartDialog.showToast(
-                      tr(
-                        'pages.dynamics.widgets.author_panel.showtoast_f194a1dd',
-                        [moduleAuthor.name, mid],
-                      ),
-                    );
-                  } catch (_) {}
+                  SmartDialog.showToast(
+                    tr(
+                      'pages.dynamics.widgets.author_panel.showtoast_f194a1dd',
+                      [moduleAuthor.name, mid],
+                    ),
+                  );
                 },
                 minLeadingWidth: 0,
               ),
@@ -466,21 +467,27 @@ class AuthorPanel extends StatelessWidget {
                   style: theme.textTheme.titleSmall,
                 ),
                 leading: const Icon(Icons.person_add_alt_1_outlined, size: 19),
-                onTap: () {
-                  finishRoute(context1);
-                  try {
-                    final mid = moduleAuthor.mid!;
-                    people.allow(mid: mid, name: moduleAuthor.name ?? '');
-                    try {
-                      Get.find<DynamicsController>().tempBannedList.remove(mid);
-                    } catch (_) {}
-                    SmartDialog.showToast(
-                      tr(
-                        'pages.dynamics.widgets.author_panel.showtoast_4aaf542a',
-                        [moduleAuthor.name, mid],
-                      ),
-                    );
-                  } catch (_) {}
+                onTap: () async {
+                  if (!finishRoute(context1)) return;
+                  final mid = moduleAuthor.mid;
+                  if (mid == null || mid <= 0) return;
+                  final feed = activeFeed;
+                  if (!await saveLocalChange(
+                        () => people.allow(
+                          mid: mid,
+                          name: moduleAuthor.name ?? '',
+                        ),
+                      ) ||
+                      !feed.current) {
+                    return;
+                  }
+                  feed.allow(mid);
+                  SmartDialog.showToast(
+                    tr(
+                      'pages.dynamics.widgets.author_panel.showtoast_4aaf542a',
+                      [moduleAuthor.name, mid],
+                    ),
+                  );
                 },
                 minLeadingWidth: 0,
               ),

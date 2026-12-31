@@ -1,4 +1,3 @@
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart' hide DraggableScrollableSheet;
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
@@ -16,7 +15,7 @@ import 'package:pilinarafuture/pages/dynamics/widgets/up_panel.dart';
 import 'package:pilinarafuture/pages/dynamics_create/view.dart';
 import 'package:pilinarafuture/pages/dynamics_tab/view.dart';
 import 'package:pilinarafuture/presentation/refresh_tabs.dart';
-import 'package:pilinarafuture/utils/extension/get_ext.dart';
+import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 
 class DynamicsPage extends StatefulWidget {
@@ -27,13 +26,16 @@ class DynamicsPage extends StatefulWidget {
 }
 
 class _DynamicsPageState extends CommonPageState<DynamicsPage>
-    with AutomaticKeepAliveClientMixin {
+    with
+        AutomaticKeepAliveClientMixin,
+        SingleTickerProviderStateMixin,
+        ModelOwner {
   @override
   NavigationBarType get destination => .dynamics;
   @override
   RefreshTarget get actions => _dynamicsController;
 
-  final _dynamicsController = Get.putOrFind(DynamicsController.new);
+  late final _dynamicsController = own(DynamicsController(this));
   UpPanelPosition get upPanelPosition => _dynamicsController.upPanelPosition;
 
   @override
@@ -132,7 +134,10 @@ class _DynamicsPageState extends CommonPageState<DynamicsPage>
     Widget child = tabBarView(
       controller: _dynamicsController.tabController,
       children: DynamicsTabType.values
-          .map((e) => DynamicsTabPage(dynamicsType: e))
+          .map(
+            (e) =>
+                DynamicsTabPage(dynamicsType: e, parent: _dynamicsController),
+          )
           .toList(),
     );
 

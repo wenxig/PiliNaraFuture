@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
@@ -15,13 +14,17 @@ import 'package:pilinarafuture/models/dynamics/result.dart';
 import 'package:pilinarafuture/pages/dynamics/controller.dart';
 import 'package:pilinarafuture/pages/dynamics/widgets/dynamic_panel.dart';
 import 'package:pilinarafuture/pages/dynamics_tab/controller.dart';
-import 'package:pilinarafuture/state/signals.dart';
-import 'package:pilinarafuture/utils/extension/get_ext.dart';
+import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/waterfall.dart';
 
 class DynamicsTabPage extends StatefulWidget {
-  const DynamicsTabPage({super.key, required this.dynamicsType});
+  const DynamicsTabPage({
+    super.key,
+    required this.dynamicsType,
+    required this.parent,
+  });
+  final DynamicsController parent;
 
   final DynamicsTabType dynamicsType;
 
@@ -30,8 +33,7 @@ class DynamicsTabPage extends StatefulWidget {
 }
 
 class _DynamicsTabPageState extends State<DynamicsTabPage>
-    with AutomaticKeepAliveClientMixin, DynMixin {
-  final dynamicsController = Get.putOrFind(DynamicsController.new);
+    with AutomaticKeepAliveClientMixin, DynMixin, ModelOwner {
   late final DynamicsTabController controller;
 
   @override
@@ -39,19 +41,21 @@ class _DynamicsTabPageState extends State<DynamicsTabPage>
 
   @override
   void initState() {
+    super.initState();
     final feed = context.shell.badges.feed;
-    controller = Get.putOrFind(
-      () => DynamicsTabController(
+    final parent = widget.parent;
+    controller = own(
+      DynamicsTabController(
         dynamicsType: widget.dynamicsType,
+        author: () => parent.hostMid,
         onFeedRead: () => feed.clear(visited: true),
       ),
-      tag: widget.dynamicsType.name,
     );
-    super.initState();
+    onDispose(parent.tabs.attach(widget.dynamicsType, controller));
   }
 
   Future<void> onRefresh() {
-    dynamicsController.singleRefresh();
+    widget.parent.singleRefresh();
     return controller.onRefresh();
   }
 
@@ -112,13 +116,10 @@ class _DynamicsTabPageState extends State<DynamicsTabPage>
     final item = list[index];
     final panel = DynamicPanel(
       item: item,
-      onRemove: (idStr) => controller.onRemove(index, idStr),
-      onBlock: () => controller.onBlock(index),
-      onUnfold: () => controller.onUnfold(item, index),
-      onUpdate: (newItem) {
-        list[index] = newItem;
-        controller.loadingState.notifyMutation();
-      },
+      onRemove: controller.onRemove,
+      onBlock: () => controller.onBlock(item),
+      onUnfold: () => controller.onUnfold(item),
+      onUpdate: (updated) => controller.updateItem(item, updated),
     );
     return item.visible == null
         ? panel
