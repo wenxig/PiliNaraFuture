@@ -22,6 +22,7 @@ void generate(bool check, {String root = '.'}) {
         ..sort((a, b) => a.path.compareTo(b.path));
   final paths = <String, String>{};
   final ids = <String>{};
+  final prefixes = <String>{};
   final codecs = StringBuffer();
   final codecImports = StringBuffer();
   final imports = StringBuffer();
@@ -89,7 +90,15 @@ void generate(bool check, {String root = '.'}) {
         "  static Uri $id({$signature}) => _uri(RouteId.$id, {$fields});",
       );
     }
-    final prefix = 'p${ids.length}';
+    // Inserting an earlier file must not renumber every unrelated import.
+    final snakeCase = id.replaceAllMapped(
+      RegExp('[A-Z]'),
+      (m) => '_${m[0]!.toLowerCase()}',
+    );
+    final prefix = 'route_$snakeCase';
+    if (!prefixes.add(prefix)) {
+      throw FormatException('路由别名冲突 $prefix，${f.path}');
+    }
     imports.writeln(
       "import 'package:pilinarafuture/${parts.skip(1).join('/')}' as $prefix;",
     );
@@ -166,6 +175,7 @@ $targets}
   output('pages', """import 'package:flutter/widgets.dart';
 import 'package:pilinarafuture/router/route_id.dart';
 import 'package:pilinarafuture/router/route_input.dart';
+
 $imports
 const pageFactories = <RouteId, Widget Function(RouteInput)>{
 $factories};
