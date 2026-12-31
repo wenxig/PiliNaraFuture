@@ -15,9 +15,8 @@ import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/utils/grid.dart';
 
 class MemberAudio extends StatefulWidget {
-  const MemberAudio({super.key, required this.heroTag, required this.mid});
+  const MemberAudio({super.key, required this.mid});
 
-  final String? heroTag;
   final int mid;
 
   @override

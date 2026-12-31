@@ -13,11 +13,10 @@ import 'package:pilinarafuture/utils/grid.dart';
 class MemberCheese extends StatefulWidget {
   const MemberCheese({
     super.key,
-    required this.heroTag,
+
     required this.mid,
   });
 
-  final String? heroTag;
   final int mid;
 
   @override

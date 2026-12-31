@@ -13,11 +13,10 @@ import 'package:pilinarafuture/utils/grid.dart';
 class MemberComic extends StatefulWidget {
   const MemberComic({
     super.key,
-    required this.heroTag,
+
     required this.mid,
   });
 
-  final String? heroTag;
   final int mid;
 
   @override

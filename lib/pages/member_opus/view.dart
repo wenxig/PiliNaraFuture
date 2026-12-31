@@ -1,5 +1,4 @@
 import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
@@ -13,10 +12,12 @@ import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/grpc/bilibili/app/dynamic/v2.pb.dart'
     show OpusFlowItem;
+import 'package:pilinarafuture/models_new/space/space/tab2.dart';
 import 'package:pilinarafuture/pages/common/fab_mixin.dart';
 import 'package:pilinarafuture/pages/member_opus/controller.dart';
 import 'package:pilinarafuture/pages/member_opus/widgets/collection_item.dart';
 import 'package:pilinarafuture/pages/member_opus/widgets/space_opus_item_grpc.dart';
+import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/utils/grid.dart';
 import 'package:pilinarafuture/utils/waterfall.dart';
 
@@ -24,12 +25,14 @@ class MemberOpus extends StatefulWidget {
   const MemberOpus({
     super.key,
     this.isSingle = false,
-    required this.heroTag,
+    required this.filter,
+    required this.onCollapse,
     required this.mid,
   });
 
   final bool isSingle;
-  final String? heroTag;
+  final List<SpaceTabFilter>? filter;
+  final VoidCallback onCollapse;
   final int mid;
 
   @override
@@ -41,19 +44,18 @@ class _MemberOpusState extends State<MemberOpus>
         AutomaticKeepAliveClientMixin,
         SingleTickerProviderStateMixin,
         BaseFabMixin,
-        LazyFabMixin {
+        LazyFabMixin,
+        ModelOwner {
   late final MemberOpusController _controller;
   late ColorScheme colorScheme;
 
   @override
   void initState() {
     super.initState();
-    _controller = Get.put(
+    _controller = own(
       MemberOpusController(
         mid: widget.mid,
-        heroTag: widget.heroTag,
       ),
-      tag: widget.heroTag,
     );
   }
 
@@ -90,7 +92,7 @@ class _MemberOpusState extends State<MemberOpus>
           ),
         ),
       ),
-      fab: _controller.filter?.isNotEmpty == true
+      fab: widget.filter?.isNotEmpty == true
           ? SlideTransition(
               position: fabAnimation,
               child: Padding(
@@ -106,7 +108,7 @@ class _MemberOpusState extends State<MemberOpus>
                       contentPadding: const EdgeInsets.symmetric(
                         vertical: 12,
                       ),
-                      children: _controller.filter!
+                      children: widget.filter!
                           .map(
                             (e) => ListTile(
                               dense: true,
@@ -193,7 +195,7 @@ class _MemberOpusState extends State<MemberOpus>
                 SliverToBoxAdapter(
                   child: CollectionSection(
                     collection: collection,
-                    onCollapse: _controller.onCollapseCollection,
+                    onCollapse: widget.onCollapse,
                   ),
                 ),
                 child,

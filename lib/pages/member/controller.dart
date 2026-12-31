@@ -1,9 +1,4 @@
-import 'dart:math';
-
-import 'package:extended_nested_scroll_view/extended_nested_scroll_view.dart'
-    show ExtendedNestedScrollViewState;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/design/load_feedback.dart';
@@ -12,11 +7,11 @@ import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/features/people/data/directory.dart';
 import 'package:pilinarafuture/features/people/presentation/remarks.dart';
+import 'package:pilinarafuture/features/people/presentation/space_navigation.dart';
 import 'package:pilinarafuture/http/member.dart';
 import 'package:pilinarafuture/http/user.dart';
 import 'package:pilinarafuture/http/video.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/models/common/member/tab_type.dart';
 import 'package:pilinarafuture/models/model_owner.dart';
 import 'package:pilinarafuture/models_new/space/space/data.dart';
 import 'package:pilinarafuture/models_new/space/space/elec.dart';
@@ -24,18 +19,21 @@ import 'package:pilinarafuture/models_new/space/space/live.dart';
 import 'package:pilinarafuture/models_new/space/space/reservation_card_list.dart';
 import 'package:pilinarafuture/models_new/space/space/setting.dart';
 import 'package:pilinarafuture/models_new/space/space/tab2.dart';
-import 'package:pilinarafuture/pages/common/common_data_controller.dart';
+import 'package:pilinarafuture/presentation/page_model.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/state/signals.dart';
-import 'package:pilinarafuture/utils/extension/nested_scroll_ext.dart';
 import 'package:pilinarafuture/utils/request_utils.dart';
 import 'package:pilinarafuture/utils/share_utils.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 
-class MemberController extends CommonDataController<SpaceData, SpaceData?>
-    with GetTickerProviderStateMixin {
-  MemberController({required this.mid, this.fromViewAid});
-  int mid;
+class MemberController extends DetailPageModel<SpaceData, SpaceData?> {
+  MemberController({
+    required this.mid,
+    required TickerProvider vsync,
+    this.fromViewAid,
+  }) : navigation = SpaceNavigation(vsync);
+  final SpaceNavigation navigation;
+  final int mid;
   String? username;
   String? userAvatar;
 
@@ -54,13 +52,6 @@ class MemberController extends CommonDataController<SpaceData, SpaceData?>
   }
 
   SpaceSetting? spaceSetting;
-  List<SpaceTab2>? tab2;
-  late List<Tab> tabs;
-  TabController? tabController;
-  Signal<int> contributeInitialIndex = signal(0);
-
-  bool? hasSeasonOrSeries;
-
   List<ElecItem>? charges;
   int? chargeCount;
   bool get hasCharge => chargeCount != null && chargeCount! > 0;
@@ -74,11 +65,9 @@ class MemberController extends CommonDataController<SpaceData, SpaceData?>
 
   final String? fromViewAid;
 
-  final scrollKey = GlobalKey<ExtendedNestedScrollViewState>();
-
   @override
-  void onInit() {
-    super.onInit();
+  void initialize() {
+    super.initialize();
     queryData();
   }
 
@@ -118,54 +107,21 @@ class MemberController extends CommonDataController<SpaceData, SpaceData?>
                   : card?.relation?.status ?? 2
             : data.relation ?? 0;
     }
-    tab2 = data.tab2;
     live = data.live;
     silence = card?.silence;
-    if ((data.ugcSeason?.count != null && data.ugcSeason?.count != 0) ||
-        data.series?.item?.isNotEmpty == true) {
-      hasSeasonOrSeries = true;
-    }
-    final showMemberShop = Pref.showMemberShop;
-    tab2?.retainWhere(
-      (item) =>
-          MemberTabType.contains(item.param!, showMemberShop: showMemberShop),
+    final collections =
+        (data.ugcSeason?.count ?? 0) > 0 ||
+        data.series?.item?.isNotEmpty == true;
+    navigation.setSections(
+      data.tab2 ?? const [],
+      hasHome: data.hasItem == true,
+      showShop: Pref.showMemberShop,
+      defaultTab: data.defaultTab,
+      preference: Pref.memberTab,
+      collectionsTitle: collections
+          ? tr('pages.member_contribute.controller.title_23a3244e')
+          : null,
     );
-    if (tab2?.isNotEmpty == true) {
-      if (data.hasItem != true && tab2!.first.param == 'home') {
-        // remove empty home tab
-        tab2!.removeAt(0);
-      }
-      if (tab2!.isNotEmpty) {
-        int initialIndex = -1;
-        MemberTabType memberTab = Pref.memberTab;
-        if (memberTab != MemberTabType.def) {
-          initialIndex = tab2!.indexWhere((item) {
-            return item.param == memberTab.name;
-          });
-        }
-        if (initialIndex == -1) {
-          if (data.defaultTab == 'video') {
-            data.defaultTab = 'contribute';
-          }
-          initialIndex = tab2!.indexWhere((item) {
-            return item.param == data.defaultTab;
-          });
-        }
-        tabs = tab2!
-            .map(
-              (item) => Tab(
-                child: Text(item.title ?? '', softWrap: false, overflow: .fade),
-              ),
-            )
-            .toList();
-        tabController?.dispose();
-        tabController = TabController(
-          vsync: this,
-          length: tabs.length,
-          initialIndex: max(0, initialIndex),
-        );
-      }
-    }
     if (mid == account.mid) {
       spaceSetting = data.setting;
     }
@@ -176,7 +132,7 @@ class MemberController extends CommonDataController<SpaceData, SpaceData?>
 
   @override
   bool handleError(String? errMsg) {
-    tab2 = [
+    navigation.setSections([
       SpaceTab2(
         title: tr('pages.member.controller.title_780353e5'),
         param: 'dynamic',
@@ -199,10 +155,7 @@ class MemberController extends CommonDataController<SpaceData, SpaceData?>
         title: tr('pages.member.controller.title_0cf49169'),
         param: 'bangumi',
       ),
-    ];
-    tabs = tab2!.map((item) => Tab(text: item.title)).toList();
-    tabController?.dispose();
-    tabController = TabController(vsync: this, length: tabs.length);
+    ]);
     username = errMsg;
     loadingState.value = const Success(null);
     return true;
@@ -336,9 +289,9 @@ class MemberController extends CommonDataController<SpaceData, SpaceData?>
   }
 
   @override
-  void onClose() {
-    tabController?.dispose();
-    super.onClose();
+  void release() {
+    navigation.dispose();
+    super.release();
   }
 
   Future<void> onRemoveFan() async {
@@ -351,12 +304,6 @@ class MemberController extends CommonDataController<SpaceData, SpaceData?>
       SmartDialog.showToast(tr('pages.member.controller.showtoast_1ca489cc'));
     } else {
       res.toast();
-    }
-  }
-
-  void onTapTab(int value) {
-    if (tabController?.indexIsChanging == false) {
-      scrollKey.currentState?.animToTop();
     }
   }
 

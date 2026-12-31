@@ -1,5 +1,3 @@
-import 'package:flutter/foundation.dart' show kDebugMode;
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
@@ -11,21 +9,24 @@ import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show ReloadScrollPhysics;
 import 'package:pilinarafuture/common/widgets/sliver/sliver_floating_header.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/people/presentation/space_navigation.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/member/contribute_type.dart';
 import 'package:pilinarafuture/models_new/space/space_archive/item.dart';
 import 'package:pilinarafuture/pages/common/fab_mixin.dart';
-import 'package:pilinarafuture/pages/member/controller.dart';
 import 'package:pilinarafuture/pages/member_video/controller.dart';
 import 'package:pilinarafuture/pages/member_video/widgets/member_video_filter_dialog.dart';
 import 'package:pilinarafuture/pages/member_video/widgets/video_card_h_member_video.dart';
+import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/utils/grid.dart';
 
 class MemberVideo extends StatefulWidget {
   const MemberVideo({
     super.key,
     required this.type,
-    required this.heroTag,
+    this.navigation,
+    this.username,
+    this.fromViewAid,
     required this.mid,
     this.seasonId,
     this.seriesId,
@@ -34,7 +35,9 @@ class MemberVideo extends StatefulWidget {
   });
 
   final ContributeType type;
-  final String? heroTag;
+  final SpaceNavigation? navigation;
+  final String? username;
+  final String? fromViewAid;
   final int mid;
   final int? seasonId;
   final int? seriesId;
@@ -51,45 +54,36 @@ class _MemberVideoState extends State<MemberVideo>
         GridMixin,
         SingleTickerProviderStateMixin,
         BaseFabMixin,
-        LazyFabMixin {
+        LazyFabMixin,
+        ModelOwner {
   @override
   bool get wantKeepAlive => true;
 
   late final MemberVideoCtr _controller;
 
   void _jumpToIndex(int index) {
-    final scrollOffset = gridDelegate.layoutCache!
-        .getGeometryForChildIndex(index)
-        .scrollOffset;
-    try {
-      final state = Get.find<MemberController>(tag: widget.heroTag)
-          .scrollKey
-          .currentState;
-      if (state != null && state.mounted) {
-        state.innerNestedPositions.first.localJumpTo(scrollOffset);
-      }
-    } catch (e) {
-      if (kDebugMode) debugPrint('jump error: $e');
+    final layout = gridDelegate.layoutCache;
+    if (layout != null && index >= 0) {
+      widget.navigation?.jumpInner(
+        layout.getGeometryForChildIndex(index).scrollOffset,
+      );
     }
   }
 
   @override
   void initState() {
     super.initState();
-    final member = Get.find<MemberController>(tag: widget.heroTag);
-    _controller = Get.put(
+    _controller = own(
       MemberVideoCtr(
-        heroTag: widget.heroTag,
+        setInnerScroll: widget.navigation?.onlyInner,
         type: widget.type,
         mid: widget.mid,
         seasonId: widget.seasonId,
         seriesId: widget.seriesId,
-        username: member.username,
-        fromViewAid: widget.type == .video ? member.fromViewAid : null,
+        username: widget.username,
+        fromViewAid: widget.fromViewAid,
         title: widget.title,
       ),
-      tag:
-          '${widget.heroTag}${widget.type.name}${widget.seasonId}${widget.seriesId}',
     );
   }
 
@@ -169,22 +163,11 @@ class _MemberVideoState extends State<MemberVideo>
                     ),
                     child: FloatingActionButton.extended(
                       onPressed: () {
-                        final fromViewAid = _controller.fromViewAid;
-                        _controller.setIsLocating(true);
                         final locatedIndex = _controller.indexOfFromViewAid();
-                        if (locatedIndex == -1) {
-                          _controller
-                            ..setIsLocating(true)
-                            ..lastAid = fromViewAid
-                            ..reload = true
-                            ..page = 0
-                            ..loadingState.value = LoadingState.loading()
-                            ..queryData();
+                        if (locatedIndex < 0) {
+                          _controller.locatePreviousVideo();
                         } else {
-                          _controller.setIsLocating(
-                            true,
-                            isOnlyInnerScroll: false,
-                          );
+                          _controller.setIsLocating(true);
                           _jumpToIndex(locatedIndex);
                         }
                       },

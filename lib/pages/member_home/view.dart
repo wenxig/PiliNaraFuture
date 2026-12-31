@@ -6,7 +6,6 @@ import 'package:flutter/services.dart'
         PointerEnterEventListener,
         PointerExitEventListener;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/common/style.dart';
@@ -18,7 +17,7 @@ import 'package:pilinarafuture/design/motion/pages.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/space/space/data.dart';
-import 'package:pilinarafuture/models_new/space/space/tab2.dart';
+import 'package:pilinarafuture/models_new/space/space/setting.dart';
 import 'package:pilinarafuture/models_new/space/space_archive/item.dart';
 import 'package:pilinarafuture/models_new/space/space_article/item.dart';
 import 'package:pilinarafuture/models_new/space/space_audio/item.dart';
@@ -29,7 +28,6 @@ import 'package:pilinarafuture/pages/member_audio/widgets/item.dart';
 import 'package:pilinarafuture/pages/member_coin_arc/controller.dart';
 import 'package:pilinarafuture/pages/member_coin_arc/view.dart';
 import 'package:pilinarafuture/pages/member_comic/widgets/item.dart';
-import 'package:pilinarafuture/pages/member_contribute/controller.dart';
 import 'package:pilinarafuture/pages/member_home/widgets/fav_item.dart';
 import 'package:pilinarafuture/pages/member_home/widgets/video_card_v_member_home.dart';
 import 'package:pilinarafuture/pages/member_opus/widgets/opus_grid.dart';
@@ -40,9 +38,9 @@ import 'package:pilinarafuture/utils/grid.dart';
 part 'package:pilinarafuture/pages/member_home/widgets/live_item.dart';
 
 class MemberHome extends StatefulWidget {
-  const MemberHome({super.key, this.heroTag});
+  const MemberHome({super.key, required this.controller});
 
-  final String? heroTag;
+  final MemberController controller;
 
   @override
   State<MemberHome> createState() => _MemberHomeState();
@@ -53,9 +51,9 @@ class _MemberHomeState extends State<MemberHome>
   @override
   bool get wantKeepAlive => true;
 
-  late final setting = _ctr.spaceSetting;
+  SpaceSetting? get setting => _ctr.spaceSetting;
   late final isOwner = setting != null;
-  late final _ctr = Get.find<MemberController>(tag: widget.heroTag);
+  MemberController get _ctr => widget.controller;
 
   late bool isVertical;
   late ColorScheme colorScheme;
@@ -223,40 +221,7 @@ class _MemberHomeState extends State<MemberHome>
             ),
             moreTextButton(
               onTap: () {
-                int index = _ctr.tab2!.indexWhere(
-                  (item) => item.param == param,
-                );
-                if (index != -1) {
-                  if (const [
-                    'video',
-                    'opus',
-                    'audio',
-                    'comic',
-                  ].contains(param1)) {
-                    List<SpaceTab2Item> items = _ctr.tab2!
-                        .firstWhere((item) => item.param == param)
-                        .items!;
-                    int index1 = items.indexWhere(
-                      (item) => item.param == param1,
-                    );
-                    if (index1 != -1) {
-                      try {
-                        final contributeCtr = Get.find<MemberContributeCtr>(
-                          tag: widget.heroTag,
-                        );
-                        // contributeCtr.tabController?.animateTo(index1);
-                        if (contributeCtr.tabController?.index != index1) {
-                          contributeCtr.tabController?.index = index1;
-                        }
-                        // if (kDebugMode) debugPrint('initialized');
-                      } catch (e) {
-                        _ctr.contributeInitialIndex.value = index1;
-                        // if (kDebugMode) debugPrint('not initialized');
-                      }
-                    }
-                  }
-                  _ctr.tabController?.animateTo(index);
-                } else {
+                if (!_ctr.navigation.select(param, contribution: param1)) {
                   if (param == 'coinArchive' || param == 'likeArchive') {
                     openPage<void>(
                       context,

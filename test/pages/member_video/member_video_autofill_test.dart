@@ -1,11 +1,11 @@
+import 'package:flutter_test/flutter_test.dart';
+
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/models/common/member/contribute_type.dart';
 import 'package:pilinarafuture/models_new/space/space_archive/data.dart';
 import 'package:pilinarafuture/models_new/space/space_archive/item.dart';
 import 'package:pilinarafuture/pages/member_video/controller.dart';
 import 'package:pilinarafuture/utils/grid.dart';
-import 'package:flutter_test/flutter_test.dart';
-import 'package:get/get.dart';
 
 /// 每页固定 2 条，方便用很小的页数覆盖「连续翻页上限」。
 const _pageSize = 2;
@@ -81,7 +81,6 @@ const _crossAxisExtent = 200.0;
 
 MemberVideoCtr _controller(_FakeArchive archive) {
   final controller = MemberVideoCtr(
-    heroTag: null,
     type: ContributeType.video,
     mid: 1,
     seasonId: null,
@@ -93,17 +92,12 @@ MemberVideoCtr _controller(_FakeArchive archive) {
       mainAxisSpacing: 2,
       mainAxisExtent: 110,
     ),
-  );
-  // 跳过 onInit 里的首屏请求，由测试显式 queryData。
-  Get.put(controller, tag: 'autofill-${identityHashCode(archive)}');
+  )..start();
+  addTearDown(controller.dispose);
   return controller;
 }
 
 void main() {
-  setUp(() => Get.testMode = true);
-
-  tearDown(Get.reset);
-
   test('过滤后不足一屏时自动翻页，铺满后停止', () async {
     // 前两页全部低于阈值，其后每页命中：3 行铺满一屏后即停，
     // 且不会把剩余页全部请求完。

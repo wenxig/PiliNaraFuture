@@ -3,7 +3,6 @@ import 'dart:math' as math;
 import 'package:extended_nested_scroll_view/extended_nested_scroll_view.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
@@ -25,6 +24,7 @@ import 'package:pilinarafuture/design/motion/pages.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/dynamics/presentation/navigation.dart';
+import 'package:pilinarafuture/features/people/presentation/space_navigation.dart';
 import 'package:pilinarafuture/http/live.dart';
 import 'package:pilinarafuture/http/user.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
@@ -42,7 +42,6 @@ import 'package:pilinarafuture/pages/member/widget/medal_wall.dart';
 import 'package:pilinarafuture/pages/member/widget/reserve_button.dart';
 import 'package:pilinarafuture/pages/member/widget/user_info_card.dart';
 import 'package:pilinarafuture/pages/member_cheese/view.dart';
-import 'package:pilinarafuture/pages/member_contribute/controller.dart';
 import 'package:pilinarafuture/pages/member_contribute/view.dart';
 import 'package:pilinarafuture/pages/member_dynamics/view.dart';
 import 'package:pilinarafuture/pages/member_favorite/view.dart';
@@ -52,6 +51,7 @@ import 'package:pilinarafuture/pages/member_shop/view.dart';
 import 'package:pilinarafuture/pages/member_video_web/archive/view.dart';
 import 'package:pilinarafuture/pages/member_video_web/season_series/view.dart';
 import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/utils/android/android_helper.dart';
 import 'package:pilinarafuture/utils/cache_manager.dart';
 import 'package:pilinarafuture/utils/date_utils.dart';
@@ -59,7 +59,6 @@ import 'package:pilinarafuture/utils/extension/string_ext.dart';
 import 'package:pilinarafuture/utils/link_opener.dart';
 import 'package:pilinarafuture/utils/num_utils.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
-import 'package:pilinarafuture/utils/utils.dart';
 
 class MemberPage extends StatefulWidget {
   const MemberPage({super.key, required this.mid, this.fromViewAid});
@@ -70,10 +69,11 @@ class MemberPage extends StatefulWidget {
   State<MemberPage> createState() => _MemberPageState();
 }
 
-class _MemberPageState extends State<MemberPage> {
+class _MemberPageState extends State<MemberPage>
+    with TickerProviderStateMixin, ModelOwner {
   final _listKey = GlobalKey();
   late final int _mid;
-  late final String _heroTag;
+  SpaceNavigation get _navigation => _userController.navigation;
   late final MemberController _userController;
   PageController? _headerController;
   PageController getHeaderController() =>
@@ -83,10 +83,8 @@ class _MemberPageState extends State<MemberPage> {
   void initState() {
     super.initState();
     _mid = widget.mid;
-    _heroTag = Utils.makeHeroTag(_mid);
-    _userController = Get.put(
-      MemberController(mid: _mid, fromViewAid: widget.fromViewAid),
-      tag: _heroTag,
+    _userController = own(
+      MemberController(mid: _mid, vsync: this, fromViewAid: widget.fromViewAid),
     );
   }
 
@@ -151,7 +149,7 @@ class _MemberPageState extends State<MemberPage> {
     final scroll = ExtendedNestedScrollView(
       onlyOneScrollInBody: true,
       physics: pull ? const ClampingScrollPhysics() : null,
-      key: _userController.scrollKey,
+      key: _navigation.scrollKey,
       scrollBehavior: const NoOverscrollIndicator(),
       pinnedHeaderSliverHeightBuilder: (_) =>
           kToolbarHeight + MediaQuery.viewPaddingOf(context).top,
@@ -197,19 +195,28 @@ class _MemberPageState extends State<MemberPage> {
           ),
         ];
       },
-      body: _userController.tab2?.isNotEmpty == true
+      body: _navigation.sections.isNotEmpty
           ? Padding(
               padding: .only(left: padding.left, right: padding.right),
               child: Column(
                 children: [
-                  if ((_userController.tab2?.length ?? 0) > 1)
+                  if (_navigation.sections.length > 1)
                     SizedBox(
                       height: 45,
                       child: TabBar(
                         labelPadding: .zero,
-                        controller: _userController.tabController,
-                        tabs: _userController.tabs,
-                        onTap: _userController.onTapTab,
+                        controller: _navigation.primary,
+                        tabs: [
+                          for (final section in _navigation.sections)
+                            Tab(
+                              child: Text(
+                                section.title ?? '',
+                                softWrap: false,
+                                overflow: .fade,
+                              ),
+                            ),
+                        ],
+                        onTap: _navigation.onTap,
                         dividerColor: theme.outline.withValues(
                           alpha: 0.2,
                         ),
@@ -231,7 +238,7 @@ class _MemberPageState extends State<MemberPage> {
       listKey: _listKey,
       height: collectionHeight(width),
       atTop: () {
-        final outer = _userController.scrollKey.currentState?.outerController;
+        final outer = _navigation.scrollKey.currentState?.outerController;
         return outer != null && outer.hasClients && outer.offset <= 0;
       },
       onOpen: open,
@@ -524,7 +531,7 @@ class _MemberPageState extends State<MemberPage> {
         //       ],
         //     ),
         //   ),
-        if (Get.isRegistered<MemberContributeCtr>(tag: _heroTag))
+        if (_navigation.posts.isNotEmpty)
           PopupMenuItem(
             onTap: _toWebArchive,
             child: Row(
@@ -666,22 +673,24 @@ class _MemberPageState extends State<MemberPage> {
 
   Widget get _buildBody => tabBarView(
     hitTestBehavior: .translucent,
-    controller: _userController.tabController,
-    children: _userController.tab2!.map((item) {
+    controller: _navigation.primary,
+    children: _navigation.sections.map((item) {
       return switch (item.param!) {
-        'home' => MemberHome(heroTag: _heroTag),
+        'home' => MemberHome(controller: _userController),
         'dynamic' => MemberDynamicsPage(mid: _mid),
-        'contribute' => SignalBuilder(
-          builder: (_) => MemberContribute(
-            heroTag: _heroTag,
-            initialIndex: _userController.contributeInitialIndex.value,
-            mid: _mid,
-          ),
+        'contribute' => MemberContribute(
+          mid: _mid,
+          navigation: _navigation,
+          username: _userController.username,
+          fromViewAid: _userController.fromViewAid,
         ),
-        'bangumi' => MemberBangumi(heroTag: _heroTag, mid: _mid),
-        'favorite' => MemberFavorite(heroTag: _heroTag, mid: _mid),
-        'cheese' => MemberCheese(heroTag: _heroTag, mid: _mid),
-        'shop' => MemberShop(heroTag: _heroTag, mid: _mid),
+        'bangumi' => MemberBangumi(
+          mid: _mid,
+          seed: _userController.loadingState.peek().dataOrNull?.season,
+        ),
+        'favorite' => MemberFavorite(mid: _mid),
+        'cheese' => MemberCheese(mid: _mid),
+        'shop' => MemberShop(mid: _mid),
         _ => Center(child: Text(item.title ?? '')),
       };
     }).toList(),
@@ -750,28 +759,21 @@ class _MemberPageState extends State<MemberPage> {
   }
 
   void _toWebArchive() {
-    try {
-      final ctr = Get.find<MemberContributeCtr>(tag: _heroTag);
-      final item = ctr.items?[ctr.tabController?.index ?? 0];
-      if (item != null) {
-        final id = item.seasonId ?? item.seriesId;
-        if (id != null) {
-          MemberSSWeb.toMemberSSWeb(
-            type: item.seasonId != null ? .season : .series,
-            id: id,
-            mid: _mid,
-            name: _userController.username ?? '',
-          );
-          return;
-        }
-      }
-      MemberVideoWeb.toMemberVideoWeb(
+    final item = _navigation.currentPost;
+    final id = item?.seasonId ?? item?.seriesId;
+    if (id != null) {
+      MemberSSWeb.toMemberSSWeb(
+        type: item?.seasonId != null ? .season : .series,
+        id: id,
         mid: _mid,
         name: _userController.username ?? '',
       );
-    } catch (e) {
-      SmartDialog.showToast(e.toString());
+      return;
     }
+    MemberVideoWeb.toMemberVideoWeb(
+      mid: _mid,
+      name: _userController.username ?? '',
+    );
   }
 
   void _createShortcut() {

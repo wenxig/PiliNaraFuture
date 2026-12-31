@@ -1,4 +1,3 @@
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
@@ -6,19 +5,21 @@ import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/models_new/space/space/season.dart';
 import 'package:pilinarafuture/models_new/space/space_archive/item.dart';
 import 'package:pilinarafuture/pages/member_pgc/controller.dart';
 import 'package:pilinarafuture/pages/member_pgc/widgets/pgc_card_v_member_pgc.dart';
+import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/utils/grid.dart';
 
 class MemberBangumi extends StatefulWidget {
   const MemberBangumi({
     super.key,
-    required this.heroTag,
+    this.seed,
     required this.mid,
   });
 
-  final String? heroTag;
+  final SpaceSeason? seed;
   final int mid;
 
   @override
@@ -26,7 +27,7 @@ class MemberBangumi extends StatefulWidget {
 }
 
 class _MemberBangumiState extends State<MemberBangumi>
-    with AutomaticKeepAliveClientMixin {
+    with AutomaticKeepAliveClientMixin, ModelOwner {
   @override
   bool get wantKeepAlive => true;
 
@@ -35,12 +36,11 @@ class _MemberBangumiState extends State<MemberBangumi>
   @override
   void initState() {
     super.initState();
-    _controller = Get.put(
+    _controller = own(
       MemberBangumiCtr(
-        heroTag: widget.heroTag,
+        seed: widget.seed,
         mid: widget.mid,
       ),
-      tag: widget.heroTag,
     );
   }
 

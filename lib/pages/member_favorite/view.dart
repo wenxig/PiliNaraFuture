@@ -17,9 +17,8 @@ import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/grid.dart';
 
 class MemberFavorite extends StatefulWidget {
-  const MemberFavorite({super.key, required this.heroTag, required this.mid});
+  const MemberFavorite({super.key, required this.mid});
 
-  final String? heroTag;
   final int mid;
 
   @override

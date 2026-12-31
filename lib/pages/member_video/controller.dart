@@ -9,7 +9,6 @@ import 'package:flutter/rendering.dart'
         SliverGridDelegate,
         SliverGridRegularTileLayout;
 import 'package:flutter/scheduler.dart' show SchedulerBinding;
-import 'package:get/get.dart';
 
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show ReloadMixin;
@@ -24,20 +23,18 @@ import 'package:pilinarafuture/models/common/video/source_type.dart';
 import 'package:pilinarafuture/models_new/space/space_archive/data.dart';
 import 'package:pilinarafuture/models_new/space/space_archive/episodic_button.dart';
 import 'package:pilinarafuture/models_new/space/space_archive/item.dart';
-import 'package:pilinarafuture/pages/common/common_list_controller.dart';
-import 'package:pilinarafuture/pages/member/controller.dart';
 import 'package:pilinarafuture/pages/member_video/video_filter.dart';
+import 'package:pilinarafuture/presentation/page_model.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/extension/dimension_ext.dart';
 import 'package:pilinarafuture/utils/extension/iterable_ext.dart';
 import 'package:pilinarafuture/utils/grid.dart';
 import 'package:pilinarafuture/utils/id_utils.dart';
 
-class MemberVideoCtr
-    extends CommonListController<SpaceArchiveData, SpaceArchiveItem>
+class MemberVideoCtr extends ListPageModel<SpaceArchiveData, SpaceArchiveItem>
     with ReloadMixin {
   MemberVideoCtr({
-    required this.heroTag,
+    this.setInnerScroll,
     required this.type,
     required this.mid,
     required this.seasonId,
@@ -63,7 +60,7 @@ class MemberVideoCtr
        _archiveLoader = archiveLoader ?? MemberHttp.spaceArchive,
        gridDelegate = gridDelegate ?? Grid.videoCardHDelegate();
 
-  final String? heroTag;
+  final void Function(bool)? setInnerScroll;
   final ContributeType type;
   final bool isVideo;
   int? seasonId;
@@ -108,13 +105,23 @@ class MemberVideoCtr
     }
   }
 
-  set onlyInnerScroll(bool value) {
-    final state = Get.find<MemberController>(tag: heroTag)
-        .scrollKey
-        .currentState;
-    if (state != null && state.mounted) {
-      state.onlyInnerScroll = value;
-    }
+  set onlyInnerScroll(bool value) => setInnerScroll?.call(value);
+
+  /// Targeting an aid invalidates the previous cursor, even when another
+  /// pagination request has not returned yet.
+  Future<void> locatePreviousVideo() {
+    if (disposed || fromViewAid == null) return Future.value();
+    pageRead.invalidate();
+    setIsLocating(true);
+    firstAid = null;
+    lastAid = fromViewAid;
+    next = null;
+    isLoadPrevious = false;
+    isEnd = false;
+    reload = true;
+    page = 0;
+    loadingState.value = LoadingState.loading();
+    return queryData();
   }
 
   bool isLoadPrevious = false;
@@ -238,13 +245,14 @@ class MemberVideoCtr
     double crossAxisExtent = 0,
     int? maxPages,
   }) async {
-    if (isAutoLoading.value) return;
+    if (disposed || isAutoLoading.value) return;
     isAutoLoading.value = true;
     autoLoadPaused.value = false;
     var pagesLoaded = 0;
     final pageLimit = maxPages ?? autoLoadMaxPages;
     try {
-      while (hasActiveFilter &&
+      while (!disposed &&
+          hasActiveFilter &&
           !isEnd &&
           !isLocating &&
           pagesLoaded < pageLimit &&
@@ -319,7 +327,7 @@ class MemberVideoCtr
     _autoLoadScheduled = true;
     SchedulerBinding.instance.addPostFrameCallback((_) {
       _autoLoadScheduled = false;
-      if (isClosed) return;
+      if (disposed) return;
       _autoLoadMoreLoop(
         viewportHeight: _pendingViewportHeight,
         crossAxisExtent: _pendingCrossAxisExtent,
@@ -340,12 +348,15 @@ class MemberVideoCtr
 
   @override
   Future<void> onRefresh() async {
+    if (disposed) return;
     if (isLocating) {
       if (hasPrev == true) {
+        pageRead.invalidate();
         isLoadPrevious = true;
         await queryData();
       }
     } else {
+      pageRead.invalidate();
       isLoadPrevious = false;
       firstAid = null;
       lastAid = null;
@@ -357,8 +368,8 @@ class MemberVideoCtr
   }
 
   @override
-  void onInit() {
-    super.onInit();
+  void initialize() {
+    super.initialize();
     page = 0;
     queryData();
   }
@@ -384,20 +395,19 @@ class MemberVideoCtr
       }
     }
     count = type == .season ? data.item?.length : data.count;
-    if (page != 0) {
-      if (loadingState.value case Success(:final response)) {
-        data.item ??= <SpaceArchiveItem>[];
-        if (isLoadPrevious) {
-          data.item!.addAll(response!);
-        } else {
-          data.item!.insertAll(0, response!);
-        }
-      }
-    }
-    firstAid = data.item?.firstOrNull?.param;
-    lastAid = data.item?.lastOrNull?.param;
+    final incoming = data.item;
+    final previous = page == 0 ? null : loadingState.peek().dataOrNull;
+    final rows = previous == null
+        ? incoming?.toList()
+        : <SpaceArchiveItem>[
+            if (isLoadPrevious) ...?incoming,
+            ...previous,
+            if (!isLoadPrevious) ...?incoming,
+          ];
+    firstAid = rows?.firstOrNull?.param;
+    lastAid = rows?.lastOrNull?.param;
     isLoadPrevious = false;
-    loadingState.value = Success(data.item);
+    loadingState.value = Success(rows);
     applyFilter();
     return true;
   }

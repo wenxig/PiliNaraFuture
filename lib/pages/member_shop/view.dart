@@ -19,11 +19,10 @@ import 'package:pilinarafuture/utils/waterfall.dart';
 class MemberShop extends StatefulWidget {
   const MemberShop({
     super.key,
-    required this.heroTag,
+
     required this.mid,
   });
 
-  final String? heroTag;
   final int mid;
 
   @override

@@ -1,4 +1,3 @@
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
@@ -6,6 +5,7 @@ import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart';
 import 'package:pilinarafuture/common/widgets/view_safe_area.dart';
+import 'package:pilinarafuture/design/motion/pages.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/models/common/member/contribute_type.dart';
 import 'package:pilinarafuture/models_new/space/space_season_series/season.dart'
@@ -20,11 +20,11 @@ class SeasonSeriesPage extends StatefulWidget {
   const SeasonSeriesPage({
     super.key,
     required this.mid,
-    this.heroTag,
+    this.username,
   });
 
   final int mid;
-  final String? heroTag;
+  final String? username;
 
   @override
   State<SeasonSeriesPage> createState() => _SeasonSeriesPageState();
@@ -76,23 +76,26 @@ class _SeasonSeriesPageState extends State<SeasonSeriesPage>
                   return SeasonSeriesCard(
                     item: item,
                     onTap: () {
-                      bool isSeason = item.meta!.seasonId != null;
-                      dynamic id = isSeason
-                          ? item.meta!.seasonId
-                          : item.meta!.seriesId;
-                      Get.to(
-                        SimpleScaffold(
-                          appBar: AppBar(title: Text(item.meta!.name!)),
+                      final meta = item.meta;
+                      if (meta == null ||
+                          meta.seasonId == null && meta.seriesId == null) {
+                        return;
+                      }
+                      final isSeason = meta.seasonId != null;
+                      openPage<void>(
+                        context,
+                        (_) => SimpleScaffold(
+                          appBar: AppBar(title: Text(meta.name ?? '')),
                           body: ViewSafeArea(
                             child: MemberVideo(
                               type: isSeason
                                   ? ContributeType.season
                                   : ContributeType.series,
-                              heroTag: widget.heroTag,
+                              username: widget.username,
                               mid: widget.mid,
-                              seasonId: isSeason ? id : null,
-                              seriesId: isSeason ? null : id,
-                              title: item.meta!.name,
+                              seasonId: meta.seasonId,
+                              seriesId: isSeason ? null : meta.seriesId,
+                              title: meta.name,
                             ),
                           ),
                         ),
