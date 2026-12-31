@@ -1,17 +1,16 @@
-import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
 import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
 import 'package:material_ui/material_ui.dart';
 
-typedef PopupMenuItemSelected<T> = bool Function(T value);
+import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
 
-class PopupMenuText<T> extends StatelessWidget {
+class ValueMenu<T> extends StatelessWidget {
   final String title;
-  final ValueGetter<T> value;
-  final PopupMenuItemSelected<T> onSelected;
+  final T value;
+  final ValueChanged<T> onSelected;
   final PopupMenuItemBuilder<T> itemBuilder;
   final String Function(T) getSelectTitle;
 
-  const PopupMenuText({
+  const ValueMenu({
     super.key,
     required this.title,
     required this.value,
@@ -22,7 +21,7 @@ class PopupMenuText<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final select = value();
+    final select = value;
     final secondary = ColorScheme.of(context).secondary;
     return Row(
       mainAxisSize: MainAxisSize.min,
@@ -31,10 +30,7 @@ class PopupMenuText<T> extends StatelessWidget {
         StaticPopupMenuButton<T>(
           initialValue: select,
           onSelected: (value) {
-            if (value == select) return;
-            if (!onSelected(value)) {
-              (context as Element).markNeedsBuild();
-            }
+            if (context.mounted && value != select) onSelected(value);
           },
           itemBuilder: itemBuilder,
           child: Text.rich(

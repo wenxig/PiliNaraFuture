@@ -1,8 +1,6 @@
 import 'dart:async';
 import 'dart:math';
 
-import 'package:flutter/foundation.dart' show kDebugMode;
-import 'package:flutter/services.dart' show FilteringTextInputFormatter;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
@@ -10,8 +8,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pilinarafuture/common/widgets/button/icon_button.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
-import 'package:pilinarafuture/common/widgets/view_insets_safe_area.dart';
 import 'package:pilinarafuture/design/route_result.dart';
+import 'package:pilinarafuture/design/time_range_editor.dart';
+import 'package:pilinarafuture/design/value_menu.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/domain/tuples.dart';
 import 'package:pilinarafuture/http/sponsor_block.dart';
@@ -21,10 +20,7 @@ import 'package:pilinarafuture/models/common/sponsor_block/post_segment_model.da
 import 'package:pilinarafuture/models/common/sponsor_block/segment_type.dart';
 import 'package:pilinarafuture/pages/common/slide/common_slide_page.dart';
 import 'package:pilinarafuture/pages/video/controller.dart';
-import 'package:pilinarafuture/pages/video/post_panel/popup_menu_text.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
-import 'package:pilinarafuture/utils/duration_utils.dart';
-import 'package:pilinarafuture/utils/platform_utils.dart';
 
 class PostPanel extends CommonSlidePage {
   const PostPanel({
@@ -39,216 +35,6 @@ class PostPanel extends CommonSlidePage {
 
   @override
   State<PostPanel> createState() => _PostPanelState();
-
-  static void updateSegment({
-    required bool isFirst,
-    required PostSegmentModel item,
-    required double value,
-  }) {
-    if (isFirst) {
-      item.segment.first = value;
-    } else {
-      item.segment.second = value;
-    }
-    if (item.category == SegmentType.poi_highlight ||
-        item.actionType == ActionType.full) {
-      item.segment.second = value;
-    }
-  }
-
-  static Widget segmentWidget(
-    ThemeData theme, {
-    required PostSegmentModel item,
-    required double Function() currentPos, // get real-time pos
-    required double videoDuration,
-  }) {
-    Widget segment(bool isFirst) => Builder(
-      builder: (context) {
-        String value = DurationUtils.formatDuration(
-          isFirst ? item.segment.first : item.segment.second,
-        );
-        return Row(
-          spacing: 5,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              '${isFirst ? tr('pages.video.post_panel.view.text_d2bb025a') : tr('pages.video.post_panel.view.text_c7b24e79')}: $value',
-            ),
-            iconButton(
-              context: context,
-              size: 26,
-              tooltip: tr('pages.video.post_panel.view.tooltip_21c86745'),
-              icon: const Icon(Icons.my_location),
-              onPressed: () {
-                updateSegment(
-                  isFirst: isFirst,
-                  item: item,
-                  value: currentPos(),
-                );
-                (context as Element).markNeedsBuild();
-              },
-            ),
-            iconButton(
-              context: context,
-              size: 26,
-              tooltip: isFirst
-                  ? tr('pages.video.post_panel.view.tooltip_db961372')
-                  : tr('pages.video.post_panel.view.tooltip_7a34f5ae'),
-              icon: isFirst
-                  ? const Icon(Icons.first_page)
-                  : const Icon(Icons.last_page),
-              onPressed: () {
-                updateSegment(
-                  isFirst: isFirst,
-                  item: item,
-                  value: isFirst ? 0 : videoDuration,
-                );
-                (context as Element).markNeedsBuild();
-              },
-            ),
-            iconButton(
-              context: context,
-              size: 26,
-              tooltip: tr('pages.video.post_panel.view.tooltip_05183656'),
-              icon: const Icon(Icons.edit),
-              onPressed: () async {
-                String initV = value;
-                final String? res;
-                final textField = TextFormField(
-                  initialValue: value,
-                  autofocus: true,
-                  textInputAction: .done,
-                  onChanged: (value) => initV = value,
-                  decoration: PlatformUtils.isMobile
-                      ? const InputDecoration(
-                          border: .none,
-                          isDense: true,
-                          contentPadding: .zero,
-                        )
-                      : null,
-                  onFieldSubmitted: (value) => Get.back(result: initV),
-                  inputFormatters: [
-                    FilteringTextInputFormatter.allow(RegExp(r'[\d:.]+')),
-                  ],
-                );
-                if (PlatformUtils.isDesktop ||
-                    (MediaQuery.sizeOf(context).shortestSide >= 600)) {
-                  res = await showDialog<String>(
-                    context: context,
-                    builder: (context) => AlertDialog(
-                      content: textField,
-                      title: Text(
-                        '${isFirst ? tr('pages.video.post_panel.view.text_d2bb025a') : tr('pages.video.post_panel.view.text_c7b24e79')}: ',
-                        style: const TextStyle(fontSize: 16),
-                      ),
-                      contentPadding: const .fromLTRB(24, 6, 24, 16),
-                      actions: [
-                        TextButton(
-                          onPressed: () => finishRoute(context),
-                          child: Text(
-                            tr('pages.video.post_panel.view.text_2cd0f3be'),
-                            style: TextStyle(color: theme.colorScheme.outline),
-                          ),
-                        ),
-                        TextButton(
-                          onPressed: () => finishRoute(context, initV),
-                          child: Text(
-                            tr('pages.video.post_panel.view.text_fac2a67a'),
-                          ),
-                        ),
-                      ],
-                    ),
-                  );
-                } else {
-                  res = await showModalBottomSheet<String>(
-                    context: context,
-                    useSafeArea: true,
-                    isScrollControlled: true,
-                    constraints: const BoxConstraints(maxWidth: 450),
-                    builder: (context) {
-                      final colorScheme = ColorScheme.of(context);
-                      return Padding(
-                        padding: const .symmetric(horizontal: 16, vertical: 10),
-                        child: ViewInsetsSafeArea(
-                          child: SafeArea(
-                            bottom: true,
-                            child: Row(
-                              spacing: 10,
-                              mainAxisSize: .min,
-                              children: [
-                                Text(
-                                  '${isFirst ? tr('pages.video.post_panel.view.text_d2bb025a') : tr('pages.video.post_panel.view.text_c7b24e79')}: ',
-                                ),
-                                Expanded(child: textField),
-                                iconButton(
-                                  size: 34,
-                                  iconSize: 19,
-                                  tooltip: tr(
-                                    'pages.video.post_panel.view.tooltip_2cd0f3be',
-                                  ),
-                                  onPressed: () => finishRoute(context),
-                                  iconColor: colorScheme.outline,
-                                  bgColor: colorScheme.onInverseSurface,
-                                  icon: const Icon(Icons.clear),
-                                ),
-                                iconButton(
-                                  size: 34,
-                                  iconSize: 19,
-                                  tooltip: tr(
-                                    'pages.video.post_panel.view.tooltip_fac2a67a',
-                                  ),
-                                  onPressed: () => finishRoute(context, initV),
-                                  iconColor: colorScheme.onSecondaryContainer,
-                                  bgColor: colorScheme.secondaryContainer,
-                                  icon: const Icon(Icons.check),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      );
-                    },
-                  );
-                }
-                if (res != null) {
-                  try {
-                    List<num> split = res
-                        .split(':')
-                        .reversed
-                        .map(num.parse)
-                        .toList();
-                    double duration = 0;
-                    for (int i = 0; i < split.length; i++) {
-                      duration += split[i] * pow(60, i);
-                    }
-                    if (duration <= videoDuration) {
-                      updateSegment(
-                        isFirst: isFirst,
-                        item: item,
-                        value: duration,
-                      );
-                      (context as Element).markNeedsBuild();
-                    }
-                  } catch (e) {
-                    if (kDebugMode) debugPrint(e.toString());
-                  }
-                }
-              },
-            ),
-          ],
-        );
-      },
-    );
-
-    if (item.category != SegmentType.poi_highlight) {
-      return Wrap(
-        runSpacing: 8,
-        spacing: 16,
-        children: [segment(true), segment(false)],
-      );
-    }
-    return segment(true);
-  }
 }
 
 class _PostPanelState extends State<PostPanel> with CommonSlideMixin {
@@ -410,66 +196,53 @@ class _PostPanelState extends State<PostPanel> with CommonSlideMixin {
             color: theme.colorScheme.onInverseSurface,
             borderRadius: const BorderRadius.all(Radius.circular(12)),
           ),
-          child: Builder(
-            builder: (context) => Column(
+          child: StatefulBuilder(
+            builder: (context, update) => Column(
               spacing: 8,
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 if (item.actionType != ActionType.full)
-                  PostPanel.segmentWidget(
-                    theme,
-                    item: item,
-                    currentPos: currentPos,
-                    videoDuration: videoDuration,
+                  TimeRangeEditor(
+                    value: (
+                      start: item.segment.first,
+                      end: item.segment.second,
+                    ),
+                    currentPosition: currentPos,
+                    duration: videoDuration,
+                    point: item.category == SegmentType.poi_highlight,
+                    onChanged: (range) => update(() {
+                      item.segment = Pair(
+                        first: range.start,
+                        second: range.end,
+                      );
+                    }),
                   ),
                 Wrap(
                   runSpacing: 8,
                   spacing: 16,
                   children: [
-                    PopupMenuText(
+                    ValueMenu(
                       title: tr(
                         'pages.video.post_panel.view.popupmenutext_51555995',
                       ),
-                      value: () => item.category,
-                      onSelected: (e) {
-                        bool flag =
-                            item.category.isFullVideoOnly ||
-                            item.category == SegmentType.poi_highlight ||
-                            item.category.isGroup ||
-                            e.isGroup ||
-                            e.isFullVideoOnly;
+                      value: item.category,
+                      onSelected: (e) => update(() {
                         item.category = e;
-                        if (e.isGroup) {
-                          if (item.subCategory?.group != e) {
-                            item.subCategory = e.subCategories.first;
-                          }
-                        } else {
-                          item.subCategory = null;
-                        }
-                        List<ActionType> constraintList = e.toActionType;
-                        if (!constraintList.contains(item.actionType)) {
-                          item.actionType = constraintList.first;
-                          flag = true;
+                        item.subCategory = e.isGroup
+                            ? item.subCategory?.group == e
+                                  ? item.subCategory
+                                  : e.subCategories.first
+                            : null;
+                        if (!e.toActionType.contains(item.actionType)) {
+                          item.actionType = e.toActionType.first;
                         }
                         if (e == SegmentType.poi_highlight) {
-                          PostPanel.updateSegment(
-                            isFirst: false,
-                            item: item,
-                            value: item.segment.first,
-                          );
-                        } else if (e.isFullVideoOnly) {
-                          PostPanel.updateSegment(
-                            isFirst: true,
-                            item: item,
-                            value: 0,
-                          );
+                          item.segment.second = item.segment.first;
+                        } else if (item.actionType == ActionType.full) {
+                          item.segment = Pair(first: 0, second: 0);
                         }
-                        if (flag) {
-                          (context as Element).markNeedsBuild();
-                        }
-                        return flag;
-                      },
+                      }),
                       itemBuilder: (context) => SegmentType.values
                           .map(
                             (e) =>
@@ -479,15 +252,13 @@ class _PostPanelState extends State<PostPanel> with CommonSlideMixin {
                       getSelectTitle: (category) => category.title,
                     ),
                     if (item.category.isGroup)
-                      PopupMenuText<SegmentSubCategory>(
+                      ValueMenu<SegmentSubCategory>(
                         title: '子类别',
-                        value: () =>
+                        value:
                             item.subCategory ??
                             item.category.subCategories.first,
-                        onSelected: (sub) {
-                          item.subCategory = sub;
-                          return false;
-                        },
+                        onSelected: (sub) =>
+                            update(() => item.subCategory = sub),
                         itemBuilder: (context) => item.category.subCategories
                             .map(
                               (sub) => PopupMenuItem(
@@ -498,30 +269,17 @@ class _PostPanelState extends State<PostPanel> with CommonSlideMixin {
                             .toList(),
                         getSelectTitle: (sub) => sub.subTitle,
                       ),
-                    PopupMenuText(
+                    ValueMenu(
                       title: tr(
                         'pages.video.post_panel.view.popupmenutext_defae7c9',
                       ),
-                      value: () => item.actionType,
-                      onSelected: (e) {
-                        bool flag = false;
-                        if (item.actionType == ActionType.full) {
-                          flag = true;
-                        }
+                      value: item.actionType,
+                      onSelected: (e) => update(() {
                         item.actionType = e;
                         if (e == ActionType.full) {
-                          flag = true;
-                          PostPanel.updateSegment(
-                            isFirst: true,
-                            item: item,
-                            value: 0,
-                          );
+                          item.segment = Pair(first: 0, second: 0);
                         }
-                        if (flag) {
-                          (context as Element).markNeedsBuild();
-                        }
-                        return flag;
-                      },
+                      }),
                       itemBuilder: (context) => ActionType.values
                           .map(
                             (e) => PopupMenuItem(

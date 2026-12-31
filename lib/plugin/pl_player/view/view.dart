@@ -39,12 +39,10 @@ import 'package:pilinarafuture/common/widgets/progress_bar/segment_progress_bar.
 import 'package:pilinarafuture/common/widgets/view_safe_area.dart';
 import 'package:pilinarafuture/design/image_dimensions.dart';
 import 'package:pilinarafuture/design/route_result.dart';
+import 'package:pilinarafuture/design/time_range_editor.dart';
+import 'package:pilinarafuture/design/value_menu.dart';
 import 'package:pilinarafuture/domain/danmaku/metadata.dart';
-import 'package:pilinarafuture/domain/tuples.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/models/common/sponsor_block/action_type.dart';
-import 'package:pilinarafuture/models/common/sponsor_block/post_segment_model.dart';
-import 'package:pilinarafuture/models/common/sponsor_block/segment_type.dart';
 import 'package:pilinarafuture/models/common/super_resolution_type.dart';
 import 'package:pilinarafuture/models/common/video/base_quality.dart';
 import 'package:pilinarafuture/models/model_hot_video_item.dart';
@@ -60,8 +58,6 @@ import 'package:pilinarafuture/pages/live_room/widgets/bottom_control.dart'
 import 'package:pilinarafuture/pages/video/controller.dart';
 import 'package:pilinarafuture/pages/video/introduction/pgc/controller.dart';
 import 'package:pilinarafuture/pages/video/introduction/ugc/controller.dart';
-import 'package:pilinarafuture/pages/video/post_panel/popup_menu_text.dart';
-import 'package:pilinarafuture/pages/video/post_panel/view.dart';
 import 'package:pilinarafuture/pages/video/related/controller.dart';
 import 'package:pilinarafuture/pages/video/widgets/header_control.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
@@ -2961,12 +2957,7 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
     final theme = Theme.of(context);
     final currentPos = ctr.positionInMilliseconds / 1000.0;
     final duration = ctr.durationInMilliseconds / 1000.0;
-    final segment = Pair(first: currentPos, second: currentPos);
-    final model = PostSegmentModel(
-      segment: segment,
-      category: SegmentType.sponsor,
-      actionType: ActionType.skip,
-    );
+    var segment = (start: currentPos, end: currentPos);
     final isPlay = ctr.playerStatus.isPlaying;
     if (isPlay) ctr.pause();
 
@@ -2977,58 +2968,64 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
           context: context,
           builder: (context) => AlertDialog(
             title: Text(tr('plugin.pl_player.view.view.text_f0e8757d')),
-            content: Column(
-              spacing: 12,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                PostPanel.segmentWidget(
-                  theme,
-                  item: model,
-                  currentPos: () => currentPos,
-                  videoDuration: duration,
+            content: StatefulBuilder(
+              builder: (context, update) => SingleChildScrollView(
+                child: Column(
+                  spacing: 12,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    TimeRangeEditor(
+                      value: segment,
+                      onChanged: (value) => update(() => segment = value),
+                      currentPosition: () => currentPos,
+                      duration: duration,
+                    ),
+                    ValueMenu(
+                      title: tr(
+                        'plugin.pl_player.view.view.popupmenutext_ee019d75',
+                      ),
+                      value: qa.code,
+                      onSelected: (value) => update(() {
+                        final video = videoDetailController.findVideoByQa(
+                          value,
+                        );
+                        url = video.baseUrl;
+                        qa = video.quality;
+                      }),
+                      itemBuilder: (context) => videoDetailController
+                          .selectableVideoFormats
+                          .map(
+                            (i) => PopupMenuItem(
+                              enabled: ids.contains(i.quality),
+                              value: i.quality,
+                              child: Text(i.newDesc ?? ''),
+                            ),
+                          )
+                          .toList(),
+                      getSelectTitle: (_) => qa.shortDesc,
+                    ),
+                    ValueMenu(
+                      title: tr(
+                        'plugin.pl_player.view.view.popupmenutext_ca8aa903',
+                      ),
+                      value: preset,
+                      onSelected: (value) => update(() {
+                        preset = value;
+                      }),
+                      itemBuilder: (context) => WebpPreset.values
+                          .map(
+                            (i) => PopupMenuItem(value: i, child: Text(i.name)),
+                          )
+                          .toList(),
+                      getSelectTitle: (i) => '${i.name}(${i.desc})',
+                    ),
+                    Text(
+                      tr('plugin.pl_player.view.view.text_b0cf21c5'),
+                      style: theme.textTheme.bodySmall,
+                    ),
+                  ],
                 ),
-                PopupMenuText(
-                  title: tr(
-                    'plugin.pl_player.view.view.popupmenutext_ee019d75',
-                  ),
-                  value: () => qa.code,
-                  onSelected: (value) {
-                    final video = videoDetailController.findVideoByQa(value);
-                    url = video.baseUrl;
-                    qa = video.quality;
-                    return false;
-                  },
-                  itemBuilder: (context) => videoDetailController
-                      .selectableVideoFormats
-                      .map(
-                        (i) => PopupMenuItem(
-                          enabled: ids.contains(i.quality),
-                          value: i.quality,
-                          child: Text(i.newDesc ?? ''),
-                        ),
-                      )
-                      .toList(),
-                  getSelectTitle: (_) => qa.shortDesc,
-                ),
-                PopupMenuText(
-                  title: tr(
-                    'plugin.pl_player.view.view.popupmenutext_ca8aa903',
-                  ),
-                  value: () => preset,
-                  onSelected: (value) {
-                    preset = value;
-                    return false;
-                  },
-                  itemBuilder: (context) => WebpPreset.values
-                      .map((i) => PopupMenuItem(value: i, child: Text(i.name)))
-                      .toList(),
-                  getSelectTitle: (i) => '${i.name}(${i.desc})',
-                ),
-                Text(
-                  tr('plugin.pl_player.view.view.text_b0cf21c5'),
-                  style: theme.textTheme.bodySmall,
-                ),
-              ],
+              ),
             ),
             actions: [
               TextButton(
@@ -3040,7 +3037,7 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
               ),
               TextButton(
                 onPressed: () {
-                  if (segment.first < segment.second) {
+                  if (segment.start < segment.end) {
                     finishRoute(context, true);
                   }
                 },
@@ -3054,14 +3051,14 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
 
     final progress = signal(0.0);
     final name =
-        '${ctr.cid}-${segment.first.toStringAsFixed(3)}_${segment.second.toStringAsFixed(3)}.webp';
+        '${ctr.cid}-${segment.start.toStringAsFixed(3)}_${segment.end.toStringAsFixed(3)}.webp';
     final file = '$tmpDirPath/$name';
 
     final mpv = MpvConvertWebp(
       url!,
       file,
-      segment.first,
-      segment.second,
+      segment.start,
+      segment.end,
       progress: progress,
       preset: preset,
     );
