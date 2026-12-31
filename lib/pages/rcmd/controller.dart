@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/features/people/data/directory.dart';
 import 'package:pilinarafuture/http/observe_load.dart';
 import 'package:pilinarafuture/observability/performance.dart';
 import 'package:pilinarafuture/design/load_feedback.dart';
@@ -139,9 +140,9 @@ class RcmdController
       Pref.minLikeRatioForRecommend,
       Pref.exemptFilterForFollowed,
       Pref.removeBlockedRcmd,
-      Set<int>.of(Pref.blackMids),
-      Pref.whitelistMids.keys.toSet(),
-      Pref.recommendBlockedMids.keys.toSet(),
+      Set<int>.of(people.blocked),
+      people.allowed.keys.toSet(),
+      people.hiddenRecommendations.keys.toSet(),
     ],
   );
 

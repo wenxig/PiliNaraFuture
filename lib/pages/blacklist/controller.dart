@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/features/people/data/directory.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/widgets/dialog/dialog.dart';
 import 'package:pilinarafuture/http/black.dart';
@@ -8,15 +9,12 @@ import 'package:pilinarafuture/models_new/blacklist/list.dart';
 import 'package:pilinarafuture/pages/common/common_list_controller.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/utils/extension/num_ext.dart';
-import 'package:pilinarafuture/utils/global_data.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:material_ui/material_ui.dart';
 
 class BlackListController
     extends CommonListController<BlackListData, BlackListItem> {
   int? _total;
-  final blackMids = GlobalData().blackMids;
 
   @override
   void onInit() {
@@ -43,7 +41,8 @@ class BlackListController
     }
   }
 
-  Future<bool> onRemove(BuildContext context, int index, name, mid) async {
+  Future<bool> onRemove(BuildContext context, String? name, int? mid) async {
+    if (mid == null) return false;
     final confirm = await showConfirmDialog(
       context: context,
       title: Text(tr('pages.blacklist.controller.text_1b637609', [name])),
@@ -51,9 +50,11 @@ class BlackListController
     if (confirm) {
       final result = await VideoHttp.relationMod(mid: mid, act: 6, reSrc: 11);
       if (result.isSuccess) {
-        loadingState
-          ..value.data!.removeAt(index)
-          ..refresh();
+        if (isClosed) return true;
+        final items = loadingState.value.dataOrNull;
+        if (items == null) return true;
+        items.removeWhere((item) => item.mid == mid);
+        loadingState.refresh();
         _total -= 1;
         SmartDialog.showToast(
           tr('pages.blacklist.controller.showtoast_1ca489cc'),
@@ -72,8 +73,7 @@ class BlackListController
   void onClose() {
     super.onClose();
     if (loadingState.value case Success(:final response?)) {
-      blackMids.addAll(response.map((e) => e.mid!));
+      people.mergeBlocked(response.map((e) => e.mid).whereType<int>());
     }
-    Pref.blackMids = blackMids;
   }
 }

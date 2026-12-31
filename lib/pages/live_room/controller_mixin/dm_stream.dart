@@ -129,7 +129,7 @@ mixin _LiveDMStreamMixin
             uemote: uemote,
             extra: liveExtra,
             reply: reply,
-            medalInfo: GlobalData().showMedal
+            medalInfo: Pref.showMedal
                 ? UinfoMedal.lightMedal(user['medal'])
                 : null,
           );
@@ -161,7 +161,7 @@ mixin _LiveDMStreamMixin
           final item = SuperChatItem.fromJson(
             obj['data'],
             roomId,
-            showMedal: GlobalData().showMedal,
+            showMedal: Pref.showMedal,
           );
           superChatMsg.insert(0, item);
           addDm(item);

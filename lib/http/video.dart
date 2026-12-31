@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/features/people/data/directory.dart';
 import 'package:pilinarafuture/http/client_ids.dart';
 
 import 'dart:convert';
@@ -32,7 +33,6 @@ import 'package:pilinarafuture/models_new/video/video_shot/data.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/utils/app_sign.dart';
 import 'package:pilinarafuture/utils/extension/string_ext.dart';
-import 'package:pilinarafuture/utils/global_data.dart';
 import 'package:pilinarafuture/utils/id_utils.dart';
 import 'package:pilinarafuture/utils/recommend_filter.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
@@ -121,7 +121,7 @@ abstract final class VideoHttp {
     if (i['goto'] != 'av') return true;
     if (i['owner'] != null &&
         !RecommendFilter.isWhitelisted(safeToInt(i['owner']['mid'])) &&
-        GlobalData().blackMids.contains(i['owner']['mid'])) {
+        people.blocked.contains(i['owner']['mid'])) {
       return true;
     }
     return false;
@@ -141,8 +141,7 @@ abstract final class VideoHttp {
     if (Pref.removeBlockedRcmd && i['can_play'] != 1) {
       return true;
     }
-    if (i['args'] != null &&
-        GlobalData().blackMids.contains(i['args']['up_id'])) {
+    if (i['args'] != null && people.blocked.contains(i['args']['up_id'])) {
       return true;
     }
     if (enableFilter &&
@@ -252,8 +251,7 @@ abstract final class VideoHttp {
           }
           if (applyFullFilter) {
             // 开关开启：全局黑名单 + 完整过滤（时长、播放量、点赞率、标题关键词、推荐屏蔽用户）
-            if (!isWhitelisted &&
-                GlobalData().blackMids.contains(i['owner']['mid'])) {
+            if (!isWhitelisted && people.blocked.contains(i['owner']['mid'])) {
               continue;
             }
             final item = HotVideoItemModel.fromJson(i);
@@ -468,7 +466,7 @@ abstract final class VideoHttp {
       queryParameters: {'bvid': bvid},
     );
     if (res.data['code'] == 0) {
-      final visibility = GlobalData().visibility;
+      final visibility = people.visibility;
       final items = (res.data['data'] as List?)
           ?.where((e) => visibility.accepts(e['owner']?['mid']))
           .map((i) => HotVideoItemModel.fromJson(i));
@@ -688,7 +686,7 @@ abstract final class VideoHttp {
   }) async {
     final isBlock = act == 5;
     if (isBlock && !activeAccounts.main.isLogin) {
-      Pref.setBlackMid(mid);
+      await people.block(mid);
       return const Success(null);
     }
     final res = await biliHttp.post(
@@ -720,18 +718,13 @@ abstract final class VideoHttp {
         },
       ),
     );
-    if (res.data['code'] == 0) {
-      if (isBlock) {
-        // block
-        Pref.setBlackMid(mid);
-      } else if (act == 6) {
-        // unblock
-        Pref.removeBlackMid(mid);
-      }
-      return const Success(null);
-    } else {
-      return Failure(res.data['message']);
+    if (res.failure case final problem?) return problem;
+    if (isBlock) {
+      await people.block(mid);
+    } else if (act == 6) {
+      await people.unblock(mid);
     }
+    return const Success(null);
   }
 
   static Future<void> roomEntryAction({required Object roomId}) {
@@ -992,8 +985,7 @@ abstract final class VideoHttp {
         );
         if (applyFullFilter) {
           // 开关开启：全局黑名单 + 完整过滤（时长、播放量、点赞率、标题关键词、推荐屏蔽用户）
-          if (!isWhitelisted &&
-              GlobalData().blackMids.contains(i['owner']['mid'])) {
+          if (!isWhitelisted && people.blocked.contains(i['owner']['mid'])) {
             continue;
           }
           final item = HotVideoItemModel.fromJson(i);

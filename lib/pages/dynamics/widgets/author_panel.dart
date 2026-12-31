@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/features/people/presentation/remarks.dart';
+import 'package:pilinarafuture/features/people/data/directory.dart';
 import 'package:pilinarafuture/features/watch_later/presentation/actions.dart';
 import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
@@ -27,12 +29,9 @@ import 'package:pilinarafuture/utils/date_utils.dart';
 import 'package:pilinarafuture/design/image_dimensions.dart';
 import 'package:pilinarafuture/utils/extension/theme_ext.dart';
 import 'package:pilinarafuture/utils/feed_back.dart';
-import 'package:pilinarafuture/utils/global_data.dart';
 import 'package:pilinarafuture/utils/image_utils.dart';
 import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:pilinarafuture/utils/request_utils.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
-import 'package:pilinarafuture/utils/user_whitelist.dart';
 import 'package:pilinarafuture/utils/share_utils.dart';
 import 'package:pilinarafuture/common/widgets/image/platform_image.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
@@ -131,8 +130,7 @@ class AuthorPanel extends StatelessWidget {
                       fontSize: theme.textTheme.titleSmall!.fontSize,
                     ),
                   ),
-                  if (!GlobalData().remarkReplaceName &&
-                      remarkOf(moduleAuthor.mid) != null)
+                  if (!replaceNames && remarkOf(moduleAuthor.mid) != null)
                     TextSpan(
                       text: '（${remarkOf(moduleAuthor.mid)}）',
                       style: TextStyle(
@@ -432,9 +430,7 @@ class AuthorPanel extends StatelessWidget {
                   onBlock?.call();
                   try {
                     final mid = moduleAuthor.mid!;
-                    final blockedMids = Pref.dynamicsBlockedMids..add(mid);
-                    Pref.dynamicsBlockedMids = blockedMids;
-                    GlobalData().dynamicsBlockedMids = blockedMids;
+                    people.hideDynamics(mid);
                     SmartDialog.showToast(
                       tr(
                         'pages.dynamics.widgets.author_panel.showtoast_f194a1dd',
@@ -471,7 +467,7 @@ class AuthorPanel extends StatelessWidget {
                   Get.back();
                   try {
                     final mid = moduleAuthor.mid!;
-                    UserWhitelist.add(mid: mid, name: moduleAuthor.name ?? '');
+                    people.allow(mid: mid, name: moduleAuthor.name ?? '');
                     try {
                       Get.find<DynamicsController>().tempBannedList.remove(mid);
                     } catch (_) {}
@@ -486,7 +482,8 @@ class AuthorPanel extends StatelessWidget {
                 minLeadingWidth: 0,
               ),
 
-              if (kDebugMode || moduleAuthor.mid == activeAccounts.main.mid) ...[
+              if (kDebugMode ||
+                  moduleAuthor.mid == activeAccounts.main.mid) ...[
                 ListTile(
                   onTap: () {
                     Get.back();
@@ -746,7 +743,7 @@ class AuthorPanel extends StatelessWidget {
                   ),
                   onTap: () {
                     Get.back();
-                    Pref.setBlackMid(moduleAuthor.mid!);
+                    people.block(moduleAuthor.mid!);
                     SmartDialog.showToast(
                       tr(
                         'pages.dynamics.widgets.author_panel.showtoast_e04041df',

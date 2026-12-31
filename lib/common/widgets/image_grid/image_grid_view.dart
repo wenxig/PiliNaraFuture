@@ -27,7 +27,6 @@ import 'package:pilinarafuture/common/widgets/image_viewer/gallery_viewer.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/mini_scaffold.dart';
 import 'package:pilinarafuture/models/common/image_preview_type.dart';
 import 'package:pilinarafuture/design/image_dimensions.dart';
-import 'package:pilinarafuture/utils/global_data.dart';
 import 'package:pilinarafuture/utils/image_utils.dart';
 import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
@@ -102,7 +101,7 @@ class ImageGridView extends StatelessWidget {
           (context) => GalleryViewer(
             sources: imgList,
             initIndex: index,
-            quality: GlobalData().imgQuality,
+            quality: Pref.picQuality,
           ),
           enableDrag: false,
         );

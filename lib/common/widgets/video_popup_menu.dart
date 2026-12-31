@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/features/people/data/directory.dart';
 import 'package:pilinarafuture/features/accounts/presentation/anonymity.dart';
 import 'package:pilinarafuture/features/watch_later/presentation/actions.dart';
 import 'package:pilinarafuture/design/load_feedback.dart';
@@ -14,12 +15,10 @@ import 'package:pilinarafuture/models_new/space/space_archive/item.dart';
 import 'package:pilinarafuture/pages/video/ai_conclusion/view.dart';
 import 'package:pilinarafuture/pages/video/introduction/ugc/controller.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
-import 'package:pilinarafuture/utils/global_data.dart';
 import 'package:pilinarafuture/utils/id_utils.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/utils/recommend_filter.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
-import 'package:pilinarafuture/utils/user_whitelist.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
@@ -67,12 +66,8 @@ class VideoPopupMenu extends StatelessWidget {
       );
       return;
     }
-    final blockedMids = Pref.recommendBlockedMids;
     final name = videoItem.owner.name ?? 'UID:$mid';
-    blockedMids[mid] = name;
-    Pref.recommendBlockedMids = blockedMids;
-    GlobalData().recommendBlockedMids = blockedMids;
-    RecommendFilter.recommendBlockedMids = blockedMids;
+    people.hideRecommendations(mid, name);
     SmartDialog.showToast(
       tr('common.widgets.video_popup_menu.showtoast_76517493', [name, mid]),
     );
@@ -88,7 +83,7 @@ class VideoPopupMenu extends StatelessWidget {
       return;
     }
     final name = videoItem.owner.name ?? 'UID:$mid';
-    UserWhitelist.add(mid: mid, name: name);
+    people.allow(mid: mid, name: name);
     SmartDialog.showToast(
       tr('common.widgets.video_popup_menu.showtoast_4aaf542a', [name, mid]),
     );
@@ -487,7 +482,7 @@ class VideoPopupMenu extends StatelessWidget {
                   TextButton(
                     onPressed: () {
                       Get.back();
-                      Pref.setBlackMid(videoItem.owner.mid!);
+                      people.block(videoItem.owner.mid!);
                       onRemove?.call();
                     },
                     child: Text(

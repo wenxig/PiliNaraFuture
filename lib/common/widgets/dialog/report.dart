@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/features/people/data/directory.dart';
 import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/common/app_motion.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
@@ -6,7 +7,6 @@ import 'package:pilinarafuture/common/widgets/button/icon_button.dart';
 import 'package:pilinarafuture/common/widgets/radio_widget.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/utils/extension/string_ext.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
@@ -161,7 +161,7 @@ Future<void> autoWrapReportDialog(
           TextButton(
             onPressed: () {
               Get.back();
-              Pref.setBlackMid(mid());
+              people.block(mid());
               onRemove?.call();
             },
             child: Text(tr('common.widgets.dialog.report.text_384a3e67')),

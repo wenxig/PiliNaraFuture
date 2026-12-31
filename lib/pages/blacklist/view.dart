@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/features/people/data/directory.dart';
 import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
@@ -123,7 +124,7 @@ class _BlackListPageState extends State<BlackListPage>
       SmartDialog.showToast(e.toString());
       return;
     }
-    _blackListController.blackMids.add(intMid);
+    people.block(intMid);
     SmartDialog.showToast(tr('pages.blacklist.view.showtoast_e04041df'));
     setState(() {});
   }
@@ -157,17 +158,17 @@ class _BlackListPageState extends State<BlackListPage>
       context,
       title: tr('pages.blacklist.view.title_174ec5a4'),
       localFileName: () => 'blackMids',
-      onExport: () =>
-          Utils.jsonEncoder.convert(_blackListController.blackMids.toList()),
+      onExport: () => Utils.jsonEncoder.convert(people.blocked.toList()),
       onImport: (json) {
         final mids = Set<int>.from(json);
-        _blackListController.blackMids.addAll(mids);
+        people.mergeBlocked(mids);
         setState(() {});
       },
     );
   }
 
   Widget get _local {
+    final ids = people.blocked.toList(growable: false);
     return ScaffoldLayout(
       fab: Padding(
         padding: .only(
@@ -206,9 +207,9 @@ class _BlackListPageState extends State<BlackListPage>
                 delegate: SliverChildBuilderDelegate(
                   addAutomaticKeepAlives: false,
                   addRepaintBoundaries: false,
-                  childCount: _blackListController.blackMids.length,
+                  childCount: ids.length,
                   (context, index) {
-                    final mid = _blackListController.blackMids.elementAt(index);
+                    final mid = ids[index];
                     return SearchText(
                       text: mid.toString(),
                       onTap: nav.space,
@@ -216,7 +217,7 @@ class _BlackListPageState extends State<BlackListPage>
                         context: context,
                         title: Text(tr('pages.blacklist.view.text_571deb26')),
                         onConfirm: () {
-                          _blackListController.blackMids.remove(mid);
+                          people.unblock(mid);
                           setState(() {});
                         },
                       ),
@@ -285,14 +286,11 @@ class _BlackListPageState extends State<BlackListPage>
                       onPressed: () async {
                         final removed = await _blackListController.onRemove(
                           context,
-                          index,
                           item.uname,
                           item.mid,
                         );
                         if (mounted && removed) {
-                          if (_blackListController.blackMids.remove(item.mid)) {
-                            setState(() {});
-                          }
+                          setState(() {});
                         }
                       },
                       child: Text(tr('pages.blacklist.view.text_6135d415')),

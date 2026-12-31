@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
@@ -5,7 +6,6 @@ import 'package:pilinarafuture/models/common/member/search_type.dart';
 import 'package:pilinarafuture/pages/dynamics/widgets/dynamic_panel.dart';
 import 'package:pilinarafuture/pages/member_search/child/controller.dart';
 import 'package:pilinarafuture/pages/member_search/child/widgets/search_archive_grpc.dart';
-import 'package:pilinarafuture/utils/global_data.dart';
 import 'package:pilinarafuture/utils/grid.dart';
 import 'package:pilinarafuture/utils/waterfall.dart';
 import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
@@ -82,7 +82,7 @@ class _MemberSearchChildPageState extends State<MemberSearchChildPage>
                   itemCount: response.length,
                 ),
                 MemberSearchType.dynamic =>
-                  GlobalData().dynamicsWaterfallFlow
+                  Pref.dynamicsWaterfallFlow
                       ? SliverMasonryGrid(
                           crossAxisSpacing: 4,
                           gridDelegate: dynGridDelegate,

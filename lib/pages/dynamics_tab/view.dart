@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/utils/storage_pref.dart';
+
 import 'dart:async';
 
 import 'package:pilinarafuture/common/widgets/list_morph.dart';
@@ -10,7 +12,6 @@ import 'package:pilinarafuture/pages/dynamics/controller.dart';
 import 'package:pilinarafuture/pages/dynamics/widgets/dynamic_panel.dart';
 import 'package:pilinarafuture/pages/dynamics_tab/controller.dart';
 import 'package:pilinarafuture/utils/extension/get_ext.dart';
-import 'package:pilinarafuture/utils/global_data.dart';
 import 'package:pilinarafuture/utils/waterfall.dart';
 import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
 import 'package:get/get.dart';
@@ -73,7 +74,7 @@ class _DynamicsTabPageState extends State<DynamicsTabPage>
       Loading() => dynSkeleton,
       Success(:final response) =>
         response != null && response.isNotEmpty
-            ? GlobalData().dynamicsWaterfallFlow
+            ? Pref.dynamicsWaterfallFlow
                   ? SliverMasonryGrid(
                       crossAxisSpacing: 4,
                       gridDelegate: dynGridDelegate,

@@ -1,8 +1,8 @@
+import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/common/skeleton/dynamic_card.dart';
 import 'package:pilinarafuture/common/sliver_single_child_delegate.dart';
 import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/sliver/sliver_constrained_cross_axis.dart';
-import 'package:pilinarafuture/utils/global_data.dart';
 import 'package:pilinarafuture/utils/grid.dart';
 import 'package:flutter/rendering.dart' show SliverConstraints;
 import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart'
@@ -15,7 +15,7 @@ mixin DynMixin {
   );
 
   Widget buildPage(Widget child) {
-    if (GlobalData().dynamicsWaterfallFlow) {
+    if (Pref.dynamicsWaterfallFlow) {
       return child;
     }
     return CenteredSliverConstrainedCrossAxis(
@@ -33,7 +33,7 @@ mixin DynMixin {
   );
 
   Widget get dynSkeleton {
-    if (GlobalData().dynamicsWaterfallFlow) {
+    if (Pref.dynamicsWaterfallFlow) {
       return SliverGrid(
         gridDelegate: skeDelegate,
         delegate: const SliverSingleChildDelegate(

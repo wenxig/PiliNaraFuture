@@ -1,5 +1,5 @@
+import 'package:pilinarafuture/features/people/data/directory.dart';
 import 'package:pilinarafuture/http/transport/response.dart';
-import 'package:pilinarafuture/utils/global_data.dart';
 import 'package:pilinarafuture/http/constants.dart';
 import 'package:pilinarafuture/http/api.dart';
 import 'package:pilinarafuture/http/endpoint.dart';
@@ -113,7 +113,7 @@ abstract final class SearchHttp {
       if (dataData['v_voucher'] != null) {
         throw const Failure('触发风控');
       }
-      final visibility = GlobalData().visibility;
+      final visibility = people.visibility;
       return switch (searchType) {
         .all => SearchVideoData.fromSearchAll(
           dataData,

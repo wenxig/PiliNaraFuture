@@ -1,7 +1,7 @@
+import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/models_new/live/live_superchat/item.dart';
 import 'package:pilinarafuture/utils/bili_utils.dart';
 import 'package:pilinarafuture/utils/utils.dart';
-import 'package:pilinarafuture/utils/global_data.dart';
 
 SuperChatItem previewSuperChat() {
   final now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
@@ -32,6 +32,6 @@ SuperChatItem previewSuperChat() {
       },
     },
     Utils.random.nextInt(2147483647),
-    showMedal: GlobalData().showMedal,
+    showMedal: Pref.showMedal,
   );
 }

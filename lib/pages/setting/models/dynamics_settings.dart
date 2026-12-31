@@ -1,13 +1,12 @@
+import 'package:pilinarafuture/features/people/data/directory.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/widgets/custom_icon.dart';
 import 'package:pilinarafuture/models/common/dynamic/dynamics_type.dart';
 import 'package:pilinarafuture/pages/main/controller.dart';
 import 'package:pilinarafuture/pages/setting/models/model.dart';
-import 'package:pilinarafuture/utils/global_data.dart';
 import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
-import 'package:pilinarafuture/utils/user_whitelist.dart';
 import 'package:flutter/services.dart' show FilteringTextInputFormatter;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
@@ -68,14 +67,8 @@ List<SettingsModel> get dynamicsSettings => [
   ),
   getListUidModel(
     title: tr('pages.setting.models.dynamics_settings.title_853e5726'),
-    getUids: () => Pref.dynamicsBlockedMids,
-    setUids: (uids) {
-      Pref.dynamicsBlockedMids = uids;
-      GlobalData().dynamicsBlockedMids = uids;
-    },
-    onUpdate: () {
-      // Changes are immediately reflected
-    },
+    getUids: () => people.hiddenDynamics,
+    setUids: people.replaceDynamics,
   ),
   getListUidWithNameModel(
     title: tr('pages.setting.models.dynamics_settings.title_bffc4718'),
@@ -87,11 +80,8 @@ List<SettingsModel> get dynamicsSettings => [
       'pages.setting.models.dynamics_settings.countsubtitlebuilder_e7ff21a0',
       [count],
     ),
-    getUidsMap: () => Pref.whitelistMids,
-    setUidsMap: UserWhitelist.save,
-    onUpdate: () {
-      // Changes are immediately reflected
-    },
+    getUidsMap: () => people.allowed,
+    setUidsMap: people.replaceAllowed,
   ),
   SwitchModel(
     title: tr('pages.setting.models.dynamics_settings.title_32d4c1b9'),

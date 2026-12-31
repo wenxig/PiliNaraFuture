@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/features/people/data/directory.dart';
 import 'package:pilinarafuture/features/accounts/data/records.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 
@@ -12,11 +13,9 @@ import 'package:pilinarafuture/features/replies/data/archive.dart';
 import 'package:pilinarafuture/features/accounts/application/actions.dart';
 import 'package:pilinarafuture/utils/device_utils.dart';
 import 'package:pilinarafuture/utils/font_utils.dart';
-import 'package:pilinarafuture/utils/global_data.dart';
 import 'package:pilinarafuture/utils/parse_int.dart';
 import 'package:pilinarafuture/features/search/data/history.dart';
 import 'package:pilinarafuture/storage/local_storage.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:archive/archive.dart';
 import 'package:path/path.dart' as path;
 
@@ -139,7 +138,7 @@ abstract final class ConfigArchive {
 
     await apply(settingFileName, onSettings ?? _importSettings);
     await apply(accountFileName, accountActions.importJsonAccount);
-    await apply(blacklistFileName, _importBlacklist);
+    await apply(blacklistFileName, people.restoreBlocked);
     await apply(replyFileName, savedReplies.restore);
     await apply(searchFileName, searchHistory.restore);
 
@@ -217,7 +216,7 @@ abstract final class ConfigArchive {
 
   static String _exportAccount() => jsonEncode(accountRecords.snapshot());
 
-  static String _exportBlacklist() => jsonEncode(Pref.blackMids.toList());
+  static String _exportBlacklist() => jsonEncode(people.blocked.toList());
 
   static String? _exportReply() => savedReplies.enabled
       ? jsonEncode(savedReplies.read().map((e) => e.toProto3Json()).toList())
@@ -249,14 +248,6 @@ abstract final class ConfigArchive {
 
   static Future<void> _importSettings(Map<String, dynamic> data) =>
       appStorage.importAllJsonSettings(data);
-
-  static void _importBlacklist(List<dynamic> list) {
-    // 就地覆盖，保持已有引用
-    final set = GlobalData().blackMids
-      ..clear()
-      ..addAll(Set<int>.from(list));
-    Pref.blackMids = set;
-  }
 }
 
 extension type VersionCode(int _version) {

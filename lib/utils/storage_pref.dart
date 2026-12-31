@@ -43,7 +43,6 @@ import 'package:pilinarafuture/plugin/pl_player/models/hwdec_type.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/play_repeat.dart';
 import 'package:pilinarafuture/utils/extension/iterable_ext.dart';
 import 'package:pilinarafuture/utils/extension/num_ext.dart';
-import 'package:pilinarafuture/utils/global_data.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/storage/boxes.dart';
 import 'package:pilinarafuture/utils/storage_key.dart';
@@ -84,35 +83,8 @@ abstract final class Pref {
       ? prefs.remove(K.videoPaneRatio)
       : prefs.write(K.videoPaneRatio.to(ratio));
 
-  static Set<int> get blackMids => prefs.stored(K.blackMids) ?? <int>{};
-  static set blackMids(Set<int> value) => prefs.write(K.blackMids.to(value));
-  static Set<int> get dynamicsBlockedMids =>
-      prefs.stored(K.dynamicsBlockedMids) ?? <int>{};
-  static set dynamicsBlockedMids(Set<int> value) =>
-      prefs.write(K.dynamicsBlockedMids.to(value));
-  static Map<int, String> get whitelistMids =>
-      prefs.stored(K.whitelistMids) ?? <int, String>{};
-  static set whitelistMids(Map<int, String> value) =>
-      prefs.write(K.whitelistMids.to(value));
-  static Map<int, String> get recommendBlockedMids =>
-      prefs.stored(K.recommendBlockedMids) ?? <int, String>{};
-  static set recommendBlockedMids(Map<int, String> value) =>
-      prefs.write(K.recommendBlockedMids.to(value));
-  static Map<int, String> get replyBlockedMids =>
-      prefs.stored(K.replyBlockedMids) ?? <int, String>{};
-  static set replyBlockedMids(Map<int, String> value) =>
-      prefs.write(K.replyBlockedMids.to(value));
-  static Map<int, String> get remarkMids =>
-      prefs.stored(K.remarkMids) ?? <int, String>{};
-  static set remarkMids(Map<int, String> value) =>
-      prefs.write(K.remarkMids.to(value));
-
   static RuleFilter get danmakuFilterRule =>
       prefs.stored(K.danmakuFilterRules) ?? RuleFilter.empty();
-  static void setBlackMid(int mid) =>
-      blackMids = GlobalData().blackMids..add(mid);
-  static void removeBlackMid(int mid) =>
-      blackMids = GlobalData().blackMids..remove(mid);
 
   static MemberTabType get memberTab =>
       MemberTabType.values[prefs.stored(K.memberTab) ?? 0];

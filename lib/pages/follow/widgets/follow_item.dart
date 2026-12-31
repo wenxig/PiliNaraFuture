@@ -1,10 +1,10 @@
+import 'package:pilinarafuture/features/people/presentation/remarks.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/models_new/follow/list.dart';
 import 'package:pilinarafuture/pages/share/view.dart' show UserModel;
 import 'package:pilinarafuture/utils/feed_back.dart';
-import 'package:pilinarafuture/utils/global_data.dart';
 import 'package:pilinarafuture/utils/request_utils.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -100,8 +100,7 @@ class FollowItem extends StatelessWidget {
                           color: colorScheme.outline,
                         ),
                       ),
-                    if (!GlobalData().remarkReplaceName &&
-                        remarkOf(item.mid) != null)
+                    if (!replaceNames && remarkOf(item.mid) != null)
                       Text(
                         tr('pages.follow.widgets.follow_item.text_e8dfcd56', [
                           remarkOf(item.mid),

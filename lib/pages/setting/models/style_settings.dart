@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/features/people/presentation/remarks.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
@@ -41,7 +42,6 @@ import 'package:pilinarafuture/plugin/pl_player/utils/fullscreen.dart';
 import 'package:pilinarafuture/utils/extension/file_ext.dart';
 import 'package:pilinarafuture/utils/extension/num_ext.dart';
 import 'package:pilinarafuture/utils/extension/theme_ext.dart';
-import 'package:pilinarafuture/utils/global_data.dart';
 import 'package:pilinarafuture/utils/path_utils.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/utils/storage_key.dart';
@@ -228,7 +228,6 @@ List<SettingsModel> get styleSettings => [
     leading: const Icon(MdiIcons.medalOutline),
     setKey: SettingBoxKey.showMedal,
     defaultVal: true,
-    onChanged: (value) => GlobalData().showMedal = value,
   ),
   SwitchModel(
     title: tr('pages.setting.models.style_settings.title_b7781e9a'),
@@ -386,7 +385,6 @@ List<SettingsModel> get styleSettings => [
       title: Text(tr('pages.setting.models.style_settings.text_0ab5629b')),
       initValue: Pref.picQuality,
       onChanged: (picQuality) async {
-        GlobalData().imgQuality = picQuality;
         await prefs.write(K.defaultPicQa.to(picQuality));
         setState();
       },
@@ -521,10 +519,7 @@ List<SettingsModel> get styleSettings => [
     leading: const Icon(Icons.badge_outlined),
     setKey: SettingBoxKey.remarkReplaceName,
     defaultVal: false,
-    onChanged: (value) {
-      GlobalData().remarkReplaceName = value;
-      GlobalData().remarkVersion.value++;
-    },
+    onChanged: (_) => refreshRemarks(),
   ),
   SwitchModel(
     title: tr('pages.setting.models.style_settings.title_d5322397'),

@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/features/people/presentation/remarks.dart';
+import 'package:pilinarafuture/features/people/data/directory.dart';
 import 'package:pilinarafuture/pages/video/reply/preview_order.dart';
 import 'package:pilinarafuture/common/widgets/press_feedback.dart';
 import 'package:pilinarafuture/models/avatar_layers.dart';
@@ -52,7 +54,6 @@ import 'package:pilinarafuture/utils/extension/selectable_region_ext.dart';
 import 'package:pilinarafuture/utils/extension/string_ext.dart';
 import 'package:pilinarafuture/utils/extension/theme_ext.dart';
 import 'package:pilinarafuture/utils/feed_back.dart';
-import 'package:pilinarafuture/utils/global_data.dart';
 import 'package:pilinarafuture/utils/image_utils.dart';
 import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
@@ -560,7 +561,7 @@ class ReplyItemGrpc extends StatelessWidget {
         isStack: false,
         fontSize: 9,
       );
-    } else if (GlobalData().showMedal && member.hasFansMedalLevel()) {
+    } else if (Pref.showMedal && member.hasFansMedalLevel()) {
       trailing = MedalWidget(
         medalName: member.fansMedalName,
         level: member.fansMedalLevel.toInt(),
@@ -1449,7 +1450,7 @@ class ReplyItemGrpc extends StatelessWidget {
           ListTile(
             onTap: () {
               Get.back();
-              Pref.setBlackMid(item.mid.toInt());
+              people.block(item.mid.toInt());
               onDelete?.call();
               SmartDialog.showToast(
                 tr(
@@ -1510,9 +1511,7 @@ class ReplyItemGrpc extends StatelessWidget {
               final mid = item.member.mid.toInt();
               final rawName = item.member.name.trim();
               final name = rawName.isEmpty ? 'UID:$mid' : rawName;
-              final mids = Map<int, String>.from(Pref.replyBlockedMids);
-              mids[mid] = name;
-              Pref.replyBlockedMids = mids;
+              people.hideReplies(mid, name);
               Get.back();
               SmartDialog.showToast(
                 tr(

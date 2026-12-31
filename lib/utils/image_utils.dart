@@ -13,7 +13,6 @@ import 'package:pilinarafuture/utils/cache_manager.dart';
 import 'package:pilinarafuture/utils/device_utils.dart';
 import 'package:pilinarafuture/utils/extension/file_ext.dart';
 import 'package:pilinarafuture/utils/extension/string_ext.dart';
-import 'package:pilinarafuture/utils/global_data.dart';
 import 'package:pilinarafuture/utils/path_utils.dart';
 import 'package:pilinarafuture/utils/permission_handler.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
@@ -332,7 +331,7 @@ abstract final class ImageUtils {
   );
   static String thumbnailUrl(String? src, [int maxQuality = 1]) {
     if (src != null && maxQuality != 100) {
-      maxQuality = math.max(maxQuality, GlobalData().imgQuality);
+      maxQuality = math.max(maxQuality, Pref.picQuality);
       bool hasMatch = false;
       src = src.splitMapJoin(
         _thumbRegex,

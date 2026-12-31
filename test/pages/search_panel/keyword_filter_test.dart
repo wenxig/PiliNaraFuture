@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/features/people/data/directory.dart';
+
 import 'dart:io';
 
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
@@ -20,7 +22,6 @@ import 'package:pilinarafuture/pages/search_panel/pgc/widgets/item.dart';
 import 'package:pilinarafuture/pages/search_panel/video/controller.dart';
 import 'package:pilinarafuture/pages/search_panel/video/view.dart';
 import 'package:pilinarafuture/pages/setting/widgets/list_editor_dialog.dart';
-import 'package:pilinarafuture/utils/global_data.dart';
 import 'package:pilinarafuture/utils/recommend_filter.dart';
 import 'package:pilinarafuture/storage/boxes.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -172,17 +173,14 @@ void main() {
   });
 
   late bool previousTestMode;
-  late Map<int, String> previousRemarks;
 
   setUp(() {
     previousTestMode = Get.testMode;
-    previousRemarks = GlobalData().remarkMids;
-    GlobalData().remarkMids = {};
     Get.testMode = true;
   });
 
-  tearDown(() {
-    GlobalData().remarkMids = previousRemarks;
+  tearDown(() async {
+    await people.setRemark(100, '');
     Get
       ..reset()
       ..testMode = previousTestMode;
@@ -520,7 +518,7 @@ void main() {
   testWidgets('UP 匹配原昵称，不过滤卡片内附带视频', (tester) async {
     final nested = _video('排除视频');
     final user = _user('原昵称', videos: [nested]);
-    GlobalData().remarkMids[100] = '本地备注';
+    await tester.runAsync(() => people.setRemark(100, '本地备注'));
     final controller = _SearchController()
       ..seed(SearchVideoData()..searchUser = [user]);
     controller.includeKeywords.add('原昵称');

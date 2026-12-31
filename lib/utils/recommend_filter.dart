@@ -1,5 +1,5 @@
+import 'package:pilinarafuture/features/people/data/directory.dart';
 import 'package:pilinarafuture/models/model_video.dart';
-import 'package:pilinarafuture/utils/global_data.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 
 abstract final class RecommendFilter {
@@ -12,16 +12,17 @@ abstract final class RecommendFilter {
   static bool applyFilterToRankVideos = Pref.applyFilterToRankVideos;
   static bool applyFilterToSearch = Pref.applyFilterToSearch;
 
-  static List<RegExp> rcmdRegExp = Pref.compileBanWord(Pref.banWordForRecommend);
+  static List<RegExp> rcmdRegExp = Pref.compileBanWord(
+    Pref.banWordForRecommend,
+  );
   static bool enableFilter = rcmdRegExp.isNotEmpty;
   static List<RegExp> rcmdUpNameRegExp = Pref.compileBanWord(
     Pref.banWordForRecommendUpName,
   );
   static bool enableUpNameFilter = rcmdUpNameRegExp.isNotEmpty;
-  static Map<int, String> recommendBlockedMids = Pref.recommendBlockedMids;
 
   static bool isWhitelisted(int? mid) {
-    return mid != null && GlobalData().whitelistMids.containsKey(mid);
+    return people.allows(mid);
   }
 
   // (web/app)rcmd
@@ -56,9 +57,7 @@ abstract final class RecommendFilter {
   }
 
   static bool filterUser(int? mid) {
-    return recommendBlockedMids.isNotEmpty &&
-        mid != null &&
-        recommendBlockedMids.containsKey(mid);
+    return mid != null && people.hiddenRecommendations.containsKey(mid);
   }
 
   /// [filterAll]

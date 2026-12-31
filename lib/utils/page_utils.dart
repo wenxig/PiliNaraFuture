@@ -30,7 +30,6 @@ import 'package:pilinarafuture/utils/android/android_helper.dart';
 import 'package:pilinarafuture/utils/app_scheme.dart';
 import 'package:pilinarafuture/utils/extension/string_ext.dart';
 import 'package:pilinarafuture/utils/feed_back.dart';
-import 'package:pilinarafuture/utils/global_data.dart';
 import 'package:pilinarafuture/utils/id_utils.dart';
 import 'package:pilinarafuture/utils/link_opener.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
@@ -62,7 +61,7 @@ abstract final class PageUtils {
         pageBuilder: (context, animation, secondaryAnimation) => GalleryViewer(
           sources: imgList,
           initIndex: initialPage,
-          quality: quality ?? GlobalData().imgQuality,
+          quality: quality ?? Pref.picQuality,
           onPageChanged: onPageChanged,
           tag: tag,
         ),

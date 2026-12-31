@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/features/people/presentation/remarks.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
@@ -39,7 +40,6 @@ import 'package:pilinarafuture/design/image_dimensions.dart';
 import 'package:pilinarafuture/utils/extension/string_ext.dart';
 import 'package:pilinarafuture/utils/extension/theme_ext.dart';
 import 'package:pilinarafuture/utils/feed_back.dart';
-import 'package:pilinarafuture/utils/global_data.dart';
 import 'package:pilinarafuture/utils/id_utils.dart';
 import 'package:pilinarafuture/utils/num_utils.dart';
 import 'package:pilinarafuture/utils/page_utils.dart';
@@ -963,8 +963,7 @@ class _UgcIntroPanelState extends State<UgcIntroPanel> {
                               : null,
                         ),
                       ),
-                      if (!GlobalData().remarkReplaceName &&
-                          remarkOf(ownerMid) != null)
+                      if (!replaceNames && remarkOf(ownerMid) != null)
                         TextSpan(
                           text: '（${remarkOf(ownerMid)}）',
                           style: TextStyle(

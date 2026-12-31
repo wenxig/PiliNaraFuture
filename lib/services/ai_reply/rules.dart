@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/features/people/data/directory.dart';
 import 'package:pilinarafuture/common/constants.dart';
 import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
     show ReplyInfo;
@@ -171,9 +172,9 @@ enum ReplyRule {
 
 /// 同一份设置供分页预筛与可见评论的最终判定使用。
 class ReplyRules {
-  final blocked = Pref.replyBlockedMids;
-  final whitelist = Pref.whitelistMids;
-  final blacklist = Pref.blackMids;
+  final blocked = people.hiddenReplies;
+  final whitelist = people.allowed;
+  final blacklist = people.blocked;
   final names = Pref.compileBanWord(Pref.banWordForReplyUpName);
   final keywords = Pref.compileBanWord(Pref.banWordForReply);
   final minLevel = Pref.replyMinLevel;

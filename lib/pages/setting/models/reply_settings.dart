@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/features/people/data/directory.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
@@ -10,7 +11,6 @@ import 'package:pilinarafuture/pages/setting/widgets/slider_dialog.dart';
 import 'package:pilinarafuture/pages/video/reply/widgets/reply_item_grpc.dart';
 import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
-import 'package:pilinarafuture/utils/user_whitelist.dart';
 import 'package:flutter/services.dart' show FilteringTextInputFormatter;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
@@ -185,9 +185,8 @@ List<SettingsModel> get replySettings => [
   ),
   getListUidWithNameModel(
     title: tr('pages.setting.models.reply_settings.title_8a925dcb'),
-    getUidsMap: () => Pref.replyBlockedMids,
-    setUidsMap: (mids) => Pref.replyBlockedMids = mids,
-    onUpdate: () {},
+    getUidsMap: () => people.hiddenReplies,
+    setUidsMap: people.replaceReplies,
   ),
   getListUidWithNameModel(
     title: tr('pages.setting.models.reply_settings.title_c266d1d8'),
@@ -199,9 +198,8 @@ List<SettingsModel> get replySettings => [
       'pages.setting.models.reply_settings.countsubtitlebuilder_e7ff21a0',
       [count],
     ),
-    getUidsMap: () => Pref.whitelistMids,
-    setUidsMap: UserWhitelist.save,
-    onUpdate: () {},
+    getUidsMap: () => people.allowed,
+    setUidsMap: people.replaceAllowed,
   ),
 ];
 

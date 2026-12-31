@@ -1,5 +1,5 @@
+import 'package:pilinarafuture/features/people/data/directory.dart';
 import 'package:pilinarafuture/features/dynamics/domain/visibility.dart';
-import 'package:pilinarafuture/utils/global_data.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 
 /// A settings write has one destination. Recompile only when the stored text
@@ -19,9 +19,9 @@ final class DynamicPreferences {
     }
     return DynamicVisibility(
       authorChannel: authorChannel,
-      blocked: Set.unmodifiable(Pref.dynamicsBlockedMids),
+      blocked: people.hiddenDynamics,
       temporary: temporary == null ? const {} : Set.unmodifiable(temporary),
-      allowed: GlobalData().whitelistMids.keys.toSet(),
+      allowed: people.allowed.keys.toSet(),
       patterns: _patterns,
       removeUnavailable: Pref.removeBlockedDyn,
       removePaidVideos: Pref.removeOnlyFansVideoDyn,

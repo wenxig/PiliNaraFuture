@@ -310,8 +310,7 @@ SettingsModel getListBanWordModel({
 SettingsModel getListUidWithNameModel({
   required String title,
   required Map<int, String> Function() getUidsMap,
-  required void Function(Map<int, String>) setUidsMap,
-  required void Function() onUpdate,
+  required Future<void> Function(Map<int, String>) setUidsMap,
   Widget? leading,
   String? emptySubtitle,
   String Function(int count)? countSubtitleBuilder,
@@ -387,8 +386,8 @@ SettingsModel getListUidWithNameModel({
           }
         }
 
-        setUidsMap(newMap);
-        onUpdate();
+        await setUidsMap(newMap);
+        if (!context.mounted) return;
         setState();
         SmartDialog.showToast(
           tr('pages.setting.models.model.showtoast_1bd91a7d'),
@@ -404,8 +403,7 @@ SettingsModel getListUidWithNameModel({
 SettingsModel getListUidModel({
   required String title,
   required Set<int> Function() getUids,
-  required void Function(Set<int>) setUids,
-  required void Function() onUpdate,
+  required Future<void> Function(Set<int>) setUids,
 }) {
   return NormalModel(
     leading: const Icon(Icons.person_off_outlined),
@@ -458,8 +456,8 @@ SettingsModel getListUidModel({
             .where((e) => e != null)
             .cast<int>()
             .toSet();
-        setUids(newUids);
-        onUpdate();
+        await setUids(newUids);
+        if (!context.mounted) return;
         setState();
         SmartDialog.showToast(
           tr('pages.setting.models.model.showtoast_1bd91a7d'),

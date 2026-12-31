@@ -318,6 +318,28 @@ final class Settings {
       _locate(key.address).changes.map((_) => stored(key));
   T? stored<T extends Object>(StoredKey<T> key) =>
       key._checked(_locate(key.address).read());
+
+  /// A read-only view over a stored collection. Writes replace the encoded
+  /// value, including restores, direct box imports and rolled-back Hive writes.
+  /// Compare its identity on every read so a frame never waits for a stream
+  /// notification to see a change. The caller must freeze the decoded value.
+  T Function() snapshot<T extends Object>(
+    StoredKey<T> key,
+    T Function(T? value) freeze,
+  ) {
+    Object? source;
+    T? last;
+    return () {
+      final raw = _locate(key.address).read();
+      final previous = last;
+      if (previous != null && identical(source, raw)) return previous;
+      final value = freeze(key._checked(raw));
+      source = raw;
+      last = value;
+      return value;
+    };
+  }
+
   Future<void> remove<T extends Object>(StoredKey<T> key) => write(key.clear);
   T read<T>(ReadKey<T> key) => key.decode(_locate(key.address).read());
   bool modified<T>(ReadKey<T> key) => contains(key);

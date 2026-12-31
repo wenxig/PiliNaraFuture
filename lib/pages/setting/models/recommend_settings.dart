@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/features/people/data/directory.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/http/video.dart';
@@ -5,11 +6,9 @@ import 'package:pilinarafuture/models/common/rcmd_source.dart';
 import 'package:pilinarafuture/pages/rcmd/controller.dart';
 import 'package:pilinarafuture/pages/setting/models/model.dart';
 import 'package:pilinarafuture/pages/setting/widgets/ordered_multi_select_dialog.dart';
-import 'package:pilinarafuture/utils/global_data.dart';
 import 'package:pilinarafuture/utils/recommend_filter.dart';
 import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
-import 'package:pilinarafuture/utils/user_whitelist.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
@@ -125,15 +124,8 @@ List<SettingsModel> get recommendSettings => [
   ),
   getListUidWithNameModel(
     title: tr('pages.setting.models.recommend_settings.title_1d67f022'),
-    getUidsMap: () => Pref.recommendBlockedMids,
-    setUidsMap: (uidsMap) {
-      Pref.recommendBlockedMids = uidsMap;
-      GlobalData().recommendBlockedMids = uidsMap;
-      RecommendFilter.recommendBlockedMids = uidsMap;
-    },
-    onUpdate: () {
-      // Changes are immediately reflected
-    },
+    getUidsMap: () => people.hiddenRecommendations,
+    setUidsMap: people.replaceRecommendations,
   ),
   getListUidWithNameModel(
     title: tr('pages.setting.models.recommend_settings.title_75828045'),
@@ -145,11 +137,8 @@ List<SettingsModel> get recommendSettings => [
       'pages.setting.models.recommend_settings.countsubtitlebuilder_e7ff21a0',
       [count],
     ),
-    getUidsMap: () => Pref.whitelistMids,
-    setUidsMap: UserWhitelist.save,
-    onUpdate: () {
-      // Changes are immediately reflected
-    },
+    getUidsMap: () => people.allowed,
+    setUidsMap: people.replaceAllowed,
   ),
   getVideoFilterSelectModel(
     title: tr('pages.setting.models.recommend_settings.title_27166564'),

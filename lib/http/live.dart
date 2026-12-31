@@ -1,5 +1,6 @@
+import 'package:pilinarafuture/utils/storage_pref.dart';
+import 'package:pilinarafuture/features/people/data/directory.dart';
 import 'package:pilinarafuture/http/transport/response.dart';
-import 'package:pilinarafuture/utils/global_data.dart';
 import 'package:pilinarafuture/models_new/live/room_board.dart';
 
 import 'dart:async';
@@ -216,7 +217,7 @@ abstract final class LiveHttp {
     return res.mapEnvelope(
       (body) => LiveIndexData.fromJson(
         body['data'],
-        visibility: GlobalData().visibility,
+        visibility: people.visibility,
       ),
     );
   }
@@ -291,7 +292,7 @@ abstract final class LiveHttp {
     return res.mapEnvelope(
       (body) => LiveSecondData.fromJson(
         body['data'],
-        visibility: GlobalData().visibility,
+        visibility: people.visibility,
       ),
     );
   }
@@ -564,7 +565,7 @@ abstract final class LiveHttp {
       (body) => SuperChatData.fromJson(
         body['data'],
         roomId,
-        showMedal: GlobalData().showMedal,
+        showMedal: Pref.showMedal,
       ),
     );
   }

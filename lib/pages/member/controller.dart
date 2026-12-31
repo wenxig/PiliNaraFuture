@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/features/people/presentation/remarks.dart';
+import 'package:pilinarafuture/features/people/data/directory.dart';
 import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
@@ -19,7 +21,6 @@ import 'package:pilinarafuture/models_new/space/space/tab2.dart';
 import 'package:pilinarafuture/pages/common/common_data_controller.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/utils/extension/nested_scroll_ext.dart';
-import 'package:pilinarafuture/utils/global_data.dart';
 import 'package:pilinarafuture/utils/request_utils.dart';
 import 'package:pilinarafuture/utils/share_utils.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
@@ -166,7 +167,7 @@ class MemberController extends CommonDataController<SpaceData, SpaceData?>
     if (mid == account.mid) {
       spaceSetting = data.setting;
     }
-    remark.value = GlobalData().remarkMids[mid] ?? '';
+    remark.value = people.remarks[mid] ?? '';
     loadingState.value = response;
     return true;
   }
@@ -242,15 +243,9 @@ class MemberController extends CommonDataController<SpaceData, SpaceData?>
             TextButton(
               onPressed: () {
                 final newRemark = textController.text.trim();
-                final map = GlobalData().remarkMids;
-                if (newRemark.isEmpty) {
-                  map.remove(mid);
-                } else {
-                  map[mid] = newRemark;
-                }
-                Pref.remarkMids = map;
+                people.setRemark(mid, newRemark);
                 remark.value = newRemark;
-                GlobalData().remarkVersion.value++;
+                refreshRemarks();
                 Get.back();
               },
               child: Text(tr('pages.member.controller.text_fac2a67a')),
@@ -263,7 +258,7 @@ class MemberController extends CommonDataController<SpaceData, SpaceData?>
 
   void blockUser(BuildContext context) {
     if (!account.isLogin) {
-      Pref.setBlackMid(mid);
+      people.block(mid);
       SmartDialog.showToast(tr('pages.member.controller.showtoast_e04041df'));
       return;
     }
@@ -280,7 +275,7 @@ class MemberController extends CommonDataController<SpaceData, SpaceData?>
           TextButton(
             onPressed: () {
               Get.back();
-              Pref.setBlackMid(mid);
+              people.block(mid);
             },
             child: Text(tr('pages.member.controller.text_384a3e67')),
           ),
