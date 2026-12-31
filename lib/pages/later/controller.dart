@@ -1,9 +1,6 @@
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:pilinarafuture/design/confirm_dialog.dart';
-import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/features/watch_later/presentation/actions.dart';
@@ -43,7 +40,7 @@ mixin BaseLaterController
     SmartDialog.showLoading(msg: tr('pages.later.controller.msg_7af78bc8'));
     final res = await removeFromWatchLater(aids: aids);
     SmartDialog.dismiss();
-    if (res.isSuccess) {
+    if (res.isSuccess && !disposed) {
       updateCount?.call(removeList.length);
       await afterDelete(removeList);
       return;
@@ -61,22 +58,16 @@ mixin BaseLaterController
   }
 }
 
-class LaterController extends MultiSelectController<LaterData, LaterItemModel>
+class LaterController extends SelectionPageModel<LaterData, LaterItemModel>
     with BaseLaterController {
-  LaterController(this.laterViewType);
+  LaterController(this.laterViewType, this.baseCtr);
   final LaterViewType laterViewType;
 
   late final mid = activeAccounts.main.mid;
 
   final Signal<bool> asc = signal(false);
 
-  final LaterBaseController baseCtr = Get.put(LaterBaseController());
-
-  @override
-  Signal<bool> get enableMultiSelect => baseCtr.enableMultiSelect;
-
-  @override
-  Signal<int> get rxCount => baseCtr.checkedCount;
+  final LaterSession baseCtr;
 
   @override
   Future<LoadingState<LaterData>> customGetData() => UserHttp.seeYouLater(
@@ -86,8 +77,8 @@ class LaterController extends MultiSelectController<LaterData, LaterItemModel>
   );
 
   @override
-  void onInit() {
-    super.onInit();
+  void initialize() {
+    super.initialize();
     queryData();
   }
 
@@ -102,38 +93,6 @@ class LaterController extends MultiSelectController<LaterData, LaterItemModel>
     if (length >= baseCtr.counts[laterViewType.index]) {
       isEnd = true;
     }
-  }
-
-  // 一键清空
-  void toViewClear(BuildContext context, [int? cleanType]) {
-    String content = switch (cleanType) {
-      1 => tr('pages.later.controller.content_60f1fb48'),
-      2 => tr('pages.later.controller.content_f80d3a4f'),
-      _ => tr('pages.later.controller.content_4c6c5658'),
-    };
-    showConfirmDialog(
-      context: context,
-      title: Text(tr('pages.later.controller.text_36f33ada')),
-      content: Text(content),
-      onConfirm: () async {
-        final res = await UserHttp.toViewClear(cleanType);
-        if (res.isSuccess) {
-          onReload();
-          final restTypes = List<LaterViewType>.from(LaterViewType.values)
-            ..remove(laterViewType);
-          for (final item in restTypes) {
-            try {
-              Get.find<LaterController>(tag: item.type.toString()).onReload();
-            } catch (_) {}
-          }
-          SmartDialog.showToast(
-            tr('pages.later.controller.showtoast_9790c6e7'),
-          );
-        } else {
-          res.toast();
-        }
-      },
-    );
   }
 
   // 稍后再看播放全部

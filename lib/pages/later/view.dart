@@ -1,4 +1,4 @@
-import 'package:get/get.dart';
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
@@ -12,16 +12,20 @@ import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show tabBarScrollPhysics;
 import 'package:pilinarafuture/common/widgets/view_safe_area.dart';
+import 'package:pilinarafuture/design/confirm_dialog.dart';
+import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/http/user.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/later_view_type.dart';
 import 'package:pilinarafuture/models_new/later/list.dart';
 import 'package:pilinarafuture/pages/later/base_controller.dart';
 import 'package:pilinarafuture/pages/later/child_view.dart';
 import 'package:pilinarafuture/pages/later/controller.dart';
+import 'package:pilinarafuture/presentation/page_tabs.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/routes/_session/later-search/input.dart';
-import 'package:pilinarafuture/utils/extension/get_ext.dart';
+import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/utils/extension/scroll_controller_ext.dart';
 import 'package:pilinarafuture/utils/request_utils.dart';
 
@@ -33,39 +37,57 @@ class LaterPage extends StatefulWidget {
 }
 
 class _LaterPageState extends State<LaterPage>
-    with SingleTickerProviderStateMixin {
-  final LaterBaseController _baseCtr = Get.put(LaterBaseController());
-  late final TabController _tabController;
+    with
+        SingleTickerProviderStateMixin,
+        ModelOwner,
+        PageTabs<LaterPage, LaterController> {
+  final _baseCtr = LaterSession();
+  double _dragStart = 0;
+  bool _clearing = false;
 
-  LaterController currCtr([int? index]) {
-    final type = LaterViewType.values[index ?? _tabController.index];
-    return Get.putOrFind(
-      () => LaterController(type),
-      tag: type.type.toString(),
-    );
-  }
+  @override
+  LaterController createPage(int index) =>
+      LaterController(LaterViewType.values[index], _baseCtr);
 
-  final _sortKey = GlobalKey();
-  void listener() {
-    (_sortKey.currentContext as Element?)?.markNeedsBuild();
+  @override
+  void leavePage(LaterController model) {
+    if (model.enableMultiSelect.peek()) model.handleSelect();
   }
 
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(
-      length: LaterViewType.values.length,
-      vsync: this,
-    )..addListener(listener);
+    configureTabs(length: LaterViewType.values.length, vsync: this);
   }
 
-  @override
-  void dispose() {
-    _tabController
-      ..removeListener(listener)
-      ..dispose();
-    Get.delete<LaterBaseController>();
-    super.dispose();
+  Future<void> _clear([int? cleanType]) async {
+    if (_clearing) return;
+    _clearing = true;
+    try {
+      final content = switch (cleanType) {
+        1 => tr('pages.later.controller.content_60f1fb48'),
+        2 => tr('pages.later.controller.content_f80d3a4f'),
+        _ => tr('pages.later.controller.content_4c6c5658'),
+      };
+      final confirmed = await showConfirmDialog(
+        context: context,
+        title: Text(tr('pages.later.controller.text_36f33ada')),
+        content: Text(content),
+      );
+      if (!mounted || !confirmed) return;
+      final result = await UserHttp.toViewClear(cleanType);
+      if (!mounted) return;
+      if (result.isSuccess) {
+        for (final page in loadedPages) {
+          page.onReload();
+        }
+        SmartDialog.showToast(tr('pages.later.controller.showtoast_9790c6e7'));
+      } else {
+        result.toast();
+      }
+    } finally {
+      _clearing = false;
+    }
   }
 
   @override
@@ -73,12 +95,12 @@ class _LaterPageState extends State<LaterPage>
     final padding = MediaQuery.viewPaddingOf(context);
     return SignalBuilder(
       builder: (_) {
-        final enableMultiSelect = _baseCtr.enableMultiSelect.value;
+        final enableMultiSelect = activePage.enableMultiSelect.value;
         return popScope(
           canPop: !enableMultiSelect,
           onPopInvokedWithResult: (didPop, result) {
             if (enableMultiSelect) {
-              currCtr().handleSelect();
+              activePage.handleSelect();
             }
           },
           child: SimpleScaffold(
@@ -89,7 +111,7 @@ class _LaterPageState extends State<LaterPage>
                 bottom: kFloatingActionButtonMargin + padding.bottom,
               ),
               child: SignalBuilder(
-                builder: (_) => currCtr().loadingState.value.isSuccess
+                builder: (_) => activePage.loadingState.value.isSuccess
                     ? AnimatedSlide(
                         curve: AppMotion.out,
                         offset: _baseCtr.isPlayAll.value
@@ -98,15 +120,15 @@ class _LaterPageState extends State<LaterPage>
                         duration: const Duration(milliseconds: 120),
                         child: GestureDetector(
                           onHorizontalDragDown: (details) =>
-                              _baseCtr.dx = details.localPosition.dx,
+                              _dragStart = details.localPosition.dx,
                           onHorizontalDragStart: (details) =>
                               _baseCtr.setIsPlayAll(
-                                details.localPosition.dx < _baseCtr.dx,
+                                details.localPosition.dx < _dragStart,
                               ),
                           child: FloatingActionButton.extended(
                             onPressed: () {
                               if (_baseCtr.isPlayAll.value) {
-                                currCtr().toViewPlayAll();
+                                activePage.toViewPlayAll();
                               } else {
                                 _baseCtr.setIsPlayAll(true);
                               }
@@ -125,7 +147,7 @@ class _LaterPageState extends State<LaterPage>
                   TabBar(
                     // isScrollable: true,
                     // tabAlignment: TabAlignment.start,
-                    controller: _tabController,
+                    controller: tabsController,
                     tabs: LaterViewType.values.map((item) {
                       final count = _baseCtr.counts[item.index];
                       return Tab(
@@ -133,10 +155,8 @@ class _LaterPageState extends State<LaterPage>
                       );
                     }).toList(),
                     onTap: (_) {
-                      if (!_tabController.indexIsChanging) {
-                        currCtr().scrollController.animToTop();
-                      } else if (enableMultiSelect) {
-                        currCtr(_tabController.previousIndex).handleSelect();
+                      if (!tabsController.indexIsChanging) {
+                        activePage.scrollController.animToTop();
                       }
                     },
                   ),
@@ -145,12 +165,16 @@ class _LaterPageState extends State<LaterPage>
                       physics: enableMultiSelect
                           ? const NeverScrollableScrollPhysics()
                           : tabBarScrollPhysics,
-                      controller: _tabController,
+                      controller: tabsController,
                       horizontalDragGestureRecognizer:
                           CustomHorizontalDragGestureRecognizer.new,
                       children: LaterViewType.values
                           .map(
-                            (item) => LaterViewChildPage(laterViewType: item),
+                            (item) => Builder(
+                              builder: (_) => LaterViewChildPage(
+                                controller: pageAt(item.index),
+                              ),
+                            ),
                           )
                           .toList(),
                     ),
@@ -171,12 +195,12 @@ class _LaterPageState extends State<LaterPage>
     final textStyle = TextStyle(color: theme.colorScheme.onSurfaceVariant);
     return MultiSelectAppBarWidget(
       visible: enableMultiSelect,
-      ctr: currCtr(),
+      ctr: activePage,
       actions: [
         TextButton(
           style: btnStyle,
           onPressed: () {
-            final ctr = currCtr();
+            final ctr = activePage;
             RequestUtils.onCopyOrMove<LaterItemModel>(
               context: context,
               isCopy: true,
@@ -190,7 +214,7 @@ class _LaterPageState extends State<LaterPage>
         TextButton(
           style: btnStyle,
           onPressed: () {
-            final ctr = currCtr();
+            final ctr = activePage;
             RequestUtils.onCopyOrMove<LaterItemModel>(
               context: context,
               isCopy: false,
@@ -218,14 +242,14 @@ class _LaterPageState extends State<LaterPage>
             },
             icon: const Icon(Icons.search),
           ),
-          Builder(
-            key: _sortKey,
+          SignalBuilder(
             builder: (context) {
-              final value = currCtr().asc.value;
+              final page = activePage;
+              final value = page.asc.value;
               return StaticPopupMenuButton(
                 initialValue: value,
                 tooltip: tr('pages.later.view.tooltip_a96c9a85'),
-                onSelected: (value) => currCtr()
+                onSelected: (value) => page
                   ..asc.value = value
                   ..onReload(),
                 borderRadius: const .all(.circular(20)),
@@ -301,15 +325,15 @@ class _LaterPageState extends State<LaterPage>
             ),
             itemBuilder: (_) => [
               PopupMenuItem(
-                onTap: () => currCtr().toViewClear(context, 1),
+                onTap: () => _clear(1),
                 child: Text(tr('pages.later.view.text_56f6c43e')),
               ),
               PopupMenuItem(
-                onTap: () => currCtr().toViewClear(context, 2),
+                onTap: () => _clear(2),
                 child: Text(tr('pages.later.view.text_5e87e8a4')),
               ),
               PopupMenuItem(
-                onTap: () => currCtr().toViewClear(context),
+                onTap: _clear,
                 child: Text(tr('pages.later.view.text_1b590914')),
               ),
             ],

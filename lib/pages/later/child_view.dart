@@ -1,4 +1,3 @@
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
@@ -8,20 +7,18 @@ import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/models/common/later_view_type.dart';
 import 'package:pilinarafuture/models/common/video/source_type.dart';
 import 'package:pilinarafuture/models_new/later/list.dart';
-import 'package:pilinarafuture/pages/later/base_controller.dart';
 import 'package:pilinarafuture/pages/later/controller.dart';
 import 'package:pilinarafuture/pages/later/widgets/video_card_h_later.dart';
-import 'package:pilinarafuture/utils/extension/get_ext.dart';
 import 'package:pilinarafuture/utils/grid.dart';
 import 'package:pilinarafuture/utils/page_utils.dart';
 
 class LaterViewChildPage extends StatefulWidget {
   const LaterViewChildPage({
     super.key,
-    required this.laterViewType,
+    required this.controller,
   });
 
-  final LaterViewType laterViewType;
+  final LaterController controller;
 
   @override
   State<LaterViewChildPage> createState() => _LaterViewChildPageState();
@@ -29,17 +26,7 @@ class LaterViewChildPage extends StatefulWidget {
 
 class _LaterViewChildPageState extends State<LaterViewChildPage>
     with AutomaticKeepAliveClientMixin, GridMixin {
-  late final LaterController _laterController;
-  late final _baseCtr = Get.putOrFind(LaterBaseController.new);
-
-  @override
-  void initState() {
-    super.initState();
-    _laterController = Get.put(
-      LaterController(widget.laterViewType),
-      tag: widget.laterViewType.type.toString(),
-    );
-  }
+  LaterController get _laterController => widget.controller;
 
   @override
   Widget build(BuildContext context) {
@@ -86,7 +73,7 @@ class _LaterViewChildPageState extends State<LaterViewChildPage>
                       cover: videoItem.pic,
                       title: videoItem.title,
                       dimension: videoItem.dimension,
-                      extraArguments: _baseCtr.isPlayAll.value
+                      extraArguments: _laterController.baseCtr.isPlayAll.value
                           ? {
                               'oid': videoItem.aid,
                               'sourceType': SourceType.watchLater,
