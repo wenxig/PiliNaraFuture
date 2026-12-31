@@ -1,0 +1,41 @@
+{
+  "first": "2026-11-28",
+  "last": "2026-12-04",
+  "requests": {
+    "current": 4,
+    "back": 1,
+    "daily": 9
+  },
+  "transfers": 9,
+  "elapsedMs": 23762,
+  "total": {
+    "counts": {
+      "current": 6318,
+      "back": 3000,
+      "daily": 3063
+    },
+    "differences": {
+      "current-back": 6082,
+      "current-daily": 6081,
+      "back-current": 2764,
+      "back-daily": 0,
+      "daily-current": 2826,
+      "daily-back": 63
+    }
+  },
+  "range": {
+    "counts": {
+      "current": 7,
+      "back": 83,
+      "daily": 83
+    },
+    "differences": {
+      "current-back": 0,
+      "current-daily": 0,
+      "back-current": 76,
+      "back-daily": 0,
+      "daily-current": 76,
+      "daily-back": 0
+    }
+  }
+}
