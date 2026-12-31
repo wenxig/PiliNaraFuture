@@ -1,7 +1,8 @@
+import 'package:pilinarafuture/features/accounts/data/records.dart';
+
 import 'dart:async';
 import 'dart:io';
 
-import 'package:pilinarafuture/utils/accounts.dart';
 import 'package:pilinarafuture/utils/accounts/account.dart';
 import 'package:pilinarafuture/storage/boxes.dart';
 import 'package:pilinarafuture/storage/local_storage.dart';
@@ -32,10 +33,10 @@ void main() {
     localBoxes.localCache = await Hive.openBox(
       'test_local_cache_deleted_account',
     );
-    Accounts.account = await Hive.openBox<LoginAccount>('account');
+    await accountRecords.open();
   });
 
-  setUp(() => Accounts.account.clear());
+  setUp(accountRecords.clear);
 
   tearDownAll(() async {
     await Hive.close();
@@ -44,8 +45,8 @@ void main() {
 
   test('late account changes cannot recreate a deleted account', () async {
     final account = _account();
-    await account.onChange();
-    expect(Accounts.account.containsKey('123'), isTrue);
+    await accountRecords.saveLogin(account);
+    expect(accountRecords.snapshot().containsKey('123'), isTrue);
 
     final lateResponse = Completer<void>();
     final persistLateResponse = lateResponse.future.then((_) {
@@ -53,27 +54,71 @@ void main() {
         Uri.parse('https://www.bilibili.com'),
         [Cookie('SESSDATA', 'late-cookie')..setBiliDomain()],
       );
-      return account.onChange();
+      return accountRecords.persist(account);
     });
 
-    await account.delete();
+    await accountRecords.remove(account);
     lateResponse.complete();
     await persistLateResponse;
 
-    expect(Accounts.account.containsKey('123'), isFalse);
+    expect(accountRecords.snapshot().containsKey('123'), isFalse);
   });
 
   test(
     'delete tombstone is active before asynchronous deletion completes',
     () async {
       final account = _account();
-      await account.onChange();
+      await accountRecords.saveLogin(account);
 
-      final deletion = account.delete();
-      await account.onChange();
+      final deletion = accountRecords.remove(account);
+      await accountRecords.persist(account);
       await deletion;
 
-      expect(Accounts.account.containsKey('123'), isFalse);
+      expect(accountRecords.snapshot().containsKey('123'), isFalse);
+    },
+  );
+
+  test('a previous login cannot overwrite or delete its replacement', () async {
+    final old = _account();
+    final fresh = _account();
+    expect(old, fresh);
+    await accountRecords.saveLogin(old);
+    await accountRecords.saveLogin(fresh);
+    await accountRecords.persist(old);
+    await accountRecords.remove(old);
+    expect(accountRecords.owns(old), isFalse);
+    expect(accountRecords.owns(fresh), isTrue);
+    expect(accountRecords.snapshot()['123'], same(fresh));
+    await accountRecords.clear();
+    await accountRecords.persist(fresh);
+    expect(accountRecords.isEmpty, isTrue);
+  });
+
+  test(
+    'a mixed or ambiguous backup cannot partially replace a login',
+    () async {
+      final current = _account();
+      await accountRecords.saveLogin(current);
+      final valid = LoginAccount(
+        BiliCookieJar.fromJson({
+          'DedeUserID': '123',
+          'bili_jct': 'csrf',
+          'SESSDATA': 'session',
+        }),
+        null,
+        null,
+      ).toJson();
+      for (final second in [current.toJson(), valid]) {
+        await expectLater(
+          accountRecords.restore({'123': valid, '456': second}),
+          throwsFormatException,
+        );
+        expect(accountRecords.owns(current), isTrue);
+        expect(accountRecords.snapshot().keys, ['123']);
+      }
+      await accountRecords.restore({'123': valid});
+      expect(accountRecords.owns(current), isFalse);
+      expect(accountRecords.values.single.isValid, isTrue);
     },
   );
 
@@ -88,12 +133,15 @@ void main() {
       null,
       null,
     );
-    await Accounts.account.putAll({'123': damaged, '456': valid});
+    await accountRecords.saveLogin(damaged);
+    await accountRecords.saveLogin(valid);
 
-    await Accounts.quarantineInvalid();
+    await accountRecords.quarantineInvalid();
 
     final quarantine = Hive.box<LoginAccount>('accountQuarantine');
     expect(quarantine.keys, ['123']);
-    expect(Accounts.account.keys, ['456']);
+    expect(accountRecords.snapshot().keys, ['456']);
+    await accountRecords.clear();
+    expect(quarantine.isEmpty, isTrue);
   });
 }

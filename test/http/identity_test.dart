@@ -43,6 +43,7 @@ void main() {
           selections++;
           return active;
         },
+        persist: (_) async {},
         onCookieFailure: () => failures++,
       ),
       RetryInterceptor(dio, 1, 0),

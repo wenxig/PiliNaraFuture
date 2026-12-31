@@ -16,9 +16,14 @@ typedef _SuppliedCookie = ({String origin, String? header});
 /// Select an account once, even across a retry or a settings change. This
 /// interceptor neither chooses the active account nor owns its persistence.
 final class AccountManager extends Interceptor {
-  AccountManager({required this.resolve, this.onCookieFailure});
+  AccountManager({
+    required this.resolve,
+    required this.persist,
+    this.onCookieFailure,
+  });
 
   final Account Function(String path) resolve;
+  final Future<void> Function(Account) persist;
   final void Function()? onCookieFailure;
   static const _supplied = 'bili.suppliedCookie';
 
@@ -164,7 +169,7 @@ final class AccountManager extends Interceptor {
       if (cookies.isEmpty) return;
       // A Location is not an issuer. Never copy Set-Cookie to its target.
       await account.cookieJar.saveFromResponse(uri, cookies);
-      await account.onChange();
+      await persist(account);
     } catch (_) {
       // Preserve the actual business/transport result on persistence failure.
       onCookieFailure?.call();

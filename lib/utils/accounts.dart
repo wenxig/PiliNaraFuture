@@ -1,15 +1,12 @@
+import 'package:pilinarafuture/features/accounts/data/records.dart';
 import 'package:pilinarafuture/http/init.dart';
 import 'package:pilinarafuture/models/common/account_type.dart';
 import 'package:pilinarafuture/pages/mine/controller.dart';
-import 'package:pilinarafuture/services/logger.dart';
 import 'package:pilinarafuture/utils/accounts/account.dart';
 import 'package:pilinarafuture/utils/login_utils.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
-import 'package:hive_ce/hive.dart';
 
 abstract final class Accounts {
-  static late final Box<LoginAccount> account;
-  static Box<LoginAccount>? _quarantine;
   static final List<Account> accountMode = List.filled(
     AccountType.values.length,
     AnonymousAccount(),
@@ -28,18 +25,9 @@ abstract final class Accounts {
   }
   // static set main(Account account) => set(AccountType.main, account);
 
-  static Future<void> init() async {
-    account = await Hive.openBox(
-      'account',
-      compactionStrategy: (int entries, int deletedEntries) {
-        return deletedEntries > 2;
-      },
-    );
-  }
-
   static Future<void> refresh() {
     accountMode.fillRange(0, accountMode.length, AnonymousAccount());
-    for (final a in account.values) {
+    for (final a in accountRecords.values) {
       if (!a.isValid) continue;
       for (final t in a.type) {
         accountMode[t.index] = a;
@@ -52,55 +40,25 @@ abstract final class Accounts {
     );
   }
 
-  static Future<void> quarantineInvalid() async {
-    final invalid = account
-        .toMap()
-        .entries
-        .where((entry) => !entry.value.isValid)
-        .toList();
-    try {
-      if (invalid.isEmpty && !await Hive.boxExists('accountQuarantine')) return;
-      final quarantine = _quarantine ??= await Hive.openBox<LoginAccount>(
-        'accountQuarantine',
-      );
-      for (final entry in invalid) {
-        await quarantine.put(entry.key, entry.value);
-        // Preserve a replacement imported while the box write was in flight.
-        if (identical(account.get(entry.key), entry.value)) {
-          await account.delete(entry.key);
-        }
-      }
-    } catch (error) {
-      await LoggerUtils.recordDiagnostic(
-        '损坏的登录记录隔离失败',
-        {'errorType': error.runtimeType.toString()},
-        enabled: Pref.enableLog,
-      );
-    }
-  }
-
-  static Future<void> close() async {
-    await Future.wait([account.close(), ?_quarantine?.close()]);
-    _quarantine = null;
-  }
-
   static Future<void> clear() async {
-    await Future.wait([account.clear(), ?_quarantine?.clear()]);
+    await accountRecords.clear();
     for (int i = 0; i < AccountType.values.length; i++) {
       accountMode[i] = AnonymousAccount();
     }
-    await AnonymousAccount().delete();
+    await AnonymousAccount().reset();
     Request.buvidActive(AnonymousAccount());
   }
 
   static Future<void> deleteAll(Set<Account> accounts) async {
     final isLoginMain = Accounts.main.isLogin;
     for (int i = 0; i < AccountType.values.length; i++) {
-      if (accounts.contains(accountMode[i])) {
+      if (accounts.any((entry) => identical(entry, accountMode[i]))) {
         accountMode[i] = AnonymousAccount();
       }
     }
-    await Future.wait(accounts.map((i) => i.delete()));
+    await Future.wait(
+      accounts.whereType<LoginAccount>().map(accountRecords.remove),
+    );
     if (isLoginMain && !Accounts.main.isLogin) {
       await LoginUtils.onLogoutMain();
     }
@@ -109,7 +67,10 @@ abstract final class Accounts {
   static Future<void> set(AccountType key, Account account) async {
     final oldAccount = accountMode[key.index]..type.remove(key);
     accountMode[key.index] = account..type.add(key);
-    await Future.wait([?account.onChange(), ?oldAccount.onChange()]);
+    await Future.wait([
+      accountRecords.persist(account),
+      accountRecords.persist(oldAccount),
+    ]);
     if (!account.activated) await Request.buvidActive(account);
     switch (key) {
       case AccountType.main:
@@ -131,13 +92,7 @@ abstract final class Accounts {
   }
 
   static Future<void> importJsonAccount(Map<String, dynamic> json) async {
-    final res = json.map(
-      (key, value) => MapEntry(key, LoginAccount.fromJson(value)),
-    );
-    if (res.values.any((account) => !account.isValid)) {
-      throw const FormatException('登录备份包含无效的账号记录');
-    }
-    await Accounts.account.putAll(res);
+    await accountRecords.restore(json);
     await Accounts.refresh();
     MineController.anonymity.value = !Accounts.heartbeat.isLogin;
     if (Accounts.main.isLogin) {

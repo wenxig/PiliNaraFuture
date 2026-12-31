@@ -1,0 +1,88 @@
+import 'package:hive_ce/hive.dart';
+import 'package:pilinarafuture/utils/accounts/account.dart';
+
+final accountRecords = AccountRecords();
+
+/// The compatibility boundary for existing Hive records. Only explicit login
+/// and restore can create a record. All background writes require the exact
+/// instance still owned by this store, even when the new account has the same ID.
+final class AccountRecords {
+  late final Box<LoginAccount> _box;
+  Box<LoginAccount>? _quarantine;
+  final _deleting = Set<LoginAccount>.identity();
+
+  Future<void> open() async {
+    _box = await Hive.openBox<LoginAccount>(
+      'account',
+      compactionStrategy: (entries, deletedEntries) => deletedEntries > 2,
+    );
+  }
+
+  bool get isEmpty => _box.isEmpty;
+  bool get isNotEmpty => _box.isNotEmpty;
+  Iterable<LoginAccount> get values => _box.values;
+  Map<String, LoginAccount> snapshot() =>
+      _box.toMap().cast<String, LoginAccount>();
+
+  Future<void> saveLogin(LoginAccount account) =>
+      _box.put(account.storageKey, account);
+
+  bool owns(LoginAccount account) =>
+      !_deleting.contains(account) &&
+      identical(_box.get(account.storageKey), account);
+
+  Future<void> persist(Account account) async {
+    if (account is LoginAccount && owns(account)) await saveLogin(account);
+  }
+
+  Future<void> remove(LoginAccount account) async {
+    if (!owns(account)) return;
+    _deleting.add(account);
+    try {
+      await _box.delete(account.storageKey);
+      await account.cookieJar.deleteAll();
+    } finally {
+      _deleting.remove(account);
+    }
+  }
+
+  Future<void> restore(Map<String, dynamic> backup) async {
+    final records = <String, LoginAccount>{};
+    for (final value in backup.values) {
+      final account = LoginAccount.fromJson(value);
+      if (!account.isValid || records.containsKey(account.storageKey)) {
+        throw const FormatException('登录备份包含无效或重复的账号记录');
+      }
+      records[account.storageKey] = account;
+    }
+    await _box.putAll(records);
+  }
+
+  Future<void> quarantineInvalid() async {
+    final invalid = _box
+        .toMap()
+        .entries
+        .where((e) => !e.value.isValid)
+        .toList();
+    if (invalid.isEmpty && !await Hive.boxExists('accountQuarantine')) return;
+    final target = _quarantine ??= await Hive.openBox<LoginAccount>(
+      'accountQuarantine',
+    );
+    for (final entry in invalid) {
+      await target.put(entry.key, entry.value);
+      if (identical(_box.get(entry.key), entry.value)) {
+        await _box.delete(entry.key);
+      }
+    }
+  }
+
+  Future<void> compact() => _box.compact();
+  Future<void> clear() async {
+    await Future.wait([_box.clear(), ?_quarantine?.clear()]);
+  }
+
+  Future<void> close() async {
+    await Future.wait([_box.close(), ?_quarantine?.close()]);
+    _quarantine = null;
+  }
+}

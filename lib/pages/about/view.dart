@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/features/accounts/data/records.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/pages/setting/import_preview.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
@@ -264,7 +265,7 @@ class _AboutPageState extends State<AboutPage> {
               title: tr('pages.about.view.title_80a7b4e2'),
               localFileName: () => 'account',
               onExport: () =>
-                  Utils.jsonEncoder.convert(Accounts.account.toMap()),
+                  Utils.jsonEncoder.convert(accountRecords.snapshot()),
               onImport: Accounts.importJsonAccount,
             ),
           ),

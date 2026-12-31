@@ -1,3 +1,6 @@
+import 'package:pilinarafuture/features/accounts/data/records.dart';
+import 'package:pilinarafuture/services/logger.dart';
+
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -82,7 +85,7 @@ final class LocalStorage {
       ).then((res) => _boxes.historyWord = res),
       // 视频设置
       Hive.openBox('video').then((res) => _boxes.video = BufferedBox(res)),
-      Accounts.init(),
+      accountRecords.open(),
       Hive.openBox<int>(
         'watchProgress',
         keyComparator: _intStrDescKeyComparator,
@@ -93,7 +96,15 @@ final class LocalStorage {
     ]);
 
     await (await _batch()).recover();
-    await Accounts.quarantineInvalid();
+    try {
+      await accountRecords.quarantineInvalid();
+    } catch (error) {
+      await LoggerUtils.recordDiagnostic(
+        '损坏的登录记录隔离失败',
+        {'errorType': error.runtimeType.toString()},
+        enabled: Settings(_boxes).read(K.enableLog),
+      );
+    }
     if (Settings(_boxes).read(K.saveReply)) {
       _boxes.reply = await Hive.openBox<Uint8List>(
         'reply',
@@ -356,7 +367,7 @@ final class LocalStorage {
       _boxes.localCache.compact(),
       _boxes.setting.compact(),
       _boxes.video.compact(),
-      Accounts.account.compact(),
+      accountRecords.compact(),
       _boxes.watchProgress.compact(),
       ?_boxes.reply?.compact(),
     ]);
@@ -370,7 +381,7 @@ final class LocalStorage {
       _boxes.localCache.close(),
       _boxes.setting.close(),
       _boxes.video.close(),
-      Accounts.close(),
+      accountRecords.close(),
       _boxes.watchProgress.close(),
       ?_boxes.reply?.close(),
     ]);

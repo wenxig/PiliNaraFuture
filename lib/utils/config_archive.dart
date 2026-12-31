@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/features/accounts/data/records.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 
 import 'dart:async';
@@ -219,7 +220,7 @@ abstract final class ConfigArchive {
     return null;
   }
 
-  static String _exportAccount() => jsonEncode(Accounts.account.toMap());
+  static String _exportAccount() => jsonEncode(accountRecords.snapshot());
 
   static String _exportBlacklist() => jsonEncode(Pref.blackMids.toList());
 

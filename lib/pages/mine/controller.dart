@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/features/accounts/data/records.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/widgets/custom_icon.dart';
@@ -59,7 +60,7 @@ class MineController extends GetxController
   final Rx<UserStat> userStat = const UserStat().obs;
 
   static RxBool anonymity =
-      (Accounts.account.isNotEmpty && !Accounts.heartbeat.isLogin).obs;
+      (accountRecords.isNotEmpty && !Accounts.heartbeat.isLogin).obs;
 
   late final list = <({IconData icon, String title, VoidCallback onTap})>[
     (
@@ -153,7 +154,7 @@ class MineController extends GetxController
   }
 
   static void onChangeAnonymity() {
-    if (Accounts.account.isEmpty) {
+    if (accountRecords.isEmpty) {
       SmartDialog.showToast(tr('pages.mine.controller.showtoast_48144f96'));
       return;
     }

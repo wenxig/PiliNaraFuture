@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/features/accounts/data/records.dart';
 import 'package:pilinarafuture/http/client_ids.dart';
 import 'package:pilinarafuture/utils/accounts/api_type.dart';
 import 'package:pilinarafuture/http/transport/executor.dart';
@@ -49,6 +50,7 @@ final class Request extends RequestExecutor {
         final type? => Accounts.get(type),
         null => AnonymousAccount(),
       },
+      persist: accountRecords.persist,
       onCookieFailure: () => unawaited(
         LoggerUtils.recordDiagnostic(
           '账号 Cookie 保存失败',

@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/features/accounts/data/records.dart';
 import 'package:pilinarafuture/http/client_ids.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
@@ -100,7 +101,7 @@ void _showBuvidDialog(BuildContext context, VoidCallback setState) {
   ];
   final controllers = [
     (AnonymousAccount(), TextEditingController(text: AnonymousAccount().buvid)),
-    ...Accounts.account.values.map(
+    ...accountRecords.values.map(
       (i) => (i, TextEditingController(text: i.buvid)),
     ),
   ];
@@ -164,6 +165,7 @@ void _showBuvidDialog(BuildContext context, VoidCallback setState) {
                 for (var (account, ctr) in controllers) {
                   if (ctr.text case final text when text.isNotEmpty) {
                     account.buvid = text;
+                    accountRecords.persist(account);
                   }
                 }
               },

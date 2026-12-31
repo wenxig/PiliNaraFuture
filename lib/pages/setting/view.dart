@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/features/accounts/data/records.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/pages/setting/catalog.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
@@ -24,7 +25,7 @@ class SettingPage extends StatefulWidget {
 
 class _SettingPageState extends State<SettingPage> {
   Node _type = categories.first;
-  final RxBool _noAccount = Accounts.account.isEmpty.obs;
+  final RxBool _noAccount = accountRecords.isEmpty.obs;
   late bool _isPortrait;
   late ThemeData theme;
 
@@ -136,7 +137,7 @@ class _SettingPageState extends State<SettingPage> {
 
   Future<void> _removeAccounts(Set<LoginAccount> accounts) async {
     await Accounts.deleteAll(accounts);
-    if (mounted) _noAccount.value = Accounts.account.isEmpty;
+    if (mounted) _noAccount.value = accountRecords.isEmpty;
   }
 
   static Future<LoginAccount?> _logoutWrapper(LoginAccount account) async {
@@ -155,7 +156,7 @@ class _SettingPageState extends State<SettingPage> {
       builder: (context) => MultiSelectDialog<LoginAccount>(
         title: tr('pages.setting.view.title_0aa89bff'),
         initValues: const Iterable.empty(),
-        values: {for (final i in Accounts.account.values) i: i.mid.toString()},
+        values: {for (final i in accountRecords.values) i: i.mid.toString()},
       ),
     );
     if (!context.mounted || result == null || result.isEmpty) return;

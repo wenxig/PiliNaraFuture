@@ -2,7 +2,6 @@ import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/common/constants.dart';
 import 'package:pilinarafuture/http/init.dart';
 import 'package:pilinarafuture/models/common/account_type.dart';
-import 'package:pilinarafuture/utils/accounts.dart';
 import 'package:pilinarafuture/utils/accounts/grpc_headers.dart';
 import 'package:pilinarafuture/http/client_ids.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
@@ -12,8 +11,6 @@ import 'package:hive_ce/hive.dart';
 
 sealed class Account {
   Map<String, dynamic>? toJson() => null;
-
-  Future<void>? onChange() => null;
 
   Set<AccountType> get type => const {};
 
@@ -26,8 +23,6 @@ sealed class Account {
   DefaultCookieJar get cookieJar => throw UnimplementedError();
 
   String get csrf => throw UnimplementedError();
-
-  Future<void> delete() => throw UnimplementedError();
 
   Map<String, String> get headers => throw UnimplementedError();
 
@@ -74,7 +69,6 @@ class LoginAccount extends Account {
     if (_buvid == value) return;
     _buvid = value;
     grpcHeaders.addAll(_buildGrpcHeaders());
-    onChange();
   }
 
   @override
@@ -106,19 +100,7 @@ class LoginAccount extends Account {
   late final String csrf =
       cookieJar.domainCookies['bilibili.com']!['/']!['bili_jct']!.cookie.value;
 
-  bool _hasDelete = false;
-
-  @override
-  Future<void> delete() {
-    _hasDelete = true;
-    return Future.wait([cookieJar.deleteAll(), _box.delete(_midStr)]);
-  }
-
-  @override
-  Future<void>? onChange() {
-    if (_hasDelete) return null;
-    return _box.put(_midStr, this);
-  }
+  String get storageKey => _midStr;
 
   @override
   Map<String, dynamic>? toJson() => {
@@ -133,8 +115,6 @@ class LoginAccount extends Account {
       .domainCookies['bilibili.com']!['/']!['DedeUserID']!
       .cookie
       .value;
-
-  late final Box<LoginAccount> _box = Accounts.account;
 
   LoginAccount(
     this.cookieJar,
@@ -198,8 +178,7 @@ class AnonymousAccount extends Account {
     prefs.write(K.buvid.to(value));
   }
 
-  @override
-  Future<void> delete() {
+  Future<void> reset() {
     grpcHeaders['x-bili-fawkes-req-bin'] = GrpcHeaders.fawkes;
     return cookieJar.deleteAll().whenComplete(refreshCookies);
   }

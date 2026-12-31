@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/features/accounts/data/records.dart';
 import 'package:pilinarafuture/common/app_motion.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
@@ -827,7 +828,7 @@ class LoginPageController extends GetxController
         account.type.add(type);
       }
     }
-    await Future.wait([?account.onChange(), AnonymousAccount().delete()]);
+    await Future.wait([accountRecords.saveLogin(account), AnonymousAccount().reset()]);
     for (final type in account.type) {
       if (Accounts.get(type).mid == account.mid) {
         Accounts.accountMode[type.index] = account;
@@ -842,7 +843,7 @@ class LoginPageController extends GetxController
     final selectAccount = List.of(Accounts.accountMode);
     final options = {
       AnonymousAccount(): '0',
-      ...Accounts.account.toMap().map((k, v) => MapEntry(v, k as String)),
+      ...accountRecords.snapshot().map((k, v) => MapEntry(v, k)),
     };
     bool quickSelect = selectAccount.every((e) => e == selectAccount.first);
     return showDialog(
