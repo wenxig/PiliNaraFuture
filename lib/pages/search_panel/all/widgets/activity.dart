@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/common/widgets/video_card/cover_flight.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/widgets/badge.dart';
 import 'package:pilinarafuture/common/widgets/image/image_save.dart';
@@ -14,6 +15,7 @@ class SearchActivityItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final flight = VideoCardFlight(context, item.cover);
     final colorScheme = ColorScheme.of(context);
     void onLongPress() => imageSaveDialog(title: item.title, cover: item.cover);
     return Material(
@@ -21,7 +23,7 @@ class SearchActivityItem extends StatelessWidget {
       child: Column(
         children: [
           InkWell(
-            onTap: () => PiliScheme.routePushFromUrl(item.url),
+            onTap: flight.tap(() => PiliScheme.routePushFromUrl(item.url)),
             onLongPress: PlatformUtils.isMobile ? onLongPress : null,
             onSecondaryTap: PlatformUtils.isDesktop ? onLongPress : null,
             child: Padding(
@@ -33,7 +35,13 @@ class SearchActivityItem extends StatelessWidget {
                   Stack(
                     clipBehavior: .none,
                     children: [
-                      NetworkImgLayer(src: item.cover, width: 160, height: 100),
+                      flight.cover(
+                        NetworkImgLayer(
+                          src: item.cover,
+                          width: 160,
+                          height: 100,
+                        ),
+                      ),
                       if (item.status == 1)
                         PBadge(
                           text: tr(

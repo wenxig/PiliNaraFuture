@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/common/widgets/video_card/cover_flight.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/badge.dart';
@@ -22,11 +23,12 @@ class MemberCoinLikeItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final flight = VideoCardFlight(context, item.cover);
     void onLongPress() =>
         imageSaveDialog(title: item.title, cover: item.cover, aid: item.param);
     return Card(
       child: InkWell(
-        onTap: () async {
+        onTap: flight.tap(() async {
           if (item.isPgc == true) {
             if (item.uri?.isNotEmpty == true) {
               PageUtils.viewPgcFromUri(item.uri!);
@@ -47,7 +49,7 @@ class MemberCoinLikeItem extends StatelessWidget {
               );
             }
           }
-        },
+        }),
         onLongPress: onLongPress,
         onSecondaryTap: PlatformUtils.isMobile ? null : onLongPress,
         borderRadius: const .all(.circular(12)),
@@ -63,11 +65,13 @@ class MemberCoinLikeItem extends StatelessWidget {
                   return Stack(
                     clipBehavior: Clip.none,
                     children: [
-                      NetworkImgLayer(
-                        src: item.cover,
-                        width: maxWidth,
-                        height: maxHeight,
-                        borderRadius: const .vertical(top: .circular(12)),
+                      flight.cover(
+                        NetworkImgLayer(
+                          src: item.cover,
+                          width: maxWidth,
+                          height: maxHeight,
+                          borderRadius: const .vertical(top: .circular(12)),
+                        ),
                       ),
                       if (item.isCooperation == true)
                         PBadge(

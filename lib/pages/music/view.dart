@@ -463,6 +463,7 @@ class _MusicDetailPageState extends CommonDynPageState<MusicDetailPage> {
                               GestureDetector(
                                 onTap: () => PageUtils.toVideoPage(
                                   bvid: item.mvBvid,
+                                  coverTag: item.mvCover,
                                   cid: item.mvCid,
                                   aid: item.mvAid,
                                 ),

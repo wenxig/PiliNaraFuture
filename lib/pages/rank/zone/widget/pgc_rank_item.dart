@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/common/widgets/video_card/cover_flight.dart';
 import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/image/image_save.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
@@ -17,14 +18,15 @@ class PgcRankItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final flight = VideoCardFlight(context, item.cover);
     return Material(
       type: MaterialType.transparency,
       child: InkWell(
-        onTap: () {
+        onTap: flight.tap(() {
           if (item.url != null) {
             PiliScheme.routePushFromUrl(item.url!);
           }
-        },
+        }),
         onLongPress: onLongPress,
         onSecondaryTap: PlatformUtils.isMobile ? null : onLongPress,
         child: Padding(
@@ -39,12 +41,14 @@ class PgcRankItem extends StatelessWidget {
                 aspectRatio: Style.aspectRatio3x4,
                 child: LayoutBuilder(
                   builder: (context, constraints) {
-                    return NetworkImgLayer(
-                      width: constraints.maxWidth,
-                      height: constraints.maxHeight,
-                      src: item.cover,
-                      borderRadius: const BorderRadius.all(
-                        Radius.circular(6),
+                    return flight.cover(
+                      NetworkImgLayer(
+                        width: constraints.maxWidth,
+                        height: constraints.maxHeight,
+                        src: item.cover,
+                        borderRadius: const BorderRadius.all(
+                          Radius.circular(6),
+                        ),
                       ),
                     );
                   },

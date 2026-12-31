@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/common/widgets/video_card/cover_flight.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 
@@ -182,9 +183,9 @@ class ChatItem extends StatelessWidget {
         case MsgType.EN_MSG_TYPE_PIC || MsgType.EN_MSG_TYPE_CUSTOM_FACE:
           return msgTypePic_2(content);
         case MsgType.EN_MSG_TYPE_SHARE_V2:
-          return msgTypeShareV2_7(content, textColor);
+          return msgTypeShareV2_7(context, content, textColor);
         case MsgType.EN_MSG_TYPE_VIDEO_CARD:
-          return msgTypeVideoCard_11(theme, content, textColor);
+          return msgTypeVideoCard_11(context, theme, content, textColor);
         case MsgType.EN_MSG_TYPE_ARTICLE_CARD:
           return msgTypeArticleCard_12(content, textColor);
         case MsgType.EN_MSG_TYPE_COMMON_SHARE_CARD:
@@ -318,86 +319,93 @@ class ChatItem extends StatelessWidget {
               ),
             ),
             for (final i in content['sub_cards'])
-              GestureDetector(
-                onTap: () async {
-                  String? bvid = IdUtils.bvRegex
-                      .firstMatch(i['jump_url'])
-                      ?.group(0);
-                  if (bvid != null) {
-                    try {
-                      SmartDialog.showLoading();
-                      final res = await SearchHttp.ab2cWithDimension(
-                        bvid: bvid,
-                      );
-                      final cid = res?.cid;
-                      SmartDialog.dismiss();
-                      if (cid != null) {
-                        PageUtils.toVideoPage(
-                          bvid: bvid,
-                          cid: cid,
-                          cover: i['cover_url'],
-                          dimension: res!.dimension,
-                          // title: res.title,
+              Builder(
+                builder: (context) {
+                  final flight = VideoCardFlight(context, i['cover_url']);
+                  return GestureDetector(
+                    onTap: flight.tap(() async {
+                      String? bvid = IdUtils.bvRegex
+                          .firstMatch(i['jump_url'])
+                          ?.group(0);
+                      if (bvid != null) {
+                        try {
+                          SmartDialog.showLoading();
+                          final res = await SearchHttp.ab2cWithDimension(
+                            bvid: bvid,
+                          );
+                          final cid = res?.cid;
+                          SmartDialog.dismiss();
+                          if (cid != null) {
+                            PageUtils.toVideoPage(
+                              bvid: bvid,
+                              cid: cid,
+                              cover: i['cover_url'],
+                              dimension: res!.dimension,
+                              // title: res.title,
+                            );
+                          }
+                        } catch (err) {
+                          SmartDialog.dismiss();
+                          SmartDialog.showToast(err.toString());
+                        }
+                      } else {
+                        SmartDialog.showToast(
+                          tr(
+                            'pages.whisper_detail.widget.chat_item.showtoast_6d9ed24b',
+                          ),
                         );
+                        PageUtils.handleWebview(i['jump_url']);
                       }
-                    } catch (err) {
-                      SmartDialog.dismiss();
-                      SmartDialog.showToast(err.toString());
-                    }
-                  } else {
-                    SmartDialog.showToast(
-                      tr(
-                        'pages.whisper_detail.widget.chat_item.showtoast_6d9ed24b',
-                      ),
-                    );
-                    PageUtils.handleWebview(i['jump_url']);
-                  }
+                    }),
+                    child: Row(
+                      spacing: 6,
+                      children: [
+                        flight.cover(
+                          NetworkImgLayer(
+                            width: 130,
+                            height: 73.125,
+                            src: i['cover_url'],
+                          ),
+                        ),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                i['field1'],
+                                maxLines: 2,
+                                style: TextStyle(
+                                  letterSpacing: 0.6,
+                                  height: 1.5,
+                                  color: textColor,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                              Text(
+                                i['field2'],
+                                style: TextStyle(
+                                  letterSpacing: 0.6,
+                                  height: 1.5,
+                                  color: textColor.withValues(alpha: 0.6),
+                                  fontSize: 12,
+                                ),
+                              ),
+                              Text(
+                                i['field3'],
+                                style: TextStyle(
+                                  letterSpacing: 0.6,
+                                  height: 1.5,
+                                  color: textColor.withValues(alpha: 0.6),
+                                  fontSize: 12,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
                 },
-                child: Row(
-                  spacing: 6,
-                  children: [
-                    NetworkImgLayer(
-                      width: 130,
-                      height: 73.125,
-                      src: i['cover_url'],
-                    ),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            i['field1'],
-                            maxLines: 2,
-                            style: TextStyle(
-                              letterSpacing: 0.6,
-                              height: 1.5,
-                              color: textColor,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          Text(
-                            i['field2'],
-                            style: TextStyle(
-                              letterSpacing: 0.6,
-                              height: 1.5,
-                              color: textColor.withValues(alpha: 0.6),
-                              fontSize: 12,
-                            ),
-                          ),
-                          Text(
-                            i['field3'],
-                            style: TextStyle(
-                              letterSpacing: 0.6,
-                              height: 1.5,
-                              color: textColor.withValues(alpha: 0.6),
-                              fontSize: 12,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
               ),
           ],
         ),
@@ -405,7 +413,13 @@ class ChatItem extends StatelessWidget {
     );
   }
 
-  Widget msgTypeVideoCard_11(ThemeData theme, content, Color textColor) {
+  Widget msgTypeVideoCard_11(
+    BuildContext context,
+    ThemeData theme,
+    content,
+    Color textColor,
+  ) {
+    final flight = VideoCardFlight(context, content['cover']);
     String? attachMsg;
     try {
       attachMsg = content['attach_msg']?['content'];
@@ -422,7 +436,7 @@ class ChatItem extends StatelessWidget {
           builder: (_, constrains) {
             return GestureDetector(
               behavior: HitTestBehavior.opaque,
-              onTap: () async {
+              onTap: flight.tap(() async {
                 try {
                   SmartDialog.showLoading();
                   final bvid = content["bvid"];
@@ -442,18 +456,20 @@ class ChatItem extends StatelessWidget {
                   SmartDialog.dismiss();
                   SmartDialog.showToast(err.toString());
                 }
-              },
+              }),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Stack(
                     clipBehavior: Clip.none,
                     children: [
-                      NetworkImgLayer(
-                        width: constrains.maxWidth,
-                        height: constrains.maxWidth / Style.aspectRatio16x9,
-                        src: content['cover'],
-                        borderRadius: const .vertical(top: Style.imgRadius),
+                      flight.cover(
+                        NetworkImgLayer(
+                          width: constrains.maxWidth,
+                          height: constrains.maxWidth / Style.aspectRatio16x9,
+                          src: content['cover'],
+                          borderRadius: const .vertical(top: Style.imgRadius),
+                        ),
                       ),
                       PBadge(
                         left: 6,
@@ -507,7 +523,12 @@ class ChatItem extends StatelessWidget {
     );
   }
 
-  Widget msgTypeShareV2_7(dynamic content, Color textColor) {
+  Widget msgTypeShareV2_7(
+    BuildContext context,
+    dynamic content,
+    Color textColor,
+  ) {
+    final flight = VideoCardFlight(context, content['thumb']);
     String? type;
     GestureTapCallback onTap;
     switch (content['source']) {
@@ -577,12 +598,14 @@ class ChatItem extends StatelessWidget {
         );
     }
     return GestureDetector(
-      onTap: onTap,
+      onTap: flight.tap(onTap),
       behavior: .opaque,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          NetworkImgLayer(width: 220, height: 123.75, src: content['thumb']),
+          flight.cover(
+            NetworkImgLayer(width: 220, height: 123.75, src: content['thumb']),
+          ),
           const SizedBox(height: 6),
           Text(
             content['title'] ?? "",

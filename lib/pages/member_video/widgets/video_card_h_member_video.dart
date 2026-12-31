@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/common/widgets/video_card/cover_flight.dart';
 import 'package:pilinarafuture/common/widgets/video_card/card_title.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/style.dart';
@@ -33,6 +34,7 @@ class VideoCardHMemberVideo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final flight = VideoCardFlight(context, videoItem.cover);
     final theme = Theme.of(context);
     void onLongPress() => imageSaveDialog(
       title: videoItem.title,
@@ -47,34 +49,36 @@ class VideoCardHMemberVideo extends StatelessWidget {
           InkWell(
             onLongPress: onLongPress,
             onSecondaryTap: PlatformUtils.isMobile ? null : onLongPress,
-            onTap:
-                onTap ??
-                () {
-                  final isPgc = videoItem.isPgc == true;
-                  final isPugv = videoItem.isPugv == true;
-                  if ((isPgc || isPugv) && videoItem.uri?.isNotEmpty == true) {
-                    if (PageUtils.viewPgcFromUri(
-                      videoItem.uri!,
-                      isPgc: isPgc,
-                    )) {
+            onTap: flight.tap(
+              onTap ??
+                  () {
+                    final isPgc = videoItem.isPgc == true;
+                    final isPugv = videoItem.isPugv == true;
+                    if ((isPgc || isPugv) &&
+                        videoItem.uri?.isNotEmpty == true) {
+                      if (PageUtils.viewPgcFromUri(
+                        videoItem.uri!,
+                        isPgc: isPgc,
+                      )) {
+                        return;
+                      }
+                    }
+                    if (videoItem.bvid == null || videoItem.cid == null) {
                       return;
                     }
-                  }
-                  if (videoItem.bvid == null || videoItem.cid == null) {
-                    return;
-                  }
-                  bool isVertical = false;
-                  if (videoItem.uri case final uri?) {
-                    isVertical = uri.isVerticalFromUri;
-                  }
-                  PageUtils.toVideoPage(
-                    bvid: videoItem.bvid,
-                    cid: videoItem.cid!,
-                    cover: videoItem.cover,
-                    title: videoItem.title,
-                    isVertical: isVertical,
-                  );
-                },
+                    bool isVertical = false;
+                    if (videoItem.uri case final uri?) {
+                      isVertical = uri.isVerticalFromUri;
+                    }
+                    PageUtils.toVideoPage(
+                      bvid: videoItem.bvid,
+                      cid: videoItem.cid!,
+                      cover: videoItem.cover,
+                      title: videoItem.title,
+                      isVertical: isVertical,
+                    );
+                  },
+            ),
             child: Padding(
               padding: const EdgeInsets.symmetric(
                 horizontal: Style.safeSpace,
@@ -92,10 +96,12 @@ class VideoCardHMemberVideo extends StatelessWidget {
                         return Stack(
                           clipBehavior: Clip.none,
                           children: [
-                            NetworkImgLayer(
-                              src: videoItem.cover,
-                              width: maxWidth,
-                              height: maxHeight,
+                            flight.cover(
+                              NetworkImgLayer(
+                                src: videoItem.cover,
+                                width: maxWidth,
+                                height: maxHeight,
+                              ),
                             ),
                             if (fromViewAid == videoItem.param)
                               Positioned.fill(

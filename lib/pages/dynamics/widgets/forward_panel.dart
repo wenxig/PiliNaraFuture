@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/common/widgets/video_card/cover_flight.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/widgets/image/image_save.dart';
 import 'package:pilinarafuture/models/dynamics/result.dart';
@@ -94,8 +95,9 @@ Widget forwardPanel(
     }
   }
 
+  final flight = VideoCardFlight(context, 'dynamic/${orig.idStr}');
   return InkWell(
-    onTap: () => PageUtils.pushDynDetail(orig),
+    onTap: flight.tap(() => PageUtils.pushDynDetail(orig)),
     onLongPress: showMore,
     onSecondaryTap: PlatformUtils.isMobile ? null : showMore,
     child: child,
@@ -111,9 +113,7 @@ Widget _forwardAuthor({
   return Row(
     children: [
       GestureDetector(
-        onTap: isNormalAuth
-            ? () => nav.space(moduleAuthor.mid)
-            : null,
+        onTap: isNormalAuth ? () => nav.space(moduleAuthor.mid) : null,
         child: Text(
           '${isNormalAuth ? '@' : ''}${moduleAuthor.name}',
           style: TextStyle(color: theme.colorScheme.primary),

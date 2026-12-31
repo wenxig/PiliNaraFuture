@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/common/widgets/video_card/cover_flight.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/style.dart';
@@ -30,16 +31,21 @@ Widget? addWidget(
       // 转发的投稿
       case 'ADDITIONAL_TYPE_UGC' when (additional.ugc != null):
         final ugc = additional.ugc!;
+        final flight = VideoCardFlight(context, ugc.cover);
         child = InkWell(
           borderRadius: borderRadius,
-          onTap: ugc.jumpUrl == null
-              ? null
-              : () => PiliScheme.routePushFromUrl(ugc.jumpUrl!),
+          onTap: flight.tap(
+            ugc.jumpUrl == null
+                ? null
+                : () => PiliScheme.routePushFromUrl(ugc.jumpUrl!),
+          ),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             child: Row(
               children: [
-                NetworkImgLayer(width: 120, height: 75, src: ugc.cover),
+                flight.cover(
+                  NetworkImgLayer(width: 120, height: 75, src: ugc.cover),
+                ),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Column(

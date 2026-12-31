@@ -51,7 +51,7 @@ class VideoCardH extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final tag = onTap == null ? coverFlightTag(context, videoItem.cover) : null;
+    final flight = VideoCardFlight(context, videoItem.cover);
     return routeLink(
       () =>
           onTap == null &&
@@ -61,7 +61,7 @@ class VideoCardH extends StatelessWidget {
               (videoItem.redirectUrl?.isEmpty ?? true)
           ? videoAddress(bvid: videoItem.bvid!, cid: videoItem.cid)
           : null,
-      onTap ?? () => pushVideoH(videoItem, coverTag: tag),
+      flight.tap(onTap ?? () => pushVideoH(videoItem))!,
       (follow) => Material(
         type: .transparency,
         child: Stack(
@@ -91,8 +91,7 @@ class VideoCardH extends StatelessWidget {
                           return Stack(
                             clipBehavior: .none,
                             children: [
-                              flightCover(
-                                tag,
+                              flight.cover(
                                 NetworkImgLayer(
                                   src: videoItem.cover,
                                   width: maxWidth,

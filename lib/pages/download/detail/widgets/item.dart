@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/common/widgets/video_card/cover_flight.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 
@@ -96,6 +97,7 @@ class DetailItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final flight = VideoCardFlight(context, entry.entryDirPath);
     final theme = Theme.of(context);
     final outline = theme.colorScheme.outline;
     final cid = entry.source?.cid ?? entry.pageData?.cid;
@@ -111,45 +113,47 @@ class DetailItem extends StatelessWidget {
     return Material(
       type: MaterialType.transparency,
       child: InkWell(
-        onTap: enableTap
-            ? () async {
-                if (!canActInPlace) {
-                  nav.open(RouteId.downloading);
-                  return;
-                }
-                if (enableMultiSelect) {
-                  (onSelect ?? controller.onSelect).call(entry);
-                  return;
-                }
-                if (entry.isCompleted) {
-                  await openDownloadEntry(
-                    entry: entry,
-                    playContext: playContext,
-                  );
-                  if (context.mounted) {
-                    Timer(const Duration(milliseconds: 400), () {
-                      if (context.mounted) {
-                        // ignore: invalid_use_of_protected_member, invalid_use_of_visible_for_testing_member
-                        progress?.notifyListeners();
-                        onPlayReturned?.call();
-                      }
-                    });
+        onTap: flight.tap(
+          enableTap
+              ? () async {
+                  if (!canActInPlace) {
+                    nav.open(RouteId.downloading);
+                    return;
                   }
-                } else {
-                  final curDownload = downloadService.curDownload.value;
-                  if (curDownload != null &&
-                      curDownload.cid == cid &&
-                      curDownload.status.isDownloading) {
-                    downloadService.cancelDownload(
-                      isDelete: false,
-                      downloadNext: false,
+                  if (enableMultiSelect) {
+                    (onSelect ?? controller.onSelect).call(entry);
+                    return;
+                  }
+                  if (entry.isCompleted) {
+                    await openDownloadEntry(
+                      entry: entry,
+                      playContext: playContext,
                     );
+                    if (context.mounted) {
+                      Timer(const Duration(milliseconds: 400), () {
+                        if (context.mounted) {
+                          // ignore: invalid_use_of_protected_member, invalid_use_of_visible_for_testing_member
+                          progress?.notifyListeners();
+                          onPlayReturned?.call();
+                        }
+                      });
+                    }
                   } else {
-                    downloadService.queueDownload(entry);
+                    final curDownload = downloadService.curDownload.value;
+                    if (curDownload != null &&
+                        curDownload.cid == cid &&
+                        curDownload.status.isDownloading) {
+                      downloadService.cancelDownload(
+                        isDelete: false,
+                        downloadNext: false,
+                      );
+                    } else {
+                      downloadService.queueDownload(entry);
+                    }
                   }
                 }
-              }
-            : null,
+              : null,
+        ),
         onLongPress: enableTap && customOnLongPress != null
             ? onLongPress
             : null,
@@ -183,30 +187,32 @@ class DetailItem extends StatelessWidget {
                         } else {
                           cacheHeight = maxHeight.cacheSize(context);
                         }
-                        return cover.existsSync()
-                            ? ClipRRect(
-                                borderRadius: Style.mdRadius,
-                                child: Image.file(
-                                  cover,
+                        return flight.cover(
+                          cover.existsSync()
+                              ? ClipRRect(
+                                  borderRadius: Style.mdRadius,
+                                  child: Image.file(
+                                    cover,
+                                    width: maxWidth,
+                                    height: maxHeight,
+                                    fit: BoxFit.cover,
+                                    cacheWidth: cacheWidth,
+                                    cacheHeight: cacheHeight,
+                                    colorBlendMode: NetworkImgLayer.reduce
+                                        ? BlendMode.modulate
+                                        : null,
+                                    color: NetworkImgLayer.reduce
+                                        ? NetworkImgLayer.reduceLuxColor
+                                        : null,
+                                  ),
+                                )
+                              : NetworkImgLayer(
+                                  src: entry.cover,
                                   width: maxWidth,
                                   height: maxHeight,
-                                  fit: BoxFit.cover,
-                                  cacheWidth: cacheWidth,
-                                  cacheHeight: cacheHeight,
-                                  colorBlendMode: NetworkImgLayer.reduce
-                                      ? BlendMode.modulate
-                                      : null,
-                                  color: NetworkImgLayer.reduce
-                                      ? NetworkImgLayer.reduceLuxColor
-                                      : null,
+                                  cacheWidth: entry.pageData?.cacheWidth,
                                 ),
-                              )
-                            : NetworkImgLayer(
-                                src: entry.cover,
-                                width: maxWidth,
-                                height: maxHeight,
-                                cacheWidth: entry.pageData?.cacheWidth,
-                              );
+                        );
                       },
                     ),
                   ),

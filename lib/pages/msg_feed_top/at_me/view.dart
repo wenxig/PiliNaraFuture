@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/common/widgets/video_card/cover_flight.dart';
 import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
@@ -100,6 +101,7 @@ class _AtMePageState extends State<AtMePage> {
                 _atMeController.onLoadMore();
               }
               final item = response[index];
+              final flight = VideoCardFlight(context, item.item?.image);
               void onLongPress() => showConfirmDialog(
                 context: context,
                 title: Text(tr('pages.msg_feed_top.at_me.view.text_a05abc4a')),
@@ -107,7 +109,7 @@ class _AtMePageState extends State<AtMePage> {
               );
               return ListTile(
                 safeArea: true,
-                onTap: () {
+                onTap: flight.tap(() {
                   String? nativeUri = item.item?.nativeUri;
                   if (nativeUri == null ||
                       nativeUri.isEmpty ||
@@ -115,7 +117,7 @@ class _AtMePageState extends State<AtMePage> {
                     return;
                   }
                   PiliScheme.routePushFromUrl(nativeUri);
-                },
+                }),
                 onLongPress: onLongPress,
                 onSecondaryTap: PlatformUtils.isMobile ? null : onLongPress,
                 leading: GestureDetector(
@@ -172,12 +174,14 @@ class _AtMePageState extends State<AtMePage> {
                   ],
                 ),
                 trailing: item.item?.image?.isNotEmpty == true
-                    ? NetworkImgLayer(
-                        width: 45,
-                        height: 45,
-                        src: item.item?.image,
-                        borderRadius: const BorderRadius.all(
-                          Radius.circular(8),
+                    ? flight.cover(
+                        NetworkImgLayer(
+                          width: 45,
+                          height: 45,
+                          src: item.item?.image,
+                          borderRadius: const BorderRadius.all(
+                            Radius.circular(8),
+                          ),
                         ),
                       )
                     : null,

@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/common/widgets/video_card/cover_flight.dart';
 import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
@@ -503,6 +504,12 @@ class OpusContent extends StatelessWidget {
               double? height = 65;
               final card = element.linkCard!.card!;
               final type = card.type;
+              final flight = VideoCardFlight(context, switch (type) {
+                'LINK_CARD_TYPE_UGC' => card.ugc?.cover,
+                'LINK_CARD_TYPE_COMMON' => card.common?.cover,
+                'LINK_CARD_TYPE_EVA3_VIDEO' => card.eva3Video?.info?.cover,
+                _ => null,
+              });
               Widget child;
               switch (type) {
                 case 'LINK_CARD_TYPE_UGC':
@@ -510,11 +517,13 @@ class OpusContent extends StatelessWidget {
                   child = Row(
                     spacing: 10,
                     children: [
-                      NetworkImgLayer(
-                        width: 104,
-                        height: 65,
-                        src: ugc.cover,
-                        borderRadius: const .all(.circular(6)),
+                      flight.cover(
+                        NetworkImgLayer(
+                          width: 104,
+                          height: 65,
+                          src: ugc.cover,
+                          borderRadius: const .all(.circular(6)),
+                        ),
                       ),
                       Expanded(
                         child: Column(
@@ -564,11 +573,13 @@ class OpusContent extends StatelessWidget {
                   child = Row(
                     spacing: 10,
                     children: [
-                      NetworkImgLayer(
-                        width: 104,
-                        height: 65,
-                        src: common.cover,
-                        borderRadius: const .all(.circular(6)),
+                      flight.cover(
+                        NetworkImgLayer(
+                          width: 104,
+                          height: 65,
+                          src: common.cover,
+                          borderRadius: const .all(.circular(6)),
+                        ),
                       ),
                       Expanded(
                         child: Column(
@@ -860,11 +871,13 @@ class OpusContent extends StatelessWidget {
                   );
                 case "LINK_CARD_TYPE_EVA3_VIDEO":
                   final info = card.eva3Video!.info!;
-                  Widget cover = NetworkImgLayer(
-                    width: 104,
-                    height: 65,
-                    src: info.cover,
-                    borderRadius: const .all(.circular(6)),
+                  Widget cover = flight.cover(
+                    NetworkImgLayer(
+                      width: 104,
+                      height: 65,
+                      src: info.cover,
+                      borderRadius: const .all(.circular(6)),
+                    ),
                   );
                   if (info.videoTs?.durationText != null) {
                     cover = Stack(
@@ -1131,7 +1144,7 @@ class OpusContent extends StatelessWidget {
               if (!(type == 'LINK_CARD_TYPE_ITEM_NULL' ||
                   type == 'LINK_CARD_TYPE_GOODS')) {
                 child = InkWell(
-                  onTap: () {
+                  onTap: flight.tap(() {
                     try {
                       switch (type) {
                         case 'LINK_CARD_TYPE_VOTE':
@@ -1171,7 +1184,7 @@ class OpusContent extends StatelessWidget {
                         PiliScheme.routePushFromUrl(url);
                       }
                     } catch (_) {}
-                  },
+                  }),
                   borderRadius: const .all(.circular(8)),
                   child: child,
                 );
