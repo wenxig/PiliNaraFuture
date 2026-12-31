@@ -1,237 +1,107 @@
-import 'package:pilinarafuture/common/widgets/scaffold/sheet_history.dart';
+import 'dart:async';
 
-import 'dart:async' show Completer;
-
-import 'package:pilinarafuture/common/widgets/scaffold/bottom_sheet.dart';
-import 'package:pilinarafuture/common/widgets/scaffold/bottom_sheet_layout.dart';
 import 'package:material_ui/material_ui.dart';
 
-class MiniScaffold extends StatefulWidget {
-  const MiniScaffold({
-    super.key,
-    required this.body,
-  });
+import 'package:pilinarafuture/common/widgets/scaffold/sheet_history.dart';
+import 'package:pilinarafuture/design/motion/panel.dart';
 
+/// One local history entry per session. The route and the visual surface can
+/// both end first. A replacement must not leave the old entry in the route.
+class MiniScaffold extends StatefulWidget {
+  const MiniScaffold({super.key, required this.body});
   final Widget body;
 
-  static MiniScaffoldState of(BuildContext context) {
-    return context.findAncestorStateOfType<MiniScaffoldState>()!;
-  }
-
-  static MiniScaffoldState? maybeOf(BuildContext context) {
-    return context.findAncestorStateOfType<MiniScaffoldState>();
-  }
+  static MiniScaffoldState of(BuildContext context) => maybeOf(context)!;
+  static MiniScaffoldState? maybeOf(BuildContext context) =>
+      context.findAncestorStateOfType<MiniScaffoldState>();
 
   @override
   State<MiniScaffold> createState() => MiniScaffoldState();
 }
 
-class MiniScaffoldState extends State<MiniScaffold>
-    with TickerProviderStateMixin {
-  PersistentBottomSheetController? _currentBottomSheet;
+class MiniScaffoldState extends State<MiniScaffold> {
+  _Panel? _active;
 
-  void _closeCurrentBottomSheet() {
-    if (_currentBottomSheet != null) {
-      if (!_currentBottomSheet!.isLocalHistoryEntry) {
-        _currentBottomSheet!.close();
-      }
-      assert(() {
-        _currentBottomSheet?.completer.future.whenComplete(() {
-          assert(_currentBottomSheet == null);
-        });
-        return true;
-      }());
-    }
-  }
+  void closeBottomSheet() => _active?.history.remove();
 
-  PersistentBottomSheetController _buildBottomSheet(
+  Future<void> showBottomSheet(
     WidgetBuilder builder, {
-    required AnimationController animationController,
     BoxConstraints? constraints,
-    bool? enableDrag,
-    bool shouldDisposeAnimationController = true,
-    double dragHeight = kBottomSheetDragHeight,
+    bool enableDrag = true,
+    double dragHeight = 45,
   }) {
-    final completer = Completer<void>();
-    final bottomSheetKey = GlobalKey<StandardBottomSheetState>();
-    late StandardBottomSheet bottomSheet;
-
-    var removedEntry = false;
-    var doingDispose = false;
-
-    void removeCurrentBottomSheet() {
-      removedEntry = true;
-      if (_currentBottomSheet == null) {
-        return;
+    final route = ModalRoute.of(context)!;
+    final previous = _active;
+    final panel = _Panel();
+    _active = panel;
+    previous?.release();
+    void finish() {
+      if (identical(_active, panel)) {
+        setState(() => _active = null);
+        panel.release();
       }
-      assert(_currentBottomSheet!.widget == bottomSheet);
-      assert(bottomSheetKey.currentState != null);
-
-      bottomSheetKey.currentState!.close();
-
-      completer.complete();
     }
 
-    final LocalHistoryEntry entry = sheetHistory(
+    panel.history = sheetHistory(
       onRemove: () {
-        if (!removedEntry &&
-            _currentBottomSheet?.widget == bottomSheet &&
-            !doingDispose) {
-          removeCurrentBottomSheet();
+        if (!identical(_active, panel)) return;
+        // Back before the first frame must work without ever mounting a child.
+        if (panel.surface.currentState case final surface?) {
+          surface.dismiss();
+        } else {
+          finish();
         }
       },
     );
-
-    void removeEntryIfNeeded() {
-      if (!removedEntry) {
-        entry.remove();
-        removedEntry = true;
-      }
-    }
-
-    bottomSheet = _StandardBottomSheet(
-      key: bottomSheetKey,
-      animationController: animationController,
-      enableDrag: enableDrag ?? true,
-      dragHeight: dragHeight,
-      onClosing: () {
-        if (_currentBottomSheet == null) {
-          return;
-        }
-        assert(_currentBottomSheet!.widget == bottomSheet);
-        removeEntryIfNeeded();
-      },
-      onDismissed: () {
-        if (bottomSheet == _currentBottomSheet?.widget) {
-          _currentBottomSheet = null;
-          if (mounted) {
-            setState(() {});
-          }
-        }
-      },
-      onDispose: () {
-        doingDispose = true;
-        removeEntryIfNeeded();
-        if (shouldDisposeAnimationController) {
-          animationController.dispose();
-        }
-      },
-      builder: builder,
-      isPersistent: false,
+    panel.content = MotionPanel(
+      key: panel.surface,
+      dragHeight: enableDrag ? dragHeight : null,
       constraints: constraints,
+      onClose: panel.history.remove,
+      onDismissed: finish,
+      builder: builder,
     );
-
-    // 楼中楼可能位于模态评论面板内，返回操作应由所在路由处理。
-    ModalRoute.of(context)!.addLocalHistoryEntry(entry);
-
-    return PersistentBottomSheetController(
-      bottomSheet,
-      completer,
-      entry.remove,
-      (VoidCallback fn) {
-        bottomSheetKey.currentState?.setState(fn);
-      },
-      true,
-    );
-  }
-
-  /// 关闭当前 bottom sheet（含 LocalHistoryEntry 型）。供视频页接管共享的
-  /// MiniScaffoldState 时清掉上一页遗留的 sheet
-  void closeBottomSheet() => _currentBottomSheet?.close();
-
-  PersistentBottomSheetController showBottomSheet(
-    WidgetBuilder builder, {
-    BoxConstraints? constraints,
-    bool? enableDrag,
-    AnimationController? transitionAnimationController,
-    AnimationStyle? sheetAnimationStyle,
-    double dragHeight = kBottomSheetDragHeight,
-  }) {
-    _closeCurrentBottomSheet();
-    final AnimationController controller =
-        (transitionAnimationController ??
-              BottomSheet.createAnimationController(
-                this,
-                sheetAnimationStyle: sheetAnimationStyle,
-              ))
-          ..forward();
-    setState(() {
-      _currentBottomSheet = _buildBottomSheet(
-        builder,
-        animationController: controller,
-        constraints: constraints,
-        enableDrag: enableDrag,
-        dragHeight: dragHeight,
-        shouldDisposeAnimationController: transitionAnimationController == null,
-      );
-    });
-    return _currentBottomSheet!;
+    route.addLocalHistoryEntry(panel.history);
+    setState(() {});
+    return panel.closed.future;
   }
 
   @override
-  Widget build(BuildContext context) {
-    return BottomSheetLayout(
-      body: widget.body,
-      bottomSheet: _currentBottomSheet?.widget,
-    );
+  void dispose() {
+    final panel = _active;
+    _active = null;
+    panel?.release();
+    super.dispose();
   }
-}
-
-class _StandardBottomSheet extends StandardBottomSheet {
-  const _StandardBottomSheet({
-    super.key,
-    required super.animationController,
-    super.enableDrag,
-    required super.onClosing,
-    required super.onDismissed,
-    required super.builder,
-    super.isPersistent,
-    super.constraints,
-    super.onDispose,
-    this.dragHeight = kBottomSheetDragHeight,
-  });
-
-  final double dragHeight;
 
   @override
-  StandardBottomSheetState<_StandardBottomSheet> createState() =>
-      _StandardBottomSheetState();
-}
-
-class _StandardBottomSheetState
-    extends StandardBottomSheetState<_StandardBottomSheet> {
-  @override
-  Widget build(BuildContext context) {
-    final child = BottomSheet_(
-      animationController: widget.animationController,
-      enableDrag: widget.enableDrag,
-      onDragStart: handleDragStart,
-      onDragEnd: handleDragEnd,
-      onClosing: widget.onClosing!,
-      builder: widget.builder,
-      constraints: widget.constraints,
-      dragHeight: widget.dragHeight,
-    );
-    if (widget.enableDrag) {
-      return AnimatedBuilder(
-        animation: widget.animationController,
-        builder: (context, child) => Align(
-          alignment: AlignmentDirectional.topStart,
-          heightFactor: animationCurve.transform(
-            widget.animationController.value,
+  Widget build(BuildContext context) => SizedBox.expand(
+    child: Stack(
+      alignment: Alignment.topLeft,
+      children: [
+        widget.body,
+        if (_active case final panel?)
+          Positioned.fill(
+            child: ClipRect(
+              child: Align(
+                alignment: Alignment.bottomLeft,
+                child: panel.content,
+              ),
+            ),
           ),
-          child: child,
-        ),
-        child: child,
-      );
-    }
-    return AnimatedBuilder(
-      animation: widget.animationController,
-      builder: (context, child) => Opacity(
-        opacity: widget.animationController.value,
-        child: child,
-      ),
-      child: child,
-    );
+      ],
+    ),
+  );
+}
+
+final class _Panel {
+  final surface = GlobalKey<MotionPanelState>();
+  final closed = Completer<void>();
+  late final LocalHistoryEntry history;
+  late final Widget content;
+
+  void release() {
+    history.remove();
+    closed.complete();
   }
 }
