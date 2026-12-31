@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/common/widgets/scaffold/mini_scaffold.dart';
+import 'package:pilinarafuture/design/route_result.dart';
 
 const _item = ValueKey('panel');
 
@@ -25,6 +26,38 @@ class _LayoutProbe extends RenderProxyBox {
 }
 
 void main() {
+  testWidgets(
+    'a closing or replaced local sheet cannot pop the next one or the containing page',
+    (tester) async {
+      final key = GlobalKey<MiniScaffoldState>();
+      await tester.pumpWidget(const MaterialApp(home: Scaffold()));
+      Navigator.of(tester.element(find.byType(Scaffold))).push(
+        MaterialPageRoute<void>(
+          builder: (_) => MiniScaffold(key: key, body: const Text('detail')),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final host = key.currentState!;
+      late BuildContext first;
+      host.showBottomSheet((context) {
+        first = context;
+        return const Text('A');
+      });
+      await tester.pumpAndSettle();
+      final second = host.showBottomSheet((context) => const Text('B'));
+      expect(finishRoute(first), isFalse);
+      await tester.pumpAndSettle();
+      final source = tester.element(find.text('B'));
+      expect(finishRoute(source), isTrue);
+      expect(finishRoute(source), isFalse);
+      await tester.pumpAndSettle();
+      await second;
+      expect(find.text('detail'), findsOneWidget);
+      expect(find.text('B'), findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   Widget panel(BuildContext context) => const SizedBox(
     key: _item,
     height: 240,

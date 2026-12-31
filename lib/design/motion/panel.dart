@@ -68,6 +68,14 @@ class MotionPanelState extends State<MotionPanel>
     super.dispose();
   }
 
+  /// A delayed action can finish while this panel is already reversing.
+  /// Only the entry of this surface may be removed, never the outer page.
+  bool requestClose() {
+    if (_closing) return false;
+    widget.onClose();
+    return _closing;
+  }
+
   void dismiss() {
     if (_closing) return;
     _closing = true;
@@ -120,7 +128,7 @@ class MotionPanelState extends State<MotionPanel>
     if (_closing) return;
     if (velocity > -480 && (_travel >= .5 || velocity >= 700)) {
       _exitSpeed = velocity / _extent;
-      widget.onClose();
+      requestClose();
     } else {
       _settle(velocity / _extent);
     }
