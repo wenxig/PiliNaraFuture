@@ -3,19 +3,15 @@ import 'dart:async' show unawaited;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/search/presentation/results.dart';
 import 'package:pilinarafuture/models_new/download/bili_download_entry_info.dart';
 import 'package:pilinarafuture/pages/common/multi_select/base.dart'
     show MultiSelectMixin;
-import 'package:pilinarafuture/pages/common/search/common_search_controller.dart';
 import 'package:pilinarafuture/services/download/download_library_service.dart';
 import 'package:pilinarafuture/state/signals.dart';
 
 class DownloadSearchController
-    extends
-        CommonSearchController<
-          List<BiliDownloadEntryInfo>,
-          BiliDownloadEntryInfo
-        >
+    extends SearchResults<List<BiliDownloadEntryInfo>, BiliDownloadEntryInfo>
     with MultiSelectMixin<BiliDownloadEntryInfo> {
   DownloadSearchController(this._libraryService, this._confirm);
   final DownloadLibraryService _libraryService;
@@ -27,7 +23,7 @@ class DownloadSearchController
 
   @override
   Future<LoadingState<List<BiliDownloadEntryInfo>>> customGetData() async {
-    final text = editController.text.toLowerCase();
+    final text = keyword.toLowerCase();
     return Success(
       _libraryService.queue.downloadList
           .where(
@@ -43,7 +39,7 @@ class DownloadSearchController
   Future<void> _remove(List<BiliDownloadEntryInfo> entries) async {
     if (entries.isEmpty) return;
     await _libraryService.deleteEntries(entries, downloadNext: true);
-    if (isClosed) return;
+    if (disposed) return;
     final ids = entries.map((entry) => entry.cid).toSet();
     if (loadingState.value.dataOrNull case final results?) {
       results.removeWhere((entry) => ids.contains(entry.cid));

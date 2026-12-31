@@ -8,13 +8,32 @@ import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/view_insets_safe_area.dart';
 import 'package:pilinarafuture/common/widgets/view_sliver_safe_area.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/features/search/presentation/input.dart';
+import 'package:pilinarafuture/features/search/presentation/results.dart';
 import 'package:pilinarafuture/pages/common/multi_select/base.dart';
-import 'package:pilinarafuture/pages/common/search/common_search_controller.dart';
+import 'package:pilinarafuture/runtime/view_model.dart';
 
 abstract class CommonSearchPageState<S extends StatefulWidget, R, T>
-    extends State<S> {
-  CommonSearchController<R, T> get controller;
+    extends State<S>
+    with ModelOwner<S>, SearchInput<S> {
+  SearchResults<R, T> get controller;
+
+  @override
+  void submit(String text) {
+    if (text.isEmpty) return;
+    if (controller case final MultiSelectBase selection) {
+      selection.handleSelect();
+    }
+    controller.search(text);
+  }
+
+  @override
+  void clearSearch() {
+    if (controller case final MultiSelectBase selection) {
+      selection.handleSelect();
+    }
+    controller.clearQuery();
+  }
 
   List<Widget>? get extraActions => null;
 
@@ -61,43 +80,9 @@ abstract class CommonSearchPageState<S extends StatefulWidget, R, T>
   }
 
   PreferredSizeWidget _buildBar(bool multiSelect) {
-    final AppBar bar = AppBar(
-      actions: [
-        IconButton(
-          tooltip: tr(
-            'pages.common.search.common_search_page.tooltip_44ce7ae9',
-          ),
-          onPressed: controller.onRefresh,
-          icon: const Icon(Icons.search_outlined, size: 22),
-        ),
-        ...?extraActions,
-        const SizedBox(width: 10),
-      ],
-      title: TextField(
-        autofocus: true,
-        focusNode: controller.focusNode,
-        controller: controller.editController,
-        textInputAction: TextInputAction.search,
-        textAlignVertical: TextAlignVertical.center,
-        decoration: InputDecoration(
-          hintText: tr(
-            'pages.common.search.common_search_page.hinttext_44ce7ae9',
-          ),
-          visualDensity: .standard,
-          border: InputBorder.none,
-          suffixIcon: IconButton(
-            tooltip: tr(
-              'pages.common.search.common_search_page.tooltip_1ef3de06',
-            ),
-            icon: const Icon(Icons.clear, size: 22),
-            onPressed: () => controller
-              ..loadingState.value = LoadingState.loading()
-              ..onClear()
-              ..focusNode.requestFocus(),
-          ),
-        ),
-        onSubmitted: (value) => controller.onRefresh(),
-      ),
+    final bar = searchAppBar(
+      actions: extraActions,
+      icon: Icons.search_outlined,
     );
     if (multiSelect) {
       return MultiSelectAppBarWidget(

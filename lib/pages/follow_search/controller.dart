@@ -1,11 +1,11 @@
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/search/presentation/results.dart';
 import 'package:pilinarafuture/http/member.dart';
 import 'package:pilinarafuture/models_new/follow/data.dart';
 import 'package:pilinarafuture/models_new/follow/list.dart';
-import 'package:pilinarafuture/pages/common/search/common_search_controller.dart';
 
 class FollowSearchController
-    extends CommonSearchController<FollowData, FollowItemModel> {
+    extends SearchResults<FollowData, FollowItemModel> {
   FollowSearchController(this.mid);
   final int mid;
 
@@ -15,7 +15,7 @@ class FollowSearchController
         mid: mid,
         ps: 20,
         pn: page,
-        name: editController.value.text,
+        name: keyword,
       );
 
   @override

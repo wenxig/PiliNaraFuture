@@ -1,18 +1,18 @@
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/search/presentation/results.dart';
 import 'package:pilinarafuture/http/fav.dart';
 import 'package:pilinarafuture/models/common/fav_order_type.dart';
 import 'package:pilinarafuture/models/common/video/source_type.dart';
 import 'package:pilinarafuture/models_new/fav/fav_detail/data.dart';
 import 'package:pilinarafuture/models_new/fav/fav_detail/media.dart';
 import 'package:pilinarafuture/pages/common/multi_select/base.dart';
-import 'package:pilinarafuture/pages/common/search/common_search_controller.dart';
 import 'package:pilinarafuture/pages/fav_detail/controller.dart';
 import 'package:pilinarafuture/routes/_session/fav-search/input.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/page_utils.dart';
 
 class FavSearchController
-    extends CommonSearchController<FavDetailData, FavDetailItemModel>
+    extends SearchResults<FavDetailData, FavDetailItemModel>
     with
         MultiSelectMixin<FavDetailItemModel>,
         DeleteItemMixin,
@@ -40,7 +40,7 @@ class FavSearchController
         pn: page,
         ps: 20,
         mediaId: mediaId,
-        keyword: editController.text,
+        keyword: keyword,
         type: type,
         order: order.value,
       );

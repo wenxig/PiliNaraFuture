@@ -1,4 +1,3 @@
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
@@ -14,7 +13,6 @@ import 'package:pilinarafuture/pages/fav_search/controller.dart';
 import 'package:pilinarafuture/routes/_session/fav-search/input.dart';
 import 'package:pilinarafuture/utils/grid.dart';
 import 'package:pilinarafuture/utils/request_utils.dart';
-import 'package:pilinarafuture/utils/utils.dart';
 
 class FavSearchPage extends StatefulWidget {
   final FavoriteSearch input;
@@ -30,9 +28,8 @@ class _FavSearchPageState
         CommonSearchPageState<FavSearchPage, FavDetailData, FavDetailItemModel>
     with GridMixin {
   @override
-  late final FavSearchController controller = Get.put(
+  late final FavSearchController controller = own(
     FavSearchController(widget.input),
-    tag: Utils.generateRandomString(8),
   );
 
   @override

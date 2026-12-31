@@ -15,11 +15,11 @@ import 'package:pilinarafuture/models/common/video/source_type.dart';
 import 'package:pilinarafuture/models_new/fav/fav_detail/data.dart';
 import 'package:pilinarafuture/models_new/fav/fav_detail/media.dart';
 import 'package:pilinarafuture/models_new/fav/fav_folder/list.dart';
-import 'package:pilinarafuture/pages/common/common_list_controller.dart';
 import 'package:pilinarafuture/pages/common/multi_select/base.dart';
 import 'package:pilinarafuture/pages/common/multi_select/multi_select_controller.dart';
 import 'package:pilinarafuture/pages/common/page_order/page_order_mixin.dart';
 import 'package:pilinarafuture/pages/fav_sort/view.dart';
+import 'package:pilinarafuture/presentation/page_model.dart' show ListQuery;
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/extension/scroll_controller_ext.dart';
@@ -28,7 +28,7 @@ import 'package:pilinarafuture/utils/storage_pref.dart';
 
 mixin BaseFavController
     on
-        CommonListController<FavDetailData, FavDetailItemModel>,
+        ListQuery<FavDetailData, FavDetailItemModel>,
         DeleteItemMixin<FavDetailData, FavDetailItemModel> {
   bool get isOwner;
   int get mediaId;

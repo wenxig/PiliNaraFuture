@@ -1,4 +1,3 @@
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/i18n/strings.dart';
@@ -13,7 +12,6 @@ import 'package:pilinarafuture/utils/grid.dart';
 import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:pilinarafuture/utils/request_utils.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
-import 'package:pilinarafuture/utils/utils.dart';
 
 class LaterSearchPage extends StatefulWidget {
   final LaterSearch input;
@@ -30,9 +28,8 @@ class _LaterSearchPageState
   late final enablePlayAll = Pref.enablePlayAll;
 
   @override
-  late final LaterSearchController controller = Get.put(
+  late final LaterSearchController controller = own(
     LaterSearchController(widget.input),
-    tag: Utils.generateRandomString(8),
   );
 
   @override

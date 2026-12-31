@@ -13,11 +13,10 @@ import 'package:pilinarafuture/models/common/later_view_type.dart';
 import 'package:pilinarafuture/models/common/video/source_type.dart';
 import 'package:pilinarafuture/models_new/later/data.dart';
 import 'package:pilinarafuture/models_new/later/list.dart';
-import 'package:pilinarafuture/pages/common/common_list_controller.dart'
-    show CommonListController;
 import 'package:pilinarafuture/pages/common/multi_select/base.dart';
 import 'package:pilinarafuture/pages/common/multi_select/multi_select_controller.dart';
 import 'package:pilinarafuture/pages/later/base_controller.dart';
+import 'package:pilinarafuture/presentation/page_model.dart' show ListQuery;
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/extension/scroll_controller_ext.dart';
 import 'package:pilinarafuture/utils/page_utils.dart';
@@ -28,7 +27,7 @@ String laterRemoveAids(Iterable<LaterItemModel> items) =>
 
 mixin BaseLaterController
     on
-        CommonListController<LaterData, LaterItemModel>,
+        ListQuery<LaterData, LaterItemModel>,
         MultiSelectMixin<LaterItemModel>,
         DeleteItemMixin<LaterData, LaterItemModel> {
   ValueChanged<int>? updateCount;

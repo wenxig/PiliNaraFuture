@@ -1,26 +1,22 @@
-import 'package:flutter/widgets.dart' show Text;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
 
-import 'package:pilinarafuture/design/confirm_dialog.dart';
 import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/features/search/presentation/results.dart';
 import 'package:pilinarafuture/http/user.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/history/data.dart';
 import 'package:pilinarafuture/models_new/history/list.dart';
 import 'package:pilinarafuture/pages/common/multi_select/base.dart';
-import 'package:pilinarafuture/pages/common/search/common_search_controller.dart';
-import 'package:pilinarafuture/state/signals.dart';
 
 class HistorySearchController
-    extends CommonSearchController<HistoryData, HistoryItemModel>
+    extends SearchResults<HistoryData, HistoryItemModel>
     with MultiSelectMixin<HistoryItemModel>, DeleteItemMixin {
   @override
   Future<LoadingState<HistoryData>> customGetData() => UserHttp.searchHistory(
     pn: page,
-    keyword: editController.value.text,
+    keyword: keyword,
     account: account,
   );
 
@@ -31,47 +27,48 @@ class HistorySearchController
 
   final account = activeAccounts.history;
 
-  Future<void> onDelHistory(int index, kid, String business) async {
-    final res = await UserHttp.delHistory('${business}_$kid', account: account);
-    if (res.isSuccess) {
-      loadingState
-        ..value.data!.removeAt(index)
-        ..notifyMutation();
-      SmartDialog.showToast(
-        tr('pages.history_search.controller.showtoast_077a6d37'),
-      );
-    } else {
-      res.toast();
-    }
-  }
+  HistorySearchController(this.confirmDeletion);
+  final Future<bool> Function() confirmDeletion;
 
-  @override
-  void onRemove() {
-    showConfirmDialog(
-      context: Get.context!,
-      title: Text(tr('pages.history_search.controller.text_f56c6c82')),
-      content: Text(tr('pages.history_search.controller.text_86569071')),
-      onConfirm: () async {
+  bool _deleting = false;
+
+  Future<void> _remove(
+    Set<HistoryItemModel> items, {
+    required bool confirm,
+  }) async {
+    if (_deleting || items.isEmpty || disposed) return;
+    _deleting = true;
+    try {
+      if (confirm && (!await confirmDeletion() || disposed)) return;
+      final ids = items
+          .map((item) => '${item.history.business}_${item.kid}')
+          .join(',');
+      if (confirm) {
         SmartDialog.showLoading(
           msg: tr('pages.history_search.controller.msg_7af78bc8'),
         );
-        final removeList = allChecked.toSet();
-        final response = await UserHttp.delHistory(
-          removeList
-              .map((item) => '${item.history.business!}_${item.kid!}')
-              .join(','),
-          account: account,
+      }
+      final result = await UserHttp.delHistory(ids, account: account)
+          .whenComplete(() {
+            if (confirm) SmartDialog.dismiss();
+          });
+      if (disposed) return;
+      if (result.isSuccess) {
+        SmartDialog.showToast(
+          tr('pages.history_search.controller.showtoast_077a6d37'),
         );
-        if (response.isSuccess) {
-          afterDelete(removeList);
-          SmartDialog.showToast(
-            tr('pages.history_search.controller.showtoast_077a6d37'),
-          );
-        } else {
-          response.toast();
-        }
-        SmartDialog.dismiss();
-      },
-    );
+        await afterDelete(items);
+      } else {
+        result.toast();
+      }
+    } finally {
+      _deleting = false;
+    }
   }
+
+  Future<void> onDelHistory(HistoryItemModel item) =>
+      _remove({item}, confirm: false);
+
+  @override
+  Future<void> onRemove() => _remove(allChecked.toSet(), confirm: true);
 }

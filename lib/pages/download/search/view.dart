@@ -1,4 +1,3 @@
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart'
     hide SliverGridDelegateWithMaxCrossAxisExtent;
 
@@ -35,7 +34,7 @@ class _DownloadSearchPageState
         BaseDownloadActionMixin<DownloadSearchPage, BiliDownloadEntryInfo>,
         CommonDownloadActionMixin<DownloadSearchPage> {
   @override
-  late final DownloadSearchController controller = Get.put(
+  late final DownloadSearchController controller = own(
     DownloadSearchController(
       context.downloads.library,
       () => showConfirmDialog(
