@@ -1,0 +1,203 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:analyzer/dart/analysis/utilities.dart';
+import 'package:analyzer/dart/ast/ast.dart';
+import 'package:collection/collection.dart';
+
+const _prefix = 'package:pilinarafuture/';
+
+/// Count distinct file pairs, not individual show/hide clauses. Include every
+/// conditional target so an import used only on Web cannot bypass the check.
+final class Source {
+  Source(String path, String content) {
+    final unit = parseString(content: content, path: path).unit;
+    final base = Uri.parse('$_prefix$path');
+    void add(StringLiteral literal, String reason) {
+      final uri = base.resolve(literal.stringValue!).toString();
+      final target = uri.startsWith(_prefix)
+          ? Uri.decodeComponent(uri.substring(_prefix.length))
+          : uri;
+      (dependencies[target] ??= {}).add(reason);
+    }
+
+    for (final directive in unit.directives.whereType<UriBasedDirective>()) {
+      final kind = switch (directive) {
+        ImportDirective() => 'import',
+        ExportDirective() => 'export',
+        PartDirective() => 'part',
+      };
+      add(directive.uri, kind);
+      if (directive is NamespaceDirective) {
+        for (final config in directive.configurations) {
+          add(config.uri, '$kind if ${config.name.toSource()}');
+        }
+      }
+    }
+    for (final declaration in unit.declarations) {
+      symbols.addAll(_symbols(declaration).where((s) => !s.startsWith('_')));
+    }
+  }
+
+  final dependencies = <String, Set<String>>{};
+  final symbols = <String>[];
+
+  static Iterable<String> _symbols(CompilationUnitMember declaration) sync* {
+    switch (declaration) {
+      case TopLevelVariableDeclaration(:final variables):
+        for (final v in variables.variables) {
+          yield v.name.lexeme;
+        }
+      case FunctionDeclaration(:final name) ||
+          TypeAlias(:final name) ||
+          MixinDeclaration(:final name):
+        yield name.lexeme;
+      case ExtensionDeclaration(:final name?):
+        yield name.lexeme;
+      case ClassDeclaration(:final namePart, :final body):
+        final owner = namePart.typeName.lexeme;
+        yield owner;
+        for (final member in body.members) {
+          switch (member) {
+            case FieldDeclaration(isStatic: true, :final fields):
+              for (final field in fields.variables) {
+                if (!field.name.lexeme.startsWith('_')) {
+                  yield '$owner.${field.name.lexeme}';
+                }
+              }
+            case MethodDeclaration(isStatic: true, :final name)
+                when !name.lexeme.startsWith('_'):
+              yield '$owner.${name.lexeme}';
+            default:
+              break;
+          }
+        }
+      case EnumDeclaration(:final namePart, :final body):
+        final owner = namePart.typeName.lexeme;
+        yield owner;
+        for (final value in body.constants) {
+          if (!value.name.lexeme.startsWith('_')) {
+            yield '$owner.${value.name.lexeme}';
+          }
+        }
+      case ExtensionTypeDeclaration(:final namePart):
+        yield namePart.typeName.lexeme;
+    }
+  }
+}
+
+String moduleOf(String path) => path.split('/').first;
+
+final class Architecture {
+  Architecture(this.sources) {
+    for (final entry in sources.entries) {
+      final file = entry.key;
+      final module = moduleOf(file);
+      final outgoing = graph[file] = {};
+      final counts = modules[module] ??= {};
+      for (final to in entry.value.dependencies.keys) {
+        if (!sources.containsKey(to)) continue;
+        outgoing.add(to);
+        final target = moduleOf(to);
+        if (target != module) counts[target] = (counts[target] ?? 0) + 1;
+      }
+    }
+  }
+
+  final Map<String, Source> sources;
+  final graph = <String, Set<String>>{};
+  final modules = <String, Map<String, int>>{};
+
+  late final cycles =
+      stronglyConnectedComponents(graph)
+          .where((c) => c.length > 1 || graph[c.single]!.contains(c.single))
+          .map((c) => c.toList()..sort())
+          .toList()
+        ..sort((a, b) => b.length.compareTo(a.length));
+
+  late final mutual = [
+    for (final MapEntry(key: from, value: deps) in graph.entries)
+      for (final to in deps)
+        if (from.compareTo(to) < 0 && graph[to]!.contains(from)) [from, to],
+  ];
+
+  Iterable<String> get violations sync* {
+    for (final MapEntry(key: file, value: src) in sources.entries) {
+      final module = moduleOf(file);
+      for (final target in src.dependencies.keys) {
+        if (target.startsWith('dart:')) continue;
+        if (!target.startsWith('package:') &&
+            !target.startsWith('grpc/bilibili/') &&
+            !sources.containsKey(target)) {
+          yield 'Missing dependency: $file -> $target';
+        }
+        final allowed = switch (module) {
+          'domain' => const {'domain', 'package:collection', 'package:meta'},
+          'observability' => const {'observability', 'package:flutter'},
+          _ => null,
+        };
+        if (allowed != null && !allowed.contains(moduleOf(target))) {
+          yield 'Layer violation: $file -> $target';
+        }
+      }
+    }
+    for (final cycle in cycles) {
+      if (cycle.any(
+        (f) => const {'domain', 'observability'}.contains(moduleOf(f)),
+      )) {
+        yield 'Dependency cycle: ${cycle.join(", ")}';
+      }
+    }
+  }
+
+  Map<String, Object> report() => {
+    'files': sources.length,
+    'modules': {
+      for (final MapEntry(key: name, value: counts) in modules.entries)
+        name: {
+          'files': sources.keys.where((s) => moduleOf(s) == name).length,
+          'fanIn': modules.values.where((m) => m.containsKey(name)).length,
+          'fanOut': counts.length,
+          'edges': counts,
+        },
+    },
+    'mutual': mutual,
+    'cycles': cycles,
+    'sources': {
+      for (final MapEntry(key: file, value: src) in sources.entries)
+        file: {
+          'symbols': src.symbols,
+          'dependencies': src.dependencies.map(
+            (k, v) => MapEntry(k, v.toList()),
+          ),
+        },
+    },
+  };
+}
+
+void main(List<String> args) {
+  final files =
+      Directory('lib')
+          .listSync(recursive: true, followLinks: false)
+          .whereType<File>()
+          .map((f) => f.path.replaceAll('\\', '/').substring(4))
+          .where((p) => p.endsWith('.dart') && !p.startsWith('grpc/bilibili/'))
+          .toList()
+        ..sort();
+  final app = Architecture({
+    for (final file in files)
+      file: Source(file, File('lib/$file').readAsStringSync()),
+  });
+  final output = File(args.isEmpty ? 'build/architecture.json' : args.single);
+  output.parent.createSync(recursive: true);
+  output.writeAsStringSync(jsonEncode(app.report()));
+  stdout.writeln(
+    '${files.length} files, ${app.mutual.length} mutual pairs, '
+    'cyclic components ${app.cycles.map((c) => c.length).join(", ")}',
+  );
+  stdout.writeln(output.path);
+  for (final violation in app.violations) {
+    stderr.writeln(violation);
+    exitCode = 1;
+  }
+}
