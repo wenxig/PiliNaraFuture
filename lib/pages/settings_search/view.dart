@@ -8,13 +8,13 @@ import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/view_insets_safe_area.dart';
 import 'package:pilinarafuture/common/widgets/view_sliver_safe_area.dart';
-import 'package:pilinarafuture/pages/search/controller.dart'
-    show DebounceStreamState;
+import 'package:pilinarafuture/design/debounced_input.dart';
 import 'package:pilinarafuture/pages/setting/models/model.dart';
 import 'package:pilinarafuture/utils/grid.dart';
 import 'package:pilinarafuture/utils/waterfall.dart';
 import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
-import 'package:get/get.dart';
+import 'package:signals_core/signals_core.dart' show signal;
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 import 'package:material_ui/material_ui.dart';
 
 class SettingsSearchPage extends StatefulWidget {
@@ -25,9 +25,9 @@ class SettingsSearchPage extends StatefulWidget {
 }
 
 class _SettingsSearchPageState
-    extends DebounceStreamState<SettingsSearchPage, String> {
+    extends DebouncedInputState<SettingsSearchPage, String> {
   final _textEditingController = TextEditingController();
-  final RxList<SettingsModel> _list = <SettingsModel>[].obs;
+  final _results = signal<List<SettingsModel>>(const []);
   late final _settings = _buildIndex();
 
   List<SettingsModel> _buildIndex() {
@@ -62,10 +62,10 @@ class _SettingsSearchPageState
   @override
   void onValueChanged(String value) {
     if (value.isEmpty) {
-      _list.clear();
+      _results.value = const [];
     } else {
       value = value.toLowerCase();
-      _list.value = _settings
+      _results.value = _settings
           .where(
             (item) =>
                 item.effectiveTitle.toLowerCase().contains(value) ||
@@ -78,6 +78,7 @@ class _SettingsSearchPageState
   @override
   void dispose() {
     _textEditingController.dispose();
+    _results.dispose();
     super.dispose();
   }
 
@@ -90,9 +91,9 @@ class _SettingsSearchPageState
             onPressed: () {
               if (_textEditingController.text.isNotEmpty) {
                 _textEditingController.clear();
-                _list.clear();
+                replaceInput('');
               } else {
-                Get.back();
+                Navigator.of(context).pop();
               }
             },
             icon: const Icon(Icons.clear),
@@ -103,7 +104,7 @@ class _SettingsSearchPageState
           autofocus: true,
           controller: _textEditingController,
           textAlignVertical: TextAlignVertical.center,
-          onChanged: ctr!.add,
+          onChanged: schedule,
           decoration: InputDecoration(
             isDense: true,
             hintText: tr('pages.settings_search.view.hinttext_44ce7ae9'),
@@ -116,16 +117,18 @@ class _SettingsSearchPageState
         child: CustomScrollView(
           slivers: [
             ViewSliverSafeArea(
-              sliver: Obx(
-                () => _list.isEmpty
-                    ? const HttpError()
-                    : SliverMasonryGrid(
-                        gridDelegate: gridDelegate,
-                        delegate: SliverChildBuilderDelegate(
-                          (context, index) => _list[index].widget,
-                          childCount: _list.length,
-                        ),
-                      ),
+              sliver: SignalBuilder(
+                builder: (_) {
+                  final rows = _results.value;
+                  if (rows.isEmpty) return const HttpError();
+                  return SliverMasonryGrid(
+                    gridDelegate: gridDelegate,
+                    delegate: SliverChildBuilderDelegate(
+                      (context, index) => rows[index].widget,
+                      childCount: rows.length,
+                    ),
+                  );
+                },
               ),
             ),
           ],

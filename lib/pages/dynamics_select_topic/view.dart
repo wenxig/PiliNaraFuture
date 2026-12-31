@@ -8,8 +8,7 @@ import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/models_new/dynamic/dyn_topic_top/topic_item.dart';
 import 'package:pilinarafuture/pages/dynamics_select_topic/controller.dart';
 import 'package:pilinarafuture/pages/dynamics_select_topic/widgets/item.dart';
-import 'package:pilinarafuture/pages/search/controller.dart'
-    show DebounceStreamState;
+import 'package:pilinarafuture/design/debounced_input.dart';
 import 'package:pilinarafuture/utils/extension/scroll_controller_ext.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
@@ -53,7 +52,7 @@ class SelectTopicPanel extends StatefulWidget {
 }
 
 class _SelectTopicPanelState
-    extends DebounceStreamState<SelectTopicPanel, String> {
+    extends DebouncedInputState<SelectTopicPanel, String> {
   final _controller = Get.put(SelectTopicController());
   @override
   Duration get duration => const Duration(milliseconds: 300);
@@ -67,13 +66,16 @@ class _SelectTopicPanelState
   }
 
   @override
-  void onValueChanged(String value) => _controller
-    ..enableClear.value = value.isNotEmpty
-    ..onRefresh().whenComplete(
-      () => WidgetsBinding.instance.addPostFrameCallback(
-        (_) => widget.scrollController?.jumpToTop(),
-      ),
-    );
+  Future<void> onValueChanged(String value) async {
+    _controller.enableClear.value = value.isNotEmpty;
+    await _controller.onRefresh();
+    if (!mounted || value != _controller.controller.text) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && value == _controller.controller.text) {
+        widget.scrollController?.jumpToTop();
+      }
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -98,7 +100,7 @@ class _SelectTopicPanelState
           child: TextField(
             focusNode: _controller.focusNode,
             controller: _controller.controller,
-            onChanged: ctr!.add,
+            onChanged: schedule,
             decoration: InputDecoration(
               visualDensity: .standard,
               border: const OutlineInputBorder(
@@ -142,15 +144,10 @@ class _SelectTopicPanelState
                               color: theme.colorScheme.onSecondaryContainer,
                             ),
                           ),
-                          onTap: () => _controller
-                            ..enableClear.value = false
-                            ..controller.clear()
-                            ..onRefresh().whenComplete(
-                              () =>
-                                  WidgetsBinding.instance.addPostFrameCallback(
-                                    (_) => widget.scrollController?.jumpToTop(),
-                                  ),
-                            ),
+                          onTap: () {
+                            _controller.controller.clear();
+                            replaceInput('');
+                          },
                         ),
                       )
                     : const SizedBox.shrink(),

@@ -19,42 +19,7 @@ import 'package:pilinarafuture/features/search/data/history.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:stream_transform/stream_transform.dart';
-
-mixin DebounceStreamMixin<T> {
-  final Duration duration = const Duration(milliseconds: 200);
-  StreamController<T>? ctr;
-  StreamSubscription<T>? _sub;
-  void onValueChanged(T value);
-
-  void subInit() {
-    _sub = (ctr = StreamController<T>()).stream
-        .debounce(duration, trailing: true)
-        .listen(onValueChanged);
-  }
-
-  void subDispose() {
-    _sub?.cancel();
-    ctr?.close();
-    _sub = null;
-    ctr = null;
-  }
-}
-
-abstract class DebounceStreamState<T extends StatefulWidget, S> extends State<T>
-    with DebounceStreamMixin<S> {
-  @override
-  void dispose() {
-    subDispose();
-    super.dispose();
-  }
-
-  @override
-  void initState() {
-    super.initState();
-    subInit();
-  }
-}
+import 'package:pilinarafuture/runtime/debounce.dart';
 
 class BaseSearchController extends GetxController {
   late final Rx<LoadingState<SearchTrendingData>> trendingState;
@@ -91,8 +56,8 @@ class BaseSearchController extends GetxController {
   }
 }
 
-class SSearchController extends GetxController
-    with DebounceStreamMixin<String> {
+class SSearchController extends GetxController {
+  late final _input = Debouncer<String>(onValueChanged);
   SSearchController(this.tag, this.initialText, this.hintText);
   final String? initialText;
   final String tag;
@@ -138,7 +103,6 @@ class SSearchController extends GetxController
     }
 
     if (searchSuggestion) {
-      subInit();
       searchSuggestList = <SearchSuggestItem>[].obs;
       if (text != null) onValueChanged(text);
     }
@@ -154,6 +118,7 @@ class SSearchController extends GetxController
   }
 
   void _clearSuggestions() {
+    _input.cancel();
     _suggestions.invalidate();
     if (searchSuggestion) searchSuggestList.clear();
   }
@@ -161,7 +126,7 @@ class SSearchController extends GetxController
   void onChange(String value) {
     validateUid();
     _clearSuggestions();
-    if (searchSuggestion && value.isNotEmpty) ctr!.add(value);
+    if (searchSuggestion && value.isNotEmpty) _input.schedule(value);
   }
 
   void onClear() {
@@ -222,7 +187,6 @@ class SSearchController extends GetxController
     submit();
   }
 
-  @override
   Future<void> onValueChanged(String value) async {
     if (!searchSuggestion ||
         isClosed ||
@@ -256,7 +220,7 @@ class SSearchController extends GetxController
 
   @override
   void onClose() {
-    subDispose();
+    _input.dispose();
     _suggestions.close();
     _recommendations.close();
     searchFocusNode.dispose();

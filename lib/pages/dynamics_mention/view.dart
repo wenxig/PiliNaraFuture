@@ -14,8 +14,7 @@ import 'package:pilinarafuture/models_new/dynamic/dyn_mention/group.dart';
 import 'package:pilinarafuture/models_new/dynamic/dyn_mention/item.dart';
 import 'package:pilinarafuture/pages/dynamics_mention/controller.dart';
 import 'package:pilinarafuture/pages/dynamics_mention/widgets/item.dart';
-import 'package:pilinarafuture/pages/search/controller.dart'
-    show DebounceStreamState;
+import 'package:pilinarafuture/design/debounced_input.dart';
 import 'package:pilinarafuture/utils/extension/iterable_ext.dart';
 import 'package:pilinarafuture/utils/extension/scroll_controller_ext.dart';
 import 'package:get/get.dart';
@@ -68,7 +67,7 @@ class DynMentionPanel extends StatefulWidget {
 }
 
 class _DynMentionPanelState
-    extends DebounceStreamState<DynMentionPanel, String> {
+    extends DebouncedInputState<DynMentionPanel, String> {
   final _controller = Get.put(DynMentionController());
   @override
   Duration get duration => const Duration(milliseconds: 300);
@@ -82,13 +81,16 @@ class _DynMentionPanelState
   }
 
   @override
-  void onValueChanged(String value) => _controller
-    ..enableClear.value = value.isNotEmpty
-    ..onRefresh().whenComplete(
-      () => WidgetsBinding.instance.addPostFrameCallback(
-        (_) => widget.scrollController?.jumpToTop(),
-      ),
-    );
+  Future<void> onValueChanged(String value) async {
+    _controller.enableClear.value = value.isNotEmpty;
+    await _controller.onRefresh();
+    if (!mounted || value != _controller.controller.text) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && value == _controller.controller.text) {
+        widget.scrollController?.jumpToTop();
+      }
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -114,7 +116,7 @@ class _DynMentionPanelState
           child: TextField(
             focusNode: _controller.focusNode,
             controller: _controller.controller,
-            onChanged: ctr!.add,
+            onChanged: schedule,
             decoration: InputDecoration(
               visualDensity: .standard,
               border: const OutlineInputBorder(
@@ -153,15 +155,10 @@ class _DynMentionPanelState
                               color: theme.colorScheme.onSecondaryContainer,
                             ),
                           ),
-                          onTap: () => _controller
-                            ..enableClear.value = false
-                            ..controller.clear()
-                            ..onRefresh().whenComplete(
-                              () =>
-                                  WidgetsBinding.instance.addPostFrameCallback(
-                                    (_) => widget.scrollController?.jumpToTop(),
-                                  ),
-                            ),
+                          onTap: () {
+                            _controller.controller.clear();
+                            replaceInput('');
+                          },
                         ),
                       )
                     : const SizedBox.shrink(),

@@ -13,7 +13,8 @@ import 'package:pilinarafuture/features/accounts/application/actions.dart';
 import 'package:pilinarafuture/utils/accounts/account.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart' hide Node;
+import 'package:signals_core/signals_core.dart' show signal;
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 import 'package:material_ui/material_ui.dart' hide ListTile;
 
 class SettingPage extends StatefulWidget {
@@ -25,7 +26,7 @@ class SettingPage extends StatefulWidget {
 
 class _SettingPageState extends State<SettingPage> {
   Node _type = categories.first;
-  final RxBool _noAccount = accountRecords.isEmpty.obs;
+  final _noAccount = signal(accountRecords.isEmpty);
   late bool _isPortrait;
   late ThemeData theme;
 
@@ -71,7 +72,7 @@ class _SettingPageState extends State<SettingPage> {
 
   @override
   void dispose() {
-    _noAccount.close();
+    _noAccount.dispose();
     super.dispose();
   }
 
@@ -114,8 +115,8 @@ class _SettingPageState extends State<SettingPage> {
             style: titleStyle,
           ),
         ),
-        Obx(
-          () => _noAccount.value
+        SignalBuilder(
+          builder: (_) => _noAccount.value
               ? const SizedBox.shrink()
               : ListTile(
                   leading: const Icon(Icons.logout_outlined),
@@ -173,7 +174,7 @@ class _SettingPageState extends State<SettingPage> {
           ),
           actions: [
             TextButton(
-              onPressed: Get.back,
+              onPressed: () => Navigator.pop(context),
               child: Text(
                 tr('pages.setting.view.text_fb6bf5ee'),
                 style: TextStyle(color: theme.colorScheme.outline),
@@ -181,7 +182,7 @@ class _SettingPageState extends State<SettingPage> {
             ),
             TextButton(
               onPressed: () {
-                Get.back();
+                Navigator.pop(context);
                 _removeAccounts(result);
               },
               child: Text(
@@ -200,7 +201,7 @@ class _SettingPageState extends State<SettingPage> {
                     tr('pages.setting.view.showtoast_ef2a8679'),
                   );
                 } else {
-                  Get.back();
+                  if (context.mounted) Navigator.pop(context);
                   _removeAccounts(logoutAccounts);
                   if (logoutAccounts.length != result.length) {
                     result.removeWhere(logoutAccounts.contains);

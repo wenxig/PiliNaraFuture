@@ -176,7 +176,8 @@ dependencies:
   screen_brightness_platform_interface: ^2.1.2
   screen_retriever: ^0.4.2
   share_plus: ^13.3.1
-  stream_transform: ^2.1.2
+  signals_core: ^7.0.0
+  signals_flutter: ^7.1.0
   super_sliver_list:
     git:
       url: https://github.com/bggRGjQaUbCoE/super_sliver_list.git
