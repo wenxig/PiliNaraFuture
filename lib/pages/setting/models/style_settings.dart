@@ -39,7 +39,6 @@ import 'package:pilinarafuture/pages/setting/models/model.dart';
 import 'package:pilinarafuture/pages/setting/slide_color_picker.dart';
 import 'package:pilinarafuture/pages/setting/widgets/dual_slider_dialog.dart';
 import 'package:pilinarafuture/pages/setting/widgets/multi_select_dialog.dart';
-import 'package:pilinarafuture/pages/setting/widgets/ordered_multi_select_dialog.dart';
 import 'package:pilinarafuture/pages/setting/widgets/select_dialog.dart';
 import 'package:pilinarafuture/pages/setting/widgets/slider_dialog.dart';
 import 'package:pilinarafuture/plugin/pl_player/utils/fullscreen.dart';

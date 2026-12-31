@@ -1,8 +1,9 @@
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'package:pilinarafuture/design/route_result.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 
 /// A dialog for editing a list of strings with add/remove/edit functionality
 /// Follows Material Design 3 style
@@ -395,7 +396,7 @@ class _ListEditorDialogState extends State<ListEditorDialog> {
       actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
       actions: [
         TextButton(
-          onPressed: Get.back,
+          onPressed: () => finishRoute(context),
           child: Text(
             tr('pages.setting.widgets.list_editor_dialog.text_2cd0f3be'),
             style: TextStyle(color: theme.colorScheme.outline),
@@ -425,7 +426,7 @@ class _ListEditorDialogState extends State<ListEditorDialog> {
               _exitSearch();
               return;
             }
-            Get.back(result: _items);
+            finishRoute(context, _items);
           },
           child: Text(
             tr('pages.setting.widgets.list_editor_dialog.text_a3030bf8'),

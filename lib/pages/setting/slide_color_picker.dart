@@ -1,9 +1,10 @@
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/utils/danmaku_utils.dart';
 import 'package:flutter/services.dart'
     show LengthLimitingTextInputFormatter, FilteringTextInputFormatter;
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'package:pilinarafuture/design/route_result.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/utils/danmaku_utils.dart';
 
 class SlideColorPicker extends StatefulWidget {
   const SlideColorPicker({
@@ -145,8 +146,7 @@ class _SlideColorPickerState extends State<SlideColorPicker> {
                 const SizedBox(width: 16),
                 TextButton(
                   onPressed: () {
-                    Get.back();
-                    widget.onChanged(null);
+                    if (finishRoute(context)) widget.onChanged(null);
                   },
                   child: Text(
                     tr('pages.setting.slide_color_picker.text_cb5d682b'),
@@ -155,7 +155,7 @@ class _SlideColorPickerState extends State<SlideColorPicker> {
               ],
               const Spacer(),
               TextButton(
-                onPressed: Get.back,
+                onPressed: () => finishRoute(context),
                 child: Text(
                   tr('pages.setting.slide_color_picker.text_2cd0f3be'),
                   style: TextStyle(
@@ -165,8 +165,9 @@ class _SlideColorPickerState extends State<SlideColorPicker> {
               ),
               TextButton(
                 onPressed: () {
-                  Get.back();
-                  widget.onChanged(DmUtils.decimalToColor(_rgb));
+                  if (finishRoute(context)) {
+                    widget.onChanged(DmUtils.decimalToColor(_rgb));
+                  }
                 },
                 child: Text(
                   tr('pages.setting.slide_color_picker.text_fac2a67a'),

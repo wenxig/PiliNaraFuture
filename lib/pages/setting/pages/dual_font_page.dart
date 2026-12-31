@@ -1,5 +1,4 @@
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/design/route_result.dart';
@@ -82,9 +81,7 @@ class _DualFontPageState extends State<DualFontPage> {
     SmartDialog.showToast(
       tr('pages.setting.pages.dual_font_page.showtoast_0d2dbbfa'),
     );
-    try {
-      Get.back();
-    } catch (_) {}
+    finishRoute(context);
   }
 
   Widget _row(String title, String? value, VoidCallback onTap) {

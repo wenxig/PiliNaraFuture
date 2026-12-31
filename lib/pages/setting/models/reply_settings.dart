@@ -1,7 +1,6 @@
 import 'package:flutter/services.dart' show FilteringTextInputFormatter;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
-import 'package:get/get.dart';
 import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
 import 'package:material_ui/material_ui.dart' hide RefreshIndicator;
 
@@ -266,13 +265,8 @@ Future<void> _showReplyAtBlockDialog(
   BuildContext context,
   VoidCallback setState,
 ) async {
-  void onChanged([int? value]) {
-    Get.back();
-    prefs.write(K.blockReplyAtCount.optional(value)).whenComplete(setState);
-  }
-
   var countStr = Pref.blockReplyAtCount?.toString();
-  await showDialog<String>(
+  final result = await showDialog<int>(
     context: context,
     builder: (context) => AlertDialog(
       title: Text(tr('pages.setting.models.reply_settings.text_cdec2b9b')),
@@ -285,7 +279,7 @@ Future<void> _showReplyAtBlockDialog(
       ),
       actions: [
         TextButton(
-          onPressed: onChanged,
+          onPressed: () => finishRoute(context, 0),
           child: Text(tr('pages.setting.models.reply_settings.text_7df5c456')),
         ),
         TextButton(
@@ -297,18 +291,23 @@ Future<void> _showReplyAtBlockDialog(
         ),
         TextButton(
           onPressed: () {
-            try {
-              final count = int.parse(countStr!);
-              onChanged(count > 0 ? count : null);
-            } catch (e) {
-              SmartDialog.showToast(e.toString());
+            final count = int.tryParse(countStr ?? '');
+            if (count == null) {
+              SmartDialog.showToast(
+                tr('pages.setting.models.model.showtoast_bed614ba'),
+              );
+              return;
             }
+            finishRoute(context, count);
           },
           child: Text(tr('pages.setting.models.reply_settings.text_36f33ada')),
         ),
       ],
     ),
   );
+  if (result == null) return;
+  await prefs.write(K.blockReplyAtCount.optional(result > 0 ? result : null));
+  if (context.mounted) setState();
 }
 
 Future<void> _showReplyDepthDialog(

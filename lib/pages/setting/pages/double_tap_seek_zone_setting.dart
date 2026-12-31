@@ -1,16 +1,16 @@
-import 'package:pilinarafuture/settings/settings.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'package:pilinarafuture/design/route_result.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/double_tap_seek_layout.dart';
 import 'package:pilinarafuture/plugin/pl_player/utils/fullscreen.dart';
+import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
-import 'package:material_ui/material_ui.dart';
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
 
 class DoubleTapSeekZoneSettingPage extends StatefulWidget {
   const DoubleTapSeekZoneSettingPage({super.key});
@@ -94,7 +94,7 @@ class _DoubleTapSeekZoneSettingPageState
     SmartDialog.showToast(
       tr('pages.setting.pages.double_tap_seek_zone_setting.showtoast_1f95b54f'),
     );
-    Get.back(result: true);
+    finishRoute(context, true);
   }
 
   /// 横屏预览复用播放器全屏的旋转与沉浸机制
@@ -213,7 +213,7 @@ class _DoubleTapSeekZoneSettingPageState
             child: Row(
               children: [
                 IconButton(
-                  onPressed: Get.back,
+                  onPressed: () => finishRoute(context),
                   tooltip: tr(
                     'pages.setting.pages.double_tap_seek_zone_setting.tooltip_572cf45b',
                   ),
@@ -381,7 +381,7 @@ class _DoubleTapSeekZoneSettingPageState
               child: Align(
                 alignment: Alignment.topLeft,
                 child: IconButton(
-                  onPressed: Get.back,
+                  onPressed: () => finishRoute(context),
                   tooltip: tr(
                     'pages.setting.pages.double_tap_seek_zone_setting.tooltip_572cf45b',
                   ),
