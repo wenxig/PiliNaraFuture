@@ -6,7 +6,6 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 import 'package:webview_all_linux/webview_all_linux.dart';
@@ -19,6 +18,7 @@ import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
 import 'package:pilinarafuture/common/widgets/route_aware_mixin.dart'
     show routeObserver;
 import 'package:pilinarafuture/common/widgets/selection_text.dart';
+import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/webview_menu_type.dart';
@@ -44,12 +44,25 @@ import 'package:pilinarafuture/utils/utils.dart';
 final _prefixRegex = RegExp(r'^(?!(https?://))\S+://', caseSensitive: false);
 
 class WebviewPage extends StatefulWidget {
-  const WebviewPage({super.key, this.url, this.oid, this.title});
+  const WebviewPage({
+    super.key,
+    required this.url,
+    this.oid,
+    this.title,
+    this.standalone = false,
+    this.uaType,
+    this.inApp = false,
+    this.off = false,
+  });
 
   // note
   final int? oid;
   final String? title;
-  final String? url;
+  final String url;
+  final bool standalone;
+  final String? uaType;
+  final bool inApp;
+  final bool off;
 
   @override
   State<WebviewPage> createState() => _WebviewPageState();
@@ -156,16 +169,13 @@ class _WebviewPageState extends State<WebviewPage> with RouteAware {
     }
   }
 
-  bool _inApp = false;
-  bool _off = false;
-
   InAppWebViewController? _webViewController;
   LinuxWebViewController? _linuxController;
 
   @override
   void initState() {
     super.initState();
-    if (widget.url == null && PlatformUtils.isDesktop) {
+    if (widget.standalone && PlatformUtils.isDesktop) {
       final window = WindowController.instance.window;
       _fullscreen = window?.isFullScreen ?? false;
       _windowListener = window?.addListener((event) {
@@ -180,21 +190,16 @@ class _WebviewPageState extends State<WebviewPage> with RouteAware {
     } else if (PlatformUtils.isMobile) {
       _fullscreen = !showSystemBar_;
     }
-    final parameters = Get.parameters;
-    _currentUrl = (widget.url ?? parameters['url']!).http2https;
+    _currentUrl = widget.url.http2https;
     _title = signal(_currentUrl);
     _ensureLogin(Uri.tryParse(_currentUrl)).then((_) {
       if (mounted) setState(() => _ready = true);
     });
-    _appEnvironment = parameters['uaType'] != 'pc';
+    _appEnvironment = widget.uaType != 'pc';
     userAgent = browserUserAgent(
       Uri.tryParse(_currentUrl),
-      parameters['uaType'],
+      widget.uaType,
     );
-    if (Get.arguments case final Map map) {
-      _inApp = map['inApp'] ?? false;
-      _off = map['off'] ?? false;
-    }
   }
 
   @override
@@ -313,8 +318,8 @@ class _WebviewPageState extends State<WebviewPage> with RouteAware {
         } else {
           if (await _webViewController?.canGoBack() == true) {
             _webViewController?.goBack();
-          } else {
-            Get.back();
+          } else if (mounted) {
+            finishRoute(context);
           }
         }
         break;
@@ -408,7 +413,7 @@ document.addEventListener('click', function(e) {
               onWebMessageReceived: (msg) {
                 final msgStr = msg.toString();
                 if (msgStr == 'finishButtonClicked') {
-                  if (mounted) Get.back();
+                  if (mounted) finishRoute(context);
                 } else if (msgStr == 'infoBarClicked') {
                   final uri = Uri.tryParse(_currentUrl);
                   final targetOid =
@@ -433,11 +438,11 @@ document.addEventListener('click', function(e) {
                     }.contains(uri.scheme)) {
                   return NavigationDecision.navigate;
                 }
-                if (!_inApp) {
+                if (!widget.inApp) {
                   final handled = await PiliScheme.routePush(
                     uri,
                     selfHandle: true,
-                    off: _off,
+                    off: widget.off,
                   );
                   if (handled) return NavigationDecision.prevent;
                 }
@@ -485,7 +490,7 @@ document.addEventListener('click', function(e) {
                 ..addJavaScriptHandler(
                   handlerName: 'finishButtonClicked',
                   callback: (args) {
-                    Get.back();
+                    finishRoute(context);
                   },
                 )
                 ..addJavaScriptHandler(
@@ -507,7 +512,7 @@ document.addEventListener('click', function(e) {
             onTitleChanged: (controller, title) {
               _title.value = title ?? '';
             },
-            onCloseWindow: (controller) => Get.back(),
+            onCloseWindow: (controller) => finishRoute(context),
             onUpdateVisitedHistory: (_, uri, _) => _ensureLogin(uri?.uriValue),
             onLoadStop: (controller, uri) {
               unawaited(_ensureLogin(uri?.uriValue));
@@ -569,7 +574,7 @@ document.styleSheets[0].insertRule('#app__display-area > div.control-panel {disp
                           content: SelectionText(url),
                           actions: [
                             TextButton(
-                              onPressed: Get.back,
+                              onPressed: () => finishRoute(context),
                               child: Text(
                                 tr('pages.webview.view.text_2cd0f3be'),
                                 style: TextStyle(
@@ -579,8 +584,9 @@ document.styleSheets[0].insertRule('#app__display-area > div.control-panel {disp
                             ),
                             TextButton(
                               onPressed: () {
-                                Get.back();
-                                PageUtils.launchURL(url);
+                                if (finishRoute(context)) {
+                                  PageUtils.launchURL(url);
+                                }
                               },
                               child: Text(
                                 tr('pages.webview.view.text_cabd8dc7', [
@@ -618,11 +624,11 @@ document.styleSheets[0].insertRule('#app__display-area > div.control-panel {disp
               return null;
             },
             shouldOverrideUrlLoading: (controller, navigationAction) async {
-              if (!_inApp) {
+              if (!widget.inApp) {
                 final hasMatch = await PiliScheme.routePush(
                   navigationAction.request.url?.uriValue ?? Uri(),
                   selfHandle: true,
-                  off: _off,
+                  off: widget.off,
                 );
                 // if (kDebugMode) debugPrint('webview: [$url], [$hasMatch]');
                 if (hasMatch) {
@@ -658,7 +664,7 @@ document.styleSheets[0].insertRule('#app__display-area > div.control-panel {disp
   }
 
   Widget _withControls(BuildContext context, Widget page) {
-    if (widget.url == null && !_isPop) {
+    if (widget.standalone && !_isPop) {
       return BrowserControls(
         fullscreen: _fullscreen,
         mobile: PlatformUtils.isMobile,

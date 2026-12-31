@@ -26,7 +26,6 @@ import 'package:pilinarafuture/models/common/bar_hide_type.dart';
 import 'package:pilinarafuture/models/common/dynamic/dynamic_badge_mode.dart';
 import 'package:pilinarafuture/models/common/dynamic/up_panel_position.dart';
 import 'package:pilinarafuture/models/common/floating_nav_bar_style.dart';
-import 'package:pilinarafuture/models/common/home_tab_type.dart';
 import 'package:pilinarafuture/models/common/member/tab_type.dart';
 import 'package:pilinarafuture/models/common/mine_tab_type.dart';
 import 'package:pilinarafuture/models/common/msg/msg_unread_type.dart';
@@ -45,6 +44,7 @@ import 'package:pilinarafuture/pages/setting/widgets/slider_dialog.dart';
 import 'package:pilinarafuture/plugin/pl_player/utils/fullscreen.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/settings/appearance.dart';
+import 'package:pilinarafuture/settings/bar_order.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/utils/extension/file_ext.dart';
 import 'package:pilinarafuture/utils/extension/num_ext.dart';
@@ -490,11 +490,7 @@ List<SettingsModel> get styleSettings => [
   NormalModel(
     onTap: (context, setState) => nav.open(
       RouteId.barSetting,
-      arguments: {
-        'key': SettingBoxKey.tabBarSort,
-        'defaultBars': HomeTabType.values,
-        'title': tr('navigation.tabs'),
-      },
+      arguments: BarLayout.tabs,
     ),
     title: tr('pages.setting.models.style_settings.title_cd59bfa1'),
     subtitle: tr('pages.setting.models.style_settings.subtitle_887a08fc'),
@@ -503,11 +499,7 @@ List<SettingsModel> get styleSettings => [
   NormalModel(
     onTap: (context, setState) => nav.open(
       RouteId.barSetting,
-      arguments: {
-        'key': SettingBoxKey.navBarSort,
-        'defaultBars': NavigationBarType.defaultOrder,
-        'title': 'Navbar',
-      },
+      arguments: BarLayout.navigation,
     ),
     title: tr('pages.setting.models.style_settings.title_e610f91a'),
     subtitle: tr('pages.setting.models.style_settings.subtitle_e731f2cd'),

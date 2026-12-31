@@ -3,7 +3,6 @@ import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
-import 'package:pilinarafuture/design/confirm_dialog.dart';
 import 'package:pilinarafuture/common/widgets/dialog/simple_dialog_option.dart';
 import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart';
@@ -11,6 +10,7 @@ import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show tabBarView;
 import 'package:pilinarafuture/common/widgets/view_safe_area.dart';
+import 'package:pilinarafuture/design/confirm_dialog.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/member/tags.dart';
@@ -132,7 +132,7 @@ class _FollowPageState extends State<FollowPage>
             IconButton(
               onPressed: () => nav.open(
                 RouteId.followSearch,
-                arguments: {'mid': _followController.mid},
+                arguments: _followController.mid,
               ),
               icon: const Icon(Icons.search_outlined),
               tooltip: tr('pages.follow.view.tooltip_44ce7ae9'),

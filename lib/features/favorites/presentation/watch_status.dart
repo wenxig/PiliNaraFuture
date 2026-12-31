@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import 'package:pilinarafuture/design/confirm_dialog.dart';
+import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 
 enum WatchStatus {
@@ -53,7 +53,7 @@ Future<void> showPgcFollowDialog({
             child: Text(label, style: const TextStyle(fontSize: 14)),
           ),
           trailing: selected ? const Icon(size: 22, Icons.check) : null,
-          onTap: selected ? null : () => finishDialog(context, code),
+          onTap: selected ? null : () => finishRoute(context, code),
         );
       }
 

@@ -5045,6 +5045,7 @@
   "login.qrExpired": "QR code expired. Refresh to try again.",
   "login.scanned": "QR code scanned",
   "loudness.custom": "Custom: {0}",
+  "navigation.navbar": "Navigation bar",
   "navigation.tabs": "Home tabs",
   "notifications.likes": "Like notifications",
   "notifications.mentions": "Mention notifications",

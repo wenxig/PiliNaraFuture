@@ -5045,6 +5045,7 @@
   "login.qrExpired": "二维码已过期，请刷新",
   "login.scanned": "扫码成功",
   "loudness.custom": "自定义: {0}",
+  "navigation.navbar": "底部导航栏",
   "navigation.tabs": "首页标签页",
   "notifications.likes": "收到的赞通知设置",
   "notifications.mentions": "@ 我的通知设置",

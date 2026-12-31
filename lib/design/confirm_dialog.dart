@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 
 Future<bool> showConfirmDialog({
@@ -15,14 +16,14 @@ Future<bool> showConfirmDialog({
       content: content,
       actions: [
         TextButton(
-          onPressed: () => finishDialog(context, false),
+          onPressed: () => finishRoute(context, false),
           child: Text(
             tr('common.widgets.dialog.dialog.text_2cd0f3be'),
             style: TextStyle(color: ColorScheme.of(context).outline),
           ),
         ),
         TextButton(
-          onPressed: () => finishDialog(context, true),
+          onPressed: () => finishRoute(context, true),
           child: Text(tr('common.widgets.dialog.dialog.text_36f33ada')),
         ),
       ],
@@ -31,12 +32,4 @@ Future<bool> showConfirmDialog({
   if (confirmed != true) return false;
   onConfirm?.call();
   return true;
-}
-
-/// The dialog's own context identifies its navigator and route. An outgoing
-/// dialog must not pop the route underneath on a second pointer event.
-void finishDialog<T>(BuildContext context, [T? result]) {
-  if (context.mounted && ModalRoute.isCurrentOf(context) == true) {
-    Navigator.of(context).pop<T>(result);
-  }
 }

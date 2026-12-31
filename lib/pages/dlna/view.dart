@@ -1,21 +1,22 @@
-import 'package:pilinarafuture/i18n/strings.dart';
-
 import 'dart:async';
 
-import 'package:pilinarafuture/utils/platform_utils.dart';
+import 'package:dlna_dart/dlna.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/view_sliver_safe_area.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/utils/device_utils.dart';
 import 'package:pilinarafuture/utils/permission_handler.dart';
-import 'package:dlna_dart/dlna.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:pilinarafuture/utils/platform_utils.dart';
 
 class DLNAPage extends StatefulWidget {
-  const DLNAPage({super.key});
+  const DLNAPage({super.key, required this.url, this.title});
+
+  final String url;
+  final String? title;
 
   @override
   State<DLNAPage> createState() => _DLNAPageState();
@@ -24,8 +25,6 @@ class DLNAPage extends StatefulWidget {
 class _DLNAPageState extends State<DLNAPage> {
   final _searcher = DLNAManager();
   final Map<String, DLNADevice> _deviceList = {};
-  late final _url = Get.parameters['url']!;
-  late final _title = Get.parameters['title'];
 
   Timer? _timer;
   bool _isSearching = false;
@@ -152,7 +151,7 @@ class _DLNAPageState extends State<DLNAPage> {
               _lastDevice = device;
               _lastDeviceKey = key;
               setState(() {});
-              await device.setUrl(_url, title: _title ?? '');
+              await device.setUrl(widget.url, title: widget.title ?? '');
               await device.play();
             },
           );
