@@ -169,6 +169,7 @@ Future<void> build(String target, List<String> options) async {
     'packages/anti_deepseek',
     'packages/canvas_danmaku',
     'tool/check_architecture.dart',
+    'tool/performance',
     'tool/test.sh',
     'tool/grpc',
     'tool/media_kit_audio_filters.rb',

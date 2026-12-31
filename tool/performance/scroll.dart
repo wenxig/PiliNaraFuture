@@ -1,0 +1,219 @@
+// Build as a profile entry point. Production accounts and boxes are never opened.
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter/foundation.dart'
+    show debugPrintSynchronously, kProfileMode;
+import 'package:flutter/scheduler.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/observability/performance.dart';
+
+import 'fixtures.dart';
+
+const _runs = int.fromEnvironment('BENCH_RUNS', defaultValue: 3);
+const _duration = Duration(milliseconds: 1600);
+const _distance = 6000.0;
+const _width = 390.0;
+const _height = 600.0;
+final _body = ValueNotifier<Widget>(const SizedBox.shrink());
+int _errors = 0;
+
+Future<void> main() async {
+  if (!kProfileMode) throw StateError('Use a profile build for measurements.');
+  final binding = WidgetsFlutterBinding.ensureInitialized();
+  final handler = FlutterError.onError;
+  FlutterError.onError = (details) {
+    _errors++;
+    handler?.call(details);
+  };
+  await loadChineseStrings();
+  await openFixtureStorage();
+  runApp(
+    MaterialApp(
+      debugShowCheckedModeBanner: false,
+      home: Scaffold(
+        body: Center(
+          child: SizedBox(
+            width: _width,
+            height: _height,
+            child: ValueListenableBuilder(
+              valueListenable: _body,
+              builder: (_, body, _) => body,
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+  await binding.endOfFrame;
+  final view = binding.platformDispatcher.views.first;
+  final size = view.physicalSize / view.devicePixelRatio;
+  if (size.width < _width || size.height < _height) {
+    throw StateError('Benchmark viewport too small: $size');
+  }
+  final rows = <Map<String, Object?>>[];
+  try {
+    // One excluded warm-up for each widget tree. Reverse case order in even
+    // passes so a consistently warm device does not favor the same last case.
+    for (var run = 0; run <= _runs; run++) {
+      final cases = run.isEven
+          ? ScrollFixture.cases.reversed
+          : ScrollFixture.cases;
+      for (final scene in cases) {
+        final modes = scene == Scene.home && run > 0
+            ? [run.isOdd, run.isEven]
+            : [true];
+        for (final enabled in modes) {
+          final row = await _measure(run, scene, enabled);
+          if (run == 0) continue;
+          rows.add(row);
+          // Keep this aggregate line within Android logcat's record limit.
+          debugPrintSynchronously('PNF_SCROLL ${jsonEncode(row)}');
+        }
+      }
+    }
+    await closeFixtureStorage();
+    if (_errors != 0) throw StateError('Unexpected Flutter errors: $_errors');
+    final out = Platform.environment['PNF_BENCH_OUTPUT'];
+    if (out != null) File(out).writeAsStringSync(jsonEncode(rows));
+    debugPrintSynchronously('PNF_DONE ${rows.length}');
+    await stdout.flush();
+    exit(0);
+  } catch (e, s) {
+    debugPrintSynchronously('PNF_FAILURE $e\n$s');
+    exit(1);
+  }
+}
+
+Future<Map<String, Object?>> _measure(
+  int run,
+  Scene scene,
+  bool enabled,
+) async {
+  final fixture = ScrollFixture(scene);
+  final binding = WidgetsBinding.instance;
+  final view = binding.platformDispatcher.views.first;
+  final hz = displayRefreshRate(binding.platformDispatcher);
+  _body.value = fixture.body;
+  await binding.endOfFrame;
+  await binding.endOfFrame;
+  final scroller = fixture.controller;
+  if (_errors > 0 ||
+      !scroller.hasClients ||
+      scroller.position.maxScrollExtent < _distance) {
+    throw StateError('Invalid fixture ${scene.name}');
+  }
+
+  final startRss = ProcessInfo.currentRss;
+  final reference = _Reference();
+  if (enabled) {
+    appPerformance
+      ..scene = scene
+      ..start();
+  } else {
+    binding.addTimingsCallback(reference.receive);
+  }
+  final first = binding.platformDispatcher.frameData.frameNumber;
+  final elapsed = Stopwatch()..start();
+  for (final target in [_distance, 0.0]) {
+    await scroller.animateTo(target, duration: _duration, curve: Curves.linear);
+    if ((scroller.offset - target).abs() > .5) {
+      throw StateError('Scroll interrupted');
+    }
+  }
+  await binding.endOfFrame;
+  elapsed.stop();
+  final last = binding.platformDispatcher.frameData.frameNumber;
+  final endRss = ProcessInfo.currentRss;
+  final PerformanceReport? report;
+  final FrameStats stats;
+  if (enabled) {
+    await appPerformance.stop();
+    report = appPerformance.report!;
+    stats = report.frameStats;
+  } else {
+    await reference.finish(last);
+    binding.removeTimingsCallback(reference.receive);
+    stats = reference.stats(first, last, scene, hz);
+    report = null;
+  }
+  _body.value = const SizedBox.shrink();
+  await binding.endOfFrame;
+  fixture.dispose();
+  if (_errors > 0 || stats.count == 0) {
+    throw StateError('No valid samples for ${scene.name}');
+  }
+  final row = <String, Object?>{
+    'pass': run,
+    'scene': scene.name,
+    'capture': enabled,
+    'profile': kProfileMode,
+    'system': Platform.operatingSystem,
+    'dpr': view.devicePixelRatio,
+    'viewport': [_width, _height],
+    'distance': 2 * _distance,
+    'durationUs': elapsed.elapsedMicroseconds,
+    'frames': stats,
+    'estimatedHz': report == null
+        ? !hz.isFinite || hz <= 0
+        : report.estimatedRefreshRates > 0,
+    'lost': report == null
+        ? null
+        : report.omittedFrames + report.unreportedFrames,
+    'startRss': startRss,
+    'endRss': endRss,
+    'afterDisposeRss': ProcessInfo.currentRss,
+  };
+  if (enabled) {
+    final out = Platform.environment['PNF_BENCH_OUTPUT'];
+    if (out != null && run > 0) {
+      final dir = Directory('$out.traces')..createSync(recursive: true);
+      File('${dir.path}/${scene.name}-$run.json')
+          .writeAsStringSync(jsonEncode(report));
+    }
+    appPerformance.clear();
+  }
+  return row;
+}
+
+/// The off run exposes just the engine batch callback. Match the same frame
+/// range and summary math as the recording without running its per-frame code.
+class _Reference {
+  final frames = <FrameTiming>[];
+  final done = Completer<void>();
+  int? _last;
+  void receive(List<FrameTiming> batch) {
+    frames.addAll(batch);
+    if (_last != null &&
+        batch.isNotEmpty &&
+        batch.last.frameNumber >= _last! &&
+        !done.isCompleted) {
+      done.complete();
+    }
+  }
+
+  Future<void> finish(int last) async {
+    _last = last;
+    if (frames.isNotEmpty && frames.last.frameNumber >= last) return;
+    await done.future.timeout(
+      const Duration(milliseconds: 1250),
+      onTimeout: () {},
+    );
+  }
+
+  FrameStats stats(int first, int last, Scene scene, double hz) => FrameStats([
+    for (final t in frames)
+      if (t.frameNumber > first && t.frameNumber <= last)
+        FrameSample(
+          number: t.frameNumber,
+          scene: scene,
+          atUs: 0,
+          buildUs: t.buildDuration.inMicroseconds,
+          rasterUs: t.rasterDuration.inMicroseconds,
+          totalUs: t.totalSpan.inMicroseconds,
+          hz: hz.isFinite && hz > 0 ? hz : 60,
+        ),
+  ]);
+}
