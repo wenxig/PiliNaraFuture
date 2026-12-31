@@ -35,6 +35,9 @@ mixin BlockConfigMixin {
       .map((item) => item.first.name)
       .toSet();
 
+  SkipType? _policy(SegmentType type) =>
+      enableList.contains(type.name) ? blockSettings[type.index].second : null;
+
   Color _getColor(SegmentType segment) => blockColor[segment.index];
 }
 
@@ -270,29 +273,18 @@ mixin BlockMixin on GetxController {
         final effectiveUseBlockConfig = useBlockConfig ?? effectiveIsBlock;
         final duration = list.first.videoDuration ?? timeLength!;
         _segmentSourceIsBlock = effectiveIsBlock;
-        // segmentList
-        _segmentList.addAll(
-          list
-              .where(
-                (item) {
-                  if (item.segment[1] < item.segment[0]) {
-                    return false;
-                  }
-                  final resolved = SegmentType.resolveCategory(item.category);
-                  if (resolved == null) {
-                    return false;
-                  }
-                  return !effectiveUseBlockConfig ||
-                      blockConfig.enableList.contains(resolved.type.name);
-                },
+        final config = effectiveUseBlockConfig ? blockConfig : null;
+        final policy = config?._policy ?? (SegmentType _) => Pref.pgcSkipType;
+        for (final item in list) {
+          if (SegmentModel.tryFromItem(
+                item,
+                policy: policy,
+                minimumMs: config?.blockLimit,
               )
-              .map(
-                (item) => SegmentModel.fromItemModel(
-                  item,
-                  effectiveUseBlockConfig ? blockConfig : null,
-                ),
-              ),
-        );
+              case final segment?) {
+            _segmentList.add(segment);
+          }
+        }
 
         if (videoLabel case final videoLabel?) {
           // 非组内整片标签优先于组内标签（如 AIGC）展示，与插件展示优先级一致
