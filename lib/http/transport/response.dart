@@ -17,7 +17,7 @@ final class TransportFailure extends Response<dynamic> {
   final Failure failure;
 }
 
-Failure _malformed() =>
+Failure malformedResponse() =>
     Failure(tr('http.response.invalid'), kind: FailureKind.malformed);
 
 /// Common Bilibili envelope. A successful response may legitimately have no
@@ -26,20 +26,38 @@ extension BiliResponse on Response<dynamic> {
   Failure? get failure {
     if (this case TransportFailure(:final failure)) return failure;
     final body = data;
-    if (body is! Map || body['code'] is! int) return _malformed();
+    if (body is! Map || body['code'] is! int) return malformedResponse();
     final code = body['code'] as int;
     return code == 0 ? null : Failure(body['message']?.toString(), code: code);
   }
 
-  LoadingState<void> acknowledge() => failure ?? const Success(null);
+  Failure? _problem(Map<int, String> messages, String? fallback) {
+    final error = failure;
+    if (error == null || error.kind != FailureKind.business) return error;
+    final message = messages[error.code] ?? error.errMsg ?? fallback;
+    return message == error.errMsg ? error : Failure(message, code: error.code);
+  }
+
+  LoadingState<void> acknowledge({String? fallback}) =>
+      _problem(const {}, fallback) ?? const Success(null);
 
   LoadingState<T> payload<T, R>(
     T Function(R value) decode, {
     String field = 'data',
-  }) => mapEnvelope((body) => decode(body[field] as R));
+    Map<int, String> messages = const {},
+    String? fallback,
+  }) => mapEnvelope(
+    (body) => decode(body[field] as R),
+    messages: messages,
+    fallback: fallback,
+  );
 
-  LoadingState<T> mapEnvelope<T>(T Function(Map<String, dynamic> body) decode) {
-    if (failure case final problem?) return problem;
+  LoadingState<T> mapEnvelope<T>(
+    T Function(Map<String, dynamic> body) decode, {
+    Map<int, String> messages = const {},
+    String? fallback,
+  }) {
+    if (_problem(messages, fallback) case final problem?) return problem;
     return decodePayload(() => decode(data as Map<String, dynamic>));
   }
 }
@@ -50,12 +68,14 @@ LoadingState<T> decodePayload<T>(T Function() decode) {
   } on Failure catch (problem) {
     return problem;
   } on FormatException {
-    return _malformed();
+    return malformedResponse();
+  } on NoSuchMethodError {
+    return malformedResponse();
   } on TypeError {
-    return _malformed();
+    return malformedResponse();
   } on ArgumentError {
-    return _malformed();
+    return malformedResponse();
   } on StateError {
-    return _malformed();
+    return malformedResponse();
   }
 }

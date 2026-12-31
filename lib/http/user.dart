@@ -209,11 +209,7 @@ abstract final class UserHttp {
       Api.userSubFolder,
       queryParameters: {'up_mid': mid, 'ps': ps, 'pn': pn, 'platform': 'web'},
     );
-    if (res.data['code'] == 0 && res.data['data'] is Map) {
-      return Success(SubData.fromJson(res.data['data']));
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.payload(SubData.fromJson);
   }
 
   static Future<LoadingState<List<VideoTagItem>?>> videoTags({
@@ -224,15 +220,11 @@ abstract final class UserHttp {
       Api.videoTags,
       queryParameters: {'bvid': bvid, 'cid': ?cid},
     );
-    if (res.data['code'] == 0) {
-      return Success(
-        (res.data['data'] as List?)
-            ?.map((e) => VideoTagItem.fromJson(e))
-            .toList(),
-      );
-    } else {
-      return const Failure(null);
-    }
+    return res.mapEnvelope(
+      (body) => (body['data'] as List?)
+          ?.map((e) => VideoTagItem.fromJson(e))
+          .toList(),
+    );
   }
 
   // 稍后再看列表

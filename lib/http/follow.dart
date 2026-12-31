@@ -24,11 +24,7 @@ abstract final class FollowHttp {
         'order_type': orderType,
       },
     );
-    if (res.data['code'] == 0) {
-      return Success(FollowData.fromJson(res.data['data']));
-    } else {
-      return Failure(errorMsg[res.data['code']] ?? res.data['message']);
-    }
+    return res.payload(FollowData.fromJson, messages: errorMsg);
   }
 
   static Future<LoadingState<void>> sortFollowTag({

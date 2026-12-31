@@ -99,9 +99,9 @@ abstract final class VideoHttp {
       Api.recommendListWeb,
       queryParameters: await WbiSign.makSign(params),
     );
-    if (res.data['code'] == 0) {
+    return res.mapEnvelope((body) {
       List<RcmdVideoItemModel> list = <RcmdVideoItemModel>[];
-      for (final i in res.data['data']['item']) {
+      for (final i in body['data']['item']) {
         //过滤掉live与ad，以及拉黑用户
         if (_filterWebRcmd(i)) continue;
         final videoItem = RcmdVideoItemModel.fromJson(i);
@@ -109,10 +109,8 @@ abstract final class VideoHttp {
           list.add(videoItem);
         }
       }
-      return Success(list);
-    } else {
-      return Failure(res.data['message']);
-    }
+      return list;
+    });
   }
 
   static bool _filterWebRcmd(dynamic i) {
@@ -203,19 +201,17 @@ abstract final class VideoHttp {
       ),
     );
 
-    if (res.data['code'] == 0) {
+    return res.mapEnvelope((body) {
       final list = <RcmdVideoItemAppModel>[];
-      for (final i in res.data['data']['items']) {
+      for (final i in body['data']['items']) {
         if (_filterAppRcmd(i)) continue;
         final videoItem = RcmdVideoItemAppModel.fromJson(i);
         if (!RecommendFilter.filterWithExempt(videoItem)) {
           list.add(videoItem);
         }
       }
-      return Success(list);
-    } else {
-      return Failure(res.data['message']);
-    }
+      return list;
+    });
   }
 
   // 最热视频
@@ -227,8 +223,8 @@ abstract final class VideoHttp {
       Api.hotList,
       queryParameters: {'pn': pn, 'ps': ps},
     );
-    if (res.data['code'] == 0) {
-      final data = res.data['data'];
+    return res.mapEnvelope((body) {
+      final data = body['data'];
       final rawList = data is Map ? data['list'] as List? : null;
       final noMore =
           (data is Map && data['no_more'] == true) ||
@@ -259,16 +255,12 @@ abstract final class VideoHttp {
           }
         }
       }
-      return Success(
-        HotVideoListData(
-          list: list,
-          noMore: noMore,
-          rawCount: rawList?.length ?? 0,
-        ),
+      return HotVideoListData(
+        list: list,
+        noMore: noMore,
+        rawCount: rawList?.length ?? 0,
       );
-    } else {
-      return Failure(res.data['message']);
-    }
+    });
   }
 
   // 视频流
@@ -297,7 +289,7 @@ abstract final class VideoHttp {
           (Pref.bangumiRegionServers.isEmpty &&
               Pref.bangumiRoamingUrl.isEmpty) ||
           !BangumiRoaming.isRegionRestricted(code, message)) {
-        return Failure(original);
+        return Failure(original, code: code);
       }
       return BangumiRoaming.playUrl(
         address: Pref.bangumiRoamingUrl,
@@ -348,7 +340,9 @@ abstract final class VideoHttp {
         queryParameters: params,
       );
 
-      if (res.data['code'] == 0) {
+      final problem = res.failure;
+      if (problem?.kind == FailureKind.cancelled) return problem!;
+      if (problem == null) {
         late PlayUrlModel data;
         switch (videoType) {
           case .ugc:
@@ -420,9 +414,12 @@ abstract final class VideoHttp {
           fallback: fallback,
         );
       }
-      return await playbackError(res.data['code'], res.data['message']);
-    } catch (e, s) {
-      return Failure('$e\n\n$s');
+      if (problem.kind != FailureKind.business) return problem;
+      return await playbackError(problem.code, problem.errMsg);
+    } on Failure catch (problem) {
+      return problem;
+    } catch (_) {
+      return malformedResponse();
     }
   }
 
@@ -463,18 +460,16 @@ abstract final class VideoHttp {
       Api.relatedList,
       queryParameters: {'bvid': bvid},
     );
-    if (res.data['code'] == 0) {
+    return res.mapEnvelope((body) {
       final visibility = people.visibility;
-      final items = (res.data['data'] as List?)
+      final items = (body['data'] as List?)
           ?.where((e) => visibility.accepts(e['owner']?['mid']))
           .map((i) => HotVideoItemModel.fromJson(i));
       final list = RecommendFilter.applyFilterToRelatedVideos
           ? items?.where((i) => !RecommendFilter.filterAll(i)).toList()
           : items?.toList();
-      return Success(list);
-    } else {
-      return Failure(res.data['message']);
-    }
+      return list;
+    });
   }
 
   // 获取点赞/投币/收藏状态 pgc
@@ -620,11 +615,8 @@ abstract final class VideoHttp {
       },
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
-    if (res.data is! String && res.data['code'] == 0) {
-      return const Success(null);
-    } else {
-      return Failure(res.data is String ? res.data : res.data['message']);
-    }
+    if (res.data case final String message) return Failure(message);
+    return res.acknowledge();
   }
 
   // 推送不感兴趣反馈
@@ -850,17 +842,11 @@ abstract final class VideoHttp {
       'up_mid': ?upMid,
     });
     final res = await biliHttp.get(Api.aiConclusion, queryParameters: params);
-    final int? code = res.data['code'];
-    if (code == 0) {
-      final int? dataCode = res.data['data']?['code'];
-      if (dataCode == 0) {
-        return Success(AiConclusionData.fromJson(res.data['data']));
-      } else {
-        return Failure(null, code: dataCode);
-      }
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.mapEnvelope((body) {
+      final int? dataCode = body['data']?['code'];
+      if (dataCode != 0) throw Failure(null, code: dataCode);
+      return AiConclusionData.fromJson(body['data']);
+    });
   }
 
   static Future<LoadingState<PlayInfoData>> playInfo({
@@ -907,10 +893,10 @@ abstract final class VideoHttp {
       Api.getRankApi,
       queryParameters: await WbiSign.makSign({'rid': rid, 'type': 'all'}),
     );
-    if (res.data['code'] == 0) {
+    return res.mapEnvelope((body) {
       List<HotVideoItemModel> list = <HotVideoItemModel>[];
       final applyFullFilter = RecommendFilter.applyFilterToRankVideos;
-      for (final i in res.data['data']['list']) {
+      for (final i in body['data']['list']) {
         if (!_canAddRank(i)) continue;
         final isWhitelisted = RecommendFilter.isWhitelisted(
           safeToInt(i['owner']?['mid']),
@@ -934,10 +920,18 @@ abstract final class VideoHttp {
           // }
         }
       }
-      return Success(list);
-    } else {
-      return Failure(res.data['message']);
-    }
+      return list;
+    });
+  }
+
+  static List<PgcRankItemModel>? _pgcRankItems(Map<String, dynamic>? value) {
+    final items = value?['list'] as List?;
+    if (items == null) return null;
+    final filter = RecommendFilter.applyFilterToRankVideos;
+    return items
+        .where((e) => !filter || !RecommendFilter.filterTitle(e['title'] ?? ''))
+        .map((e) => PgcRankItemModel.fromJson(e))
+        .toList();
   }
 
   // pgc 排行
@@ -952,23 +946,7 @@ abstract final class VideoHttp {
         'season_type': seasonType,
       }),
     );
-    if (res.data['code'] == 0) {
-      final items = res.data['result']?['list'] as List?;
-      if (items == null) return const Success(null);
-      final applyFilter = RecommendFilter.applyFilterToRankVideos;
-      return Success(
-        items
-            .where(
-              (e) =>
-                  !applyFilter ||
-                  !RecommendFilter.filterTitle(e['title'] ?? ''),
-            )
-            .map((e) => PgcRankItemModel.fromJson(e))
-            .toList(),
-      );
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.payload(_pgcRankItems, field: 'result');
   }
 
   // pgc season 排行
@@ -983,23 +961,7 @@ abstract final class VideoHttp {
         'season_type': seasonType,
       }),
     );
-    if (res.data['code'] == 0) {
-      final items = res.data['data']?['list'] as List?;
-      if (items == null) return const Success(null);
-      final applyFilter = RecommendFilter.applyFilterToRankVideos;
-      return Success(
-        items
-            .where(
-              (e) =>
-                  !applyFilter ||
-                  !RecommendFilter.filterTitle(e['title'] ?? ''),
-            )
-            .map((e) => PgcRankItemModel.fromJson(e))
-            .toList(),
-      );
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.payload(_pgcRankItems, field: 'data');
   }
 
   static Future<LoadingState<VideoNoteData>> getVideoNoteList({
@@ -1129,14 +1091,10 @@ abstract final class VideoHttp {
         },
       ),
     );
-    if (res.data['code'] == 0) {
-      final data = VideoShotData.fromJson(res.data['data']);
-      if (data.index.isNotEmpty) {
-        return Success(data);
-      } else {
-        return const Failure(null);
-      }
-    }
-    return Failure(res.data['message']);
+    return res.mapEnvelope((body) {
+      final data = VideoShotData.fromJson(body['data']);
+      if (data.index.isEmpty) throw const Failure(null);
+      return data;
+    });
   }
 }

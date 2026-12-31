@@ -1,4 +1,5 @@
 import 'package:pilinarafuture/http/client_ids.dart';
+
 import 'dart:convert';
 
 import 'package:pilinarafuture/http/transport/response.dart';
@@ -42,16 +43,13 @@ abstract final class LoginHttp {
     AppSign.appSign(params);
     final res = await biliHttp.post(Api.getTVCode, queryParameters: params);
 
-    if (res.data['code'] == 0) {
-      try {
-        final Map<String, dynamic> data = res.data['data'];
-        return Success((authCode: data['auth_code'], url: data['url']));
-      } catch (e, s) {
-        return Failure('$e\n\n$s');
-      }
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.mapEnvelope((body) {
+      final Map<String, dynamic> data = body['data'];
+      return (
+        authCode: data['auth_code'] as String,
+        url: data['url'] as String,
+      );
+    });
   }
 
   static Future codePoll(String authCode) async {

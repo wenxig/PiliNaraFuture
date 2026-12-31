@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/http/transport/response.dart';
 import 'package:pilinarafuture/http/api.dart';
 import 'package:pilinarafuture/http/error_msg.dart';
 import 'package:pilinarafuture/http/client.dart';
@@ -21,10 +22,6 @@ abstract final class FanHttp {
         'order_type': orderType,
       },
     );
-    if (res.data['code'] == 0) {
-      return Success(FollowData.fromJson(res.data['data']));
-    } else {
-      return Failure(errorMsg[res.data['code']] ?? res.data['message']);
-    }
+    return res.payload(FollowData.fromJson, messages: errorMsg);
   }
 }

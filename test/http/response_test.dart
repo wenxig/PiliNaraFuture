@@ -43,6 +43,32 @@ void main() {
     },
   );
 
+  test('endpoint messages preserve the business code and leave transport failures alone', () {
+    final denied = _reply({'code': -352, 'message': 'denied'});
+    expect(
+      denied.payload(int.parse, messages: const {-352: 'mapped'}),
+      const Failure('mapped', code: -352),
+    );
+    expect(
+      denied.acknowledge(fallback: 'fallback'),
+      const Failure('denied', code: -352),
+    );
+    expect(
+      _reply({'code': 1}).acknowledge(fallback: 'fallback'),
+      const Failure('fallback', code: 1),
+    );
+    expect(
+      (_reply('not a map').acknowledge(fallback: 'fallback') as Failure).kind,
+      FailureKind.malformed,
+    );
+    expect(
+      (_reply({
+        'code': 0,
+      }).mapEnvelope((body) => body['data']['items']) as Failure).kind,
+      FailureKind.malformed,
+    );
+  });
+
   test('malformed content is classified without echoing the payload', () {
     for (final data in [
       null,

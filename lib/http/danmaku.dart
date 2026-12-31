@@ -38,17 +38,7 @@ abstract final class DanmakuHttp {
       ),
     );
 
-    if (response.data is Map && response.data['code'] == 0) {
-      return const Success(null);
-    }
-    return Failure(
-      response.data is Map
-          ? response.data['message']?.toString() ?? '评分失败'
-          : '评分失败',
-      code: response.data is Map && response.data['code'] is int
-          ? response.data['code'] as int
-          : null,
-    );
+    return response.acknowledge(fallback: '评分失败');
   }
 
   static Future<LoadingState<DanmakuPost>> shootDanmaku({

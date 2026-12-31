@@ -248,6 +248,11 @@ abstract final class FavHttp {
     return res.acknowledge();
   }
 
+  static List<FavNoteItemModel>? _notes(Map<String, dynamic> body) =>
+      (body['data']?['list'] as List?)
+          ?.map((e) => FavNoteItemModel.fromJson(e))
+          .toList();
+
   static Future<LoadingState<List<FavNoteItemModel>?>> userNoteList({
     required int page,
   }) async {
@@ -259,14 +264,7 @@ abstract final class FavHttp {
         'csrf': activeAccounts.main.csrf,
       },
     );
-    if (res.data['code'] == 0) {
-      List<FavNoteItemModel>? list = (res.data['data']?['list'] as List?)
-          ?.map((e) => FavNoteItemModel.fromJson(e))
-          .toList();
-      return Success(list);
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.mapEnvelope(_notes);
   }
 
   static Future<LoadingState<List<FavNoteItemModel>?>> noteList({
@@ -280,14 +278,7 @@ abstract final class FavHttp {
         'csrf': activeAccounts.main.csrf,
       },
     );
-    if (res.data['code'] == 0) {
-      List<FavNoteItemModel>? list = (res.data['data']?['list'] as List?)
-          ?.map((e) => FavNoteItemModel.fromJson(e))
-          .toList();
-      return Success(list);
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.mapEnvelope(_notes);
   }
 
   static Future<LoadingState<void>> delNote({
@@ -339,11 +330,7 @@ abstract final class FavHttp {
         'up_mid': mid,
       },
     );
-    if (res.data['code'] == 0) {
-      return Success(FavFolderData.fromJson(res.data['data']));
-    } else {
-      return Failure(res.data['message'] ?? '账号未登录');
-    }
+    return res.payload(FavFolderData.fromJson, fallback: '账号未登录');
   }
 
   static Future<LoadingState<void>> sortFavFolder({

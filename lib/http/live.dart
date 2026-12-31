@@ -632,8 +632,11 @@ abstract final class LiveHttp {
         },
       },
     );
-    if (res.data['code'] != 0) throw Exception(res.data['message']);
-    return RoomBoardData.fromJson(res.data['data'], board, roomId);
+    return res
+        .mapEnvelope(
+          (body) => RoomBoardData.fromJson(body['data'], board, roomId),
+        )
+        .data;
   }
 
   static Future<LoadingState<LiveContributionRankData>> liveContributionRank({
@@ -840,12 +843,11 @@ abstract final class LiveHttp {
           headers: {'user-agent': Constants.userAgent},
         ),
       );
-      if (res.data?['code'] == 0) {
-        return const Success(null);
-      }
-      return Failure(res.data?['message'] ?? 'heartbeat failed');
-    } catch (e) {
-      return Failure(e.toString());
+      return res.acknowledge(fallback: 'heartbeat failed');
+    } on Failure catch (error) {
+      return error;
+    } catch (_) {
+      return malformedResponse();
     }
   }
 

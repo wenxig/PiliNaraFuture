@@ -204,11 +204,7 @@ abstract final class MemberHttp {
         'last_type': cursor?.type ?? 0,
       },
     );
-    final data = res.data;
-    if (data['code'] != 0 || data['data'] is! Map) {
-      throw Failure(data['message'], code: data['code']);
-    }
-    return CollectionPage.fromJson(data['data']);
+    return res.payload(CollectionPage.fromJson).data;
   }
 
   static Future<LoadingState<SpaceData>> space({
@@ -326,11 +322,7 @@ abstract final class MemberHttp {
         },
       ),
     );
-    if (res.data['code'] == 0) {
-      return Success(SearchArchiveData.fromJson(res.data['data']));
-    } else {
-      return Failure(errorMsg[res.data['code']] ?? res.data['message']);
-    }
+    return res.payload(SearchArchiveData.fromJson, messages: errorMsg);
   }
 
   static Future<LoadingState<SeasonWebData>> seasonSeriesWeb({
@@ -369,11 +361,7 @@ abstract final class MemberHttp {
         },
       ),
     );
-    if (res.data['code'] == 0) {
-      return Success(SeasonWebData.fromJson(res.data['data']));
-    } else {
-      return Failure(errorMsg[res.data['code']] ?? res.data['message']);
-    }
+    return res.payload(SeasonWebData.fromJson, messages: errorMsg);
   }
 
   // 用户动态
@@ -411,19 +399,13 @@ abstract final class MemberHttp {
           },
         ),
       );
-      if (res.data['code'] == 0) {
-        try {
-          final data = DynamicsDataModel.fromJson(
-            res.data['data'],
-            include: visibility.allows,
-          );
-          return Success(data);
-        } catch (e, s) {
-          return Failure('$e\n\n$s');
-        }
-      } else {
-        return Failure(errorMsg[res.data['code']] ?? res.data['message']);
-      }
+      return res.mapEnvelope(
+        (body) => DynamicsDataModel.fromJson(
+          body['data'],
+          include: visibility.allows,
+        ),
+        messages: errorMsg,
+      );
     });
   }
 
@@ -511,19 +493,16 @@ abstract final class MemberHttp {
         'order_type': orderType,
       },
     );
-    if (res.data['code'] == 0) {
-      return Success(
-        FollowData(
-          list:
-              (res.data['data'] as List?)
-                  ?.map<FollowItemModel>((e) => FollowItemModel.fromJson(e))
-                  .toList() ??
-              <FollowItemModel>[],
-        ),
-      );
-    } else {
-      return Failure(errorMsg[res.data['code']] ?? res.data['message']);
-    }
+    return res.mapEnvelope(
+      (body) => FollowData(
+        list:
+            (body['data'] as List?)
+                ?.map((e) => FollowItemModel.fromJson(e))
+                .toList() ??
+            <FollowItemModel>[],
+      ),
+      messages: errorMsg,
+    );
   }
 
   static Future<LoadingState<int>> createFollowTag(String tagName) async {

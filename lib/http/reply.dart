@@ -72,16 +72,11 @@ abstract final class ReplyHttp {
       },
       options: !isLogin ? options : null,
     );
-    if (res.data['code'] == 0) {
-      ReplyReplyData replyData = ReplyReplyData.fromJson(res.data['data']);
-      return Success(replyData);
-    } else {
-      return Failure(
-        isCheck
-            ? '${res.data['code']}${res.data['message']}'
-            : res.data['message'],
-      );
+    final result = res.payload(ReplyReplyData.fromJson);
+    if (isCheck && result is Failure && result.kind == FailureKind.business) {
+      return Failure('${result.code}${result.errMsg}', code: result.code);
     }
+    return result;
   }
 
   static Future<LoadingState<void>> hateReply({

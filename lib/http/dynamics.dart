@@ -54,20 +54,13 @@ abstract final class DynamicsHttp {
         'features': Constants.dynFeatures,
       };
       final res = await biliHttp.get(Api.followDynamic, queryParameters: data);
-      final code = res.data['code'];
-      if (code == 0) {
-        try {
-          final data = DynamicsDataModel.fromJson(
-            res.data['data'],
-            include: visibility.allows,
-          );
-          return Success(data);
-        } catch (e, s) {
-          return Failure('$e\n\n$s');
-        }
-      } else {
-        return Failure(code == 4101132 ? '没有数据' : res.data['message']);
-      }
+      return res.mapEnvelope(
+        (body) => DynamicsDataModel.fromJson(
+          body['data'],
+          include: visibility.allows,
+        ),
+        messages: const {4101132: '没有数据'},
+      );
     });
   }
 
@@ -110,11 +103,7 @@ abstract final class DynamicsHttp {
         'order_type': orderType,
       },
     );
-    if (res.data['code'] == 0) {
-      return Success(FollowUpModel.fromFollowList(res.data['data']));
-    } else {
-      return Failure(errorMsg[res.data['code']] ?? res.data['message']);
-    }
+    return res.payload(FollowUpModel.fromFollowList, messages: errorMsg);
   }
 
   // 动态点赞
@@ -196,8 +185,7 @@ abstract final class DynamicsHttp {
               : 1,
           'pics': ?pics,
           "attach_card": attachCard,
-          "upload_id":
-              ClientIds.dynamicRequestId(rid != null ? 0 : mid),
+          "upload_id": ClientIds.dynamicRequestId(rid != null ? 0 : mid),
           "meta": {
             "app_meta": {"from": "create.dynamic.web", "mobi_app": "web"},
           },
@@ -243,7 +231,8 @@ abstract final class DynamicsHttp {
         'web_location': '333.1330',
         'x-bili-device-req-json':
             '{"platform":"web","device":"pc","spmid":"333.1330"}',
-        if (!clearCookie && activeAccounts.main.isLogin) 'csrf': activeAccounts.main.csrf,
+        if (!clearCookie && activeAccounts.main.isLogin)
+          'csrf': activeAccounts.main.csrf,
       },
       options: clearCookie ? ReplyHttp.options : null,
     );
@@ -330,14 +319,11 @@ abstract final class DynamicsHttp {
       Api.voteInfo,
       queryParameters: {'vote_id': voteId},
     );
-    if (res.data['code'] == 0) {
-      final voteInfo = VoteInfo.fromSeparatedJson(res.data['data']);
-      return voteInfo.voteId == null
-          ? const Failure('无效的投票id')
-          : Success(voteInfo);
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.mapEnvelope((body) {
+      final vote = VoteInfo.fromSeparatedJson(body['data']);
+      if (vote.voteId == null) throw const Failure('无效的投票id');
+      return vote;
+    });
   }
 
   static Future<LoadingState<VoteInfo>> doVote({
@@ -378,14 +364,15 @@ abstract final class DynamicsHttp {
         'source': 'Web',
       },
     );
-    if (res.data['code'] == 0) {
-      TopDetails? data = res.data['data']?['top_details'] == null
-          ? null
-          : TopDetails.fromJson(res.data['data']['top_details']);
-      return Success(data);
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.mapEnvelope((body) {
+      final top = body['data']?['top_details'];
+      return top == null ? null : TopDetails.fromJson(top);
+    });
+  }
+
+  static TopicCardList? _topicCards(Map<String, dynamic> body) {
+    final cards = body['data']?['topic_card_list'];
+    return cards == null ? null : TopicCardList.fromJson(cards);
   }
 
   static Future<LoadingState<TopicCardList?>> topicFeed({
@@ -404,16 +391,7 @@ abstract final class DynamicsHttp {
         'features': Constants.dynFeatures,
       },
     );
-    if (res.data['code'] == 0) {
-      final list = res.data['data']?['topic_card_list'];
-      if (list == null) {
-        return const Success(null);
-      } else {
-        return Success(TopicCardList.fromJson(list));
-      }
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.mapEnvelope(_topicCards);
   }
 
   static Future<LoadingState<TopicCardList?>> topicFold({
@@ -427,16 +405,7 @@ abstract final class DynamicsHttp {
         'sort_by': sortBy,
       },
     );
-    if (res.data['code'] == 0) {
-      final list = res.data['data']?['topic_card_list'];
-      if (list == null) {
-        return const Success(null);
-      } else {
-        return Success(TopicCardList.fromJson(list));
-      }
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.mapEnvelope(_topicCards);
   }
 
   static Future<LoadingState<ArticleListData>> articleList({
@@ -646,8 +615,7 @@ abstract final class DynamicsHttp {
     String? title,
     Map? attachCard,
   }) async {
-    final uploadId =
-        ClientIds.dynamicRequestId(activeAccounts.main.mid);
+    final uploadId = ClientIds.dynamicRequestId(activeAccounts.main.mid);
     final res = await biliHttp.post(
       Api.editDyn,
       queryParameters: await WbiSign.makSign({

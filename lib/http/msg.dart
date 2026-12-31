@@ -301,15 +301,17 @@ abstract final class MsgHttp {
       'csrf': csrf,
     });
     final res = await biliHttp.get(Api.ackSessionMsg, queryParameters: params);
-    if (res.data['code'] == 0) {
-      return const Success(null);
-    } else {
+    if (res.failure case Failure(
+      kind: FailureKind.business,
+      :final code,
+      :final errMsg,
+    )) {
       return Failure(
-        "message: ${res.data['message']},"
-        " msg: ${res.data['msg']},"
-        " code: ${res.data['code']}",
+        'message: $errMsg, msg: ${res.data['msg']}, code: $code',
+        code: code,
       );
     }
+    return res.acknowledge();
   }
 
   static Future<LoadingState<void>> msgSetNotice({
