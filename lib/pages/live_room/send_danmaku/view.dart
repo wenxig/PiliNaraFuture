@@ -13,7 +13,6 @@ import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/pages/common/publish/common_rich_text_pub_page.dart';
 import 'package:pilinarafuture/pages/fans_medal/controller.dart';
 import 'package:pilinarafuture/pages/fans_medal/medal_setting_mixin.dart';
-import 'package:pilinarafuture/pages/live_emote/controller.dart';
 import 'package:pilinarafuture/pages/live_emote/view.dart';
 import 'package:pilinarafuture/pages/live_room/controller.dart';
 import 'package:pilinarafuture/pages/live_room/medal/medal_mixin.dart';
@@ -43,12 +42,6 @@ class _ReplyPageState extends CommonRichTextPubPageState<LiveSendDmPanel>
   FansMedalController get medalController => liveController.medalController;
   @override
   ColorScheme get colorScheme => theme.colorScheme;
-
-  @override
-  void dispose() {
-    Get.delete<LiveEmotePanelController>(tag: liveController.roomId.toString());
-    super.dispose();
-  }
 
   Widget get fansMedalBtn {
     if (!liveController.isMainLogin) return const SizedBox.shrink();
@@ -118,6 +111,7 @@ class _ReplyPageState extends CommonRichTextPubPageState<LiveSendDmPanel>
       ),
     ),
     child: LiveEmotePanel(
+      key: ValueKey(liveController.roomId),
       onChoose: onChooseEmote,
       roomId: liveController.roomId,
       onSendEmoticonUnique: (emote) {

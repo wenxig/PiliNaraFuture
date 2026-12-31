@@ -1,6 +1,5 @@
 import 'dart:math';
 
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
@@ -15,6 +14,7 @@ import 'package:pilinarafuture/models/common/image_type.dart';
 import 'package:pilinarafuture/models_new/live/live_emote/datum.dart';
 import 'package:pilinarafuture/models_new/live/live_emote/emoticon.dart';
 import 'package:pilinarafuture/pages/live_emote/controller.dart';
+import 'package:pilinarafuture/runtime/view_model.dart';
 
 class LiveEmotePanel extends StatefulWidget {
   final int roomId;
@@ -32,17 +32,10 @@ class LiveEmotePanel extends StatefulWidget {
 }
 
 class _LiveEmotePanelState extends State<LiveEmotePanel>
-    with AutomaticKeepAliveClientMixin {
-  late final LiveEmotePanelController _emotePanelController;
-
-  @override
-  void initState() {
-    super.initState();
-    _emotePanelController = Get.put(
-      LiveEmotePanelController(widget.roomId),
-      tag: widget.roomId.toString(),
-    );
-  }
+    with AutomaticKeepAliveClientMixin, ModelOwner {
+  late final _emotePanelController = own(
+    LiveEmotePanelController(widget.roomId),
+  );
 
   @override
   bool get wantKeepAlive => true;
@@ -61,103 +54,104 @@ class _LiveEmotePanelState extends State<LiveEmotePanel>
       Loading() => m3eLoading,
       Success(:final response) =>
         response != null && response.isNotEmpty
-            ? Column(
-                children: [
-                  Expanded(
-                    child: tabBarView(
-                      controller: _emotePanelController.tabController,
-                      children: response.map((item) {
-                        final emote = item.emoticons;
-                        if (emote == null || emote.isEmpty) {
-                          return const SizedBox.shrink();
-                        }
-                        final first = emote.first;
-                        final widthFac = first.width == null
-                            ? 1.0
-                            : max(1.0, first.width! / 80);
-                        final heightFac = first.height == null
-                            ? 1.0
-                            : max(1.0, first.height! / 80);
-                        final width = widthFac * 38;
-                        final height = heightFac * 38;
-                        return GridView.builder(
-                          physics: platformClampingPhysics,
-                          padding: const .all(12),
-                          gridDelegate:
-                              SliverGridDelegateWithMaxCrossAxisExtent(
-                                maxCrossAxisExtent: widthFac * 40,
-                                mainAxisExtent: heightFac * 40,
-                                crossAxisSpacing: 8,
-                                mainAxisSpacing: 8,
-                              ),
-                          itemCount: emote.length,
-                          itemBuilder: (context, index) {
-                            final e = emote[index];
-                            return Material(
-                              type: MaterialType.transparency,
-                              child: InkWell(
-                                borderRadius: const BorderRadius.all(
-                                  Radius.circular(6),
+            ? DefaultTabController(
+                length: response.length,
+                child: Column(
+                  children: [
+                    Expanded(
+                      child: tabBarView(
+                        children: response.map((item) {
+                          final emote = item.emoticons;
+                          if (emote == null || emote.isEmpty) {
+                            return const SizedBox.shrink();
+                          }
+                          final first = emote.first;
+                          final widthFac = first.width == null
+                              ? 1.0
+                              : max(1.0, first.width! / 80);
+                          final heightFac = first.height == null
+                              ? 1.0
+                              : max(1.0, first.height! / 80);
+                          final width = widthFac * 38;
+                          final height = heightFac * 38;
+                          return GridView.builder(
+                            physics: platformClampingPhysics,
+                            padding: const .all(12),
+                            gridDelegate:
+                                SliverGridDelegateWithMaxCrossAxisExtent(
+                                  maxCrossAxisExtent: widthFac * 40,
+                                  mainAxisExtent: heightFac * 40,
+                                  crossAxisSpacing: 8,
+                                  mainAxisSpacing: 8,
                                 ),
-                                onTap: () {
-                                  if (item.pkgType == 3) {
-                                    widget.onChoose(e, width, height);
-                                  } else {
-                                    widget.onSendEmoticonUnique(e);
-                                  }
-                                },
-                                child: emoteTooltipBuilder(
-                                  enable: true,
-                                  size: 70,
-                                  colorScheme: theme.colorScheme,
-                                  url: e.url,
-                                  emote: e.emoji,
-                                  triggerMode: kTriggerMode,
-                                  child: Padding(
-                                    padding: const EdgeInsets.all(6),
-                                    child: NetworkImgLayer(
-                                      fit: BoxFit.contain,
-                                      src: e.url,
-                                      width: width,
-                                      height: height,
-                                      type: ImageType.emote,
-                                      quality: item.pkgType == 3 ? 1 : 80,
+                            itemCount: emote.length,
+                            itemBuilder: (context, index) {
+                              final e = emote[index];
+                              return Material(
+                                type: MaterialType.transparency,
+                                child: InkWell(
+                                  borderRadius: const BorderRadius.all(
+                                    Radius.circular(6),
+                                  ),
+                                  onTap: () {
+                                    if (item.pkgType == 3) {
+                                      widget.onChoose(e, width, height);
+                                    } else {
+                                      widget.onSendEmoticonUnique(e);
+                                    }
+                                  },
+                                  child: emoteTooltipBuilder(
+                                    enable: true,
+                                    size: 70,
+                                    colorScheme: theme.colorScheme,
+                                    url: e.url,
+                                    emote: e.emoji,
+                                    triggerMode: kTriggerMode,
+                                    child: Padding(
+                                      padding: const EdgeInsets.all(6),
+                                      child: NetworkImgLayer(
+                                        fit: BoxFit.contain,
+                                        src: e.url,
+                                        width: width,
+                                        height: height,
+                                        type: ImageType.emote,
+                                        quality: item.pkgType == 3 ? 1 : 80,
+                                      ),
                                     ),
                                   ),
                                 ),
-                              ),
-                            );
-                          },
-                        );
-                      }).toList(),
+                              );
+                            },
+                          );
+                        }).toList(),
+                      ),
                     ),
-                  ),
-                  Divider(
-                    height: 1,
-                    color: theme.dividerColor.withValues(alpha: 0.1),
-                  ),
-                  TabBar(
-                    controller: _emotePanelController.tabController,
-                    padding: const EdgeInsets.only(right: 60),
-                    dividerColor: Colors.transparent,
-                    dividerHeight: 0,
-                    isScrollable: true,
-                    tabs: response
-                        .map(
-                          (item) => Padding(
-                            padding: const EdgeInsets.all(8),
-                            child: NetworkImgLayer(
-                              width: 24,
-                              height: 24,
-                              type: ImageType.emote,
-                              src: item.currentCover,
+                    Divider(
+                      height: 1,
+                      color: theme.dividerColor.withValues(alpha: 0.1),
+                    ),
+                    TabBar(
+                      padding: const EdgeInsets.only(right: 60),
+                      dividerColor: Colors.transparent,
+                      dividerHeight: 0,
+                      isScrollable: true,
+                      tabs: response
+                          .map(
+                            (item) => Padding(
+                              padding: const EdgeInsets.all(8),
+                              child: NetworkImgLayer(
+                                width: 24,
+                                height: 24,
+                                type: ImageType.emote,
+                                src: item.currentCover,
+                              ),
                             ),
-                          ),
-                        )
-                        .toList(),
-                  ),
-                  SizedBox(height: MediaQuery.viewPaddingOf(context).bottom),
-                ],
+                          )
+                          .toList(),
+                    ),
+                    SizedBox(height: MediaQuery.viewPaddingOf(context).bottom),
+                  ],
+                ),
               )
             : _errorWidget(),
       Failure(:final errMsg) => _errorWidget(errMsg),
