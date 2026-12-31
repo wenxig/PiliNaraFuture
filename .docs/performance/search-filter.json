@@ -1,0 +1,35 @@
+{
+  "method": "Flutter JIT on macOS x86_64. Each sample applies a stable filter 500 times to 120 video records and four lists of six auxiliary records. Nine samples per process, the first is warm-up. No network, UI or device timing. Recording disabled.",
+  "target": "tool/performance/search_filter_test.dart",
+  "before": {
+    "samplesUs": [
+      163661,
+      112168,
+      114542,
+      116259,
+      105694,
+      108027,
+      112147,
+      107500,
+      110645
+    ],
+    "medianUs": 111396.0,
+    "matches": 391500,
+    "revision": "ba386bb52"
+  },
+  "after": {
+    "samplesUs": [
+      90297,
+      47435,
+      44801,
+      44726,
+      44099,
+      44660,
+      53477,
+      48766,
+      45125
+    ],
+    "medianUs": 44963.0,
+    "matches": 391500
+  }
+}

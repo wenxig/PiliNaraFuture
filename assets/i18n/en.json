@@ -4947,6 +4947,7 @@
   "performance.op.firstPicture": "Video details to picture ready",
   "performance.op.buffering": "Video buffering",
   "performance.op.seek": "Seek command",
+  "performance.op.searchFilter": "Search result filtering",
   "performance.op.commentFilter": "Comment filtering",
   "performance.op.decode": "Response decoding",
   "performance.op.danmakuIndex": "Full danmaku indexing",

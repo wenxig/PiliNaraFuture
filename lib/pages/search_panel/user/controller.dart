@@ -3,7 +3,6 @@ import 'dart:math';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/design/route_result.dart';
-import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/search/user_search_type.dart';
 import 'package:pilinarafuture/models/search/result.dart';
@@ -27,17 +26,13 @@ class SearchUserController
   }
 
   @override
-  bool customHandleResponse(bool isRefresh, Success<SearchUserData> response) {
-    session.publishCount(searchType, response.response.numResults ?? 0);
-    final list = response.response.list;
-    if (list != null) {
-      list.removeWhere(
+  List<SearchUserItemModel>? getDataList(SearchUserData response) => response
+      .list
+      ?.where(
         (item) =>
-            RecommendFilter.searchShouldRemove(item.mid, item.uname ?? ''),
-      );
-    }
-    return false;
-  }
+            !RecommendFilter.searchShouldRemove(item.mid, item.uname ?? ''),
+      )
+      .toList();
 
   void onShowFilterDialog(BuildContext context) {
     showModalBottomSheet(

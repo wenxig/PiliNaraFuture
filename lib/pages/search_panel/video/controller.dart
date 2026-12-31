@@ -97,21 +97,13 @@ class SearchVideoController
   }
 
   @override
-  List<SearchVideoItemModel>? getDataList(SearchVideoData response) {
-    return response.list;
-  }
-
-  @override
-  bool customHandleResponse(bool isRefresh, Success<SearchVideoData> response) {
-    final list = response.response.list;
-    if (list != null) {
-      list.removeWhere(
+  List<SearchVideoItemModel>? getDataList(SearchVideoData response) => response
+      .list
+      ?.where(
         (item) =>
-            RecommendFilter.searchShouldRemove(item.owner.mid, item.title),
-      );
-    }
-    return super.customHandleResponse(isRefresh, response);
-  }
+            !RecommendFilter.searchShouldRemove(item.owner.mid, item.title),
+      )
+      .toList();
 
   final _previews = <int, Future<VideoReplyPreview?>>{};
 

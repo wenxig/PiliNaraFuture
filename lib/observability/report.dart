@@ -41,6 +41,7 @@ enum Operation {
   seek,
   subtitle,
   commentFilter,
+  searchFilter,
   replyArchive,
   danmakuIndex,
   danmakuLayout,

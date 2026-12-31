@@ -4947,6 +4947,7 @@
   "performance.op.firstPicture": "视频详情到画面就绪",
   "performance.op.buffering": "视频缓冲",
   "performance.op.seek": "跳转进度指令",
+  "performance.op.searchFilter": "搜索结果筛选",
   "performance.op.commentFilter": "评论过滤",
   "performance.op.decode": "接口数据解析",
   "performance.op.danmakuIndex": "全量弹幕索引",

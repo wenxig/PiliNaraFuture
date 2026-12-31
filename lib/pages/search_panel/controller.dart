@@ -4,6 +4,7 @@ import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/search/domain/filter.dart';
 import 'package:pilinarafuture/http/search.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/search/article_search_type.dart';
@@ -11,6 +12,7 @@ import 'package:pilinarafuture/models/common/search/search_type.dart';
 import 'package:pilinarafuture/models/common/search/user_search_type.dart';
 import 'package:pilinarafuture/models/common/search/video_search_type.dart';
 import 'package:pilinarafuture/models/search/result.dart';
+import 'package:pilinarafuture/observability/performance.dart';
 import 'package:pilinarafuture/pages/search_result/controller.dart';
 import 'package:pilinarafuture/pages/setting/widgets/list_editor_dialog.dart';
 import 'package:pilinarafuture/presentation/page_model.dart';
@@ -55,59 +57,21 @@ class SearchPanelController<R extends SearchNumData<T>, T>
   bool get supportsVideoTagFilter =>
       searchType == SearchType.all || searchType == SearchType.video;
 
-  RegExp? _buildRegex(Iterable<String> keywords) {
-    if (keywords.isEmpty) return null;
-    try {
-      final pattern = keywords
-          .map((k) => k.contains('|') && !k.startsWith('(') ? '($k)' : k)
-          .join('|');
-      return RegExp(pattern, caseSensitive: false);
-    } catch (_) {
-      return null;
-    }
-  }
-
-  List<String> _tagKeywords(List<String> keywords) => keywords
-      .where((keyword) => keyword.startsWith('#'))
-      .map((keyword) => keyword.substring(1).trim().toLowerCase())
-      .where((keyword) => keyword.isNotEmpty)
-      .toList();
+  late final _filter = computed(
+    () => SearchFilter(includeKeywords.value, excludeKeywords.value),
+  );
 
   List<E> filterKeywords<E>(
     List<E> list,
     String? Function(E) getTitle, {
     Iterable<String>? Function(E)? getTags,
   }) {
-    final hasInc = includeKeywords.isNotEmpty;
-    final hasExc = excludeKeywords.isNotEmpty;
-    if (!hasInc && !hasExc) return list;
-    final inc = _buildRegex(
-      includeKeywords.where((keyword) => !keyword.startsWith('#')),
+    final filter = _filter.value;
+    if (filter.empty || list.isEmpty) return list;
+    return appPerformance.measureSync(
+      Operation.searchFilter,
+      () => filter.filter(list, getTitle, getTags: getTags),
     );
-    final exc = _buildRegex(
-      excludeKeywords.where((keyword) => !keyword.startsWith('#')),
-    );
-    final incTags = _tagKeywords(includeKeywords);
-    final excTags = _tagKeywords(excludeKeywords);
-    final hasTagFilter = incTags.isNotEmpty || excTags.isNotEmpty;
-    return list.where((item) {
-      final title = getTitle(item);
-      // null 表示不支持标签，空集合表示视频未返回标签。
-      final tags = hasTagFilter
-          ? getTags?.call(item)?.map((tag) => tag.toLowerCase()).toList()
-          : null;
-      final needsInclude =
-          (title != null && inc != null) ||
-          (tags != null && incTags.isNotEmpty);
-      if (needsInclude &&
-          !(title != null && (inc?.hasMatch(title) ?? false)) &&
-          !(tags?.any((tag) => incTags.any(tag.contains)) ?? false)) {
-        return false;
-      }
-      if (title != null && (exc?.hasMatch(title) ?? false)) return false;
-      if (tags?.any((tag) => excTags.any(tag.contains)) ?? false) return false;
-      return true;
-    }).toList();
   }
 
   Widget buildKeywordFilterSection(
@@ -290,7 +254,7 @@ class SearchPanelController<R extends SearchNumData<T>, T>
         },
       ),
     );
-    if (result != null) {
+    if (!disposed && context.mounted && result != null) {
       keywords.value = result;
       setState(() {});
       SmartDialog.showToast(

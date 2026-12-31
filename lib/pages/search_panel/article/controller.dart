@@ -3,7 +3,6 @@ import 'dart:math';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/design/route_result.dart';
-import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/search/article_search_type.dart';
 import 'package:pilinarafuture/models/search/result.dart';
@@ -45,22 +44,15 @@ class SearchArticleController
   );
 
   @override
-  bool customHandleResponse(
-    bool isRefresh,
-    Success<SearchArticleData> response,
-  ) {
-    session.publishCount(searchType, response.response.numResults ?? 0);
-    final list = response.response.list;
-    if (list != null) {
-      list.removeWhere(
-        (item) => RecommendFilter.searchShouldRemove(
-          item.mid,
-          item.title.map((e) => e.text).join(),
-        ),
-      );
-    }
-    return false;
-  }
+  List<SearchArticleItemModel>? getDataList(SearchArticleData response) =>
+      response.list
+          ?.where(
+            (item) => !RecommendFilter.searchShouldRemove(
+              item.mid,
+              item.title.map((e) => e.text).join(),
+            ),
+          )
+          .toList();
 
   void onShowFilterDialog(BuildContext context) {
     showModalBottomSheet(
