@@ -20,8 +20,8 @@ import 'package:pilinarafuture/domain/danmaku/metadata.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/features/live/domain/room_rules.dart';
+import 'package:pilinarafuture/features/people/data/relationships.dart';
 import 'package:pilinarafuture/http/live.dart';
-import 'package:pilinarafuture/http/user.dart';
 import 'package:pilinarafuture/http/video.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/super_chat_type.dart';
@@ -453,7 +453,7 @@ class LiveRoomController extends GetxController
 
     if (isMainLogin && mid != anchor) {
       optional(() async {
-        final result = await UserHttp.userRelation(anchor);
+        final result = await activeRelationships.read(anchor);
         if (isControllerClosed) return;
         if (result case Success(:final response)) {
           relation.value = response.attribute;

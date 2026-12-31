@@ -6,6 +6,7 @@ import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart';
 import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/people/data/relationships.dart';
 import 'package:pilinarafuture/http/member.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/member/tags.dart';
@@ -60,10 +61,7 @@ class _GroupPanelState extends State<GroupPanel> {
     }
     feedBack();
     // 保存
-    final res = await MemberHttp.addUsers(
-      widget.mid.toString(),
-      tags.isEmpty ? '0' : tags.join(','),
-    );
+    final res = await activeRelationships.setGroups(widget.mid, tags);
     if (res.isSuccess) {
       SmartDialog.showToast(tr('pages.group_panel.view.showtoast_e05ddf99'));
       Get.back(result: tags);

@@ -1,18 +1,20 @@
-import 'package:pilinarafuture/http/client_ids.dart';
-import 'package:pilinarafuture/http/transport/response.dart';
-import 'package:pilinarafuture/features/dynamics/application/feed_pages.dart';
-import 'package:pilinarafuture/features/dynamics/data/preferences.dart';
-
 import 'dart:io';
 
+import 'package:dio/dio.dart';
+
 import 'package:pilinarafuture/common/constants.dart';
-import 'package:pilinarafuture/http/api.dart';
-import 'package:pilinarafuture/http/endpoint.dart';
-import 'package:pilinarafuture/http/browser_ua.dart';
-import 'package:pilinarafuture/http/constants.dart';
-import 'package:pilinarafuture/http/error_msg.dart';
-import 'package:pilinarafuture/http/client.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/features/dynamics/application/feed_pages.dart';
+import 'package:pilinarafuture/features/dynamics/data/preferences.dart';
+import 'package:pilinarafuture/http/api.dart';
+import 'package:pilinarafuture/http/browser_ua.dart';
+import 'package:pilinarafuture/http/client.dart';
+import 'package:pilinarafuture/http/client_ids.dart';
+import 'package:pilinarafuture/http/constants.dart';
+import 'package:pilinarafuture/http/endpoint.dart';
+import 'package:pilinarafuture/http/error_msg.dart';
+import 'package:pilinarafuture/http/transport/response.dart';
 import 'package:pilinarafuture/models/common/member/archive_order_type_app.dart';
 import 'package:pilinarafuture/models/common/member/archive_order_type_web.dart';
 import 'package:pilinarafuture/models/common/member/archive_sort_type_app.dart';
@@ -38,10 +40,8 @@ import 'package:pilinarafuture/models_new/space/space_opus/data.dart';
 import 'package:pilinarafuture/models_new/space/space_season_series/item.dart';
 import 'package:pilinarafuture/models_new/space/space_shop/data.dart';
 import 'package:pilinarafuture/models_new/upower_rank/data.dart';
-import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/utils/app_sign.dart';
 import 'package:pilinarafuture/utils/wbi_sign.dart';
-import 'package:dio/dio.dart';
 
 abstract final class MemberHttp {
   static Future<LoadingState<void>> reportMember(
@@ -442,37 +442,6 @@ abstract final class MemberHttp {
           .map((e) => MemberTagItemModel.fromJson(e))
           .toList(),
     );
-  }
-
-  static Future<LoadingState<void>> specialAction({
-    int? fid,
-    bool isAdd = true,
-  }) async {
-    final res = await biliHttp.post(
-      isAdd ? Api.addSpecial : Api.delSpecial,
-      data: {'fid': fid, 'csrf': activeAccounts.main.csrf},
-      options: Options(contentType: Headers.formUrlEncodedContentType),
-    );
-    return res.acknowledge();
-  }
-
-  // 设置分组
-  static Future<LoadingState<void>> addUsers(String fids, String tagids) async {
-    final res = await biliHttp.post(
-      Api.addUsers,
-      queryParameters: {
-        'x-bili-device-req-json':
-            '{"platform":"web","device":"pc","spmid":"333.1387"}',
-      },
-      data: {
-        'fids': fids,
-        'tagids': tagids,
-        'csrf': activeAccounts.main.csrf,
-        // 'cross_domain': true
-      },
-      options: Options(contentType: Headers.formUrlEncodedContentType),
-    );
-    return res.acknowledge();
   }
 
   // 获取某分组下的up

@@ -6,11 +6,11 @@ import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/features/people/data/directory.dart';
+import 'package:pilinarafuture/features/people/data/relationships.dart';
 import 'package:pilinarafuture/features/people/presentation/remarks.dart';
 import 'package:pilinarafuture/features/people/presentation/space_navigation.dart';
 import 'package:pilinarafuture/http/member.dart';
 import 'package:pilinarafuture/http/user.dart';
-import 'package:pilinarafuture/http/video.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/model_owner.dart';
 import 'package:pilinarafuture/models_new/space/space/data.dart';
@@ -259,10 +259,9 @@ class MemberController extends DetailPageModel<SpaceData, SpaceData?> {
 
   Future<void> _onBlock() async {
     final isBlocked = relation.value == 128;
-    final res = await VideoHttp.relationMod(
-      mid: mid,
-      act: isBlocked ? 6 : 5,
-      reSrc: 11,
+    final res = await activeRelationships.change(
+      mid,
+      isBlocked ? .unblock : .block,
     );
     if (res.isSuccess) {
       relation.value = isBlocked ? 0 : 128;
@@ -295,7 +294,7 @@ class MemberController extends DetailPageModel<SpaceData, SpaceData?> {
   }
 
   Future<void> onRemoveFan() async {
-    final res = await VideoHttp.relationMod(mid: mid, act: 7, reSrc: 11);
+    final res = await activeRelationships.change(mid, .removeFan);
     if (res.isSuccess) {
       isFollowed = null;
       if (relation.value == 4) {

@@ -3,10 +3,10 @@ import 'package:fixnum/fixnum.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/features/messages/application/conversation.dart';
+import 'package:pilinarafuture/features/people/data/relationships.dart';
 import 'package:pilinarafuture/grpc/bilibili/app/im/v1.pb.dart';
 import 'package:pilinarafuture/grpc/im.dart';
 import 'package:pilinarafuture/http/msg.dart';
-import 'package:pilinarafuture/http/video.dart';
 import 'package:pilinarafuture/models_new/msg/im_user_infos/datum.dart';
 
 final class ConversationRequests implements ConversationSource {
@@ -53,10 +53,9 @@ final class ConversationRequests implements ConversationSource {
     bool enabled,
   ) => switch (option) {
     .push => MsgHttp.setPushSs(setting: enabled ? 0 : 1, talkerUid: talkerUid),
-    .block => VideoHttp.relationMod(
-      mid: talkerUid,
-      act: enabled ? 5 : 6,
-      reSrc: 11,
+    .block => activeRelationships.change(
+      talkerUid,
+      enabled ? .block : .unblock,
     ),
     .pin =>
       enabled

@@ -1,19 +1,23 @@
-import 'package:pilinarafuture/http/fav.dart';
-
 import 'dart:io';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive.dart';
+
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/features/people/application/relationships.dart';
+import 'package:pilinarafuture/features/people/data/directory.dart';
+import 'package:pilinarafuture/features/people/data/relationships.dart';
+import 'package:pilinarafuture/features/video/data/parts.dart';
 import 'package:pilinarafuture/http/api.dart';
 import 'package:pilinarafuture/http/client.dart';
+import 'package:pilinarafuture/http/fav.dart';
 import 'package:pilinarafuture/http/member.dart';
 import 'package:pilinarafuture/http/reply.dart';
-import 'package:pilinarafuture/features/video/data/parts.dart';
-import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/http/user.dart';
 import 'package:pilinarafuture/storage/boxes.dart';
+import 'package:pilinarafuture/utils/accounts/account.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -24,6 +28,7 @@ void main() {
     temp = await Directory.systemTemp.createTemp('feature-contract-');
     Hive.init(temp.path);
     localBoxes.setting = await Hive.openBox('setting');
+    localBoxes.localCache = await Hive.openBox('localCache');
     biliHttp.api.interceptors.add(
       InterceptorsWrapper(
         onRequest: (options, handler) {
@@ -38,6 +43,60 @@ void main() {
     await networkSession.close();
     await Hive.close();
     await temp.delete(recursive: true);
+  });
+
+  test('relation operations preserve legacy verbs, fields and actor', () async {
+    final owner = activeAccounts.main;
+    final actor = LoginAccount(
+      BiliCookieJar.fromJson({'DedeUserID': '17', 'bili_jct': 'test'}),
+      null,
+      null,
+      null,
+      'test',
+    );
+    activeAccounts.apply({.main: actor}, hasLogin: true);
+    addTearDown(
+      () => activeAccounts.apply({.main: owner}, hasLogin: owner.isLogin),
+    );
+    final session = activeRelationships;
+    body = {
+      'code': 0,
+      'data': {'attribute': 2},
+    };
+    expect((await session.read(42)).data.attribute, 2);
+    expect(requests.single.method, 'GET');
+    expect(requests.single.path, Api.relation);
+    expect(requests.single.queryParameters['fid'], 42);
+    body = {'code': 0};
+    for (final (action, code) in <(RelationChange, int)>[
+      (.follow, 1),
+      (.unfollow, 2),
+      (.block, 5),
+      (.unblock, 6),
+      (.removeFan, 7),
+    ]) {
+      expect((await session.change(42, action)).isSuccess, isTrue);
+      final request = requests.last;
+      expect(request.method, 'POST');
+      expect(request.path, Api.relationMod);
+      expect(request.data['act'], code);
+      if (action == .block) expect(people.blocked, contains(42));
+      if (action == .unblock) expect(people.blocked, isNot(contains(42)));
+      expect(request.data['fid'], 42);
+      expect(request.data['re_src'], 11);
+      expect(request.data['csrf'], actor.csrf);
+    }
+    await session.change(42, .addSpecial);
+    expect(requests.last.path, Api.addSpecial);
+    await session.change(42, .removeSpecial);
+    expect(requests.last.path, Api.delSpecial);
+    await session.setGroups(42, [-10, 7]);
+    expect(requests.last.path, Api.addUsers);
+    expect(requests.last.data['tagids'], '-10,7');
+    expect(requests.last.data['fids'], '42');
+    await session.setGroups(42, []);
+    expect(requests.last.data['tagids'], '0');
+    expect(requests.every((o) => identical(o.extra['account'], actor)), isTrue);
   });
 
   test(

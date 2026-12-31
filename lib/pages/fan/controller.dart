@@ -2,8 +2,8 @@ import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 
 import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/people/data/relationships.dart';
 import 'package:pilinarafuture/http/fan.dart';
-import 'package:pilinarafuture/http/video.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/follow/data.dart';
 import 'package:pilinarafuture/pages/follow_type/controller.dart';
@@ -23,7 +23,7 @@ class FansController extends FollowTypeController {
   Future<void> onRemoveFan(int mid) async {
     if (!isOwner || !current || !_pending.add(mid)) return;
     try {
-      final res = await VideoHttp.relationMod(mid: mid, act: 7, reSrc: 11);
+      final res = await activeRelationships.change(mid, .removeFan);
       if (!current) return;
       if (res.isSuccess) {
         final removed = removeRows((item) => item.mid == mid);

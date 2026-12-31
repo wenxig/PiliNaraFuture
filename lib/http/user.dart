@@ -1,7 +1,10 @@
-import 'package:pilinarafuture/http/transport/response.dart';
+import 'package:dio/dio.dart';
+
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/http/api.dart';
 import 'package:pilinarafuture/http/client.dart';
-import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/http/transport/response.dart';
 import 'package:pilinarafuture/models/user/info.dart';
 import 'package:pilinarafuture/models/user/stat.dart';
 import 'package:pilinarafuture/models_new/coin_log/data.dart';
@@ -10,16 +13,13 @@ import 'package:pilinarafuture/models_new/history/data.dart';
 import 'package:pilinarafuture/models_new/later/data.dart';
 import 'package:pilinarafuture/models_new/login_log/data.dart';
 import 'package:pilinarafuture/models_new/media_list/data.dart';
-import 'package:pilinarafuture/models_new/relation/data.dart';
 import 'package:pilinarafuture/models_new/space_setting/data.dart';
 import 'package:pilinarafuture/models_new/sub/sub/data.dart';
 import 'package:pilinarafuture/models_new/user_real_name/data.dart';
 import 'package:pilinarafuture/models_new/video/video_tag/data.dart';
-import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/utils/accounts/account.dart';
 import 'package:pilinarafuture/utils/app_sign.dart';
 import 'package:pilinarafuture/utils/wbi_sign.dart';
-import 'package:dio/dio.dart';
 
 abstract final class UserHttp {
   static Future<LoadingState<UserInfoData>> userInfo({
@@ -175,14 +175,6 @@ abstract final class UserHttp {
       ),
     );
     return res.acknowledge();
-  }
-
-  static Future<LoadingState<RelationData>> userRelation(int mid) async {
-    final res = await biliHttp.get(
-      Api.relation,
-      queryParameters: {'fid': mid},
-    );
-    return res.payload(RelationData.fromJson);
   }
 
   // 搜索历史记录

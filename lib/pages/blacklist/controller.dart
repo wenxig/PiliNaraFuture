@@ -5,8 +5,8 @@ import 'package:pilinarafuture/design/confirm_dialog.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/features/people/data/directory.dart';
+import 'package:pilinarafuture/features/people/data/relationships.dart';
 import 'package:pilinarafuture/http/black.dart';
-import 'package:pilinarafuture/http/video.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/blacklist/data.dart';
 import 'package:pilinarafuture/models_new/blacklist/list.dart';
@@ -49,7 +49,7 @@ class BlackListController extends ListPageModel<BlackListData, BlackListItem> {
       title: Text(tr('pages.blacklist.controller.text_1b637609', [name])),
     );
     if (confirm) {
-      final result = await VideoHttp.relationMod(mid: mid, act: 6, reSrc: 11);
+      final result = await activeRelationships.change(mid, .unblock);
       if (result.isSuccess) {
         if (disposed) return true;
         final items = loadingState.value.dataOrNull;

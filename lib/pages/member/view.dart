@@ -24,6 +24,7 @@ import 'package:pilinarafuture/design/motion/pages.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/dynamics/presentation/navigation.dart';
+import 'package:pilinarafuture/features/people/data/relationships.dart';
 import 'package:pilinarafuture/features/people/presentation/space_navigation.dart';
 import 'package:pilinarafuture/http/live.dart';
 import 'package:pilinarafuture/http/user.dart';
@@ -722,7 +723,7 @@ class _MemberPageState extends State<MemberPage>
       onShow();
       return;
     }
-    final res = await UserHttp.userRelation(_mid);
+    final res = await activeRelationships.read(_mid);
     if (res case Success(:final response)) {
       if (response.mtime == null) return;
       _cacheFollowTime =

@@ -12,6 +12,7 @@ import 'package:pilinarafuture/design/confirm_dialog.dart';
 import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/people/data/relationships.dart';
 import 'package:pilinarafuture/http/dynamics.dart';
 import 'package:pilinarafuture/http/member.dart';
 import 'package:pilinarafuture/http/user.dart';
@@ -101,7 +102,7 @@ abstract final class RequestUtils {
     }
     feedBack();
     if (!isFollow) {
-      final res = await VideoHttp.relationMod(mid: mid, act: 1, reSrc: 11);
+      final res = await activeRelationships.change(mid, .follow);
       if (res.isSuccess) {
         SmartDialog.showToast(tr('utils.request_utils.showtoast_abf555e5'));
         afterMod?.call(2);
@@ -110,7 +111,7 @@ abstract final class RequestUtils {
       }
     } else {
       if (followStatus?.tag == null) {
-        final res = await UserHttp.userRelation(mid);
+        final res = await activeRelationships.read(mid);
         if (res case Success(:final response)) {
           followStatus = response;
         } else {
@@ -131,9 +132,9 @@ abstract final class RequestUtils {
               DialogOption(
                 onPressed: () async {
                   finishRoute(context);
-                  final res = await MemberHttp.specialAction(
-                    fid: mid,
-                    isAdd: !isSpecialFollowed,
+                  final res = await activeRelationships.change(
+                    mid,
+                    isSpecialFollowed ? .removeSpecial : .addSpecial,
                   );
                   if (res.isSuccess) {
                     SmartDialog.showToast(
@@ -196,11 +197,7 @@ abstract final class RequestUtils {
               DialogOption(
                 onPressed: () async {
                   finishRoute(context);
-                  final res = await VideoHttp.relationMod(
-                    mid: mid,
-                    act: 2,
-                    reSrc: 11,
-                  );
+                  final res = await activeRelationships.change(mid, .unfollow);
                   if (res.isSuccess) {
                     SmartDialog.showToast(
                       tr('utils.request_utils.showtoast_4ee372ad'),

@@ -1,16 +1,17 @@
-import 'package:pilinarafuture/features/people/data/directory.dart';
-import 'package:pilinarafuture/http/client_ids.dart';
+import 'package:dio/dio.dart';
 
-import 'dart:convert';
-
-import 'package:pilinarafuture/http/transport/response.dart';
 import 'package:pilinarafuture/common/constants.dart';
-import 'package:pilinarafuture/http/api.dart';
-import 'package:pilinarafuture/http/endpoint.dart';
-import 'package:pilinarafuture/http/browser_ua.dart';
-import 'package:pilinarafuture/http/constants.dart';
-import 'package:pilinarafuture/http/client.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/features/people/data/directory.dart';
+import 'package:pilinarafuture/http/api.dart';
+import 'package:pilinarafuture/http/bangumi_roaming.dart';
+import 'package:pilinarafuture/http/browser_ua.dart';
+import 'package:pilinarafuture/http/client.dart';
+import 'package:pilinarafuture/http/client_ids.dart';
+import 'package:pilinarafuture/http/constants.dart';
+import 'package:pilinarafuture/http/endpoint.dart';
+import 'package:pilinarafuture/http/transport/response.dart';
 import 'package:pilinarafuture/models/common/account_type.dart';
 import 'package:pilinarafuture/models/common/video/video_type.dart';
 import 'package:pilinarafuture/models/home/rcmd/result.dart';
@@ -30,16 +31,13 @@ import 'package:pilinarafuture/models_new/video/video_note_list/data.dart';
 import 'package:pilinarafuture/models_new/video/video_play_info/data.dart';
 import 'package:pilinarafuture/models_new/video/video_relation/data.dart';
 import 'package:pilinarafuture/models_new/video/video_shot/data.dart';
-import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/utils/app_sign.dart';
 import 'package:pilinarafuture/utils/extension/string_ext.dart';
 import 'package:pilinarafuture/utils/id_utils.dart';
+import 'package:pilinarafuture/utils/parse_int.dart';
 import 'package:pilinarafuture/utils/recommend_filter.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
-import 'package:pilinarafuture/utils/parse_int.dart';
 import 'package:pilinarafuture/utils/wbi_sign.dart';
-import 'package:pilinarafuture/http/bangumi_roaming.dart';
-import 'package:dio/dio.dart';
 
 class HotVideoListData {
   const HotVideoListData({
@@ -666,55 +664,6 @@ abstract final class VideoHttp {
       },
     );
     return res.acknowledge();
-  }
-
-  // 操作用户关系
-  static Future<LoadingState<void>> relationMod({
-    required int mid,
-    required int act,
-    required int reSrc,
-  }) async {
-    final isBlock = act == 5;
-    if (isBlock && !activeAccounts.main.isLogin) {
-      await people.block(mid);
-      return const Success(null);
-    }
-    final res = await biliHttp.post(
-      Api.relationMod,
-      queryParameters: {
-        'statistics': '{"appId":100,"platform":5}',
-        'x-bili-device-req-json':
-            '{"platform":"web","device":"pc","spmid":"333.1387"}',
-      },
-      data: {
-        'fid': mid,
-        'act': act,
-        're_src': reSrc,
-        'gaia_source': 'web_main',
-        'spmid': '333.1387',
-        'extend_content': jsonEncode({
-          "entity": "user",
-          "entity_id": mid,
-          'fp': BrowserUa.pc,
-        }),
-        'csrf': activeAccounts.main.csrf,
-      },
-      options: Options(
-        contentType: Headers.formUrlEncodedContentType,
-        headers: {
-          'origin': 'https://space.bilibili.com',
-          'referer': 'https://space.bilibili.com/$mid/dynamic',
-          'user-agent': BrowserUa.pc,
-        },
-      ),
-    );
-    if (res.failure case final problem?) return problem;
-    if (isBlock) {
-      await people.block(mid);
-    } else if (act == 6) {
-      await people.unblock(mid);
-    }
-    return const Success(null);
   }
 
   static Future<void> roomEntryAction({required Object roomId}) {

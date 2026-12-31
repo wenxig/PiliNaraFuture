@@ -11,6 +11,7 @@ import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/features/accounts/presentation/anonymity.dart';
 import 'package:pilinarafuture/features/people/data/directory.dart';
+import 'package:pilinarafuture/features/people/data/relationships.dart';
 import 'package:pilinarafuture/features/watch_later/presentation/actions.dart';
 import 'package:pilinarafuture/http/video.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
@@ -500,10 +501,9 @@ class VideoPopupMenu extends StatelessWidget {
                   TextButton(
                     onPressed: () async {
                       finishRoute(context);
-                      final res = await VideoHttp.relationMod(
-                        mid: videoItem.owner.mid!,
-                        act: 5,
-                        reSrc: 11,
+                      final res = await activeRelationships.change(
+                        videoItem.owner.mid!,
+                        .block,
                       );
                       if (res.isSuccess) {
                         onRemove?.call();
