@@ -8,6 +8,7 @@ import 'package:pilinarafuture/observability/export.dart';
 import 'package:pilinarafuture/observability/performance.dart';
 import 'package:pilinarafuture/pages/setting/catalog.dart';
 import 'package:pilinarafuture/pages/setting/pages/performance.dart';
+import 'package:pilinarafuture/pages/setting/pages/performance_summary.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 
 void main() {
@@ -35,6 +36,7 @@ void main() {
         final monitor = PerformanceMonitor()..scene = Scene.settings;
         addTearDown(monitor.dispose);
         Map? saved;
+        String? summary;
         await tester.binding.setSurfaceSize(const Size(360, 740));
         addTearDown(() => tester.binding.setSurfaceSize(null));
         Widget app() => MaterialApp(
@@ -42,7 +44,11 @@ void main() {
             data: MediaQueryData(disableAnimations: reduced),
             child: PerformancePage(
               monitor: monitor,
-              save: (report) async {
+              save: (report, format) async {
+                if (format == PerformanceFormat.txt) {
+                  summary = report.readable;
+                  return;
+                }
                 saved = jsonDecode(utf8.decode(encodeReport(report))) as Map;
               },
             ),
@@ -76,6 +82,11 @@ void main() {
         expect(monitor.report, isNotNull);
         await tester.tap(find.text(tr('performance.export')));
         await tester.pumpAndSettle();
+        await tester.tap(find.text(tr('performance.exportText')));
+        await tester.pumpAndSettle();
+        expect(summary, contains(tr('performance.imageCache')));
+        expect(summary, contains(tr('performance.op.seek')));
+        expect(summary, contains('P95'));
         expect(saved!['schema'], 1);
         expect(saved!['build'], 'debug');
         expect(saved!['platform'], isA<String>());
@@ -113,7 +124,7 @@ void main() {
             data: const MediaQueryData(textScaler: TextScaler.linear(2)),
             child: PerformancePage(
               monitor: monitor,
-              save: (report) async => throw StateError('sensitive'),
+              save: (report, format) async => throw StateError('sensitive'),
             ),
           ),
         ),

@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/foundation.dart' show compute;
 import 'package:material_ui/material_ui.dart';
 import 'package:pilinarafuture/common/app_motion.dart';
@@ -5,12 +7,18 @@ import 'package:pilinarafuture/common/widgets/list_morph.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/observability/export.dart';
 import 'package:pilinarafuture/observability/performance.dart';
+import 'package:pilinarafuture/pages/setting/pages/performance_summary.dart';
 import 'package:pilinarafuture/utils/storage_utils.dart';
 
-Future<void> _export(PerformanceReport report) async {
-  final bytes = await compute(encodeReport, report);
+enum PerformanceFormat { json, txt }
+
+Future<void> _export(PerformanceReport report, PerformanceFormat format) async {
+  final bytes = switch (format) {
+    PerformanceFormat.json => await compute(encodeReport, report),
+    PerformanceFormat.txt => utf8.encode(report.readable),
+  };
   await StorageUtils.saveBytes2File(
-    name: 'PiliNara-performance.json',
+    name: 'PiliNara-performance.${format.name}',
     bytes: bytes,
   );
 }
@@ -19,7 +27,7 @@ class PerformancePage extends StatefulWidget {
   const PerformancePage({super.key, this.monitor, this.save = _export});
 
   final PerformanceMonitor? monitor;
-  final Future<void> Function(PerformanceReport) save;
+  final Future<void> Function(PerformanceReport, PerformanceFormat) save;
 
   @override
   State<PerformancePage> createState() => _PerformancePageState();
@@ -30,11 +38,11 @@ class _PerformancePageState extends State<PerformancePage> {
 
   bool _saving = false;
 
-  Future<void> _save(PerformanceReport report) async {
+  Future<void> _save(PerformanceReport report, PerformanceFormat format) async {
     if (_saving) return;
     setState(() => _saving = true);
     try {
-      await widget.save(report);
+      await widget.save(report, format);
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -128,7 +136,10 @@ class _PerformancePageState extends State<PerformancePage> {
                                 FilledButton.icon(
                                   onPressed: _saving
                                       ? null
-                                      : () => _save(report),
+                                      : () => _save(
+                                          report,
+                                          PerformanceFormat.json,
+                                        ),
                                   icon: const Icon(Icons.save_alt),
                                   label: Text(
                                     tr(
@@ -137,6 +148,17 @@ class _PerformancePageState extends State<PerformancePage> {
                                           : 'performance.export',
                                     ),
                                   ),
+                                ),
+                              if (report != null)
+                                FilledButton.tonalIcon(
+                                  onPressed: _saving
+                                      ? null
+                                      : () => _save(
+                                          report,
+                                          PerformanceFormat.txt,
+                                        ),
+                                  icon: const Icon(Icons.notes_rounded),
+                                  label: Text(tr('performance.exportText')),
                                 ),
                               if (report != null)
                                 OutlinedButton.icon(
@@ -200,16 +222,28 @@ class _PerformancePageState extends State<PerformancePage> {
         style: theme.textTheme.bodySmall,
       );
     }
-    final lost = report.unreportedFrames + report.omittedFrames;
-    if (lost + report.omittedSpans + report.estimatedRefreshRates > 0) {
-      yield Text(
-        tr('performance.partial', [
-          lost,
-          report.omittedSpans,
-          report.estimatedRefreshRates,
-        ]),
-        style: theme.textTheme.bodySmall,
-      );
+    if (report.lossNote case final note?) {
+      yield Text(note, style: theme.textTheme.bodySmall);
+    }
+    Widget details(String key, Iterable<String> lines) => MorphExpansionTile(
+      title: Text(tr(key)),
+      childrenPadding: const EdgeInsets.symmetric(horizontal: 12),
+      children: [
+        for (final line in lines)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: Text(line),
+            ),
+          ),
+      ],
+    );
+    if (report.slowFrames.isNotEmpty) {
+      yield details('performance.slowFrames', report.frameLines);
+    }
+    if (report.resources.isNotEmpty) {
+      yield details('performance.resources', report.resourceLines);
     }
     if (report.scenes.isNotEmpty) {
       yield title('performance.scenes');
@@ -219,7 +253,7 @@ class _PerformancePageState extends State<PerformancePage> {
         yield MorphExpansionTile(
           key: ValueKey(entry.key),
           title: Text(tr('performance.scene.${entry.key.name}')),
-          trailing: Text(_ratio(entry.value)),
+          trailing: Text(entry.value.ratio),
           childrenPadding: const EdgeInsets.symmetric(horizontal: 12),
           children: [_Frames(entry.value)],
         );
@@ -231,6 +265,9 @@ class _PerformancePageState extends State<PerformancePage> {
       tr('performance.operationHelp'),
       style: theme.textTheme.bodySmall,
     );
+    if (report.slowOperations.isNotEmpty) {
+      yield details('performance.slowOperations', report.operationLines);
+    }
     final operations = report.operations.entries.toList()
       ..sort(
         (a, b) => (b.value.duration.percentile(95) ?? -1).compareTo(
@@ -242,26 +279,16 @@ class _PerformancePageState extends State<PerformancePage> {
       yield MorphExpansionTile(
         key: ValueKey(entry.key),
         title: Text(tr('performance.op.${entry.key.name}')),
-        trailing: Text(_ms(stats.duration.percentile(95))),
+        trailing: Text(milliseconds(stats.duration.percentile(95))),
         childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
         children: [
           _DistributionLine(tr('performance.success'), stats.duration),
-          Text(
-            tr('performance.counts', [
-              for (final outcome in Outcome.values) stats.outcomes[outcome],
-            ]),
-          ),
+          Text(stats.counts),
         ],
       );
     }
   }
 }
-
-String _ms(int? us) =>
-    us == null ? '—' : '${(us / 1000).toStringAsFixed(2)} ms';
-
-String _ratio(FrameStats frames) =>
-    '${(frames.overBudget * 100 / frames.count).toStringAsFixed(1)}%';
 
 class _Frames extends StatelessWidget {
   const _Frames(this.stats);
@@ -269,27 +296,15 @@ class _Frames extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final rates = stats.refreshRates;
-    String hz(double value) => '${value.toStringAsFixed(1)} Hz';
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          tr('performance.missed', [
-            stats.overBudget,
-            stats.count,
-            _ratio(stats),
-            rates.length == 1
-                ? hz(rates.first)
-                : '${hz(rates.first)} – ${hz(rates.last)}',
-          ]),
-        ),
+        Text(stats.description),
         const SizedBox(height: 6),
         LinearProgressIndicator(value: stats.overBudget / stats.count),
         const SizedBox(height: 8),
-        _DistributionLine(tr('performance.ui'), stats.build),
-        _DistributionLine(tr('performance.raster'), stats.raster),
-        _DistributionLine(tr('performance.total'), stats.total),
+        for (final (label, data) in stats.stages)
+          _DistributionLine(label, data),
       ],
     );
   }
@@ -308,7 +323,8 @@ class _DistributionLine extends StatelessWidget {
       runSpacing: 4,
       children: [
         Text(label, style: Theme.of(context).textTheme.labelLarge),
-        for (final p in [50, 95, 99]) Text('P$p ${_ms(data.percentile(p))}'),
+        for (final p in [50, 95, 99])
+          Text('P$p ${milliseconds(data.percentile(p))}'),
       ],
     ),
   );
