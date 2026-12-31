@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/http/client_ids.dart';
 import 'dart:convert';
 
 import 'package:pilinarafuture/http/transport/response.dart';
@@ -317,8 +318,8 @@ abstract final class VideoHttp {
       );
     }
 
-    final dmImgStr = Utils.base64EncodeRandomString(16, 64);
-    final dmCoverImgStr = Utils.base64EncodeRandomString(32, 128);
+    final dmImgStr = ClientIds.imageParameter(16, 64);
+    final dmCoverImgStr = ClientIds.imageParameter(32, 128);
     final params = await WbiSign.makSign({
       'avid': ?avid,
       'bvid': ?bvid,

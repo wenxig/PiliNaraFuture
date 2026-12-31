@@ -1,3 +1,5 @@
+import 'package:pilinarafuture/http/client_ids.dart';
+
 import 'dart:convert';
 
 import 'package:pilinarafuture/common/constants.dart';
@@ -5,9 +7,8 @@ import 'package:pilinarafuture/grpc/bilibili/metadata.pb.dart';
 import 'package:pilinarafuture/grpc/bilibili/metadata/device.pb.dart';
 import 'package:pilinarafuture/grpc/bilibili/metadata/fawkes.pb.dart';
 import 'package:pilinarafuture/grpc/bilibili/metadata/locale.pb.dart';
-import 'package:pilinarafuture/grpc/bilibili/metadata/network.pb.dart' as network;
-import 'package:pilinarafuture/utils/accounts/account.dart';
-import 'package:pilinarafuture/utils/utils.dart';
+import 'package:pilinarafuture/grpc/bilibili/metadata/network.pb.dart'
+    as network;
 
 abstract final class GrpcHeaders {
   static const _build = 2001100;
@@ -17,7 +18,7 @@ abstract final class GrpcHeaders {
   static const _device = 'android';
 
   static String get _traceId => Constants.traceId;
-  static String get _sessionId => Utils.generateRandomString(8);
+  static String get _sessionId => ClientIds.nonce(8);
 
   static final Map<String, String> _base = {
     'grpc-encoding': 'gzip',
@@ -49,18 +50,20 @@ abstract final class GrpcHeaders {
     ).writeToBuffer(),
   );
 
-  static Map<String, String> newHeaders(Account account) {
+  static Map<String, String> newHeaders({
+    required String buvid,
+    required String? accessKey,
+  }) {
     return {
       ..._base,
-      if (account.accessKey != null)
-        'authorization': 'identify_v1 ${account.accessKey}',
-      'buvid': account.buvid,
+      if (accessKey != null) 'authorization': 'identify_v1 $accessKey',
+      'buvid': buvid,
       'x-bili-fawkes-req-bin': fawkes,
       'x-bili-device-bin': base64Encode(
         Device(
           appId: 5,
           build: _build,
-          buvid: account.buvid,
+          buvid: buvid,
           mobiApp: _mobiApp,
           platform: _device,
           channel: _biliChannel,
@@ -72,12 +75,12 @@ abstract final class GrpcHeaders {
       ),
       'x-bili-metadata-bin': base64Encode(
         Metadata(
-          accessKey: account.accessKey,
+          accessKey: accessKey,
           mobiApp: _mobiApp,
           device: _device,
           build: _build,
           channel: _biliChannel,
-          buvid: account.buvid,
+          buvid: buvid,
           platform: _device,
         ).writeToBuffer(),
       ),

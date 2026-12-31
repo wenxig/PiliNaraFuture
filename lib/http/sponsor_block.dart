@@ -10,7 +10,7 @@ import 'package:pilinarafuture/models_new/sponsor_block/segment_item.dart';
 import 'package:pilinarafuture/models_new/sponsor_block/user_info.dart';
 import 'package:pilinarafuture/utils/accounts/account.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
-import 'package:pilinarafuture/utils/utils.dart';
+import 'package:pilinarafuture/utils/extension/string_ext.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
 
@@ -122,7 +122,7 @@ abstract final class SponsorBlock {
       if (res.statusCode == 200 &&
           (res.data is num ||
               (res.data is String &&
-                  Utils.isStringNumeric((res.data as String).trim())))) {
+                  isNumericLabel((res.data as String).trim())))) {
         return const Success(null);
       }
       return getErrMsg(res);

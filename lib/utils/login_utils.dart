@@ -14,9 +14,6 @@ import 'package:pilinarafuture/utils/accounts/account.dart';
 import 'package:pilinarafuture/utils/linux_cookie_manager.dart';
 import 'package:pilinarafuture/utils/request_utils.dart';
 import 'package:pilinarafuture/storage/boxes.dart';
-import 'package:pilinarafuture/utils/utils.dart';
-import 'package:collection/collection.dart';
-import 'package:crypto/crypto.dart' show Digest;
 import 'package:flutter_inappwebview/flutter_inappwebview.dart' as web;
 import 'package:get/get.dart';
 
@@ -81,46 +78,5 @@ abstract final class LoginUtils {
         ).deleteAllCookies(),
       localBoxes.userInfo.delete('userInfoCache'),
     ]);
-  }
-
-  static String generateBuvid() {
-    final md5Str = Digest(
-      List.generate(16, (_) => Utils.random.nextInt(256)),
-    ).toString().toUpperCase();
-    return 'XY${md5Str[2]}${md5Str[12]}${md5Str[22]}$md5Str';
-  }
-
-  // static String getUUID() {
-  //   return const Uuid().v4().replaceAll('-', '');
-  // }
-
-  // static String generateBuvid() {
-  //   String uuid = getUUID() + getUUID();
-  //   return 'XY${uuid.substring(0, 35).toUpperCase()}';
-  // }
-
-  static String genDeviceId() {
-    // https://github.com/bilive/bilive_client/blob/2873de0532c54832f5464a4c57325ad9af8b8698/bilive/lib/app_client.ts#L62
-    final time = DateTime.now();
-
-    final List<int> bytes = [
-      ...Iterable.generate(16, (_) => Utils.random.nextInt(256)),
-      _dec2bcd(time.year ~/ 100),
-      _dec2bcd(time.year % 100),
-      _dec2bcd(time.month),
-      _dec2bcd(time.day),
-      _dec2bcd(time.hour),
-      _dec2bcd(time.minute),
-      _dec2bcd(time.second),
-      ...Iterable.generate(8, (_) => Utils.random.nextInt(256)),
-    ];
-    final check = (bytes.sum & 0xFF).toRadixString(16).padLeft(2, '0');
-
-    return Digest(bytes).toString() + check;
-  }
-
-  static int _dec2bcd(int dec) {
-    assert(0 <= dec && dec < 100);
-    return ((dec ~/ 10) << 4) | (dec % 10);
   }
 }

@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/http/client_ids.dart';
 import 'package:pilinarafuture/http/transport/response.dart';
 import 'package:pilinarafuture/features/dynamics/application/feed_pages.dart';
 import 'package:pilinarafuture/features/dynamics/data/preferences.dart';
@@ -31,7 +32,6 @@ import 'package:pilinarafuture/models_new/dynamic/dyn_topic_top/top_details.dart
 import 'package:pilinarafuture/models_new/dynamic/dyn_topic_top/topic_item.dart';
 import 'package:pilinarafuture/models_new/followee_votes/vote.dart';
 import 'package:pilinarafuture/utils/accounts.dart';
-import 'package:pilinarafuture/utils/utils.dart';
 import 'package:pilinarafuture/utils/wbi_sign.dart';
 import 'package:dio/dio.dart';
 
@@ -197,7 +197,7 @@ abstract final class DynamicsHttp {
           'pics': ?pics,
           "attach_card": attachCard,
           "upload_id":
-              "${rid != null ? 0 : mid}_${DateTime.now().millisecondsSinceEpoch ~/ 1000}_${Utils.random.nextInt(9000) + 1000}",
+              ClientIds.dynamicRequestId(rid != null ? 0 : mid),
           "meta": {
             "app_meta": {"from": "create.dynamic.web", "mobi_app": "web"},
           },
@@ -647,7 +647,7 @@ abstract final class DynamicsHttp {
     Map? attachCard,
   }) async {
     final uploadId =
-        "${Accounts.main.mid}_${DateTime.now().millisecondsSinceEpoch ~/ 1000}_${Utils.random.nextInt(9000) + 1000}";
+        ClientIds.dynamicRequestId(Accounts.main.mid);
     final res = await Request().post(
       Api.editDyn,
       queryParameters: await WbiSign.makSign({

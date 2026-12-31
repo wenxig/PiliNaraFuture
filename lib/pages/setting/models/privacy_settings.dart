@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/http/client_ids.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/grpc/bilibili/app/im/v1.pbenum.dart';
@@ -9,7 +10,6 @@ import 'package:pilinarafuture/pages/setting/models/model.dart';
 import 'package:pilinarafuture/utils/accounts.dart';
 import 'package:pilinarafuture/utils/accounts/account.dart';
 import 'package:pilinarafuture/utils/accounts/api_type.dart';
-import 'package:pilinarafuture/utils/login_utils.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart' hide StatefulBuilder;
@@ -136,7 +136,7 @@ void _showBuvidDialog(BuildContext context, VoidCallback setState) {
                         labelStyle: theme.textTheme.titleMedium,
                         suffixIcon: IconButton(
                           onPressed: () =>
-                              i.$2.text = LoginUtils.generateBuvid(),
+                              i.$2.text = ClientIds.generateBuvid(),
                           iconSize: 24,
                           tooltip: tr(
                             'pages.setting.models.privacy_settings.tooltip_75ca4f92',

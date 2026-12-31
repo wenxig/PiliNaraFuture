@@ -13,7 +13,7 @@ import 'package:pilinarafuture/utils/accounts.dart';
 import 'package:pilinarafuture/design/image_dimensions.dart';
 import 'package:pilinarafuture/utils/extension/theme_ext.dart';
 import 'package:pilinarafuture/utils/scroll_offset_helper.dart';
-import 'package:pilinarafuture/utils/utils.dart';
+import 'package:pilinarafuture/utils/extension/string_ext.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:material_ui/material_ui.dart';
@@ -155,7 +155,7 @@ class _EpisodePanelState extends State<EpisodePanel> {
                         ? tr(
                             'pages.video.introduction.pgc.widgets.episode.text_e18ce0c3',
                             [
-                              Utils.isStringNumeric(_newEp!.title!)
+                              isNumericLabel(_newEp!.title!)
                                   ? tr(
                                       'pages.video.introduction.pgc.widgets.episode.argument_98c9f5be',
                                       [_newEp!.title],

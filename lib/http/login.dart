@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/http/client_ids.dart';
 import 'dart:convert';
 
 import 'package:pilinarafuture/http/transport/response.dart';
@@ -10,14 +11,12 @@ import 'package:pilinarafuture/models_new/login_devices/data.dart';
 import 'package:pilinarafuture/utils/accounts.dart';
 import 'package:pilinarafuture/utils/accounts/account.dart';
 import 'package:pilinarafuture/utils/app_sign.dart';
-import 'package:pilinarafuture/utils/login_utils.dart';
-import 'package:pilinarafuture/utils/utils.dart';
 import 'package:crypto/crypto.dart';
 import 'package:dio/dio.dart';
 import 'package:encrypt/encrypt.dart';
 
 abstract final class LoginHttp {
-  static final String deviceId = LoginUtils.genDeviceId();
+  static final String deviceId = ClientIds.genDeviceId();
   static String get _buvid => AnonymousAccount().buvid;
   static final Map<String, String> headers = {
     'buvid': _buvid,
@@ -73,7 +72,7 @@ abstract final class LoginHttp {
   // 获取salt与PubKey
   static Future getWebKey() async {
     final res = await Request().get(Api.getWebKey);
-    //data: {'disable_rcmd': 0, 'local_id': LoginUtils.generateBuvid()});
+    //data: {'disable_rcmd': 0, 'local_id': ClientIds.generateBuvid()});
     if (res.data['code'] == 0) {
       return {'status': true, 'data': res.data['data']};
     } else {
@@ -169,14 +168,14 @@ abstract final class LoginHttp {
       'dt': Uri.encodeComponent(
         Encrypter(
           RSA(publicKey: publicKey),
-        ).encrypt(Utils.generateRandomString(16)).base64,
+        ).encrypt(ClientIds.nonce(16)).base64,
       ),
       'from_pv': 'main.homepage.avatar-nologin.all.click',
       'from_url': Uri.encodeComponent('bilibili://pegasus/promo'),
       'gee_challenge': ?geeChallenge,
       'gee_seccode': ?geeSeccode,
       'gee_validate': ?geeValidate,
-      'local_id': _buvid, //LoginUtils.generateBuvid(),
+      'local_id': _buvid, //ClientIds.generateBuvid(),
       'mobi_app': 'android_hd',
       'password': passwordEncrypted,
       'permission': 'ALL',
@@ -241,7 +240,7 @@ abstract final class LoginHttp {
       'dt': Uri.encodeComponent(
         Encrypter(
           RSA(publicKey: publicKey),
-        ).encrypt(Utils.generateRandomString(16)).base64,
+        ).encrypt(ClientIds.nonce(16)).base64,
       ),
       'from_pv': 'main.my-information.my-login.0.click',
       'from_url': Uri.encodeComponent('bilibili://user_center/mine'),

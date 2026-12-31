@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'package:pilinarafuture/http/browser_ua.dart';
 import 'package:pilinarafuture/storage/boxes.dart';
 import 'package:pilinarafuture/utils/storage_key.dart';
-import 'package:pilinarafuture/utils/utils.dart';
+import 'package:pilinarafuture/utils/extension/string_ext.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/services.dart' show rootBundle;
 
@@ -407,7 +407,7 @@ abstract final class SponsorBlockServerStore {
         sw.stop();
         if (uptimeRes.statusCode == 200 &&
             uptimeRes.data is String &&
-            Utils.isStringNumeric((uptimeRes.data as String).trim())) {
+            isNumericLabel((uptimeRes.data as String).trim())) {
           return SponsorBlockProbeResult.ok(sw.elapsedMilliseconds);
         }
         return SponsorBlockProbeResult.fail(

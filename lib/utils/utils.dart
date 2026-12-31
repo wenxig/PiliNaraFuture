@@ -1,6 +1,7 @@
+import 'package:pilinarafuture/domain/random_text.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 
-import 'dart:convert' show JsonEncoder, base64;
+import 'dart:convert' show JsonEncoder;
 import 'dart:math' show Random;
 
 import 'package:pilinarafuture/common/constants.dart';
@@ -17,21 +18,7 @@ abstract final class Utils {
 
   static const jsonEncoder = JsonEncoder.withIndent('    ');
 
-  static final numericRegex = RegExp(r'^[\d\.]+$');
-  static bool isStringNumeric(String str) {
-    return numericRegex.hasMatch(str);
-  }
-
-  static String generateRandomString(int length) {
-    const characters = '0123456789abcdefghijklmnopqrstuvwxyz';
-
-    return String.fromCharCodes(
-      Iterable.generate(
-        length,
-        (_) => characters.codeUnitAt(random.nextInt(characters.length)),
-      ),
-    );
-  }
+  static String generateRandomString(int length) => randomText(random, length);
 
   static Future<void> copyText(
     String text, {
@@ -50,19 +37,6 @@ abstract final class Utils {
 
   static String makeHeroTag(dynamic v) {
     return v.toString() + random.nextInt(9999).toString();
-  }
-
-  static List<int> generateRandomBytes(int minLength, int maxLength) {
-    return List<int>.generate(
-      minLength + random.nextInt(maxLength - minLength + 1),
-      (_) => 0x26 + random.nextInt(0x59), // dm_img_str不能有`%`
-    );
-  }
-
-  static String base64EncodeRandomString(int minLength, int maxLength) {
-    final randomBytes = generateRandomBytes(minLength, maxLength);
-    final randomBase64 = base64.encode(randomBytes);
-    return randomBase64.substring(0, randomBase64.length - 2);
   }
 
   static String getFileName(String uri, {bool fileExt = true}) {

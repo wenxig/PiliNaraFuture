@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/http/client_ids.dart';
 import 'package:pilinarafuture/http/transport/response.dart';
 import 'package:pilinarafuture/features/dynamics/application/feed_pages.dart';
 import 'package:pilinarafuture/features/dynamics/data/preferences.dart';
@@ -39,7 +40,6 @@ import 'package:pilinarafuture/models_new/space/space_shop/data.dart';
 import 'package:pilinarafuture/models_new/upower_rank/data.dart';
 import 'package:pilinarafuture/utils/accounts.dart';
 import 'package:pilinarafuture/utils/app_sign.dart';
-import 'package:pilinarafuture/utils/utils.dart';
 import 'package:pilinarafuture/utils/wbi_sign.dart';
 import 'package:dio/dio.dart';
 
@@ -244,8 +244,8 @@ abstract final class MemberHttp {
     required int mid,
     String token = '',
   }) async {
-    String dmImgStr = Utils.base64EncodeRandomString(16, 64);
-    String dmCoverImgStr = Utils.base64EncodeRandomString(32, 128);
+    String dmImgStr = ClientIds.imageParameter(16, 64);
+    String dmCoverImgStr = ClientIds.imageParameter(32, 128);
     final params = await WbiSign.makSign({
       'mid': mid,
       'token': token,
@@ -297,8 +297,8 @@ abstract final class MemberHttp {
     String? specialType, // e.g. 'charging'
     ArchiveOrderTypeWeb order = .pubdate,
   }) async {
-    String dmImgStr = Utils.base64EncodeRandomString(16, 64);
-    String dmCoverImgStr = Utils.base64EncodeRandomString(32, 128);
+    String dmImgStr = ClientIds.imageParameter(16, 64);
+    String dmCoverImgStr = ClientIds.imageParameter(32, 128);
     final params = await WbiSign.makSign({
       'mid': mid,
       'ps': ps,
@@ -384,8 +384,8 @@ abstract final class MemberHttp {
   }) {
     final visibility = dynamicPreferences.snapshot();
     return loadDynamicPages(offset, (offset) async {
-      String dmImgStr = Utils.base64EncodeRandomString(16, 64);
-      String dmCoverImgStr = Utils.base64EncodeRandomString(32, 128);
+      String dmImgStr = ClientIds.imageParameter(16, 64);
+      String dmCoverImgStr = ClientIds.imageParameter(32, 128);
       final params = await WbiSign.makSign({
         'offset': offset ?? '',
         'host_mid': mid,

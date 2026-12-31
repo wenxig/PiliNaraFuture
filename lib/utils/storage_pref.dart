@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/http/client_ids.dart';
 import 'package:pilinarafuture/settings/layout_defaults.dart';
 import 'package:pilinarafuture/design/theme_option.dart';
 import 'package:pilinarafuture/settings/settings.dart';
@@ -43,12 +44,9 @@ import 'package:pilinarafuture/plugin/pl_player/models/play_repeat.dart';
 import 'package:pilinarafuture/utils/extension/iterable_ext.dart';
 import 'package:pilinarafuture/utils/extension/num_ext.dart';
 import 'package:pilinarafuture/utils/global_data.dart';
-import 'package:pilinarafuture/utils/login_utils.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/storage/boxes.dart';
 import 'package:pilinarafuture/utils/storage_key.dart';
-import 'package:pilinarafuture/utils/utils.dart';
-import 'package:crypto/crypto.dart';
 import 'package:flex_seed_scheme/flex_seed_scheme.dart' show FlexSchemeVariant;
 import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
@@ -422,9 +420,7 @@ abstract final class Pref {
   static String get blockUserID {
     String? blockUserID = prefs.stored(K.blockUserID);
     if (blockUserID == null || blockUserID.isEmpty) {
-      blockUserID = Digest(
-        List.generate(16, (_) => Utils.random.nextInt(256)),
-      ).toString();
+      blockUserID = ClientIds.blockUserId();
       prefs.write(K.blockUserID.to(blockUserID));
     }
     return blockUserID;
@@ -1266,7 +1262,7 @@ abstract final class Pref {
       prefs.write(K.buvid.to(value));
       _localCache.delete(SettingBoxKey.buvid);
     } else {
-      value = LoginUtils.generateBuvid();
+      value = ClientIds.generateBuvid();
       prefs.write(K.buvid.to(value));
     }
 

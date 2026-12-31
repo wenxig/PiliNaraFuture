@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/http/client_ids.dart';
 import 'package:pilinarafuture/utils/accounts/api_type.dart';
 import 'package:pilinarafuture/http/transport/executor.dart';
 import 'package:pilinarafuture/http/performance_interceptor.dart';
@@ -20,7 +21,6 @@ import 'package:pilinarafuture/utils/accounts/account_manager/account_mgr.dart';
 import 'package:pilinarafuture/utils/global_data.dart';
 import 'package:pilinarafuture/utils/login_utils.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
-import 'package:pilinarafuture/utils/utils.dart';
 import 'package:brotli/brotli.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:dio/dio.dart';
@@ -115,7 +115,7 @@ final class Request extends RequestExecutor {
       //     options: Options(extra: {'account': account}));
       // final String spmPrefix = _spmPrefixExp.firstMatch(html.data)!.group(1)!;
       final String randPngEnd = base64.encode([
-        ...Iterable<int>.generate(32, (_) => Utils.random.nextInt(256)),
+        ...ClientIds.bytes(32),
         0,
         0,
         0,
@@ -124,7 +124,7 @@ final class Request extends RequestExecutor {
         69,
         78,
         68,
-        ...Iterable<int>.generate(4, (_) => Utils.random.nextInt(256)),
+        ...ClientIds.bytes(4),
       ]);
 
       final jsonData = json.encode({

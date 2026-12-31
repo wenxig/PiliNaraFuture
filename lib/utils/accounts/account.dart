@@ -33,6 +33,9 @@ sealed class Account {
 
   Map<String, String> get grpcHeaders => throw UnimplementedError();
 
+  Map<String, String> _buildGrpcHeaders() =>
+      GrpcHeaders.newHeaders(buvid: buvid, accessKey: accessKey);
+
   bool get isLogin => throw UnimplementedError();
 
   int get mid => throw UnimplementedError();
@@ -70,7 +73,7 @@ class LoginAccount extends Account {
   set buvid(String value) {
     if (_buvid == value) return;
     _buvid = value;
-    grpcHeaders.addAll(GrpcHeaders.newHeaders(this));
+    grpcHeaders.addAll(_buildGrpcHeaders());
     onChange();
   }
 
@@ -97,7 +100,7 @@ class LoginAccount extends Account {
   };
 
   @override
-  late final Map<String, String> grpcHeaders = GrpcHeaders.newHeaders(this);
+  late final Map<String, String> grpcHeaders = _buildGrpcHeaders();
 
   @override
   late final String csrf =
@@ -179,7 +182,7 @@ class AnonymousAccount extends Account {
   final Map<String, String> headers = Constants.baseHeaders;
 
   @override
-  late final Map<String, String> grpcHeaders = GrpcHeaders.newHeaders(this);
+  late final Map<String, String> grpcHeaders = _buildGrpcHeaders();
 
   @override
   bool activated = true;
@@ -191,7 +194,7 @@ class AnonymousAccount extends Account {
   set buvid(String value) {
     if (_buvid == value) return;
     _buvid = value;
-    grpcHeaders.addAll(GrpcHeaders.newHeaders(this));
+    grpcHeaders.addAll(_buildGrpcHeaders());
     prefs.write(K.buvid.to(value));
   }
 
