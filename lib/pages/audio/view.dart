@@ -2,7 +2,6 @@ import 'dart:math' show min;
 
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
-import 'package:get/get.dart';
 import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
 import 'package:material_ui/material_ui.dart' hide DraggableScrollableSheet;
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
@@ -43,6 +42,7 @@ import 'package:pilinarafuture/plugin/pl_player/models/play_repeat.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/routes/_session/audio/input.dart';
 import 'package:pilinarafuture/runtime/feature_scope.dart';
+import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/services/live_pip_overlay_service.dart';
 import 'package:pilinarafuture/services/pip_overlay_service.dart';
 import 'package:pilinarafuture/services/shutdown_timer_service.dart';
@@ -75,6 +75,7 @@ class AudioPage extends StatefulWidget {
     Duration? start,
     String? audioUrl,
     int? extraId,
+    AudioOrigin? origin,
   }) {
     return nav.push(
       audioTarget(
@@ -88,6 +89,7 @@ class AudioPage extends StatefulWidget {
           start: start,
           audioUrl: audioUrl,
           extraId: extraId,
+          origin: origin,
         ),
       ),
     );
@@ -103,11 +105,8 @@ extension _ListOrderExt on ListOrder {
   ][value];
 }
 
-class _AudioPageState extends State<AudioPage> {
-  late final _controller = Get.put(
-    AudioController(widget.input),
-    tag: widget.input.heroTag,
-  );
+class _AudioPageState extends State<AudioPage> with ModelOwner {
+  late final _controller = own(AudioController(widget.input));
   late bool isPortrait;
   late ColorScheme colorScheme;
   late EdgeInsets padding;

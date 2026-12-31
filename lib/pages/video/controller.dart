@@ -232,18 +232,18 @@ class VideoDetailController extends GetxController
   bool _initialProgressSelected = false;
   int _sourceRevision = 0;
   Duration? playedTime;
-  bool _acceptingAudioSync = false;
+  Object? _audioOrigin;
   Duration? _pendingAudioSyncPosition;
 
   void syncPositionFromAudio(Duration position) {
-    if (!_acceptingAudioSync) return;
+    if (_audioOrigin == null) return;
     playedTime = position;
     _pendingAudioSyncPosition = position;
     _playbackResume.cancel();
   }
 
   Duration? consumePendingAudioSyncPosition() {
-    _acceptingAudioSync = false;
+    _audioOrigin = null;
     final pos = _pendingAudioSyncPosition;
     _pendingAudioSyncPosition = null;
     return pos;
@@ -2262,7 +2262,7 @@ class VideoDetailController extends GetxController
     animController = null;
     subtitles.clear();
     subtitleLibrary.clear();
-    _acceptingAudioSync = false;
+    _audioOrigin = null;
     _pendingAudioSyncPosition = null;
     danmakuMaskController.dispose();
   }
@@ -2315,7 +2315,7 @@ class VideoDetailController extends GetxController
     }
 
     playedTime = null;
-    _acceptingAudioSync = false;
+    _audioOrigin = null;
     _pendingAudioSyncPosition = null;
     _sourceRevision++;
     _partResumeChecked = true;
@@ -2617,14 +2617,24 @@ class VideoDetailController extends GetxController
       } catch (_) {}
     }
     _pendingAudioSyncPosition = null;
-    _acceptingAudioSync = _autoPlay.value;
+    final origin = _audioOrigin = _autoPlay.value ? Object() : null;
     AudioPage.toAudioPage(
       itemType: 1,
       id: id,
       oid: aid,
       subId: [cid.value],
       from: from,
-      heroTag: _autoPlay.value ? heroTag : null,
+      heroTag: origin != null ? heroTag : null,
+      origin: origin == null
+          ? null
+          : (
+              volume: volume,
+              position: (position) {
+                if (identical(origin, _audioOrigin)) {
+                  syncPositionFromAudio(position);
+                }
+              },
+            ),
       start: playedTime,
       audioUrl: audioUrl,
       extraId: extraId,

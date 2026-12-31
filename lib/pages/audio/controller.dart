@@ -1,9 +1,8 @@
 import 'dart:async';
 
 import 'package:fixnum/fixnum.dart' show Int64;
-import 'package:flutter/foundation.dart' show kDebugMode, visibleForTesting;
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/common/constants.dart';
@@ -39,7 +38,6 @@ import 'package:pilinarafuture/pages/dynamics_repost/view.dart';
 import 'package:pilinarafuture/pages/main_reply/view.dart';
 import 'package:pilinarafuture/pages/share/view.dart';
 import 'package:pilinarafuture/pages/sponsor_block/block_mixin.dart';
-import 'package:pilinarafuture/pages/video/controller.dart';
 import 'package:pilinarafuture/playback/audio_filters.dart';
 import 'package:pilinarafuture/playback/media_system.dart';
 import 'package:pilinarafuture/playback/metadata.dart';
@@ -49,6 +47,7 @@ import 'package:pilinarafuture/plugin/pl_player/controller.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/play_repeat.dart';
 import 'package:pilinarafuture/plugin/pl_player/platform/player.dart';
 import 'package:pilinarafuture/routes/_session/audio/input.dart';
+import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/services/shutdown_timer_service.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/state/signals.dart';
@@ -63,20 +62,21 @@ import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 import 'package:pilinarafuture/utils/video_utils.dart';
 
-class AudioController extends GetxController
+class AudioController extends ViewModel
     with
         TripleMixin,
         FavMixin,
         BlockConfigMixin,
         BlockMixin,
         AudioNormalizationMixin {
-  AudioController(AudioRequest request)
+  AudioController(AudioRequest request, {this.player})
     : oid = Int64(request.oid),
       id = Int64(request.id ?? request.oid),
       subId = request.subId.map(Int64.new).toList(),
       itemType = request.itemType,
       from = request.from,
       heroTag = request.heroTag,
+      _origin = request.origin,
       _start = request.start,
       _initialAudio = request.audioUrl,
       extraId = request.extraId == null ? null : Int64(request.extraId!);
@@ -94,7 +94,7 @@ class AudioController extends GetxController
 
   void applyAudioNormalization() {
     final activePlayer = player;
-    if (activePlayer == null || isClosed) return;
+    if (activePlayer == null || disposed) return;
     applyCombinedAudioFilters(
       activePlayer,
       config: Pref.audioNormalization,
@@ -172,7 +172,7 @@ class AudioController extends GetxController
   late final isLogin = activeAccounts.main.isLogin;
 
   Duration? _start;
-  VideoDetailController? _videoDetailController;
+  AudioOrigin? _origin;
 
   String? _prev;
   String? _next;
@@ -230,12 +230,22 @@ class AudioController extends GetxController
   }
 
   @override
-  void onInit() {
-    super.onInit();
+  void initialize() {
+    super.initialize();
     _activeInstances.add(this);
     mediaSystem?.controls.activate(_mediaOwner);
-    if (Get.isRegistered<VideoDetailController>(tag: heroTag)) {
-      _videoDetailController = Get.find<VideoDetailController>(tag: heroTag);
+
+    if (shutdownTimerService.isActive) {
+      shutdownTimerService
+        ..onPause = onPause
+        ..isPlaying = isPlaying;
+    }
+    if (player case final attached?) {
+      _hasInit = true;
+      cacheAudioQa = Pref.defaultAudioQa;
+      playing.value = attached.state.playing;
+      _bindPlayerStreams();
+      return;
     }
 
     _queryPlayList(isInit: true);
@@ -248,21 +258,16 @@ class AudioController extends GetxController
         audioUrl,
         ua: BrowserUa.pc,
         referer: HttpString.baseUrl,
-        volume: _videoDetailController?.volume,
+        volume: _origin?.volume,
       );
     }
     ConnectivityUtils.isWiFi.then((isWiFi) {
+      if (disposed) return;
       cacheAudioQa = isWiFi ? Pref.defaultAudioQa : Pref.defaultAudioQaCellular;
       if (!hasAudioUrl) {
         _queryPlayUrl();
       }
     });
-
-    if (shutdownTimerService.isActive) {
-      shutdownTimerService
-        ..onPause = onPause
-        ..isPlaying = isPlaying;
-    }
   }
 
   bool isPlaying() {
@@ -298,7 +303,7 @@ class AudioController extends GetxController
 
   Future<void>? onSeek(Duration duration) {
     if (kDebugMode) debugPrint('AudioController: onSeek to $duration');
-    _videoDetailController?.syncPositionFromAudio(duration);
+    _origin?.position(duration);
     _updatePlaybackState(position: duration);
     return player?.seekMedia(duration);
   }
@@ -318,6 +323,7 @@ class AudioController extends GetxController
     bool isLoadPrev = false,
     bool isLoadNext = false,
   }) async {
+    if (disposed) return;
     final res = await AudioGrpc.audioPlayList(
       id: id,
       oid: isInit ? oid : null,
@@ -332,6 +338,7 @@ class AudioController extends GetxController
       extraId: extraId,
       order: order,
     );
+    if (disposed) return;
     if (res case Success(:final response)) {
       if (isInit) {
         late final paginationReply = response.paginationReply;
@@ -375,12 +382,14 @@ class AudioController extends GetxController
   }
 
   Future<bool> _queryPlayUrl() async {
+    if (disposed) return false;
     _querySponsorBlock();
     final res = await AudioGrpc.audioPlayUrl(
       itemType: itemType,
       oid: oid,
       subId: subId,
     );
+    if (disposed) return false;
     if (res case Success(:final response)) {
       _onPlay(response);
       return true;
@@ -436,6 +445,7 @@ class AudioController extends GetxController
   }) async {
     _currentVolume = volume;
     await _initPlayerIfNeeded();
+    if (disposed) return;
     final activePlayer = player;
     if (activePlayer == null) return;
     activePlayer.setMediaHeader(
@@ -447,6 +457,7 @@ class AudioController extends GetxController
       Media(url, start: _start, extras: NetworkProxy.mediaOptions(url)),
       play: false,
     );
+    if (disposed || !identical(activePlayer, player)) return;
     applyAudioNormalization();
     await onPlay();
     _start = null;
@@ -454,6 +465,7 @@ class AudioController extends GetxController
 
   PlayerStatus _playerStatus = .paused;
   void _updatePlaybackState({Duration? position}) {
+    if (disposed || player == null) return;
     mediaSystem?.controls.update(
       _mediaOwner,
       _playerStatus,
@@ -476,7 +488,7 @@ class AudioController extends GetxController
         },
       ),
     );
-    if (isClosed) {
+    if (disposed) {
       player!.dispose();
       player = null;
       return;
@@ -489,18 +501,7 @@ class AudioController extends GetxController
           : (Pref.enableAppVolume ? 1.0 : Pref.playerVolume / 100),
       reapplyFilters: applyAudioNormalization,
     );
-    _bindPlayerStreams();
-  }
-
-  @visibleForTesting
-  void attachForTesting({
-    required Player testPlayer,
-    VideoDetailController? videoDetailController,
-  }) {
-    _hasInit = true;
-    player = testPlayer;
-    _videoDetailController = videoDetailController;
-    _bindPlayerStreams();
+    if (!disposed) _bindPlayerStreams();
   }
 
   void _bindPlayerStreams() {
@@ -514,7 +515,7 @@ class AudioController extends GetxController
             _updatePlaybackState(position: position);
           }
           this.position.value = seconds;
-          _videoDetailController?.syncPositionFromAudio(position);
+          _origin?.position(position);
         }
       }),
       stream.duration.listen((duration) {
@@ -541,7 +542,7 @@ class AudioController extends GetxController
         if (completed) {
           final dur = player?.state.duration;
           if (dur != null && dur > Duration.zero) {
-            _videoDetailController?.syncPositionFromAudio(dur);
+            _origin?.position(dur);
           }
           _playerStatus = .completed;
           _startStatusTimer();
@@ -683,7 +684,7 @@ class AudioController extends GetxController
       oid: item.toInt(),
       replyType: isUgc ? 1 : 14,
       playback: ReplyPlayback(
-        active: () => !isClosed && oid == item,
+        active: () => !disposed && oid == item,
         durationMs: () => timeLength ?? 0,
         position: () => Duration(milliseconds: currPosInMilliseconds),
         seek: seekTo,
@@ -817,7 +818,7 @@ class AudioController extends GetxController
           this.subId = [nextPart.subId];
           _queryPlayUrl().then((res) {
             if (res) {
-              _videoDetailController = null;
+              _origin = null;
             }
           });
           return true;
@@ -849,7 +850,7 @@ class AudioController extends GetxController
     itemType = item.itemType;
     _queryPlayUrl().then((res) {
       if (res) {
-        _videoDetailController = null;
+        _origin = null;
         _updateCurrItem(audioItem);
       }
     });
@@ -859,7 +860,7 @@ class AudioController extends GetxController
   (Object, int) get getFavRidType => (oid, isUgc ? 2 : 12);
 
   @override
-  bool get favoriteActive => !isClosed;
+  bool get favoriteActive => !disposed;
   @override
   void updateFavCount(int count) {
     try {
@@ -915,21 +916,24 @@ class AudioController extends GetxController
   bool get preInitPlayer => true;
 
   @override
-  void onClose() {
+  void release() {
     _activeInstances.remove(this);
+    _origin = null;
     closeSegments();
     _stopStatusTimer();
-    shutdownTimerService
-      ..onPause = null
-      ..isPlaying = null
-      ..reset();
+    if (shutdownTimerService.onPause == onPause) {
+      shutdownTimerService
+        ..onPause = null
+        ..isPlaying = null
+        ..reset();
+    }
     mediaSystem?.controls.release(_mediaOwner);
     _subscriptions?.forEach((e) => e.cancel());
     _subscriptions?.clear();
     _subscriptions = null;
     player?.dispose();
     player = null;
-    super.onClose();
+    super.release();
   }
 }
 

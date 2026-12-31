@@ -3,7 +3,6 @@ import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:get/get.dart';
 import 'package:hive_ce/hive.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:media_kit/media_kit.dart';
@@ -141,7 +140,6 @@ void main() {
 
   tearDown(() {
     nav.home();
-    Get.reset();
   });
 
   VideoDetailController makeVideoController({
@@ -184,19 +182,7 @@ void main() {
 
   Future<void> mountApp(WidgetTester tester) async {
     await tester.pumpWidget(
-      GetMaterialApp(
-        initialRoute: '/',
-        getPages: [
-          GetPage(
-            name: '/',
-            page: () => const Scaffold(body: SizedBox()),
-          ),
-          GetPage(
-            name: '/audio',
-            page: () => const Scaffold(body: SizedBox()),
-          ),
-        ],
-      ),
+      const MaterialApp(home: Scaffold(body: SizedBox())),
     );
   }
 
@@ -231,13 +217,10 @@ void main() {
 
       final audioPlayer = _FakePlayer()
         ..state.duration = const Duration(minutes: 10);
-      final audioController = AudioController(args)
-        ..attachForTesting(
-          testPlayer: audioPlayer,
-          videoDetailController: videoController,
-        );
+      expect(args.origin, isNotNull);
+      final audioController = AudioController(args, player: audioPlayer)
+        ..start();
 
-      // completed=false 不得将进度误写为视频总时长
       audioPlayer.emitCompleted(false);
       expect(videoController.playedTime, const Duration(seconds: 15));
 
@@ -267,7 +250,12 @@ void main() {
       expect(videoController.playedTime, const Duration(minutes: 10));
       expect(videoController.consumePendingAudioSyncPosition(), isNull);
 
-      audioController.onClose();
+      videoController.toAudioPage();
+      await tester.pump();
+      args.origin?.position(const Duration(seconds: 11));
+      expect(videoController.playedTime, const Duration(minutes: 10));
+      expect(videoController.consumePendingAudioSyncPosition(), isNull);
+      audioController.dispose();
       await player.dispose();
     },
   );
