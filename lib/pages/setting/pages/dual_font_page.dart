@@ -73,8 +73,10 @@ class _DualFontPageState extends State<DualFontPage> {
   }
 
   void _save() {
-    K.cjkFontFamily.setOrRemove(_cjk);
-    K.latinFontFamily.setOrRemove(_latin);
+    prefs.writeAll([
+      K.cjkFontFamily.optional(_cjk),
+      K.latinFontFamily.optional(_latin),
+    ]);
     SmartDialog.showToast(
       tr('pages.setting.pages.dual_font_page.showtoast_0d2dbbfa'),
     );

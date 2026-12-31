@@ -90,8 +90,6 @@ final class StoredKey<T extends Object> extends PreferenceKey<T> {
   Change optional(T? value) => value == null ? clear : to(value);
   Change to(T value) =>
       Change._(address, _checked(value) ?? (throw ArgumentError(address)));
-  Future<void> setOrRemove(T? value) =>
-      value == null ? prefs.remove(this) : prefs.write(to(value));
 }
 
 Set<int>? _midSet(Object? raw) =>
@@ -250,24 +248,62 @@ final class RepeatKey extends ReadKey<PlayRepeat> {
   Change to(PlayRepeat value) => Change._(address, modes.indexOf(value));
 }
 
-final class Settings {
-  const Settings(this._boxes);
-  final LocalBoxes _boxes;
-  Box<dynamic> _box(String address) => address.startsWith('video.')
-      ? _boxes.video
-      : address.startsWith('localCache.')
-      ? _boxes.localCache
-      : _boxes.setting;
-  static final _prefix = RegExp(r'^(video|localCache)\.');
-  String _path(String address) => address.replaceFirst(_prefix, '');
-  Object? _stored(String address) {
-    final path = _path(address).split('.');
-    Object? value = _box(address).get(path.first);
-    for (final segment in path.skip(1)) {
+/// Paths belong to the schema. Compile the storage target and nested keys
+/// once per store, but never cache a value or skip validation on read.
+final class _Location {
+  _Location(this.box, this.root, this.children);
+
+  final Box<dynamic> box;
+  final String root;
+  final List<String> children;
+
+  Object? read() {
+    Object? value = box.get(root);
+    for (final segment in children) {
       if (value is! Map) return null;
       value = value[segment];
     }
     return value;
+  }
+
+  Object? patch(Object? old, Object? value) {
+    if (children.isEmpty) return value;
+    Map<String, Object?> copy(Object? v) =>
+        v is Map ? Map<String, Object?>.from(v) : {};
+    final result = copy(old);
+    var current = result;
+    for (var i = 0; i < children.length - 1; i++) {
+      final next = copy(current[children[i]]);
+      current[children[i]] = next;
+      current = next;
+    }
+    if (value == null) {
+      current.remove(children.last);
+    } else {
+      current[children.last] = value;
+    }
+    return result.isEmpty ? null : result;
+  }
+
+  Stream<Object?> get changes => box.watch(key: root);
+}
+
+final class Settings {
+  Settings(this._boxes);
+  final LocalBoxes _boxes;
+  final _locations = <String, _Location>{};
+
+  _Location _locate(String address) =>
+      _locations[address] ??= _resolve(address);
+
+  _Location _resolve(String address) {
+    final parts = address.split('.');
+    final (box, offset) = switch (parts.first) {
+      'video' when parts.length > 1 => (_boxes.video, 1),
+      'localCache' when parts.length > 1 => (_boxes.localCache, 1),
+      _ => (_boxes.setting, 0),
+    };
+    return _Location(box, parts[offset], parts.sublist(offset + 1));
   }
 
   Future<void> clearAll() async {
@@ -276,37 +312,39 @@ final class Settings {
 
   Stream<String> get changes =>
       _boxes.setting.watch().map((event) => event.key as String);
-  bool contains(PreferenceKey<Object> key) => _stored(key.address) != null;
+  bool contains(PreferenceKey<Object?> key) =>
+      _locate(key.address).read() != null;
   Stream<T?> watchStored<T extends Object>(StoredKey<T> key) =>
-      _box(key.address).watch(key: _path(key.address)).map((_) => stored(key));
+      _locate(key.address).changes.map((_) => stored(key));
   T? stored<T extends Object>(StoredKey<T> key) =>
-      key._checked(_stored(key.address));
-  Future<void> remove<T extends Object>(StoredKey<T> key) =>
-      _box(key.address).delete(_path(key.address));
-  T read<T>(ReadKey<T> key) => key.decode(_stored(key.address));
-  bool modified<T>(ReadKey<T> key) => _stored(key.address) != null;
+      key._checked(_locate(key.address).read());
+  Future<void> remove<T extends Object>(StoredKey<T> key) => write(key.clear);
+  T read<T>(ReadKey<T> key) => key.decode(_locate(key.address).read());
+  bool modified<T>(ReadKey<T> key) => contains(key);
   Future<void> write(Change change) => writeAll([change]);
+  Future<void> reset<T>(ReadKey<T> key) => write(key.clear);
   Future<void> resetAll(Iterable<PreferenceKey<Object>> keys) =>
       writeAll([for (final key in keys) key.clear]);
   Future<void> writeChanged(List<Change> changes) => writeAll([
     for (final change in changes)
       if (!const DeepCollectionEquality().equals(
-        _stored(change.address),
+        _locate(change.address).read(),
         change.value,
       ))
         change,
   ]);
+
   Future<void> writeAll(List<Change> changes) async {
     if (changes.isEmpty) return;
-    final box = _box(changes.first.address);
+    final box = _locate(changes.first.address).box;
     final roots = <String, Object?>{};
     final seen = <String>{};
     for (final change in changes) {
       if (!seen.add(change.address)) throw ArgumentError(change.address);
-      if (_box(change.address) != box) throw ArgumentError('批量修改需属于同一存储区');
-      final root = _path(change.address).split('.').first;
-      roots[root] = _patch(
-        change.address,
+      final location = _locate(change.address);
+      if (location.box != box) throw ArgumentError('批量修改需属于同一存储区');
+      final root = location.root;
+      roots[root] = location.patch(
         roots.containsKey(root) ? roots[root] : box.get(root),
         change.value,
       );
@@ -327,42 +365,12 @@ final class Settings {
     ]);
   }
 
-  Object? _patch(String address, Object? old, Object? value) {
-    final path = _path(address).split('.');
-    if (path.length == 1) return value;
-    Map<String, Object?> copy(Object? v) =>
-        v is Map ? Map<String, Object?>.from(v) : {};
-    final root = copy(old);
-    var current = root;
-    for (var i = 1; i < path.length - 1; i++) {
-      final next = copy(current[path[i]]);
-      current[path[i]] = next;
-      current = next;
-    }
-    if (value == null) {
-      current.remove(path.last);
-    } else {
-      current[path.last] = value;
-    }
-    return root;
-  }
-
-  Future<void> reset<T>(ReadKey<T> key) {
-    final box = _box(key.address);
-    final root = _path(key.address).split('.').first;
-    final value = _patch(key.address, box.get(root), null);
-    if (value == null || value is Map && value.isEmpty) return box.delete(root);
-    return box.put(root, value);
-  }
-
   Stream<T> watch<T>(ReadKey<T> key) => Stream<T>.multi((sink) {
-    final sub = _box(key.address)
-        .watch(key: _path(key.address).split('.').first)
-        .listen(
-          (_) => sink.add(read(key)),
-          onError: sink.addError,
-          onDone: sink.close,
-        );
+    final sub = _locate(key.address).changes.listen(
+      (_) => sink.add(read(key)),
+      onError: sink.addError,
+      onDone: sink.close,
+    );
     sink
       ..onCancel = sub.cancel
       ..add(read(key));

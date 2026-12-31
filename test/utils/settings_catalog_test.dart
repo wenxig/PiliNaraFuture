@@ -52,9 +52,9 @@ void main() {
 
   test('typed domain storage preserves missing and explicit values', () async {
     expect(prefs.stored(K.quickFavId), isNull);
-    await K.quickFavId.setOrRemove(0);
+    await prefs.write(K.quickFavId.optional(0));
     expect(prefs.stored(K.quickFavId), 0);
-    await K.quickFavId.setOrRemove(null);
+    await prefs.write(K.quickFavId.optional(null));
     expect(localBoxes.setting.containsKey('quickFavId'), isFalse);
     final list = ['web'];
     await prefs.write(K.rcmdSources.to(list));

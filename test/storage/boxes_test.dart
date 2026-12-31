@@ -38,4 +38,47 @@ void main() {
       expect(first.read(K.articleFontSize), 17);
     },
   );
+
+  test('every schema field still addresses the original Hive key', () async {
+    final handles = await _memory('inventory');
+    final settings = Settings(handles);
+    for (final field in [...storedFields.values, ...registeredFields.values]) {
+      final address = field.address;
+      final parts = address.split('.');
+      final Box source;
+      if (address.startsWith('video.')) {
+        source = handles.video;
+        parts.removeAt(0);
+      } else if (address.startsWith('localCache.')) {
+        source = handles.localCache;
+        parts.removeAt(0);
+      } else {
+        source = handles.setting;
+      }
+      final root = parts.removeAt(0);
+      Object value = 42;
+      for (final segment in parts.reversed) {
+        value = {segment: value};
+      }
+      expect(settings.contains(field), isFalse, reason: address);
+      await source.put(root, value);
+      expect(settings.contains(field), isTrue, reason: address);
+      await settings.write(field.clear);
+      expect(settings.contains(field), isFalse, reason: address);
+      await source.delete(root);
+    }
+  });
+
+  test('an invalid batch cannot write even its first field', () async {
+    final handles = await _memory('batch');
+    final settings = Settings(handles);
+    for (final other in [K.saveReply.to(true), K.historyPause.to(true)]) {
+      await expectLater(
+        settings.writeAll([K.saveReply.to(false), other]),
+        throwsArgumentError,
+      );
+      expect(settings.contains(K.saveReply), isFalse);
+      expect(settings.contains(K.historyPause), isFalse);
+    }
+  });
 }

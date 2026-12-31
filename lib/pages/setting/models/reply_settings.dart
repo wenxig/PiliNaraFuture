@@ -269,7 +269,7 @@ Future<void> _showReplyAtBlockDialog(
 ) async {
   void onChanged([int? value]) {
     Get.back();
-    K.blockReplyAtCount.setOrRemove(value).whenComplete(setState);
+    prefs.write(K.blockReplyAtCount.optional(value)).whenComplete(setState);
   }
 
   var countStr = Pref.blockReplyAtCount?.toString();

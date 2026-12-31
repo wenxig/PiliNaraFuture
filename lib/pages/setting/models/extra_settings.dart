@@ -504,7 +504,7 @@ Future<void> _showFavDialog(BuildContext context) async {
             child: RadioGroup(
               onChanged: (value) {
                 Get.back();
-                K.quickFavId.setOrRemove(value);
+                prefs.write(K.quickFavId.optional(value));
                 SmartDialog.showToast(
                   tr('pages.setting.models.extra_settings.showtoast_c48405ac'),
                 );
