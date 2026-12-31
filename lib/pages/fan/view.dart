@@ -3,12 +3,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
 import 'package:pilinarafuture/design/confirm_dialog.dart';
+import 'package:pilinarafuture/features/messages/application/sharing.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/follow/list.dart';
 import 'package:pilinarafuture/pages/fan/controller.dart';
 import 'package:pilinarafuture/pages/follow_type/view.dart';
 import 'package:pilinarafuture/pages/follow_type/widgets/item.dart';
-import 'package:pilinarafuture/pages/share/view.dart' show UserModel;
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/utils/parse_int.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
@@ -24,7 +24,7 @@ class FansPage extends StatefulWidget {
   });
 
   final bool showName;
-  final ValueChanged<UserModel>? onSelect;
+  final ValueChanged<Contact>? onSelect;
 
   final int? userId;
   final String? userName;
@@ -84,11 +84,10 @@ class _FansPageState extends FollowTypePageState<FansPage> {
       onTap: () {
         if (widget.onSelect != null) {
           widget.onSelect!(
-            UserModel(
+            Contact(
               mid: item.mid,
               name: item.uname!,
               avatar: item.face!,
-              selected: true,
             ),
           );
           return;

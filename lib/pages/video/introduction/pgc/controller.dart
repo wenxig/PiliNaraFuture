@@ -28,6 +28,7 @@ import 'package:pilinarafuture/models_new/video/video_detail/episode.dart'
 import 'package:pilinarafuture/models_new/video/video_detail/stat_detail.dart';
 import 'package:pilinarafuture/pages/common/common_intro_controller.dart';
 import 'package:pilinarafuture/pages/dynamics_repost/view.dart';
+import 'package:pilinarafuture/pages/share/view.dart';
 import 'package:pilinarafuture/pages/video/reply/controller.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/play_repeat.dart';
 import 'package:pilinarafuture/services/logger.dart';
@@ -37,7 +38,6 @@ import 'package:pilinarafuture/utils/android/android_helper.dart';
 import 'package:pilinarafuture/utils/bili_utils.dart';
 import 'package:pilinarafuture/utils/feed_back.dart';
 import 'package:pilinarafuture/utils/id_utils.dart';
-import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:pilinarafuture/utils/request_utils.dart';
 import 'package:pilinarafuture/utils/share_utils.dart';
 import 'package:pilinarafuture/utils/utils.dart';
@@ -273,7 +273,7 @@ class PgcIntroController extends CommonIntroController {
                   final title =
                       item.shareCopy ??
                       '${pgcItem.title} ${item.showTitle ?? item.longTitle}';
-                  PageUtils.pmShare(
+                  showPrivateShare(
                     context,
                     content: {
                       "id": epId.toString(),

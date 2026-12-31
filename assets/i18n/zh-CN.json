@@ -3608,7 +3608,7 @@
   "pages.settings_search.view.hinttext_44ce7ae9": "搜索",
   "pages.share.view.hinttext_869bab66": "说说你的想法吧...",
   "pages.share.view.showtoast_0b94eb5e": "分享成功",
-  "pages.share.view.showtoast_1b188617": "部分分享失败",
+  "pages.share.view.showtoast_1b188617": "部分内容未送达，重试时只补发未成功的部分",
   "pages.share.view.showtoast_4fa3108c": "请选择分享的用户",
   "pages.share.view.showtoast_9063bb4e": "分享失败",
   "pages.share.view.text_38844b13": "更多",

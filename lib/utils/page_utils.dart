@@ -4,14 +4,12 @@ import 'package:collection/collection.dart';
 import 'package:fixnum/fixnum.dart' show Int64;
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/common/widgets/video_card/cover_flight.dart';
 import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/video/presentation/resolve_part.dart';
-import 'package:pilinarafuture/grpc/im.dart';
 import 'package:pilinarafuture/http/dynamics.dart';
 import 'package:pilinarafuture/http/search.dart';
 import 'package:pilinarafuture/http/video.dart';
@@ -21,9 +19,7 @@ import 'package:pilinarafuture/models/dynamics/result.dart';
 import 'package:pilinarafuture/models_new/pgc/pgc_info_model/episode.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/dimension.dart';
 import 'package:pilinarafuture/pages/common/common_intro_controller.dart';
-import 'package:pilinarafuture/pages/contact/view.dart';
 import 'package:pilinarafuture/pages/fav_panel/view.dart';
-import 'package:pilinarafuture/pages/share/view.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/utils/app_scheme.dart';
 import 'package:pilinarafuture/utils/extension/string_ext.dart';
@@ -38,48 +34,6 @@ import 'package:pilinarafuture/utils/url_utils.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 
 abstract final class PageUtils {
-  static Future<void> pmShare(
-    BuildContext context, {
-    required Map content,
-  }) async {
-    // if (kDebugMode) debugPrint(content.toString());
-
-    List<UserModel> userList = <UserModel>[];
-
-    final res = await ImGrpc.shareList(size: 5);
-    if (res case Success(:final response)) {
-      if (response.sessionList.isNotEmpty) {
-        userList.addAll(
-          response.sessionList.map<UserModel>(
-            (item) => UserModel(
-              mid: item.talkerId.toInt(),
-              name: item.talkerUname,
-              avatar: item.talkerIcon,
-            ),
-          ),
-        );
-      }
-    }
-
-    if (userList.isEmpty && context.mounted) {
-      final UserModel? userModel = await Navigator.of(context)
-          .push(GetPageRoute(page: () => const ContactPage()));
-      if (userModel != null) {
-        userList.add(userModel);
-      }
-    }
-
-    if (context.mounted) {
-      showModalBottomSheet(
-        context: context,
-        builder: (context) => SharePanel(content: content, userList: userList),
-        useSafeArea: true,
-        enableDrag: false,
-        isScrollControlled: true,
-      );
-    }
-  }
-
   static Future<void> pushDynFromId({
     String? id,
     Object? rid,

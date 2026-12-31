@@ -3608,7 +3608,7 @@
   "pages.settings_search.view.hinttext_44ce7ae9": "Search",
   "pages.share.view.hinttext_869bab66": "Share your thoughts…",
   "pages.share.view.showtoast_0b94eb5e": "Shared",
-  "pages.share.view.showtoast_1b188617": "Some shares failed",
+  "pages.share.view.showtoast_1b188617": "Some items couldn’t be sent. Retry to send only the missing items.",
   "pages.share.view.showtoast_4fa3108c": "Choose who to share with",
   "pages.share.view.showtoast_9063bb4e": "Couldn’t share",
   "pages.share.view.text_38844b13": "More",

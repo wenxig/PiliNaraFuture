@@ -46,6 +46,7 @@ import 'package:pilinarafuture/pages/live_room/widgets/chat_panel.dart';
 import 'package:pilinarafuture/pages/live_room/widgets/header_control.dart';
 import 'package:pilinarafuture/pages/live_room/widgets/room_board.dart';
 import 'package:pilinarafuture/pages/live_room/widgets/wide_layout.dart';
+import 'package:pilinarafuture/pages/share/view.dart';
 import 'package:pilinarafuture/pages/video/widgets/player_focus.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/data_status.dart';
@@ -1599,7 +1600,7 @@ class _LiveRoomPageState extends State<LiveRoomPage>
                     try {
                       RoomInfoH5Data roomInfo =
                           liveController.roomInfoH5.value!;
-                      PageUtils.pmShare(
+                      showPrivateShare(
                         this.context,
                         content: {
                           "cover": roomInfo.roomInfo!.cover!,

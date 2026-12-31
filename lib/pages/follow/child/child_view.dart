@@ -10,13 +10,13 @@ import 'package:pilinarafuture/common/widgets/button/more_btn.dart';
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/messages/application/sharing.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/follow/list.dart';
 import 'package:pilinarafuture/pages/follow/child/child_controller.dart';
 import 'package:pilinarafuture/pages/follow/controller.dart';
 import 'package:pilinarafuture/pages/follow/widgets/follow_item.dart';
 import 'package:pilinarafuture/pages/follow_type/follow_same/view.dart';
-import 'package:pilinarafuture/pages/share/view.dart' show UserModel;
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 
@@ -34,7 +34,7 @@ class FollowChildPage extends StatefulWidget {
   final FollowController? controller;
   final int mid;
   final int? tagid;
-  final ValueChanged<UserModel>? onSelect;
+  final ValueChanged<Contact>? onSelect;
 
   @override
   State<FollowChildPage> createState() => _FollowChildPageState();

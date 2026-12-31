@@ -8,8 +8,8 @@ import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/video/video_type.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/data.dart';
 import 'package:pilinarafuture/pages/dynamics_repost/view.dart';
+import 'package:pilinarafuture/pages/share/view.dart';
 import 'package:pilinarafuture/utils/android/android_helper.dart';
-import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:pilinarafuture/utils/share_utils.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 import 'package:pilinarafuture/utils/video_utils.dart';
@@ -145,7 +145,7 @@ void showVideoShareDialog(
             onTap: () {
               finishRoute(dialogContext);
               try {
-                PageUtils.pmShare(
+                showPrivateShare(
                   context,
                   content: {
                     "id": aid.toString(),

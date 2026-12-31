@@ -36,6 +36,7 @@ import 'package:pilinarafuture/pages/common/common_intro_controller.dart'
     show FavMixin;
 import 'package:pilinarafuture/pages/dynamics_repost/view.dart';
 import 'package:pilinarafuture/pages/main_reply/view.dart';
+import 'package:pilinarafuture/pages/share/view.dart';
 import 'package:pilinarafuture/pages/sponsor_block/block_mixin.dart';
 import 'package:pilinarafuture/pages/video/controller.dart';
 import 'package:pilinarafuture/pages/video/introduction/ugc/widgets/triple_mixin.dart';
@@ -783,7 +784,7 @@ class AudioController extends GetxController
                 finishRoute(dialogContext);
                 if (audioItem.value case DetailItem(:final arc, :final owner)) {
                   try {
-                    PageUtils.pmShare(
+                    showPrivateShare(
                       context,
                       content: {
                         "id": oid.toString(),

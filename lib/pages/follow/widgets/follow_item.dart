@@ -1,18 +1,19 @@
+import 'package:material_ui/material_ui.dart';
+
+import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
+import 'package:pilinarafuture/features/messages/application/sharing.dart';
 import 'package:pilinarafuture/features/people/presentation/remarks.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/router/navigation.dart';
-import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/models_new/follow/list.dart';
-import 'package:pilinarafuture/pages/share/view.dart' show UserModel;
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/utils/feed_back.dart';
 import 'package:pilinarafuture/utils/request_utils.dart';
-import 'package:material_ui/material_ui.dart';
 
 class FollowItem extends StatelessWidget {
   final FollowItemModel item;
   final bool isOwner;
   final ValueChanged? afterMod;
-  final ValueChanged<UserModel>? onSelect;
+  final ValueChanged<Contact>? onSelect;
 
   const FollowItem({
     super.key,
@@ -54,11 +55,10 @@ class FollowItem extends StatelessWidget {
         onTap: () {
           if (onSelect != null) {
             onSelect!.call(
-              UserModel(
+              Contact(
                 mid: item.mid,
                 name: item.uname ?? 'UID ${item.mid}',
                 avatar: item.face ?? '',
-                selected: true,
               ),
             );
           } else {

@@ -45,6 +45,7 @@ import 'package:pilinarafuture/pages/article/widgets/reading_settings.dart';
 import 'package:pilinarafuture/pages/article/widgets/sliver_to_box_adapter.dart';
 import 'package:pilinarafuture/pages/common/dyn/common_dyn_page.dart';
 import 'package:pilinarafuture/pages/dynamics_repost/view.dart';
+import 'package:pilinarafuture/pages/share/view.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/settings/thumbnail.dart';
@@ -581,7 +582,7 @@ class _ArticlePageState extends CommonDynPageState<ArticlePage>
                     }
                   }
                   if (mounted) {
-                    PageUtils.pmShare(
+                    showPrivateShare(
                       this.context,
                       content: {
                         "id": controller.commentId,

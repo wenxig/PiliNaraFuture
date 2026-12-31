@@ -1,4 +1,3 @@
-import 'dart:convert' show jsonEncode;
 import 'dart:math';
 
 import 'package:flutter/foundation.dart' show kDebugMode;
@@ -13,9 +12,6 @@ import 'package:pilinarafuture/design/confirm_dialog.dart';
 import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
-import 'package:pilinarafuture/features/accounts/application/selection.dart';
-import 'package:pilinarafuture/grpc/bilibili/im/type.pbenum.dart';
-import 'package:pilinarafuture/grpc/im.dart';
 import 'package:pilinarafuture/http/dynamics.dart';
 import 'package:pilinarafuture/http/fav.dart';
 import 'package:pilinarafuture/http/member.dart';
@@ -58,38 +54,6 @@ abstract final class RequestUtils {
   // 11：动态
   // 16：番剧（id 为 epid）
   // 17：番剧
-  static Future<bool> pmShare({
-    required int receiverId,
-    required Map content,
-    String? message,
-  }) async {
-    final ownerMid = activeAccounts.main.mid;
-    final contentRes = await ImGrpc.sendMsg(
-      senderUid: ownerMid,
-      receiverId: receiverId,
-      content: jsonEncode(content),
-      msgType: content['source'] is String
-          ? MsgType.EN_MSG_TYPE_COMMON_SHARE_CARD
-          : MsgType.EN_MSG_TYPE_SHARE_V2,
-    );
-
-    if (contentRes.isSuccess) {
-      if (message?.isNotEmpty == true) {
-        final msgRes = await ImGrpc.sendMsg(
-          senderUid: ownerMid,
-          receiverId: receiverId,
-          content: jsonEncode({"content": message}),
-          msgType: MsgType.EN_MSG_TYPE_TEXT,
-        );
-        return msgRes.isSuccess;
-      } else {
-        return true;
-      }
-    } else {
-      return false;
-    }
-  }
-
   static Future<void> createFavTag(
     BuildContext context,
     ValueChanged<({int tagid, String tagName})> onSuccess,
