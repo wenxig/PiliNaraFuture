@@ -464,10 +464,10 @@ class _MainAppState extends PopScopeState<MainApp>
     return type == .dynamics
         ? SignalBuilder(
             builder: (_) {
-              final dynCount = _mainController.dynCount.value;
+              final dynCount = _mainController.badges.feed.count.value;
               return Badge(
                 isLabelVisible: dynCount > 0,
-                label: _mainController.dynamicBadgeMode == .number
+                label: _mainController.badges.feedMode == .number
                     ? Text(dynCount.toString())
                     : null,
                 padding: const .symmetric(horizontal: 6),

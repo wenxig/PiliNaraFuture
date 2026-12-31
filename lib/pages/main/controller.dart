@@ -1,21 +1,15 @@
-import 'dart:async';
 import 'dart:math' as math;
 
-import 'package:collection/collection.dart';
 import 'package:easy_debounce/easy_throttle.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/common/app_motion.dart';
 import 'package:pilinarafuture/common/widgets/view_safe_area.dart';
-import 'package:pilinarafuture/domain/loading_state.dart';
-import 'package:pilinarafuture/features/accounts/presentation/profile_listener.dart';
-import 'package:pilinarafuture/grpc/dyn.dart';
-import 'package:pilinarafuture/http/msg.dart';
-import 'package:pilinarafuture/models/common/dynamic/dynamic_badge_mode.dart';
+import 'package:pilinarafuture/features/accounts/application/profile.dart';
+import 'package:pilinarafuture/features/shell/presentation/badges.dart';
 import 'package:pilinarafuture/models/common/floating_nav_bar_style.dart';
 import 'package:pilinarafuture/models/common/home_tab_type.dart';
-import 'package:pilinarafuture/models/common/msg/msg_unread_type.dart';
 import 'package:pilinarafuture/models/common/nav_bar_config.dart';
 import 'package:pilinarafuture/observability/performance.dart';
 import 'package:pilinarafuture/pages/dynamics/controller.dart';
@@ -46,7 +40,7 @@ class _MainTabController extends TabController {
 }
 
 class MainController extends GetxController
-    with GetSingleTickerProviderStateMixin, ProfileListener {
+    with GetSingleTickerProviderStateMixin {
   List<NavigationBarType> navigationBars = <NavigationBarType>[];
 
   Signal<double>? barOffset;
@@ -61,22 +55,12 @@ class MainController extends GetxController
   late dynamic controller;
   final Signal<int> selectedIndex = signal(0);
 
-  final Signal<int> dynCount = signal(0);
-  late DynamicBadgeMode dynamicBadgeMode;
-  late bool checkDynamic = Pref.checkDynamic;
-  late int dynamicPeriod = Pref.dynamicPeriod * 60 * 1000;
-  late int _lastCheckDynamicAt = 0;
-  late bool hasDyn = false;
+  late final ShellBadges badges;
+  AccountProfile get profile => mainProfile;
   late final dynamicController = Get.putOrFind(DynamicsController.new);
 
   late bool hasHome = false;
   late final homeController = Get.putOrFind(HomeController.new);
-
-  late final disableLikeMsg = Pref.disableLikeMsg;
-  late DynamicBadgeMode msgBadgeMode = Pref.msgBadgeMode;
-  late Set<MsgUnReadType> msgUnReadTypes = Pref.msgUnReadTypeV2;
-  late final Signal<String?> msgUnReadCount = Signal<String?>(null);
-  late int lastCheckUnreadAt = 0;
 
   bool get enableMYBar => Pref.enableMYBar;
   bool get floatingNavBar => Pref.floatingNavBar;
@@ -128,131 +112,20 @@ class MainController extends GetxController
       }
     }
 
-    dynamicBadgeMode = Pref.dynamicBadgeMode;
-
-    hasDyn = navigationBars.contains(NavigationBarType.dynamics);
-    if (dynamicBadgeMode != DynamicBadgeMode.hidden) {
-      if (hasDyn && navigationBars[selectedIndex.value] != .dynamics) {
-        if (checkDynamic) {
-          _lastCheckDynamicAt = DateTime.now().millisecondsSinceEpoch;
-        }
-        getUnreadDynamic();
-      }
-    }
-
     hasHome = navigationBars.contains(NavigationBarType.home);
-    if (msgBadgeMode != DynamicBadgeMode.hidden) {
-      if (hasHome) {
-        lastCheckUnreadAt = DateTime.now().millisecondsSinceEpoch;
-        queryUnreadMsg();
-      }
-    }
-  }
-
-  Future<int> _msgUnread() async {
-    if (msgUnReadTypes.contains(MsgUnReadType.pm)) {
-      final res = await MsgHttp.msgUnread();
-      if (res case Success(:final response)) {
-        return response.followUnread +
-            response.unfollowUnread +
-            response.bizMsgFollowUnread +
-            response.bizMsgUnfollowUnread +
-            response.unfollowPushMsg +
-            response.customUnread;
-      }
-    }
-    return 0;
-  }
-
-  Future<int> _msgFeedUnread() async {
-    int count = 0;
-    final remainTypes = Set<MsgUnReadType>.from(msgUnReadTypes)
-      ..remove(MsgUnReadType.pm);
-    if (remainTypes.isNotEmpty) {
-      final res = await MsgHttp.msgFeedUnread();
-      if (res case Success(:final response)) {
-        for (final item in remainTypes) {
-          switch (item) {
-            case MsgUnReadType.pm:
-              break;
-            case MsgUnReadType.reply:
-              count += response.reply;
-              break;
-            case MsgUnReadType.at:
-              count += response.at;
-              break;
-            case MsgUnReadType.like:
-              if (!disableLikeMsg) count += response.like;
-              break;
-            case MsgUnReadType.sysMsg:
-              count += response.sysMsg;
-              break;
-          }
-        }
-      }
-    }
-    return count;
-  }
-
-  void clearUnreadMsg() {
-    msgUnReadCount.value = null;
-  }
-
-  Future<void> queryUnreadMsg([bool isChangeType = false]) async {
-    if (!profile.isLogin.value ||
-        !hasHome ||
-        msgUnReadTypes.isEmpty ||
-        msgBadgeMode == DynamicBadgeMode.hidden) {
-      clearUnreadMsg();
-      return;
-    }
-
-    final res = await Future.wait([_msgUnread(), _msgFeedUnread()]);
-
-    final count = res.sum;
-
-    final countStr = count == 0
-        ? null
-        : count > 99
-        ? '99+'
-        : count.toString();
-    if (msgUnReadCount.value == countStr) {
-      if (isChangeType) {
-        msgUnReadCount.notifyMutation();
-      }
-    } else {
-      msgUnReadCount.value = countStr;
-    }
-  }
-
-  void getUnreadDynamic() {
-    if (!profile.isLogin.value || !hasDyn) {
-      return;
-    }
-    DynGrpc.dynRed().then((res) {
-      if (res != null) {
-        setDynCount(res);
-      }
-    });
-  }
-
-  void setDynCount([int count = 0]) {
-    if (!hasDyn) return;
-    dynCount.value = count;
+    badges =
+        ShellBadges(
+          hasHome: hasHome,
+          hasFeed: navigationBars.contains(NavigationBarType.dynamics),
+          profile: profile,
+        )..start(
+          onFeed:
+              navigationBars[selectedIndex.value] == NavigationBarType.dynamics,
+        );
   }
 
   void checkUnreadDynamic() {
-    if (!hasDyn ||
-        !profile.isLogin.value ||
-        dynamicBadgeMode == DynamicBadgeMode.hidden ||
-        !checkDynamic) {
-      return;
-    }
-    int now = DateTime.now().millisecondsSinceEpoch;
-    if (now - _lastCheckDynamicAt >= dynamicPeriod) {
-      _lastCheckDynamicAt = now;
-      getUnreadDynamic();
-    }
+    if (Pref.checkDynamic) badges.feed.refresh();
   }
 
   void setNavBarConfig() {
@@ -286,19 +159,11 @@ class MainController extends GetxController
   }
 
   void checkUnread([bool shouldCheck = false]) {
-    if (profile.isLogin.value &&
-        hasHome &&
-        msgBadgeMode != DynamicBadgeMode.hidden) {
-      if (shouldCheck &&
-          navigationBars[selectedIndex.value] != NavigationBarType.home) {
-        return;
-      }
-      int now = DateTime.now().millisecondsSinceEpoch;
-      if (now - lastCheckUnreadAt >= _period) {
-        lastCheckUnreadAt = now;
-        queryUnreadMsg();
-      }
+    if (shouldCheck &&
+        navigationBars[selectedIndex.value] != NavigationBarType.home) {
+      return;
     }
+    badges.messages.refresh();
   }
 
   int? _mineIndex;
@@ -369,7 +234,7 @@ class MainController extends GetxController
         checkDefaultSearch();
         checkUnread();
       } else if (currentNav == NavigationBarType.dynamics) {
-        setDynCount();
+        badges.feed.clear(visited: true);
       }
     } else {
       if (Pref.enableCurrentPageRefresh) {
@@ -455,18 +320,9 @@ class MainController extends GetxController
   @override
   void onClose() {
     nav.restoreTabs = null;
+    badges.dispose();
     barOffset?.dispose();
     controller.dispose();
     super.onClose();
-  }
-
-  @override
-  void onChangeAccount(bool isLogin) {
-    if (isLogin) {
-      queryUnreadMsg();
-      getUnreadDynamic();
-    } else {
-      setDynCount();
-    }
   }
 }

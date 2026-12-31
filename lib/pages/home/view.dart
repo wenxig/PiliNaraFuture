@@ -403,19 +403,17 @@ Widget msgBadge(MainController mainController) {
   return SignalBuilder(
     builder: (_) {
       if (mainController.profile.isLogin.value) {
-        final count = mainController.msgUnReadCount.value;
-        final isNumBadge = mainController.msgBadgeMode == .number;
+        final count = mainController.badges.label;
+        final isNumBadge = mainController.badges.messageMode == .number;
         return IconButton(
           tooltip: tr('pages.home.view.tooltip_4da199fa'),
           onPressed: () {
-            mainController
-              ..clearUnreadMsg()
-              ..lastCheckUnreadAt = DateTime.now().millisecondsSinceEpoch;
+            mainController.badges.messages.clear(visited: true);
             nav.open(RouteId.whisper);
           },
           icon: Badge(
             isLabelVisible:
-                mainController.msgBadgeMode != .hidden && count != null,
+                mainController.badges.messageMode != .hidden && count != null,
             alignment: isNumBadge
                 ? const Alignment(0.0, -0.85)
                 : const Alignment(1.0, -0.85),

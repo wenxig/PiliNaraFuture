@@ -36,7 +36,7 @@ class DynamicsTabController
   @override
   Future<void> onRefresh() {
     if (dynamicsType == .all) {
-      mainController.setDynCount();
+      mainController.badges.feed.clear(visited: true);
     }
     offset = null;
     return super.onRefresh();

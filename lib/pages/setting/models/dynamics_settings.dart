@@ -1,6 +1,5 @@
 import 'package:flutter/services.dart' show FilteringTextInputFormatter;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart' hide RefreshIndicator;
 
 import 'package:pilinarafuture/common/widgets/custom_icon.dart';
@@ -8,7 +7,6 @@ import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/features/people/data/directory.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/dynamic/dynamics_type.dart';
-import 'package:pilinarafuture/pages/main/controller.dart';
 import 'package:pilinarafuture/pages/setting/models/model.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/utils/storage_key.dart';
@@ -21,10 +19,9 @@ List<SettingsModel> get dynamicsSettings => [
       subtitle: tr('pages.setting.models.dynamics_settings.subtitle_caae6c35'),
       leading: const Icon(Icons.notifications_none),
     ),
-    switchModel: SwitchModel.split(
+    switchModel: const SwitchModel.split(
       defaultVal: true,
       setKey: SettingBoxKey.checkDynamic,
-      onChanged: (value) => Get.find<MainController>().checkDynamic = value,
       onTap: _showDynDialog,
     ),
   ),
@@ -147,7 +144,6 @@ void _showDynDialog(BuildContext context) {
               final val = int.parse(dynamicPeriod);
               finishRoute(context);
               prefs.write(K.dynamicPeriod.to(val));
-              Get.find<MainController>().dynamicPeriod = val * 60 * 1000;
             } catch (e) {
               SmartDialog.showToast(e.toString());
             }

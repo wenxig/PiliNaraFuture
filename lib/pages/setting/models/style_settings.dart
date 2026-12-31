@@ -933,18 +933,10 @@ void _showSideBarThresholdDialog(BuildContext context) {
 }
 
 void _setDynBadge(DynamicBadgeMode value, VoidCallback setState) {
-  final mainController = Get.find<MainController>()..dynamicBadgeMode = value;
-  if (value != DynamicBadgeMode.hidden) mainController.getUnreadDynamic();
   prefs.write(K.dynamicBadgeMode.to(value.index)).whenComplete(setState);
 }
 
 void _setMsgBadge(DynamicBadgeMode value, VoidCallback setState) {
-  final mainController = Get.find<MainController>()..msgBadgeMode = value;
-  if (value != DynamicBadgeMode.hidden) {
-    mainController.queryUnreadMsg(true);
-  } else {
-    mainController.clearUnreadMsg();
-  }
   prefs.write(K.msgBadgeMode.to(value.index)).whenComplete(setState);
 }
 
@@ -961,10 +953,6 @@ Future<void> _showMsgUnReadDialog(
     ),
   );
   if (res != null) {
-    final mainController = Get.find<MainController>()..msgUnReadTypes = res;
-    if (mainController.msgBadgeMode != DynamicBadgeMode.hidden) {
-      mainController.queryUnreadMsg();
-    }
     await prefs.write(
       K.msgUnReadTypeV2.to(res.map((item) => item.index).toList()..sort()),
     );
