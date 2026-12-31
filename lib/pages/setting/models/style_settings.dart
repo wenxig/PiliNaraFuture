@@ -363,7 +363,6 @@ List<SettingsModel> get styleSettings => [
     leading: const Icon(Icons.shop_outlined),
     setKey: SettingBoxKey.showMemberShop,
     defaultVal: true,
-    onChanged: (value) => MemberTabType.showMemberShop = value,
   ),
   SwitchModel(
     title: tr('pages.setting.models.style_settings.title_0c75d140'),

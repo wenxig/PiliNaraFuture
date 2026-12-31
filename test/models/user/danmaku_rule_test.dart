@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:pilinarafuture/grpc/bilibili/community/service/dm/v1.pb.dart';
+import 'package:pilinarafuture/models/user/danmaku_block.dart';
 import 'package:pilinarafuture/models/user/danmaku_rule.dart';
 import 'package:pilinarafuture/models/user/danmaku_rule_adapter.dart';
 import 'package:pilinarafuture/plugin/pl_player/utils/danmaku_options.dart';
@@ -51,6 +52,23 @@ class _LegacyRuleFilterAdapter extends TypeAdapter<RuleFilter> {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  test(
+    'invalid expressions are reported once and valid neighbours survive',
+    () {
+      final errors = <int>[];
+      SimpleRule rule(int id, String filter) =>
+          SimpleRule.fromJson({'id': id, 'filter': filter, 'type': 1});
+      final parsed = RuleFilter.fromRuleTypeEntries([
+        [],
+        [rule(1, '/FOO/'), rule(2, '['), rule(3, 'bar')],
+        [],
+      ], onInvalid: (rule, _) => errors.add(rule.id));
+      expect(errors, [2]);
+      expect(parsed.count, 2);
+      expect(parsed.dmRegExp.first.hasMatch('foo'), isTrue);
+      expect(parsed.dmRegExp.last.hasMatch('BAR'), isTrue);
+    },
+  );
   late Directory directory;
 
   setUpAll(() async {

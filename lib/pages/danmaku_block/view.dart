@@ -50,7 +50,19 @@ class _DanmakuBlockPageState extends State<DanmakuBlockPage> {
   void dispose() {
     DanmakuOptions.saveFilterEnabled();
     if (_controller.hasLoadedRules) {
-      final ruleFilter = RuleFilter.fromRuleTypeEntries(_controller.rules);
+      final ruleFilter = RuleFilter.fromRuleTypeEntries(
+        _controller.rules,
+        onInvalid: (rule, trace) {
+          final text = rule.filter;
+          final label = text.length <= 40
+              ? text
+              : '${text.substring(0, 40)}...';
+          SmartDialog.showToast(
+            tr('models.user.danmaku_rule.showtoast_8b5ed1c4', [label]),
+          );
+          Utils.reportError('Invalid danmaku regular expression', trace);
+        },
+      );
       if (plPlayerController?.filters.hasSameRules(ruleFilter) != true) {
         plPlayerController?.filters = ruleFilter;
         prefs.write(K.danmakuFilterRules.to(ruleFilter));

@@ -121,7 +121,11 @@ class MemberController extends CommonDataController<SpaceData, SpaceData?>
         data.series?.item?.isNotEmpty == true) {
       hasSeasonOrSeries = true;
     }
-    tab2?.retainWhere((item) => MemberTabType.contains(item.param!));
+    final showMemberShop = Pref.showMemberShop;
+    tab2?.retainWhere(
+      (item) =>
+          MemberTabType.contains(item.param!, showMemberShop: showMemberShop),
+    );
     if (tab2?.isNotEmpty == true) {
       if (data.hasItem != true && tab2!.first.param == 'home') {
         // remove empty home tab

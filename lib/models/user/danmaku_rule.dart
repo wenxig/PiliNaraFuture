@@ -1,10 +1,6 @@
-import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/grpc/bilibili/community/service/dm/v1.pb.dart';
 import 'package:pilinarafuture/models/user/danmaku_block.dart';
-import 'package:pilinarafuture/services/logger.dart';
-import 'package:pilinarafuture/utils/utils.dart';
 import 'package:collection/collection.dart';
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 
 class RuleFilter {
   static final _regExp = RegExp(r'^/(.*)/$');
@@ -31,25 +27,18 @@ class RuleFilter {
       _dmRegExp = List.unmodifiable(dmRegExp),
       _dmUid = dmUid.toSet();
 
-  factory RuleFilter.fromRuleTypeEntries(List<List<SimpleRule>> rules) {
+  factory RuleFilter.fromRuleTypeEntries(
+    List<List<SimpleRule>> rules, {
+    required void Function(SimpleRule rule, StackTrace trace) onInvalid,
+  }) {
     final dmRegExp = <RegExp>[];
     for (final e in rules[1]) {
       final raw = e.filter;
       final normalized = _regExp.matchAsPrefix(raw)?.group(1) ?? raw;
       try {
         dmRegExp.add(RegExp(normalized, caseSensitive: false));
-      } catch (error, stackTrace) {
-        final displayFilter = _shortText(raw);
-        SmartDialog.showToast(
-          tr('models.user.danmaku_rule.showtoast_8b5ed1c4', [displayFilter]),
-        );
-
-        final message =
-            '[DanmakuFilter] skip invalid regex: '
-            'id=${e.id}, type=${e.type}, raw=$raw, normalized=$normalized, '
-            'error=$error';
-        logger.i(message);
-        Utils.reportError(message, stackTrace);
+      } on FormatException catch (_, trace) {
+        onInvalid(e, trace);
       }
     }
 
@@ -97,12 +86,5 @@ class RuleFilter {
         _dmRegExp.any((i) => i.hasMatch(elem.content));
     _matchCache[elem] = blocked;
     return blocked;
-  }
-
-  static String _shortText(String text, [int maxLength = 40]) {
-    if (text.length <= maxLength) {
-      return text;
-    }
-    return '${text.substring(0, maxLength)}...';
   }
 }
