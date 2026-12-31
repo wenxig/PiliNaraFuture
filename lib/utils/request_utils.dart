@@ -1,20 +1,13 @@
-import 'dart:math';
-
 import 'package:flutter/foundation.dart' show kDebugMode;
-import 'package:flutter/services.dart' show LengthLimitingTextInputFormatter;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:pilinarafuture/common/widgets/dialog/simple_dialog_option.dart';
 import 'package:pilinarafuture/common/widgets/selection_text.dart';
-import 'package:pilinarafuture/design/confirm_dialog.dart';
 import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
-import 'package:pilinarafuture/features/people/data/relationships.dart';
 import 'package:pilinarafuture/http/dynamics.dart';
-import 'package:pilinarafuture/http/member.dart';
 import 'package:pilinarafuture/http/user.dart';
 import 'package:pilinarafuture/http/validate.dart';
 import 'package:pilinarafuture/http/video.dart';
@@ -22,16 +15,13 @@ import 'package:pilinarafuture/http/web_theme.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/dynamics/result.dart';
 import 'package:pilinarafuture/models/login/model.dart';
-import 'package:pilinarafuture/models_new/relation/data.dart';
 import 'package:pilinarafuture/pages/dynamics_tab/controller.dart';
-import 'package:pilinarafuture/pages/group_panel/view.dart';
 import 'package:pilinarafuture/pages/login/geetest/geetest_webview_dialog.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/extension/string_ext.dart';
 import 'package:pilinarafuture/utils/extension/theme_ext.dart';
 import 'package:pilinarafuture/utils/feed_back.dart';
-import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 
@@ -49,33 +39,6 @@ abstract final class RequestUtils {
   // 11：动态
   // 16：番剧（id 为 epid）
   // 17：番剧
-  static Future<void> createFavTag(
-    BuildContext context,
-    ValueChanged<({int tagid, String tagName})> onSuccess,
-  ) async {
-    String tagName = '';
-    final onCreate = await showConfirmDialog(
-      context: context,
-      title: Text(tr('utils.request_utils.text_3d49d9fc')),
-      content: TextFormField(
-        autofocus: true,
-        initialValue: tagName,
-        onChanged: (value) => tagName = value,
-        inputFormatters: [LengthLimitingTextInputFormatter(16)],
-        decoration: const InputDecoration(border: OutlineInputBorder()),
-      ),
-    );
-    if (onCreate) {
-      final res = await MemberHttp.createFollowTag(tagName);
-      if (res case Success(:final response)) {
-        onSuccess((tagid: response, tagName: tagName));
-        SmartDialog.showToast(tr('utils.request_utils.showtoast_1ab62884'));
-      } else {
-        res.toast();
-      }
-    }
-  }
-
   static Future<bool> setVideoLike(String bvid, bool liked) async {
     final result = await VideoHttp.likeVideo(bvid: bvid, type: liked);
     if (result case Success(:final response)) {
@@ -88,135 +51,6 @@ abstract final class RequestUtils {
     }
     result.toast();
     return false;
-  }
-
-  static Future<void> actionRelationMod({
-    required BuildContext context,
-    required dynamic mid,
-    required bool isFollow,
-    required ValueChanged<int>? afterMod,
-    RelationData? followStatus,
-  }) async {
-    if (mid == null) {
-      return;
-    }
-    feedBack();
-    if (!isFollow) {
-      final res = await activeRelationships.change(mid, .follow);
-      if (res.isSuccess) {
-        SmartDialog.showToast(tr('utils.request_utils.showtoast_abf555e5'));
-        afterMod?.call(2);
-      } else {
-        res.toast();
-      }
-    } else {
-      if (followStatus?.tag == null) {
-        final res = await activeRelationships.read(mid);
-        if (res case Success(:final response)) {
-          followStatus = response;
-        } else {
-          res.toast();
-          return;
-        }
-      }
-
-      if (context.mounted) {
-        bool isSpecialFollowed = followStatus!.special == 1;
-        String text = isSpecialFollowed ? '移除特别关注' : '加入特别关注';
-        showDialog(
-          context: context,
-          builder: (context) => SimpleDialog(
-            clipBehavior: Clip.hardEdge,
-            contentPadding: const EdgeInsets.symmetric(vertical: 12),
-            children: [
-              DialogOption(
-                onPressed: () async {
-                  finishRoute(context);
-                  final res = await activeRelationships.change(
-                    mid,
-                    isSpecialFollowed ? .removeSpecial : .addSpecial,
-                  );
-                  if (res.isSuccess) {
-                    SmartDialog.showToast(
-                      tr('utils.request_utils.showtoast_ca3b64a6', [text]),
-                    );
-                    afterMod?.call(isSpecialFollowed ? 2 : -10);
-                  } else {
-                    res.toast();
-                  }
-                },
-                child: Text(text, style: const TextStyle(fontSize: 14)),
-              ),
-              DialogOption(
-                onPressed: () async {
-                  finishRoute(context);
-                  final result = await showModalBottomSheet<Set<int>>(
-                    context: context,
-                    useSafeArea: true,
-                    isScrollControlled: true,
-                    constraints: BoxConstraints(
-                      maxWidth: min(
-                        640,
-                        MediaQuery.sizeOf(context).shortestSide,
-                      ),
-                    ),
-                    builder: (BuildContext context) {
-                      final maxChildSize =
-                          PlatformUtils.isMobile &&
-                              !(MediaQuery.orientationOf(context) ==
-                                  Orientation.portrait)
-                          ? 1.0
-                          : 0.7;
-                      return DraggableScrollableSheet(
-                        minChildSize: 0,
-                        maxChildSize: 1,
-                        snap: true,
-                        expand: false,
-                        snapSizes: [maxChildSize],
-                        initialChildSize: maxChildSize,
-                        builder: (context, scrollController) {
-                          return GroupPanel(
-                            mid: mid,
-                            tags: followStatus!.tag,
-                            scrollController: scrollController,
-                          );
-                        },
-                      );
-                    },
-                  );
-                  if (result != null) {
-                    followStatus!.tag = result.toList();
-                    afterMod?.call(result.contains(-10) ? -10 : 2);
-                  }
-                },
-                child: Text(
-                  tr('utils.request_utils.text_4a48d745'),
-                  style: const TextStyle(fontSize: 14),
-                ),
-              ),
-              DialogOption(
-                onPressed: () async {
-                  finishRoute(context);
-                  final res = await activeRelationships.change(mid, .unfollow);
-                  if (res.isSuccess) {
-                    SmartDialog.showToast(
-                      tr('utils.request_utils.showtoast_4ee372ad'),
-                    );
-                    afterMod?.call(0);
-                  } else {
-                    res.toast();
-                  }
-                },
-                child: Text(
-                  tr('utils.request_utils.text_dc89d336'),
-                  style: const TextStyle(fontSize: 14),
-                ),
-              ),
-            ],
-          ),
-        );
-      }
-    }
   }
 
   static Future<void> insertCreatedDyn(dynamic id) async {

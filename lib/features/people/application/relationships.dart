@@ -73,3 +73,18 @@ final class Relationships {
     }
   }
 }
+
+extension FollowSnapshot on RelationData {
+  int get displayAttribute => special == 1 ? -10 : attribute ?? 0;
+  bool get followed => !const {0, 128, -1}.contains(displayAttribute);
+
+  RelationData withGroups(Iterable<int> ids) {
+    final groups = List<int>.unmodifiable(ids.where((id) => id != 0).toSet());
+    return RelationData(
+      attribute: attribute == 4 ? 4 : 2,
+      mtime: mtime,
+      special: groups.contains(-10) ? 1 : 0,
+      tag: groups,
+    );
+  }
+}

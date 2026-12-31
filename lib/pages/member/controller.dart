@@ -7,6 +7,7 @@ import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/features/people/data/directory.dart';
 import 'package:pilinarafuture/features/people/data/relationships.dart';
+import 'package:pilinarafuture/features/people/presentation/following.dart';
 import 'package:pilinarafuture/features/people/presentation/remarks.dart';
 import 'package:pilinarafuture/features/people/presentation/space_navigation.dart';
 import 'package:pilinarafuture/http/member.dart';
@@ -22,7 +23,6 @@ import 'package:pilinarafuture/models_new/space/space/tab2.dart';
 import 'package:pilinarafuture/presentation/page_model.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/state/signals.dart';
-import 'package:pilinarafuture/utils/request_utils.dart';
 import 'package:pilinarafuture/utils/share_utils.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 
@@ -278,11 +278,11 @@ class MemberController extends DetailPageModel<SpaceData, SpaceData?> {
         SmartDialog.showToast(tr('pages.member.controller.showtoast_14a2c5dc'));
         return;
       }
-      RequestUtils.actionRelationMod(
+      editFollowing(
         context: context,
         mid: mid,
         isFollow: isFollow,
-        afterMod: (attribute) => relation.value = attribute,
+        onChanged: (status) => relation.value = status.displayAttribute,
       );
     }
   }

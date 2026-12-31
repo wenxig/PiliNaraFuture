@@ -1865,6 +1865,8 @@
   "pages.follow_type.follow_same.view.text_ae1e719a": "{0}共同关注",
   "pages.follow_type.followed.view.text_439a0659": "我关注的{0}人也关注了{1}",
   "pages.group_panel.view.showtoast_e05ddf99": "保存成功",
+  "following.addSpecial": "加入特别关注",
+  "following.removeSpecial": "移除特别关注",
   "pages.group_panel.view.text_3d49d9fc": "新建分组",
   "pages.group_panel.view.text_58d7689d": "保存至默认分组",
   "pages.group_panel.view.text_7db3bc54": "设置关注分组",

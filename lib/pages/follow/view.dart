@@ -13,6 +13,7 @@ import 'package:pilinarafuture/design/confirm_dialog.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/features/people/presentation/groups.dart';
 import 'package:pilinarafuture/http/follow.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/member/tags.dart';
@@ -27,7 +28,6 @@ import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/utils/bili_utils.dart';
 import 'package:pilinarafuture/utils/parse_int.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
-import 'package:pilinarafuture/utils/request_utils.dart';
 
 class FollowPage extends StatefulWidget {
   const FollowPage({super.key, this.userId, this.userName});
@@ -151,7 +151,7 @@ class _FollowPageState extends State<FollowPage>
     actions: _followController.isOwner
         ? [
             IconButton(
-              onPressed: () => RequestUtils.createFavTag(
+              onPressed: () => createFollowGroup(
                 context,
                 _followController.onCreateFavTag,
               ),

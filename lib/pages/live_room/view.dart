@@ -27,6 +27,7 @@ import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show tabBarScrollPhysics;
 import 'package:pilinarafuture/design/image_dimensions.dart';
 import 'package:pilinarafuture/domain/danmaku/metadata.dart';
+import 'package:pilinarafuture/features/people/presentation/following.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/live/live_contribution_rank_type.dart';
 import 'package:pilinarafuture/models_new/live/live_room_info_h5/data.dart';
@@ -68,7 +69,6 @@ import 'package:pilinarafuture/utils/max_screen_size.dart';
 import 'package:pilinarafuture/utils/mobile_observer.dart';
 import 'package:pilinarafuture/utils/num_utils.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
-import 'package:pilinarafuture/utils/request_utils.dart';
 import 'package:pilinarafuture/utils/share_utils.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/utils.dart';
@@ -1489,12 +1489,12 @@ class _LiveRoomPageState extends State<LiveRoomPage>
               tooltip: tr(following ? 'live.following' : 'live.follow'),
               visualDensity: VisualDensity.compact,
               iconSize: 18,
-              onPressed: () => RequestUtils.actionRelationMod(
+              onPressed: () => editFollowing(
                 context: context,
                 mid: uid,
                 isFollow: following,
-                afterMod: (attribute) =>
-                    liveController.relation.value = attribute,
+                onChanged: (status) =>
+                    liveController.relation.value = status.attribute,
               ),
               icon: Icon(following ? Icons.check : Icons.add),
             ),

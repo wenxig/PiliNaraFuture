@@ -19,6 +19,7 @@ import 'package:pilinarafuture/common/widgets/sliver/sliver_pinned_header.dart';
 import 'package:pilinarafuture/design/user_info_type.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/features/people/presentation/following.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/image_preview_type.dart';
 import 'package:pilinarafuture/models/member/info.dart';
@@ -36,7 +37,6 @@ import 'package:pilinarafuture/utils/bili_utils.dart';
 import 'package:pilinarafuture/utils/extension/get_ext.dart';
 import 'package:pilinarafuture/utils/extension/theme_ext.dart';
 import 'package:pilinarafuture/utils/num_utils.dart';
-import 'package:pilinarafuture/utils/request_utils.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 
 class HorizontalMemberPage extends StatefulWidget {
@@ -360,13 +360,18 @@ class _HorizontalMemberPageState extends State<HorizontalMemberPage> {
                     );
                     return;
                   }
-                  RequestUtils.actionRelationMod(
+                  final owner = widget.mid;
+                  editFollowing(
                     context: context,
-                    mid: widget.mid,
+                    mid: owner,
                     isFollow: memberInfoModel.isFollowed ?? false,
-                    afterMod: (attribute) {
+                    onChanged: (status) {
+                      if (_controller.mid != owner ||
+                          _controller.userState.peek().dataOrNull == null) {
+                        return;
+                      }
                       _controller
-                        ..userState.value.data.isFollowed = attribute != 0
+                        ..userState.value.data.isFollowed = status.followed
                         ..userState.notifyMutation();
                     },
                   );

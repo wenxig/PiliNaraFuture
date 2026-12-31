@@ -13,6 +13,7 @@ import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/accounts/application/balance.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/features/people/data/relationships.dart';
+import 'package:pilinarafuture/features/people/presentation/following.dart';
 import 'package:pilinarafuture/features/video/presentation/navigation.dart';
 import 'package:pilinarafuture/features/video/presentation/resolve_part.dart';
 import 'package:pilinarafuture/http/api.dart';
@@ -56,7 +57,7 @@ class UgcIntroController extends CommonIntroController with ReloadMixin {
   // up主粉丝数
   final Signal<MemberCardInfoData> userStat = signal(MemberCardInfoData());
   // 关注状态 默认未关注
-  late final Signal<RelationData> followStatus = Signal(RelationData());
+  late final Signal<RelationData> followStatus = Signal(const RelationData());
   late final MapSignal staffRelations = MapSignal({});
 
   // 是否点踩
@@ -380,8 +381,8 @@ class UgcIntroController extends CommonIntroController with ReloadMixin {
     }
     final res = await activeRelationships.read(videoDetail.owner!.mid!);
     if (!isClosed) {
-      if (res case Success(:final response)) {
-        if (response.special == 1) response.attribute = -10;
+      if (res case Success(:final response)
+          when this.videoDetail.value.owner?.mid == videoDetail.owner?.mid) {
         followStatus.value = response;
       }
     }
@@ -403,29 +404,27 @@ class UgcIntroController extends CommonIntroController with ReloadMixin {
     if (mid == null) {
       return;
     }
-    int attr = followStatus.value.attribute ?? 0;
-    if (attr == 128) {
-      final res = await activeRelationships.change(mid, .unblock);
-      if (res.isSuccess) {
-        followStatus
-          ..value.attribute = 0
-          ..notifyMutation();
+    bool current() => !isClosed && this.videoDetail.peek().owner?.mid == mid;
+    final status = followStatus.peek();
+    if (status.displayAttribute == 128) {
+      final result = await activeRelationships.change(mid, .unblock);
+      if (!current()) return;
+      if (result.isSuccess) {
+        followStatus.value = const RelationData(attribute: 0);
+      } else {
+        result.toast();
       }
       return;
-    } else {
-      RequestUtils.actionRelationMod(
-        context: context,
-        mid: mid,
-        isFollow: attr != 0,
-        followStatus: followStatus.value,
-        afterMod: (attribute) {
-          followStatus
-            ..value.attribute = attribute
-            ..notifyMutation();
-          Timer(const Duration(milliseconds: 500), queryFollowStatus);
-        },
-      );
     }
+    await editFollowing(
+      context: context,
+      mid: mid,
+      isFollow: status.followed,
+      followStatus: status,
+      onChanged: (value) {
+        if (current()) followStatus.value = value;
+      },
+    );
   }
 
   // 修改分P或番剧分集

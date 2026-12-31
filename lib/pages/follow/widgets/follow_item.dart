@@ -2,17 +2,17 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/features/messages/application/sharing.dart';
+import 'package:pilinarafuture/features/people/presentation/following.dart';
 import 'package:pilinarafuture/features/people/presentation/remarks.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/follow/list.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/utils/feed_back.dart';
-import 'package:pilinarafuture/utils/request_utils.dart';
 
 class FollowItem extends StatelessWidget {
   final FollowItemModel item;
   final bool isOwner;
-  final ValueChanged? afterMod;
+  final ValueChanged<int>? afterMod;
   final ValueChanged<Contact>? onSelect;
 
   const FollowItem({
@@ -30,11 +30,11 @@ class FollowItem extends StatelessWidget {
     if (isOwner) {
       final isFollow = item.attribute != -1;
       followBtn = FilledButton.tonal(
-        onPressed: () => RequestUtils.actionRelationMod(
+        onPressed: () => editFollowing(
           context: context,
           mid: item.mid,
           isFollow: isFollow,
-          afterMod: afterMod,
+          onChanged: (status) => afterMod?.call(status.displayAttribute),
         ),
         style: FilledButton.styleFrom(
           visualDensity: .compact,

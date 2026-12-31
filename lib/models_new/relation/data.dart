@@ -1,12 +1,10 @@
-import 'package:pilinarafuture/utils/extension/iterable_ext.dart';
-
 class RelationData {
-  int? attribute;
-  int? mtime;
-  List<int>? tag;
-  int? special;
+  final int? attribute;
+  final int? mtime;
+  final List<int>? tag;
+  final int? special;
 
-  RelationData({
+  const RelationData({
     this.attribute,
     this.mtime,
     this.tag,
@@ -16,7 +14,10 @@ class RelationData {
   factory RelationData.fromJson(Map<String, dynamic> json) => RelationData(
     attribute: json['attribute'] as int?,
     mtime: json['mtime'] as int?,
-    tag: (json['tag'] as List<dynamic>?)?.fromCast(),
+    tag: switch (json['tag']) {
+      final List<dynamic> items => List<int>.unmodifiable(items.cast<int>()),
+      _ => null,
+    },
     special: json['special'] as int?,
   );
 }

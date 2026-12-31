@@ -21,6 +21,7 @@ import 'package:pilinarafuture/common/widgets/translucent_column.dart';
 import 'package:pilinarafuture/design/confirm_dialog.dart';
 import 'package:pilinarafuture/design/image_dimensions.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/features/people/presentation/following.dart';
 import 'package:pilinarafuture/features/people/presentation/remarks.dart';
 import 'package:pilinarafuture/http/sponsor_block.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
@@ -51,7 +52,6 @@ import 'package:pilinarafuture/utils/feed_back.dart';
 import 'package:pilinarafuture/utils/id_utils.dart';
 import 'package:pilinarafuture/utils/num_utils.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
-import 'package:pilinarafuture/utils/request_utils.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 
@@ -461,7 +461,7 @@ class _UgcIntroPanelState extends State<UgcIntroPanel> {
   Widget followButton(BuildContext context) {
     return SignalBuilder(
       builder: (_) {
-        int attr = introController.followStatus.value.attribute ?? 0;
+        int attr = introController.followStatus.value.displayAttribute;
         return TextButton(
           onPressed: () => introController.actionRelationMod(context),
           style: TextButton.styleFrom(
@@ -876,11 +876,11 @@ class _UgcIntroPanelState extends State<UgcIntroPanel> {
                         color: colorScheme.secondaryContainer,
                         child: InkWell(
                           customBorder: const CircleBorder(),
-                          onTap: () => RequestUtils.actionRelationMod(
+                          onTap: () => editFollowing(
                             context: context,
                             mid: item.mid,
                             isFollow: false,
-                            afterMod: (val) =>
+                            onChanged: (val) =>
                                 introController.staffRelations['${item.mid}'] =
                                     true,
                           ),

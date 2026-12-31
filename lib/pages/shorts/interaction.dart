@@ -5,6 +5,7 @@ import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/features/favorites/presentation/actions.dart';
+import 'package:pilinarafuture/features/people/presentation/following.dart';
 import 'package:pilinarafuture/http/video.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/shorts_video.dart';
@@ -124,13 +125,13 @@ class ShortsInteraction extends ChangeNotifier with FavMixin {
       SmartDialog.showToast(tr('pages.shorts.interaction.showtoast_e26fcafb'));
       return;
     }
-    await RequestUtils.actionRelationMod(
+    await editFollowing(
       context: context,
       mid: mid,
       isFollow: false,
-      afterMod: (attribute) {
+      onChanged: (status) {
         if (_disposed || !identical(owner, activeAccounts.main)) return;
-        meta.followed = attribute != 0;
+        meta.followed = status.followed;
         notifyListeners();
       },
     );
