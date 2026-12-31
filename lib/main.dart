@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/app/lifetime.dart';
 import 'package:pilinarafuture/app/accounts.dart';
 import 'package:pilinarafuture/observability/performance.dart';
 import 'package:pilinarafuture/http/browser_relay.dart';
@@ -171,9 +172,6 @@ void main() async {
 
   SmartDialog.config.toast = SmartConfigToast(displayType: .onlyRefresh);
 
-  // ESC 全平台注册：平板/手机外接键盘也可用（PageRoute 默认不消费 escape）
-  FocusManager.instance.addEarlyKeyEventHandler(onAppKeyEvent);
-
   if (PlatformUtils.isMobile) {
     SystemChrome.setEnabledSystemUIMode(.edgeToEdge);
     SystemChrome.setSystemUIOverlayStyle(
@@ -207,6 +205,11 @@ void main() async {
   await RouteRestoreService.instance.load();
 
   configureNavigation(nav);
+  final app = hostApplication(
+    child: const MyApp(),
+    keyHandler: onAppKeyEvent,
+    stopDownloads: downloads.stop,
+  );
   if (startup != null) {
     WidgetsBinding.instance.addPostFrameCallback((_) => startup.end());
   }
@@ -226,12 +229,12 @@ void main() async {
 
     Catcher2(
       [?fileHandler, const ConsoleHandler()],
-      const MyApp(),
+      app,
       logger: logger,
       customParameters: customParameters,
     );
   } else {
-    runApp(const MyApp());
+    runApp(app);
   }
 
   if (PlatformUtils.isDesktop) {

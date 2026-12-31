@@ -7,7 +7,6 @@ import 'package:pilinarafuture/models/common/enum_with_label.dart';
 import 'package:pilinarafuture/common/widgets/node_slider.dart';
 import 'package:pilinarafuture/pages/video/introduction/ugc/widgets/menu_row.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
-import 'package:pilinarafuture/utils/device_utils.dart';
 import 'package:pilinarafuture/utils/duration_utils.dart';
 import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:pilinarafuture/settings/appearance.dart';
@@ -37,6 +36,7 @@ final shutdownTimerService = ShutdownTimerService._internal();
 class ShutdownTimerService {
   ShutdownTimerService._internal();
 
+  late Future<void> Function() onExit;
   VoidCallback? onPause;
   ValueGetter<bool>? isPlaying;
 
@@ -183,11 +183,11 @@ class ShutdownTimerService {
         isManual: true,
       );
       if (res != null) {
-        res.whenComplete(DeviceUtils.exitApp);
+        res.whenComplete(onExit);
         return;
       }
     }
-    DeviceUtils.exitApp();
+    onExit();
   }
 
   static (int hour, int minute) _parseMinutes(int minutes) =>

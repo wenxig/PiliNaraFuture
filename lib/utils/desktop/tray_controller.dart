@@ -2,7 +2,6 @@ import 'package:pilinarafuture/utils/platform_utils.dart';
 
 import 'package:pilinarafuture/common/assets.dart';
 import 'package:pilinarafuture/common/constants.dart';
-import 'package:pilinarafuture/utils/desktop/window_controller.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:tray_manager/tray_manager.dart' as tray_manager show Image;
 import 'package:tray_manager/tray_manager.dart';
@@ -20,7 +19,14 @@ class TrayController {
 
   final bool showTrayIcon = Pref.showTrayIcon;
 
-  void init() {
+  late void Function() _onToggle;
+
+  void init({
+    required void Function() onShow,
+    required void Function() onToggle,
+    required void Function() onQuit,
+  }) {
+    _onToggle = onToggle;
     if (!showTrayIcon) return;
 
     assert(_trayIcon == null);
@@ -40,12 +46,12 @@ class TrayController {
     final trayMenu = Menu.create();
     if (trayMenu != null) {
       _trayMenu = trayMenu;
-      _addTrayMenuItem(trayMenu, '显示窗口', WindowController.instance.show);
+      _addTrayMenuItem(trayMenu, '显示窗口', onShow);
       trayMenu.addSeparator();
       _addTrayMenuItem(
         trayMenu,
         '退出 ${Constants.appName}',
-        WindowController.instance.onClose,
+        onQuit,
       );
       trayIcon.setContextMenu(_trayMenu);
     }
@@ -73,7 +79,7 @@ class TrayController {
   Future<void> _trayListener(TrayIconEvent event) async {
     switch (event) {
       case TrayIconClickedEvent():
-        WindowController.instance.toggleVisibility();
+        _onToggle();
       case TrayIconRightClickedEvent():
         _trayIcon!.openContextMenu();
       case TrayIconDoubleClickedEvent():

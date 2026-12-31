@@ -2,9 +2,6 @@ import 'package:pilinarafuture/pages/dynamics/view.dart';
 import 'package:pilinarafuture/pages/mine/view.dart';
 import 'package:pilinarafuture/pages/main/destination_icons.dart';
 import 'package:pilinarafuture/common/app_motion.dart';
-import 'package:pilinarafuture/http/network_proxy.dart';
-import 'package:pilinarafuture/http/client.dart';
-import 'package:pilinarafuture/utils/write_buffer.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/utils/extension/size_ext.dart';
 import 'package:pilinarafuture/router/navigation.dart';
@@ -20,13 +17,9 @@ import 'package:pilinarafuture/models/common/nav_bar_config.dart';
 import 'package:pilinarafuture/pages/home/view.dart';
 import 'package:pilinarafuture/pages/main/controller.dart';
 import 'package:pilinarafuture/utils/android/android_helper.dart';
-import 'package:pilinarafuture/utils/app_scheme.dart';
-import 'package:pilinarafuture/utils/desktop/tray_controller.dart';
-import 'package:pilinarafuture/utils/desktop/window_controller.dart';
 import 'package:pilinarafuture/utils/extension/theme_ext.dart';
 import 'package:pilinarafuture/utils/mobile_observer.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
-import 'package:pilinarafuture/storage/local_storage.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
@@ -56,13 +49,6 @@ class _MainAppState extends PopScopeState<MainApp>
     addObserverMobile(this);
     if (PlatformUtils.isMacOS) {
       HardwareKeyboard.instance.addHandler(_handleKeyEvent);
-    }
-    if (PlatformUtils.isDesktop) {
-      WindowController.instance.init();
-      TrayController.instance.init();
-    }
-    if (!PlatformUtils.isMacOS) {
-      PiliScheme.init();
     }
   }
 
@@ -103,12 +89,7 @@ class _MainAppState extends PopScopeState<MainApp>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.paused ||
-        state == AppLifecycleState.hidden) {
-      CoalescingWriter.flushAll();
-    }
     if (state == AppLifecycleState.resumed) {
-      if (NetworkProxy.current.mode == .system) networkSession.refreshProxy();
       _mainController
         ..checkUnreadDynamic()
         ..checkDefaultSearch(true)
@@ -121,13 +102,7 @@ class _MainAppState extends PopScopeState<MainApp>
     if (PlatformUtils.isMacOS) {
       HardwareKeyboard.instance.removeHandler(_handleKeyEvent);
     }
-    if (PlatformUtils.isDesktop) {
-      WindowController.instance.dispose();
-      TrayController.instance.dispose();
-    }
     removeObserverMobile(this);
-    PiliScheme.listener?.cancel();
-    appStorage.close();
     super.dispose();
   }
 

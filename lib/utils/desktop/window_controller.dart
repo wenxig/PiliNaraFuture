@@ -1,9 +1,6 @@
-import 'package:pilinarafuture/storage/local_storage.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
-import 'package:pilinarafuture/utils/desktop/tray_controller.dart';
-import 'package:pilinarafuture/utils/device_utils.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:nativeapi/nativeapi.dart' as nativeapi;
@@ -29,7 +26,12 @@ class WindowController {
   late bool pauseOnMinimize = Pref.pauseOnMinimize;
   late bool isPlaying = false;
 
-  void init() {
+  late Future<void> Function() _onQuit;
+  late bool _hasTray;
+
+  void init({required Future<void> Function() onQuit, required bool hasTray}) {
+    _onQuit = onQuit;
+    _hasTray = hasTray;
     assert(_window == null);
 
     final window = WindowManager.instance.getCurrent();
@@ -73,10 +75,10 @@ class WindowController {
         break;
       case WindowCloseRequestedEvent():
         event.request.cancel();
-        if (TrayController.instance.showTrayIcon && minimizeOnExit) {
+        if (_hasTray && minimizeOnExit) {
           _hide();
         } else {
-          onClose();
+          _onQuit();
         }
         break;
       case WindowPropertyChangedEvent():
@@ -135,13 +137,6 @@ class WindowController {
         isPlaying = false;
       }
     }
-  }
-
-  Future<void> onClose() async {
-    await appStorage.compact();
-    await appStorage.close();
-    TrayController.instance.dispose();
-    DeviceUtils.exitApp();
   }
 
   void _setOpacityOnWindows(double opacity) {

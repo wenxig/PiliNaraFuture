@@ -371,11 +371,21 @@ class DownloadService extends GetxService {
     return dir.path;
   }
 
+  bool _stopped = false;
+
+  /// Save partial files for the next launch without starting another transfer.
+  Future<void> stop() async {
+    _stopped = true;
+    await cancelDownload(isDelete: false, downloadNext: false);
+    await _entryWrites.flush();
+  }
+
   Future<void> queueDownload(BiliDownloadEntryInfo entry) {
     return _downloadLock.synchronized(() => _prepareDownload(entry));
   }
 
   Future<void> _prepareDownload(BiliDownloadEntryInfo entry) async {
+    if (_stopped) return;
     await _downloadManager?.cancel(isDelete: false);
     await _audioDownloadManager?.cancel(isDelete: false);
     _downloadManager = null;
@@ -782,7 +792,7 @@ class DownloadService extends GetxService {
 
   Future<void> _startDownload(BiliDownloadEntryInfo entry) async {
     try {
-      if (!await downloadDanmaku(entry: entry)) {
+      if (!await downloadDanmaku(entry: entry) || _stopped) {
         return;
       }
 
@@ -806,6 +816,7 @@ class DownloadService extends GetxService {
         source: entry.source,
         pageData: entry.pageData,
       );
+      if (_stopped) return;
       final mediaFileInfo = downloadResult.mediaFileInfo;
       if (qaBefore != entry.preferedVideoQuality) waitDownloadQueue.refresh();
 
@@ -831,7 +842,7 @@ class DownloadService extends GetxService {
         if (cachePlayInfo) updatePlayInfo(entry),
       ]);
 
-      if (curDownload.value?.cid != entry.cid) {
+      if (_stopped || curDownload.value?.cid != entry.cid) {
         return;
       }
 
@@ -901,6 +912,7 @@ class DownloadService extends GetxService {
   }
 
   void _onDone([Object? error]) {
+    if (_stopped) return;
     if (error != null) {
       _updateCurStatus(_downloadManager?.status ?? DownloadStatus.pause);
       return;
@@ -924,6 +936,7 @@ class DownloadService extends GetxService {
   }
 
   void _onAudioDone([Object? error]) {
+    if (_stopped) return;
     if (_downloadManager?.status == DownloadStatus.completed) {
       if (error == null) {
         _completeDownload();
@@ -959,6 +972,7 @@ class DownloadService extends GetxService {
   }
 
   void nextDownload() {
+    if (_stopped) return;
     if (waitDownloadQueue.isNotEmpty) {
       queueDownload(waitDownloadQueue.first);
     }

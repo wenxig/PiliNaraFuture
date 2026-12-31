@@ -1,0 +1,81 @@
+import 'package:flutter/widgets.dart';
+import 'package:pilinarafuture/http/client.dart';
+import 'package:pilinarafuture/http/network_proxy.dart';
+import 'package:pilinarafuture/observability/performance.dart';
+import 'package:pilinarafuture/runtime/app_host.dart';
+import 'package:pilinarafuture/runtime/lifetime.dart';
+import 'package:pilinarafuture/services/danmaku/session.dart';
+import 'package:pilinarafuture/services/logger.dart';
+import 'package:pilinarafuture/services/shutdown_timer_service.dart';
+import 'package:pilinarafuture/storage/local_storage.dart';
+import 'package:pilinarafuture/utils/app_scheme.dart';
+import 'package:pilinarafuture/utils/desktop/tray_controller.dart';
+import 'package:pilinarafuture/utils/desktop/window_controller.dart';
+import 'package:pilinarafuture/utils/device_utils.dart';
+import 'package:pilinarafuture/utils/platform_utils.dart';
+import 'package:pilinarafuture/utils/storage_pref.dart';
+import 'package:pilinarafuture/utils/write_buffer.dart';
+
+AppHost hostApplication({
+  required Widget child,
+  required KeyEventResult Function(KeyEvent) keyHandler,
+  required LifecycleTask stopDownloads,
+}) {
+  final log = Pref.enableLog;
+  final desktop = PlatformUtils.isDesktop;
+  final lifetime = AppLifetime(
+    flush: () async {
+      await CoalescingWriter.flushAll();
+      await appStorage.flushPreferences();
+    },
+    resume: () async {
+      if (NetworkProxy.current.mode == .system) {
+        await networkSession.refreshProxy();
+      }
+    },
+    release: {
+      'keys': () =>
+          FocusManager.instance.removeEarlyKeyEventHandler(keyHandler),
+      'timer': shutdownTimerService.reset,
+      'links': PiliScheme.close,
+      if (desktop) ...{
+        'tray': TrayController.instance.dispose,
+        'window': WindowController.instance.dispose,
+      },
+      'downloads': stopDownloads,
+      'archive': archiveSession.close,
+      'network': networkSession.close,
+      'proxy': NetworkProxy.close,
+      'recording': appPerformance.stop,
+      'writes': CoalescingWriter.flushAll,
+      if (desktop) 'compact': appStorage.compact,
+      'storage': appStorage.close,
+    },
+    exit: DeviceUtils.exitApp,
+    onFailure: (step, type) => LoggerUtils.recordDiagnostic('应用生命周期操作失败', {
+      'step': step,
+      'errorType': type.toString(),
+    }, enabled: log),
+  );
+  return AppHost(
+    key: ObjectKey(lifetime),
+    lifetime: lifetime,
+    onAttach: () {
+      // Include ESC from hardware keyboards on phones and tablets.
+      FocusManager.instance.addEarlyKeyEventHandler(keyHandler);
+      shutdownTimerService.onExit = lifetime.quit;
+      if (desktop) {
+        final window = WindowController.instance;
+        final tray = TrayController.instance;
+        window.init(onQuit: lifetime.quit, hasTray: tray.showTrayIcon);
+        tray.init(
+          onQuit: lifetime.quit,
+          onShow: window.show,
+          onToggle: window.toggleVisibility,
+        );
+      }
+      if (!PlatformUtils.isMacOS) PiliScheme.init();
+    },
+    child: child,
+  );
+}

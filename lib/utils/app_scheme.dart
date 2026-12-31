@@ -40,7 +40,13 @@ import 'package:material_ui/material_ui.dart';
 
 abstract final class PiliScheme {
   static late AppLinks appLinks;
-  static StreamSubscription? listener;
+  static StreamSubscription? _listener;
+  static Future<void> close() async {
+    final active = _listener;
+    _listener = null;
+    await active?.cancel();
+  }
+
   static final uriDigitRegExp = RegExp(r'/(\d+)');
   static final _prefixRegex = RegExp(r'^\S+://');
 
@@ -63,8 +69,8 @@ abstract final class PiliScheme {
     // registerProtocolHandler('bilibili');
     appLinks = AppLinks();
 
-    listener?.cancel();
-    listener = appLinks.uriLinkStream.listen(
+    _listener?.cancel();
+    _listener = appLinks.uriLinkStream.listen(
       PlatformUtils.isDesktop ? _desktopRoutePush : routePush,
     );
   }

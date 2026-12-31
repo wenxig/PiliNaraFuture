@@ -178,6 +178,15 @@ abstract final class NetworkProxy {
   static SocksBridge? _bridge;
   static Uri? get _webViewProxy => _bridge?.upstream ?? current.http;
   static int _generation = 0;
+
+  static Future<void> close() async {
+    _generation++;
+    final previous = _bridge;
+    _bridge = null;
+    current = const ProxyPolicy();
+    await previous?.close();
+  }
+
   static ProxyMode get mode =>
       !prefs.modified(K.networkProxyMode) && prefs.read(K.enableSystemProxy)
       ? .custom
