@@ -1,4 +1,3 @@
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/models/common/member/archive_sort_type_app.dart';
@@ -9,6 +8,7 @@ import 'package:pilinarafuture/pages/member_video_web/base/view.dart';
 import 'package:pilinarafuture/pages/member_video_web/season_series/controller.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/routes/_session/ss-web/input.dart';
+import 'package:pilinarafuture/runtime/view_model.dart';
 
 class MemberSSWeb extends StatefulWidget {
   final ArchiveSeries input;
@@ -42,7 +42,8 @@ class _MemberSSWebState
           SeasonWebData,
           SeasonArchive,
           ArchiveSortTypeApp
-        > {
+        >
+    with ModelOwner {
   @override
   String get name => widget.input.name;
 
@@ -52,7 +53,7 @@ class _MemberSSWebState
   @override
   void initState() {
     super.initState();
-    controller = Get.put(MemberSSWebCtr(widget.input), tag: name);
+    controller = own(MemberSSWebCtr(widget.input));
   }
 
   @override

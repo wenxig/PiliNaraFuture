@@ -1,5 +1,6 @@
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/http/member.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/member/archive_order_type_web.dart';
 import 'package:pilinarafuture/models_new/member/search_archive/data.dart';
 import 'package:pilinarafuture/models_new/member/search_archive/slist.dart';
@@ -44,8 +45,14 @@ class MemberVideoWebCtr
       }
       final tags = data.list?.tags;
       if (tags?.isNotEmpty ?? false) {
-        this.tags = tags!
-          ..insert(0, ListTag(tid: 0, name: '全部类型', count: _totalCount));
+        this.tags = [
+          ListTag(
+            tid: 0,
+            name: tr('pages.member_video_web.allTypes'),
+            count: _totalCount,
+          ),
+          ...tags!,
+        ];
       }
     }
     return false;

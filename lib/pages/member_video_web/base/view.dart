@@ -1,6 +1,5 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
@@ -14,6 +13,7 @@ import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
 import 'package:pilinarafuture/common/widgets/sliver/sliver_pinned_header.dart';
 import 'package:pilinarafuture/common/widgets/video_card/video_card_h.dart';
 import 'package:pilinarafuture/design/confirm_dialog.dart';
+import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/enum_with_label.dart';
@@ -190,32 +190,34 @@ abstract class BaseVideoWebState<
   void showJumpDialog(int page) {
     var pageStr = page.toString();
 
-    void onSubmit([_]) {
-      try {
-        controller.jumpToPage(
-          int.parse(pageStr).clamp(1, controller.totalPage!),
-        );
-      } catch (e) {
-        SmartDialog.showToast(e.toString());
+    void onSubmit() {
+      if (!mounted) return;
+      final total = controller.totalPage;
+      final requested = int.tryParse(pageStr);
+      if (requested == null || total == null || total < 1) {
+        SmartDialog.showToast(tr('settings.invalid'));
+        return;
       }
+      controller.jumpToPage(requested.clamp(1, total));
     }
 
     showConfirmDialog(
       context: context,
       title: Text(tr('pages.member_video_web.base.view.text_568bd0ba')),
-      content: TextFormField(
-        autofocus: true,
-        initialValue: pageStr,
-        onChanged: (value) => pageStr = value,
-        decoration: InputDecoration(
-          labelText: tr('pages.member_video_web.base.view.labeltext_560630ba'),
-          border: const OutlineInputBorder(),
+      content: Builder(
+        builder: (dialog) => TextFormField(
+          autofocus: true,
+          initialValue: pageStr,
+          onChanged: (value) => pageStr = value,
+          decoration: InputDecoration(
+            labelText: tr(
+              'pages.member_video_web.base.view.labeltext_560630ba',
+            ),
+            border: const OutlineInputBorder(),
+          ),
+          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+          onFieldSubmitted: (_) => finishRoute(dialog, true),
         ),
-        inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-        onFieldSubmitted: (_) {
-          Get.back();
-          onSubmit();
-        },
       ),
       onConfirm: onSubmit,
     );

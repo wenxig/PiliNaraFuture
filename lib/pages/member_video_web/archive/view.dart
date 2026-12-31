@@ -1,4 +1,3 @@
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/common/widgets/self_sized_horizontal_list.dart';
@@ -11,6 +10,7 @@ import 'package:pilinarafuture/pages/member_video_web/base/view.dart';
 import 'package:pilinarafuture/pages/search/widgets/search_text.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/routes/_session/video-web/input.dart';
+import 'package:pilinarafuture/runtime/view_model.dart';
 
 class MemberVideoWeb extends StatefulWidget {
   final ArchiveOwner input;
@@ -40,7 +40,8 @@ class _MemberVideoWebState
           SearchArchiveData,
           VListItemModel,
           ArchiveOrderTypeWeb
-        > {
+        >
+    with ModelOwner {
   @override
   String get name => widget.input.name;
 
@@ -50,7 +51,7 @@ class _MemberVideoWebState
   @override
   void initState() {
     super.initState();
-    controller = Get.put(MemberVideoWebCtr(widget.input.mid), tag: name);
+    controller = own(MemberVideoWebCtr(widget.input.mid));
   }
 
   @override
@@ -71,7 +72,7 @@ class _MemberVideoWebState
                 : item.tid == controller.tid;
             return SearchText(
               padding: const .symmetric(horizontal: 8, vertical: 4),
-              text: '${item.name!} ${item.count}',
+              text: "${item.name ?? ''} ${item.count ?? ''}".trim(),
               bgColor: isCurr ? colorScheme.secondaryContainer : null,
               textColor: isCurr ? colorScheme.onSecondaryContainer : null,
               onTap: (_) {
