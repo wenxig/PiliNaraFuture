@@ -1,5 +1,4 @@
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
@@ -19,23 +18,18 @@ import 'package:pilinarafuture/common/widgets/sliver/sliver_pinned_header.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/design/user_info_type.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
-import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/features/people/presentation/following.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/image_preview_type.dart';
 import 'package:pilinarafuture/models/member/info.dart';
 import 'package:pilinarafuture/models_new/space/space_archive/item.dart';
-import 'package:pilinarafuture/models_new/video/video_detail/episode.dart';
 import 'package:pilinarafuture/pages/fan/view.dart';
 import 'package:pilinarafuture/pages/follow/view.dart';
 import 'package:pilinarafuture/pages/member_video/widgets/video_card_h_member_video.dart';
-import 'package:pilinarafuture/pages/video/controller.dart';
-import 'package:pilinarafuture/pages/video/introduction/ugc/controller.dart';
 import 'package:pilinarafuture/pages/video/member/controller.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/bili_utils.dart';
-import 'package:pilinarafuture/utils/extension/get_ext.dart';
 import 'package:pilinarafuture/utils/extension/theme_ext.dart';
 import 'package:pilinarafuture/utils/num_utils.dart';
 import 'package:pilinarafuture/utils/utils.dart';
@@ -43,52 +37,45 @@ import 'package:pilinarafuture/utils/utils.dart';
 class HorizontalMemberPage extends StatefulWidget {
   const HorizontalMemberPage({
     super.key,
-    required this.mid,
-    required this.videoDetailController,
-    required this.ugcIntroController,
+    required this.controller,
+    required this.bvid,
+    required this.aid,
+    required this.onSelect,
   });
-
-  final int mid;
-  final VideoDetailController videoDetailController;
-  final UgcIntroController ugcIntroController;
+  final CreatorVideoController controller;
+  final String bvid;
+  final String aid;
+  final ValueChanged<SpaceArchiveItem> onSelect;
+  int get mid => controller.mid;
 
   @override
   State<HorizontalMemberPage> createState() => _HorizontalMemberPageState();
 }
 
 class _HorizontalMemberPageState extends State<HorizontalMemberPage> {
-  late final HorizontalMemberPageController _controller;
-  late final account = activeAccounts.main;
-  late final String _bvid;
+  CreatorVideoController get _controller => widget.controller;
+  static const _extent = 112.0;
+  late final account = _controller.account;
   late ColorScheme colorScheme;
   late final _isRefreshing = Signal<bool>(false);
 
   @override
   void initState() {
     super.initState();
-    _controller = Get.putOrFind(
-      () => HorizontalMemberPageController(
-        mid: widget.mid,
-        currAid: widget.videoDetailController.aid.toString(),
-      ),
-      tag: widget.videoDetailController.heroTag,
-    );
-    _bvid = widget.videoDetailController.bvid;
-    if (_controller.mid != widget.mid) {
-      _controller
-        ..mid = widget.mid
-        ..currAid = widget.videoDetailController.aid.toString()
-        ..onReload();
-    } else {
-      if (_controller.loadingState.value case Success(:final response?)) {
-        final index = response.indexWhere((e) => e.bvid == _bvid);
-        if (index > 0) {
-          WidgetsBinding.instance.addPostFrameCallback(
-            (_) => _controller.scrollController.jumpTo(112.0 * index),
-          );
-        }
-      }
-    }
+    final rows = _controller.loadingState.peek().dataOrNull;
+    final index = rows?.indexWhere((e) => e.bvid == widget.bvid) ?? -1;
+    if (index > 0) _restorePosition(index);
+  }
+
+  void _restorePosition(int row) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_controller.current) return;
+      final position = _controller.scrollController.positions.singleOrNull;
+      if (position == null || !position.hasContentDimensions) return;
+      position.jumpTo(
+        (_extent * row).clamp(0, position.maxScrollExtent).toDouble(),
+      );
+    });
   }
 
   @override
@@ -109,14 +96,11 @@ class _HorizontalMemberPageState extends State<HorizontalMemberPage> {
   Future<void> _loadPrevAndKeepPos() async {
     assert(_controller.hasPrev);
     _isRefreshing.value = true;
-    final lastCount = _controller.loadingState.value.dataOrNull?.length;
-    await _controller.onRefresh();
-    if (mounted) {
-      _isRefreshing.value = false;
-      final newCount = _controller.loadingState.value.dataOrNull?.length;
-      if (lastCount != null && newCount != null && newCount > lastCount) {
-        _controller.scrollController.jumpTo((newCount - lastCount) * 112);
-      }
+    try {
+      final inserted = await _controller.previous();
+      if (mounted && inserted > 0) _restorePosition(inserted);
+    } finally {
+      if (mounted) _isRefreshing.value = false;
     }
   }
 
@@ -207,9 +191,7 @@ class _HorizontalMemberPageState extends State<HorizontalMemberPage> {
   Widget _buildSortBtn() {
     return TextButton.icon(
       style: Style.buttonStyle,
-      onPressed: () => _controller
-        ..lastAid = widget.videoDetailController.aid.toString()
-        ..queryBySort(),
+      onPressed: () => _controller.queryBySort(widget.aid),
       icon: Icon(Icons.sort, size: 16, color: colorScheme.secondary),
       label: Text(
         _controller.order.label,
@@ -225,7 +207,7 @@ class _HorizontalMemberPageState extends State<HorizontalMemberPage> {
           count: 10,
           child: VideoCardHSkeleton(),
         ),
-        itemExtent: 112,
+        itemExtent: _extent,
       ),
       Success(:final response) =>
         response != null && response.isNotEmpty
@@ -242,22 +224,16 @@ class _HorizontalMemberPageState extends State<HorizontalMemberPage> {
                         padding: const EdgeInsets.only(bottom: 2),
                         child: VideoCardHMemberVideo(
                           videoItem: videoItem,
-                          bvid: _bvid,
+                          bvid: widget.bvid,
                           onTap: () {
                             if (!finishRoute(context)) return;
-                            widget.ugcIntroController.onChangeEpisode(
-                              BaseEpisodeItem(
-                                bvid: videoItem.bvid,
-                                cid: videoItem.cid,
-                                cover: videoItem.cover,
-                              ),
-                            );
+                            widget.onSelect(videoItem);
                           },
                         ),
                       );
                     },
                     itemCount: response.length,
-                    itemExtent: 112,
+                    itemExtent: _extent,
                   ),
                 ],
               )
@@ -367,7 +343,9 @@ class _HorizontalMemberPageState extends State<HorizontalMemberPage> {
                     mid: owner,
                     isFollow: memberInfoModel.isFollowed ?? false,
                     onChanged: (status) {
-                      if (_controller.mid != owner ||
+                      if (!mounted ||
+                          !_controller.current ||
+                          _controller.mid != owner ||
                           _controller.userState.peek().dataOrNull == null) {
                         return;
                       }

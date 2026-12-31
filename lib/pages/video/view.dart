@@ -39,6 +39,7 @@ import 'package:pilinarafuture/models/common/episode_panel_type.dart';
 import 'package:pilinarafuture/models/common/list_order.dart';
 import 'package:pilinarafuture/models/common/pgc_episode_type.dart';
 import 'package:pilinarafuture/models_new/pgc/pgc_info_model/result.dart';
+import 'package:pilinarafuture/models_new/video/video_detail/episode_base.dart';
 import 'package:pilinarafuture/models_new/video/video_tag/data.dart';
 import 'package:pilinarafuture/pages/ai_chat/controller.dart';
 import 'package:pilinarafuture/pages/ai_chat/view.dart';
@@ -957,9 +958,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
       videoDetailController.onRequestInAppPip = null;
     }
 
-    Get.delete<HorizontalMemberPageController>(
-      tag: videoDetailController.heroTag,
-    );
+    _creatorVideos?.dispose();
 
     if (!videoDetailController.isFileSource &&
         wasPageOwner &&
@@ -3409,14 +3408,41 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
     pgcIntroController.queryVideoIntro();
   }
 
+  CreatorVideoController? _creatorVideos;
   void onShowMemberPage(int mid) {
-    videoDetailController.childKey.currentState?.showBottomSheet(
+    final scaffold = videoDetailController.childKey.currentState;
+    if (scaffold == null) return;
+    final aid = videoDetailController.aid.toString();
+    var creator = _creatorVideos;
+    if (creator == null || creator.mid != mid || !creator.current) {
+      creator?.dispose();
+      creator = _creatorVideos = CreatorVideoController(mid: mid, aid: aid)
+        ..start();
+    }
+    final controller = creator;
+    final bvid = videoDetailController.bvid;
+    scaffold.showBottomSheet(
       constraints: const BoxConstraints(),
       dragHeight: 100,
       (context) => HorizontalMemberPage(
-        mid: mid,
-        videoDetailController: videoDetailController,
-        ugcIntroController: ugcIntroController,
+        key: ObjectKey(controller),
+        controller: controller,
+        aid: aid,
+        bvid: bvid,
+        onSelect: (video) {
+          if (!mounted ||
+              bvid != videoDetailController.bvid ||
+              !controller.current) {
+            return;
+          }
+          ugcIntroController.onChangeEpisode(
+            BaseEpisodeItem(
+              bvid: video.bvid,
+              cid: video.cid,
+              cover: video.cover,
+            ),
+          );
+        },
       ),
     );
   }
