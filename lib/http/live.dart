@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/http/transport/response.dart';
 import 'package:pilinarafuture/utils/global_data.dart';
 import 'package:pilinarafuture/models_new/live/room_board.dart';
 
@@ -81,11 +82,7 @@ abstract final class LiveHttp {
         'csrf_token': csrf,
       }),
     );
-    if (res.data['code'] == 0) {
-      return const Success(null);
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.acknowledge();
   }
 
   static Future<LoadingState<RoomPlayInfoData>> liveRoomInfo({
@@ -109,15 +106,7 @@ abstract final class LiveHttp {
         'web_location': 444.8,
       }),
     );
-    if (res.data['code'] == 0) {
-      try {
-        return Success(RoomPlayInfoData.fromJson(res.data['data']));
-      } catch (e) {
-        return Failure(e.toString());
-      }
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.payload(RoomPlayInfoData.fromJson);
   }
 
   static Future<LoadingState<RoomInfoH5Data>> liveRoomInfoH5({
@@ -127,11 +116,7 @@ abstract final class LiveHttp {
       Api.liveRoomInfoH5,
       queryParameters: {'room_id': roomId},
     );
-    if (res.data['code'] == 0) {
-      return Success(RoomInfoH5Data.fromJson(res.data['data']));
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.payload(RoomInfoH5Data.fromJson);
   }
 
   static Future<LoadingState<List<DanmakuMsg>?>> liveRoomDmPrefetch({
@@ -148,19 +133,11 @@ abstract final class LiveHttp {
         },
       ),
     );
-    if (res.data['code'] == 0) {
-      try {
-        return Success(
-          (res.data['data']?['room'] as List?)
-              ?.map((e) => DanmakuMsg.fromPrefetch(e, showMedal: showMedal))
-              .toList(),
-        );
-      } catch (e) {
-        return Failure(e.toString());
-      }
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.mapEnvelope(
+      (body) => (body['data']?['room'] as List?)
+          ?.map((e) => DanmakuMsg.fromPrefetch(e, showMedal: showMedal))
+          .toList(),
+    );
   }
 
   static Future<LoadingState<LiveDmInfoData>> liveRoomGetDanmakuToken({
@@ -173,15 +150,7 @@ abstract final class LiveHttp {
         'web_location': 444.8,
       }),
     );
-    if (res.data['code'] == 0) {
-      try {
-        return Success(LiveDmInfoData.fromJson(res.data['data']));
-      } catch (e) {
-        return Failure(e.toString());
-      }
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.payload(LiveDmInfoData.fromJson);
   }
 
   static Future<LoadingState<List<LiveEmoteDatum>?>> getLiveEmoticons({
@@ -194,11 +163,7 @@ abstract final class LiveHttp {
         'room_id': roomId,
       },
     );
-    if (res.data['code'] == 0) {
-      return Success(LiveEmoteData.fromJson(res.data['data']).data);
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.mapEnvelope((body) => LiveEmoteData.fromJson(body['data']).data);
   }
 
   static Future<LoadingState<LiveIndexData>> liveFeedIndex({
@@ -248,16 +213,12 @@ abstract final class LiveHttp {
         },
       ),
     );
-    if (res.data['code'] == 0) {
-      return Success(
-        LiveIndexData.fromJson(
-          res.data['data'],
-          visibility: GlobalData().visibility,
-        ),
-      );
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.mapEnvelope(
+      (body) => LiveIndexData.fromJson(
+        body['data'],
+        visibility: GlobalData().visibility,
+      ),
+    );
   }
 
   static Future<LoadingState<LiveFollowData>> liveFollow(int page) async {
@@ -270,11 +231,7 @@ abstract final class LiveHttp {
         'hit_ab': true,
       },
     );
-    if (res.data['code'] == 0) {
-      return Success(LiveFollowData.fromJson(res.data['data']));
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.payload(LiveFollowData.fromJson);
   }
 
   static Future<LoadingState<LiveSecondData>> liveSecondList({
@@ -331,16 +288,12 @@ abstract final class LiveHttp {
         },
       ),
     );
-    if (res.data['code'] == 0) {
-      return Success(
-        LiveSecondData.fromJson(
-          res.data['data'],
-          visibility: GlobalData().visibility,
-        ),
-      );
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.mapEnvelope(
+      (body) => LiveSecondData.fromJson(
+        body['data'],
+        visibility: GlobalData().visibility,
+      ),
+    );
   }
 
   static Future<LoadingState<List<AreaList>?>> liveAreaList() async {
@@ -363,15 +316,11 @@ abstract final class LiveHttp {
       Api.liveAreaList,
       queryParameters: params,
     );
-    if (res.data['code'] == 0) {
-      return Success(
-        (res.data['data']?['list'] as List?)
-            ?.map((e) => AreaList.fromJson(e))
-            .toList(),
-      );
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.mapEnvelope(
+      (body) => (body['data']?['list'] as List?)
+          ?.map((e) => AreaList.fromJson(e))
+          .toList(),
+    );
   }
 
   static Future<LoadingState<List<AreaItem>>> getLiveFavTag() async {
@@ -395,16 +344,13 @@ abstract final class LiveHttp {
       queryParameters: params,
     );
 
-    if (res.data['code'] == 0) {
-      return Success(
-        (res.data['data']?['tags'] as List?)
-                ?.map((e) => AreaItem.fromJson(e))
-                .toList() ??
-            <AreaItem>[],
-      );
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.mapEnvelope(
+      (body) =>
+          (body['data']?['tags'] as List?)
+              ?.map((e) => AreaItem.fromJson(e))
+              .toList() ??
+          <AreaItem>[],
+    );
   }
 
   static Future<LoadingState<void>> setLiveFavTag({
@@ -432,11 +378,7 @@ abstract final class LiveHttp {
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
 
-    if (res.data['code'] == 0) {
-      return const Success(null);
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.acknowledge();
   }
 
   static Future<LoadingState<List<AreaItem>?>> liveRoomAreaList({
@@ -464,13 +406,10 @@ abstract final class LiveHttp {
       Api.liveRoomAreaList,
       queryParameters: params,
     );
-    if (res.data['code'] == 0) {
-      return Success(
-        (res.data['data'] as List?)?.map((e) => AreaItem.fromJson(e)).toList(),
-      );
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.mapEnvelope(
+      (body) =>
+          (body['data'] as List?)?.map((e) => AreaItem.fromJson(e)).toList(),
+    );
   }
 
   static Future<LoadingState<LiveSearchData>> liveSearch({
@@ -502,11 +441,7 @@ abstract final class LiveHttp {
     final res = await Request().get(
       '${Api.liveSearch}?${AppSign.makeQuery(params)}',
     );
-    if (res.data['code'] == 0) {
-      return Success(LiveSearchData.fromJson(res.data['data']));
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.payload(LiveSearchData.fromJson);
   }
 
   static Future<LoadingState<LiveInfoByUserData>> getLiveInfoByUser(
@@ -521,11 +456,7 @@ abstract final class LiveHttp {
         'web_location': 444.8,
       }),
     );
-    if (res.data['code'] == 0) {
-      return Success(LiveInfoByUserData.fromJson(res.data['data']));
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.payload(LiveInfoByUserData.fromJson);
   }
 
   static Future<LoadingState<void>> liveSetSilent({
@@ -543,11 +474,7 @@ abstract final class LiveHttp {
       },
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
-    if (res.data['code'] == 0) {
-      return const Success(null);
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.acknowledge();
   }
 
   static Future<LoadingState<void>> addShieldKeyword({
@@ -563,11 +490,7 @@ abstract final class LiveHttp {
       },
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
-    if (res.data['code'] == 0) {
-      return const Success(null);
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.acknowledge();
   }
 
   static Future<LoadingState<void>> delShieldKeyword({
@@ -583,11 +506,7 @@ abstract final class LiveHttp {
       },
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
-    if (res.data['code'] == 0) {
-      return const Success(null);
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.acknowledge();
   }
 
   static Future<LoadingState<ShieldUserList>> liveShieldUser({
@@ -607,11 +526,7 @@ abstract final class LiveHttp {
       },
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
-    if (res.data['code'] == 0) {
-      return Success(ShieldUserList.fromJson(res.data['data']));
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.payload(ShieldUserList.fromJson);
   }
 
   static Future<LoadingState<void>> liveLikeReport({
@@ -632,11 +547,7 @@ abstract final class LiveHttp {
       }),
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
-    if (res.data['code'] == 0) {
-      return const Success(null);
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.acknowledge();
   }
 
   @pragma('vm:notify-debugger-on-exception')
@@ -649,21 +560,13 @@ abstract final class LiveHttp {
         'room_id': roomId,
       },
     );
-    if (res.data['code'] == 0) {
-      try {
-        return Success(
-          SuperChatData.fromJson(
-            res.data['data'],
-            roomId,
-            showMedal: GlobalData().showMedal,
-          ),
-        );
-      } catch (e, s) {
-        return Failure('$e\n\n$s');
-      }
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.mapEnvelope(
+      (body) => SuperChatData.fromJson(
+        body['data'],
+        roomId,
+        showMedal: GlobalData().showMedal,
+      ),
+    );
   }
 
   static Future<LoadingState<void>> liveDmReport({
@@ -699,11 +602,7 @@ abstract final class LiveHttp {
       data: data,
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
-    if (res.data['code'] == 0) {
-      return const Success(null);
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.acknowledge();
   }
 
   static Future<RoomBoardData> roomBoard(
@@ -755,15 +654,7 @@ abstract final class LiveHttp {
         'web_location': 444.8,
       }),
     );
-    if (res.data['code'] == 0) {
-      try {
-        return Success(LiveContributionRankData.fromJson(res.data['data']));
-      } catch (e, s) {
-        return Failure('$e\n\n$s');
-      }
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.payload(LiveContributionRankData.fromJson);
   }
 
   static Future<LoadingState<void>> superChatReport({
@@ -795,11 +686,7 @@ abstract final class LiveHttp {
       },
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
-    if (res.data['code'] == 0) {
-      return const Success(null);
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.acknowledge();
   }
 
   static Future<LoadingState<MedalWallData>> liveMedalWall({
@@ -809,11 +696,7 @@ abstract final class LiveHttp {
       Api.liveMedalWall,
       queryParameters: {'target_id': mid},
     );
-    if (res.data['code'] == 0) {
-      return Success(MedalWallData.fromJson(res.data['data']));
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.payload(MedalWallData.fromJson);
   }
 
   // 直播心跳 - 使用 Constants 中的 appKey/appSec
@@ -898,8 +781,9 @@ abstract final class LiveHttp {
   }) async {
     final uuid = _hbUuid;
     final clickId = _hbClickId;
-    if (uuid == null || clickId == null)
+    if (uuid == null || clickId == null) {
       return const Failure('heartbeat not initialized');
+    }
 
     _hbSeqId++;
     final now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
@@ -994,11 +878,7 @@ abstract final class LiveHttp {
       Api.liveFeedback,
       queryParameters: params,
     );
-    if (res.data['code'] == 0) {
-      return const Success(null);
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.acknowledge();
   }
 
   static Future<LoadingState<String?>> liveMedalName(Object uid) async {
@@ -1006,15 +886,7 @@ abstract final class LiveHttp {
       Api.liveMasterInfo,
       queryParameters: {'uid': uid},
     );
-    if (res.data['code'] == 0) {
-      try {
-        return Success(res.data['data']['medal_name'] as String);
-      } catch (e) {
-        return Failure(e.toString());
-      }
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.mapEnvelope((body) => body['data']['medal_name'] as String);
   }
 
   static Future<LoadingState<FansMedalData>> fansMedalPanel({
@@ -1032,11 +904,7 @@ abstract final class LiveHttp {
         'target_id': ?targetId,
       },
     );
-    if (res.data['code'] == 0) {
-      return Success(FansMedalData.fromJson(res.data['data']));
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.payload(FansMedalData.fromJson);
   }
 
   static Future<LoadingState<Medal>> userMedalInfo({
@@ -1050,11 +918,7 @@ abstract final class LiveHttp {
         'up_uid': upId,
       },
     );
-    if (res.data['code'] == 0) {
-      return Success(Medal.fromJson(res.data['data']));
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.payload(Medal.fromJson);
   }
 
   static Future<LoadingState<void>> wearFansMedal({
@@ -1072,11 +936,7 @@ abstract final class LiveHttp {
       },
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
-    if (res.data['code'] == 0) {
-      return const Success(null);
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.acknowledge();
   }
 
   static Future<LoadingState<void>> takeOffFansMedal() async {
@@ -1091,11 +951,7 @@ abstract final class LiveHttp {
       },
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
-    if (res.data['code'] == 0) {
-      return const Success(null);
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.acknowledge();
   }
 
   static Future<LoadingState<void>> delFansMedal({
@@ -1111,20 +967,12 @@ abstract final class LiveHttp {
       },
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
-    if (res.data['code'] == 0) {
-      return const Success(null);
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.acknowledge();
   }
 
   static Future<LoadingState<ConfigPlusData>> liveConfigPlugs() async {
     final res = await Request().get(Api.liveConfigPlugs);
-    if (res.data['code'] == 0) {
-      return Success(ConfigPlusData.fromJson(res.data['data']));
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.payload(ConfigPlusData.fromJson);
   }
 
   static Future<LoadingState<void>> liveEditPlugs({
@@ -1142,10 +990,6 @@ abstract final class LiveHttp {
       },
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
-    if (res.data['code'] == 0) {
-      return const Success(null);
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.acknowledge();
   }
 }

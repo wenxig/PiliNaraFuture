@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/http/transport/response.dart';
 import 'package:pilinarafuture/utils/global_data.dart';
 import 'package:pilinarafuture/http/constants.dart';
 import 'package:pilinarafuture/http/api.dart';
@@ -259,11 +260,7 @@ abstract final class SearchHttp {
         'ep_id': ?epId,
       },
     );
-    if (res.data['code'] == 0) {
-      return Success(PgcInfoModel.fromJson(res.data['data']));
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.payload(PgcInfoModel.fromJson);
   }
 
   static Future<LoadingState<SearchTrendingData>> searchTrending({
@@ -276,13 +273,9 @@ abstract final class SearchHttp {
         'limit': limit,
       },
     );
-    if (res.data['code'] == 0) {
-      return Success(
-        SearchTrendingData.fromJson(res.data['data'], needsTop: needsTop),
-      );
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.mapEnvelope(
+      (body) => SearchTrendingData.fromJson(body['data'], needsTop: needsTop),
+    );
   }
 
   static Future<LoadingState<SearchRcmdData>> searchRecommend() async {
@@ -299,11 +292,7 @@ abstract final class SearchHttp {
         'from': 2,
       },
     );
-    if (res.data['code'] == 0) {
-      return Success(SearchRcmdData.fromJson(res.data['data']));
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.payload(SearchRcmdData.fromJson);
   }
 
   static Future<LoadingState<TopicPubSearchData>> topicPubSearch({
@@ -324,10 +313,6 @@ abstract final class SearchHttp {
         'web_location': 333.1365,
       },
     );
-    if (res.data['code'] == 0) {
-      return Success(TopicPubSearchData.fromJson(res.data['data']));
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.payload(TopicPubSearchData.fromJson);
   }
 }

@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:pilinarafuture/http/transport/response.dart';
 import 'package:pilinarafuture/common/constants.dart';
 import 'package:pilinarafuture/http/api.dart';
 import 'package:pilinarafuture/http/init.dart';
@@ -468,11 +469,7 @@ abstract final class LoginHttp {
         extra: {'account': account},
       ),
     );
-    if (res.data['code'] == 0) {
-      return const Success(null);
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.acknowledge();
   }
 
   static Future<LoadingState<LoginDevicesData>> loginDevices() async {
@@ -493,10 +490,6 @@ abstract final class LoginHttp {
       Api.loginDevices,
       queryParameters: params,
     );
-    if (res.data['code'] == 0) {
-      return Success(LoginDevicesData.fromJson(res.data['data']));
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.payload(LoginDevicesData.fromJson);
   }
 }

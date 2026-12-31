@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/http/transport/response.dart';
 import 'package:pilinarafuture/http/api.dart';
 import 'package:pilinarafuture/http/init.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
@@ -8,11 +9,7 @@ import 'package:dio/dio.dart';
 abstract final class DanmakuFilterHttp {
   static Future<LoadingState<DanmakuBlockDataModel>> danmakuFilter() async {
     final res = await Request().get(Api.danmakuFilter);
-    if (res.data['code'] == 0) {
-      return Success(DanmakuBlockDataModel.fromJson(res.data['data']));
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.payload(DanmakuBlockDataModel.fromJson);
   }
 
   static Future<LoadingState<void>> danmakuFilterDel({required int ids}) async {
@@ -24,11 +21,7 @@ abstract final class DanmakuFilterHttp {
       },
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
-    if (res.data['code'] == 0) {
-      return const Success(null);
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.acknowledge();
   }
 
   static Future<LoadingState<SimpleRule>> danmakuFilterAdd({
@@ -44,10 +37,6 @@ abstract final class DanmakuFilterHttp {
       },
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
-    if (res.data['code'] == 0) {
-      return Success(SimpleRule.fromJson(res.data['data']));
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.payload(SimpleRule.fromJson);
   }
 }

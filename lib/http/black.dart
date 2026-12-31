@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/http/transport/response.dart';
 import 'package:pilinarafuture/http/api.dart';
 import 'package:pilinarafuture/http/init.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
@@ -19,10 +20,6 @@ abstract final class BlackHttp {
         'csrf': Accounts.main.csrf,
       },
     );
-    if (res.data['code'] == 0) {
-      return Success(BlackListData.fromJson(res.data['data']));
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.payload(BlackListData.fromJson);
   }
 }

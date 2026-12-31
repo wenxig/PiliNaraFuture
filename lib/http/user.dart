@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/http/transport/response.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/http/api.dart';
 import 'package:pilinarafuture/http/init.dart';
@@ -30,20 +31,12 @@ abstract final class UserHttp {
       Api.userInfo,
       options: Options(extra: {'account': account}),
     );
-    if (res.data['code'] == 0) {
-      return Success(UserInfoData.fromJson(res.data['data']));
-    } else {
-      return Failure(res.data['message'], code: res.data['code']);
-    }
+    return res.payload(UserInfoData.fromJson);
   }
 
   static Future<LoadingState<UserStat>> userStatOwner() async {
     final res = await Request().get(Api.userStatOwner);
-    if (res.data['code'] == 0) {
-      return Success(UserStat.fromJson(res.data['data']));
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.payload(UserStat.fromJson);
   }
 
   // 稍后再看
@@ -66,11 +59,7 @@ abstract final class UserHttp {
         'web_location': 333.881,
       }),
     );
-    if (res.data['code'] == 0) {
-      return Success(LaterData.fromJson(res.data['data']));
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.payload(LaterData.fromJson);
   }
 
   // 观看历史
@@ -91,11 +80,7 @@ abstract final class UserHttp {
       },
       options: Options(extra: {'account': account ?? Accounts.history}),
     );
-    if (res.data['code'] == 0) {
-      return Success(HistoryData.fromJson(res.data['data']));
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.payload(HistoryData.fromJson);
   }
 
   // 暂停观看历史
@@ -113,11 +98,7 @@ abstract final class UserHttp {
         contentType: Headers.formUrlEncodedContentType,
       ),
     );
-    if (res.data['code'] == 0) {
-      return const Success(null);
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.acknowledge();
   }
 
   // 观看历史暂停状态
@@ -126,11 +107,7 @@ abstract final class UserHttp {
       Api.historyStatus,
       options: Options(extra: {'account': account ?? Accounts.history}),
     );
-    if (res.data['code'] == 0) {
-      return Success(res.data['data']);
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.mapEnvelope((body) => body['data']);
   }
 
   // 清空历史记录
@@ -144,11 +121,7 @@ abstract final class UserHttp {
         contentType: Headers.formUrlEncodedContentType,
       ),
     );
-    if (res.data['code'] == 0) {
-      return const Success(null);
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.acknowledge();
   }
 
   // 稍后再看
@@ -198,11 +171,7 @@ abstract final class UserHttp {
       data: {'clean_type': ?cleanType, 'csrf': Accounts.main.csrf},
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
-    if (res.data['code'] == 0) {
-      return const Success(null);
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.acknowledge();
   }
 
   // 删除历史记录
@@ -219,11 +188,7 @@ abstract final class UserHttp {
         contentType: Headers.formUrlEncodedContentType,
       ),
     );
-    if (res.data['code'] == 0) {
-      return const Success(null);
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.acknowledge();
   }
 
   static Future<LoadingState<RelationData>> userRelation(int mid) async {
@@ -231,11 +196,7 @@ abstract final class UserHttp {
       Api.relation,
       queryParameters: {'fid': mid},
     );
-    if (res.data['code'] == 0) {
-      return Success(RelationData.fromJson(res.data['data']));
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.payload(RelationData.fromJson);
   }
 
   // 搜索历史记录
@@ -249,11 +210,7 @@ abstract final class UserHttp {
       queryParameters: {'pn': pn, 'keyword': keyword, 'business': 'all'},
       options: Options(extra: {'account': account ?? Accounts.history}),
     );
-    if (res.data['code'] == 0) {
-      return Success(HistoryData.fromJson(res.data['data']));
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.payload(HistoryData.fromJson);
   }
 
   // 我的订阅
@@ -322,29 +279,17 @@ abstract final class UserHttp {
         if (pn != null) ...{'pn': pn, 'use_pn': true},
       },
     );
-    if (res.data['code'] == 0) {
-      return Success(MediaListData.fromJson(res.data['data']));
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.payload(MediaListData.fromJson);
   }
 
   static Future<LoadingState<num?>> getCoin() async {
     final res = await Request().get(Api.getCoin);
-    if (res.data['code'] == 0) {
-      return Success(res.data['data']?['money']);
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.mapEnvelope((body) => body['data']?['money']);
   }
 
   static Future<LoadingState<int>> coinTodayExp() async {
     final res = await Request().get(Api.coinTodayExp);
-    if (res.data['code'] == 0) {
-      return Success((res.data['data'] as num?)?.toInt() ?? 0);
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.mapEnvelope((body) => (body['data'] as num?)?.toInt() ?? 0);
   }
 
   static Future<LoadingState<void>> dynamicReport({
@@ -364,11 +309,7 @@ abstract final class UserHttp {
       },
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
-    if (res.data['code'] == 0) {
-      return const Success(null);
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.acknowledge();
   }
 
   static Future<LoadingState<SpaceSettingData>> spaceSetting() async {
@@ -376,11 +317,7 @@ abstract final class UserHttp {
       Api.spaceSetting,
       queryParameters: {'mid': Accounts.main.mid},
     );
-    if (res.data['code'] == 0) {
-      return Success(SpaceSettingData.fromJson(res.data['data']));
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.payload(SpaceSettingData.fromJson);
   }
 
   static Future<LoadingState<void>> spaceSettingMod(
@@ -392,11 +329,7 @@ abstract final class UserHttp {
       data: data,
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
-    if (res.data['code'] == 0) {
-      return const Success(null);
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.acknowledge();
   }
 
   static Future<LoadingState<void>> vipExpAdd() async {
@@ -404,11 +337,7 @@ abstract final class UserHttp {
       Api.vipExpAdd,
       queryParameters: {'mid': Accounts.main.mid, 'csrf': Accounts.main.csrf},
     );
-    if (res.data['code'] == 0) {
-      return const Success(null);
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.acknowledge();
   }
 
   static Future<LoadingState<CoinLogData>> coinLog() async {
@@ -416,11 +345,7 @@ abstract final class UserHttp {
       Api.coinLog,
       queryParameters: {'jsonp': 'jsonp', 'web_location': '333.33'},
     );
-    if (res.data['code'] == 0) {
-      return Success(CoinLogData.fromJson(res.data['data']));
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.payload(CoinLogData.fromJson);
   }
 
   static Future<LoadingState<LoginLogData>> loginLog() async {
@@ -428,11 +353,7 @@ abstract final class UserHttp {
       Api.loginLog,
       queryParameters: {'jsonp': 'jsonp', 'web_location': '333.33'},
     );
-    if (res.data['code'] == 0) {
-      return Success(LoginLogData.fromJson(res.data['data']));
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.payload(LoginLogData.fromJson);
   }
 
   static Future<LoadingState<CoinLogData>> expLog() async {
@@ -440,11 +361,7 @@ abstract final class UserHttp {
       Api.expLog,
       queryParameters: {'jsonp': 'jsonp', 'web_location': '333.33'},
     );
-    if (res.data['code'] == 0) {
-      return Success(CoinLogData.fromJson(res.data['data']));
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.payload(CoinLogData.fromJson);
   }
 
   static Future<LoadingState<UserRealNameData>> getUserRealName(
@@ -453,11 +370,7 @@ abstract final class UserHttp {
     final params = {'access_key': Accounts.main.accessKey, 'up_mid': mid};
     AppSign.appSign(params);
     final res = await Request().get(Api.userRealName, queryParameters: params);
-    if (res.data['code'] == 0) {
-      return Success(UserRealNameData.fromJson(res.data['data']));
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.payload(UserRealNameData.fromJson);
   }
 
   static Future<LoadingState<FollowData>> followedUp({
@@ -475,11 +388,7 @@ abstract final class UserHttp {
             '{"platform":"web","device":"pc","spmid":"333.789"}',
       },
     );
-    if (res.data['code'] == 0) {
-      return Success(FollowData.fromJson(res.data['data']));
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.payload(FollowData.fromJson);
   }
 
   static Future<LoadingState<FollowData>> sameFollowing({
@@ -497,11 +406,7 @@ abstract final class UserHttp {
             '{"platform":"web","device":"pc","spmid":"333.789"}',
       },
     );
-    if (res.data['code'] == 0) {
-      return Success(FollowData.fromJson(res.data['data']));
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.payload(FollowData.fromJson);
   }
 
   static Future<LoadingState<void>> spaceReserve({
@@ -513,10 +418,6 @@ abstract final class UserHttp {
       data: {'sid': sid, 'csrf': Accounts.main.csrf},
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
-    if (res.data['code'] == 0) {
-      return const Success(null);
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.acknowledge();
   }
 }

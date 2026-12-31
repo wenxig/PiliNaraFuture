@@ -24,6 +24,7 @@ enum Operation {
   page,
   pagination,
   api,
+  decode,
   resource,
   retry,
   grpc,

@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/http/transport/response.dart';
 import 'package:pilinarafuture/http/api.dart';
 import 'package:pilinarafuture/http/init.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
@@ -18,11 +19,7 @@ abstract final class ValidateHttp {
         contentType: Headers.formUrlEncodedContentType,
       ),
     );
-    if (res.data['code'] == 0) {
-      return Success(res.data['data']);
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.mapEnvelope((body) => body['data']);
   }
 
   static Future<LoadingState<Map?>> gaiaVgateValidate({
@@ -43,10 +40,6 @@ abstract final class ValidateHttp {
         'validate': validate,
       },
     );
-    if (res.data['code'] == 0) {
-      return Success(res.data['data']);
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.mapEnvelope((body) => body['data']);
   }
 }

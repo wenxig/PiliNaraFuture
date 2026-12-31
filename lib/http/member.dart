@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/http/transport/response.dart';
 import 'package:pilinarafuture/features/dynamics/application/feed_pages.dart';
 import 'package:pilinarafuture/features/dynamics/data/preferences.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
@@ -94,11 +95,7 @@ abstract final class MemberHttp {
         },
       ),
     );
-    if (res.data['code'] == 0) {
-      return Success(SpaceArticleData.fromJson(res.data['data']));
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.payload(SpaceArticleData.fromJson);
   }
 
   static Future<LoadingState<SpaceSsData>> seasonSeriesList({
@@ -109,13 +106,9 @@ abstract final class MemberHttp {
       Api.seasonSeries,
       queryParameters: {'mid': mid, 'page_num': pn, 'page_size': 10},
     );
-    if (res.data['code'] == 0) {
-      return Success(
-        SpaceSsData.fromJson(res.data['data']?['items_lists'] ?? {}),
-      );
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.mapEnvelope(
+      (body) => SpaceSsData.fromJson(body['data']?['items_lists'] ?? {}),
+    );
   }
 
   static Future<LoadingState<SpaceArchiveData>> spaceArchive({
@@ -161,11 +154,7 @@ abstract final class MemberHttp {
         },
       ),
     );
-    if (res.data['code'] == 0) {
-      return Success(SpaceArchiveData.fromJson(res.data['data']));
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.payload(SpaceArchiveData.fromJson);
   }
 
   static Future<LoadingState<SpaceAudioData>> spaceAudio({
@@ -182,11 +171,7 @@ abstract final class MemberHttp {
         'web_location': 333.1387,
       },
     );
-    if (res.data['code'] == 0) {
-      return Success(SpaceAudioData.fromJson(res.data['data']));
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.payload(SpaceAudioData.fromJson);
   }
 
   static Future<LoadingState<SpaceCheeseData>> spaceCheese({
@@ -202,11 +187,7 @@ abstract final class MemberHttp {
         'web_location': 333.1387,
       },
     );
-    if (res.data['code'] == 0) {
-      return Success(SpaceCheeseData.fromJson(res.data['data']));
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.payload(SpaceCheeseData.fromJson);
   }
 
   static Future<CollectionPage> collection({
@@ -260,11 +241,7 @@ abstract final class MemberHttp {
         },
       ),
     );
-    if (res.data['code'] == 0) {
-      return Success(SpaceData.fromJson(res.data['data']));
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.payload(SpaceData.fromJson);
   }
 
   static Future<LoadingState<MemberInfoModel>> memberInfo({
@@ -294,11 +271,7 @@ abstract final class MemberHttp {
         },
       ),
     );
-    if (res.data['code'] == 0) {
-      return Success(MemberInfoModel.fromJson(res.data['data']));
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.payload(MemberInfoModel.fromJson);
   }
 
   static Future<LoadingState<Map>> memberStat({int? mid}) async {
@@ -306,11 +279,7 @@ abstract final class MemberHttp {
       Api.userStat,
       queryParameters: {'vmid': mid},
     );
-    if (res.data['code'] == 0) {
-      return Success(res.data['data']);
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.mapEnvelope((body) => body['data']);
   }
 
   static Future<LoadingState<MemberCardInfoData>> memberCardInfo({
@@ -320,11 +289,7 @@ abstract final class MemberHttp {
       Api.memberCardInfo,
       queryParameters: {'mid': mid, 'photo': false},
     );
-    if (res.data['code'] == 0) {
-      return Success(MemberCardInfoData.fromJson(res.data['data']));
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.payload(MemberCardInfoData.fromJson);
   }
 
   static Future<LoadingState<SearchArchiveData>> searchArchive({
@@ -483,30 +448,22 @@ abstract final class MemberHttp {
         'web_location': 333.1387,
       },
     );
-    if (res.data['code'] == 0) {
-      return Success(
-        DynamicsDataModel.fromJson(
-          res.data['data'],
-          include: dynamicPreferences.snapshot().allows,
-        ),
-      );
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.mapEnvelope(
+      (body) => DynamicsDataModel.fromJson(
+        body['data'],
+        include: dynamicPreferences.snapshot().allows,
+      ),
+    );
   }
 
   // 查询分组
   static Future<LoadingState<List<MemberTagItemModel>>> followUpTags() async {
     final res = await Request().get(Api.followUpTag);
-    if (res.data['code'] == 0) {
-      return Success(
-        (res.data['data'] as List)
-            .map((e) => MemberTagItemModel.fromJson(e))
-            .toList(),
-      );
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.mapEnvelope(
+      (body) => (body['data'] as List)
+          .map((e) => MemberTagItemModel.fromJson(e))
+          .toList(),
+    );
   }
 
   static Future<LoadingState<void>> specialAction({
@@ -518,11 +475,7 @@ abstract final class MemberHttp {
       data: {'fid': fid, 'csrf': Accounts.main.csrf},
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
-    if (res.data['code'] == 0) {
-      return const Success(null);
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.acknowledge();
   }
 
   // 设置分组
@@ -541,11 +494,7 @@ abstract final class MemberHttp {
       },
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
-    if (res.data['code'] == 0) {
-      return const Success(null);
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.acknowledge();
   }
 
   // 获取某分组下的up
@@ -591,11 +540,7 @@ abstract final class MemberHttp {
       data: {'tag': tagName, 'csrf': Accounts.main.csrf},
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
-    if (res.data['code'] == 0) {
-      return Success(res.data['data']['tagid']);
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.mapEnvelope((body) => body['data']['tagid']);
   }
 
   static Future<LoadingState<void>> updateFollowTag(
@@ -611,11 +556,7 @@ abstract final class MemberHttp {
       data: {'tagid': tagid, 'name': name, 'csrf': Accounts.main.csrf},
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
-    if (res.data['code'] == 0) {
-      return const Success(null);
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.acknowledge();
   }
 
   static Future<LoadingState<void>> delFollowTag(Object tagid) async {
@@ -628,11 +569,7 @@ abstract final class MemberHttp {
       data: {'tagid': tagid, 'csrf': Accounts.main.csrf},
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
-    if (res.data['code'] == 0) {
-      return const Success(null);
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.acknowledge();
   }
 
   // 获取up播放数、点赞数
@@ -641,11 +578,7 @@ abstract final class MemberHttp {
       Api.getMemberViewApi,
       queryParameters: {'mid': mid},
     );
-    if (res.data['code'] == 0) {
-      return Success(res.data['data']);
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.mapEnvelope((body) => body['data']);
   }
 
   // 搜索follow
@@ -674,11 +607,7 @@ abstract final class MemberHttp {
         'wts': params['wts'],
       },
     );
-    if (res.data['code'] == 0) {
-      return Success(FollowData.fromJson(res.data['data']));
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.payload(FollowData.fromJson);
   }
 
   static Future<LoadingState<SpaceOpusData>> spaceOpus({
@@ -697,11 +626,7 @@ abstract final class MemberHttp {
         'web_location': 333.1387,
       }),
     );
-    if (res.data['code'] == 0) {
-      return Success(SpaceOpusData.fromJson(res.data['data']));
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.payload(SpaceOpusData.fromJson);
   }
 
   static Future<LoadingState<UpowerRankData>> upowerRank({
@@ -721,11 +646,7 @@ abstract final class MemberHttp {
         if (Accounts.main.isLogin) 'csrf': Accounts.main.csrf,
       },
     );
-    if (res.data['code'] == 0) {
-      return Success(UpowerRankData.fromJson(res.data['data']));
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.payload(UpowerRankData.fromJson);
   }
 
   static Future<LoadingState<CoinLikeArcData>> coinArc({
@@ -736,11 +657,7 @@ abstract final class MemberHttp {
       Api.coinArc,
       queryParameters: {'pn': page, 'ps': 20, 'vmid': mid},
     );
-    if (res.data['code'] == 0) {
-      return Success(CoinLikeArcData.fromJson(res.data['data']));
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.payload(CoinLikeArcData.fromJson);
   }
 
   static Future<LoadingState<CoinLikeArcData>> likeArc({
@@ -751,11 +668,7 @@ abstract final class MemberHttp {
       Api.likeArc,
       queryParameters: {'pn': page, 'ps': 20, 'vmid': mid},
     );
-    if (res.data['code'] == 0) {
-      return Success(CoinLikeArcData.fromJson(res.data['data']));
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.payload(CoinLikeArcData.fromJson);
   }
 
   static Future<LoadingState<SpaceShopData>> spaceShop({
@@ -781,11 +694,7 @@ abstract final class MemberHttp {
         "upMid": mid.toString(),
       },
     );
-    if (res.data['code'] == 0) {
-      return Success(SpaceShopData.fromJson(res.data['data']));
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.payload(SpaceShopData.fromJson);
   }
 
   static Future<LoadingState<MemberGuardData>> memberGuard({
@@ -796,10 +705,6 @@ abstract final class MemberHttp {
       Api.memberGuard,
       queryParameters: {'page': page, 'page_size': 20, 'ruid': ruid},
     );
-    if (res.data['code'] == 0) {
-      return Success(MemberGuardData.fromJson(res.data['data']));
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.payload(MemberGuardData.fromJson);
   }
 }

@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/http/transport/response.dart';
 import 'package:pilinarafuture/features/dynamics/application/feed_pages.dart';
 import 'package:pilinarafuture/features/dynamics/data/preferences.dart';
 
@@ -78,11 +79,7 @@ abstract final class DynamicsHttp {
         'web_location': 333.1365,
       },
     );
-    if (res.data['code'] == 0) {
-      return Success(FollowUpModel.fromJson(res.data['data']));
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.payload(FollowUpModel.fromJson);
   }
 
   static Future<LoadingState<FollowUpModel>> dynUpList(String? offset) async {
@@ -94,11 +91,7 @@ abstract final class DynamicsHttp {
         'web_location': 333.1365,
       },
     );
-    if (res.data['code'] == 0) {
-      return Success(FollowUpModel.fromUpList(res.data['data']));
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.payload(FollowUpModel.fromUpList);
   }
 
   static Future<LoadingState<FollowUpModel>> followings({
@@ -145,11 +138,7 @@ abstract final class DynamicsHttp {
         },
       ),
     );
-    if (res.data['code'] == 0) {
-      return const Success(null);
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.acknowledge();
   }
 
   static Future<LoadingState<Map?>> createDynamic({
@@ -231,11 +220,7 @@ abstract final class DynamicsHttp {
           },
       },
     );
-    if (res.data['code'] == 0) {
-      return Success(res.data['data']);
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.mapEnvelope((body) => body['data']);
   }
 
   //
@@ -262,15 +247,9 @@ abstract final class DynamicsHttp {
       },
       options: clearCookie ? ReplyHttp.options : null,
     );
-    if (res.data['code'] == 0) {
-      try {
-        return Success(DynamicItemModel.fromJson(res.data['data']['item']));
-      } catch (e, s) {
-        return Failure('$e\n\n$s');
-      }
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.mapEnvelope(
+      (body) => DynamicItemModel.fromJson(body['data']['item']),
+    );
   }
 
   static Future<LoadingState<void>> setTop({
@@ -285,11 +264,7 @@ abstract final class DynamicsHttp {
         'dyn_str': dynamicId,
       },
     );
-    if (res.data['code'] == 0) {
-      return const Success(null);
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.acknowledge();
   }
 
   static Future<LoadingState<void>> rmTop({
@@ -304,11 +279,7 @@ abstract final class DynamicsHttp {
         'dyn_str': dynamicId,
       },
     );
-    if (res.data['code'] == 0) {
-      return const Success(null);
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.acknowledge();
   }
 
   static Future<LoadingState<ArticleInfoData>> articleInfo({
@@ -323,11 +294,7 @@ abstract final class DynamicsHttp {
         'gaia_source': 'main_web',
       }),
     );
-    if (res.data['code'] == 0) {
-      return Success(ArticleInfoData.fromJson(res.data['data']));
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.payload(ArticleInfoData.fromJson);
   }
 
   static Future<LoadingState<ArticleViewData>> articleView({
@@ -341,11 +308,7 @@ abstract final class DynamicsHttp {
         'web_location': '333.976',
       }),
     );
-    if (res.data['code'] == 0) {
-      return Success(ArticleViewData.fromJson(res.data['data']));
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.payload(ArticleViewData.fromJson);
   }
 
   static Future<LoadingState<DynamicItemModel>> opusDetail({
@@ -359,11 +322,7 @@ abstract final class DynamicsHttp {
         'id': opusId,
       }),
     );
-    if (res.data['code'] == 0) {
-      return Success(DynamicItemModel.fromOpusJson(res.data['data']));
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.payload(DynamicItemModel.fromOpusJson);
   }
 
   static Future<LoadingState<VoteInfo>> voteInfo(dynamic voteId) async {
@@ -404,11 +363,9 @@ abstract final class DynamicsHttp {
       data: data,
       options: Options(contentType: Headers.jsonContentType),
     );
-    if (res.data['code'] == 0) {
-      return Success(VoteInfo.fromJson(res.data['data']['vote_info']));
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.mapEnvelope(
+      (body) => VoteInfo.fromJson(body['data']['vote_info']),
+    );
   }
 
   static Future<LoadingState<TopDetails?>> topicTop({
@@ -492,11 +449,7 @@ abstract final class DynamicsHttp {
         'web_location': 333.1400,
       },
     );
-    if (res.data['code'] == 0) {
-      return Success(ArticleListData.fromJson(res.data['data']));
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.payload(ArticleListData.fromJson);
   }
 
   static Future<LoadingState<DynReserveData>> dynReserve({
@@ -517,11 +470,7 @@ abstract final class DynamicsHttp {
         'reserve_total': ?reserveTotal,
       },
     );
-    if (res.data['code'] == 0) {
-      return Success(DynReserveData.fromJson(res.data['data']));
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.payload(DynReserveData.fromJson);
   }
 
   static Future<LoadingState<List<TopicItem>?>> dynTopicRcmd({
@@ -535,15 +484,11 @@ abstract final class DynamicsHttp {
         'web_location': 333.1365,
       },
     );
-    if (res.data['code'] == 0) {
-      return Success(
-        (res.data['data']?['topic_items'] as List?)
-            ?.map((e) => TopicItem.fromJson(e))
-            .toList(),
-      );
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.mapEnvelope(
+      (body) => (body['data']?['topic_items'] as List?)
+          ?.map((e) => TopicItem.fromJson(e))
+          .toList(),
+    );
   }
 
   static Future<LoadingState<List<OpusPicModel>?>> dynPic(dynamic id) async {
@@ -554,15 +499,11 @@ abstract final class DynamicsHttp {
         'web_location': 333.1368,
       },
     );
-    if (res.data['code'] == 0) {
-      return Success(
-        (res.data['data'] as List?)
-            ?.map((e) => OpusPicModel.fromJson(e))
-            .toList(),
-      );
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.mapEnvelope(
+      (body) => (body['data'] as List?)
+          ?.map((e) => OpusPicModel.fromJson(e))
+          .toList(),
+    );
   }
 
   static Future<LoadingState<List<MentionGroup>?>> dynMention({
@@ -575,13 +516,9 @@ abstract final class DynamicsHttp {
         'web_location': 333.1365,
       },
     );
-    if (res.data['code'] == 0) {
-      return Success(
-        DynMentionData.fromJson(res.data['data']).groups,
-      );
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.mapEnvelope(
+      (body) => DynMentionData.fromJson(body['data']).groups,
+    );
   }
 
   static Future<LoadingState<int?>> createVote(VoteInfo voteInfo) async {
@@ -590,11 +527,7 @@ abstract final class DynamicsHttp {
       queryParameters: {'csrf': Accounts.main.csrf},
       data: {'vote_info': voteInfo.toJson()},
     );
-    if (res.data['code'] == 0) {
-      return Success(res.data['data']?['vote_id']);
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.mapEnvelope((body) => body['data']?['vote_id']);
   }
 
   static Future<LoadingState<int?>> updateVote(VoteInfo voteInfo) async {
@@ -603,11 +536,7 @@ abstract final class DynamicsHttp {
       queryParameters: {'csrf': Accounts.main.csrf},
       data: {'vote_info': voteInfo.toJson()},
     );
-    if (res.data['code'] == 0) {
-      return Success(res.data['data']?['vote_id']);
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.mapEnvelope((body) => body['data']?['vote_id']);
   }
 
   static Future<LoadingState<int?>> createReserve({
@@ -627,11 +556,7 @@ abstract final class DynamicsHttp {
       },
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
-    if (res.data['code'] == 0) {
-      return Success(res.data['data']?['sid']);
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.mapEnvelope((body) => body['data']?['sid']);
   }
 
   static Future<LoadingState<int?>> updateReserve({
@@ -653,11 +578,7 @@ abstract final class DynamicsHttp {
       },
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
-    if (res.data['code'] == 0) {
-      return Success(res.data['data']?['sid']);
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.mapEnvelope((body) => body['data']?['sid']);
   }
 
   static Future<LoadingState<ReserveInfoData>> reserveInfo({
@@ -671,11 +592,7 @@ abstract final class DynamicsHttp {
         'web_location': 333.1365,
       },
     );
-    if (res.data['code'] == 0) {
-      return Success(ReserveInfoData.fromJson(res.data['data']));
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.payload(ReserveInfoData.fromJson);
   }
 
   static Future<LoadingState<List<FolloweeVote>?>> followeeVotes({
@@ -687,15 +604,11 @@ abstract final class DynamicsHttp {
         'vote_id': voteId,
       },
     );
-    if (res.data['code'] == 0) {
-      return Success(
-        (res.data['data']?['votes'] as List?)
-            ?.map((e) => FolloweeVote.fromJson(e))
-            .toList(),
-      );
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.mapEnvelope(
+      (body) => (body['data']?['votes'] as List?)
+          ?.map((e) => FolloweeVote.fromJson(e))
+          .toList(),
+    );
   }
 
   static Future<LoadingState<void>> dynPrivatePubSetting({
@@ -718,11 +631,7 @@ abstract final class DynamicsHttp {
       },
       options: Options(contentType: Headers.jsonContentType),
     );
-    if (res.data['code'] == 0) {
-      return const Success(null);
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.acknowledge();
   }
 
   static Future<LoadingState<void>> editDyn({
@@ -797,11 +706,7 @@ abstract final class DynamicsHttp {
       },
       options: Options(contentType: Headers.jsonContentType),
     );
-    if (res.data['code'] == 0) {
-      return const Success(null);
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.acknowledge();
   }
 
   static Future<LoadingState<BubbleData>> bubble({
@@ -823,11 +728,7 @@ abstract final class DynamicsHttp {
             '{"platform":"web","device":"pc","spmid":"333.40165"}',
       },
     );
-    if (res.data['code'] == 0) {
-      return Success(BubbleData.fromJson(res.data['data']));
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.payload(BubbleData.fromJson);
   }
 
   static Future<LoadingState<DynReactionData>> dynReaction({
@@ -842,10 +743,6 @@ abstract final class DynamicsHttp {
         'web_location': 333.1369,
       },
     );
-    if (res.data['code'] == 0) {
-      return Success(DynReactionData.fromJson(res.data['data']));
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.payload(DynReactionData.fromJson);
   }
 }

@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/http/transport/response.dart';
 import 'package:pilinarafuture/common/constants.dart';
 import 'package:pilinarafuture/http/api.dart';
 import 'package:pilinarafuture/http/init.dart';
@@ -27,11 +28,7 @@ abstract final class FavHttp {
       },
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
-    if (res.data['code'] == 0) {
-      return const Success(null);
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.acknowledge();
   }
 
   static Future<LoadingState<void>> unfavFavFolder(Object mediaId) async {
@@ -43,11 +40,7 @@ abstract final class FavHttp {
       },
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
-    if (res.data['code'] == 0) {
-      return const Success(null);
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.acknowledge();
   }
 
   static Future<LoadingState<FavDetailData>> userFavFolderDetail({
@@ -72,13 +65,9 @@ abstract final class FavHttp {
         'platform': 'web',
       },
     );
-    if (res.data['code'] == 0) {
-      return Success(
-        FavDetailData.fromJson(res.data['data'], pageDesc: pageDesc),
-      );
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.mapEnvelope(
+      (body) => FavDetailData.fromJson(body['data'], pageDesc: pageDesc),
+    );
   }
 
   // 取消订阅
@@ -104,11 +93,7 @@ abstract final class FavHttp {
             },
             options: Options(contentType: Headers.formUrlEncodedContentType),
           );
-    if (res.data['code'] == 0) {
-      return const Success(null);
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.acknowledge();
   }
 
   static Future<LoadingState<SubDetailData>> favSeasonList({
@@ -125,13 +110,9 @@ abstract final class FavHttp {
         'pn': pn,
       },
     );
-    if (res.data['code'] == 0) {
-      return Success(
-        SubDetailData.fromJson(res.data['data'], pageDesc: pageDesc),
-      );
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.mapEnvelope(
+      (body) => SubDetailData.fromJson(body['data'], pageDesc: pageDesc),
+    );
   }
 
   static Future<LoadingState<SpaceCheeseData>> favPugv({
@@ -147,11 +128,7 @@ abstract final class FavHttp {
         'web_location': 333.1387,
       },
     );
-    if (res.data['code'] == 0) {
-      return Success(SpaceCheeseData.fromJson(res.data['data']));
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.payload(SpaceCheeseData.fromJson);
   }
 
   static Future<LoadingState<void>> addFavPugv(Object seasonId) async {
@@ -163,11 +140,7 @@ abstract final class FavHttp {
       },
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
-    if (res.data['code'] == 0) {
-      return const Success(null);
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.acknowledge();
   }
 
   static Future<LoadingState<void>> delFavPugv(Object seasonId) async {
@@ -179,11 +152,7 @@ abstract final class FavHttp {
       },
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
-    if (res.data['code'] == 0) {
-      return const Success(null);
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.acknowledge();
   }
 
   static Future<LoadingState<FavTopicData>> favTopic({
@@ -197,11 +166,7 @@ abstract final class FavHttp {
         'web_location': 333.1387,
       },
     );
-    if (res.data['code'] == 0) {
-      return Success(FavTopicData.fromJson(res.data['data']));
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.payload(FavTopicData.fromJson);
   }
 
   static Future<LoadingState<void>> addFavTopic(Object topicId) async {
@@ -213,11 +178,7 @@ abstract final class FavHttp {
       },
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
-    if (res.data['code'] == 0) {
-      return const Success(null);
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.acknowledge();
   }
 
   static Future<LoadingState<void>> delFavTopic(Object topicId) async {
@@ -229,11 +190,7 @@ abstract final class FavHttp {
       },
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
-    if (res.data['code'] == 0) {
-      return const Success(null);
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.acknowledge();
   }
 
   static Future<LoadingState<void>> likeTopic(
@@ -251,11 +208,7 @@ abstract final class FavHttp {
       },
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
-    if (res.data['code'] == 0) {
-      return const Success(null);
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.acknowledge();
   }
 
   static Future<LoadingState<FavArticleData>> favArticle({
@@ -268,11 +221,7 @@ abstract final class FavHttp {
         'page': page,
       },
     );
-    if (res.data['code'] == 0) {
-      return Success(FavArticleData.fromJson(res.data['data']));
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.payload(FavArticleData.fromJson);
   }
 
   static Future<LoadingState<void>> addFavArticle({
@@ -288,11 +237,7 @@ abstract final class FavHttp {
         contentType: Headers.formUrlEncodedContentType,
       ),
     );
-    if (res.data['code'] == 0) {
-      return const Success(null);
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.acknowledge();
   }
 
   static Future<LoadingState<void>> delFavArticle({
@@ -308,11 +253,7 @@ abstract final class FavHttp {
         contentType: Headers.formUrlEncodedContentType,
       ),
     );
-    if (res.data['code'] == 0) {
-      return const Success(null);
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.acknowledge();
   }
 
   static Future<LoadingState<List<FavNoteItemModel>?>> userNoteList({
@@ -371,11 +312,7 @@ abstract final class FavHttp {
         contentType: Headers.formUrlEncodedContentType,
       ),
     );
-    if (res.data['code'] == 0) {
-      return const Success(null);
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.acknowledge();
   }
 
   static Future<LoadingState<FavPgcData>> favPgc({
@@ -393,11 +330,7 @@ abstract final class FavHttp {
         'pn': pn,
       },
     );
-    if (res.data['code'] == 0) {
-      return Success(FavPgcData.fromJson(res.data['data']));
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.payload(FavPgcData.fromJson);
   }
 
   // 收藏夹
@@ -436,11 +369,7 @@ abstract final class FavHttp {
         contentType: Headers.formUrlEncodedContentType,
       ),
     );
-    if (res.data['code'] == 0) {
-      return const Success(null);
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.acknowledge();
   }
 
   static Future<LoadingState<void>> sortFav({
@@ -460,11 +389,7 @@ abstract final class FavHttp {
         contentType: Headers.formUrlEncodedContentType,
       ),
     );
-    if (res.data['code'] == 0) {
-      return const Success(null);
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.acknowledge();
   }
 
   static Future<LoadingState<void>> cleanFav({
@@ -481,11 +406,7 @@ abstract final class FavHttp {
         contentType: Headers.formUrlEncodedContentType,
       ),
     );
-    if (res.data['code'] == 0) {
-      return const Success(null);
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.acknowledge();
   }
 
   static Future<LoadingState<void>> deleteFolder({
@@ -502,11 +423,7 @@ abstract final class FavHttp {
         contentType: Headers.formUrlEncodedContentType,
       ),
     );
-    if (res.data['code'] == 0) {
-      return const Success(null);
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.acknowledge();
   }
 
   static Future<LoadingState<FavFolderInfo>> addOrEditFolder({
@@ -531,11 +448,7 @@ abstract final class FavHttp {
         contentType: Headers.formUrlEncodedContentType,
       ),
     );
-    if (res.data['code'] == 0) {
-      return Success(FavFolderInfo.fromJson(res.data['data']));
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.payload(FavFolderInfo.fromJson);
   }
 
   static Future<LoadingState<FavFolderInfo>> favFolderInfo({
@@ -547,11 +460,7 @@ abstract final class FavHttp {
         'media_id': mediaId,
       },
     );
-    if (res.data['code'] == 0) {
-      return Success(FavFolderInfo.fromJson(res.data['data']));
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.payload(FavFolderInfo.fromJson);
   }
 
   static Future<LoadingState<void>> seasonFav({
@@ -569,11 +478,7 @@ abstract final class FavHttp {
         contentType: Headers.formUrlEncodedContentType,
       ),
     );
-    if (res.data['code'] == 0) {
-      return const Success(null);
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.acknowledge();
   }
 
   static Future<LoadingState<List<SpaceFavData>?>> spaceFav({
@@ -600,15 +505,11 @@ abstract final class FavHttp {
         },
       ),
     );
-    if (res.data['code'] == 0) {
-      return Success(
-        (res.data['data'] as List?)
-            ?.map((e) => SpaceFavData.fromJson(e))
-            .toList(),
-      );
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.mapEnvelope(
+      (body) => (body['data'] as List?)
+          ?.map((e) => SpaceFavData.fromJson(e))
+          .toList(),
+    );
   }
 
   static Future<LoadingState<void>> communityAction({
@@ -628,11 +529,7 @@ abstract final class FavHttp {
         "action": action, // 3 fav, 4 unfav
       },
     );
-    if (res.data['code'] == 0) {
-      return const Success(null);
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.acknowledge();
   }
 
   // （取消）收藏
@@ -651,11 +548,7 @@ abstract final class FavHttp {
       },
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
-    if (res.data['code'] == 0) {
-      return const Success(null);
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.acknowledge();
   }
 
   // （取消）收藏
@@ -672,11 +565,7 @@ abstract final class FavHttp {
       },
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
-    if (res.data['code'] == 0) {
-      return const Success(null);
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.acknowledge();
   }
 
   static Future<LoadingState<void>> copyOrMoveFav({
@@ -705,11 +594,7 @@ abstract final class FavHttp {
       },
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
-    if (res.data['code'] == 0) {
-      return const Success(null);
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.acknowledge();
   }
 
   static Future<LoadingState<FavFolderData>> allFavFolders(Object mid) async {
@@ -717,11 +602,7 @@ abstract final class FavHttp {
       Api.favFolder,
       queryParameters: {'up_mid': mid},
     );
-    if (res.data['code'] == 0) {
-      return Success(FavFolderData.fromJson(res.data['data']));
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.payload(FavFolderData.fromJson);
   }
 
   // 查看视频被收藏在哪个文件夹
@@ -738,10 +619,6 @@ abstract final class FavHttp {
         'type': ?type,
       },
     );
-    if (res.data['code'] == 0) {
-      return Success(FavFolderData.fromJson(res.data['data']));
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.payload(FavFolderData.fromJson);
   }
 }

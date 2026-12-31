@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/http/transport/response.dart';
 import 'package:pilinarafuture/common/constants.dart';
 import 'package:pilinarafuture/http/api.dart';
 import 'package:pilinarafuture/http/init.dart';
@@ -49,11 +50,7 @@ abstract final class ReplyHttp {
             },
             options: !isLogin ? options : null,
           );
-    if (res.data['code'] == 0) {
-      return Success(ReplyData.fromJson(res.data['data']));
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.payload(ReplyData.fromJson);
   }
 
   static Future<LoadingState<ReplyReplyData>> replyReplyList({
@@ -105,11 +102,7 @@ abstract final class ReplyHttp {
       },
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
-    if (res.data['code'] == 0) {
-      return const Success(null);
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.acknowledge();
   }
 
   // 评论点赞
@@ -130,11 +123,7 @@ abstract final class ReplyHttp {
       },
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
-    if (res.data['code'] == 0) {
-      return const Success(null);
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.acknowledge();
   }
 
   static Future<LoadingState<List<Package>?>> getEmoteList({
@@ -147,11 +136,9 @@ abstract final class ReplyHttp {
         'web_location': '333.1245',
       },
     );
-    if (res.data['code'] == 0) {
-      return Success(EmoteModelData.fromJson(res.data['data']).packages);
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.mapEnvelope(
+      (body) => EmoteModelData.fromJson(body['data']).packages,
+    );
   }
 
   static Future<LoadingState<void>> replyTop({
@@ -171,11 +158,7 @@ abstract final class ReplyHttp {
       },
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
-    if (res.data['code'] == 0) {
-      return const Success(null);
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.acknowledge();
   }
 
   static Future<LoadingState<void>> report({
@@ -202,11 +185,7 @@ abstract final class ReplyHttp {
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
 
-    if (res.data['code'] == 0) {
-      return const Success(null);
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.acknowledge();
   }
 
   static Future<LoadingState<ReplyInteractData>> replyInteraction({
@@ -221,15 +200,7 @@ abstract final class ReplyHttp {
         'web_location': 333.1369,
       },
     );
-    if (res.data['code'] == 0) {
-      try {
-        return Success(ReplyInteractData.fromJson(res.data['data']));
-      } catch (e) {
-        return Failure(e.toString());
-      }
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.payload(ReplyInteractData.fromJson);
   }
 
   static Future<LoadingState<void>> replySubjectModify({

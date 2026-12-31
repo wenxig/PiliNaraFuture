@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/http/transport/response.dart';
 import 'package:pilinarafuture/http/api.dart';
 import 'package:pilinarafuture/http/init.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
@@ -97,11 +98,7 @@ abstract final class DanmakuHttp {
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
 
-    if (res.data['code'] == 0) {
-      return Success(DanmakuPost.fromJson(res.data['data']));
-    } else {
-      return Failure(res.data['message'], code: res.data['code']);
-    }
+    return res.payload(DanmakuPost.fromJson);
   }
 
   static Future<Map<int, ({bool liked, int count})>> likeStats(
@@ -151,11 +148,7 @@ abstract final class DanmakuHttp {
       data: data,
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
-    if (res.data['code'] == 0) {
-      return const Success(null);
-    } else {
-      return Failure(res.data['message'], code: res.data['code']);
-    }
+    return res.acknowledge();
   }
 
   static Future<LoadingState<void>> danmakuReport({
@@ -185,11 +178,7 @@ abstract final class DanmakuHttp {
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
 
-    if (res.data['code'] == 0) {
-      return const Success(null);
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.acknowledge();
 
     /// res.data['data']['block']
     /// {
@@ -218,10 +207,6 @@ abstract final class DanmakuHttp {
       data: data,
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
-    if (res.data['code'] == 0) {
-      return Success(res.data['message']);
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.mapEnvelope((body) => body['message']);
   }
 }

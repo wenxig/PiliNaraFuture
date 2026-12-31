@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:pilinarafuture/http/transport/response.dart';
 import 'package:pilinarafuture/common/constants.dart';
 import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
     show ReplyInfo;
@@ -449,11 +450,7 @@ abstract final class VideoHttp {
       Api.videoIntro,
       queryParameters: await WbiSign.makSign({'bvid': bvid}),
     );
-    if (res.data['code'] == 0) {
-      return Success(VideoDetailData.fromJson(res.data['data']));
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.payload(VideoDetailData.fromJson);
   }
 
   static Future<LoadingState<VideoRelation>> videoRelation({
@@ -463,11 +460,7 @@ abstract final class VideoHttp {
       Api.videoRelation,
       queryParameters: {'aid': IdUtils.bv2av(bvid), 'bvid': bvid},
     );
-    if (res.data['code'] == 0) {
-      return Success(VideoRelation.fromJson(res.data['data']));
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.payload(VideoRelation.fromJson);
   }
 
   // 相关视频
@@ -500,11 +493,7 @@ abstract final class VideoHttp {
       Api.pgcLikeCoinFav,
       queryParameters: {'ep_id': epId},
     );
-    if (res.data['code'] == 0) {
-      return Success(PgcLCF.fromJson(res.data['data']));
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.payload(PgcLCF.fromJson);
   }
 
   // 投币（视频 avtype: 1，专栏 avtype: 2；专栏必须传 upid 即作者 mid）
@@ -539,11 +528,7 @@ abstract final class VideoHttp {
       },
       options: options,
     );
-    if (res.data['code'] == 0) {
-      return const Success(null);
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.acknowledge();
   }
 
   // 一键三连 pgc
@@ -564,11 +549,7 @@ abstract final class VideoHttp {
         },
       ),
     );
-    if (res.data['code'] == 0) {
-      return Success(PgcTriple.fromJson(res.data['data']));
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.payload(PgcTriple.fromJson);
   }
 
   // 一键三连
@@ -596,11 +577,7 @@ abstract final class VideoHttp {
         },
       ),
     );
-    if (res.data['code'] == 0) {
-      return Success(UgcTriple.fromJson(res.data['data']));
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.payload(UgcTriple.fromJson);
   }
 
   // （取消）点赞
@@ -630,11 +607,9 @@ abstract final class VideoHttp {
             },
       options: options,
     );
-    if (res.data['code'] == 0) {
-      return Success(res.data['data']?['toast'] as String? ?? '点赞成功');
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.mapEnvelope(
+      (body) => body['data']?['toast'] as String? ?? '点赞成功',
+    );
   }
 
   // （取消）点踩
@@ -682,11 +657,7 @@ abstract final class VideoHttp {
         'mobi_app': 'android',
       },
     );
-    if (res.data['code'] == 0) {
-      return const Success(null);
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.acknowledge();
   }
 
   // 推送不感兴趣取消
@@ -710,11 +681,7 @@ abstract final class VideoHttp {
         'mobi_app': 'android',
       },
     );
-    if (res.data['code'] == 0) {
-      return const Success(null);
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.acknowledge();
   }
 
   // 发表评论 replyAdd
@@ -920,11 +887,7 @@ abstract final class VideoHttp {
       data: {'season_id': seasonId, 'csrf': Accounts.main.csrf},
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
-    if (res.data['code'] == 0) {
-      return Success(res.data['result']['toast']);
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.mapEnvelope((body) => body['result']['toast']);
   }
 
   // 取消追番
@@ -934,11 +897,7 @@ abstract final class VideoHttp {
       data: {'season_id': seasonId, 'csrf': Accounts.main.csrf},
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
-    if (res.data['code'] == 0) {
-      return Success(res.data['result']['toast']);
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.mapEnvelope((body) => body['result']['toast']);
   }
 
   static Future<LoadingState<String>> pgcUpdate({
@@ -954,11 +913,7 @@ abstract final class VideoHttp {
       },
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
-    if (res.data['code'] == 0) {
-      return Success(res.data['result']['toast']);
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.mapEnvelope((body) => body['result']['toast']);
   }
 
   // 查看视频同时在看人数
@@ -972,11 +927,7 @@ abstract final class VideoHttp {
       Api.onlineTotal,
       queryParameters: {'aid': aid, 'bvid': bvid, 'cid': cid},
     );
-    if (res.data['code'] == 0) {
-      return Success(res.data['data']['total']);
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.mapEnvelope((body) => body['data']['total']);
   }
 
   static Future<LoadingState<AiConclusionData>> aiConclusion({
@@ -1023,11 +974,7 @@ abstract final class VideoHttp {
       }),
       cancelToken: cancelToken,
     );
-    if (res.data['code'] == 0) {
-      return Success(PlayInfoData.fromJson(res.data['data']));
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.payload(PlayInfoData.fromJson);
   }
 
   static Future<String?> getSubtitles(
@@ -1229,11 +1176,7 @@ abstract final class VideoHttp {
         'uper_mid': ?uperMid,
       },
     );
-    if (res.data['code'] == 0) {
-      return Success(VideoNoteData.fromJson(res.data['data']));
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.payload(VideoNoteData.fromJson);
   }
 
   static Future<LoadingState<List<PopularSeriesListItem>?>>
@@ -1249,17 +1192,13 @@ abstract final class VideoHttp {
         },
       ),
     );
-    if (res.data['code'] == 0) {
-      return Success(
-        (res.data['data']?['list'] as List<dynamic>?)
-            ?.map(
-              (e) => PopularSeriesListItem.fromJson(e as Map<String, dynamic>),
-            )
-            .toList(),
-      );
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.mapEnvelope(
+      (body) => (body['data']?['list'] as List<dynamic>?)
+          ?.map(
+            (e) => PopularSeriesListItem.fromJson(e as Map<String, dynamic>),
+          )
+          .toList(),
+    );
   }
 
   static Future<LoadingState<PopularSeriesOneData>> popularSeriesOne({
@@ -1279,11 +1218,7 @@ abstract final class VideoHttp {
         },
       ),
     );
-    if (res.data['code'] == 0) {
-      return Success(PopularSeriesOneData.fromJson(res.data['data']));
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.payload(PopularSeriesOneData.fromJson);
   }
 
   static Future<LoadingState<PopularPreciousData>> popularPrecious({
@@ -1304,11 +1239,7 @@ abstract final class VideoHttp {
         },
       ),
     );
-    if (res.data['code'] == 0) {
-      return Success(PopularPreciousData.fromJson(res.data['data']));
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.payload(PopularPreciousData.fromJson);
   }
 
   static Future<LoadingState<PlayUrlModel>> tvPlayUrl({
@@ -1334,11 +1265,7 @@ abstract final class VideoHttp {
     };
     AppSign.appSign(params);
     final res = await Request().get(Api.tvPlayUrl, queryParameters: params);
-    if (res.data['code'] == 0) {
-      return Success(PlayUrlModel.fromJson(res.data['data']));
-    } else {
-      return Failure(res.data['message']);
-    }
+    return res.payload(PlayUrlModel.fromJson);
   }
 
   static Future<LoadingState<VideoShotData>> videoshot({
