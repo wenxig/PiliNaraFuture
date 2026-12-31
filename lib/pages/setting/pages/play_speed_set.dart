@@ -173,7 +173,6 @@ class _PlaySpeedPageState extends State<PlaySpeedPage> {
                     searchType: SearchType.bili_user,
                     keyword: keyword,
                     page: 1,
-                    onSuccess: (_) {},
                   );
                   if (!context.mounted) return;
                   if (res case Success(:final response)) {

@@ -17,16 +17,16 @@ import 'package:pilinarafuture/utils/wbi_sign.dart';
 import 'package:pilinarafuture/http/bangumi_roaming.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:dio/dio.dart';
-import 'package:flutter/foundation.dart' show kDebugMode;
 
 abstract final class SearchHttp {
   // 获取搜索建议
-  @pragma('vm:notify-debugger-on-exception')
   static Future<LoadingState<SearchSuggestModel>> searchSuggest({
     required String term,
+    CancelToken? cancelToken,
   }) async {
     final res = await biliHttp.get(
       Api.searchSuggest,
+      cancelToken: cancelToken,
       queryParameters: await WbiSign.makSign({
         'term': term,
         'highlight': 0,
@@ -34,19 +34,12 @@ abstract final class SearchHttp {
         'web_location': 333.1365,
       }),
     );
-    final resData = res.data;
-    if (resData is Map && resData['code'] == 0) {
-      try {
-        return Success(SearchSuggestModel.fromJson(resData['data']['result']));
-      } catch (_) {
-        if (kDebugMode) rethrow;
-      }
-    }
-    return const Failure(null);
+    return res.mapEnvelope(
+      (body) => SearchSuggestModel.fromJson(body['data']['result']),
+    );
   }
 
   // 分类搜索
-  @pragma('vm:notify-debugger-on-exception')
   static Future<LoadingState<R>> searchByType<R extends SearchNumData>({
     required SearchType searchType,
     required String keyword,
@@ -60,7 +53,7 @@ abstract final class SearchHttp {
     int? pubBegin,
     int? pubEnd,
     String? gaiaVtoken,
-    required void Function(String) onSuccess,
+    CancelToken? cancelToken,
   }) async {
     final area = switch (searchType) {
       .taiwanBangumi => 'tw',
@@ -77,6 +70,7 @@ abstract final class SearchHttp {
         area: area,
         keyword: keyword,
         page: page.toString(),
+        cancelToken: cancelToken,
       );
       return switch (result) {
         Success(:final response) => Success(response as R),
@@ -103,6 +97,7 @@ abstract final class SearchHttp {
     });
     final res = await biliHttp.get(
       searchType.api,
+      cancelToken: cancelToken,
       queryParameters: params,
       options: Options(
         headers: {
@@ -114,55 +109,39 @@ abstract final class SearchHttp {
         },
       ),
     );
-    final resData = res.data;
-    if (resData is Map) {
-      if (resData['code'] == 0) {
-        final Map<String, dynamic> dataData = resData['data'];
-        final vVoucher = dataData['v_voucher'];
-        if (vVoucher != null) {
-          // RequestUtils.validate(vVoucher, onSuccess);
-          return const Failure('触发风控');
-        }
-        try {
-          final visibility = GlobalData().visibility;
-          return Success(
-            switch (searchType) {
-              .all => SearchVideoData.fromSearchAll(
-                dataData,
-                visibility: visibility,
-                liveOrigin: HttpString.liveUrl,
-              ),
-              .video => SearchVideoData.fromJson(
-                dataData,
-                visibility: visibility,
-              ),
-              .media_bangumi ||
-              .media_ft ||
-              .taiwanBangumi ||
-              .hongKongBangumi => SearchPgcData.fromJson(dataData),
-              .live_room => SearchLiveData.fromJson(
-                dataData,
-                visibility: visibility,
-              ),
-              .bili_user => SearchUserData.fromJson(
-                dataData,
-                visibility: visibility,
-              ),
-              .article => SearchArticleData.fromJson(
-                dataData,
-                visibility: visibility,
-              ),
-            } as R,
-          );
-        } catch (e, s) {
-          return Failure('$e\n\n$s');
-        }
-      } else {
-        return Failure(resData['message'], code: resData['code']);
+    return res.payload<R, Map<String, dynamic>>((dataData) {
+      if (dataData['v_voucher'] != null) {
+        throw const Failure('触发风控');
       }
-    } else {
-      return const Failure('服务器错误');
-    }
+      final visibility = GlobalData().visibility;
+      return switch (searchType) {
+        .all => SearchVideoData.fromSearchAll(
+          dataData,
+          visibility: visibility,
+          liveOrigin: HttpString.liveUrl,
+        ),
+        .video => SearchVideoData.fromJson(
+          dataData,
+          visibility: visibility,
+        ),
+        .media_bangumi ||
+        .media_ft ||
+        .taiwanBangumi ||
+        .hongKongBangumi => SearchPgcData.fromJson(dataData),
+        .live_room => SearchLiveData.fromJson(
+          dataData,
+          visibility: visibility,
+        ),
+        .bili_user => SearchUserData.fromJson(
+          dataData,
+          visibility: visibility,
+        ),
+        .article => SearchArticleData.fromJson(
+          dataData,
+          visibility: visibility,
+        ),
+      } as R;
+    });
   }
 
   static Future<LoadingState<PgcInfoModel>> pgcInfo({
@@ -229,9 +208,11 @@ abstract final class SearchHttp {
   static Future<LoadingState<SearchTrendingData>> searchTrending({
     int limit = 30,
     bool needsTop = false,
+    CancelToken? cancelToken,
   }) async {
     final res = await biliHttp.get(
       Api.searchTrending,
+      cancelToken: cancelToken,
       queryParameters: {
         'limit': limit,
       },
@@ -241,9 +222,12 @@ abstract final class SearchHttp {
     );
   }
 
-  static Future<LoadingState<SearchRcmdData>> searchRecommend() async {
+  static Future<LoadingState<SearchRcmdData>> searchRecommend({
+    CancelToken? cancelToken,
+  }) async {
     final res = await biliHttp.get(
       Api.searchRecommend,
+      cancelToken: cancelToken,
       queryParameters: {
         'build': 8430300,
         'channel': 'master',
@@ -262,9 +246,11 @@ abstract final class SearchHttp {
     required String keywords,
     String content = '',
     required int pageNum,
+    CancelToken? cancelToken,
   }) async {
     final res = await biliHttp.get(
       Api.topicPubSearch,
+      cancelToken: cancelToken,
       queryParameters: {
         'keywords': keywords,
         'content': content,

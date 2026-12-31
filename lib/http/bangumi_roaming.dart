@@ -93,6 +93,7 @@ abstract final class BangumiRoaming {
     required String area,
     required String keyword,
     required String page,
+    CancelToken? cancelToken,
   }) async {
     if (address.isEmpty) {
       return const Failure('请在设置 → 哔哩漫游中配置该地区的解析服务器');
@@ -116,7 +117,10 @@ abstract final class BangumiRoaming {
     );
     final client = _client();
     try {
-      final body = (await client.getUri<dynamic>(uri)).data;
+      final body = (await client.getUri<dynamic>(
+        uri,
+        cancelToken: cancelToken,
+      )).data;
       if (body is Map<String, dynamic> && body['code'] == 0) {
         final data = body['data'];
         if (data is Map<String, dynamic>) {
@@ -138,8 +142,11 @@ abstract final class BangumiRoaming {
         }
       }
       return const Failure('外番搜索服务没有返回结果');
-    } on DioException {
-      return const Failure('无法连接外番搜索服务');
+    } on DioException catch (error) {
+      if (CancelToken.isCancel(error)) {
+        return const Failure(null, kind: FailureKind.cancelled);
+      }
+      return const Failure('无法连接外番搜索服务', kind: FailureKind.network);
     } on Object {
       return const Failure('外番搜索服务返回了不兼容的数据');
     } finally {

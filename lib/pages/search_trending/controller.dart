@@ -22,5 +22,5 @@ class SearchTrendingController
 
   @override
   Future<LoadingState<SearchTrendingData>> customGetData() =>
-      SearchHttp.searchTrending(needsTop: true);
+      SearchHttp.searchTrending(needsTop: true, cancelToken: pageRead.token);
 }

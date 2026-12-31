@@ -32,6 +32,7 @@ class SelectTopicController
       SearchHttp.topicPubSearch(
         keywords: controller.text,
         pageNum: page,
+        cancelToken: pageRead.token,
       );
 
   @override

@@ -1,6 +1,6 @@
 import 'package:pilinarafuture/i18n/strings.dart';
 
-import 'dart:async' show StreamSubscription, Timer;
+import 'dart:async' show StreamSubscription;
 
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/http/search.dart';
@@ -318,6 +318,7 @@ class SearchPanelController<R extends SearchNumData<T>, T>
 
   void cancelListener() {
     _listener?.cancel();
+    _listener = null;
   }
 
   @override
@@ -348,16 +349,6 @@ class SearchPanelController<R extends SearchNumData<T>, T>
     return false;
   }
 
-  String? gaiaVtoken;
-
-  Timer? _timer;
-  void _stopTimer() {
-    if (_timer != null) {
-      _timer!.cancel();
-      _timer = null;
-    }
-  }
-
   @override
   Future<LoadingState<R>> customGetData() => SearchHttp.searchByType<R>(
     searchType: searchType_,
@@ -371,21 +362,8 @@ class SearchPanelController<R extends SearchNumData<T>, T>
     categoryId: articleZoneType?.value.categoryId,
     pubBegin: pubBegin,
     pubEnd: pubEnd,
-    gaiaVtoken: gaiaVtoken,
-    onSuccess: _onSuccess,
+    cancelToken: pageRead.token,
   );
-
-  void _onSuccess(String gaiaVtoken) {
-    this.gaiaVtoken = gaiaVtoken;
-    SmartDialog.showLoading(onDismiss: _stopTimer);
-    _timer = Timer(const Duration(milliseconds: 500), _onRequery);
-  }
-
-  void _onRequery() {
-    _stopTimer();
-    SmartDialog.dismiss(status: .loading);
-    if (!isClosed) queryData(page == 1);
-  }
 
   @override
   Future<void> onReload() {
@@ -414,7 +392,7 @@ class SearchPanelController<R extends SearchNumData<T>, T>
 
   @override
   void onClose() {
-    _stopTimer();
+    cancelListener();
     super.onClose();
   }
 }

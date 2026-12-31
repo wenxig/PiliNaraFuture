@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/http/transport/request_slot.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
@@ -74,8 +75,19 @@ class BaseSearchController extends GetxController {
   }
 
   // 获取热搜关键词
-  Future<void> queryTrendingList() async {
-    trendingState.value = await SearchHttp.searchTrending(limit: 10);
+  final _trending = RequestSlot();
+  Future<void> queryTrendingList() => _trending.run((attempt) async {
+    final trending = await SearchHttp.searchTrending(
+      limit: 10,
+      cancelToken: attempt.token,
+    );
+    if (attempt.current) trendingState.value = trending;
+  });
+
+  @override
+  void onClose() {
+    _trending.close();
+    super.onClose();
   }
 }
 
@@ -98,6 +110,9 @@ class SSearchController extends GetxController
 
   // history
   RxBool get recordSearchHistory => _baseCtr.recordSearchHistory;
+
+  final _suggestions = RequestSlot();
+  final _recommendations = RequestSlot();
 
   // suggestion
   bool get searchSuggestion => _baseCtr.searchSuggestion;
@@ -138,20 +153,21 @@ class SSearchController extends GetxController
     showUidBtn.value = IdUtils.digitOnlyRegExp.hasMatch(controller.text);
   }
 
+  void _clearSuggestions() {
+    _suggestions.invalidate();
+    if (searchSuggestion) searchSuggestList.clear();
+  }
+
   void onChange(String value) {
     validateUid();
-    if (searchSuggestion) {
-      searchSuggestList.clear();
-      if (value.isNotEmpty) {
-        ctr!.add(value);
-      }
-    }
+    _clearSuggestions();
+    if (searchSuggestion && value.isNotEmpty) ctr!.add(value);
   }
 
   void onClear() {
     if (controller.value.text != '') {
       controller.clear();
-      if (searchSuggestion) searchSuggestList.clear();
+      _clearSuggestions();
       searchFocusNode.requestFocus();
       showUidBtn.value = false;
     } else {
@@ -193,26 +209,37 @@ class SSearchController extends GetxController
     });
   }
 
-  Future<void> queryRecommendList() async {
-    recommendData.value = await SearchHttp.searchRecommend();
-  }
+  Future<void> queryRecommendList() => _recommendations.run((attempt) async {
+    final result = await SearchHttp.searchRecommend(cancelToken: attempt.token);
+    if (attempt.current) recommendData.value = result;
+  });
 
   void onClickKeyword(String keyword) {
     controller.text = keyword;
     validateUid();
 
-    if (searchSuggestion) searchSuggestList.clear();
+    _clearSuggestions();
     submit();
   }
 
   @override
   Future<void> onValueChanged(String value) async {
-    if (!searchSuggestion || isClosed || value != controller.text) return;
-    final res = await SearchHttp.searchSuggest(term: value);
-    if (isClosed || value != controller.text) return;
-    if (res case Success(:final response)) {
-      searchSuggestList.value = response.tag ?? [];
+    if (!searchSuggestion ||
+        isClosed ||
+        value != controller.text ||
+        value.isEmpty) {
+      return;
     }
+    await _suggestions.run((attempt) async {
+      final result = await SearchHttp.searchSuggest(
+        term: value,
+        cancelToken: attempt.token,
+      );
+      if (!attempt.current || value != controller.text) return;
+      if (result case Success(:final response)) {
+        searchSuggestList.value = response.tag ?? [];
+      }
+    }, replace: true);
   }
 
   void onLongSelect(String word) {
@@ -230,6 +257,8 @@ class SSearchController extends GetxController
   @override
   void onClose() {
     subDispose();
+    _suggestions.close();
+    _recommendations.close();
     searchFocusNode.dispose();
     controller.dispose();
     super.onClose();
