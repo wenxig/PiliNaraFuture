@@ -58,6 +58,36 @@ class _Changing extends VideoReplyController {
 }
 
 void main() {
+  test('关闭楼中楼后立即可以重开，跨列表无需等待，失败或页面释放均不残留入口', () async {
+    final first = _Changing(_Source())..start();
+    final other = _Changing(_Source())..start();
+    addTearDown(first.dispose);
+    addTearDown(other.dispose);
+    final gate = Completer<void>();
+    var count = 0;
+    Future<void>? open() {
+      count++;
+      return gate.future;
+    }
+
+    final shown = first.openThread(open);
+    final duplicate = first.openThread(open);
+    final concurrent = other.openThread(open);
+    expect(count, 2);
+    gate.complete();
+    await Future.wait([shown, duplicate, concurrent]);
+    await expectLater(
+      first.openThread(() => throw StateError('route failed')),
+      throwsStateError,
+    );
+    await first.openThread(() => null);
+    await first.openThread(open);
+    expect(count, 3);
+    first.dispose();
+    await first.openThread(open);
+    expect(count, 3);
+  });
+
   test('同一播放会话往返切集，旧请求不能覆盖当前评论或重复消费定位参数', () async {
     final source = _Source();
     final ctrl = _Changing(source)..start();

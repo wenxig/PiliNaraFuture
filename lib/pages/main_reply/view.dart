@@ -1,4 +1,3 @@
-import 'package:easy_debounce/easy_throttle.dart';
 import 'package:fixnum/fixnum.dart' show Int64;
 import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
@@ -147,7 +146,7 @@ class _MainReplyPageState extends State<MainReplyPage>
                     replyItem: response[index],
                     playback: controller.playback,
                     replyLevel: 1,
-                    replyReply: throttleReplyReply,
+                    replyReply: replyReply,
                     onReply: (item) => controller.onReply(context, item),
                     onDelete: controller.onRemove,
                     upMid: controller.upMid,
@@ -200,23 +199,17 @@ class _MainReplyPageState extends State<MainReplyPage>
     );
   }
 
-  void throttleReplyReply(ReplyInfo replyItem, int? id) {
-    EasyThrottle.throttle(
-      'replyReply',
-      const Duration(milliseconds: 500),
-      () => replyReply(replyItem, id),
-    );
-  }
-
   void replyReply(ReplyInfo replyItem, int? id) {
-    nav.push(
-      threadTarget(
-        ThreadInput.from(
-          replyItem,
-          type: controller.replyType,
-          rpId: id == null ? null : Int64(id),
-          playback: controller.playback,
-          upMid: controller.upMid,
+    controller.openThread(
+      () => nav.push(
+        threadTarget(
+          ThreadInput.from(
+            replyItem,
+            type: controller.replyType,
+            rpId: id == null ? null : Int64(id),
+            playback: controller.playback,
+            upMid: controller.upMid,
+          ),
         ),
       ),
     );

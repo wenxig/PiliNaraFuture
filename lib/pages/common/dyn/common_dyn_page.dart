@@ -1,4 +1,3 @@
-import 'package:easy_debounce/easy_throttle.dart';
 import 'package:fixnum/fixnum.dart' show Int64;
 import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
@@ -251,7 +250,8 @@ mixin CommonDynPageMixin<T extends StatefulWidget>
     return ReplyItemGrpc(
       replyItem: item,
       replyLevel: 1,
-      replyReply: (item, id) => throttleReplyReply(context, item, id),
+      replyReply: (item, id) =>
+          replyReply(context, item, id == null ? null : Int64(id)),
       onReply: (item) => controller.onReply(context, item),
       share: shareReply,
       onDelete: controller.onRemove,
@@ -266,19 +266,19 @@ mixin CommonDynPageMixin<T extends StatefulWidget>
     return HttpError(errMsg: errMsg, onReload: controller.onReload);
   }
 
-  void throttleReplyReply(BuildContext context, ReplyInfo replyItem, int? id) {
-    EasyThrottle.throttle(
-      'replyReply',
-      const Duration(milliseconds: 500),
-      () => replyReply(context, replyItem, id == null ? null : Int64(id)),
-    );
+  void replyReply(BuildContext context, ReplyInfo item, Int64? id) {
+    controller.openThread(() => showThread(context, item, id));
   }
 
-  void replyReply(BuildContext context, ReplyInfo replyItem, Int64? id) {
+  Future<void>? showThread(
+    BuildContext context,
+    ReplyInfo replyItem,
+    Int64? id,
+  ) {
     final sheet = isPortrait ? null : MiniScaffold.maybeOf(context);
     if (sheet != null) {
       hideFab();
-      sheet.showBottomSheet(
+      return sheet.showBottomSheet(
         constraints: const BoxConstraints(),
         (context) => ViewSafeArea(
           left: false,
@@ -296,9 +296,8 @@ mixin CommonDynPageMixin<T extends StatefulWidget>
           ),
         ),
       );
-      return;
     }
-    nav.push(
+    return nav.push(
       threadTarget(
         ThreadInput.from(
           replyItem,
@@ -322,19 +321,19 @@ mixin CommonDynPageMixin<T extends StatefulWidget>
           margin: const EdgeInsets.only(top: 56, right: 16),
           width: maxWidth / 4,
           height: 32,
-          child: Builder(
-            builder: (context) => Slider(
+          child: StatefulBuilder(
+            builder: (context, update) => Slider(
               min: 1,
               max: 100,
               value: controller.ratio.first,
               onChanged: (value) {
-                if (value >= 10 && value <= 90) {
+                if (mounted && value >= 10 && value <= 90) {
                   value = value.toPrecision(2);
                   controller.ratio
                     ..[0] = value
                     ..[1] = 100 - value;
 
-                  (context as Element).markNeedsBuild();
+                  update(() {});
                   setState(() {});
                 }
               },

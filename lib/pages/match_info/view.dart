@@ -81,8 +81,12 @@ class _MatchInfoPageState extends CommonDynPageState<MatchInfoPage>
   }
 
   @override
-  void replyReply(BuildContext context, ReplyInfo replyItem, Int64? id) {
-    nav.push(
+  Future<void>? showThread(
+    BuildContext context,
+    ReplyInfo replyItem,
+    Int64? id,
+  ) {
+    return nav.push(
       threadTarget(
         ThreadInput.from(
           replyItem,

@@ -60,6 +60,20 @@ abstract class ReplyController<R> extends ListPageModel<R, ReplyInfo> {
 
   ReplyPlayback? get playback => null;
 
+  bool _threadOpen = false;
+
+  /// Hold a single entry until that route or local sheet is actually closed.
+  /// Other lists, including another view of the same subject, stay independent.
+  Future<void> openThread(Future<void>? Function() show) async {
+    if (_threadOpen || disposed) return;
+    _threadOpen = true;
+    try {
+      await show();
+    } finally {
+      _threadOpen = false;
+    }
+  }
+
   int get oid;
   int get replyType;
 

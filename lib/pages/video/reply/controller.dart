@@ -1,4 +1,3 @@
-import 'package:easy_debounce/easy_throttle.dart';
 import 'package:fixnum/fixnum.dart' show Int64;
 import 'package:flutter/widgets.dart' show BoxConstraints, WidgetsBinding;
 
@@ -131,8 +130,8 @@ class VideoReplyController extends ReplyController<MainListReply>
       _openReply(replyItem, id == null ? null : Int64(id));
 
   void _openReply(ReplyInfo replyItem, Int64? id) {
-    EasyThrottle.throttle('replyReply', const Duration(milliseconds: 500), () {
-      discussion.sheetKey.currentState?.showBottomSheet(
+    openThread(
+      () => discussion.sheetKey.currentState?.showBottomSheet(
         constraints: const BoxConstraints(),
         (context) => VideoReplyReplyPanel(
           id: id,
@@ -146,8 +145,8 @@ class VideoReplyController extends ReplyController<MainListReply>
           share: shareReply,
           upMid: upMid,
         ),
-      );
-    });
+      ),
+    );
   }
 
   @override
