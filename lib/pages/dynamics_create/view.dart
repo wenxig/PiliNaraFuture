@@ -24,6 +24,8 @@ import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/domain/tuples.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/features/dynamics/presentation/reserve.dart';
+import 'package:pilinarafuture/features/dynamics/presentation/vote.dart';
 import 'package:pilinarafuture/http/dynamics.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/reply/reply_option_type.dart';
@@ -33,8 +35,6 @@ import 'package:pilinarafuture/models_new/dynamic/dyn_reserve_info/data.dart';
 import 'package:pilinarafuture/models_new/dynamic/dyn_topic_top/topic_item.dart';
 import 'package:pilinarafuture/pages/common/publish/common_rich_text_pub_page.dart';
 import 'package:pilinarafuture/pages/common/publish/discard_guard.dart';
-import 'package:pilinarafuture/pages/dynamics_create_reserve/view.dart';
-import 'package:pilinarafuture/pages/dynamics_create_vote/view.dart';
 import 'package:pilinarafuture/pages/dynamics_mention/controller.dart';
 import 'package:pilinarafuture/pages/dynamics_select_topic/controller.dart';
 import 'package:pilinarafuture/pages/dynamics_select_topic/view.dart';
@@ -673,7 +673,7 @@ class _CreateDynPanelState extends CommonRichTextPubPageState<CreateDynPanel> {
           ),
         ),
       );
-      if (voteInfo != null) {
+      if (mounted && voteInfo != null) {
         if (voteItem != null) {
           final range = voteItem.range;
           final text = ' ${voteInfo.title} ';
@@ -899,7 +899,7 @@ class _CreateDynPanelState extends CommonRichTextPubPageState<CreateDynPanel> {
     final ReserveInfoData? reserveInfo = await Navigator.of(context).push(
       GetPageRoute(page: () => CreateReservePage(sid: _reserveCard.value?.id)),
     );
-    if (reserveInfo != null) {
+    if (mounted && reserveInfo != null) {
       _reserveCard.value = reserveInfo;
     }
   }
