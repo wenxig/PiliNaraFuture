@@ -1,4 +1,3 @@
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart' hide ListTile;
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
@@ -18,12 +17,21 @@ import 'package:pilinarafuture/pages/member_upower_rank/controller.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/routes/_session/members.dart';
 import 'package:pilinarafuture/routes/_session/upower-rank/input.dart';
+import 'package:pilinarafuture/runtime/tab_children.dart';
+import 'package:pilinarafuture/runtime/view_model.dart';
+import 'package:pilinarafuture/utils/extension/scroll_controller_ext.dart';
 import 'package:pilinarafuture/utils/extension/widget_ext.dart';
 
 class UpowerRankPage extends StatefulWidget {
+  final TabChildren<int?, ScrollController>? links;
   final MemberRanking input;
 
-  const UpowerRankPage({required this.input, super.key, this.privilegeType});
+  const UpowerRankPage({
+    required this.input,
+    super.key,
+    this.links,
+    this.privilegeType,
+  });
 
   final int? privilegeType;
 
@@ -40,7 +48,8 @@ class UpowerRankPage extends StatefulWidget {
 }
 
 class _UpowerRankPageState extends State<UpowerRankPage>
-    with AutomaticKeepAliveClientMixin {
+    with AutomaticKeepAliveClientMixin, ModelOwner {
+  final _tabs = TabChildren<int?, ScrollController>();
   String get _name => widget.input.name;
   Object? get _count => widget.input.count;
   String get _upMid => widget.input.mid.toString();
@@ -49,10 +58,14 @@ class _UpowerRankPageState extends State<UpowerRankPage>
   @override
   void initState() {
     super.initState();
-    _controller = Get.put(
+    _controller = own(
       UpowerRankController(privilegeType: widget.privilegeType, upMid: _upMid),
-      tag: '$_upMid${widget.privilegeType}',
     );
+    if (widget.links case final links?) {
+      onDispose(
+        links.attach(widget.privilegeType, _controller.scrollController),
+      );
+    }
   }
 
   @override
@@ -125,16 +138,10 @@ class _UpowerRankPageState extends State<UpowerRankPage>
                                 onTap: (index) {
                                   if (!DefaultTabController.of(context)
                                       .indexIsChanging) {
-                                    try {
-                                      if (index == 0) {
-                                        _controller.animateToTop();
-                                      } else {
-                                        Get.find<UpowerRankController>(
-                                          tag:
-                                              '$_upMid${tabs[index].privilegeType}',
-                                        ).animateToTop();
-                                      }
-                                    } catch (_) {}
+                                    (index == 0
+                                            ? _controller.scrollController
+                                            : _tabs[tabs[index].privilegeType])
+                                        ?.animToTop();
                                   }
                                 },
                               ),
@@ -148,6 +155,7 @@ class _UpowerRankPageState extends State<UpowerRankPage>
                                           (e) => UpowerRankPage(
                                             input: widget.input,
                                             privilegeType: e.privilegeType,
+                                            links: _tabs,
                                           ),
                                         ),
                                   ],

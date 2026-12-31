@@ -1,5 +1,4 @@
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
@@ -7,13 +6,14 @@ import 'package:pilinarafuture/common/skeleton/video_reply.dart';
 import 'package:pilinarafuture/common/sliver_single_child_delegate.dart';
 import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/custom_icon.dart';
-import 'package:pilinarafuture/design/confirm_dialog.dart';
 import 'package:pilinarafuture/common/widgets/dialog/simple_dialog_option.dart';
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/common/widgets/selection_text.dart';
 import 'package:pilinarafuture/common/widgets/sliver/sliver_floating_header.dart';
+import 'package:pilinarafuture/design/confirm_dialog.dart';
+import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
@@ -22,14 +22,18 @@ import 'package:pilinarafuture/models_new/pgc/pgc_review/list.dart';
 import 'package:pilinarafuture/pages/pgc_review/child/controller.dart';
 import 'package:pilinarafuture/pages/pgc_review/post/view.dart';
 import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/runtime/tab_children.dart';
+import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/utils/bili_utils.dart';
 import 'package:pilinarafuture/utils/extension/theme_ext.dart';
 import 'package:pilinarafuture/utils/num_utils.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 
 class PgcReviewChildPage extends StatefulWidget {
+  final TabChildren<PgcReviewType, ScrollController> links;
   const PgcReviewChildPage({
     super.key,
+    required this.links,
     required this.type,
     required this.name,
     required this.mediaId,
@@ -44,25 +48,17 @@ class PgcReviewChildPage extends StatefulWidget {
 }
 
 class _PgcReviewChildPageState extends State<PgcReviewChildPage>
-    with AutomaticKeepAliveClientMixin {
-  late final String _tag;
+    with AutomaticKeepAliveClientMixin, ModelOwner {
   late final PgcReviewController _controller;
   late final isLongReview = widget.type == PgcReviewType.long;
 
   @override
   void initState() {
     super.initState();
-    _tag = '${widget.mediaId}${widget.type.name}';
-    _controller = Get.put(
+    _controller = own(
       PgcReviewController(type: widget.type, mediaId: widget.mediaId),
-      tag: _tag,
     );
-  }
-
-  @override
-  void dispose() {
-    Get.delete<PgcReviewController>(tag: _tag);
-    super.dispose();
+    onDispose(widget.links.attach(widget.type, _controller.scrollController));
   }
 
   @override
@@ -129,7 +125,7 @@ class _PgcReviewChildPageState extends State<PgcReviewChildPage>
     final author = item.author!;
     void showMore() => showDialog(
       context: context,
-      builder: (context) => SimpleDialog(
+      builder: (dialog) => SimpleDialog(
         clipBehavior: Clip.hardEdge,
         contentPadding: const EdgeInsets.symmetric(vertical: 12),
         children: [
@@ -140,7 +136,7 @@ class _PgcReviewChildPageState extends State<PgcReviewChildPage>
                 style: const TextStyle(fontSize: 14),
               ),
               onPressed: () {
-                Get.back();
+                if (!finishRoute(dialog)) return;
                 showModalBottomSheet(
                   context: context,
                   useSafeArea: true,
@@ -163,7 +159,7 @@ class _PgcReviewChildPageState extends State<PgcReviewChildPage>
                 style: const TextStyle(fontSize: 14),
               ),
               onPressed: () {
-                Get.back();
+                if (!finishRoute(dialog)) return;
                 showConfirmDialog(
                   context: context,
                   title: Text(tr('pages.pgc_review.child.view.text_aa1be1f4')),
@@ -178,7 +174,7 @@ class _PgcReviewChildPageState extends State<PgcReviewChildPage>
               style: const TextStyle(fontSize: 14),
             ),
             onPressed: () {
-              Get.back();
+              if (!finishRoute(dialog)) return;
               nav.open(
                 RouteId.webview,
                 parameters: {

@@ -1,5 +1,4 @@
 import 'package:collection/collection.dart';
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart'
     hide ListTile, SliverGridDelegateWithMaxCrossAxisExtent;
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
@@ -12,18 +11,27 @@ import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show tabBarView;
+import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/bubble/dyn_list.dart';
 import 'package:pilinarafuture/pages/bubble/controller.dart';
 import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/runtime/tab_children.dart';
+import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/utils/extension/scroll_controller_ext.dart';
 import 'package:pilinarafuture/utils/grid.dart';
 
 class BubblePage extends StatefulWidget {
+  final TabChildren<String?, ScrollController>? links;
   final String input;
 
-  const BubblePage({required this.input, super.key, this.categoryId});
+  const BubblePage({
+    required this.input,
+    super.key,
+    this.links,
+    this.categoryId,
+  });
 
   final String? categoryId;
 
@@ -32,29 +40,20 @@ class BubblePage extends StatefulWidget {
 }
 
 class _BubblePageState extends State<BubblePage>
-    with AutomaticKeepAliveClientMixin {
+    with
+        AutomaticKeepAliveClientMixin,
+        SingleTickerProviderStateMixin,
+        ModelOwner {
+  final _tabs = TabChildren<String?, ScrollController>();
   late final BubbleController _controller;
 
   @override
   void initState() {
     super.initState();
-    _controller = Get.put(
-      BubbleController(widget.input, widget.categoryId),
-      tag: _tabKey(widget.categoryId),
-    );
-  }
-
-  String _tabKey(String? category) => '${widget.input}/${category ?? 'all'}';
-  BubbleController currCtr([int? index]) {
-    try {
-      index ??= _controller.tabController!.index;
-      if (index != 0) {
-        return Get.find<BubbleController>(
-          tag: _tabKey(_controller.tabs.value![index].id),
-        );
-      }
-    } catch (_) {}
-    return _controller;
+    _controller = own(BubbleController(widget.input, widget.categoryId, this));
+    if (widget.links case final links?) {
+      onDispose(links.attach(widget.categoryId, _controller.scrollController));
+    }
   }
 
   @override
@@ -109,7 +108,7 @@ class _BubblePageState extends State<BubblePage>
                           dense: true,
                           enabled: !isSelected,
                           onTap: () {
-                            Get.back();
+                            if (!finishRoute(context)) return;
                             if (!isSelected) {
                               _controller.onSort(e.sortType);
                             }
@@ -164,7 +163,10 @@ class _BubblePageState extends State<BubblePage>
                   controller: _controller.tabController,
                   onTap: (index) {
                     if (!_controller.tabController!.indexIsChanging) {
-                      currCtr().scrollController.animToTop();
+                      (index == 0
+                              ? _controller.scrollController
+                              : _tabs[tabs[index].id])
+                          ?.animToTop();
                     }
                   },
                   tabs: tabs.map((item) => Tab(text: item.name!)).toList(),
@@ -180,6 +182,7 @@ class _BubblePageState extends State<BubblePage>
                             (item) => BubblePage(
                               input: widget.input,
                               categoryId: item.id,
+                              links: _tabs,
                             ),
                           ),
                     ],

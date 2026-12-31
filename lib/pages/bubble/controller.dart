@@ -1,5 +1,5 @@
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart' show TabController;
+import 'package:material_ui/material_ui.dart'
+    show TabController, TickerProvider;
 
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/http/dynamics.dart';
@@ -7,12 +7,12 @@ import 'package:pilinarafuture/models_new/bubble/category_list.dart';
 import 'package:pilinarafuture/models_new/bubble/data.dart';
 import 'package:pilinarafuture/models_new/bubble/dyn_list.dart';
 import 'package:pilinarafuture/models_new/bubble/sort_info.dart';
-import 'package:pilinarafuture/pages/common/common_list_controller.dart';
+import 'package:pilinarafuture/presentation/page_model.dart';
 import 'package:pilinarafuture/state/signals.dart';
 
-class BubbleController extends CommonListController<BubbleData, DynList>
-    with GetSingleTickerProviderStateMixin {
-  BubbleController(this.tribeId, this.categoryId);
+class BubbleController extends ListPageModel<BubbleData, DynList> {
+  BubbleController(this.tribeId, this.categoryId, this.vsync);
+  final TickerProvider vsync;
   final Object? categoryId;
 
   final String tribeId;
@@ -24,8 +24,8 @@ class BubbleController extends CommonListController<BubbleData, DynList>
   final Signal<List<CategoryList>?> tabs = Signal<List<CategoryList>?>(null);
 
   @override
-  void onInit() {
-    super.onInit();
+  void initialize() {
+    super.initialize();
     queryData();
   }
 
@@ -46,7 +46,7 @@ class BubbleController extends CommonListController<BubbleData, DynList>
               when categories.isNotEmpty) {
             tabController = TabController(
               length: categories.length,
-              vsync: this,
+              vsync: vsync,
             );
             tabs.value = categories;
           }
@@ -65,10 +65,10 @@ class BubbleController extends CommonListController<BubbleData, DynList>
   );
 
   @override
-  void onClose() {
+  void release() {
     tabController?.dispose();
     tabController = null;
-    super.onClose();
+    super.release();
   }
 
   void onSort(int? sortType) {

@@ -1,4 +1,3 @@
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
@@ -13,11 +12,15 @@ import 'package:pilinarafuture/models_new/live/live_feed_index/card_data_list_it
 import 'package:pilinarafuture/pages/live/widgets/live_item_app.dart';
 import 'package:pilinarafuture/pages/live_area_detail/child/controller.dart';
 import 'package:pilinarafuture/pages/search/widgets/search_text.dart';
+import 'package:pilinarafuture/runtime/tab_children.dart';
+import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/utils/grid.dart';
 
 class LiveAreaChildPage extends StatefulWidget {
+  final TabChildren<(Object?, Object?), ScrollController>? links;
   const LiveAreaChildPage({
     super.key,
+    this.links,
     required this.areaId,
     required this.parentAreaId,
     required this.showFirstFrame,
@@ -32,7 +35,7 @@ class LiveAreaChildPage extends StatefulWidget {
 }
 
 class _LiveAreaChildPageState extends State<LiveAreaChildPage>
-    with AutomaticKeepAliveClientMixin {
+    with AutomaticKeepAliveClientMixin, ModelOwner {
   late final LiveAreaChildController _controller;
 
   late ColorScheme colorScheme;
@@ -46,10 +49,17 @@ class _LiveAreaChildPageState extends State<LiveAreaChildPage>
   @override
   void initState() {
     super.initState();
-    _controller = Get.put(
+    _controller = own(
       LiveAreaChildController(widget.areaId, widget.parentAreaId),
-      tag: '${widget.areaId}${widget.parentAreaId}',
     );
+    if (widget.links case final links?) {
+      onDispose(
+        links.attach((
+          widget.areaId,
+          widget.parentAreaId,
+        ), _controller.scrollController),
+      );
+    }
   }
 
   @override

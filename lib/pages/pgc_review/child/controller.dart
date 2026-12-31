@@ -7,11 +7,11 @@ import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/pgc_review_type.dart';
 import 'package:pilinarafuture/models_new/pgc/pgc_review/data.dart';
 import 'package:pilinarafuture/models_new/pgc/pgc_review/list.dart';
-import 'package:pilinarafuture/pages/common/common_list_controller.dart';
+import 'package:pilinarafuture/presentation/page_model.dart';
 import 'package:pilinarafuture/state/signals.dart';
 
 class PgcReviewController
-    extends CommonListController<PgcReviewData, PgcReviewItemModel> {
+    extends ListPageModel<PgcReviewData, PgcReviewItemModel> {
   PgcReviewController({required this.type, required this.mediaId});
 
   final PgcReviewType type;
@@ -22,8 +22,8 @@ class PgcReviewController
   final sortType = signal(PgcReviewSortType.def);
 
   @override
-  void onInit() {
-    super.onInit();
+  void initialize() {
+    super.initialize();
     queryData();
   }
 

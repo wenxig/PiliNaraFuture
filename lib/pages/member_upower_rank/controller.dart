@@ -3,11 +3,11 @@ import 'package:pilinarafuture/http/member.dart';
 import 'package:pilinarafuture/models_new/upower_rank/data.dart';
 import 'package:pilinarafuture/models_new/upower_rank/level_info.dart';
 import 'package:pilinarafuture/models_new/upower_rank/rank_info.dart';
-import 'package:pilinarafuture/pages/common/common_list_controller.dart';
+import 'package:pilinarafuture/presentation/page_model.dart';
 import 'package:pilinarafuture/state/signals.dart';
 
 class UpowerRankController
-    extends CommonListController<UpowerRankData, UpowerRankInfo> {
+    extends ListPageModel<UpowerRankData, UpowerRankInfo> {
   UpowerRankController({
     this.privilegeType,
     required this.upMid,
@@ -19,8 +19,8 @@ class UpowerRankController
   late final Signal<List<LevelInfo>?> tabs = Signal<List<LevelInfo>?>(null);
 
   @override
-  void onInit() {
-    super.onInit();
+  void initialize() {
+    super.initialize();
     queryData();
   }
 

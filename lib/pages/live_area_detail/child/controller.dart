@@ -5,12 +5,12 @@ import 'package:pilinarafuture/http/live.dart';
 import 'package:pilinarafuture/models_new/live/live_feed_index/card_data_list_item.dart';
 import 'package:pilinarafuture/models_new/live/live_second_list/data.dart';
 import 'package:pilinarafuture/models_new/live/live_second_list/tag.dart';
-import 'package:pilinarafuture/pages/common/common_list_controller.dart';
+import 'package:pilinarafuture/presentation/page_model.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/extension/scroll_controller_ext.dart';
 
 class LiveAreaChildController
-    extends CommonListController<LiveSecondData, CardLiveItem> {
+    extends ListPageModel<LiveSecondData, CardLiveItem> {
   LiveAreaChildController(this.areaId, this.parentAreaId);
   final dynamic areaId;
   final dynamic parentAreaId;
@@ -24,8 +24,8 @@ class LiveAreaChildController
   List<LiveSecondTag>? newTags;
 
   @override
-  void onInit() {
-    super.onInit();
+  void initialize() {
+    super.initialize();
     queryData();
   }
 
