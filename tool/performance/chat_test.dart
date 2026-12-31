@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:pilinarafuture/pages/ai_chat/models.dart';
+import 'package:pilinarafuture/features/chat/application/message.dart';
 
 void main() {
   test('stream a long response with interleaved snapshots', () {
@@ -18,9 +18,9 @@ void main() {
       final clock = Stopwatch()..start();
       for (var i = 1; i <= count; i++) {
         if (i <= count ~/ 2) {
-          message.appendReasoningContent(fragment);
+          message.accept(reasoning: fragment);
         } else {
-          message.appendContent(fragment);
+          message.accept(content: fragment);
         }
         if (i % stride == 0) {
           check += message.content.length + message.reasoningContent.length;

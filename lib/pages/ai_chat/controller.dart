@@ -4,13 +4,13 @@ import 'package:collection/collection.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 
+import 'package:pilinarafuture/features/chat/application/message.dart';
 import 'package:pilinarafuture/features/chat/application/playback.dart';
 import 'package:pilinarafuture/features/chat/application/transcripts.dart';
 import 'package:pilinarafuture/features/chat/data/transcripts.dart';
 import 'package:pilinarafuture/features/subtitles/application/transcript.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/page.dart';
-import 'package:pilinarafuture/pages/ai_chat/models.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/services/ai_chat/ai_chat_service.dart';
 import 'package:pilinarafuture/state/signals.dart';
@@ -90,17 +90,12 @@ class AiChatController extends ViewModel {
   /// 已载入但尚未经过分析/提问消费的分P序号（用于选项A「分析」自动聚焦最新批次）。
   final List<int> _pendingFocusPartPages = [];
 
-  // --- 思考耗时计时器（约 100ms 刷新，正文首字或流结束时冻结）---
-  Timer? _reasoningTimer;
-  ChatMessage? _reasoningTimerMsg;
-
   // --- 长文本提示自动收起计时器 ---
   Timer? _subtitleWarningTimer;
 
   @override
   void release() {
     cancelRequest();
-    _stopReasoningTimer();
     _hideSubtitleWarning();
     _parts.dispose();
     _loadedCids.dispose();
@@ -554,12 +549,9 @@ class AiChatController extends ViewModel {
     _responseMessage = null;
     loadingPartPages.clear();
     if (response != null) {
-      response.isStreaming = false;
-      _freezeReasoningDuration(response);
-      if (removeEmpty && response.content.isEmpty && !response.hasReasoning) {
+      response.finish();
+      if (removeEmpty && !response.hasContent && !response.hasReasoning) {
         messages.remove(response);
-      } else {
-        messages.notifyMutation();
       }
     }
     isRequesting.value = false;
@@ -638,72 +630,15 @@ class AiChatController extends ViewModel {
       cancelToken: token,
     )) {
       if (!_isCurrentRequest(token)) return;
-      if (delta.reasoningDelta.isNotEmpty) {
-        _appendReasoningDelta(response, delta.reasoningDelta);
-      }
-      if (delta.contentDelta.isNotEmpty) {
-        _appendContentDelta(response, delta.contentDelta);
-      }
+      response.accept(
+        content: delta.contentDelta,
+        reasoning: delta.reasoningDelta,
+      );
     }
-  }
-
-  /// 追加思考增量。首次非空增量记录起始时刻，正文仍空时默认展开为限高卡片
-  void _appendReasoningDelta(ChatMessage msg, String delta) {
-    if (msg.reasoningStartedAt == null) {
-      msg.reasoningStartedAt = DateTime.now();
-      if (msg.content.isEmpty) {
-        msg
-          ..isReasoningExpanded = true
-          ..isReasoningFullHeight = false;
-      }
-      _startReasoningTimer(msg);
-    }
-    msg.appendReasoningContent(delta);
-    messages.notifyMutation();
-  }
-
-  /// 追加正文增量。第一个正文字符到达时强制收成胶囊并冻结思考耗时
-  void _appendContentDelta(ChatMessage msg, String delta) {
-    if (msg.content.isEmpty) {
-      _freezeReasoningDuration(msg);
-      msg.isReasoningExpanded = false;
-    }
-    msg.appendContent(delta);
-    messages.notifyMutation();
-  }
-
-  /// 进行中的秒数由 [ChatMessage.reasoningSeconds] 实时计算，
-  /// 这里只负责约每 100ms 触发一次刷新
-  void _startReasoningTimer(ChatMessage msg) {
-    _stopReasoningTimer();
-    _reasoningTimerMsg = msg;
-    _reasoningTimer = Timer.periodic(const Duration(milliseconds: 100), (_) {
-      final target = _reasoningTimerMsg;
-      if (target == null || target.reasoningDurationSeconds != null) {
-        _stopReasoningTimer();
-        return;
-      }
-      messages.notifyMutation();
-    });
-  }
-
-  void _stopReasoningTimer() {
-    _reasoningTimer?.cancel();
-    _reasoningTimer = null;
-    _reasoningTimerMsg = null;
-  }
-
-  /// 按当前时刻冻结思考耗时：第一个正文字符到达或流结束时调用
-  void _freezeReasoningDuration(ChatMessage msg) {
-    if (msg.reasoningStartedAt != null) {
-      msg.reasoningDurationSeconds = msg.reasoningSeconds;
-    }
-    if (identical(_reasoningTimerMsg, msg)) _stopReasoningTimer();
   }
 
   void clearMessages() {
     cancelRequest();
-    _stopReasoningTimer();
     _hideSubtitleWarning();
     messages.clear();
     loadedParts.clear();

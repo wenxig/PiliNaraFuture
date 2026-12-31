@@ -1,10 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:pilinarafuture/features/chat/application/message.dart';
 import 'package:pilinarafuture/features/chat/application/playback.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/data.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/page.dart';
 import 'package:pilinarafuture/pages/ai_chat/controller.dart';
-import 'package:pilinarafuture/pages/ai_chat/models.dart';
 import 'package:pilinarafuture/state/signals.dart';
 
 class _Video implements ChatPlayback {

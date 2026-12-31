@@ -17,15 +17,15 @@ import 'package:pilinarafuture/common/widgets/flutter/text_field/text_field.dart
 import 'package:pilinarafuture/design/confirm_dialog.dart';
 import 'package:pilinarafuture/design/motion/size.dart';
 import 'package:pilinarafuture/design/route_result.dart';
+import 'package:pilinarafuture/features/chat/application/message.dart';
 import 'package:pilinarafuture/features/chat/application/playback.dart';
+import 'package:pilinarafuture/features/chat/presentation/answer.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/page.dart';
 import 'package:pilinarafuture/pages/ai_chat/controller.dart';
-import 'package:pilinarafuture/pages/ai_chat/models.dart';
 import 'package:pilinarafuture/pages/ai_chat/timestamp_parser.dart';
 import 'package:pilinarafuture/pages/common/slide/common_slide_page.dart';
 import 'package:pilinarafuture/services/ai_chat/ai_chat_service.dart';
-import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/duration_utils.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
@@ -348,7 +348,7 @@ class _AiChatPageState extends State<AiChatPage> with CommonSlideMixin {
   }
 
   void _copyMessage(ChatMessage msg) {
-    if (msg.content.isEmpty) return;
+    if (!msg.hasContent) return;
     Clipboard.setData(ClipboardData(text: msg.content));
     SmartDialog.showToast(tr('pages.ai_chat.view.showtoast_cce28dd1'));
   }
@@ -779,7 +779,14 @@ class _AiChatPageState extends State<AiChatPage> with CommonSlideMixin {
                         : msg.content;
                     return _buildUserMessage(displayText, theme);
                   }
-                  return _buildAssistantMessage(msg, theme);
+                  return AnswerBuilder(
+                    key: ObjectKey(msg),
+                    message: msg,
+                    builder: (answer) {
+                      _scrollToBottom();
+                      return _buildAssistantMessage(answer, theme);
+                    },
+                  );
                 },
               ),
               if (!_isAtBottom)
@@ -1162,7 +1169,7 @@ class _AiChatPageState extends State<AiChatPage> with CommonSlideMixin {
   Widget _buildAssistantMessage(ChatMessage msg, ThemeData theme) {
     final colorScheme = theme.colorScheme;
     // 既无思考（含只收到空白/标签）也无正文且已停流时不渲染空气泡
-    if (!msg.hasReasoning && msg.content.isEmpty && !msg.isStreaming) {
+    if (!msg.hasReasoning && !msg.hasContent && !msg.isStreaming) {
       return const SizedBox.shrink();
     }
     return Align(
@@ -1194,14 +1201,14 @@ class _AiChatPageState extends State<AiChatPage> with CommonSlideMixin {
                 if (msg.hasReasoning) ...[
                   _ReasoningBlock(
                     msg: msg,
-                    onChanged: chatCtl.messages.notifyMutation,
+                    onChanged: msg.changed,
                     onOuterScrollBy: _scrollOuterBy,
                     isOuterAtBottom: () => _isAtBottom,
                     onInnerWheelConsumed: () => _reasoningWheelConsumed = true,
                   ),
-                  if (msg.content.isNotEmpty) const SizedBox(height: 8),
+                  if (msg.hasContent) const SizedBox(height: 8),
                 ],
-                if (msg.content.isNotEmpty)
+                if (msg.hasContent)
                   Builder(
                     builder: (context) {
                       final tracker = chatCtl.isMultiPart
@@ -1386,7 +1393,7 @@ class _AiChatPageState extends State<AiChatPage> with CommonSlideMixin {
             ),
           ),
           // Copy button at bottom-right of bubble, after streaming ends
-          if (!msg.isStreaming && msg.content.isNotEmpty)
+          if (!msg.isStreaming && msg.hasContent)
             Padding(
               padding: const EdgeInsets.only(left: 4, bottom: 4),
               child: Material(
@@ -2107,7 +2114,7 @@ class _ReasoningBlockState extends State<_ReasoningBlock> {
   /// - 流已结束且始终没有正文：放开高度档时收成胶囊，限高时先放开
   void _onHeaderTap() {
     final msg = widget.msg;
-    if (msg.content.isNotEmpty) {
+    if (msg.hasContent) {
       _collapseToCapsule();
     } else if (msg.isStreaming) {
       _toggleHeight();
@@ -2186,9 +2193,13 @@ class _ReasoningBlockState extends State<_ReasoningBlock> {
     return false;
   }
 
-  String get _title => tr('pages.ai_chat.view.title_ef7436e9', [
-    widget.msg.reasoningSeconds.toStringAsFixed(1),
-  ]);
+  Widget _title(ColorScheme colors) => ReasoningTime(
+    message: widget.msg,
+    builder: (seconds) => Text(
+      tr('pages.ai_chat.view.title_ef7436e9', [seconds.toStringAsFixed(1)]),
+      style: TextStyle(fontSize: 13, color: colors.outline),
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -2226,10 +2237,7 @@ class _ReasoningBlockState extends State<_ReasoningBlock> {
                     color: colorScheme.outline,
                   ),
                   const SizedBox(width: 8),
-                  Text(
-                    _title,
-                    style: TextStyle(fontSize: 13, color: colorScheme.outline),
-                  ),
+                  _title(colorScheme),
                   const SizedBox(width: 2),
                   Icon(
                     Icons.keyboard_arrow_down_rounded,
@@ -2272,13 +2280,7 @@ class _ReasoningBlockState extends State<_ReasoningBlock> {
                   ),
                   const SizedBox(width: 8),
                   Expanded(
-                    child: Text(
-                      _title,
-                      style: TextStyle(
-                        fontSize: 13,
-                        color: colorScheme.outline,
-                      ),
-                    ),
+                    child: _title(colorScheme),
                   ),
                   Icon(
                     fullHeight
