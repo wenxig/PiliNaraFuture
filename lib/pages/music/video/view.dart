@@ -1,4 +1,3 @@
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
@@ -12,7 +11,7 @@ import 'package:pilinarafuture/models/common/image_type.dart';
 import 'package:pilinarafuture/models_new/music/bgm_recommend_list.dart';
 import 'package:pilinarafuture/pages/music/video/controller.dart';
 import 'package:pilinarafuture/pages/music/widget/music_video_card_h.dart';
-import 'package:pilinarafuture/utils/extension/get_ext.dart';
+import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/utils/grid.dart';
 
 class MusicRecommendPage extends StatefulWidget {
@@ -24,11 +23,8 @@ class MusicRecommendPage extends StatefulWidget {
 }
 
 class _MusicRecommendPageState extends State<MusicRecommendPage>
-    with GridMixin {
-  late final MusicRecommendController _controller = Get.putOrFind(
-    () => MusicRecommendController(widget.input),
-    tag: widget.input.id,
-  );
+    with GridMixin, ModelOwner {
+  late final _controller = own(MusicRecommendController(widget.input));
 
   @override
   Widget build(BuildContext context) {
@@ -166,9 +162,7 @@ class _MusicRecommendPageState extends State<MusicRecommendPage>
                 icon: const Icon(Icons.sort),
                 initialValue: _controller.order.value,
                 tooltip: tr('pages.music.video.view.tooltip_1ce6b1d7'),
-                onSelected: (value) => _controller
-                  ..order.value = value
-                  ..applySortAndFilter(),
+                onSelected: _controller.sort,
                 itemBuilder: (context) => MusicRecommendOrderType.values
                     .map((e) => PopupMenuItem(value: e, child: Text(e.label)))
                     .toList(),

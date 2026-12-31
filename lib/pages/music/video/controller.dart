@@ -4,13 +4,13 @@ import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/http/music.dart';
 import 'package:pilinarafuture/models_new/music/bgm_detail.dart';
 import 'package:pilinarafuture/models_new/music/bgm_recommend_list.dart';
-import 'package:pilinarafuture/pages/common/common_list_controller.dart';
+import 'package:pilinarafuture/presentation/page_model.dart';
 import 'package:pilinarafuture/state/signals.dart';
 
 typedef MusicRecommendArgs = ({String id, MusicDetail item});
 
 class MusicRecommendController
-    extends CommonListController<List<BgmRecommend>?, BgmRecommend> {
+    extends ListPageModel<List<BgmRecommend>?, BgmRecommend> {
   MusicRecommendController(MusicRecommendArgs input)
     : musicId = input.id,
       musicDetail = input.item;
@@ -20,33 +20,38 @@ class MusicRecommendController
   final Signal<MusicRecommendOrderType> order = signal(
     MusicRecommendOrderType.defaultOrder,
   );
-  List<BgmRecommend>? originalList;
+  List<BgmRecommend>? _rows;
+  String _keyword = '';
 
   final isSearchMode = signal(false);
   final TextEditingController searchController = TextEditingController();
   final FocusNode searchFocusNode = FocusNode();
 
   @override
-  void onInit() {
-    super.onInit();
+  void initialize() {
+    super.initialize();
     searchController.addListener(_onSearchChanged);
     queryData();
   }
 
   void _onSearchChanged() {
-    applySortAndFilter();
+    final text = searchController.text.trim().toLowerCase();
+    if (_keyword == text) return;
+    _keyword = text;
+    _project();
+  }
+
+  void sort(MusicRecommendOrderType value) {
+    if (value == order.peek()) return;
+    order.value = value;
+    _project();
   }
 
   @override
-  void onClose() {
+  void release() {
     searchController.dispose();
     searchFocusNode.dispose();
-    super.onClose();
-  }
-
-  @override
-  void checkIsEnd(int length) {
-    isEnd = true;
+    super.release();
   }
 
   @override
@@ -54,49 +59,39 @@ class MusicRecommendController
       MusicHttp.bgmRecommend(musicId);
 
   @override
-  bool customHandleResponse(
-    bool isRefresh,
-    Success<List<BgmRecommend>?> response,
-  ) {
-    if (response.response != null) {
-      originalList = List.from(response.response!);
-      isEnd = true;
-      applySortAndFilter();
-    } else {
-      loadingState.value = const Success(null);
-    }
-    return true;
+  void applyPage(bool isRefresh, Success<List<BgmRecommend>?> response) {
+    _rows = response.response;
+    isEnd = true;
+    _project();
   }
 
-  void applySortAndFilter() {
-    if (originalList == null) return;
-
-    List<BgmRecommend> filtered = originalList!;
-    final keyword = searchController.text.trim().toLowerCase();
-
-    if (keyword.isNotEmpty) {
-      filtered = filtered.where((item) {
-        return (item.title?.toLowerCase().contains(keyword) ?? false) ||
-            (item.upNickName?.toLowerCase().contains(keyword) ?? false);
-      }).toList();
+  /// Listening to TextEditingController also reports selection/composition.
+  /// Only a new normalized query, result or sort needs a projection.
+  void _project() {
+    final rows = _rows;
+    if (rows == null) {
+      loadingState.value = const Success(null);
+      return;
     }
-
-    if (order.value != MusicRecommendOrderType.defaultOrder) {
-      filtered = List.from(filtered);
-      filtered.sort((a, b) {
-        switch (order.value) {
-          case MusicRecommendOrderType.play:
-            return (b.play ?? 0).compareTo(a.play ?? 0);
-          case MusicRecommendOrderType.danmu:
-            return (b.danmu ?? 0).compareTo(a.danmu ?? 0);
-          case MusicRecommendOrderType.duration:
-            return (b.duration ?? 0).compareTo(a.duration ?? 0);
-          case MusicRecommendOrderType.defaultOrder:
-            return 0;
-        }
-      });
+    final sort = order.peek();
+    final list = _keyword.isEmpty
+        ? List.of(rows)
+        : rows
+              .where(
+                (item) =>
+                    item.title?.toLowerCase().contains(_keyword) == true ||
+                    item.upNickName?.toLowerCase().contains(_keyword) == true,
+              )
+              .toList();
+    int key(BgmRecommend item) => switch (sort) {
+      .defaultOrder => 0,
+      .play => item.play ?? 0,
+      .danmu => item.danmu ?? 0,
+      .duration => item.duration ?? 0,
+    };
+    if (sort != MusicRecommendOrderType.defaultOrder) {
+      list.sort((a, b) => key(b).compareTo(key(a)));
     }
-
-    loadingState.value = Success(filtered);
+    loadingState.value = Success(list);
   }
 }

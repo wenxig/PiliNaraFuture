@@ -21,6 +21,7 @@ import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/selection_text.dart';
 import 'package:pilinarafuture/common/widgets/sliver/sliver_to_box_adapter.dart';
 import 'package:pilinarafuture/design/load_feedback.dart';
+import 'package:pilinarafuture/design/motion/pages.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/features/replies/domain/share.dart';
@@ -572,8 +573,9 @@ class _MusicDetailPageState extends CommonDynPageState<MusicDetailPage> {
                   _buildRank(
                     item.musicRelation,
                     tr('pages.music.view.buildrank_8221330c'),
-                    () => Get.to(
-                      () => MusicRecommendPage(
+                    () => openPage<void>(
+                      context,
+                      (_) => MusicRecommendPage(
                         input: (id: controller.musicId, item: item),
                       ),
                     ),
