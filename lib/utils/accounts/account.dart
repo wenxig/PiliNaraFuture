@@ -1,23 +1,16 @@
-import 'package:pilinarafuture/http/api.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/common/constants.dart';
-import 'package:pilinarafuture/http/init.dart';
 import 'package:pilinarafuture/models/common/account_type.dart';
 import 'package:pilinarafuture/utils/accounts/grpc_headers.dart';
 import 'package:pilinarafuture/http/client_ids.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:cookie_jar/cookie_jar.dart';
-import 'package:dio/dio.dart' show Options;
 import 'package:hive_ce/hive.dart';
 
 sealed class Account {
   Map<String, dynamic>? toJson() => null;
 
   Set<AccountType> get type;
-
-  bool get activated;
-
-  set activated(bool value);
 
   String? get accessKey;
 
@@ -27,10 +20,9 @@ sealed class Account {
 
   Map<String, String> get headers;
 
-  Map<String, String> get grpcHeaders;
-
-  Map<String, String> _buildGrpcHeaders() =>
-      GrpcHeaders.newHeaders(buvid: buvid, accessKey: accessKey);
+  Map<String, String>? _grpc;
+  Map<String, String> get grpcHeaders =>
+      _grpc ??= GrpcHeaders.newHeaders(buvid: buvid, accessKey: accessKey);
 
   bool get isLogin;
 
@@ -40,8 +32,6 @@ sealed class Account {
 
   set buvid(String value);
   String get buvid;
-
-  const Account();
 }
 
 @HiveType(typeId: 9)
@@ -69,11 +59,8 @@ class LoginAccount extends Account {
   set buvid(String value) {
     if (_buvid == value) return;
     _buvid = value;
-    grpcHeaders.addAll(_buildGrpcHeaders());
+    _grpc = null;
   }
-
-  @override
-  bool activated = false;
 
   bool get isValid {
     final cookies = cookieJar.domainCookies['bilibili.com']?['/'];
@@ -93,9 +80,6 @@ class LoginAccount extends Account {
     'x-bili-mid': _midStr,
     'x-bili-aurora-eid': ClientIds.genAuroraEid(mid),
   };
-
-  @override
-  late final Map<String, String> grpcHeaders = _buildGrpcHeaders();
 
   @override
   late final String csrf =
@@ -162,12 +146,6 @@ class AnonymousAccount extends Account {
   @override
   final Map<String, String> headers = Constants.baseHeaders;
 
-  @override
-  late final Map<String, String> grpcHeaders = _buildGrpcHeaders();
-
-  @override
-  bool activated = true;
-
   late String _buvid = Pref.buvid;
   @override
   String get buvid => _buvid;
@@ -175,52 +153,18 @@ class AnonymousAccount extends Account {
   set buvid(String value) {
     if (_buvid == value) return;
     _buvid = value;
-    grpcHeaders.addAll(_buildGrpcHeaders());
+    _grpc = null;
     prefs.write(K.buvid.to(value));
   }
 
-  Future<void> reset() {
-    grpcHeaders['x-bili-fawkes-req-bin'] = GrpcHeaders.fawkes;
-    return cookieJar.deleteAll().whenComplete(refreshCookies);
+  Future<void> clearCookies() {
+    _grpc = null;
+    return cookieJar.deleteAll();
   }
 
   static final _instance = AnonymousAccount._();
 
   AnonymousAccount._();
-
-  // Reading account state (including building a logged-out reply) is passive.
-  // Initialize cookies explicitly once the transport is ready.
-  Future<void> refreshCookies() async {
-    try {
-      final res = await Request().get(
-        Api.guestIdentity,
-        options: Options(extra: {'account': const NoAccount()}),
-      );
-      final resData = res.data;
-      if (resData['code'] == 0) {
-        final data = resData['data'];
-        final String b3 = data['b_3'];
-        final String b4 = data['b_4'];
-        final bnut = (DateTime.now().millisecondsSinceEpoch ~/ 1000).toString();
-        (cookieJar.domainCookies['bilibili.com'] ??= {
-            '/': {},
-          })['/']!
-          ..['buvid3'] = SerializableCookie(
-            Cookie('buvid3', b3)..setBiliDomain(),
-          )
-          ..['b_nut'] = SerializableCookie(
-            Cookie('b_nut', bnut)..setBiliDomain(),
-          )
-          ..['buvid4'] = SerializableCookie(
-            Cookie('buvid4', b4)..setBiliDomain(),
-          );
-      } else {
-        throw resData;
-      }
-    } catch (_) {
-      cookieJar.setBuvid3();
-    }
-  }
 
   factory AnonymousAccount() => _instance;
 
@@ -253,10 +197,24 @@ extension BiliCookieJar on DefaultCookieJar {
           .toList() ??
       [];
 
+  Map<String, SerializableCookie> get _root =>
+      (domainCookies['bilibili.com'] ??= {})['/'] ??= {};
+
+  void replaceDeviceCookies(String b3, String b4, DateTime now) {
+    final cookies = _root;
+    for (final entry in {
+      'buvid3': b3,
+      'buvid4': b4,
+      'b_nut': (now.millisecondsSinceEpoch ~/ 1000).toString(),
+    }.entries) {
+      cookies[entry.key] = SerializableCookie(
+        Cookie(entry.key, entry.value)..setBiliDomain(),
+      );
+    }
+  }
+
   void setBuvid3() {
-    (domainCookies['bilibili.com'] ??= {
-      '/': {},
-    })['/']!['buvid3'] ??= SerializableCookie(
+    _root['buvid3'] ??= SerializableCookie(
       Cookie('buvid3', ClientIds.genBuvid3())..setBiliDomain(),
     );
   }

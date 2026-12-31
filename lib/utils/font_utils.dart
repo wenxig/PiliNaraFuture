@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/domain/in_flight.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 
@@ -26,7 +27,7 @@ abstract final class FontUtils {
   static const _kLegacyFontDirs = ['fonts', 'danmaku_fonts'];
 
   static final _loadedFonts = <String>{};
-  static final _loadingFonts = <String, Future<void>>{};
+  static final _loadingFonts = InFlight<String,void>();
 
   /// 已导入字体池：key 为字体族名，value 为文件绝对路径
   static final customFonts = Pref.customAppFont;
@@ -120,12 +121,7 @@ abstract final class FontUtils {
   static Future<void>? loadFontIfNecessary(String fontFamily) {
     if (_loadedFonts.contains(fontFamily)) return null;
     // 同一字体的并发装载合流到同一个 Future，避免重复注册
-    return _loadingFonts.putIfAbsent(
-      fontFamily,
-      () =>
-          _loadFont(fontFamily)
-              .whenComplete(() => _loadingFonts.remove(fontFamily)),
-    );
+    return _loadingFonts.run(fontFamily, () => _loadFont(fontFamily));
   }
 
   /// 装载失败时不记入 _loadedFonts，后续仍可重试

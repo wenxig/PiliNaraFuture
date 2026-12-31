@@ -1,6 +1,6 @@
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/features/accounts/data/records.dart';
-import 'package:pilinarafuture/http/init.dart';
+import 'package:pilinarafuture/features/accounts/data/device_credentials.dart';
 import 'package:pilinarafuture/models/common/account_type.dart';
 import 'package:pilinarafuture/utils/accounts/account.dart';
 import 'package:pilinarafuture/utils/login_utils.dart';
@@ -9,8 +9,8 @@ abstract final class Accounts {
   static Future<void> refresh() {
     activeAccounts.restore(accountRecords.values);
     return Future.wait(
-      (activeAccounts.byUsage.toSet()..removeWhere((i) => i.activated)).map(
-        Request.buvidActive,
+      activeAccounts.byUsage.toSet().map(
+        deviceCredentials.activate,
       ),
     );
   }
@@ -18,8 +18,7 @@ abstract final class Accounts {
   static Future<void> clear() async {
     await accountRecords.clear();
     activeAccounts.restore(const []);
-    await AnonymousAccount().reset();
-    Request.buvidActive(AnonymousAccount());
+    await deviceCredentials.refreshGuest(reset: true);
   }
 
   static Future<void> deleteAll(Set<Account> accounts) async {
@@ -44,10 +43,7 @@ abstract final class Accounts {
     await accountRecords.assign(changes);
     activeAccounts.apply(changes, hasLogin: accountRecords.isNotEmpty);
     await Future.wait(
-      changes.values
-          .toSet()
-          .where((a) => !a.activated)
-          .map(Request.buvidActive),
+      changes.values.toSet().map(deviceCredentials.activate),
     );
     final main = changes[AccountType.main];
     if (main != null && identical(main, activeAccounts.main)) {

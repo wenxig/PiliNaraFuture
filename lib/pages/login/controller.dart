@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/features/accounts/data/device_credentials.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/features/accounts/data/records.dart';
 import 'package:pilinarafuture/common/app_motion.dart';
@@ -831,7 +832,7 @@ class LoginPageController extends GetxController
     }
     await Future.wait([
       accountRecords.saveLogin(account),
-      AnonymousAccount().reset(),
+      deviceCredentials.refreshGuest(reset:true),
     ]);
     activeAccounts.apply({
       for (final type in account.type)

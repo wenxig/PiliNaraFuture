@@ -1,6 +1,6 @@
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/features/accounts/data/records.dart';
-import 'package:pilinarafuture/http/client_ids.dart';
+import 'package:pilinarafuture/features/accounts/data/device_credentials.dart';
 import 'package:pilinarafuture/utils/accounts/api_type.dart';
 import 'package:pilinarafuture/http/transport/executor.dart';
 import 'package:pilinarafuture/http/performance_interceptor.dart';
@@ -11,7 +11,6 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:pilinarafuture/utils/platform_utils.dart';
-import 'package:pilinarafuture/http/api.dart';
 import 'package:pilinarafuture/http/constants.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/http/retry_interceptor.dart';
@@ -82,7 +81,16 @@ final class Request extends RequestExecutor {
         },
       ),
     ]);
-    unawaited(AnonymousAccount().refreshCookies());
+    deviceCredentials = DeviceCredentials(
+      _instance,
+      AnonymousAccount(),
+      onRejected: (status) => LoggerUtils.recordDiagnostic(
+        '账号设备激活被拒绝',
+        {'statusCode': status},
+        enabled: Pref.enableLog,
+      ),
+    );
+    unawaited(deviceCredentials.refreshGuest());
     Accounts.refresh();
     LoginUtils.setWebCookie();
 
@@ -100,68 +108,6 @@ final class Request extends RequestExecutor {
     final res = await UserHttp.getCoin();
     if (res case Success(:final response)) {
       GlobalData().coins = response;
-    }
-  }
-
-  static final _activations = Map<Account, Future<void>>.identity();
-
-  static Future<void> buvidActive(Account account) {
-    if (account.activated) return Future.value();
-    return _activations.putIfAbsent(
-      account,
-      () =>
-          _activateBuvid(account)
-              .whenComplete(() => _activations.remove(account)),
-    );
-  }
-
-  static Future<void> _activateBuvid(Account account) async {
-    try {
-      // final html = await Request().get(Api.dynamicSpmPrefix,
-      //     options: Options(extra: {'account': account}));
-      // final String spmPrefix = _spmPrefixExp.firstMatch(html.data)!.group(1)!;
-      final String randPngEnd = base64.encode([
-        ...ClientIds.bytes(32),
-        0,
-        0,
-        0,
-        0,
-        73,
-        69,
-        78,
-        68,
-        ...ClientIds.bytes(4),
-      ]);
-
-      final jsonData = json.encode({
-        '3064': 1,
-        '39c8': '333.1387.fp.risk',
-        '3c43': {
-          'adca': 'Linux',
-          'bfe9': randPngEnd.substring(randPngEnd.length - 50),
-        },
-      });
-
-      final response = await dio.post(
-        Api.activateBuvidApi,
-        data: {'payload': jsonData},
-        options: Options(
-          extra: {'account': account},
-          contentType: Headers.jsonContentType,
-        ),
-      );
-      final data = response.data;
-      if (data is Map && data['code'] == 0) {
-        account.activated = true;
-      } else {
-        await LoggerUtils.recordDiagnostic(
-          '账号设备激活被拒绝',
-          {'statusCode': response.statusCode},
-          enabled: Pref.enableLog,
-        );
-      }
-    } on DioException {
-      // The request interceptor records the failure. Leave activation retryable.
     }
   }
 
