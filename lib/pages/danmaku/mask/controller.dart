@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/domain/in_flight.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 
 import 'dart:async' show Future, unawaited;
@@ -63,7 +64,7 @@ final class DanmakuMaskController {
   final ValueNotifier<DanmakuMaskFrame?> frame = ValueNotifier(null);
 
   final Map<int, WebMaskSegmentData> _segments = {};
-  final Map<int, Future<void>> _segmentLoads = {};
+  final _segmentLoads = InFlight<int, void>();
   final Map<int, CancelToken> _segmentTokens = {};
   final Set<int> _failedSegments = {};
 
@@ -217,18 +218,10 @@ final class DanmakuMaskController {
         _failedSegments.contains(segmentIndex)) {
       return Future.value();
     }
-    final existing = _segmentLoads[segmentIndex];
-    if (existing != null) return existing;
-
-    final future = _readSegment(segmentIndex, generation);
-    _segmentLoads[segmentIndex] = future;
-    future.whenComplete(() {
-      if (identical(_segmentLoads[segmentIndex], future)) {
-        _segmentLoads.remove(segmentIndex);
-        _segmentTokens.remove(segmentIndex);
-      }
-    });
-    return future;
+    return _segmentLoads.run(
+      segmentIndex,
+      () => _readSegment(segmentIndex, generation),
+    );
   }
 
   Future<void> _readSegment(int segmentIndex, int generation) async {
@@ -265,6 +258,10 @@ final class DanmakuMaskController {
           _clearFrame();
         }
         _debugError('load segment', error);
+      }
+    } finally {
+      if (identical(_segmentTokens[segmentIndex], token)) {
+        _segmentTokens.remove(segmentIndex);
       }
     }
   }
@@ -306,7 +303,7 @@ final class DanmakuMaskController {
       if (entry.key != current && entry.key != current + 1) {
         entry.value.cancel();
         _segmentTokens.remove(entry.key);
-        _segmentLoads.remove(entry.key);
+        _segmentLoads.forget(entry.key);
       }
     }
   }

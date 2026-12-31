@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/domain/in_flight.dart';
 import 'dart:async';
 
 import 'package:flutter/foundation.dart' show debugPrint, kDebugMode, visibleForTesting;
@@ -31,7 +32,7 @@ class ThreadRipperManager {
   /// originalUrl → token，总大小回填与去重用；token → originalUrl 反查。
   final Map<String, String> _tokenByFile = {};
   final Map<String, String> _fileByToken = {};
-  final Map<String, Future<int?>> _totalProbes = {};
+  final _totalProbes = InFlight<String, int?>();
 
   final Set<MediaAbortHandle> _probesInFlight = {};
 
@@ -298,16 +299,7 @@ class ThreadRipperManager {
   /// Content-Range 学出总长（每文件一次），失败返回 null（放弃加速）。
   Future<int?> _probeTotal(MediaDescriptor descriptor) {
     final fileKey = descriptor.originalUrl;
-    final existing = _totalProbes[fileKey];
-    if (existing != null) {
-      return existing;
-    }
-    final session = _session;
-    final future = _doProbeTotal(descriptor, session).whenComplete(() {
-      if (identical(session, _session)) _totalProbes.remove(fileKey);
-    });
-    _totalProbes[fileKey] = future;
-    return future;
+    return _totalProbes.run(fileKey, () => _doProbeTotal(descriptor, _session));
   }
 
   Future<int?> _doProbeTotal(MediaDescriptor descriptor, ThreadRipperSession? session) async {
