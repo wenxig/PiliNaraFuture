@@ -1,11 +1,15 @@
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/utils/platform_utils.dart';
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart'
+    hide SliverGridDelegateWithMaxCrossAxisExtent;
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
 import 'package:pilinarafuture/common/widgets/appbar/appbar.dart';
 import 'package:pilinarafuture/common/widgets/flutter/pop_scope.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/view_sliver_safe_area.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/download/bili_download_entry_info.dart';
 import 'package:pilinarafuture/models_new/download/download_folder.dart';
 import 'package:pilinarafuture/models_new/download/download_info.dart';
@@ -21,12 +25,10 @@ import 'package:pilinarafuture/pages/download/widgets/folder_dialog.dart';
 import 'package:pilinarafuture/services/download/download_folder_service.dart';
 import 'package:pilinarafuture/services/download/download_library_service.dart';
 import 'package:pilinarafuture/services/download/download_service.dart';
+import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/extension/iterable_ext.dart';
 import 'package:pilinarafuture/utils/grid.dart';
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart'
-    hide SliverGridDelegateWithMaxCrossAxisExtent;
+import 'package:pilinarafuture/utils/platform_utils.dart';
 
 /// 合集内的视频列表：合集 → 视频/分P 页 →（点进去才是）条目。
 class DownloadPagePage extends StatefulWidget {
@@ -49,11 +51,11 @@ class _DownloadPagePageState extends State<DownloadPagePage>
         MultiSelectMixin<DownloadPageInfo>,
         GridMixin,
         BaseDownloadActionMixin<DownloadPagePage, DownloadPageInfo> {
-  final _pages = RxList<DownloadPageInfo>();
+  final _pages = ListSignal<DownloadPageInfo>([]);
   final _libraryService = Get.find<DownloadLibraryService>();
 
   @override
-  RxList<DownloadPageInfo> get list => _pages;
+  ListSignal<DownloadPageInfo> get list => _pages;
 
   @override
   final downloadService = Get.find<DownloadService>();
@@ -180,114 +182,118 @@ class _DownloadPagePageState extends State<DownloadPagePage>
 
   @override
   Widget build(BuildContext context) {
-    return Obx(() {
-      final enableMultiSelect = this.enableMultiSelect.value;
-      final title = _libraryService
-          .seasonByKey(widget.seasonKey)
-          ?.seasonInfo
-          ?.title;
-      return popScope(
-        canPop: !enableMultiSelect,
-        onPopInvokedWithResult: (didPop, result) {
-          if (enableMultiSelect) {
-            handleSelect();
-          }
-        },
-        child: SimpleScaffold(
-          appBar: MultiSelectAppBarWidget(
-            ctr: this,
-            visible: enableMultiSelect,
-            actions: [
-              updateBtn(),
-              TextButton(
-                style: TextButton.styleFrom(
-                  visualDensity: VisualDensity.compact,
-                ),
-                onPressed: checkedCount == 0 ? null : _addSelectedToFolder,
-                child: Text(tr('pages.download.page.view.text_54276be3')),
-              ),
-              if (PlatformUtils.isAndroid)
+    return SignalBuilder(
+      builder: (_) {
+        final enableMultiSelect = this.enableMultiSelect.value;
+        final title = _libraryService
+            .seasonByKey(widget.seasonKey)
+            ?.seasonInfo
+            ?.title;
+        return popScope(
+          canPop: !enableMultiSelect,
+          onPopInvokedWithResult: (didPop, result) {
+            if (enableMultiSelect) {
+              handleSelect();
+            }
+          },
+          child: SimpleScaffold(
+            appBar: MultiSelectAppBarWidget(
+              ctr: this,
+              visible: enableMultiSelect,
+              actions: [
+                updateBtn(),
                 TextButton(
                   style: TextButton.styleFrom(
                     visualDensity: VisualDensity.compact,
                   ),
-                  onPressed: checkedCount == 0 ? null : _exportSelected,
-                  child: Text(tr('pages.download.page.view.text_76420433')),
+                  onPressed: checkedCount == 0 ? null : _addSelectedToFolder,
+                  child: Text(tr('pages.download.page.view.text_54276be3')),
                 ),
-            ],
-            child: AppBar(
-              title: Text(
-                title ?? tr('pages.download.page.view.text_535af439'),
+                if (PlatformUtils.isAndroid)
+                  TextButton(
+                    style: TextButton.styleFrom(
+                      visualDensity: VisualDensity.compact,
+                    ),
+                    onPressed: checkedCount == 0 ? null : _exportSelected,
+                    child: Text(tr('pages.download.page.view.text_76420433')),
+                  ),
+              ],
+              child: AppBar(
+                title: Text(
+                  title ?? tr('pages.download.page.view.text_535af439'),
+                ),
+                actions: [
+                  IconButton(
+                    tooltip: tr('pages.download.page.view.tooltip_461e085d'),
+                    onPressed: () {
+                      if (enableMultiSelect) {
+                        handleSelect();
+                      } else {
+                        this.enableMultiSelect.value = true;
+                      }
+                    },
+                    icon: const Icon(Icons.edit_note),
+                  ),
+                  const SizedBox(width: 6),
+                ],
               ),
-              actions: [
-                IconButton(
-                  tooltip: tr('pages.download.page.view.tooltip_461e085d'),
-                  onPressed: () {
-                    if (enableMultiSelect) {
-                      handleSelect();
-                    } else {
-                      this.enableMultiSelect.value = true;
-                    }
-                  },
-                  icon: const Icon(Icons.edit_note),
+            ),
+            body: CustomScrollView(
+              slivers: [
+                ViewSliverSafeArea(
+                  sliver: SignalBuilder(
+                    builder: (_) {
+                      if (_pages.isEmpty) {
+                        return const HttpError();
+                      }
+                      return SliverGrid.builder(
+                        gridDelegate: gridDelegate,
+                        itemBuilder: (context, index) {
+                          final page = _pages[index];
+                          if (page.entries.length == 1) {
+                            final entry = page.entries.first;
+                            return DetailItem(
+                              entry: entry,
+                              progress: widget.progress,
+                              downloadService: downloadService,
+                              showTitle: true,
+                              controller: this,
+                              selectionItem: page,
+                              playContext: DownloadVideoPlayContext.season(
+                                widget.seasonKey,
+                              ),
+                              extraMoreItemsBuilder: (menuContext) =>
+                                  buildAddEntriesToFolderMenuItems(
+                                    context: menuContext,
+                                    entries: [entry],
+                                  ),
+                            );
+                          }
+                          return PageInfoItem(
+                            controller: this,
+                            downloadService: downloadService,
+                            selectable: page,
+                            pageInfo: page,
+                            seasonKey: widget.seasonKey,
+                            enableMultiSelect: enableMultiSelect,
+                            progress: widget.progress,
+                            updatePageDm: updatePageDm,
+                            updatePageSeg: updatePageSeg,
+                            updatePageVolume: updatePageVolume,
+                            updatePagePlayInfo: updatePagePlayInfo,
+                            updatePageSeasonInfo: updatePageSeasonInfo,
+                          );
+                        },
+                        itemCount: _pages.length,
+                      );
+                    },
+                  ),
                 ),
-                const SizedBox(width: 6),
               ],
             ),
           ),
-          body: CustomScrollView(
-            slivers: [
-              ViewSliverSafeArea(
-                sliver: Obx(() {
-                  if (_pages.isEmpty) {
-                    return const HttpError();
-                  }
-                  return SliverGrid.builder(
-                    gridDelegate: gridDelegate,
-                    itemBuilder: (context, index) {
-                      final page = _pages[index];
-                      if (page.entries.length == 1) {
-                        final entry = page.entries.first;
-                        return DetailItem(
-                          entry: entry,
-                          progress: widget.progress,
-                          downloadService: downloadService,
-                          showTitle: true,
-                          controller: this,
-                          selectionItem: page,
-                          playContext: DownloadVideoPlayContext.season(
-                            widget.seasonKey,
-                          ),
-                          extraMoreItemsBuilder: (menuContext) =>
-                              buildAddEntriesToFolderMenuItems(
-                                context: menuContext,
-                                entries: [entry],
-                              ),
-                        );
-                      }
-                      return PageInfoItem(
-                        controller: this,
-                        downloadService: downloadService,
-                        selectable: page,
-                        pageInfo: page,
-                        seasonKey: widget.seasonKey,
-                        enableMultiSelect: enableMultiSelect,
-                        progress: widget.progress,
-                        updatePageDm: updatePageDm,
-                        updatePageSeg: updatePageSeg,
-                        updatePageVolume: updatePageVolume,
-                        updatePagePlayInfo: updatePagePlayInfo,
-                        updatePageSeasonInfo: updatePageSeasonInfo,
-                      );
-                    },
-                    itemCount: _pages.length,
-                  );
-                }),
-              ),
-            ],
-          ),
-        ),
-      );
-    });
+        );
+      },
+    );
   }
 }

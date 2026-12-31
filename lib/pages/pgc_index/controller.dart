@@ -5,18 +5,19 @@ import 'package:pilinarafuture/models_new/pgc/pgc_index_condition/sort.dart';
 import 'package:pilinarafuture/models_new/pgc/pgc_index_result/data.dart';
 import 'package:pilinarafuture/models_new/pgc/pgc_index_result/list.dart';
 import 'package:pilinarafuture/pages/common/common_list_controller.dart';
-import 'package:get/get.dart';
+import 'package:pilinarafuture/state/signals.dart';
 
 class PgcIndexController
     extends CommonListController<PgcIndexResult, PgcIndexItem> {
   PgcIndexController(this.indexType);
   int? indexType;
-  Rx<LoadingState<PgcIndexConditionData>> conditionState =
-      LoadingState<PgcIndexConditionData>.loading().obs;
+  Signal<LoadingState<PgcIndexConditionData>> conditionState = signal(
+    LoadingState<PgcIndexConditionData>.loading(),
+  );
 
-  late final RxBool isExpand = false.obs;
+  late final Signal<bool> isExpand = signal(false);
 
-  RxMap<String, dynamic> indexParams = <String, dynamic>{}.obs;
+  MapSignal<String, dynamic> indexParams = MapSignal(<String, dynamic>{});
 
   @override
   void onInit() {

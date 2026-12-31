@@ -1,9 +1,10 @@
-import 'package:flutter/foundation.dart' show listEquals;
-import 'package:pilinarafuture/design/load_feedback.dart';
-import 'package:pilinarafuture/pages/common/publish/discard_guard.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-
 import 'dart:async';
+
+import 'package:flutter/foundation.dart' show listEquals;
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart' hide TextField;
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
 import 'package:pilinarafuture/common/widgets/animated_height.dart';
 import 'package:pilinarafuture/common/widgets/draggable_sheet/dyn.dart';
@@ -11,20 +12,21 @@ import 'package:pilinarafuture/common/widgets/flutter/text_field/text_field.dart
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show platformClampingPhysics;
-import 'package:pilinarafuture/http/dynamics.dart';
+import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/features/replies/data/commands.dart';
+import 'package:pilinarafuture/http/dynamics.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/dynamics/result.dart';
 import 'package:pilinarafuture/models_new/dynamic/dyn_mention/item.dart';
 import 'package:pilinarafuture/pages/common/publish/common_rich_text_pub_page.dart';
+import 'package:pilinarafuture/pages/common/publish/discard_guard.dart';
 import 'package:pilinarafuture/pages/dynamics_mention/controller.dart';
 import 'package:pilinarafuture/pages/emote/controller.dart';
 import 'package:pilinarafuture/pages/emote/view.dart';
-import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/request_utils.dart';
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart' hide TextField;
 
 class RepostPanel extends CommonRichTextPubPage {
   const RepostPanel({
@@ -74,7 +76,7 @@ class _RepostPanelState extends CommonRichTextPubPageState<RepostPanel>
   late final String _text;
   late final String? _uname;
 
-  late final RxBool _reply = false.obs;
+  late final Signal<bool> _reply = signal(false);
 
   static const _durtion = Duration(milliseconds: 300);
 
@@ -371,37 +373,39 @@ class _RepostPanelState extends CommonRichTextPubPageState<RepostPanel>
   );
 
   Widget get replyBtn {
-    return Obx(() {
-      final reply = _reply.value;
-      final color = reply
-          ? theme.colorScheme.primary
-          : theme.colorScheme.outline;
-      return GestureDetector(
-        onTap: _reply.toggle,
-        behavior: .translucent,
-        child: SizedBox(
-          height: 36,
-          child: Row(
-            spacing: 4,
-            mainAxisSize: .min,
-            children: [
-              reply
-                  ? Icon(Icons.check_box_outlined, color: color, size: 20)
-                  : Icon(
-                      Icons.check_box_outline_blank_outlined,
-                      color: color,
-                      size: 20,
-                    ),
-              Text(
-                tr('pages.dynamics_repost.view.text_7531c981'),
-                style: TextStyle(color: color, height: 1),
-                strutStyle: const StrutStyle(leading: 0, height: 1),
-              ),
-            ],
+    return SignalBuilder(
+      builder: (_) {
+        final reply = _reply.value;
+        final color = reply
+            ? theme.colorScheme.primary
+            : theme.colorScheme.outline;
+        return GestureDetector(
+          onTap: _reply.invert,
+          behavior: .translucent,
+          child: SizedBox(
+            height: 36,
+            child: Row(
+              spacing: 4,
+              mainAxisSize: .min,
+              children: [
+                reply
+                    ? Icon(Icons.check_box_outlined, color: color, size: 20)
+                    : Icon(
+                        Icons.check_box_outline_blank_outlined,
+                        color: color,
+                        size: 20,
+                      ),
+                Text(
+                  tr('pages.dynamics_repost.view.text_7531c981'),
+                  style: TextStyle(color: color, height: 1),
+                  strutStyle: const StrutStyle(leading: 0, height: 1),
+                ),
+              ],
+            ),
           ),
-        ),
-      );
-    });
+        );
+      },
+    );
   }
 
   List<Widget> _buildDismiss() => [

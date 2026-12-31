@@ -1,13 +1,14 @@
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/router/history_scroll.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/search/search_type.dart';
 import 'package:pilinarafuture/models/search/result.dart';
 import 'package:pilinarafuture/pages/search_panel/controller.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:pilinarafuture/router/history_scroll.dart';
 
 abstract class CommonSearchPanel extends StatefulWidget {
   const CommonSearchPanel({
@@ -64,13 +65,15 @@ abstract class CommonSearchPanelState<
             padding: EdgeInsets.only(
               bottom: MediaQuery.viewPaddingOf(context).bottom + 100,
             ),
-            sliver: Obx(() => _buildBody(controller.loadingState.value)),
+            sliver: SignalBuilder(
+              builder: (_) => _buildBody(controller.loadingState.value),
+            ),
           ),
         ],
       ),
     );
-    return Obx(
-      () => HistoryScroll(
+    return SignalBuilder(
+      builder: (_) => HistoryScroll(
         controller: controller.scrollController,
         ready: controller.loadingState.value is Success,
         tab: widget.searchType.name,

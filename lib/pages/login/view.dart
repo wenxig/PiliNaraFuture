@@ -1,10 +1,17 @@
-import 'package:pilinarafuture/common/app_motion.dart';
-import 'package:pilinarafuture/common/widgets/entry_fade.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/router/navigation.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:pretty_qr_code/pretty_qr_code.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+import 'package:url_launcher/url_launcher.dart';
 
+import 'package:pilinarafuture/common/app_motion.dart';
 import 'package:pilinarafuture/common/constants.dart';
 import 'package:pilinarafuture/common/dial_prefix.dart';
+import 'package:pilinarafuture/common/widgets/entry_fade.dart';
 import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart';
@@ -13,21 +20,15 @@ import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show tabBarView;
 import 'package:pilinarafuture/common/widgets/view_insets_safe_area.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/pages/login/controller.dart';
 import 'package:pilinarafuture/pages/login/web_login_view.dart';
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/utils/extension/widget_ext.dart';
 import 'package:pilinarafuture/utils/image_utils.dart';
 import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/utils/utils.dart';
-import 'package:flutter/foundation.dart';
-import 'package:flutter/rendering.dart';
-import 'package:flutter/services.dart';
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
-import 'package:pretty_qr_code/pretty_qr_code.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -62,8 +63,8 @@ class _LoginPageState extends State<LoginPage> {
         const SizedBox(height: 20),
         Text(tr('pages.login.view.text_732042f6')),
         const SizedBox(height: 20),
-        Obx(
-          () => Text(
+        SignalBuilder(
+          builder: (_) => Text(
             tr('pages.login.view.text_29237ff3', [
               _loginPageCtr.qrCodeLeftTime,
             ]),
@@ -113,38 +114,43 @@ class _LoginPageState extends State<LoginPage> {
               ),
           ],
         ),
-        Obx(
-          () => LoginQrDisplay(
+        SignalBuilder(
+          builder: (_) => LoginQrDisplay(
             state: _loginPageCtr.codeInfo.value,
             boundaryKey: globalKey,
             onReload: _loginPageCtr.refreshQRCode,
           ),
         ),
         const SizedBox(height: 10),
-        Obx(
-          () => Text(
+        SignalBuilder(
+          builder: (_) => Text(
             _loginPageCtr.statusQRCode.value,
             style: TextStyle(color: theme.colorScheme.secondaryFixedDim),
           ),
         ),
-        Obx(() {
-          final url = _loginPageCtr.codeInfo.value.dataOrNull?.url ?? '';
-          return GestureDetector(
-            onTap: () => Utils.copyText(
-              url,
-              toastText: tr('login.clipboard'),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
-              child: Text(
+        SignalBuilder(
+          builder: (_) {
+            final url = _loginPageCtr.codeInfo.value.dataOrNull?.url ?? '';
+            return GestureDetector(
+              onTap: () => Utils.copyText(
                 url,
-                style: theme.textTheme.labelSmall!.copyWith(
-                  color: theme.colorScheme.onSurface.withValues(alpha: 0.4),
+                toastText: tr('login.clipboard'),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 20,
+                ),
+                child: Text(
+                  url,
+                  style: theme.textTheme.labelSmall!.copyWith(
+                    color: theme.colorScheme.onSurface.withValues(alpha: 0.4),
+                  ),
                 ),
               ),
-            ),
-          );
-        }),
+            );
+          },
+        ),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 20),
           child: Text(
@@ -495,14 +501,14 @@ class _LoginPageState extends State<LoginPage> {
                     ],
                   ),
                 ),
-                Obx(
-                  () => TextButton.icon(
-                    onPressed: _loginPageCtr.smsSendCooldown > 0
+                SignalBuilder(
+                  builder: (_) => TextButton.icon(
+                    onPressed: _loginPageCtr.smsSendCooldown.value > 0
                         ? null
                         : _loginPageCtr.sendSmsCode,
                     icon: const Icon(Icons.send),
                     label: Text(
-                      _loginPageCtr.smsSendCooldown > 0
+                      _loginPageCtr.smsSendCooldown.value > 0
                           ? tr('pages.login.view.text_2d5dc52c', [
                               _loginPageCtr.smsSendCooldown,
                             ])

@@ -1,17 +1,19 @@
+import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
 import 'package:pilinarafuture/common/app_motion.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/widgets/button/icon_button.dart';
 import 'package:pilinarafuture/common/widgets/dialog/dialog.dart';
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/fav/fav_note/list.dart';
 import 'package:pilinarafuture/pages/fav/note/controller.dart';
 import 'package:pilinarafuture/pages/fav/note/widget/item.dart';
 import 'package:pilinarafuture/pages/fav/pgc/pgc_layout.dart';
 import 'package:pilinarafuture/utils/grid.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
 
 class FavNoteChildPage extends StatefulWidget {
   const FavNoteChildPage({super.key, required this.isPublish});
@@ -49,15 +51,16 @@ class _FavNoteChildPageState extends State<FavNoteChildPage>
           slivers: [
             SliverPadding(
               padding: EdgeInsets.only(bottom: padding.bottom + 100),
-              sliver: Obx(
-                () => _buildBody(_favNoteController.loadingState.value),
+              sliver: SignalBuilder(
+                builder: (_) =>
+                    _buildBody(_favNoteController.loadingState.value),
               ),
             ),
           ],
         ),
       ),
-      toolbar: Obx(
-        () => AnimatedSlide(
+      toolbar: SignalBuilder(
+        builder: (_) => AnimatedSlide(
           curve: AppMotion.out,
           offset: _favNoteController.enableMultiSelect.value
               ? const Offset(0, -1)
@@ -85,8 +88,8 @@ class _FavNoteChildPageState extends State<FavNoteChildPage>
                   onPressed: _favNoteController.onDisable,
                 ),
                 const SizedBox(width: 12),
-                Obx(
-                  () => Checkbox(
+                SignalBuilder(
+                  builder: (_) => Checkbox(
                     value: _favNoteController.allSelected,
                     onChanged: (value) {
                       _favNoteController.handleSelect(

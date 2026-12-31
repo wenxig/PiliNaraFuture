@@ -1,20 +1,22 @@
-import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/router/navigation.dart';
+import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart' hide ListTile;
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
 import 'package:pilinarafuture/common/widgets/flutter/list_tile.dart';
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart';
+import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/view_sliver_safe_area.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/member_guard/guard_top_list.dart';
 import 'package:pilinarafuture/pages/member_guard/controller.dart';
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/utils/bili_utils.dart';
 import 'package:pilinarafuture/utils/extension/widget_ext.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart' hide ListTile;
 
 class MemberGuard extends StatefulWidget {
   const MemberGuard({super.key});
@@ -67,7 +69,9 @@ class _MemberGuardState extends State<MemberGuard> {
         child: CustomScrollView(
           slivers: [
             ViewSliverSafeArea(
-              sliver: Obx(() => _buildBody(_controller.loadingState.value)),
+              sliver: SignalBuilder(
+                builder: (_) => _buildBody(_controller.loadingState.value),
+              ),
             ),
           ],
         ),

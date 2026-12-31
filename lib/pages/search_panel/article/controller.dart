@@ -1,16 +1,16 @@
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/router/navigation.dart';
-
 import 'dart:math';
 
+import 'package:material_ui/material_ui.dart';
+
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/search/article_search_type.dart';
 import 'package:pilinarafuture/models/search/result.dart';
 import 'package:pilinarafuture/pages/search/widgets/search_text.dart';
 import 'package:pilinarafuture/pages/search_panel/controller.dart';
+import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/recommend_filter.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
 
 class SearchArticleController
     extends SearchPanelController<SearchArticleData, SearchArticleItemModel> {
@@ -23,7 +23,7 @@ class SearchArticleController
   @override
   void onInit() {
     super.onInit();
-    articleZoneType = ArticleZoneType.all.obs;
+    articleZoneType = signal(ArticleZoneType.all);
     jump2Article();
   }
 
@@ -39,7 +39,9 @@ class SearchArticleController
     }
   }
 
-  Rx<ArticleOrderType> articleOrderType = ArticleOrderType.totalrank.obs;
+  Signal<ArticleOrderType> articleOrderType = signal(
+    ArticleOrderType.totalrank,
+  );
 
   @override
   bool customHandleResponse(

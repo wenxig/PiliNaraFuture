@@ -1,11 +1,9 @@
-import 'package:pilinarafuture/features/accounts/application/selection.dart';
-import 'package:pilinarafuture/features/accounts/presentation/anonymity.dart';
-import 'package:pilinarafuture/design/theme_option.dart';
-import 'package:pilinarafuture/settings/appearance.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/router/navigation.dart';
-
 import 'dart:async';
+
+import 'package:get/get.dart';
+import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
+import 'package:material_ui/material_ui.dart' hide ListTile;
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
 import 'package:pilinarafuture/common/assets.dart';
 import 'package:pilinarafuture/common/style.dart';
@@ -13,7 +11,13 @@ import 'package:pilinarafuture/common/widgets/flutter/list_tile.dart';
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/common/widgets/player_bar.dart';
+import 'package:pilinarafuture/design/image_dimensions.dart';
+import 'package:pilinarafuture/design/theme_option.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/features/accounts/presentation/anonymity.dart';
+import 'package:pilinarafuture/features/replies/data/archive.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/mine_tab_type.dart';
 import 'package:pilinarafuture/models/common/nav_bar_config.dart';
 import 'package:pilinarafuture/pages/common/common_page.dart';
@@ -25,15 +29,12 @@ import 'package:pilinarafuture/pages/mine/widgets/fav_item.dart';
 import 'package:pilinarafuture/pages/mine/widgets/history_item.dart';
 import 'package:pilinarafuture/pages/mine/widgets/later_item.dart';
 import 'package:pilinarafuture/pages/mine/widgets/sub_item.dart';
+import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/settings/appearance.dart';
 import 'package:pilinarafuture/utils/bili_utils.dart';
 import 'package:pilinarafuture/utils/extension/get_ext.dart';
-import 'package:pilinarafuture/design/image_dimensions.dart';
 import 'package:pilinarafuture/utils/extension/theme_ext.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
-import 'package:pilinarafuture/features/replies/data/archive.dart';
-import 'package:get/get.dart';
-import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
-import 'package:material_ui/material_ui.dart' hide ListTile;
 
 class MinePage extends StatefulWidget {
   const MinePage({super.key, this.showBackBtn = false});
@@ -105,10 +106,12 @@ class _MediaPageState extends CommonPageState<MinePage>
                     _buildActions(secondary),
                     for (final tab in controller.mineTabs)
                       switch (tab) {
-                        .favorite => Obx(_buildFav),
-                        .history => Obx(_buildHistory),
-                        .later => Obx(_buildLater),
-                        .sub => Obx(_buildSub),
+                        .favorite => SignalBuilder(builder: (_) => _buildFav()),
+                        .history => SignalBuilder(
+                          builder: (_) => _buildHistory(),
+                        ),
+                        .later => SignalBuilder(builder: (_) => _buildLater()),
+                        .sub => SignalBuilder(builder: (_) => _buildSub()),
                       },
                   ],
                 ),
@@ -258,162 +261,167 @@ class _MediaPageState extends CommonPageState<MinePage>
       fontWeight: FontWeight.bold,
       color: secondary,
     );
-    return Obx(() {
-      final userInfo = controller.userInfo.value;
-      final levelInfo = userInfo.levelInfo;
-      final hasLevel = levelInfo != null;
-      final isVip = userInfo.vipStatus != null && userInfo.vipStatus! > 0;
-      final userStat = controller.userStat.value;
-      return Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          GestureDetector(
-            behavior: .opaque,
-            onTap: controller.onLogin,
-            onLongPress: () {
-              Feedback.forLongPress(context);
-              controller.onLogin(true);
-            },
-            onSecondaryTap: PlatformUtils.isMobile
-                ? null
-                : () => controller.onLogin(true),
-            child: Row(
-              mainAxisSize: .min,
-              children: [
-                const SizedBox(width: 20),
-                userInfo.face != null
-                    ? PendantAvatar(
-                        userInfo.face,
-                        size: 55,
-                        badgeSize: 19,
-                        vipStatus: userInfo.vipStatus,
-                        pendantImage: userInfo.pendantImage,
-                      )
-                    : ClipOval(
-                        child: Image.asset(
-                          width: 55,
-                          height: 55,
-                          cacheHeight: 55.cacheSize(context),
-                          Assets.avatarPlaceHolder,
-                          semanticLabel: tr(
-                            'pages.mine.view.semanticlabel_70747c9a',
+    return SignalBuilder(
+      builder: (_) {
+        final userInfo = controller.userInfo.value;
+        final levelInfo = userInfo.levelInfo;
+        final hasLevel = levelInfo != null;
+        final isVip = userInfo.vipStatus != null && userInfo.vipStatus! > 0;
+        final userStat = controller.userStat.value;
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            GestureDetector(
+              behavior: .opaque,
+              onTap: controller.onLogin,
+              onLongPress: () {
+                Feedback.forLongPress(context);
+                controller.onLogin(true);
+              },
+              onSecondaryTap: PlatformUtils.isMobile
+                  ? null
+                  : () => controller.onLogin(true),
+              child: Row(
+                mainAxisSize: .min,
+                children: [
+                  const SizedBox(width: 20),
+                  userInfo.face != null
+                      ? PendantAvatar(
+                          userInfo.face,
+                          size: 55,
+                          badgeSize: 19,
+                          vipStatus: userInfo.vipStatus,
+                          pendantImage: userInfo.pendantImage,
+                        )
+                      : ClipOval(
+                          child: Image.asset(
+                            width: 55,
+                            height: 55,
+                            cacheHeight: 55.cacheSize(context),
+                            Assets.avatarPlaceHolder,
+                            semanticLabel: tr(
+                              'pages.mine.view.semanticlabel_70747c9a',
+                            ),
                           ),
                         ),
-                      ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: Column(
-                    mainAxisSize: .min,
-                    mainAxisAlignment: .center,
-                    crossAxisAlignment: .start,
-                    children: [
-                      Row(
-                        spacing: 6,
-                        children: [
-                          Flexible(
-                            child: Text(
-                              userInfo.uname ??
-                                  (controller.isLogin
-                                      ? tr('pages.mine.view.text_bd463461', [
-                                          userInfo.mid,
-                                        ])
-                                      : tr('pages.mine.view.text_a6d06e2c')),
-                              style: theme.textTheme.titleMedium!.copyWith(
-                                height: 1,
-                                color: isVip && userInfo.vipType == 2
-                                    ? theme.colorScheme.vipColor
-                                    : null,
-                              ),
-                              maxLines: 1,
-                              overflow: .ellipsis,
-                            ),
-                          ),
-                          BiliUtils.levelPicture(
-                            levelInfo?.currentLevel ?? 0,
-                            isSeniorMember: userInfo.isSeniorMember == 1,
-                            height: 10,
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 8),
-                      Text.rich(
-                        TextSpan(
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: Column(
+                      mainAxisSize: .min,
+                      mainAxisAlignment: .center,
+                      crossAxisAlignment: .start,
+                      children: [
+                        Row(
+                          spacing: 6,
                           children: [
-                            TextSpan(
-                              text: tr('pages.mine.view.text_a6f2850e'),
-                              style: coinLabelStyle,
+                            Flexible(
+                              child: Text(
+                                userInfo.uname ??
+                                    (controller.isLogin
+                                        ? tr('pages.mine.view.text_bd463461', [
+                                            userInfo.mid,
+                                          ])
+                                        : tr('pages.mine.view.text_a6d06e2c')),
+                                style: theme.textTheme.titleMedium!.copyWith(
+                                  height: 1,
+                                  color: isVip && userInfo.vipType == 2
+                                      ? theme.colorScheme.vipColor
+                                      : null,
+                                ),
+                                maxLines: 1,
+                                overflow: .ellipsis,
+                              ),
                             ),
-                            TextSpan(
-                              text: userInfo.money?.toString() ?? '-',
-                              style: coinValStyle,
-                            ),
-                            TextSpan(
-                              text: tr('pages.mine.view.text_4717039f'),
-                              style: coinLabelStyle,
-                            ),
-                            TextSpan(
-                              text: levelInfo?.currentExp?.toString() ?? '-',
-                              style: coinValStyle,
-                            ),
-                            TextSpan(
-                              text: "/${levelInfo?.nextExp ?? '-'}",
-                              style: coinLabelStyle,
+                            BiliUtils.levelPicture(
+                              levelInfo?.currentLevel ?? 0,
+                              isSeniorMember: userInfo.isSeniorMember == 1,
+                              height: 10,
                             ),
                           ],
                         ),
-                      ),
-                      const SizedBox(height: 4),
-                      ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 225),
-                        child: LinearProgressIndicator(
-                          minHeight: 2.25,
-                          value: hasLevel
-                              ? levelInfo.currentExp! / levelInfo.nextExp!
-                              : 0,
-                          backgroundColor: theme.colorScheme.outline.withValues(
-                            alpha: 0.4,
+                        const SizedBox(height: 8),
+                        Text.rich(
+                          TextSpan(
+                            children: [
+                              TextSpan(
+                                text: tr('pages.mine.view.text_a6f2850e'),
+                                style: coinLabelStyle,
+                              ),
+                              TextSpan(
+                                text: userInfo.money?.toString() ?? '-',
+                                style: coinValStyle,
+                              ),
+                              TextSpan(
+                                text: tr('pages.mine.view.text_4717039f'),
+                                style: coinLabelStyle,
+                              ),
+                              TextSpan(
+                                text: levelInfo?.currentExp?.toString() ?? '-',
+                                style: coinValStyle,
+                              ),
+                              TextSpan(
+                                text: "/${levelInfo?.nextExp ?? '-'}",
+                                style: coinLabelStyle,
+                              ),
+                            ],
                           ),
-                          valueColor: AlwaysStoppedAnimation<Color>(secondary),
-                          stopIndicatorColor: Colors.transparent,
                         ),
-                      ),
-                    ],
+                        const SizedBox(height: 4),
+                        ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 225),
+                          child: LinearProgressIndicator(
+                            minHeight: 2.25,
+                            value: hasLevel
+                                ? levelInfo.currentExp! / levelInfo.nextExp!
+                                : 0,
+                            backgroundColor: theme.colorScheme.outline
+                                .withValues(
+                                  alpha: 0.4,
+                                ),
+                            valueColor: AlwaysStoppedAnimation<Color>(
+                              secondary,
+                            ),
+                            stopIndicatorColor: Colors.transparent,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
+                  const SizedBox(width: 20),
+                ],
+              ),
+            ),
+            const SizedBox(height: 10),
+            Row(
+              mainAxisAlignment: .spaceEvenly,
+              children: [
+                _btn(
+                  count: userStat.dynamicCount,
+                  countStyle: style,
+                  name: tr('profile.posts'),
+                  labelStyle: labelStyle,
+                  onTap: () => controller.push('memberDynamics'),
                 ),
-                const SizedBox(width: 20),
+                _btn(
+                  count: userStat.following,
+                  countStyle: style,
+                  name: tr('profile.following'),
+                  labelStyle: labelStyle,
+                  onTap: () => controller.push('follow'),
+                ),
+                _btn(
+                  count: userStat.follower,
+                  countStyle: style,
+                  name: tr('profile.followers'),
+                  labelStyle: labelStyle,
+                  onTap: () => controller.push('fan'),
+                ),
               ],
             ),
-          ),
-          const SizedBox(height: 10),
-          Row(
-            mainAxisAlignment: .spaceEvenly,
-            children: [
-              _btn(
-                count: userStat.dynamicCount,
-                countStyle: style,
-                name: tr('profile.posts'),
-                labelStyle: labelStyle,
-                onTap: () => controller.push('memberDynamics'),
-              ),
-              _btn(
-                count: userStat.following,
-                countStyle: style,
-                name: tr('profile.following'),
-                labelStyle: labelStyle,
-                onTap: () => controller.push('follow'),
-              ),
-              _btn(
-                count: userStat.follower,
-                countStyle: style,
-                name: tr('profile.followers'),
-                labelStyle: labelStyle,
-                onTap: () => controller.push('fan'),
-              ),
-            ],
-          ),
-        ],
-      );
-    });
+          ],
+        );
+      },
+    );
   }
 
   Widget _btn({

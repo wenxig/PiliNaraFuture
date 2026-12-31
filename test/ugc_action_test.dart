@@ -1,17 +1,18 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
+
 import 'package:pilinarafuture/pages/video/introduction/ugc/controller.dart';
 import 'package:pilinarafuture/pages/video/introduction/ugc/widgets/action_item.dart';
 import 'package:pilinarafuture/pages/video/introduction/ugc/widgets/ugc_action.dart';
+import 'package:pilinarafuture/state/signals.dart';
 
 class _Intro extends Fake implements UgcIntroController {
   @override
-  final hasLike = false.obs;
+  final hasLike = signal(false);
   @override
-  final hasFav = false.obs;
-  final coin = false.obs;
+  final hasFav = signal(false);
+  final coin = signal(false);
   @override
   bool get hasCoin => coin.value;
   @override

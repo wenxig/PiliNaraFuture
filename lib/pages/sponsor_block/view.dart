@@ -1,26 +1,29 @@
-import 'package:pilinarafuture/http/client_ids.dart';
-import 'package:pilinarafuture/settings/settings.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
-import 'package:pilinarafuture/domain/tuples.dart';
-import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
-import 'package:pilinarafuture/domain/loading_state.dart';
-import 'package:pilinarafuture/http/sponsor_block.dart';
-import 'package:pilinarafuture/models/common/sponsor_block/segment_type.dart';
-import 'package:pilinarafuture/models/common/sponsor_block/skip_type.dart';
-import 'package:pilinarafuture/models_new/sponsor_block/user_info.dart';
-import 'package:pilinarafuture/pages/setting/slide_color_picker.dart';
-import 'package:pilinarafuture/pages/sponsor_block/widgets/server_select_dialog.dart';
-import 'package:pilinarafuture/http/constants.dart';
-import 'package:pilinarafuture/utils/filtering_text.dart';
-import 'package:pilinarafuture/utils/page_utils.dart';
-import 'package:pilinarafuture/utils/sponsor_block_server_store.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:flutter/services.dart' show FilteringTextInputFormatter;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
 import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
+import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
+import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/domain/tuples.dart';
+import 'package:pilinarafuture/http/client_ids.dart';
+import 'package:pilinarafuture/http/constants.dart';
+import 'package:pilinarafuture/http/sponsor_block.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/models/common/sponsor_block/segment_type.dart';
+import 'package:pilinarafuture/models/common/sponsor_block/skip_type.dart';
+import 'package:pilinarafuture/models_new/sponsor_block/user_info.dart';
+import 'package:pilinarafuture/pages/setting/slide_color_picker.dart';
+import 'package:pilinarafuture/pages/sponsor_block/widgets/server_select_dialog.dart';
+import 'package:pilinarafuture/settings/settings.dart';
+import 'package:pilinarafuture/state/signals.dart';
+import 'package:pilinarafuture/utils/filtering_text.dart';
+import 'package:pilinarafuture/utils/page_utils.dart';
+import 'package:pilinarafuture/utils/sponsor_block_server_store.dart';
+import 'package:pilinarafuture/utils/storage_pref.dart';
 
 class SponsorBlockPage extends StatefulWidget {
   const SponsorBlockPage({super.key});
@@ -40,8 +43,8 @@ class _SponsorBlockPageState extends State<SponsorBlockPage> {
   bool _blockToast = Pref.blockToast;
   bool _blockSkipWhenSeekIntoSegment = Pref.blockSkipWhenSeekIntoSegment;
   bool _blockTrack = Pref.blockTrack;
-  final _serverStatus = Rxn<bool>();
-  final _userInfo = LoadingState<UserInfo>.loading().obs;
+  final _serverStatus = Signal<bool?>(null);
+  final _userInfo = signal(LoadingState<UserInfo>.loading());
 
   @override
   void initState() {
@@ -324,30 +327,32 @@ class _SponsorBlockPageState extends State<SponsorBlockPage> {
     ThemeData theme,
     TextStyle titleStyle,
     TextStyle subTitleStyle,
-  ) => Obx(() {
-    return ListTile(
-      dense: true,
-      onTap: () {
-        _userInfo.value = LoadingState.loading();
-        _getUserInfo();
-      },
-      title: Text(
-        tr('pages.sponsor_block.view.text_95b4a7b6'),
-        style: titleStyle,
-      ),
-      subtitle: switch (_userInfo.value) {
-        Loading() => const SizedBox.shrink(),
-        Success<UserInfo>(:final response) => Text(
-          response.toString(),
-          style: subTitleStyle,
+  ) => SignalBuilder(
+    builder: (_) {
+      return ListTile(
+        dense: true,
+        onTap: () {
+          _userInfo.value = LoadingState.loading();
+          _getUserInfo();
+        },
+        title: Text(
+          tr('pages.sponsor_block.view.text_95b4a7b6'),
+          style: titleStyle,
         ),
-        Failure(:final errMsg) => Text(
-          errMsg ?? tr('pages.sponsor_block.view.text_24ad6a3d'),
-          style: subTitleStyle.copyWith(color: theme.colorScheme.error),
-        ),
-      },
-    );
-  });
+        subtitle: switch (_userInfo.value) {
+          Loading() => const SizedBox.shrink(),
+          Success<UserInfo>(:final response) => Text(
+            response.toString(),
+            style: subTitleStyle,
+          ),
+          Failure(:final errMsg) => Text(
+            errMsg ?? tr('pages.sponsor_block.view.text_24ad6a3d'),
+            style: subTitleStyle.copyWith(color: theme.colorScheme.error),
+          ),
+        },
+      );
+    },
+  );
 
   Widget _blockServerItem(
     ThemeData theme,
@@ -399,32 +404,38 @@ class _SponsorBlockPageState extends State<SponsorBlockPage> {
     },
   );
 
-  Widget _serverStatusItem(ThemeData theme, TextStyle titleStyle) => Obx(() {
-    String status;
-    Color? color;
-    switch (_serverStatus.value) {
-      case null:
-        status = '——';
-      case true:
-        status = '正常';
-        color = theme.colorScheme.primary;
-      case false:
-        status = '错误';
-        color = theme.colorScheme.error;
-    }
-    return ListTile(
-      dense: true,
-      onTap: () {
-        _serverStatus.value = null;
-        _checkServerStatus();
-      },
-      title: Text(
-        tr('pages.sponsor_block.view.text_2e412e23'),
-        style: titleStyle,
-      ),
-      trailing: Text(status, style: TextStyle(fontSize: 13, color: color)),
-    );
-  });
+  Widget _serverStatusItem(ThemeData theme, TextStyle titleStyle) =>
+      SignalBuilder(
+        builder: (_) {
+          String status;
+          Color? color;
+          switch (_serverStatus.value) {
+            case null:
+              status = '——';
+            case true:
+              status = '正常';
+              color = theme.colorScheme.primary;
+            case false:
+              status = '错误';
+              color = theme.colorScheme.error;
+          }
+          return ListTile(
+            dense: true,
+            onTap: () {
+              _serverStatus.value = null;
+              _checkServerStatus();
+            },
+            title: Text(
+              tr('pages.sponsor_block.view.text_2e412e23'),
+              style: titleStyle,
+            ),
+            trailing: Text(
+              status,
+              style: TextStyle(fontSize: 13, color: color),
+            ),
+          );
+        },
+      );
 
   void onSelectColor(
     BuildContext context,

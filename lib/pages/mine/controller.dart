@@ -1,11 +1,14 @@
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/router/navigation.dart';
+import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart' hide RefreshIndicatorState;
+
 import 'package:pilinarafuture/common/widgets/custom_icon.dart';
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart'
     show RefreshIndicatorState;
-import 'package:pilinarafuture/http/fav.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/http/fav.dart';
 import 'package:pilinarafuture/http/user.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/later_view_type.dart';
 import 'package:pilinarafuture/models/common/mine_tab_type.dart';
 import 'package:pilinarafuture/models/user/info.dart';
@@ -21,12 +24,11 @@ import 'package:pilinarafuture/models_new/sub/sub/list.dart';
 import 'package:pilinarafuture/pages/common/common_controller.dart'
     show ScrollOrRefreshMixin;
 import 'package:pilinarafuture/pages/common/common_list_controller.dart';
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/services/account_service.dart';
-import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/extension/scroll_controller_ext.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart' hide RefreshIndicatorState;
 
 class MineController extends GetxController
     with AccountMixin, ScrollOrRefreshMixin {
@@ -50,9 +52,9 @@ class MineController extends GetxController
   }
 
   // 用户信息 头像、昵称、lv
-  Rx<UserInfoData> get userInfo => accountService.userInfo;
+  Signal<UserInfoData> get userInfo => accountService.userInfo;
   // 用户状态 动态、关注、粉丝
-  final Rx<UserStat> userStat = const UserStat().obs;
+  final Signal<UserStat> userStat = signal(const UserStat());
 
   late final list = <({IconData icon, String title, VoidCallback onTap})>[
     (

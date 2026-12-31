@@ -1,28 +1,31 @@
-import 'package:pilinarafuture/pages/fav/article/view.dart';
-import 'package:pilinarafuture/pages/fav/cheese/view.dart';
-import 'package:pilinarafuture/pages/fav/note/view.dart';
-import 'package:pilinarafuture/pages/fav/pgc/view.dart';
-import 'package:pilinarafuture/pages/fav/topic/view.dart';
-import 'package:pilinarafuture/pages/fav/video/view.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/router/location.dart';
-import 'package:pilinarafuture/routes/favorites/params.dart';
-import 'package:pilinarafuture/router/navigation.dart';
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show tabBarView;
 import 'package:pilinarafuture/common/widgets/view_safe_area.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/fav_type.dart';
 import 'package:pilinarafuture/pages/fav/article/controller.dart';
+import 'package:pilinarafuture/pages/fav/article/view.dart';
 import 'package:pilinarafuture/pages/fav/cheese/controller.dart';
+import 'package:pilinarafuture/pages/fav/cheese/view.dart';
+import 'package:pilinarafuture/pages/fav/note/view.dart';
+import 'package:pilinarafuture/pages/fav/pgc/view.dart';
 import 'package:pilinarafuture/pages/fav/topic/controller.dart';
+import 'package:pilinarafuture/pages/fav/topic/view.dart';
 import 'package:pilinarafuture/pages/fav/video/controller.dart';
+import 'package:pilinarafuture/pages/fav/video/view.dart';
 import 'package:pilinarafuture/pages/fav_folder_sort/view.dart';
+import 'package:pilinarafuture/router/location.dart';
+import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/routes/favorites/params.dart';
+import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/extension/scroll_controller_ext.dart';
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
 
 class FavPage extends StatefulWidget {
   const FavPage({super.key, required this.initialIndex});
@@ -35,7 +38,7 @@ class FavPage extends StatefulWidget {
 class _FavPageState extends State<FavPage> with SingleTickerProviderStateMixin {
   late final TabController _tabController;
   final FavController _favController = Get.put(FavController());
-  late final RxBool _showVideoFavMenu;
+  late final Signal<bool> _showVideoFavMenu;
 
   void listener() {
     _showVideoFavMenu.value = _tabController.index == 0;
@@ -52,7 +55,7 @@ class _FavPageState extends State<FavPage> with SingleTickerProviderStateMixin {
       0,
       FavTabType.values.length - 1,
     );
-    _showVideoFavMenu = (initialIndex == 0).obs;
+    _showVideoFavMenu = signal((initialIndex == 0));
     _tabController = TabController(
       length: FavTabType.values.length,
       vsync: this,
@@ -75,8 +78,8 @@ class _FavPageState extends State<FavPage> with SingleTickerProviderStateMixin {
       appBar: AppBar(
         title: Text(tr('pages.fav.view.text_9385bfef')),
         actions: [
-          Obx(
-            () => _showVideoFavMenu.value
+          SignalBuilder(
+            builder: (_) => _showVideoFavMenu.value
                 ? IconButton(
                     onPressed: () => nav.open(RouteId.createFav)?.then((data) {
                       if (data != null) {
@@ -84,7 +87,7 @@ class _FavPageState extends State<FavPage> with SingleTickerProviderStateMixin {
                             _favController.loadingState.value.dataOrNull;
                         if (list != null && list.isNotEmpty) {
                           list.insert(1, data);
-                          _favController.loadingState.refresh();
+                          _favController.loadingState.notifyMutation();
                         } else {
                           _favController.loadingState.value = Success([data]);
                         }
@@ -95,8 +98,8 @@ class _FavPageState extends State<FavPage> with SingleTickerProviderStateMixin {
                   )
                 : const SizedBox.shrink(),
           ),
-          Obx(
-            () => _showVideoFavMenu.value
+          SignalBuilder(
+            builder: (_) => _showVideoFavMenu.value
                 ? IconButton(
                     onPressed: () {
                       if (_favController.loadingState.value.isSuccess) {
@@ -116,8 +119,8 @@ class _FavPageState extends State<FavPage> with SingleTickerProviderStateMixin {
                   )
                 : const SizedBox.shrink(),
           ),
-          Obx(
-            () => _showVideoFavMenu.value
+          SignalBuilder(
+            builder: (_) => _showVideoFavMenu.value
                 ? IconButton(
                     onPressed: () {
                       if (_favController.loadingState.value case Success(

@@ -1,42 +1,43 @@
-import 'package:pilinarafuture/features/subtitles/data/source.dart';
-import 'package:pilinarafuture/features/subtitles/application/transcript.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-
 import 'dart:async';
 
-import 'package:pilinarafuture/grpc/dm.dart';
-import 'package:pilinarafuture/domain/loading_state.dart';
-import 'package:pilinarafuture/http/video.dart';
-import 'package:pilinarafuture/models_new/video/video_detail/page.dart';
-import 'package:pilinarafuture/pages/ai_chat/models.dart';
-import 'package:pilinarafuture/pages/video/controller.dart';
-import 'package:pilinarafuture/pages/video/introduction/ugc/controller.dart';
-import 'package:pilinarafuture/services/ai_chat/ai_chat_service.dart';
-import 'package:pilinarafuture/features/accounts/application/selection.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:collection/collection.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
 
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/features/subtitles/application/transcript.dart';
+import 'package:pilinarafuture/features/subtitles/data/source.dart';
+import 'package:pilinarafuture/grpc/dm.dart';
+import 'package:pilinarafuture/http/video.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/models_new/video/video_detail/page.dart';
+import 'package:pilinarafuture/pages/ai_chat/models.dart';
+import 'package:pilinarafuture/pages/video/controller.dart';
+import 'package:pilinarafuture/pages/video/introduction/ugc/controller.dart';
+import 'package:pilinarafuture/services/ai_chat/ai_chat_service.dart';
+import 'package:pilinarafuture/state/signals.dart';
+import 'package:pilinarafuture/utils/storage_pref.dart';
+
 class AiChatController extends GetxController {
-  final messages = <ChatMessage>[].obs;
-  final isRequesting = false.obs;
-  final subtitleWarning = false.obs;
-  final hasVideoContext = false.obs;
-  final selectedProfile = Rxn<Map<String, String>>();
+  final messages = ListSignal(<ChatMessage>[]);
+  final isRequesting = signal(false);
+  final subtitleWarning = signal(false);
+  final hasVideoContext = signal(false);
+  final selectedProfile = Signal<Map<String, String>?>(null);
 
   Map<String, String> get currentProfile =>
       selectedProfile.value ?? Pref.aiApiProfiles[Pref.activeAiApiProfile];
 
   /// 多P场景下已载入上下文的分P列表（按分P序号升序，只增不减，重置时清空）。
-  final loadedParts = <LoadedPartContext>[].obs;
+  final loadedParts = ListSignal(<LoadedPartContext>[]);
 
   /// 当前正在拉取字幕的分P序号集合，用于上下文条的局部加载态展示。
-  final loadingPartPages = <int>{}.obs;
+  final loadingPartPages = SetSignal(<int>{});
 
   /// 最近一次追加成功的分P序号集合，用于触发新入队胶囊的弹性入场动效。
-  final newlyAddedPartPages = <int>{}.obs;
+  final newlyAddedPartPages = SetSignal(<int>{});
 
   final String heroTag;
   late final VideoDetailController _videoCtl;
@@ -864,7 +865,7 @@ class AiChatController extends GetxController {
       if (removeEmpty && response.content.isEmpty && !response.hasReasoning) {
         messages.remove(response);
       } else {
-        messages.refresh();
+        messages.notifyMutation();
       }
     }
     isRequesting.value = false;
@@ -964,7 +965,7 @@ class AiChatController extends GetxController {
       _startReasoningTimer(msg);
     }
     msg.appendReasoningContent(delta);
-    messages.refresh();
+    messages.notifyMutation();
   }
 
   /// 追加正文增量。第一个正文字符到达时强制收成胶囊并冻结思考耗时
@@ -974,7 +975,7 @@ class AiChatController extends GetxController {
       msg.isReasoningExpanded = false;
     }
     msg.appendContent(delta);
-    messages.refresh();
+    messages.notifyMutation();
   }
 
   /// 进行中的秒数由 [ChatMessage.reasoningSeconds] 实时计算，
@@ -988,7 +989,7 @@ class AiChatController extends GetxController {
         _stopReasoningTimer();
         return;
       }
-      messages.refresh();
+      messages.notifyMutation();
     });
   }
 

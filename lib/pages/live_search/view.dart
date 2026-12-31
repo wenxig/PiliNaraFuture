@@ -1,13 +1,15 @@
-import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show tabBarView;
 import 'package:pilinarafuture/common/widgets/view_safe_area.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/pages/live_search/child/view.dart';
 import 'package:pilinarafuture/pages/live_search/controller.dart';
 import 'package:pilinarafuture/utils/utils.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
 
 class LiveSearchPage extends StatefulWidget {
   const LiveSearchPage({super.key});
@@ -59,62 +61,64 @@ class _LiveSearchPageState extends State<LiveSearchPage> {
         ),
       ),
       body: ViewSafeArea(
-        child: Obx(() {
-          return Opacity(
-            opacity: _controller.hasData.value ? 1 : 0,
-            child: Column(
-              children: [
-                TabBar(
-                  controller: _controller.tabController,
-                  tabs: [
-                    Obx(
-                      () => Tab(
-                        text: tr('pages.live_search.view.text_b2488ca5', [
-                          _controller.counts[0] != -1
-                              ? _controller.counts[0]
-                              : '',
-                        ]),
-                      ),
-                    ),
-                    Obx(
-                      () => Tab(
-                        text: tr('pages.live_search.view.text_a64ee598', [
-                          _controller.counts[1] != -1
-                              ? _controller.counts[1]
-                              : '',
-                        ]),
-                      ),
-                    ),
-                  ],
-                  onTap: (index) {
-                    if (!_controller.tabController.indexIsChanging) {
-                      if (index == 0) {
-                        _controller.roomCtr.animateToTop();
-                      } else {
-                        _controller.userCtr.animateToTop();
-                      }
-                    }
-                  },
-                ),
-                Expanded(
-                  child: tabBarView(
+        child: SignalBuilder(
+          builder: (_) {
+            return Opacity(
+              opacity: _controller.hasData.value ? 1 : 0,
+              child: Column(
+                children: [
+                  TabBar(
                     controller: _controller.tabController,
-                    children: [
-                      LiveSearchChildPage(
-                        controller: _controller.roomCtr,
-                        searchType: .room,
+                    tabs: [
+                      SignalBuilder(
+                        builder: (_) => Tab(
+                          text: tr('pages.live_search.view.text_b2488ca5', [
+                            _controller.counts[0] != -1
+                                ? _controller.counts[0]
+                                : '',
+                          ]),
+                        ),
                       ),
-                      LiveSearchChildPage(
-                        controller: _controller.userCtr,
-                        searchType: .user,
+                      SignalBuilder(
+                        builder: (_) => Tab(
+                          text: tr('pages.live_search.view.text_a64ee598', [
+                            _controller.counts[1] != -1
+                                ? _controller.counts[1]
+                                : '',
+                          ]),
+                        ),
                       ),
                     ],
+                    onTap: (index) {
+                      if (!_controller.tabController.indexIsChanging) {
+                        if (index == 0) {
+                          _controller.roomCtr.animateToTop();
+                        } else {
+                          _controller.userCtr.animateToTop();
+                        }
+                      }
+                    },
                   ),
-                ),
-              ],
-            ),
-          );
-        }),
+                  Expanded(
+                    child: tabBarView(
+                      controller: _controller.tabController,
+                      children: [
+                        LiveSearchChildPage(
+                          controller: _controller.roomCtr,
+                          searchType: .room,
+                        ),
+                        LiveSearchChildPage(
+                          controller: _controller.userCtr,
+                          searchType: .user,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            );
+          },
+        ),
       ),
     );
   }

@@ -1,19 +1,21 @@
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/router/navigation.dart';
+import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/video_card/video_card_h.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/home_tab_type.dart';
 import 'package:pilinarafuture/models/model_hot_video_item.dart';
 import 'package:pilinarafuture/pages/home/controller.dart';
-import 'package:pilinarafuture/pages/hot/controller.dart';
 import 'package:pilinarafuture/pages/home/home_preview_scope.dart';
+import 'package:pilinarafuture/pages/hot/controller.dart';
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/utils/grid.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
 
 class HotPage extends StatefulWidget {
   const HotPage({super.key});
@@ -147,8 +149,9 @@ class _HotPageState extends State<HotPage>
               ),
             SliverPadding(
               padding: const EdgeInsets.only(top: 7, bottom: 100),
-              sliver: Obx(
-                () => _buildBody(context, controller.loadingState.value),
+              sliver: SignalBuilder(
+                builder: (_) =>
+                    _buildBody(context, controller.loadingState.value),
               ),
             ),
           ],
@@ -214,36 +217,95 @@ class _HotPageState extends State<HotPage>
       child: Center(
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 32),
-          child: Obx(() {
-            final loadingMore = controller.isLoadingMore.value;
-            return Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  Icons.filter_list_off,
-                  size: 48,
-                  color: colorScheme.outline,
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  tr('sync.hotFiltered'),
-                  style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w500,
-                    color: colorScheme.onSurface,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  controller.isEnd ? tr('sync.hotEnd') : tr('sync.hotContinue'),
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 13,
+          child: SignalBuilder(
+            builder: (_) {
+              final loadingMore = controller.isLoadingMore.value;
+              return Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.filter_list_off,
+                    size: 48,
                     color: colorScheme.outline,
                   ),
-                ),
-                const SizedBox(height: 16),
-                if (!controller.isEnd) ...[
+                  const SizedBox(height: 12),
+                  Text(
+                    tr('sync.hotFiltered'),
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w500,
+                      color: colorScheme.onSurface,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    controller.isEnd
+                        ? tr('sync.hotEnd')
+                        : tr('sync.hotContinue'),
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: colorScheme.outline,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  if (!controller.isEnd) ...[
+                    FilledButton.tonalIcon(
+                      onPressed: loadingMore
+                          ? null
+                          : controller.onManualLoadMore,
+                      icon: loadingMore
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(
+                              Icons.keyboard_double_arrow_down,
+                              size: 18,
+                            ),
+                      label: Text(
+                        loadingMore
+                            ? tr('plugin.pl_player.view.view.text_9dc0825f')
+                            : tr('pages.search_panel.view.text_31274b7a'),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      tr('sync.hotPause'),
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: colorScheme.outline,
+                      ),
+                    ),
+                  ] else
+                    FilledButton.tonalIcon(
+                      onPressed: controller.onReload,
+                      icon: const Icon(Icons.refresh, size: 18),
+                      label: const Text('重新加载'),
+                    ),
+                ],
+              );
+            },
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildInlineFooter(BuildContext context) {
+    final colorScheme = ColorScheme.of(context);
+    return SliverToBoxAdapter(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 16),
+        child: Center(
+          child: SignalBuilder(
+            builder: (_) {
+              final loadingMore = controller.isLoadingMore.value;
+              return Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
                   FilledButton.tonalIcon(
                     onPressed: loadingMore ? null : controller.onManualLoadMore,
                     icon: loadingMore
@@ -262,71 +324,20 @@ class _HotPageState extends State<HotPage>
                           : tr('pages.search_panel.view.text_31274b7a'),
                     ),
                   ),
-                  const SizedBox(height: 8),
-                  Text(
-                    tr('sync.hotPause'),
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 11,
-                      color: colorScheme.outline,
+                  if (controller.hitAutoLoadCap && !loadingMore) ...[
+                    const SizedBox(height: 6),
+                    Text(
+                      tr('sync.hotRate'),
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: colorScheme.outline,
+                      ),
                     ),
-                  ),
-                ] else
-                  FilledButton.tonalIcon(
-                    onPressed: controller.onReload,
-                    icon: const Icon(Icons.refresh, size: 18),
-                    label: const Text('重新加载'),
-                  ),
-              ],
-            );
-          }),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildInlineFooter(BuildContext context) {
-    final colorScheme = ColorScheme.of(context);
-    return SliverToBoxAdapter(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 16),
-        child: Center(
-          child: Obx(() {
-            final loadingMore = controller.isLoadingMore.value;
-            return Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                FilledButton.tonalIcon(
-                  onPressed: loadingMore ? null : controller.onManualLoadMore,
-                  icon: loadingMore
-                      ? const SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const Icon(
-                          Icons.keyboard_double_arrow_down,
-                          size: 18,
-                        ),
-                  label: Text(
-                    loadingMore
-                        ? tr('plugin.pl_player.view.view.text_9dc0825f')
-                        : tr('pages.search_panel.view.text_31274b7a'),
-                  ),
-                ),
-                if (controller.hitAutoLoadCap && !loadingMore) ...[
-                  const SizedBox(height: 6),
-                  Text(
-                    tr('sync.hotRate'),
-                    style: TextStyle(
-                      fontSize: 11,
-                      color: colorScheme.outline,
-                    ),
-                  ),
+                  ],
                 ],
-              ],
-            );
-          }),
+              );
+            },
+          ),
         ),
       ),
     );

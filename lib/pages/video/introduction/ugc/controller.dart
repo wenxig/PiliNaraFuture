@@ -1,19 +1,24 @@
-import 'package:pilinarafuture/features/video/presentation/resolve_part.dart';
-import 'package:pilinarafuture/design/load_feedback.dart';
-import 'package:pilinarafuture/pages/video/introduction/ugc/widgets/share_dialog.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show kDebugMode;
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
+
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show ReloadMixin;
+import 'package:pilinarafuture/design/load_feedback.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/accounts/application/balance.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/features/video/presentation/resolve_part.dart';
 import 'package:pilinarafuture/http/api.dart';
 import 'package:pilinarafuture/http/client.dart';
-import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/http/member.dart';
 import 'package:pilinarafuture/http/user.dart';
 import 'package:pilinarafuture/http/video.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/video/source_type.dart';
 import 'package:pilinarafuture/models_new/member_card_info/data.dart';
 import 'package:pilinarafuture/models_new/relation/data.dart';
@@ -26,40 +31,36 @@ import 'package:pilinarafuture/models_new/video/video_detail/staff.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/stat_detail.dart';
 import 'package:pilinarafuture/pages/ai_chat/controller.dart';
 import 'package:pilinarafuture/pages/common/common_intro_controller.dart';
+import 'package:pilinarafuture/pages/video/introduction/ugc/widgets/share_dialog.dart';
 import 'package:pilinarafuture/pages/video/related/controller.dart';
 import 'package:pilinarafuture/pages/video/reply/controller.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/play_repeat.dart';
 import 'package:pilinarafuture/services/logger.dart';
 import 'package:pilinarafuture/services/service_locator.dart';
-import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/device_utils.dart';
 import 'package:pilinarafuture/utils/extension/size_ext.dart';
 import 'package:pilinarafuture/utils/extension/string_ext.dart';
 import 'package:pilinarafuture/utils/feed_back.dart';
-import 'package:pilinarafuture/features/accounts/application/balance.dart';
 import 'package:pilinarafuture/utils/id_utils.dart';
 import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:pilinarafuture/utils/request_utils.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
-import 'package:flutter/foundation.dart' show kDebugMode;
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
 
 class UgcIntroController extends CommonIntroController with ReloadMixin {
   UgcIntroController(super.videoDetailCtr);
 
-  late final RxBool expand;
-  final RxBool status = true.obs;
+  late final Signal<bool> expand;
+  final Signal<bool> status = signal(true);
 
   // up主粉丝数
-  final Rx<MemberCardInfoData> userStat = MemberCardInfoData().obs;
+  final Signal<MemberCardInfoData> userStat = signal(MemberCardInfoData());
   // 关注状态 默认未关注
-  late final Rx<RelationData> followStatus = Rx(RelationData());
-  late final RxMap staffRelations = {}.obs;
+  late final Signal<RelationData> followStatus = Signal(RelationData());
+  late final MapSignal staffRelations = MapSignal({});
 
   // 是否点踩
-  final RxBool hasDislike = false.obs;
+  final Signal<bool> hasDislike = signal(false);
 
   late final showArgueMsg = Pref.showArgueMsg;
   late final enableAi = Pref.enableAi;
@@ -84,18 +85,18 @@ class UgcIntroController extends CommonIntroController with ReloadMixin {
     if (videoDetailCtr.isPlayAll) {
       return videoDetailCtr.mediaList.length > 1;
     }
-    return videoDetail.rawValue.hasSeasonOrParts;
+    return videoDetail.peek().hasSeasonOrParts;
   }
 
   @override
   void onInit() {
     super.onInit();
     final alwaysExpandIntroPanel = Pref.alwaysExpandIntroPanel;
-    expand = RxBool(alwaysExpandIntroPanel);
+    expand = Signal<bool>(alwaysExpandIntroPanel);
     if (!alwaysExpandIntroPanel && Pref.expandIntroPanelH) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!expand.value && !DeviceUtils.size.isPortrait) {
-          expand.toggle();
+          expand.invert();
         }
       });
     }
@@ -168,11 +169,11 @@ class UgcIntroController extends CommonIntroController with ReloadMixin {
   }
 
   void updateIndex({VideoDetailData? data, bool force = false}) {
-    data ??= videoDetail.rawValue;
+    data ??= videoDetail.peek();
 
     final pages = data.pages;
     if (pages != null && pages.length > 1) {
-      final cid = this.cid.rawValue;
+      final cid = this.cid.peek();
       _partIndex = math.max(0, pages.indexWhere((e) => e.cid == cid));
     } else {
       _partIndex = 0;
@@ -408,7 +409,7 @@ class UgcIntroController extends CommonIntroController with ReloadMixin {
       if (res.isSuccess) {
         followStatus
           ..value.attribute = 0
-          ..refresh();
+          ..notifyMutation();
       }
       return;
     } else {
@@ -420,7 +421,7 @@ class UgcIntroController extends CommonIntroController with ReloadMixin {
         afterMod: (attribute) {
           followStatus
             ..value.attribute = attribute
-            ..refresh();
+            ..notifyMutation();
           Timer(const Duration(milliseconds: 500), queryFollowStatus);
         },
       );
@@ -585,7 +586,7 @@ class UgcIntroController extends CommonIntroController with ReloadMixin {
       }
     }
 
-    final targetCid = skipPart ? seasonCid : this.cid.rawValue;
+    final targetCid = skipPart ? seasonCid : this.cid.peek();
     final currIndex = episodes.indexWhere((e) => e.cid == targetCid);
 
     int prevIndex = currIndex - 1;
@@ -663,7 +664,7 @@ class UgcIntroController extends CommonIntroController with ReloadMixin {
         return false;
       }
 
-      final targetCid = skipPart ? seasonCid : this.cid.rawValue;
+      final targetCid = skipPart ? seasonCid : this.cid.peek();
       final currIndex = episodes.indexWhere((e) => e.cid == targetCid);
 
       int nextIndex = currIndex + 1;

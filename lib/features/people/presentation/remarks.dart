@@ -1,8 +1,8 @@
-import 'package:get/get.dart';
 import 'package:pilinarafuture/features/people/data/directory.dart';
+import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 
-final _remarkVersion = 0.obs;
+final _remarkVersion = signal(0);
 void refreshRemarks() => _remarkVersion.value++;
 
 bool get replaceNames {

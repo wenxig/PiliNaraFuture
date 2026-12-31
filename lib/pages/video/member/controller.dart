@@ -1,13 +1,13 @@
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/http/member.dart';
 import 'package:pilinarafuture/models/common/member/archive_order_type_app.dart';
 import 'package:pilinarafuture/models/member/info.dart';
 import 'package:pilinarafuture/models_new/space/space_archive/data.dart';
 import 'package:pilinarafuture/models_new/space/space_archive/item.dart';
 import 'package:pilinarafuture/pages/common/common_list_controller.dart';
-import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/extension/scroll_controller_ext.dart';
-import 'package:get/get.dart';
 
 class HorizontalMemberPageController
     extends CommonListController<SpaceArchiveData, SpaceArchiveItem> {
@@ -18,9 +18,10 @@ class HorizontalMemberPageController
 
   late int mid;
 
-  final Rx<LoadingState<MemberInfoModel>> userState =
-      LoadingState<MemberInfoModel>.loading().obs;
-  final RxMap userStat = {}.obs;
+  final Signal<LoadingState<MemberInfoModel>> userState = signal(
+    LoadingState<MemberInfoModel>.loading(),
+  );
+  final MapSignal userStat = MapSignal({});
 
   @override
   void onInit() {

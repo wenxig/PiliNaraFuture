@@ -1,15 +1,16 @@
-import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
 import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart';
+import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/live/live_fans_medal/item.dart';
 import 'package:pilinarafuture/pages/fans_medal/controller.dart';
 import 'package:pilinarafuture/pages/live_room/controller.dart';
 import 'package:pilinarafuture/pages/member/widget/medal_widget.dart';
 import 'package:pilinarafuture/utils/num_utils.dart';
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
 
 class FansMedalPanel extends StatefulWidget {
   final LiveRoomController liveRoomController;
@@ -54,35 +55,37 @@ class _FansMedalPanelState extends State<FansMedalPanel> {
           onOpenManage: widget.onOpenManage,
         ),
         Expanded(
-          child: Obx(() {
-            return switch (_medalController.loadingState.value) {
-              Loading() => const SizedBox(height: 160, child: m3eLoading),
-              Failure(:final errMsg) => _ErrorView(
-                error:
-                    errMsg ??
-                    tr('pages.live_room.fans_medal.view.error_d1d04482'),
-                onRetry: _medalController.onRefresh,
-              ),
-              Success(:final response) => () {
-                final items = response ?? const <FansMedalItem>[];
-                if (items.isEmpty) {
-                  return Center(
-                    child: Text(
-                      tr('pages.live_room.fans_medal.view.text_c566603b'),
-                      style: theme.textTheme.bodyLarge?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
+          child: SignalBuilder(
+            builder: (_) {
+              return switch (_medalController.loadingState.value) {
+                Loading() => const SizedBox(height: 160, child: m3eLoading),
+                Failure(:final errMsg) => _ErrorView(
+                  error:
+                      errMsg ??
+                      tr('pages.live_room.fans_medal.view.error_d1d04482'),
+                  onRetry: _medalController.onRefresh,
+                ),
+                Success(:final response) => () {
+                  final items = response ?? const <FansMedalItem>[];
+                  if (items.isEmpty) {
+                    return Center(
+                      child: Text(
+                        tr('pages.live_room.fans_medal.view.text_c566603b'),
+                        style: theme.textTheme.bodyLarge?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
                       ),
-                    ),
+                    );
+                  }
+                  return _FansMedalList(
+                    items: items,
+                    liveRoomController: _liveController,
+                    medalController: _medalController,
                   );
-                }
-                return _FansMedalList(
-                  items: items,
-                  liveRoomController: _liveController,
-                  medalController: _medalController,
-                );
-              }(),
-            };
-          }),
+                }(),
+              };
+            },
+          ),
         ),
       ],
     );
@@ -114,23 +117,25 @@ class _TitleBar extends StatelessWidget {
               style: theme.textTheme.titleMedium,
             ),
             const Spacer(),
-            Obx(() {
-              final total = medalController.count.value;
-              if (total != null) {
-                return Padding(
-                  padding: const EdgeInsets.only(right: 4),
-                  child: Text(
-                    tr('pages.live_room.fans_medal.view.text_20204ef0', [
-                      total,
-                    ]),
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
+            SignalBuilder(
+              builder: (_) {
+                final total = medalController.count.value;
+                if (total != null) {
+                  return Padding(
+                    padding: const EdgeInsets.only(right: 4),
+                    child: Text(
+                      tr('pages.live_room.fans_medal.view.text_20204ef0', [
+                        total,
+                      ]),
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
                     ),
-                  ),
-                );
-              }
-              return const SizedBox.shrink();
-            }),
+                  );
+                }
+                return const SizedBox.shrink();
+              },
+            ),
             if (onOpenSetting != null)
               IconButton(
                 icon: const Icon(Icons.tune_outlined, size: 20),
@@ -275,7 +280,7 @@ class _FansMedalListState extends State<_FansMedalList> {
           tr('pages.live_room.fans_medal.view.showtoast_28f58dea'),
         );
       } else {
-        final medal = widget.liveRoomController.medal.rawValue;
+        final medal = widget.liveRoomController.medal.peek();
         if (res && medal != null && medal.id != item.uinfoMedal.id) {
           SmartDialog.showToast(
             tr('pages.live_room.fans_medal.view.showtoast_a853958a'),

@@ -1,23 +1,23 @@
-import 'package:pilinarafuture/router/navigation.dart';
-
 import 'dart:async';
 
-import 'package:pilinarafuture/utils/platform_utils.dart';
+import 'package:flutter/foundation.dart';
+import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/common/widgets/pip_window.dart';
 import 'package:pilinarafuture/pages/common/common_intro_controller.dart';
 import 'package:pilinarafuture/pages/video/controller.dart';
 import 'package:pilinarafuture/pages/video/reply/controller.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/services/logger.dart';
 import 'package:pilinarafuture/services/pip_transition_coordinator.dart';
 import 'package:pilinarafuture/services/route_stack_observer.dart';
 import 'package:pilinarafuture/services/service_locator.dart';
+import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/device_utils.dart';
+import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
-import 'package:flutter/foundation.dart';
-import 'package:material_ui/material_ui.dart';
-import 'package:get/get.dart';
 
 class VideoStackManager {
   static int _videoPageCount = 0;
@@ -55,7 +55,7 @@ class PipOverlayService {
 
   static OverlayEntry? _overlayEntry;
   static bool isInPipMode = false;
-  static final RxBool _isNativePip = false.obs;
+  static final Signal<bool> _isNativePip = signal(false);
   static bool get isNativePip => _isNativePip.value;
   static set isNativePip(bool value) => _isNativePip.value = value;
 
@@ -175,7 +175,7 @@ class PipOverlayService {
     } catch (_) {}
   }
 
-  /// 同步复位保活标志并停止所有不触碰 Rx 的定时器/流监听（可在 build/initState 阶段安全调用）。
+  /// 同步复位保活标志并停止所有不触碰 响应式状态 的定时器/流监听（可在 build/initState 阶段安全调用）。
   static void _resetAndStopControllerTimers(
     dynamic savedController,
     Iterable<dynamic> additionalControllers,
@@ -510,8 +510,8 @@ class PipOverlayService {
     // 一律复位相位机;若页面此后才上报 attach,协调器会立即回调防止其
     // 停留在透明占位
     transition.reset();
-    // isNativePip 是 Rx 变量，不能在 build 阶段（如 initState）同步修改，
-    // 否则会触发 Obx rebuild 导致 "setState during build" 错误。
+    // isNativePip 是 响应式状态 变量，不能在 build 阶段（如 initState）同步修改，
+    // 否则会触发 订阅组件 rebuild 导致 "setState during build" 错误。
     // 延迟到当前帧结束后再更新。
     WidgetsBinding.instance.addPostFrameCallback((_) {
       isNativePip = false;
@@ -539,7 +539,7 @@ class PipOverlayService {
       );
     }
 
-    // 同步停止定时器与监听，并捕获待退休控制器引用；完整资源释放（可能触碰 Rx）
+    // 同步停止定时器与监听，并捕获待退休控制器引用；完整资源释放（可能触碰 响应式状态）
     // 延后到 overlay 移除且脱离 build 阶段后执行，且仅针对已由 GetX 关闭（离栈）的实例。
     final retiredController = shouldResetState ? _savedController : null;
     final retiredAdditional = shouldResetState

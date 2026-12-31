@@ -1,8 +1,9 @@
-import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/router/navigation.dart';
-
 import 'dart:math';
+
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
+import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
 import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/badge.dart';
@@ -11,7 +12,9 @@ import 'package:pilinarafuture/common/widgets/custom_icon.dart';
 import 'package:pilinarafuture/common/widgets/dialog/dialog.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/common/widgets/image_viewer/hero.dart';
+import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/common/widgets/stat/stat.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/image_preview_type.dart';
 import 'package:pilinarafuture/models_new/pgc/pgc_info_model/result.dart';
 import 'package:pilinarafuture/models_new/pgc/pgc_info_model/stat.dart';
@@ -23,14 +26,12 @@ import 'package:pilinarafuture/pages/video/introduction/pgc/widgets/episode.dart
 import 'package:pilinarafuture/pages/video/introduction/pgc/widgets/season.dart';
 import 'package:pilinarafuture/pages/video/introduction/pgc/widgets/section.dart';
 import 'package:pilinarafuture/pages/video/introduction/ugc/widgets/action_item.dart';
+import 'package:pilinarafuture/pages/video/widgets/playback_download_speed.dart';
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/utils/extension/get_ext.dart';
 import 'package:pilinarafuture/utils/num_utils.dart';
 import 'package:pilinarafuture/utils/page_utils.dart';
-import 'package:pilinarafuture/pages/video/widgets/playback_download_speed.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
-import 'package:font_awesome_flutter/font_awesome_flutter.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
 
 class PgcIntroPage extends StatefulWidget {
   final String heroTag;
@@ -194,33 +195,35 @@ class _PgcIntroPageState extends State<PgcIntroPage> {
           Positioned(
             right: 6,
             bottom: 6,
-            child: Obx(() {
-              final isFav = introController.isFav.value;
-              return iconButton(
-                size: 28,
-                iconSize: 26,
-                tooltip: tr(
-                  'pages.video.introduction.pgc.view.tooltip_3d6a15eb',
-                  [
-                    isFav
-                        ? tr(
-                            'pages.video.introduction.pgc.view.argument_2cd0f3be',
-                          )
-                        : '',
-                  ],
-                ),
-                onPressed: () => introController.onFavPugv(isFav),
-                icon: isFav
-                    ? const Icon(Icons.star_rounded)
-                    : const Icon(Icons.star_border_rounded),
-                bgColor: isFav
-                    ? colorScheme.secondaryContainer
-                    : colorScheme.onInverseSurface,
-                iconColor: isFav
-                    ? colorScheme.onSecondaryContainer
-                    : colorScheme.onSurfaceVariant,
-              );
-            }),
+            child: SignalBuilder(
+              builder: (_) {
+                final isFav = introController.isFav.value;
+                return iconButton(
+                  size: 28,
+                  iconSize: 26,
+                  tooltip: tr(
+                    'pages.video.introduction.pgc.view.tooltip_3d6a15eb',
+                    [
+                      isFav
+                          ? tr(
+                              'pages.video.introduction.pgc.view.argument_2cd0f3be',
+                            )
+                          : '',
+                    ],
+                  ),
+                  onPressed: () => introController.onFavPugv(isFav),
+                  icon: isFav
+                      ? const Icon(Icons.star_rounded)
+                      : const Icon(Icons.star_border_rounded),
+                  bgColor: isFav
+                      ? colorScheme.secondaryContainer
+                      : colorScheme.onInverseSurface,
+                  iconColor: isFav
+                      ? colorScheme.onSecondaryContainer
+                      : colorScheme.onSurfaceVariant,
+                );
+              },
+            ),
           ),
       ],
     );
@@ -228,46 +231,48 @@ class _PgcIntroPageState extends State<PgcIntroPage> {
 
   Widget _buildInfoPanel(bool isPortrait, PgcInfoModel item) {
     if (introController.isPgc) {
-      Widget subBtn() => Obx(() {
-        final isFollowed = introController.isFollowed.value;
-        final followStatus = introController.followStatus.value;
-        return FilledButton.tonal(
-          style: FilledButton.styleFrom(
-            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
-            visualDensity: VisualDensity.compact,
-            foregroundColor: isFollowed ? colorScheme.outline : null,
-            backgroundColor: isFollowed ? colorScheme.onInverseSurface : null,
-          ),
-          onPressed: followStatus == -1
-              ? null
-              : () {
-                  if (isFollowed) {
-                    showPgcFollowDialog(
-                      context: context,
-                      type: introController.pgcType,
-                      followStatus: followStatus,
-                      onUpdateStatus: (followStatus) {
-                        if (followStatus == -1) {
-                          introController.pgcDel();
-                        } else {
-                          introController.pgcUpdate(followStatus);
-                        }
-                      },
-                    );
-                  } else {
-                    introController.pgcAdd();
-                  }
-                },
-          child: Text(
-            isFollowed
-                ? tr('pages.video.introduction.pgc.view.text_79521caf', [
-                    introController.pgcType,
-                  ])
-                : introController.pgcType,
-          ),
-        );
-      });
+      Widget subBtn() => SignalBuilder(
+        builder: (_) {
+          final isFollowed = introController.isFollowed.value;
+          final followStatus = introController.followStatus.value;
+          return FilledButton.tonal(
+            style: FilledButton.styleFrom(
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+              visualDensity: VisualDensity.compact,
+              foregroundColor: isFollowed ? colorScheme.outline : null,
+              backgroundColor: isFollowed ? colorScheme.onInverseSurface : null,
+            ),
+            onPressed: followStatus == -1
+                ? null
+                : () {
+                    if (isFollowed) {
+                      showPgcFollowDialog(
+                        context: context,
+                        type: introController.pgcType,
+                        followStatus: followStatus,
+                        onUpdateStatus: (followStatus) {
+                          if (followStatus == -1) {
+                            introController.pgcDel();
+                          } else {
+                            introController.pgcUpdate(followStatus);
+                          }
+                        },
+                      );
+                    } else {
+                      introController.pgcAdd();
+                    }
+                  },
+            child: Text(
+              isFollowed
+                  ? tr('pages.video.introduction.pgc.view.text_79521caf', [
+                      introController.pgcType,
+                    ])
+                  : introController.pgcType,
+            ),
+          );
+        },
+      );
       Widget title() => Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         spacing: 20,
@@ -410,8 +415,8 @@ class _PgcIntroPageState extends State<PgcIntroPage> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Obx(
-            () => ActionItem(
+          SignalBuilder(
+            builder: (_) => ActionItem(
               animation: introController.tripleAnimation,
               icon: const Icon(FontAwesomeIcons.thumbsUp),
               selectIcon: const Icon(FontAwesomeIcons.solidThumbsUp),
@@ -424,8 +429,8 @@ class _PgcIntroPageState extends State<PgcIntroPage> {
               onCancelTriple: introController.onCancelTriple,
             ),
           ),
-          Obx(
-            () => ActionItem(
+          SignalBuilder(
+            builder: (_) => ActionItem(
               animation: introController.tripleAnimation,
               icon: const Icon(FontAwesomeIcons.b),
               selectIcon: const Icon(FontAwesomeIcons.b),
@@ -437,8 +442,8 @@ class _PgcIntroPageState extends State<PgcIntroPage> {
               text: NumUtils.numFormat(stat.coin),
             ),
           ),
-          Obx(
-            () => ActionItem(
+          SignalBuilder(
+            builder: (_) => ActionItem(
               animation: introController.tripleAnimation,
               icon: const Icon(FontAwesomeIcons.star),
               selectIcon: const Icon(FontAwesomeIcons.solidStar),
@@ -463,8 +468,8 @@ class _PgcIntroPageState extends State<PgcIntroPage> {
                 'pages.video.introduction.pgc.view.semanticslabel_e3ca04a9',
               ),
             ),
-          Obx(
-            () => ActionItem(
+          SignalBuilder(
+            builder: (_) => ActionItem(
               icon: const Icon(FontAwesomeIcons.clock),
               selectIcon: const Icon(FontAwesomeIcons.solidClock),
               onTap: () =>

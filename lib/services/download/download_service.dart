@@ -1,15 +1,22 @@
-import 'package:pilinarafuture/features/subtitles/data/source.dart';
-import 'package:pilinarafuture/settings/settings.dart';
-import 'package:pilinarafuture/storage/replace_file.dart';
-
 import 'dart:async';
 import 'dart:convert' show jsonDecode, jsonEncode;
 import 'dart:io' show Directory, File;
 
-import 'package:pilinarafuture/grpc/dm.dart';
-import 'package:pilinarafuture/http/download.dart';
-import 'package:pilinarafuture/http/client.dart';
+import 'package:flutter/foundation.dart'
+    show kDebugMode, debugPrint, VoidCallback, ValueChanged;
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+import 'package:get/get.dart';
+import 'package:path/path.dart' as path;
+import 'package:synchronized/synchronized.dart';
+
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/domain/media_files.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/features/downloads/data/download_directory.dart';
+import 'package:pilinarafuture/features/subtitles/data/source.dart';
+import 'package:pilinarafuture/grpc/dm.dart';
+import 'package:pilinarafuture/http/client.dart';
+import 'package:pilinarafuture/http/download.dart';
 import 'package:pilinarafuture/http/sponsor_block.dart';
 import 'package:pilinarafuture/http/video.dart';
 import 'package:pilinarafuture/models/common/video/base_quality.dart';
@@ -25,25 +32,19 @@ import 'package:pilinarafuture/models_new/video/video_detail/episode.dart'
     as ugc;
 import 'package:pilinarafuture/models_new/video/video_detail/page.dart';
 import 'package:pilinarafuture/models_new/video/video_play_info/subtitle.dart';
+import 'package:pilinarafuture/observability/performance.dart';
 import 'package:pilinarafuture/services/download/download_index.dart';
 import 'package:pilinarafuture/services/download/download_manager.dart';
-import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/settings/settings.dart';
+import 'package:pilinarafuture/state/signals.dart';
+import 'package:pilinarafuture/storage/replace_file.dart';
 import 'package:pilinarafuture/utils/cache_manager.dart';
 import 'package:pilinarafuture/utils/danmaku_utils.dart';
 import 'package:pilinarafuture/utils/extension/file_ext.dart';
 import 'package:pilinarafuture/utils/extension/string_ext.dart';
 import 'package:pilinarafuture/utils/id_utils.dart';
-import 'package:pilinarafuture/domain/media_files.dart';
-import 'package:pilinarafuture/features/downloads/data/download_directory.dart';
-import 'package:pilinarafuture/observability/performance.dart';
-import 'package:pilinarafuture/utils/write_buffer.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
-import 'package:flutter/foundation.dart'
-    show kDebugMode, debugPrint, VoidCallback, ValueChanged;
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
-import 'package:path/path.dart' as path;
-import 'package:synchronized/synchronized.dart';
+import 'package:pilinarafuture/utils/write_buffer.dart';
 
 // ref https://github.com/10miaomiao/bilimiao2/blob/master/bilimiao-download/src/main/java/cn/a10miaomiao/bilimiao/download/DownloadService.kt
 
@@ -81,19 +82,19 @@ class DownloadService extends GetxService {
   final _danmakuLock = Lock();
 
   final flagNotifier = SetNotifier();
-  final waitDownloadQueue = RxList<BiliDownloadEntryInfo>();
+  final waitDownloadQueue = ListSignal<BiliDownloadEntryInfo>([]);
   final downloadList = <BiliDownloadEntryInfo>[];
   DownloadIndex? _index;
   DownloadIndex get index => _index ??= DownloadIndex(downloadList);
 
   int? _curCid;
   int? get curCid => _curCid;
-  final curDownload = Rxn<BiliDownloadEntryInfo>();
+  final curDownload = Signal<BiliDownloadEntryInfo?>(null);
   void _updateCurStatus(DownloadStatus status) {
     if (curDownload.value != null) {
       curDownload
         ..value!.status = status
-        ..refresh();
+        ..notifyMutation();
     }
   }
 
@@ -397,7 +398,7 @@ class DownloadService extends GetxService {
 
     _curCid = entry.cid;
     curDownload.value = entry;
-    waitDownloadQueue.refresh();
+    waitDownloadQueue.notifyMutation();
     await _startDownload(entry);
   }
 
@@ -810,7 +811,9 @@ class DownloadService extends GetxService {
       );
       if (_stopped) return;
       final mediaFileInfo = downloadResult.mediaFileInfo;
-      if (qaBefore != entry.preferedVideoQuality) waitDownloadQueue.refresh();
+      if (qaBefore != entry.preferedVideoQuality) {
+        waitDownloadQueue.notifyMutation();
+      }
 
       // pgc segments, volume
       if ((noSegmentBefore && entry.segments != null) ||
@@ -902,7 +905,7 @@ class DownloadService extends GetxService {
       entry
         ..downloadedBytes = progress
         ..status = DownloadStatus.downloading;
-      curDownload.refresh();
+      curDownload.notifyMutation();
     }
   }
 

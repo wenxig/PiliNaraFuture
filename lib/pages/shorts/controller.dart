@@ -1,19 +1,19 @@
-import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/http/video.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/home/rcmd/result.dart';
 import 'package:pilinarafuture/models/shorts_video.dart';
+import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/id_utils.dart';
-import 'package:get/get.dart';
 
 /// Shorts 流控制器。
 ///
 /// 取 App 端推荐并按推荐顺序展示，不按视频宽高筛选。
 class ShortsController {
-  final RxList<ShortsVideo> items = <ShortsVideo>[].obs;
-  final RxBool loading = false.obs;
-  final RxnString message = RxnString();
-  final RxInt activeIndex = 0.obs;
+  final ListSignal<ShortsVideo> items = ListSignal(<ShortsVideo>[]);
+  final Signal<bool> loading = signal(false);
+  final Signal<String?> message = Signal<String?>(null);
+  final Signal<int> activeIndex = signal(0);
 
   bool _disposed = false;
 

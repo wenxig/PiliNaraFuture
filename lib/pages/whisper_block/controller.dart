@@ -1,11 +1,13 @@
-import 'package:pilinarafuture/design/load_feedback.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/grpc/bilibili/app/im/v1.pb.dart';
-import 'package:pilinarafuture/grpc/im.dart';
-import 'package:pilinarafuture/domain/loading_state.dart';
-import 'package:pilinarafuture/pages/common/common_list_controller.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
+
+import 'package:pilinarafuture/design/load_feedback.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/grpc/bilibili/app/im/v1.pb.dart';
+import 'package:pilinarafuture/grpc/im.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/pages/common/common_list_controller.dart';
+import 'package:pilinarafuture/state/signals.dart';
 
 class WhisperBlockController
     extends
@@ -16,7 +18,7 @@ class WhisperBlockController
     queryData();
   }
 
-  RxInt count = 0.obs;
+  Signal<int> count = signal(0);
   int? listLimit;
   int? charLimit;
 
@@ -38,7 +40,7 @@ class WhisperBlockController
       Get.back();
       loadingState
         ..value.data!.add(KeywordBlockingItem(keyword: keyword))
-        ..refresh();
+        ..notifyMutation();
       count.value += 1;
       SmartDialog.showToast(
         tr('pages.whisper_block.controller.showtoast_ee1a3c93'),
@@ -53,7 +55,7 @@ class WhisperBlockController
     if (res.isSuccess) {
       loadingState
         ..value.data!.remove(item)
-        ..refresh();
+        ..notifyMutation();
       count.value -= 1;
       SmartDialog.showToast(
         tr('pages.whisper_block.controller.showtoast_5223f91b'),

@@ -1,9 +1,9 @@
 part of 'package:pilinarafuture/pages/live_room/controller.dart';
 
 mixin _LiveDataMixin on GetxController {
-  final isLoaded = false.obs;
-  final isInPipMode = false.obs;
-  final isUnstartedRoom = false.obs;
+  final isLoaded = signal(false);
+  final isInPipMode = signal(false);
+  final isUnstartedRoom = signal(false);
 
   bool get isControllerClosed => isClosed && !isInPipMode.value;
 
@@ -18,10 +18,10 @@ mixin _LiveDataMixin on GetxController {
   DanmakuController<DanmakuExtra>? danmakuController;
   PlPlayerController get plPlayerController;
 
-  late final RxBool isPortrait = false.obs;
-  late final roomInfoH5 = Rxn<RoomInfoH5Data>();
+  late final Signal<bool> isPortrait = signal(false);
+  late final roomInfoH5 = Signal<RoomInfoH5Data?>(null);
   late List<LiveQuality> acceptQnList = [];
-  late final Rxn<LiveQuality> currentQn = Rxn<LiveQuality>(
+  late final Signal<LiveQuality?> currentQn = Signal<LiveQuality?>(
     PlatformUtils.isMobile || PlatformUtils.isLinux
         ? null
         : .fromCode(Pref.liveQuality),

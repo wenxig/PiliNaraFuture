@@ -1,35 +1,36 @@
-import 'package:pilinarafuture/observability/performance.dart';
-import 'package:pilinarafuture/common/app_motion.dart';
-import 'package:pilinarafuture/settings/settings.dart';
-import 'package:pilinarafuture/router/navigation.dart';
-
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:collection/collection.dart';
+import 'package:easy_debounce/easy_throttle.dart';
+import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'package:pilinarafuture/common/app_motion.dart';
 import 'package:pilinarafuture/common/widgets/view_safe_area.dart';
-import 'package:pilinarafuture/grpc/dyn.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/grpc/dyn.dart';
 import 'package:pilinarafuture/http/msg.dart';
 import 'package:pilinarafuture/models/common/dynamic/dynamic_badge_mode.dart';
 import 'package:pilinarafuture/models/common/floating_nav_bar_style.dart';
 import 'package:pilinarafuture/models/common/home_tab_type.dart';
 import 'package:pilinarafuture/models/common/msg/msg_unread_type.dart';
 import 'package:pilinarafuture/models/common/nav_bar_config.dart';
+import 'package:pilinarafuture/observability/performance.dart';
 import 'package:pilinarafuture/pages/dynamics/controller.dart';
 import 'package:pilinarafuture/pages/home/controller.dart';
 import 'package:pilinarafuture/pages/mine/controller.dart';
-import 'package:pilinarafuture/services/route_restore_service.dart';
 import 'package:pilinarafuture/pages/mine/view.dart';
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/services/account_service.dart';
+import 'package:pilinarafuture/services/route_restore_service.dart';
+import 'package:pilinarafuture/settings/settings.dart';
+import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/extension/get_ext.dart';
 import 'package:pilinarafuture/utils/extension/iterable_ext.dart';
 import 'package:pilinarafuture/utils/feed_back.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/update.dart';
-import 'package:collection/collection.dart';
-import 'package:easy_debounce/easy_throttle.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
 
 // TabBarView reads animationDuration separately when moving its PageView.
 class _MainTabController extends TabController {
@@ -51,19 +52,19 @@ class MainController extends GetxController
 
   List<NavigationBarType> navigationBars = <NavigationBarType>[];
 
-  RxDouble? barOffset;
-  RxBool? showBottomBar;
+  Signal<double>? barOffset;
+  Signal<bool>? showBottomBar;
   late final bool hideBottomBar;
   late final barHideType = Pref.barHideType;
   bool useBottomNav = false;
 
   /// 主框架布局刷新信号。设置里改「横屏也用底部导航栏」时 +1，
   /// MainApp.build 订阅它并立即重算 useBottomNav，不用重启。
-  final RxInt navLayoutTick = 0.obs;
+  final Signal<int> navLayoutTick = signal(0);
   late dynamic controller;
-  final RxInt selectedIndex = 0.obs;
+  final Signal<int> selectedIndex = signal(0);
 
-  final RxInt dynCount = 0.obs;
+  final Signal<int> dynCount = signal(0);
   late DynamicBadgeMode dynamicBadgeMode;
   late bool checkDynamic = Pref.checkDynamic;
   late int dynamicPeriod = Pref.dynamicPeriod * 60 * 1000;
@@ -77,13 +78,14 @@ class MainController extends GetxController
   late final disableLikeMsg = Pref.disableLikeMsg;
   late DynamicBadgeMode msgBadgeMode = Pref.msgBadgeMode;
   late Set<MsgUnReadType> msgUnReadTypes = Pref.msgUnReadTypeV2;
-  late final RxnString msgUnReadCount = RxnString(null);
+  late final Signal<String?> msgUnReadCount = Signal<String?>(null);
   late int lastCheckUnreadAt = 0;
 
   bool get enableMYBar => Pref.enableMYBar;
   bool get floatingNavBar => Pref.floatingNavBar;
-  final Rx<FloatingNavBarStyle> floatingNavBarStyle =
-      Pref.floatingNavBarStyle.obs;
+  final Signal<FloatingNavBarStyle> floatingNavBarStyle = signal(
+    Pref.floatingNavBarStyle,
+  );
   final useSideBar = Pref.useSideBar;
   final hideSideBarLabel = Pref.hideSideBarLabel;
   final mainTabBarView = Pref.mainTabBarView;
@@ -123,9 +125,9 @@ class MainController extends GetxController
     if (hideBottomBar) {
       switch (barHideType) {
         case .instant:
-          showBottomBar = RxBool(true);
+          showBottomBar = Signal<bool>(true);
         case .sync:
-          barOffset ??= RxDouble(0.0);
+          barOffset ??= Signal<double>(0.0);
       }
     }
 
@@ -219,7 +221,7 @@ class MainController extends GetxController
         : count.toString();
     if (msgUnReadCount.value == countStr) {
       if (isChangeType) {
-        msgUnReadCount.refresh();
+        msgUnReadCount.notifyMutation();
       }
     } else {
       msgUnReadCount.value = countStr;
@@ -456,7 +458,7 @@ class MainController extends GetxController
   @override
   void onClose() {
     nav.restoreTabs = null;
-    barOffset?.close();
+    barOffset?.dispose();
     controller.dispose();
     super.onClose();
   }

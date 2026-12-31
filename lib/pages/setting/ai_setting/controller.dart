@@ -1,10 +1,12 @@
-import 'package:pilinarafuture/services/ai_chat/codex.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/services/ai_chat/ai_chat_service.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/services/ai_chat/ai_chat_service.dart';
+import 'package:pilinarafuture/services/ai_chat/codex.dart';
+import 'package:pilinarafuture/state/signals.dart';
+import 'package:pilinarafuture/utils/storage_pref.dart';
 
 class AiSettingController extends GetxController {
   /// reasoning_effort 可选值，界面直接显示英文协议名，
@@ -31,16 +33,16 @@ class AiSettingController extends GetxController {
     return index < 0 ? 0 : index;
   }
 
-  final enableAiChat = true.obs;
-  final profiles = <Map<String, String>>[].obs;
-  final activeProfile = 0.obs;
+  final enableAiChat = signal(true);
+  final profiles = ListSignal(<Map<String, String>>[]);
+  final activeProfile = signal(0);
   int _modelRequest = 0;
-  final model = ''.obs;
-  final aiAutoScroll = true.obs;
-  final reasoningEffort = 'default'.obs;
-  final modelList = <String>[].obs;
-  final isLoadingModels = false.obs;
-  final templates = <AiPromptTemplate>[].obs;
+  final model = signal('');
+  final aiAutoScroll = signal(true);
+  final reasoningEffort = signal('default');
+  final modelList = ListSignal(<String>[]);
+  final isLoadingModels = signal(false);
+  final templates = ListSignal(<AiPromptTemplate>[]);
 
   late final TextEditingController apiUrlCtl;
   late final TextEditingController apiKeyCtl;
@@ -50,7 +52,7 @@ class AiSettingController extends GetxController {
   void onInit() {
     super.onInit();
     enableAiChat.value = Pref.enableAiChat;
-    profiles.assignAll(Pref.aiApiProfiles);
+    profiles.value = [...Pref.aiApiProfiles];
     activeProfile.value = Pref.activeAiApiProfile;
     aiAutoScroll.value = Pref.aiAutoScroll;
     apiUrlCtl = TextEditingController();
@@ -197,7 +199,7 @@ class AiSettingController extends GetxController {
 
   void updateTemplate(int index, String name, String prompt) {
     templates[index] = AiPromptTemplate(name: name, prompt: prompt);
-    templates.refresh();
+    templates.notifyMutation();
     _saveTemplates();
   }
 

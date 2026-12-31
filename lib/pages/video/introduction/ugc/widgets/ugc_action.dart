@@ -1,6 +1,7 @@
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/pages/video/introduction/ugc/controller.dart';
 import 'package:pilinarafuture/pages/video/introduction/ugc/widgets/action_item.dart';
@@ -45,8 +46,8 @@ class UgcAction extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final label = tr(type.label);
-    return Obx(
-      () => ActionItem(
+    return SignalBuilder(
+      builder: (_) => ActionItem(
         overlay: overlay,
         iconSize: overlay ? 26 : null,
         animation: intro.tripleAnimation,

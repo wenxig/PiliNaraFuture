@@ -1,30 +1,31 @@
-import 'package:pilinarafuture/http/transport/request_slot.dart';
-import 'package:pilinarafuture/features/accounts/application/selection.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/router/navigation.dart';
-
 import 'dart:async';
+
+import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/common/widgets/dialog/dialog.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/features/search/data/history.dart';
 import 'package:pilinarafuture/http/search.dart';
+import 'package:pilinarafuture/http/transport/request_slot.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/search/suggest.dart';
 import 'package:pilinarafuture/models_new/search/search_rcmd/data.dart';
 import 'package:pilinarafuture/models_new/search/search_trending/data.dart';
+import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/runtime/debounce.dart';
+import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/app_scheme.dart';
 import 'package:pilinarafuture/utils/extension/get_ext.dart';
 import 'package:pilinarafuture/utils/extension/string_ext.dart';
 import 'package:pilinarafuture/utils/id_utils.dart';
-import 'package:pilinarafuture/features/search/data/history.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
-import 'package:pilinarafuture/runtime/debounce.dart';
 
 class BaseSearchController extends GetxController {
-  late final Rx<LoadingState<SearchTrendingData>> trendingState;
+  late final Signal<LoadingState<SearchTrendingData>> trendingState;
 
-  final recordSearchHistory = Pref.recordSearchHistory.obs;
+  final recordSearchHistory = signal(Pref.recordSearchHistory);
   final searchSuggestion = Pref.searchSuggestion;
   final enableTrending = Pref.enableTrending;
   final enableSearchRcmd = Pref.enableSearchRcmd;
@@ -34,7 +35,7 @@ class BaseSearchController extends GetxController {
     super.onInit();
 
     if (enableTrending) {
-      trendingState = LoadingState<SearchTrendingData>.loading().obs;
+      trendingState = signal(LoadingState<SearchTrendingData>.loading());
       queryTrendingList();
     }
   }
@@ -71,26 +72,26 @@ class SSearchController extends GetxController {
   int initIndex = 0;
 
   // uid
-  final RxBool showUidBtn = false.obs;
+  final Signal<bool> showUidBtn = signal(false);
 
   // history
-  RxBool get recordSearchHistory => _baseCtr.recordSearchHistory;
+  Signal<bool> get recordSearchHistory => _baseCtr.recordSearchHistory;
 
   final _suggestions = RequestSlot();
   final _recommendations = RequestSlot();
 
   // suggestion
   bool get searchSuggestion => _baseCtr.searchSuggestion;
-  late final RxList<SearchSuggestItem> searchSuggestList;
+  late final ListSignal<SearchSuggestItem> searchSuggestList;
 
   // trending
   bool get enableTrending => _baseCtr.enableTrending;
-  Rx<LoadingState<SearchTrendingData>> get trendingState =>
+  Signal<LoadingState<SearchTrendingData>> get trendingState =>
       _baseCtr.trendingState;
 
   // rcmd
   bool get enableSearchRcmd => _baseCtr.enableSearchRcmd;
-  late final Rx<LoadingState<SearchRcmdData>> recommendData;
+  late final Signal<LoadingState<SearchRcmdData>> recommendData;
 
   Future<void> Function() get queryTrendingList => _baseCtr.queryTrendingList;
 
@@ -103,12 +104,12 @@ class SSearchController extends GetxController {
     }
 
     if (searchSuggestion) {
-      searchSuggestList = <SearchSuggestItem>[].obs;
+      searchSuggestList = ListSignal(<SearchSuggestItem>[]);
       if (text != null) onValueChanged(text);
     }
 
     if (enableSearchRcmd) {
-      recommendData = LoadingState<SearchRcmdData>.loading().obs;
+      recommendData = signal(LoadingState<SearchRcmdData>.loading());
       queryRecommendList();
     }
   }

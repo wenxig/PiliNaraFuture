@@ -1,14 +1,17 @@
-import 'package:pilinarafuture/router/navigation.dart';
+import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/models_new/fav/fav_folder/list.dart';
 import 'package:pilinarafuture/pages/fav/video/controller.dart';
 import 'package:pilinarafuture/pages/fav/video/widgets/item.dart';
+import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/grid.dart';
 import 'package:pilinarafuture/utils/utils.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
 
 class FavVideoPage extends StatefulWidget {
   const FavVideoPage({super.key});
@@ -38,8 +41,8 @@ class _FavVideoPageState extends State<FavVideoPage>
               top: 7,
               bottom: 100 + MediaQuery.viewPaddingOf(context).bottom,
             ),
-            sliver: Obx(
-              () => _buildBody(_favController.loadingState.value),
+            sliver: SignalBuilder(
+              builder: (_) => _buildBody(_favController.loadingState.value),
             ),
           ),
         ],
@@ -75,7 +78,7 @@ class _FavVideoPageState extends State<FavVideoPage>
                       if (res == true) {
                         _favController.loadingState
                           ..value.data!.removeAt(index)
-                          ..refresh();
+                          ..notifyMutation();
                       }
                     },
                   );

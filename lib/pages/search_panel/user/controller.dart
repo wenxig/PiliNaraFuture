@@ -1,15 +1,15 @@
-import 'package:pilinarafuture/i18n/strings.dart';
-
 import 'dart:math';
 
+import 'package:material_ui/material_ui.dart';
+
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/search/user_search_type.dart';
 import 'package:pilinarafuture/models/search/result.dart';
 import 'package:pilinarafuture/pages/search/widgets/search_text.dart';
 import 'package:pilinarafuture/pages/search_panel/controller.dart';
+import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/recommend_filter.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
 
 class SearchUserController
     extends SearchPanelController<SearchUserData, SearchUserItemModel> {
@@ -22,8 +22,8 @@ class SearchUserController
   @override
   void onInit() {
     super.onInit();
-    userType = UserType.all.obs;
-    userOrderType = UserOrderType.def.obs;
+    userType = signal(UserType.all);
+    userOrderType = signal(UserOrderType.def);
   }
 
   @override

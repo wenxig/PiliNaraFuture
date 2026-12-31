@@ -1,32 +1,6 @@
-import 'package:pilinarafuture/http/endpoint.dart';
-import 'package:pilinarafuture/http/api.dart';
-import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-
 import 'dart:async';
 import 'dart:io' show File;
 
-import 'package:pilinarafuture/common/constants.dart';
-import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart';
-import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
-import 'package:pilinarafuture/http/constants.dart';
-import 'package:pilinarafuture/http/client.dart';
-import 'package:pilinarafuture/domain/loading_state.dart';
-import 'package:pilinarafuture/models/common/member/profile_type.dart';
-import 'package:pilinarafuture/models/user/info.dart';
-import 'package:pilinarafuture/models_new/account_myinfo/data.dart';
-import 'package:pilinarafuture/pages/mine/controller.dart';
-import 'package:pilinarafuture/services/account_service.dart';
-import 'package:pilinarafuture/features/accounts/application/selection.dart';
-import 'package:pilinarafuture/utils/app_sign.dart';
-import 'package:pilinarafuture/utils/date_utils.dart';
-import 'package:pilinarafuture/utils/extension/file_ext.dart';
-import 'package:pilinarafuture/utils/extension/theme_ext.dart';
-import 'package:pilinarafuture/utils/page_utils.dart';
-import 'package:pilinarafuture/utils/platform_utils.dart';
-import 'package:pilinarafuture/storage/boxes.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
-import 'package:pilinarafuture/utils/utils.dart';
 import 'package:dio/dio.dart';
 import 'package:easy_debounce/easy_throttle.dart';
 import 'package:flutter/services.dart' show LengthLimitingTextInputFormatter;
@@ -36,6 +10,33 @@ import 'package:image_cropper/image_cropper.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mime/mime.dart';
+
+import 'package:pilinarafuture/common/constants.dart';
+import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart';
+import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
+import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/http/api.dart';
+import 'package:pilinarafuture/http/client.dart';
+import 'package:pilinarafuture/http/constants.dart';
+import 'package:pilinarafuture/http/endpoint.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/models/common/member/profile_type.dart';
+import 'package:pilinarafuture/models/user/info.dart';
+import 'package:pilinarafuture/models_new/account_myinfo/data.dart';
+import 'package:pilinarafuture/pages/mine/controller.dart';
+import 'package:pilinarafuture/services/account_service.dart';
+import 'package:pilinarafuture/state/signals.dart';
+import 'package:pilinarafuture/storage/boxes.dart';
+import 'package:pilinarafuture/utils/app_sign.dart';
+import 'package:pilinarafuture/utils/date_utils.dart';
+import 'package:pilinarafuture/utils/extension/file_ext.dart';
+import 'package:pilinarafuture/utils/extension/theme_ext.dart';
+import 'package:pilinarafuture/utils/page_utils.dart';
+import 'package:pilinarafuture/utils/platform_utils.dart';
+import 'package:pilinarafuture/utils/storage_pref.dart';
+import 'package:pilinarafuture/utils/utils.dart';
 
 class EditProfilePage extends StatefulWidget {
   const EditProfilePage({super.key});
@@ -115,7 +116,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
                   Get.find<MineController>().userInfo
                     ..value.uname = data.name
                     ..value.face = data.face
-                    ..refresh();
+                    ..notifyMutation();
                 } catch (_) {}
               } else {
                 _loadingState = Failure(res.data['message']);
@@ -394,7 +395,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
               try {
                 Get.find<MineController>().userInfo
                   ..value.uname = _textController.text
-                  ..refresh();
+                  ..notifyMutation();
               } catch (_) {}
             } else if (type == ProfileType.sign) {
               data.sign = _textController.text;

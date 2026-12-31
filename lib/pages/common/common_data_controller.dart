@@ -1,10 +1,10 @@
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/pages/common/common_controller.dart';
-import 'package:get/get.dart';
+import 'package:pilinarafuture/state/signals.dart';
 
 abstract class CommonDataController<R, T> extends CommonController<R, T> {
   @override
-  Rx<LoadingState<T>> loadingState = LoadingState<T>.loading().obs;
+  Signal<LoadingState<T>> loadingState = signal(LoadingState<T>.loading());
 
   @override
   void applyPage(bool isRefresh, Success<R> response) {

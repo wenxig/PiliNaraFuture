@@ -5,7 +5,7 @@ import 'package:pilinarafuture/models_new/member/search_archive/data.dart';
 import 'package:pilinarafuture/models_new/member/search_archive/slist.dart';
 import 'package:pilinarafuture/models_new/member/search_archive/vlist.dart';
 import 'package:pilinarafuture/pages/member_video_web/base/controller.dart';
-import 'package:get/get.dart';
+import 'package:pilinarafuture/state/signals.dart';
 
 class MemberVideoWebCtr
     extends
@@ -16,7 +16,7 @@ class MemberVideoWebCtr
         > {
   int? _totalCount;
   @override
-  final Rx<ArchiveOrderTypeWeb> order = Rx(.pubdate);
+  final Signal<ArchiveOrderTypeWeb> order = Signal(.pubdate);
 
   int tid = 0;
   String? specialType;

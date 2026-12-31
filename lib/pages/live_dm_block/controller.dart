@@ -1,10 +1,12 @@
-import 'package:pilinarafuture/design/load_feedback.dart';
-import 'package:pilinarafuture/http/live.dart';
-import 'package:pilinarafuture/domain/loading_state.dart';
-import 'package:pilinarafuture/models_new/live/live_info_by_user/shield_user_list.dart';
-import 'package:pilinarafuture/pages/live_room/controller.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'package:pilinarafuture/design/load_feedback.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/http/live.dart';
+import 'package:pilinarafuture/models_new/live/live_info_by_user/shield_user_list.dart';
+import 'package:pilinarafuture/pages/live_room/controller.dart';
+import 'package:pilinarafuture/state/signals.dart';
 
 class LiveDmBlockController extends GetxController
     with GetSingleTickerProviderStateMixin {
@@ -25,8 +27,10 @@ class LiveDmBlockController extends GetxController
   late final TabController tabController;
 
   bool _isLoaded = false;
-  final RxList<String> keywordList = <String>[].obs;
-  final RxList<ShieldUserList> shieldUserList = <ShieldUserList>[].obs;
+  final ListSignal<String> keywordList = ListSignal(<String>[]);
+  final ListSignal<ShieldUserList> shieldUserList = ListSignal(
+    <ShieldUserList>[],
+  );
 
   Future<void> queryData() async {
     final res = await LiveHttp.getLiveInfoByUser(roomId);
@@ -48,7 +52,7 @@ class LiveDmBlockController extends GetxController
   void _updateLiveRoomRules() {
     if (_isLoaded && _controller != null) {
       _controller!.updateBlockRules(
-        keywordList.rawValue,
+        keywordList.peek(),
         shieldUserList.map((e) => e.uid),
       );
     }

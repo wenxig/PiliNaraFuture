@@ -1,25 +1,27 @@
-import 'package:pilinarafuture/design/load_feedback.dart';
-import 'package:pilinarafuture/http/dynamics.dart';
-import 'package:pilinarafuture/domain/loading_state.dart';
-import 'package:pilinarafuture/models_new/dynamic/dyn_reserve_info/data.dart';
-import 'package:pilinarafuture/utils/utils.dart';
 import 'package:get/get.dart';
+
+import 'package:pilinarafuture/design/load_feedback.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/http/dynamics.dart';
+import 'package:pilinarafuture/models_new/dynamic/dyn_reserve_info/data.dart';
+import 'package:pilinarafuture/state/signals.dart';
+import 'package:pilinarafuture/utils/utils.dart';
 
 class CreateReserveController extends GetxController {
   CreateReserveController(this.sid);
   final int? sid;
-  final RxInt subType = 0.obs;
+  final Signal<int> subType = signal(0);
   String key = Utils.generateRandomString(6);
-  final RxString title = ''.obs;
+  final Signal<String> title = signal('');
   final now = DateTime.now();
-  late final Rx<DateTime> date;
+  late final Signal<DateTime> date;
   late final end = now.copyWith(day: now.day + 90);
-  final RxBool canCreate = false.obs;
+  final Signal<bool> canCreate = signal(false);
 
   @override
   void onInit() {
     super.onInit();
-    date = DateTime(now.year, now.month, now.day + 1, 20, 0).obs;
+    date = signal(DateTime(now.year, now.month, now.day + 1, 20, 0));
     if (sid != null) {
       queryData();
     }

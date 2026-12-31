@@ -1,6 +1,8 @@
-import 'package:pilinarafuture/i18n/strings.dart';
-
 import 'dart:math';
+
+import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
 import 'package:pilinarafuture/common/skeleton/msg_feed_top.dart';
 import 'package:pilinarafuture/common/sliver_single_child_delegate.dart';
@@ -8,15 +10,15 @@ import 'package:pilinarafuture/common/widgets/button/more_btn.dart';
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/follow/list.dart';
 import 'package:pilinarafuture/pages/follow/child/child_controller.dart';
 import 'package:pilinarafuture/pages/follow/controller.dart';
 import 'package:pilinarafuture/pages/follow/widgets/follow_item.dart';
 import 'package:pilinarafuture/pages/follow_type/follow_same/view.dart';
 import 'package:pilinarafuture/pages/share/view.dart' show UserModel;
+import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/utils.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
 
 class FollowChildPage extends StatefulWidget {
   const FollowChildPage({
@@ -88,16 +90,17 @@ class _FollowChildPageState extends State<FollowChildPage>
           physics: const AlwaysScrollableScrollPhysics(),
           slivers: [
             if (_followController.loadSameFollow)
-              Obx(
-                () => _buildSameFollowing(
+              SignalBuilder(
+                builder: (_) => _buildSameFollowing(
                   colorScheme,
                   _followController.sameState.value,
                 ),
               ),
             SliverPadding(
               padding: EdgeInsets.only(bottom: padding.bottom + 100),
-              sliver: Obx(
-                () => _buildBody(_followController.loadingState.value),
+              sliver: SignalBuilder(
+                builder: (_) =>
+                    _buildBody(_followController.loadingState.value),
               ),
             ),
           ],
@@ -130,7 +133,7 @@ class _FollowChildPageState extends State<FollowChildPage>
                     onSelect: widget.onSelect,
                     afterMod: (attr) {
                       item.attribute = attr == 0 ? -1 : 0;
-                      _followController.loadingState.refresh();
+                      _followController.loadingState.notifyMutation();
                     },
                   );
                 },

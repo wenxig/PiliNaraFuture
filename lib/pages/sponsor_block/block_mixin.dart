@@ -1,26 +1,27 @@
-import 'package:pilinarafuture/design/load_feedback.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-
 import 'dart:async' show StreamSubscription, Timer;
 import 'dart:math' as math;
 
-import 'package:pilinarafuture/common/widgets/dialog/simple_dialog_option.dart';
-import 'package:pilinarafuture/common/widgets/progress_bar/segment_progress_bar.dart';
-import 'package:pilinarafuture/domain/loading_state.dart';
-import 'package:pilinarafuture/http/sponsor_block.dart';
-import 'package:pilinarafuture/models/common/sponsor_block/segment_model.dart';
-import 'package:pilinarafuture/models/common/sponsor_block/segment_type.dart';
-import 'package:pilinarafuture/models/common/sponsor_block/skip_type.dart';
-import 'package:pilinarafuture/models_new/sponsor_block/segment_item.dart';
-import 'package:pilinarafuture/utils/duration_utils.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:easy_debounce/easy_throttle.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
 import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'package:pilinarafuture/common/widgets/dialog/simple_dialog_option.dart';
+import 'package:pilinarafuture/common/widgets/progress_bar/segment_progress_bar.dart';
+import 'package:pilinarafuture/design/load_feedback.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/http/sponsor_block.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/models/common/sponsor_block/segment_model.dart';
+import 'package:pilinarafuture/models/common/sponsor_block/segment_type.dart';
+import 'package:pilinarafuture/models/common/sponsor_block/skip_type.dart';
+import 'package:pilinarafuture/models_new/sponsor_block/segment_item.dart';
 import 'package:pilinarafuture/plugin/pl_player/platform/player.dart';
+import 'package:pilinarafuture/state/signals.dart';
+import 'package:pilinarafuture/utils/duration_utils.dart';
+import 'package:pilinarafuture/utils/storage_pref.dart';
 
 mixin BlockConfigMixin {
   late final pgcSkipType = Pref.pgcSkipType;
@@ -55,14 +56,14 @@ mixin BlockMixin on GetxController {
   StreamSubscription<Duration>? get blockListener => _blockListener;
   late final List<SegmentModel> _segmentList = <SegmentModel>[];
   List<SegmentModel> get segmentList => _segmentList;
-  late final RxList<Segment> segmentProgressList = <Segment>[].obs;
+  late final ListSignal<Segment> segmentProgressList = ListSignal(<Segment>[]);
   bool _segmentSourceIsBlock = false;
 
   Timer? _skipTimer;
   late final listKey = GlobalKey<AnimatedListState>();
   late final List<Object> listData = [];
 
-  RxString? get videoLabel => null;
+  Signal<String>? get videoLabel => null;
   Player? get player;
   bool get autoPlay;
   int? get timeLength;

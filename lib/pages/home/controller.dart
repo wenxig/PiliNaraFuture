@@ -1,36 +1,37 @@
-import 'package:pilinarafuture/pages/hot/controller.dart';
-import 'package:pilinarafuture/pages/live/controller.dart';
-import 'package:pilinarafuture/pages/pgc/controller.dart';
-import 'package:pilinarafuture/pages/rank/controller.dart';
-import 'package:pilinarafuture/pages/rcmd/controller.dart';
-import 'package:pilinarafuture/settings/settings.dart';
-import 'package:pilinarafuture/router/navigation.dart';
-
 import 'dart:async';
 import 'dart:math';
+
+import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/http/api.dart';
 import 'package:pilinarafuture/http/client.dart';
 import 'package:pilinarafuture/models/common/home_tab_type.dart';
 import 'package:pilinarafuture/pages/common/common_controller.dart';
+import 'package:pilinarafuture/pages/hot/controller.dart';
+import 'package:pilinarafuture/pages/live/controller.dart';
 import 'package:pilinarafuture/pages/main/controller.dart';
+import 'package:pilinarafuture/pages/pgc/controller.dart';
+import 'package:pilinarafuture/pages/rank/controller.dart';
+import 'package:pilinarafuture/pages/rcmd/controller.dart';
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/services/account_service.dart';
 import 'package:pilinarafuture/services/route_restore_service.dart';
+import 'package:pilinarafuture/settings/settings.dart';
+import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/wbi_sign.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
 
 class HomeController extends GetxController
     with GetSingleTickerProviderStateMixin, ScrollOrRefreshMixin {
   late List<HomeTabType> tabs;
   late TabController tabController;
 
-  RxBool? showTopBar;
+  Signal<bool>? showTopBar;
   late final bool hideTopBar;
 
   bool enableSearchWord = Pref.enableSearchWord;
-  late final RxString defaultSearch = ''.obs;
+  late final Signal<String> defaultSearch = signal('');
   late int lateCheckSearchAt = 0;
 
   ScrollOrRefreshMixin get controller {
@@ -58,9 +59,9 @@ class HomeController extends GetxController
       final mainCtr = Get.find<MainController>();
       switch (mainCtr.barHideType) {
         case .instant:
-          showTopBar = RxBool(true);
+          showTopBar = Signal<bool>(true);
         case .sync:
-          mainCtr.barOffset ??= RxDouble(0.0);
+          mainCtr.barOffset ??= Signal<double>(0.0);
       }
     }
 

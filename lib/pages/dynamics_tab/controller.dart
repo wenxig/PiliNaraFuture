@@ -1,8 +1,11 @@
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+import 'package:get/get.dart';
+
 import 'package:pilinarafuture/design/load_feedback.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/http/dynamics.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/http/dynamics.dart';
 import 'package:pilinarafuture/http/msg.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/dynamic/dynamics_type.dart';
 import 'package:pilinarafuture/models/dynamics/result.dart';
 import 'package:pilinarafuture/pages/common/common_controller.dart';
@@ -10,9 +13,8 @@ import 'package:pilinarafuture/pages/common/common_list_controller.dart';
 import 'package:pilinarafuture/pages/dynamics/controller.dart';
 import 'package:pilinarafuture/pages/main/controller.dart';
 import 'package:pilinarafuture/services/account_service.dart';
+import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/extension/scroll_controller_ext.dart';
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
 
 class DynamicsTabController
     extends CommonListController<DynamicsDataModel, DynamicItemModel>
@@ -60,7 +62,7 @@ class DynamicsTabController
     if (res.isSuccess) {
       loadingState
         ..value.data!.removeAt(index)
-        ..refresh();
+        ..notifyMutation();
       SmartDialog.showToast(
         tr('pages.dynamics_tab.controller.showtoast_5223f91b'),
       );
@@ -79,7 +81,7 @@ class DynamicsTabController
     if (dynamicsType != .up) {
       loadingState
         ..value.data!.removeAt(index)
-        ..refresh();
+        ..notifyMutation();
     }
   }
 
@@ -92,7 +94,7 @@ class DynamicsTabController
         list[i].visible = true;
       }
       item.modules.moduleFold = null;
-      loadingState.refresh();
+      loadingState.notifyMutation();
     } catch (_) {}
   }
 

@@ -1,13 +1,25 @@
-import 'package:pilinarafuture/i18n/strings.dart';
-
 import 'dart:io' show File, HttpException;
+
+import 'package:dio/dio.dart' show CancelToken;
+import 'package:easy_debounce/easy_throttle.dart';
+import 'package:flutter/foundation.dart' show kDebugMode;
+import 'package:flutter/services.dart';
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+import 'package:image_cropper/image_cropper.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
 import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/button/icon_button.dart';
 import 'package:pilinarafuture/common/widgets/button/toolbar_icon_button.dart';
 import 'package:pilinarafuture/common/widgets/flutter/text_field/controller.dart';
 import 'package:pilinarafuture/common/widgets/flutter/text_field/text_field.dart';
+import 'package:pilinarafuture/common/widgets/image/platform_image.dart'
+    hide CacheManager;
+import 'package:pilinarafuture/design/image_dimensions.dart';
 import 'package:pilinarafuture/http/msg.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/image_preview_type.dart';
 import 'package:pilinarafuture/models/common/publish_panel_type.dart';
 import 'package:pilinarafuture/models/dynamics/result.dart'
@@ -17,26 +29,15 @@ import 'package:pilinarafuture/models_new/emote/emote.dart' as e;
 import 'package:pilinarafuture/models_new/live/live_emote/emoticon.dart';
 import 'package:pilinarafuture/pages/common/publish/common_publish_page.dart';
 import 'package:pilinarafuture/pages/dynamics_mention/view.dart';
+import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/cache_manager.dart';
 import 'package:pilinarafuture/utils/extension/file_ext.dart';
-import 'package:pilinarafuture/design/image_dimensions.dart';
 import 'package:pilinarafuture/utils/extension/string_ext.dart';
 import 'package:pilinarafuture/utils/extension/theme_ext.dart';
 import 'package:pilinarafuture/utils/feed_back.dart';
 import 'package:pilinarafuture/utils/image_utils.dart';
 import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
-import 'package:pilinarafuture/common/widgets/image/platform_image.dart'
-    hide CacheManager;
-import 'package:dio/dio.dart' show CancelToken;
-import 'package:easy_debounce/easy_throttle.dart';
-import 'package:flutter/foundation.dart' show kDebugMode;
-import 'package:flutter/services.dart';
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
-import 'package:image_cropper/image_cropper.dart';
-import 'package:image_picker/image_picker.dart';
-import 'package:material_ui/material_ui.dart';
 
 abstract class CommonRichTextPubPage
     extends CommonPublishPage<List<RichTextItem>> {
@@ -58,7 +59,7 @@ abstract class CommonRichTextPubPageState<T extends CommonRichTextPubPage>
     extends CommonPublishPageState<T> {
   final key = GlobalKey<RichTextFieldState>();
   late final imagePicker = ImagePicker();
-  late final RxList<PicModel> imageList;
+  late final ListSignal<PicModel> imageList;
   int get limit => widget.imageLengthLimit;
 
   @override
@@ -73,7 +74,7 @@ abstract class CommonRichTextPubPageState<T extends CommonRichTextPubPage>
     if (editController.rawText.trim().isNotEmpty) {
       enablePublish.value = true;
     }
-    imageList = RxList<PicModel>(widget.pics ?? <PicModel>[]);
+    imageList = ListSignal<PicModel>(widget.pics ?? <PicModel>[]);
   }
 
   @override
@@ -440,23 +441,25 @@ abstract class CommonRichTextPubPageState<T extends CommonRichTextPubPage>
   @override
   void onSave() => widget.onSave?.call(editController.items);
 
-  Widget get emojiBtn => Obx(() {
-    final isEmoji = panelType.value == PanelType.emoji;
-    return ToolbarIconButton(
-      tooltip: isEmoji
-          ? tr(
-              'pages.common.publish.common_rich_text_pub_page.tooltip_2087c777',
-            )
-          : tr(
-              'pages.common.publish.common_rich_text_pub_page.tooltip_c762ed73',
-            ),
-      onPressed: () => updatePanelType(isEmoji ? .keyboard : .emoji),
-      icon: isEmoji
-          ? const Icon(Icons.keyboard, size: 22)
-          : const Icon(Icons.emoji_emotions, size: 22),
-      selected: isEmoji,
-    );
-  });
+  Widget get emojiBtn => SignalBuilder(
+    builder: (_) {
+      final isEmoji = panelType.value == PanelType.emoji;
+      return ToolbarIconButton(
+        tooltip: isEmoji
+            ? tr(
+                'pages.common.publish.common_rich_text_pub_page.tooltip_2087c777',
+              )
+            : tr(
+                'pages.common.publish.common_rich_text_pub_page.tooltip_c762ed73',
+              ),
+        onPressed: () => updatePanelType(isEmoji ? .keyboard : .emoji),
+        icon: isEmoji
+            ? const Icon(Icons.keyboard, size: 22)
+            : const Icon(Icons.emoji_emotions, size: 22),
+        selected: isEmoji,
+      );
+    },
+  );
 
   Widget get atBtn => ToolbarIconButton(
     onPressed: () => onMention(true),
@@ -465,23 +468,25 @@ abstract class CommonRichTextPubPageState<T extends CommonRichTextPubPage>
     selected: false,
   );
 
-  Widget get moreBtn => Obx(() {
-    final isMore = panelType.value == PanelType.more;
-    return ToolbarIconButton(
-      tooltip: isMore
-          ? tr(
-              'pages.common.publish.common_rich_text_pub_page.tooltip_2087c777',
-            )
-          : tr(
-              'pages.common.publish.common_rich_text_pub_page.tooltip_38844b13',
-            ),
-      onPressed: () => updatePanelType(isMore ? .keyboard : .more),
-      icon: isMore
-          ? const Icon(Icons.keyboard, size: 22)
-          : const Icon(Icons.add_circle_outline, size: 22),
-      selected: isMore,
-    );
-  });
+  Widget get moreBtn => SignalBuilder(
+    builder: (_) {
+      final isMore = panelType.value == PanelType.more;
+      return ToolbarIconButton(
+        tooltip: isMore
+            ? tr(
+                'pages.common.publish.common_rich_text_pub_page.tooltip_2087c777',
+              )
+            : tr(
+                'pages.common.publish.common_rich_text_pub_page.tooltip_38844b13',
+              ),
+        onPressed: () => updatePanelType(isMore ? .keyboard : .more),
+        icon: isMore
+            ? const Icon(Icons.keyboard, size: 22)
+            : const Icon(Icons.add_circle_outline, size: 22),
+        selected: isMore,
+      );
+    },
+  );
 
   @override
   Future<void> onPublish() async {

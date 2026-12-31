@@ -1,9 +1,20 @@
-import 'package:pilinarafuture/features/video/presentation/resolve_part.dart';
 import 'dart:math' show max;
+
+import 'package:flutter/rendering.dart'
+    show
+        AxisDirection,
+        GrowthDirection,
+        ScrollDirection,
+        SliverConstraints,
+        SliverGridDelegate,
+        SliverGridRegularTileLayout;
+import 'package:flutter/scheduler.dart' show SchedulerBinding;
+import 'package:get/get.dart';
 
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show ReloadMixin;
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/video/presentation/resolve_part.dart';
 import 'package:pilinarafuture/http/member.dart';
 import 'package:pilinarafuture/models/common/member/archive_order_type_app.dart';
 import 'package:pilinarafuture/models/common/member/archive_sort_type_app.dart';
@@ -15,21 +26,12 @@ import 'package:pilinarafuture/models_new/space/space_archive/item.dart';
 import 'package:pilinarafuture/pages/common/common_list_controller.dart';
 import 'package:pilinarafuture/pages/member/controller.dart';
 import 'package:pilinarafuture/pages/member_video/video_filter.dart';
+import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/extension/dimension_ext.dart';
 import 'package:pilinarafuture/utils/extension/iterable_ext.dart';
 import 'package:pilinarafuture/utils/grid.dart';
 import 'package:pilinarafuture/utils/id_utils.dart';
 import 'package:pilinarafuture/utils/page_utils.dart';
-import 'package:get/get.dart';
-import 'package:flutter/rendering.dart'
-    show
-        AxisDirection,
-        GrowthDirection,
-        ScrollDirection,
-        SliverConstraints,
-        SliverGridDelegate,
-        SliverGridRegularTileLayout;
-import 'package:flutter/scheduler.dart' show SchedulerBinding;
 
 class MemberVideoCtr
     extends CommonListController<SpaceArchiveData, SpaceArchiveItem>
@@ -97,7 +99,7 @@ class MemberVideoCtr
   String? firstAid;
   String? lastAid;
   final String? fromViewAid;
-  final RxBool _isLocating = false.obs;
+  final Signal<bool> _isLocating = signal(false);
   bool get isLocating => _isLocating.value;
   void setIsLocating(bool value, {bool isOnlyInnerScroll = true}) {
     _isLocating.value = value;
@@ -120,15 +122,17 @@ class MemberVideoCtr
 
   // 客户端本地过滤：播放量区间 + 已观看状态，页面生命周期内有效
   final MemberVideoFilter filter = MemberVideoFilter();
-  final RxList<SpaceArchiveItem> filteredList = <SpaceArchiveItem>[].obs;
-  final RxBool isAutoLoading = false.obs;
+  final ListSignal<SpaceArchiveItem> filteredList = ListSignal(
+    <SpaceArchiveItem>[],
+  );
+  final Signal<bool> isAutoLoading = signal(false);
   // 自动补载因达到连续翻页上限而暂停：区别于「请求失败 / 无进展」的普通停止，
   // 供列表给出可理解的提示；用户手动上拉后续页后清除
-  final RxBool autoLoadPaused = false.obs;
+  final Signal<bool> autoLoadPaused = signal(false);
   // 一次自动补载允许连续请求的页数上限，防止接口异常或超长列表时无限请求
   static const int autoLoadMaxPages = 50;
-  // 过滤是否激活的响应式标记，供 FAB 等 Obx 依赖；与 filter.hasActiveFilter 保持同步
-  final RxBool filterActive = false.obs;
+  // 过滤是否激活的响应式标记，供 FAB 等 订阅组件 依赖；与 filter.hasActiveFilter 保持同步
+  final Signal<bool> filterActive = signal(false);
   bool get hasActiveFilter => filter.hasActiveFilter;
 
   List<SpaceArchiveItem> applyFilter() {

@@ -1,35 +1,6 @@
+import 'dart:async';
 import 'dart:collection' show UnmodifiableListView;
 
-import 'package:pilinarafuture/pages/webview/app_environment.dart';
-import 'package:pilinarafuture/plugin/pl_player/utils/fullscreen.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
-import 'package:pilinarafuture/pages/webview/browser_controls.dart';
-import 'package:pilinarafuture/pages/webview/session.dart';
-import 'package:pilinarafuture/features/accounts/application/selection.dart';
-import 'package:pilinarafuture/utils/accounts/account.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-
-import 'dart:async';
-
-import 'package:pilinarafuture/utils/platform_utils.dart';
-import 'package:pilinarafuture/utils/desktop/window_controller.dart';
-import 'package:window_manager/window_manager.dart'
-    show WindowEnteredFullScreenEvent, WindowExitedFullScreenEvent;
-
-import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
-import 'package:pilinarafuture/common/widgets/route_aware_mixin.dart'
-    show routeObserver;
-import 'package:pilinarafuture/common/widgets/selection_text.dart';
-import 'package:pilinarafuture/platform/webview.dart';
-import 'package:pilinarafuture/models/common/webview_menu_type.dart';
-import 'package:pilinarafuture/plugin/linux_webview.dart';
-import 'package:pilinarafuture/utils/app_scheme.dart';
-import 'package:pilinarafuture/utils/extension/num_ext.dart';
-import 'package:pilinarafuture/utils/extension/string_ext.dart';
-import 'package:pilinarafuture/utils/linux_cookie_manager.dart';
-import 'package:pilinarafuture/platform/web_cookies.dart';
-import 'package:pilinarafuture/utils/page_utils.dart';
-import 'package:pilinarafuture/utils/utils.dart';
 import 'package:flutter/foundation.dart' show kDebugMode, kIsWeb;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -37,9 +8,38 @@ import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 import 'package:webview_all_linux/webview_all_linux.dart';
 import 'package:webview_platform_interface/webview_platform_interface.dart'
     hide WebResourceResponse;
+import 'package:window_manager/window_manager.dart'
+    show WindowEnteredFullScreenEvent, WindowExitedFullScreenEvent;
+
+import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
+import 'package:pilinarafuture/common/widgets/route_aware_mixin.dart'
+    show routeObserver;
+import 'package:pilinarafuture/common/widgets/selection_text.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/models/common/webview_menu_type.dart';
+import 'package:pilinarafuture/pages/webview/app_environment.dart';
+import 'package:pilinarafuture/pages/webview/browser_controls.dart';
+import 'package:pilinarafuture/pages/webview/session.dart';
+import 'package:pilinarafuture/platform/web_cookies.dart';
+import 'package:pilinarafuture/platform/webview.dart';
+import 'package:pilinarafuture/plugin/linux_webview.dart';
+import 'package:pilinarafuture/plugin/pl_player/utils/fullscreen.dart';
+import 'package:pilinarafuture/state/signals.dart';
+import 'package:pilinarafuture/utils/accounts/account.dart';
+import 'package:pilinarafuture/utils/app_scheme.dart';
+import 'package:pilinarafuture/utils/desktop/window_controller.dart';
+import 'package:pilinarafuture/utils/extension/num_ext.dart';
+import 'package:pilinarafuture/utils/extension/string_ext.dart';
+import 'package:pilinarafuture/utils/linux_cookie_manager.dart';
+import 'package:pilinarafuture/utils/page_utils.dart';
+import 'package:pilinarafuture/utils/platform_utils.dart';
+import 'package:pilinarafuture/utils/storage_pref.dart';
+import 'package:pilinarafuture/utils/utils.dart';
 
 final _prefixRegex = RegExp(r'^(?!(https?://))\S+://', caseSensitive: false);
 
@@ -59,8 +59,8 @@ class _WebviewPageState extends State<WebviewPage> with RouteAware {
   late String _currentUrl;
   late final String userAgent;
   late final bool _appEnvironment;
-  late final RxString _title;
-  final RxDouble _progress = 1.0.obs;
+  late final Signal<String> _title;
+  final Signal<double> _progress = signal(1.0);
   bool _changedOrientation = false;
   bool _fullscreen = false;
   bool? _restoreFullscreen;
@@ -152,7 +152,7 @@ class _WebviewPageState extends State<WebviewPage> with RouteAware {
     if (mounted &&
         identical(account, activeAccounts.main) &&
         needsLoginCookies(account.cookieJar.toJson(), page)) {
-      await WebCookies.sync(account,onDemand:true);
+      await WebCookies.sync(account, onDemand: true);
     }
   }
 
@@ -182,7 +182,7 @@ class _WebviewPageState extends State<WebviewPage> with RouteAware {
     }
     final parameters = Get.parameters;
     _currentUrl = (widget.url ?? parameters['url']!).http2https;
-    _title = _currentUrl.obs;
+    _title = signal(_currentUrl);
     _ensureLogin(Uri.tryParse(_currentUrl)).then((_) {
       if (mounted) setState(() => _ready = true);
     });
@@ -320,14 +320,14 @@ class _WebviewPageState extends State<WebviewPage> with RouteAware {
         break;
       case WebviewMenuItem.resetCookie:
         if (PlatformUtils.isLinux) {
-          await WebCookies.sync(activeAccounts.main,onDemand:true);
+          await WebCookies.sync(activeAccounts.main, onDemand: true);
           _linuxController?.reload();
           SmartDialog.showToast(
             tr('pages.webview.view.showtoast_de0f2e21'),
             alignment: Alignment.topCenter,
           );
         } else {
-          await WebCookies.sync(activeAccounts.main,onDemand:true);
+          await WebCookies.sync(activeAccounts.main, onDemand: true);
           SmartDialog.showToast(tr('pages.webview.view.showtoast_99d694de'));
         }
         break;
@@ -667,8 +667,8 @@ document.styleSheets[0].insertRule('#app__display-area > div.control-panel {disp
           tr('pages.webview.view.backAgain'),
           displayTime: const Duration(seconds: 2),
         ),
-        title: Obx(
-          () => Text(
+        title: SignalBuilder(
+          builder: (_) => Text(
             _title.value.isEmpty ? _currentUrl : _title.value,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
@@ -679,8 +679,8 @@ document.styleSheets[0].insertRule('#app__display-area > div.control-panel {disp
           _fullscreenButton,
           ...PlatformUtils.isLinux ? _linuxActions : _actions,
         ],
-        progress: Obx(
-          () => _progress.value < 1
+        progress: SignalBuilder(
+          builder: (_) => _progress.value < 1
               ? LinearProgressIndicator(value: _progress.value)
               : const SizedBox.shrink(),
         ),

@@ -1,15 +1,17 @@
-import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/view_sliver_safe_area.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/sub/sub/list.dart';
 import 'package:pilinarafuture/pages/subscription/controller.dart';
 import 'package:pilinarafuture/pages/subscription/widgets/item.dart';
 import 'package:pilinarafuture/utils/grid.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
 
 class SubPage extends StatefulWidget {
   const SubPage({super.key});
@@ -31,7 +33,9 @@ class _SubPageState extends State<SubPage> with GridMixin {
           physics: const AlwaysScrollableScrollPhysics(),
           slivers: [
             ViewSliverSafeArea(
-              sliver: Obx(() => _buildBody(_subController.loadingState.value)),
+              sliver: SignalBuilder(
+                builder: (_) => _buildBody(_subController.loadingState.value),
+              ),
             ),
           ],
         ),

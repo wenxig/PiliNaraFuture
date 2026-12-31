@@ -19,17 +19,25 @@ mixin _LiveBlockMixin on _LiveMedalMixin {
       final shieldInfo = response.shieldInfo;
       if (shieldInfo == null) return;
       if (shieldInfo.keywordList case final keywordList?) {
-        _keywordList.assignAll(keywordList);
+        _keywordList
+          ..clear()
+          ..addAll(keywordList);
       }
       if (shieldInfo.shieldUserList case final shieldUserList?) {
-        _shieldUids.assignAll(shieldUserList.map((e) => e.uid));
+        _shieldUids
+          ..clear()
+          ..addAll(shieldUserList.map((e) => e.uid));
       }
     }
   }
 
   void updateBlockRules(List<String> keywords, Iterable<int> uids) {
-    _keywordList.assignAll(keywords);
-    _shieldUids.assignAll(uids);
+    _keywordList
+      ..clear()
+      ..addAll(keywords);
+    _shieldUids
+      ..clear()
+      ..addAll(uids);
   }
 
   bool isBlocked(String text, Object uid) {

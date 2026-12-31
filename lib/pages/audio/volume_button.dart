@@ -1,14 +1,15 @@
-import 'package:pilinarafuture/i18n/strings.dart';
-
 import 'dart:async' show Timer;
 import 'dart:math' as math;
 
-import 'package:pilinarafuture/common/widgets/flutter/vertical_slider.dart';
-import 'package:pilinarafuture/pages/audio/controller.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:flutter/rendering.dart' show RenderProxyBox, BoxHitTestResult;
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
+import 'package:pilinarafuture/common/widgets/flutter/vertical_slider.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/pages/audio/controller.dart';
+import 'package:pilinarafuture/utils/storage_pref.dart';
 
 class VolumeButton extends StatefulWidget {
   const VolumeButton({
@@ -71,29 +72,31 @@ class _VolumeButtonState extends State<VolumeButton> {
       child: OverlayPortal.overlayChildLayoutBuilder(
         controller: _controller,
         overlayChildBuilder: _overlayChildBuilder,
-        child: Obx(() {
-          final volume = widget.controller.desktopVolume.value;
-          return InkWell(
-            onTapUp: (details) => _mouseTap = details.kind == .mouse,
-            onTap: _activate,
-            customBorder: const CircleBorder(),
-            child: Padding(
-              padding: const .all(10.0),
-              child: Icon(
-                volume == 0.0
-                    ? Icons.volume_off
-                    : volume < 0.5
-                    ? Icons.volume_down
-                    : Icons.volume_up,
-                color: theme.onSurfaceVariant,
-                semanticLabel: tr(
-                  'pages.setting.models.play_settings.title_c82f4236',
+        child: SignalBuilder(
+          builder: (_) {
+            final volume = widget.controller.desktopVolume.value;
+            return InkWell(
+              onTapUp: (details) => _mouseTap = details.kind == .mouse,
+              onTap: _activate,
+              customBorder: const CircleBorder(),
+              child: Padding(
+                padding: const .all(10.0),
+                child: Icon(
+                  volume == 0.0
+                      ? Icons.volume_off
+                      : volume < 0.5
+                      ? Icons.volume_down
+                      : Icons.volume_up,
+                  color: theme.onSurfaceVariant,
+                  semanticLabel: tr(
+                    'pages.setting.models.play_settings.title_c82f4236',
+                  ),
+                  size: 22.0,
                 ),
-                size: 22.0,
               ),
-            ),
-          );
-        }),
+            );
+          },
+        ),
       ),
     );
   }
@@ -133,8 +136,8 @@ class _VolumeButtonState extends State<VolumeButton> {
                 enabledThumbRadius: 6,
               ),
             ),
-            child: Obx(
-              () {
+            child: SignalBuilder(
+              builder: (_) {
                 final volume = widget.controller.desktopVolume.value;
                 return Column(
                   spacing: 2,

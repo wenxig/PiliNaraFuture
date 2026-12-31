@@ -1,13 +1,17 @@
-import 'package:pilinarafuture/design/load_feedback.dart';
-import 'package:pilinarafuture/playback/audio_filters.dart';
-import 'package:pilinarafuture/http/network_proxy.dart';
-import 'package:pilinarafuture/settings/settings.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-
 import 'dart:async';
+
+import 'package:fixnum/fixnum.dart' show Int64;
+import 'package:flutter/foundation.dart' show kDebugMode, visibleForTesting;
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/common/constants.dart';
 import 'package:pilinarafuture/common/widgets/dialog/simple_dialog_option.dart';
+import 'package:pilinarafuture/design/load_feedback.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/accounts/application/balance.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/grpc/audio.dart';
 import 'package:pilinarafuture/grpc/bilibili/app/listener/v1.pb.dart'
     show
@@ -21,7 +25,8 @@ import 'package:pilinarafuture/grpc/bilibili/app/listener/v1.pb.dart'
         ResponseUrl;
 import 'package:pilinarafuture/http/browser_ua.dart';
 import 'package:pilinarafuture/http/constants.dart';
-import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/http/network_proxy.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/video/play/url.dart'
     as http_model
     show Volume;
@@ -32,17 +37,19 @@ import 'package:pilinarafuture/pages/main_reply/view.dart';
 import 'package:pilinarafuture/pages/sponsor_block/block_mixin.dart';
 import 'package:pilinarafuture/pages/video/controller.dart';
 import 'package:pilinarafuture/pages/video/introduction/ugc/widgets/triple_mixin.dart';
+import 'package:pilinarafuture/playback/audio_filters.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/play_repeat.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/play_status.dart';
+import 'package:pilinarafuture/plugin/pl_player/platform/player.dart';
 import 'package:pilinarafuture/services/service_locator.dart';
 import 'package:pilinarafuture/services/shutdown_timer_service.dart';
-import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/settings/settings.dart';
+import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/android/android_helper.dart';
 import 'package:pilinarafuture/utils/connectivity_utils.dart';
 import 'package:pilinarafuture/utils/extension/iterable_ext.dart';
 import 'package:pilinarafuture/utils/extension/num_ext.dart';
-import 'package:pilinarafuture/features/accounts/application/balance.dart';
 import 'package:pilinarafuture/utils/id_utils.dart';
 import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
@@ -50,12 +57,6 @@ import 'package:pilinarafuture/utils/share_utils.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 import 'package:pilinarafuture/utils/video_utils.dart';
-import 'package:fixnum/fixnum.dart' show Int64;
-import 'package:flutter/foundation.dart' show kDebugMode, visibleForTesting;
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
-import 'package:pilinarafuture/plugin/pl_player/platform/player.dart';
 
 class AudioController extends GetxController
     with
@@ -103,7 +104,7 @@ class AudioController extends GetxController
   @override
   late final bool isUgc = itemType == 1;
 
-  final audioItem = Rxn<DetailItem>();
+  final audioItem = Signal<DetailItem?>(null);
 
   bool _hasInit = false;
   @override
@@ -111,8 +112,8 @@ class AudioController extends GetxController
   late int cacheAudioQa;
 
   late bool isDragging = false;
-  final RxInt position = RxInt(0);
-  final RxInt duration = RxInt(0);
+  final Signal<int> position = Signal<int>(0);
+  final Signal<int> duration = Signal<int>(0);
 
   late final AnimationController animController;
 
@@ -131,7 +132,7 @@ class AudioController extends GetxController
     }
   }
 
-  late final Rx<PlayRepeat> playMode = Pref.audioPlayMode.obs;
+  late final Signal<PlayRepeat> playMode = signal(Pref.audioPlayMode);
 
   @override
   late final isLogin = activeAccounts.main.isLogin;
@@ -146,7 +147,7 @@ class AudioController extends GetxController
   ListOrder order = ListOrder.ORDER_NORMAL;
 
   double? _lastVolume;
-  late final RxDouble desktopVolume = RxDouble(Pref.desktopVolume);
+  late final Signal<double> desktopVolume = Signal<double>(Pref.desktopVolume);
 
   Timer? _statusTimer;
 
@@ -589,7 +590,7 @@ class AudioController extends GetxController
         audioItem.value!.stat
           ..hasLike_7 = newVal
           ..like += newVal ? 1 : -1;
-        audioItem.refresh();
+        audioItem.notifyMutation();
       } catch (_) {}
       SmartDialog.showToast(response.message);
     } else {
@@ -619,7 +620,7 @@ class AudioController extends GetxController
           audioItem.value!.stat
             ..hasCoin_8 = true
             ..coin += 2;
-          audioItem.refresh();
+          audioItem.notifyMutation();
         } catch (_) {}
       }
       hasFav.value = true;
@@ -662,7 +663,7 @@ class AudioController extends GetxController
             ..hasLike_7 = true
             ..like += 1;
         }
-        audioItem.refresh();
+        audioItem.notifyMutation();
       } catch (_) {}
       balance.spend(coin);
     } else {
@@ -811,7 +812,7 @@ class AudioController extends GetxController
   }
 
   bool playNext() {
-    if (audioItem.rawValue case DetailItem(:final parts)) {
+    if (audioItem.peek() case DetailItem(:final parts)) {
       if (parts.length > 1) {
         final subId = this.subId.firstOrNull;
         final nextIndex = parts.indexWhere((e) => e.subId == subId) + 1;
@@ -868,7 +869,7 @@ class AudioController extends GetxController
       audioItem.value!.stat
         ..hasFav = count > 0
         ..favourite += count;
-      audioItem.refresh();
+      audioItem.notifyMutation();
     } catch (_) {}
   }
 

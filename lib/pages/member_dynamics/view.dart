@@ -1,17 +1,19 @@
-import 'package:pilinarafuture/utils/storage_pref.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
+import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/dynamics/result.dart';
 import 'package:pilinarafuture/pages/dynamics/widgets/dynamic_panel.dart';
 import 'package:pilinarafuture/pages/member_dynamics/controller.dart';
+import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 import 'package:pilinarafuture/utils/waterfall.dart';
-import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
 
 class MemberDynamicsPage extends StatefulWidget {
   const MemberDynamicsPage({
@@ -75,8 +77,9 @@ class _MemberDynamicsPageState extends State<MemberDynamicsPage>
         SliverPadding(
           padding: EdgeInsets.only(bottom: padding.bottom + 100),
           sliver: buildPage(
-            Obx(
-              () => _buildContent(_memberDynamicController.loadingState.value),
+            SignalBuilder(
+              builder: (_) =>
+                  _buildContent(_memberDynamicController.loadingState.value),
             ),
           ),
         ),

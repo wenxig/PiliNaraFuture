@@ -1,16 +1,17 @@
+import 'package:material_ui/material_ui.dart' hide ListTile;
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart';
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show platformAlwaysClampingPhysics;
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/grpc/bilibili/app/dynamic/v2.pb.dart'
     show ModuleAuthor;
-import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/pages/common/dyn/common_dyn_page.dart';
 import 'package:pilinarafuture/pages/common/dyn/like_list/controller.dart';
 import 'package:pilinarafuture/pages/common/dyn/like_list/widgets/item.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart' hide ListTile;
 
 class DynLikePage extends StatelessWidget {
   const DynLikePage({
@@ -63,7 +64,9 @@ class DynLikePage extends StatelessWidget {
           padding: .only(
             bottom: MediaQuery.viewPaddingOf(context).bottom + 100,
           ),
-          sliver: Obx(() => buildBody(controller.loadingState.value)),
+          sliver: SignalBuilder(
+            builder: (_) => buildBody(controller.loadingState.value),
+          ),
         ),
       ],
     );

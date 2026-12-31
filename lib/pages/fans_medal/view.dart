@@ -1,20 +1,22 @@
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/router/navigation.dart';
+import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart';
 import 'package:pilinarafuture/common/widgets/view_sliver_safe_area.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/live/live_fans_medal/item.dart';
 import 'package:pilinarafuture/pages/fans_medal/controller.dart';
 import 'package:pilinarafuture/pages/fans_medal/medal_setting_mixin.dart';
 import 'package:pilinarafuture/pages/member/widget/medal_widget.dart';
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/utils/bili_colors.dart';
 import 'package:pilinarafuture/utils/extension/get_ext.dart';
 import 'package:pilinarafuture/utils/extension/theme_ext.dart';
 import 'package:pilinarafuture/utils/num_utils.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
 
 const _kMedalAlign = Alignment(-0.7, 0);
 const _kBtnBorderRadius = BorderRadius.all(.circular(4));
@@ -52,14 +54,16 @@ class _FansMedalPageState extends State<FansMedalPage> with MedalSettingMixin {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Obx(() {
-          final count = _controller.count.value;
-          return Text(
-            tr('pages.fans_medal.view.text_4648f6ee', [
-              count != null ? '($count)' : '',
-            ]),
-          );
-        }),
+        title: SignalBuilder(
+          builder: (_) {
+            final count = _controller.count.value;
+            return Text(
+              tr('pages.fans_medal.view.text_4648f6ee', [
+                count != null ? '($count)' : '',
+              ]),
+            );
+          },
+        ),
         actions: [
           IconButton(
             tooltip: tr('pages.fans_medal.view.tooltip_7ce72c08'),
@@ -74,7 +78,9 @@ class _FansMedalPageState extends State<FansMedalPage> with MedalSettingMixin {
         child: CustomScrollView(
           slivers: [
             ViewSliverSafeArea(
-              sliver: Obx(() => _buildBody(_controller.loadingState.value)),
+              sliver: SignalBuilder(
+                builder: (_) => _buildBody(_controller.loadingState.value),
+              ),
             ),
           ],
         ),

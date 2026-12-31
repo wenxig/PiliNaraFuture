@@ -1,10 +1,11 @@
-import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:material_ui/material_ui.dart';
+
 import 'package:pilinarafuture/common/assets.dart';
+import 'package:pilinarafuture/design/image_dimensions.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/episode.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/ugc_season.dart';
 import 'package:pilinarafuture/pages/video/introduction/ugc/controller.dart';
-import 'package:pilinarafuture/design/image_dimensions.dart';
-import 'package:material_ui/material_ui.dart';
 
 class SeasonPanel extends StatefulWidget {
   const SeasonPanel({
@@ -50,7 +51,7 @@ class _SeasonPanelState extends State<SeasonPanel> {
   }
 
   bool _initIfNeeded() {
-    final ugcSeason = _ugcController.videoDetail.rawValue.ugcSeason;
+    final ugcSeason = _ugcController.videoDetail.peek().ugcSeason;
     if (ugcSeason == null) return true;
     _ugcSeason = ugcSeason;
     return false;

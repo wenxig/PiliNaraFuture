@@ -1,14 +1,17 @@
+import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/video_card/video_card_h.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/models/model_hot_video_item.dart';
-import 'package:pilinarafuture/pages/rank/zone/controller.dart';
 import 'package:pilinarafuture/pages/home/home_preview_scope.dart';
+import 'package:pilinarafuture/pages/rank/zone/controller.dart';
 import 'package:pilinarafuture/pages/rank/zone/widget/pgc_rank_item.dart';
+import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/grid.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
 
 class ZonePage extends StatefulWidget {
   const ZonePage({super.key, this.rid, this.seasonType});
@@ -48,7 +51,9 @@ class _ZonePageState extends State<ZonePage>
         slivers: [
           SliverPadding(
             padding: const EdgeInsets.only(top: 7, bottom: 100),
-            sliver: Obx(() => _buildBody(controller.loadingState.value)),
+            sliver: SignalBuilder(
+              builder: (_) => _buildBody(controller.loadingState.value),
+            ),
           ),
         ],
       ),
@@ -69,7 +74,7 @@ class _ZonePageState extends State<ZonePage>
                       videoItem: item,
                       onRemove: () => controller.loadingState
                         ..value.data!.removeAt(index)
-                        ..refresh(),
+                        ..notifyMutation(),
                     );
                   }
                   return PgcRankItem(item: item);

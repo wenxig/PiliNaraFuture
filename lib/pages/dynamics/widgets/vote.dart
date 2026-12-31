@@ -1,30 +1,31 @@
-import 'package:pilinarafuture/design/load_feedback.dart';
-import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/router/navigation.dart';
-
 import 'dart:async';
+
+import 'package:collection/collection.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
 import 'package:pilinarafuture/common/widgets/avatars.dart';
 import 'package:pilinarafuture/common/widgets/badge.dart';
 import 'package:pilinarafuture/common/widgets/dialog/report.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
-import 'package:pilinarafuture/http/dynamics.dart';
+import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
+import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/http/dynamics.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/badge_type.dart';
 import 'package:pilinarafuture/models/common/image_preview_type.dart';
 import 'package:pilinarafuture/models/dynamics/vote_model.dart';
 import 'package:pilinarafuture/models_new/followee_votes/vote.dart';
 import 'package:pilinarafuture/pages/dynamics/widgets/vote_decoration.dart';
-import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/date_utils.dart';
 import 'package:pilinarafuture/utils/grid.dart';
 import 'package:pilinarafuture/utils/num_utils.dart';
 import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
-import 'package:collection/collection.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
 
 class VotePanel extends StatefulWidget {
   final VoteInfo voteInfo;
@@ -40,8 +41,9 @@ class _VotePanelState extends State<VotePanel> {
   late bool anonymous = false;
 
   late VoteInfo _voteInfo;
-  late final RxList<int> groupValue =
-      (_voteInfo.myVotes?.toList() ?? <int>[]).obs;
+  late final ListSignal<int> groupValue = ListSignal(
+    (_voteInfo.myVotes?.toList() ?? <int>[]),
+  );
   late var _percentage = _cnt2Percentage(_voteInfo.options);
   late bool _enabled =
       groupValue.isEmpty &&
@@ -49,7 +51,7 @@ class _VotePanelState extends State<VotePanel> {
   late bool _showPercentage = !_enabled;
   late final _maxCnt = _voteInfo.choiceCnt ?? _voteInfo.options.length;
   final isLogin = activeAccounts.main.isLogin;
-  late final followeeVote = Rxn<List<FolloweeVote>>();
+  late final followeeVote = Signal<List<FolloweeVote>?>(null);
 
   @override
   void initState() {
@@ -81,7 +83,10 @@ class _VotePanelState extends State<VotePanel> {
                 ? tr('pages.dynamics.widgets.vote.text_d79b1d0e')
                 : tr('pages.dynamics.widgets.vote.text_f28461bb'),
           ),
-          if (_enabled) Obx(() => Text('${groupValue.length} / $_maxCnt')),
+          if (_enabled)
+            SignalBuilder(
+              builder: (_) => Text('${groupValue.length} / $_maxCnt'),
+            ),
         ],
       ),
       Flexible(
@@ -115,8 +120,8 @@ class _VotePanelState extends State<VotePanel> {
         _checkBoxes,
         Padding(
           padding: const EdgeInsets.only(top: 8),
-          child: Obx(
-            () => OutlinedButton(
+          child: SignalBuilder(
+            builder: (_) => OutlinedButton(
               onPressed: groupValue.isNotEmpty
                   ? () async {
                       final res = await widget.onVote(
@@ -153,87 +158,89 @@ class _VotePanelState extends State<VotePanel> {
         crossAxisAlignment: .start,
         children: [
           Expanded(child: title),
-          Obx(() {
-            final list = followeeVote.value;
-            if (list != null && list.isNotEmpty) {
-              return GestureDetector(
-                behavior: .opaque,
-                onTap: () {
-                  showDialog(
-                    context: context,
-                    builder: (context) {
-                      final colorScheme = ColorScheme.of(context);
-                      return SimpleDialog(
-                        clipBehavior: .hardEdge,
-                        title: Text(
-                          tr('pages.dynamics.widgets.vote.text_6e8ca6e7'),
-                        ),
-                        contentPadding: const .only(bottom: 12),
-                        titlePadding: const .fromLTRB(20, 20, 20, 10),
-                        children: list
-                            .map(
-                              (e) => ListTile(
-                                dense: true,
-                                onTap: () => nav.space(e.mid),
-                                leading: PendantAvatar(
-                                  e.face,
-                                  size: 40,
-                                  mid: e.mid,
-                                ),
-                                title: Text.rich(
-                                  style: const TextStyle(fontSize: 13),
-                                  TextSpan(
-                                    children: [
-                                      TextSpan(text: e.name),
-                                      TextSpan(
-                                        text: tr(
-                                          'pages.dynamics.widgets.vote.text_768b39ed',
+          SignalBuilder(
+            builder: (_) {
+              final list = followeeVote.value;
+              if (list != null && list.isNotEmpty) {
+                return GestureDetector(
+                  behavior: .opaque,
+                  onTap: () {
+                    showDialog(
+                      context: context,
+                      builder: (context) {
+                        final colorScheme = ColorScheme.of(context);
+                        return SimpleDialog(
+                          clipBehavior: .hardEdge,
+                          title: Text(
+                            tr('pages.dynamics.widgets.vote.text_6e8ca6e7'),
+                          ),
+                          contentPadding: const .only(bottom: 12),
+                          titlePadding: const .fromLTRB(20, 20, 20, 10),
+                          children: list
+                              .map(
+                                (e) => ListTile(
+                                  dense: true,
+                                  onTap: () => nav.space(e.mid),
+                                  leading: PendantAvatar(
+                                    e.face,
+                                    size: 40,
+                                    mid: e.mid,
+                                  ),
+                                  title: Text.rich(
+                                    style: const TextStyle(fontSize: 13),
+                                    TextSpan(
+                                      children: [
+                                        TextSpan(text: e.name),
+                                        TextSpan(
+                                          text: tr(
+                                            'pages.dynamics.widgets.vote.text_768b39ed',
+                                          ),
+                                          style: TextStyle(
+                                            fontSize: 12,
+                                            color: colorScheme.outline,
+                                          ),
                                         ),
-                                        style: TextStyle(
-                                          fontSize: 12,
-                                          color: colorScheme.outline,
-                                        ),
-                                      ),
-                                    ],
+                                      ],
+                                    ),
+                                  ),
+                                  subtitle: Text(
+                                    style: const TextStyle(fontSize: 13),
+                                    e.votes
+                                        .map(
+                                          (vote) => _voteInfo.options
+                                              .firstWhereOrNull(
+                                                (e) => e.optIdx == vote,
+                                              )
+                                              ?.optDesc,
+                                        )
+                                        .join('、'),
                                   ),
                                 ),
-                                subtitle: Text(
-                                  style: const TextStyle(fontSize: 13),
-                                  e.votes
-                                      .map(
-                                        (vote) => _voteInfo.options
-                                            .firstWhereOrNull(
-                                              (e) => e.optIdx == vote,
-                                            )
-                                            ?.optDesc,
-                                      )
-                                      .join('、'),
-                                ),
-                              ),
-                            )
-                            .toList(),
-                      );
-                    },
-                  );
-                },
-                child: Row(
-                  mainAxisSize: .min,
-                  children: [
-                    avatars(
-                      colorScheme: theme.colorScheme,
-                      users: list.take(3),
-                    ),
-                    Icon(
-                      size: 18,
-                      color: theme.colorScheme.outline.withValues(alpha: .7),
-                      Icons.keyboard_arrow_right,
-                    ),
-                  ],
-                ),
-              );
-            }
-            return const SizedBox.shrink();
-          }),
+                              )
+                              .toList(),
+                        );
+                      },
+                    );
+                  },
+                  child: Row(
+                    mainAxisSize: .min,
+                    children: [
+                      avatars(
+                        colorScheme: theme.colorScheme,
+                        users: list.take(3),
+                      ),
+                      Icon(
+                        size: 18,
+                        color: theme.colorScheme.outline.withValues(alpha: .7),
+                        Icons.keyboard_arrow_right,
+                      ),
+                    ],
+                  ),
+                );
+              }
+              return const SizedBox.shrink();
+            },
+          ),
         ],
       );
     }

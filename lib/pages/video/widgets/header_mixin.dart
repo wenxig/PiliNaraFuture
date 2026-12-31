@@ -1,23 +1,25 @@
 import 'package:flutter/foundation.dart' show listEquals;
-import 'package:pilinarafuture/pages/setting/pages/danmaku_merge_setting.dart';
-import 'package:pilinarafuture/settings/settings.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/router/navigation.dart';
-import 'package:pilinarafuture/pages/danmaku/controller.dart';
-import 'package:pilinarafuture/utils/utils.dart';
-import 'package:pilinarafuture/services/danmaku/session.dart';
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
 import 'package:pilinarafuture/common/widgets/button/icon_button.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/audio_normalization.dart';
-import 'package:pilinarafuture/pages/video/introduction/ugc/widgets/menu_row.dart';
+import 'package:pilinarafuture/pages/danmaku/controller.dart';
 import 'package:pilinarafuture/pages/danmaku/mask/controller.dart';
+import 'package:pilinarafuture/pages/setting/pages/danmaku_merge_setting.dart';
+import 'package:pilinarafuture/pages/video/introduction/ugc/widgets/menu_row.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
 import 'package:pilinarafuture/plugin/pl_player/utils/danmaku_options.dart';
+import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/services/danmaku/session.dart';
+import 'package:pilinarafuture/settings/appearance.dart';
+import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/utils/extension/num_ext.dart';
 import 'package:pilinarafuture/utils/page_utils.dart';
-import 'package:pilinarafuture/settings/appearance.dart';
-import 'package:get/get.dart';
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:pilinarafuture/utils/utils.dart';
 
 mixin HeaderMixin<T extends StatefulWidget> on State<T> {
   PlPlayerController get plPlayerController;
@@ -376,7 +378,7 @@ mixin HeaderMixin<T extends StatefulWidget> on State<T> {
                     children: [
                       Text(
                         tr('pages.video.widgets.header_mixin.text_be8fe440', [
-                          (plPlayerController.danmakuOpacity * 100)
+                          (plPlayerController.danmakuOpacity.value * 100)
                               .toStringAsFixed(1),
                         ]),
                       ),
@@ -391,7 +393,7 @@ mixin HeaderMixin<T extends StatefulWidget> on State<T> {
                       value: plPlayerController.danmakuOpacity.value,
                       divisions: 100,
                       label:
-                          '${(plPlayerController.danmakuOpacity * 100).toStringAsFixed(1)}%',
+                          '${(plPlayerController.danmakuOpacity.value * 100).toStringAsFixed(1)}%',
                       onChanged: updateOpacity,
                     ),
                   ),
@@ -552,8 +554,8 @@ mixin HeaderMixin<T extends StatefulWidget> on State<T> {
                     ),
                   ),
                   if (!isLive) ...[
-                    Obx(
-                      () => SwitchListTile(
+                    SignalBuilder(
+                      builder: (_) => SwitchListTile(
                         title: Text(
                           tr('pages.video.widgets.header_mixin.text_24dd5d06'),
                         ),
@@ -934,206 +936,213 @@ mixin HeaderMixin<T extends StatefulWidget> on State<T> {
             padding: const EdgeInsets.symmetric(horizontal: 14),
             child: SliderTheme(
               data: sliderTheme,
-              child: Obx(() {
-                final mode = plPlayerController.audioNormalizationMode.value;
-                final enabled = plPlayerController.enableAudioNormalization;
-                final isBewlyMode =
-                    !enabled || mode == AudioNormalization.bewlyCode;
-                final targetLufs = plPlayerController.loudnessTarget.value;
-                final strength = plPlayerController.loudnessStrength.value;
-                final summary = plPlayerController.loudnessActiveSummary;
-                final isAllDefault =
-                    mode == AudioNormalization.bewlyCode &&
-                    targetLufs == AudioNormalization.defaultTargetLufs &&
-                    strength == AudioNormalization.defaultStrength;
+              child: SignalBuilder(
+                builder: (_) {
+                  final mode = plPlayerController.audioNormalizationMode.value;
+                  final enabled = plPlayerController.enableAudioNormalization;
+                  final isBewlyMode =
+                      !enabled || mode == AudioNormalization.bewlyCode;
+                  final targetLufs = plPlayerController.loudnessTarget.value;
+                  final strength = plPlayerController.loudnessStrength.value;
+                  final summary = plPlayerController.loudnessActiveSummary;
+                  final isAllDefault =
+                      mode == AudioNormalization.bewlyCode &&
+                      targetLufs == AudioNormalization.defaultTargetLufs &&
+                      strength == AudioNormalization.defaultStrength;
 
-                return ListView(
-                  padding: EdgeInsets.zero,
-                  children: [
-                    SizedBox(
-                      height: 45,
-                      child: Row(
-                        children: [
-                          iconButton(
-                            tooltip: tr(
-                              'pages.video.widgets.header_mixin.tooltip_4358ed37',
-                            ),
-                            icon: const Icon(Icons.settings_outlined),
-                            onPressed: () {
-                              Get.back();
-                              nav.open(RouteId.loudnessSetting);
-                            },
-                            iconColor: theme.colorScheme.outline,
-                            size: 24,
-                            iconSize: 20,
-                          ),
-                          Expanded(
-                            child: Center(
-                              child: Text(
-                                tr(
-                                  'pages.video.widgets.header_mixin.text_5431dc7b',
-                                ),
-                                style: const TextStyle(fontSize: 14),
-                              ),
-                            ),
-                          ),
-                          iconButton(
-                            tooltip: tr(
-                              'pages.video.widgets.header_mixin.tooltip_ba2e93e7',
-                            ),
-                            icon: const Icon(Icons.refresh),
-                            onPressed: isAllDefault
-                                ? null
-                                : () {
-                                    plPlayerController.resetLoudnessSettings();
-                                    setState(() {});
-                                  },
-                            iconColor: theme.colorScheme.outline,
-                            size: 24,
-                            iconSize: 24,
-                          ),
-                        ],
-                      ),
-                    ),
-                    SwitchListTile(
-                      dense: true,
-                      contentPadding: EdgeInsets.zero,
-                      title: Text(
-                        tr('pages.video.widgets.header_mixin.text_8f7179f4'),
-                        style: const TextStyle(fontSize: 14),
-                      ),
-                      subtitle: Text(
-                        summary.shortStatusText,
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: summary.enabled
-                              ? theme.colorScheme.primary
-                              : theme.colorScheme.outline,
-                        ),
-                      ),
-                      value: enabled,
-                      onChanged: (value) {
-                        plPlayerController.toggleLoudnessBalance(value);
-                        setState(() {});
-                      },
-                    ),
-                    const SizedBox(height: 8),
-                    if (!isBewlyMode)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 12),
+                  return ListView(
+                    padding: EdgeInsets.zero,
+                    children: [
+                      SizedBox(
+                        height: 45,
                         child: Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
+                            iconButton(
+                              tooltip: tr(
+                                'pages.video.widgets.header_mixin.tooltip_4358ed37',
+                              ),
+                              icon: const Icon(Icons.settings_outlined),
+                              onPressed: () {
+                                Get.back();
+                                nav.open(RouteId.loudnessSetting);
+                              },
+                              iconColor: theme.colorScheme.outline,
+                              size: 24,
+                              iconSize: 20,
+                            ),
                             Expanded(
-                              child: Text(
-                                tr(
-                                  'pages.video.widgets.header_mixin.text_304f1135',
-                                  [AudioNormalization.getTitleFromConfig(mode)],
+                              child: Center(
+                                child: Text(
+                                  tr(
+                                    'pages.video.widgets.header_mixin.text_5431dc7b',
+                                  ),
+                                  style: const TextStyle(fontSize: 14),
                                 ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(fontSize: 13),
                               ),
                             ),
-                            TextButton(
-                              onPressed: () {
-                                plPlayerController.setAudioNormalizationMode(
-                                  AudioNormalization.bewlyCode,
-                                );
-                                setState(() {});
-                              },
-                              child: Text(
-                                tr(
-                                  'pages.video.widgets.header_mixin.text_14a73f42',
-                                ),
+                            iconButton(
+                              tooltip: tr(
+                                'pages.video.widgets.header_mixin.tooltip_ba2e93e7',
                               ),
+                              icon: const Icon(Icons.refresh),
+                              onPressed: isAllDefault
+                                  ? null
+                                  : () {
+                                      plPlayerController
+                                          .resetLoudnessSettings();
+                                      setState(() {});
+                                    },
+                              iconColor: theme.colorScheme.outline,
+                              size: 24,
+                              iconSize: 24,
                             ),
                           ],
                         ),
-                      )
-                    else ...[
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text(
-                            tr(
-                              'pages.video.widgets.header_mixin.text_88e3a447',
-                              [targetLufs],
-                            ),
-                          ),
-                          resetBtn(
-                            theme,
-                            '${AudioNormalization.defaultTargetLufs} LUFS',
-                            () {
-                              plPlayerController.resetLoudnessTarget();
-                              setState(() {});
-                            },
-                          ),
-                        ],
                       ),
-                      Padding(
-                        padding: const .symmetric(vertical: 14),
-                        child: Slider(
-                          min: AudioNormalization.minTargetLufs.toDouble(),
-                          max: AudioNormalization.maxTargetLufs.toDouble(),
-                          divisions:
-                              AudioNormalization.maxTargetLufs -
-                              AudioNormalization.minTargetLufs,
-                          value: targetLufs.toDouble(),
-                          label: '$targetLufs LUFS',
-                          onChanged: (value) {
-                            plPlayerController.setLoudnessTarget(value);
-                            setState(() {});
-                          },
+                      SwitchListTile(
+                        dense: true,
+                        contentPadding: EdgeInsets.zero,
+                        title: Text(
+                          tr('pages.video.widgets.header_mixin.text_8f7179f4'),
+                          style: const TextStyle(fontSize: 14),
                         ),
-                      ),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text(
-                            tr(
-                              'pages.video.widgets.header_mixin.text_c21ce017',
-                              [strength],
-                            ),
+                        subtitle: Text(
+                          summary.shortStatusText,
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: summary.enabled
+                                ? theme.colorScheme.primary
+                                : theme.colorScheme.outline,
                           ),
-                          resetBtn(
-                            theme,
-                            '${AudioNormalization.defaultStrength}%',
-                            () {
-                              plPlayerController.resetLoudnessStrength();
+                        ),
+                        value: enabled,
+                        onChanged: (value) {
+                          plPlayerController.toggleLoudnessBalance(value);
+                          setState(() {});
+                        },
+                      ),
+                      const SizedBox(height: 8),
+                      if (!isBewlyMode)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 12),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  tr(
+                                    'pages.video.widgets.header_mixin.text_304f1135',
+                                    [
+                                      AudioNormalization.getTitleFromConfig(
+                                        mode,
+                                      ),
+                                    ],
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(fontSize: 13),
+                                ),
+                              ),
+                              TextButton(
+                                onPressed: () {
+                                  plPlayerController.setAudioNormalizationMode(
+                                    AudioNormalization.bewlyCode,
+                                  );
+                                  setState(() {});
+                                },
+                                child: Text(
+                                  tr(
+                                    'pages.video.widgets.header_mixin.text_14a73f42',
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        )
+                      else ...[
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              tr(
+                                'pages.video.widgets.header_mixin.text_88e3a447',
+                                [targetLufs],
+                              ),
+                            ),
+                            resetBtn(
+                              theme,
+                              '${AudioNormalization.defaultTargetLufs} LUFS',
+                              () {
+                                plPlayerController.resetLoudnessTarget();
+                                setState(() {});
+                              },
+                            ),
+                          ],
+                        ),
+                        Padding(
+                          padding: const .symmetric(vertical: 14),
+                          child: Slider(
+                            min: AudioNormalization.minTargetLufs.toDouble(),
+                            max: AudioNormalization.maxTargetLufs.toDouble(),
+                            divisions:
+                                AudioNormalization.maxTargetLufs -
+                                AudioNormalization.minTargetLufs,
+                            value: targetLufs.toDouble(),
+                            label: '$targetLufs LUFS',
+                            onChanged: (value) {
+                              plPlayerController.setLoudnessTarget(value);
                               setState(() {});
                             },
                           ),
-                        ],
-                      ),
+                        ),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              tr(
+                                'pages.video.widgets.header_mixin.text_c21ce017',
+                                [strength],
+                              ),
+                            ),
+                            resetBtn(
+                              theme,
+                              '${AudioNormalization.defaultStrength}%',
+                              () {
+                                plPlayerController.resetLoudnessStrength();
+                                setState(() {});
+                              },
+                            ),
+                          ],
+                        ),
+                        Padding(
+                          padding: const .symmetric(vertical: 14),
+                          child: Slider(
+                            min: AudioNormalization.minStrength.toDouble(),
+                            max: AudioNormalization.maxStrength.toDouble(),
+                            divisions: 20,
+                            value: strength.toDouble(),
+                            label: '$strength%',
+                            onChanged: (value) {
+                              plPlayerController.setLoudnessStrength(value);
+                              setState(() {});
+                            },
+                          ),
+                        ),
+                      ],
                       Padding(
-                        padding: const .symmetric(vertical: 14),
-                        child: Slider(
-                          min: AudioNormalization.minStrength.toDouble(),
-                          max: AudioNormalization.maxStrength.toDouble(),
-                          divisions: 20,
-                          value: strength.toDouble(),
-                          label: '$strength%',
-                          onChanged: (value) {
-                            plPlayerController.setLoudnessStrength(value);
-                            setState(() {});
-                          },
+                        padding: const EdgeInsets.only(top: 4, bottom: 14),
+                        child: Text(
+                          tr('pages.video.widgets.header_mixin.text_a8da4296'),
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: theme.colorScheme.outline,
+                          ),
                         ),
                       ),
                     ],
-                    Padding(
-                      padding: const EdgeInsets.only(top: 4, bottom: 14),
-                      child: Text(
-                        tr('pages.video.widgets.header_mixin.text_a8da4296'),
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: theme.colorScheme.outline,
-                        ),
-                      ),
-                    ),
-                  ],
-                );
-              }),
+                  );
+                },
+              ),
             ),
           ),
         ),

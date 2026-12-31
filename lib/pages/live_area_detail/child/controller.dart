@@ -1,13 +1,13 @@
 import 'dart:math';
 
-import 'package:pilinarafuture/http/live.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/http/live.dart';
 import 'package:pilinarafuture/models_new/live/live_feed_index/card_data_list_item.dart';
 import 'package:pilinarafuture/models_new/live/live_second_list/data.dart';
 import 'package:pilinarafuture/models_new/live/live_second_list/tag.dart';
 import 'package:pilinarafuture/pages/common/common_list_controller.dart';
+import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/extension/scroll_controller_ext.dart';
-import 'package:get/get.dart';
 
 class LiveAreaChildController
     extends CommonListController<LiveSecondData, CardLiveItem> {
@@ -20,7 +20,7 @@ class LiveAreaChildController
   String? sortType;
 
   // tag
-  final RxInt tagIndex = 0.obs;
+  final Signal<int> tagIndex = signal(0);
   List<LiveSecondTag>? newTags;
 
   @override

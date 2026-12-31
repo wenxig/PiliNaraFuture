@@ -1,24 +1,25 @@
-import 'package:pilinarafuture/i18n/strings.dart';
-
 import 'dart:io' show File;
 
-import 'package:pilinarafuture/common/widgets/button/icon_button.dart';
-import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
-import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
-import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
-import 'package:pilinarafuture/common/widgets/time_picker.dart';
-import 'package:pilinarafuture/models/dynamics/vote_model.dart';
-import 'package:pilinarafuture/pages/dynamics_create_vote/controller.dart';
-import 'package:pilinarafuture/utils/date_utils.dart';
-import 'package:pilinarafuture/utils/extension/file_ext.dart';
-import 'package:pilinarafuture/utils/platform_utils.dart';
-import 'package:pilinarafuture/utils/utils.dart';
 import 'package:easy_debounce/easy_throttle.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart' hide showTimePicker;
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
+import 'package:pilinarafuture/common/widgets/button/icon_button.dart';
+import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
+import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
+import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
+import 'package:pilinarafuture/common/widgets/time_picker.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/models/dynamics/vote_model.dart';
+import 'package:pilinarafuture/pages/dynamics_create_vote/controller.dart';
+import 'package:pilinarafuture/utils/date_utils.dart';
+import 'package:pilinarafuture/utils/extension/file_ext.dart';
+import 'package:pilinarafuture/utils/platform_utils.dart';
+import 'package:pilinarafuture/utils/utils.dart';
 
 class CreateVotePage extends StatefulWidget {
   const CreateVotePage({super.key, this.voteId});
@@ -81,8 +82,8 @@ class _CreateVotePageState extends State<CreateVotePage> {
           const SizedBox(height: 12),
           _buildType(theme),
           const SizedBox(height: 40),
-          Obx(
-            () => _buildInput(
+          SignalBuilder(
+            builder: (_) => _buildInput(
               theme,
               key: ValueKey('${_controller.key}title'),
               initialValue: _controller.title.value,
@@ -95,91 +96,93 @@ class _CreateVotePageState extends State<CreateVotePage> {
             ),
           ),
           divider,
-          Obx(
-            () => _buildInput(
+          SignalBuilder(
+            builder: (_) => _buildInput(
               theme,
               key: ValueKey('${_controller.key}desc'),
               initialValue: _controller.desc.value,
-              onChanged: _controller.desc.call,
+              onChanged: _controller.desc.set,
               desc: '投票说明',
               inputFormatters: [LengthLimitingTextInputFormatter(100)],
             ),
           ),
           divider,
           const SizedBox(height: 40),
-          Obx(() {
-            final showImg = _controller.type.value == 1;
-            final showDel = _controller.options.length > 2;
-            List<Widget> children = [];
-            for (int i = 0; i < _controller.options.length; i++) {
-              final e = _controller.options[i];
-              children
-                ..add(
-                  _buildInput(
-                    theme,
-                    key: ObjectKey(e),
-                    showDel: showDel,
-                    onDel: () {
-                      FocusManager.instance.primaryFocus?.unfocus();
-                      _controller.onDel(i);
-                    },
-                    showImg: showImg,
-                    imgUrl: e.imgUrl,
-                    onPickImg: () => EasyThrottle.throttle(
-                      'picImg',
-                      const Duration(milliseconds: 500),
-                      () => _onPickImg(i),
-                    ),
-                    initialValue: e.optDesc,
-                    onChanged: (value) => _controller
-                      ..options[i].optDesc = value
-                      ..updateCanCreate(),
-                    desc: '选项${i + 1}',
-                    hintText: tr(
-                      'pages.dynamics_create_vote.view.hinttext_729a6d65',
-                    ),
-                    inputFormatters: [LengthLimitingTextInputFormatter(20)],
-                  ),
-                )
-                ..add(divider);
-            }
-            return Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                ...children,
-                if (_controller.options.length < 20)
-                  FilledButton(
-                    onPressed: () => _controller
-                      ..options.add(Option(optDesc: '', imgUrl: ''))
-                      ..updateCanCreate(),
-                    style: FilledButton.styleFrom(
-                      minimumSize: Size.zero,
-                      padding: const EdgeInsets.only(
-                        left: 10,
-                        right: 14,
-                        top: 4,
-                        bottom: 4,
+          SignalBuilder(
+            builder: (_) {
+              final showImg = _controller.type.value == 1;
+              final showDel = _controller.options.length > 2;
+              List<Widget> children = [];
+              for (int i = 0; i < _controller.options.length; i++) {
+                final e = _controller.options[i];
+                children
+                  ..add(
+                    _buildInput(
+                      theme,
+                      key: ObjectKey(e),
+                      showDel: showDel,
+                      onDel: () {
+                        FocusManager.instance.primaryFocus?.unfocus();
+                        _controller.onDel(i);
+                      },
+                      showImg: showImg,
+                      imgUrl: e.imgUrl,
+                      onPickImg: () => EasyThrottle.throttle(
+                        'picImg',
+                        const Duration(milliseconds: 500),
+                        () => _onPickImg(i),
                       ),
-                      visualDensity: .standard,
-                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      foregroundColor: theme.colorScheme.onSurfaceVariant,
-                      backgroundColor: theme.colorScheme.onInverseSurface,
+                      initialValue: e.optDesc,
+                      onChanged: (value) => _controller
+                        ..options[i].optDesc = value
+                        ..updateCanCreate(),
+                      desc: '选项${i + 1}',
+                      hintText: tr(
+                        'pages.dynamics_create_vote.view.hinttext_729a6d65',
+                      ),
+                      inputFormatters: [LengthLimitingTextInputFormatter(20)],
                     ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(Icons.add, size: 16),
-                        Text(
-                          tr('pages.dynamics_create_vote.view.text_bf10c06f'),
-                          style: const TextStyle(fontSize: 13),
+                  )
+                  ..add(divider);
+              }
+              return Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  ...children,
+                  if (_controller.options.length < 20)
+                    FilledButton(
+                      onPressed: () => _controller
+                        ..options.add(Option(optDesc: '', imgUrl: ''))
+                        ..updateCanCreate(),
+                      style: FilledButton.styleFrom(
+                        minimumSize: Size.zero,
+                        padding: const EdgeInsets.only(
+                          left: 10,
+                          right: 14,
+                          top: 4,
+                          bottom: 4,
                         ),
-                      ],
+                        visualDensity: .standard,
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        foregroundColor: theme.colorScheme.onSurfaceVariant,
+                        backgroundColor: theme.colorScheme.onInverseSurface,
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(Icons.add, size: 16),
+                          Text(
+                            tr('pages.dynamics_create_vote.view.text_bf10c06f'),
+                            style: const TextStyle(fontSize: 13),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-              ],
-            );
-          }),
+                ],
+              );
+            },
+          ),
           const SizedBox(height: 40),
           Row(
             spacing: 12,
@@ -191,49 +194,53 @@ class _CreateVotePageState extends State<CreateVotePage> {
                   style: _leadingStyle,
                 ),
               ),
-              Obx(() {
-                final choiceCnt = _controller.choiceCnt.value;
-                final choices = List.generate(
-                  _controller.options.length,
-                  (i) => i + 1,
-                );
-                return Listener(
-                  onPointerDown: (_) =>
-                      FocusManager.instance.primaryFocus?.unfocus(),
-                  child: StaticPopupMenuButton<int>(
-                    initialValue: choiceCnt,
-                    requestFocus: false,
-                    onSelected: _controller.choiceCnt.call,
-                    itemBuilder: (context) {
-                      return choices
-                          .map(
-                            (e) => PopupMenuItem(
-                              value: e,
-                              child: Text(
-                                e == 1
-                                    ? tr(
-                                        'pages.dynamics_create_vote.view.text_4214b9af',
-                                      )
-                                    : tr(
-                                        'pages.dynamics_create_vote.view.text_b6831e17',
-                                        [e],
-                                      ),
+              SignalBuilder(
+                builder: (_) {
+                  final choiceCnt = _controller.choiceCnt.value;
+                  final choices = List.generate(
+                    _controller.options.length,
+                    (i) => i + 1,
+                  );
+                  return Listener(
+                    onPointerDown: (_) =>
+                        FocusManager.instance.primaryFocus?.unfocus(),
+                    child: StaticPopupMenuButton<int>(
+                      initialValue: choiceCnt,
+                      requestFocus: false,
+                      onSelected: _controller.choiceCnt.set,
+                      itemBuilder: (context) {
+                        return choices
+                            .map(
+                              (e) => PopupMenuItem(
+                                value: e,
+                                child: Text(
+                                  e == 1
+                                      ? tr(
+                                          'pages.dynamics_create_vote.view.text_4214b9af',
+                                        )
+                                      : tr(
+                                          'pages.dynamics_create_vote.view.text_b6831e17',
+                                          [e],
+                                        ),
+                                ),
                               ),
-                            ),
-                          )
-                          .toList();
-                    },
-                    child: Text(
-                      choiceCnt == 1
-                          ? tr('pages.dynamics_create_vote.view.text_209beb5e')
-                          : tr(
-                              'pages.dynamics_create_vote.view.text_b6831e17',
-                              [choiceCnt],
-                            ),
+                            )
+                            .toList();
+                      },
+                      child: Text(
+                        choiceCnt == 1
+                            ? tr(
+                                'pages.dynamics_create_vote.view.text_209beb5e',
+                              )
+                            : tr(
+                                'pages.dynamics_create_vote.view.text_b6831e17',
+                                [choiceCnt],
+                              ),
+                      ),
                     ),
-                  ),
-                );
-              }),
+                  );
+                },
+              ),
             ],
           ),
           const SizedBox(height: 4),
@@ -288,8 +295,8 @@ class _CreateVotePageState extends State<CreateVotePage> {
                 },
                 child: Padding(
                   padding: const EdgeInsets.symmetric(vertical: 4),
-                  child: Obx(
-                    () => Text(
+                  child: SignalBuilder(
+                    builder: (_) => Text(
                       DateFormatUtils.longFormatD.format(
                         _controller.endtime.value,
                       ),
@@ -301,13 +308,17 @@ class _CreateVotePageState extends State<CreateVotePage> {
           ),
           divider,
           const SizedBox(height: 40),
-          Obx(() {
-            final canCreate = _controller.canCreate.value;
-            return FilledButton.tonal(
-              onPressed: canCreate ? _controller.onCreate : null,
-              child: Text(tr('pages.dynamics_create_vote.view.text_e5b9135b')),
-            );
-          }),
+          SignalBuilder(
+            builder: (_) {
+              final canCreate = _controller.canCreate.value;
+              return FilledButton.tonal(
+                onPressed: canCreate ? _controller.onCreate : null,
+                child: Text(
+                  tr('pages.dynamics_create_vote.view.text_e5b9135b'),
+                ),
+              );
+            },
+          ),
         ],
       ),
     );
@@ -372,77 +383,79 @@ class _CreateVotePageState extends State<CreateVotePage> {
     );
   }
 
-  Widget _buildType(ThemeData theme) => Obx(() {
-    return Row(
-      spacing: 16,
-      children: List.generate(2, (index) {
-        final isEnable = index == _controller.type.value;
-        final style = TextButton.styleFrom(
-          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-          visualDensity: VisualDensity.compact,
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 17),
-          shape: RoundedRectangleBorder(
-            side: BorderSide(
-              color: isEnable
-                  ? theme.colorScheme.secondary
-                  : theme.colorScheme.outline,
+  Widget _buildType(ThemeData theme) => SignalBuilder(
+    builder: (_) {
+      return Row(
+        spacing: 16,
+        children: List.generate(2, (index) {
+          final isEnable = index == _controller.type.value;
+          final style = TextButton.styleFrom(
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            visualDensity: VisualDensity.compact,
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 17),
+            shape: RoundedRectangleBorder(
+              side: BorderSide(
+                color: isEnable
+                    ? theme.colorScheme.secondary
+                    : theme.colorScheme.outline,
+              ),
+              borderRadius: const BorderRadius.all(Radius.circular(6)),
             ),
-            borderRadius: const BorderRadius.all(Radius.circular(6)),
-          ),
-          backgroundColor: isEnable
-              ? theme.colorScheme.secondaryContainer
-              : Colors.transparent,
-          foregroundColor: isEnable
-              ? theme.colorScheme.onSecondaryContainer
-              : theme.colorScheme.onSurfaceVariant,
-        );
-        Widget child = TextButton(
-          style: style,
-          onPressed: () => _controller
-            ..type.value = index
-            ..updateCanCreate(),
-          child: Text(
-            tr('pages.dynamics_create_vote.view.text_10420a54', [
-              [
-                tr('pages.dynamics_create_vote.view.argument_14b69bd6'),
-                tr('pages.dynamics_create_vote.view.argument_d24c10d3'),
-              ][index],
-            ]),
-            style: const TextStyle(fontSize: 14, height: 1),
-            strutStyle: const StrutStyle(height: 1, leading: 0, fontSize: 14),
-          ),
-        );
-        if (isEnable) {
-          child = Stack(
-            clipBehavior: Clip.none,
-            children: [
-              child,
-              Positioned(
-                right: 0,
-                bottom: 0,
-                child: Container(
-                  padding: const EdgeInsets.all(1),
-                  decoration: BoxDecoration(
-                    borderRadius: const BorderRadius.only(
-                      topLeft: Radius.circular(4),
-                      bottomRight: Radius.circular(6),
+            backgroundColor: isEnable
+                ? theme.colorScheme.secondaryContainer
+                : Colors.transparent,
+            foregroundColor: isEnable
+                ? theme.colorScheme.onSecondaryContainer
+                : theme.colorScheme.onSurfaceVariant,
+          );
+          Widget child = TextButton(
+            style: style,
+            onPressed: () => _controller
+              ..type.value = index
+              ..updateCanCreate(),
+            child: Text(
+              tr('pages.dynamics_create_vote.view.text_10420a54', [
+                [
+                  tr('pages.dynamics_create_vote.view.argument_14b69bd6'),
+                  tr('pages.dynamics_create_vote.view.argument_d24c10d3'),
+                ][index],
+              ]),
+              style: const TextStyle(fontSize: 14, height: 1),
+              strutStyle: const StrutStyle(height: 1, leading: 0, fontSize: 14),
+            ),
+          );
+          if (isEnable) {
+            child = Stack(
+              clipBehavior: Clip.none,
+              children: [
+                child,
+                Positioned(
+                  right: 0,
+                  bottom: 0,
+                  child: Container(
+                    padding: const EdgeInsets.all(1),
+                    decoration: BoxDecoration(
+                      borderRadius: const BorderRadius.only(
+                        topLeft: Radius.circular(4),
+                        bottomRight: Radius.circular(6),
+                      ),
+                      color: theme.colorScheme.primary,
                     ),
-                    color: theme.colorScheme.primary,
-                  ),
-                  child: Icon(
-                    size: 10,
-                    Icons.check,
-                    color: theme.colorScheme.onPrimary,
+                    child: Icon(
+                      size: 10,
+                      Icons.check,
+                      color: theme.colorScheme.onPrimary,
+                    ),
                   ),
                 ),
-              ),
-            ],
-          );
-        }
-        return child;
-      }),
-    );
-  });
+              ],
+            );
+          }
+          return child;
+        }),
+      );
+    },
+  );
 
   Future<void> _onPickImg(int index) async {
     try {

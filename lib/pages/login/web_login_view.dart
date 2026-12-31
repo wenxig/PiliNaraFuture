@@ -1,16 +1,16 @@
-import 'package:pilinarafuture/i18n/strings.dart';
-
 import 'dart:collection';
 
-import 'package:pilinarafuture/utils/platform_utils.dart';
+import 'package:flutter_inappwebview/flutter_inappwebview.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+import 'package:url_launcher/url_launcher.dart';
 
 import 'package:pilinarafuture/http/browser_ua.dart';
-import 'package:pilinarafuture/platform/webview.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/pages/login/controller.dart';
-import 'package:material_ui/material_ui.dart';
-import 'package:flutter_inappwebview/flutter_inappwebview.dart';
-import 'package:get/get.dart';
-import 'package:url_launcher/url_launcher.dart';
+import 'package:pilinarafuture/platform/webview.dart';
+import 'package:pilinarafuture/state/signals.dart';
+import 'package:pilinarafuture/utils/platform_utils.dart';
 
 class WebLoginView extends StatefulWidget {
   const WebLoginView({
@@ -111,7 +111,7 @@ class _WebLoginViewState extends State<WebLoginView>
     'sinaweibo',
   };
 
-  final RxDouble _progress = 0.0.obs;
+  final Signal<double> _progress = signal(0.0);
 
   @override
   void initState() {
@@ -207,8 +207,8 @@ class _WebLoginViewState extends State<WebLoginView>
                   return NavigationActionPolicy.ALLOW;
                 },
               ),
-              Obx(
-                () => _progress.value < 1
+              SignalBuilder(
+                builder: (_) => _progress.value < 1
                     ? LinearProgressIndicator(value: _progress.value)
                     : const SizedBox.shrink(),
               ),

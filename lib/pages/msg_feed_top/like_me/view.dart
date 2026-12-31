@@ -1,7 +1,7 @@
-import 'package:pilinarafuture/common/widgets/video_card/cover_flight.dart';
-import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/router/navigation.dart';
+import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart' hide ListTile;
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
 import 'package:pilinarafuture/common/skeleton/msg_feed_top.dart';
 import 'package:pilinarafuture/common/sliver_single_child_delegate.dart';
 import 'package:pilinarafuture/common/widgets/dialog/dialog.dart';
@@ -10,19 +10,21 @@ import 'package:pilinarafuture/common/widgets/flutter/list_tile.dart';
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
-import 'package:pilinarafuture/domain/tuples.dart';
+import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
+import 'package:pilinarafuture/common/widgets/video_card/cover_flight.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/domain/tuples.dart';
 import 'package:pilinarafuture/grpc/bilibili/app/im/v1.pbenum.dart'
     show IMSettingType;
-import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/msg/msg_like/item.dart';
 import 'package:pilinarafuture/pages/msg_feed_top/like_me/controller.dart';
 import 'package:pilinarafuture/pages/whisper_settings/view.dart';
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/utils/app_scheme.dart';
 import 'package:pilinarafuture/utils/date_utils.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart' hide ListTile;
 
 class LikeMePage extends StatefulWidget {
   const LikeMePage({super.key});
@@ -65,8 +67,9 @@ class _LikeMePageState extends State<LikeMePage> {
               padding: EdgeInsets.only(
                 bottom: MediaQuery.viewPaddingOf(context).bottom + 100,
               ),
-              sliver: Obx(
-                () => _buildBody(theme, _likeMeController.loadingState.value),
+              sliver: SignalBuilder(
+                builder: (_) =>
+                    _buildBody(theme, _likeMeController.loadingState.value),
               ),
             ),
           ],

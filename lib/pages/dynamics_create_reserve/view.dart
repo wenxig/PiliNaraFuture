@@ -1,15 +1,17 @@
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
-import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
-import 'package:pilinarafuture/common/widgets/time_picker.dart';
-import 'package:pilinarafuture/pages/dynamics_create_reserve/controller.dart';
-import 'package:pilinarafuture/utils/date_utils.dart';
-import 'package:pilinarafuture/utils/utils.dart';
 import 'package:flutter/services.dart'
     show TextInputFormatter, LengthLimitingTextInputFormatter;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart' hide showTimePicker;
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
+import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
+import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
+import 'package:pilinarafuture/common/widgets/time_picker.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/pages/dynamics_create_reserve/controller.dart';
+import 'package:pilinarafuture/utils/date_utils.dart';
+import 'package:pilinarafuture/utils/utils.dart';
 
 class CreateReservePage extends StatefulWidget {
   const CreateReservePage({super.key, this.sid});
@@ -71,11 +73,11 @@ class _CreateReservePageState extends State<CreateReservePage> {
                   style: _leadingStyle,
                 ),
               ),
-              Obx(
-                () => StaticPopupMenuButton(
+              SignalBuilder(
+                builder: (_) => StaticPopupMenuButton(
                   requestFocus: false,
                   initialValue: _controller.subType.value,
-                  onSelected: _controller.subType.call,
+                  onSelected: _controller.subType.set,
                   itemBuilder: (context) {
                     return [
                       PopupMenuItem(
@@ -159,8 +161,8 @@ class _CreateReservePageState extends State<CreateReservePage> {
                   },
                   child: Padding(
                     padding: const EdgeInsets.symmetric(vertical: 4),
-                    child: Obx(
-                      () => Text(
+                    child: SignalBuilder(
+                      builder: (_) => Text(
                         DateFormatUtils.longFormatD.format(
                           _controller.date.value,
                         ),
@@ -172,8 +174,8 @@ class _CreateReservePageState extends State<CreateReservePage> {
             ],
           ),
           ...divider,
-          Obx(
-            () => _buildInput(
+          SignalBuilder(
+            builder: (_) => _buildInput(
               theme,
               key: ValueKey(_controller.key),
               initialValue: _controller.title.value,
@@ -189,16 +191,18 @@ class _CreateReservePageState extends State<CreateReservePage> {
           ),
           ...divider,
           const SizedBox(height: 25),
-          Obx(() {
-            return FilledButton.tonal(
-              onPressed: _controller.canCreate.value
-                  ? _controller.onCreate
-                  : null,
-              child: Text(
-                tr('pages.dynamics_create_reserve.view.text_97b1205d'),
-              ),
-            );
-          }),
+          SignalBuilder(
+            builder: (_) {
+              return FilledButton.tonal(
+                onPressed: _controller.canCreate.value
+                    ? _controller.onCreate
+                    : null,
+                child: Text(
+                  tr('pages.dynamics_create_reserve.view.text_97b1205d'),
+                ),
+              );
+            },
+          ),
         ],
       ),
     );

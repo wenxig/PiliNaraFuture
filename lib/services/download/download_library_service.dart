@@ -1,16 +1,18 @@
 import 'dart:async' show unawaited;
 import 'dart:io' show Directory;
 
+import 'package:collection/collection.dart';
+import 'package:get/get.dart';
+
 import 'package:pilinarafuture/models_new/download/bili_download_entry_info.dart';
 import 'package:pilinarafuture/models_new/download/download_info.dart';
 import 'package:pilinarafuture/models_new/download/download_playback.dart';
 import 'package:pilinarafuture/services/download/download_folder_service.dart';
 import 'package:pilinarafuture/services/download/download_index.dart';
 import 'package:pilinarafuture/services/download/download_service.dart';
+import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/storage/boxes.dart';
 import 'package:pilinarafuture/utils/storage_key.dart';
-import 'package:collection/collection.dart';
-import 'package:get/get.dart';
 
 /// 离线缓存的派生视图与续播状态。
 ///
@@ -29,9 +31,9 @@ class DownloadLibraryService extends GetxService {
 
   final flagNotifier = SetNotifier();
 
-  final seasons = RxList<DownloadSeasonInfo>();
+  final seasons = ListSignal<DownloadSeasonInfo>([]);
 
-  final continueTarget = Rxn<DownloadContinueTarget>();
+  final continueTarget = Signal<DownloadContinueTarget?>(null);
 
   late final Future<void> waitForInitialization;
 

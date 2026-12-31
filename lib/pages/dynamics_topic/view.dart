@@ -1,19 +1,27 @@
-import 'package:pilinarafuture/utils/storage_pref.dart';
-import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/router/navigation.dart';
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
+import 'package:get/get.dart';
+import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
 import 'package:pilinarafuture/common/assets.dart';
 import 'package:pilinarafuture/common/widgets/custom_icon.dart';
 import 'package:pilinarafuture/common/widgets/dynamic_sliver_app_bar/dynamic_sliver_app_bar.dart';
 import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
-import 'package:pilinarafuture/domain/tuples.dart';
+import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/selection_text.dart';
 import 'package:pilinarafuture/common/widgets/sliver/sliver_pinned_header.dart';
-import 'package:pilinarafuture/http/constants.dart';
+import 'package:pilinarafuture/design/image_dimensions.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/domain/tuples.dart';
+import 'package:pilinarafuture/http/constants.dart';
+import 'package:pilinarafuture/http/web_theme.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/dynamic/dyn_topic_feed/fold_card_item.dart';
 import 'package:pilinarafuture/models_new/dynamic/dyn_topic_feed/item.dart';
 import 'package:pilinarafuture/models_new/dynamic/dyn_topic_top/top_details.dart';
@@ -21,20 +29,14 @@ import 'package:pilinarafuture/pages/common/fab_mixin.dart';
 import 'package:pilinarafuture/pages/dynamics/widgets/dynamic_panel.dart';
 import 'package:pilinarafuture/pages/dynamics_create/view.dart';
 import 'package:pilinarafuture/pages/dynamics_topic/controller.dart';
-import 'package:pilinarafuture/design/image_dimensions.dart';
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/utils/extension/theme_ext.dart';
 import 'package:pilinarafuture/utils/num_utils.dart';
 import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:pilinarafuture/utils/share_utils.dart';
-import 'package:pilinarafuture/http/web_theme.dart';
+import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 import 'package:pilinarafuture/utils/waterfall.dart';
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
-import 'package:font_awesome_flutter/font_awesome_flutter.dart';
-import 'package:get/get.dart';
-import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
-import 'package:material_ui/material_ui.dart';
 
 class DynTopicPage extends StatefulWidget {
   const DynTopicPage({super.key, required this.id, this.name});
@@ -71,62 +73,68 @@ class _DynTopicPageState extends State<DynTopicPage>
             controller: _controller.scrollController,
             physics: const AlwaysScrollableScrollPhysics(),
             slivers: [
-              Obx(
-                () => _buildAppBar(
+              SignalBuilder(
+                builder: (_) => _buildAppBar(
                   colorScheme,
                   padding,
                   _controller.topState.value,
                 ),
               ),
-              Obx(() {
-                final allSortBy = _controller.topicSortByConf.value?.allSortBy;
-                if (allSortBy != null && allSortBy.isNotEmpty) {
-                  return SliverPinnedHeader(
-                    backgroundColor: colorScheme.surface,
-                    child: Padding(
-                      padding: EdgeInsets.only(
-                        left: 12 + padding.left,
-                        top: 6,
-                        bottom: 6,
+              SignalBuilder(
+                builder: (_) {
+                  final allSortBy =
+                      _controller.topicSortByConf.value?.allSortBy;
+                  if (allSortBy != null && allSortBy.isNotEmpty) {
+                    return SliverPinnedHeader(
+                      backgroundColor: colorScheme.surface,
+                      child: Padding(
+                        padding: EdgeInsets.only(
+                          left: 12 + padding.left,
+                          top: 6,
+                          bottom: 6,
+                        ),
+                        child: Builder(
+                          builder: (context) {
+                            return ToggleButtons(
+                              fillColor: colorScheme.secondaryContainer,
+                              selectedColor: colorScheme.onSecondaryContainer,
+                              constraints: const BoxConstraints(
+                                minWidth: 54,
+                                minHeight: 24,
+                              ),
+                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                              borderRadius: const .all(.circular(25)),
+                              onPressed: (index) {
+                                _controller.onSort(allSortBy[index].sortBy!);
+                                (context as Element).markNeedsBuild();
+                              },
+                              isSelected: allSortBy
+                                  .map((e) => e.sortBy == _controller.sortBy)
+                                  .toList(),
+                              children: allSortBy.map((e) {
+                                return Text(
+                                  e.sortName!,
+                                  style: const TextStyle(
+                                    fontSize: 13,
+                                    height: 1,
+                                  ),
+                                  strutStyle: const StrutStyle(
+                                    height: 1,
+                                    leading: 0,
+                                    fontSize: 13,
+                                  ),
+                                  textScaler: TextScaler.noScaling,
+                                );
+                              }).toList(),
+                            );
+                          },
+                        ),
                       ),
-                      child: Builder(
-                        builder: (context) {
-                          return ToggleButtons(
-                            fillColor: colorScheme.secondaryContainer,
-                            selectedColor: colorScheme.onSecondaryContainer,
-                            constraints: const BoxConstraints(
-                              minWidth: 54,
-                              minHeight: 24,
-                            ),
-                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                            borderRadius: const .all(.circular(25)),
-                            onPressed: (index) {
-                              _controller.onSort(allSortBy[index].sortBy!);
-                              (context as Element).markNeedsBuild();
-                            },
-                            isSelected: allSortBy
-                                .map((e) => e.sortBy == _controller.sortBy)
-                                .toList(),
-                            children: allSortBy.map((e) {
-                              return Text(
-                                e.sortName!,
-                                style: const TextStyle(fontSize: 13, height: 1),
-                                strutStyle: const StrutStyle(
-                                  height: 1,
-                                  leading: 0,
-                                  fontSize: 13,
-                                ),
-                                textScaler: TextScaler.noScaling,
-                              );
-                            }).toList(),
-                          );
-                        },
-                      ),
-                    ),
-                  );
-                }
-                return const SliverToBoxAdapter();
-              }),
+                    );
+                  }
+                  return const SliverToBoxAdapter();
+                },
+              ),
               SliverPadding(
                 padding: EdgeInsets.only(
                   left: padding.left,
@@ -134,7 +142,9 @@ class _DynTopicPageState extends State<DynTopicPage>
                   bottom: padding.bottom + 100,
                 ),
                 sliver: buildPage(
-                  Obx(() => _buildBody(_controller.loadingState.value)),
+                  SignalBuilder(
+                    builder: (_) => _buildBody(_controller.loadingState.value),
+                  ),
                 ),
               ),
             ],

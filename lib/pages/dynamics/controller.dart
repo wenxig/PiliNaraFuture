@@ -1,7 +1,12 @@
 import 'dart:async';
 
-import 'package:pilinarafuture/http/dynamics.dart';
+import 'package:easy_debounce/easy_throttle.dart';
+import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart' show TabController;
+
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/http/dynamics.dart';
 import 'package:pilinarafuture/models/common/dynamic/dynamics_type.dart';
 import 'package:pilinarafuture/models/dynamics/up.dart';
 import 'package:pilinarafuture/pages/common/common_data_controller.dart';
@@ -9,13 +14,10 @@ import 'package:pilinarafuture/pages/dynamics_tab/controller.dart';
 import 'package:pilinarafuture/services/account_service.dart';
 import 'package:pilinarafuture/services/dynamic_up_read_service.dart';
 import 'package:pilinarafuture/services/logger.dart';
-import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/extension/scroll_controller_ext.dart';
 import 'package:pilinarafuture/utils/extension/string_ext.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
-import 'package:easy_debounce/easy_throttle.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart' show TabController;
 
 class DynamicsController
     extends CommonDataController<FollowUpModel, FollowUpModel>
@@ -243,7 +245,7 @@ class DynamicsController
             !isClosed &&
             generation == _upListGeneration &&
             account == activeAccounts.main.mid,
-        onChange: loadingState.refresh,
+        onChange: loadingState.notifyMutation,
       );
     }
 
@@ -275,7 +277,7 @@ class DynamicsController
         }
         loadingState
           ..value.data.addAllUpList(upList)
-          ..refresh();
+          ..notifyMutation();
       }
     }
 

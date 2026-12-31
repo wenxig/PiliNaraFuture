@@ -1,12 +1,15 @@
-import 'package:pilinarafuture/design/load_feedback.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/common/widgets/custom_icon.dart';
-import 'package:pilinarafuture/common/widgets/view_insets_safe_area.dart';
-import 'package:pilinarafuture/http/pgc.dart';
-import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
+import 'package:pilinarafuture/common/widgets/custom_icon.dart';
+import 'package:pilinarafuture/common/widgets/view_insets_safe_area.dart';
+import 'package:pilinarafuture/design/load_feedback.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/http/pgc.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/state/signals.dart';
 
 class PgcReviewPostPanel extends StatefulWidget {
   const PgcReviewPostPanel({
@@ -31,9 +34,9 @@ class PgcReviewPostPanel extends StatefulWidget {
 
 class _PgcReviewPostPanelState extends State<PgcReviewPostPanel> {
   late final TextEditingController _controller;
-  late final RxInt _score = (widget.score ?? 0).obs;
-  late final RxBool _shareFeed = false.obs;
-  late final RxBool _enablePost = _isMod.obs;
+  late final Signal<int> _score = signal((widget.score ?? 0));
+  late final Signal<bool> _shareFeed = signal(false);
+  late final Signal<bool> _enablePost = signal(_isMod);
   late final _isMod = widget.reviewId != null;
 
   @override
@@ -48,7 +51,7 @@ class _PgcReviewPostPanelState extends State<PgcReviewPostPanel> {
     super.dispose();
   }
 
-  final _preview = RxnInt();
+  final _preview = Signal<int?>(null);
   void _onScore(int stars) {
     _enablePost.value = true;
     _score.value = stars;
@@ -103,8 +106,8 @@ class _PgcReviewPostPanelState extends State<PgcReviewPostPanel> {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: List.generate(5, (index) {
-                    return Obx(
-                      () => index < (_preview.value ?? _score.value)
+                    return SignalBuilder(
+                      builder: (_) => index < (_preview.value ?? _score.value)
                           ? const Icon(
                               CustomIcons.star_favorite_solid,
                               size: 50,
@@ -123,25 +126,27 @@ class _PgcReviewPostPanelState extends State<PgcReviewPostPanel> {
           ),
         ),
         Center(
-          child: Obx(() {
-            final score = _preview.value ?? _score.value;
-            return Text(
-              switch (score) {
-                1 => tr('pages.pgc_review.post.view.text_00856ed4'),
-                2 => tr('pages.pgc_review.post.view.text_895dcef3'),
-                3 => tr('pages.pgc_review.post.view.text_a3d27cb3'),
-                4 => tr('pages.pgc_review.post.view.text_38e5b024'),
-                5 => tr('pages.pgc_review.post.view.text_2ea731cc'),
-                _ => tr('pages.pgc_review.post.view.text_8ab77ce4'),
-              },
-              style: TextStyle(
-                fontSize: 16,
-                color: score == 0
-                    ? theme.colorScheme.outline
-                    : const Color(0xFFFFAD35),
-              ),
-            );
-          }),
+          child: SignalBuilder(
+            builder: (_) {
+              final score = _preview.value ?? _score.value;
+              return Text(
+                switch (score) {
+                  1 => tr('pages.pgc_review.post.view.text_00856ed4'),
+                  2 => tr('pages.pgc_review.post.view.text_895dcef3'),
+                  3 => tr('pages.pgc_review.post.view.text_a3d27cb3'),
+                  4 => tr('pages.pgc_review.post.view.text_38e5b024'),
+                  5 => tr('pages.pgc_review.post.view.text_2ea731cc'),
+                  _ => tr('pages.pgc_review.post.view.text_8ab77ce4'),
+                },
+                style: TextStyle(
+                  fontSize: 16,
+                  color: score == 0
+                      ? theme.colorScheme.outline
+                      : const Color(0xFFFFAD35),
+                ),
+              );
+            },
+          ),
         ),
         Flexible(
           child: Padding(
@@ -161,29 +166,31 @@ class _PgcReviewPostPanelState extends State<PgcReviewPostPanel> {
             padding: const EdgeInsets.only(left: 12, right: 12, bottom: 12),
             child: GestureDetector(
               behavior: .opaque,
-              onTap: _shareFeed.toggle,
-              child: Obx(() {
-                final shareFeed = _shareFeed.value;
-                Color color = shareFeed
-                    ? theme.colorScheme.primary
-                    : theme.colorScheme.outline;
-                return Row(
-                  mainAxisSize: .min,
-                  children: [
-                    Icon(
-                      size: 22,
-                      shareFeed
-                          ? Icons.check_box_outlined
-                          : Icons.check_box_outline_blank_outlined,
-                      color: color,
-                    ),
-                    Text(
-                      tr('pages.pgc_review.post.view.text_7d9a3ea0'),
-                      style: TextStyle(color: color),
-                    ),
-                  ],
-                );
-              }),
+              onTap: _shareFeed.invert,
+              child: SignalBuilder(
+                builder: (_) {
+                  final shareFeed = _shareFeed.value;
+                  Color color = shareFeed
+                      ? theme.colorScheme.primary
+                      : theme.colorScheme.outline;
+                  return Row(
+                    mainAxisSize: .min,
+                    children: [
+                      Icon(
+                        size: 22,
+                        shareFeed
+                            ? Icons.check_box_outlined
+                            : Icons.check_box_outline_blank_outlined,
+                        color: color,
+                      ),
+                      Text(
+                        tr('pages.pgc_review.post.view.text_7d9a3ea0'),
+                        style: TextStyle(color: color),
+                      ),
+                    ],
+                  );
+                },
+              ),
             ),
           ),
         ViewInsetsSafeArea(
@@ -204,8 +211,8 @@ class _PgcReviewPostPanelState extends State<PgcReviewPostPanel> {
                 ),
               ),
             ),
-            child: Obx(
-              () => FilledButton.tonal(
+            child: SignalBuilder(
+              builder: (_) => FilledButton.tonal(
                 style: FilledButton.styleFrom(
                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   padding: EdgeInsets.zero,

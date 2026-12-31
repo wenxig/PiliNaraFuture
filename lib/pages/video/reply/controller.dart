@@ -1,25 +1,27 @@
-import 'package:pilinarafuture/models/video_reply_preview.dart';
-import 'package:pilinarafuture/models/common/reply/reply_sort_type.dart';
-import 'package:pilinarafuture/common/widgets/scaffold/mini_scaffold.dart';
-import 'package:pilinarafuture/models/common/video/video_type.dart';
+import 'package:easy_debounce/easy_throttle.dart';
 import 'package:fixnum/fixnum.dart' show Int64;
+import 'package:flutter/foundation.dart' show kDebugMode;
+import 'package:flutter/widgets.dart'
+    show BoxConstraints, GlobalKey, WidgetsBinding;
+import 'package:get/get.dart';
+
+import 'package:pilinarafuture/common/widgets/scaffold/mini_scaffold.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
     show MainListReply, ReplyInfo;
 import 'package:pilinarafuture/grpc/reply.dart';
-import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/models/common/reply/reply_sort_type.dart';
+import 'package:pilinarafuture/models/common/video/video_type.dart';
+import 'package:pilinarafuture/models/video_reply_preview.dart';
 import 'package:pilinarafuture/models_new/dynamic/dyn_mention/item.dart';
 import 'package:pilinarafuture/pages/common/reply/fold/reply_fold_mixin.dart';
 import 'package:pilinarafuture/pages/common/reply/reply_controller.dart';
 import 'package:pilinarafuture/pages/common/reply/vote/reply_vote_mixin.dart';
 import 'package:pilinarafuture/pages/video/controller.dart';
 import 'package:pilinarafuture/pages/video/reply_reply/view.dart';
+import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/id_utils.dart';
 import 'package:pilinarafuture/utils/reply_scheme_helper.dart';
-import 'package:flutter/foundation.dart' show kDebugMode;
-import 'package:flutter/widgets.dart'
-    show BoxConstraints, GlobalKey, WidgetsBinding;
-import 'package:easy_debounce/easy_throttle.dart';
-import 'package:get/get.dart';
 
 class VideoReplyController extends ReplyController<MainListReply>
     with
@@ -105,7 +107,7 @@ class VideoReplyController extends ReplyController<MainListReply>
       final match = preview.locate(rows);
       if (match != null) {
         onAnimRootReply(match);
-        loadingState.refresh();
+        loadingState.notifyMutation();
         return;
       }
       if (isEnd || attempt == 2 || nextOffset == null || foldCard != null) {

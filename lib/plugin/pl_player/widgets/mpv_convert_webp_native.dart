@@ -1,21 +1,21 @@
 // ignore_for_file: implementation_imports
 
-import 'package:pilinarafuture/plugin/pl_player/widgets/webp_preset.dart';
-
 import 'dart:async';
 import 'dart:ffi';
 
-import 'package:pilinarafuture/http/browser_ua.dart';
-import 'package:pilinarafuture/http/constants.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
-import 'package:get/get_rx/get_rx.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:media_kit/ffi/src/allocation.dart';
 import 'package:media_kit/ffi/src/utf8.dart';
 import 'package:media_kit/generated/libmpv/bindings.dart' as generated;
 import 'package:media_kit/media_kit.dart';
 import 'package:media_kit/src/player/native/core/initializer.dart';
+
+import 'package:pilinarafuture/http/browser_ua.dart';
+import 'package:pilinarafuture/http/constants.dart';
+import 'package:pilinarafuture/plugin/pl_player/widgets/webp_preset.dart';
+import 'package:pilinarafuture/state/signals.dart';
+import 'package:pilinarafuture/utils/storage_pref.dart';
 
 part 'mpv_backend.dart';
 
@@ -30,7 +30,7 @@ class MpvConvertWebp {
   final String outFile;
   final double start;
   final double duration;
-  final RxDouble? progress;
+  final Signal<double>? progress;
   final WebpPreset preset;
 
   MpvConvertWebp(

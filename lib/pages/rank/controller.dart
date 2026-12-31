@@ -1,14 +1,16 @@
 import 'dart:async';
 
-import 'package:pilinarafuture/models/common/rank_type.dart';
-import 'package:pilinarafuture/pages/common/common_controller.dart';
-import 'package:pilinarafuture/pages/rank/zone/controller.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:pilinarafuture/models/common/rank_type.dart';
+import 'package:pilinarafuture/pages/common/common_controller.dart';
+import 'package:pilinarafuture/pages/rank/zone/controller.dart';
+import 'package:pilinarafuture/state/signals.dart';
+
 class RankController extends GetxController
     with GetSingleTickerProviderStateMixin, ScrollOrRefreshMixin {
-  RxInt tabIndex = 0.obs;
+  Signal<int> tabIndex = signal(0);
   late TabController tabController;
 
   ZoneController get controller {

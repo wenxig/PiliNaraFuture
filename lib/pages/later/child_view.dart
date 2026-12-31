@@ -1,3 +1,7 @@
+import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
@@ -10,8 +14,6 @@ import 'package:pilinarafuture/pages/later/widgets/video_card_h_later.dart';
 import 'package:pilinarafuture/utils/extension/get_ext.dart';
 import 'package:pilinarafuture/utils/grid.dart';
 import 'package:pilinarafuture/utils/page_utils.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
 
 class LaterViewChildPage extends StatefulWidget {
   const LaterViewChildPage({
@@ -53,8 +55,8 @@ class _LaterViewChildPageState extends State<LaterViewChildPage>
               top: 7,
               bottom: MediaQuery.viewPaddingOf(context).bottom + 85,
             ),
-            sliver: Obx(
-              () => _buildBody(_laterController.loadingState.value),
+            sliver: SignalBuilder(
+              builder: (_) => _buildBody(_laterController.loadingState.value),
             ),
           ),
         ],

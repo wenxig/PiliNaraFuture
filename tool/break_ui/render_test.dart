@@ -1,87 +1,85 @@
 import 'dart:convert';
 import 'dart:io';
-
-import 'package:fixnum/fixnum.dart';
-import 'package:pilinarafuture/design/item_selection.dart';
-import 'package:get/get.dart' show RxBool;
-import 'package:pilinarafuture/domain/loading_state.dart' as loading;
-import 'package:pilinarafuture/grpc/bilibili/app/im/v1.pb.dart' show Session;
-import 'package:pilinarafuture/grpc/bilibili/dagw/component/avatar/v1.pb.dart'
-    show Layer;
-import 'package:pilinarafuture/pages/whisper/widgets/item.dart';
-import 'package:pilinarafuture/pages/follow/widgets/follow_item.dart';
-import 'package:pilinarafuture/models_new/follow/list.dart';
-import 'package:pilinarafuture/pages/member_comic/widgets/item.dart';
-import 'package:pilinarafuture/pages/member_coin_arc/widgets/item.dart';
-import 'package:pilinarafuture/models_new/member/coin_like_arc/item.dart';
-import 'package:pilinarafuture/pages/subscription/widgets/item.dart';
-import 'package:pilinarafuture/models_new/sub/sub/list.dart';
-import 'package:pilinarafuture/pages/history/widgets/item.dart';
-import 'package:pilinarafuture/models_new/history/list.dart';
-import 'package:pilinarafuture/pages/common/multi_select/base.dart';
-import 'package:pilinarafuture/pages/login/view.dart';
-
-import 'package:pilinarafuture/utils/grid.dart' as grid;
-import 'package:pilinarafuture/common/widgets/sliver_wrap.dart';
-import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
-import 'package:pilinarafuture/common/widgets/video_card/video_card_h.dart';
-import 'package:pilinarafuture/common/widgets/video_card/video_card_v.dart';
-import 'package:pilinarafuture/models/model_rec_video_item.dart';
-import 'package:pilinarafuture/models_new/pgc/pgc_index_result/list.dart';
-import 'package:pilinarafuture/pages/pgc_index/widgets/pgc_card_v_pgc_index.dart';
-import 'package:pilinarafuture/pages/rcmd/grid_layout.dart';
-import 'package:pilinarafuture/pages/member_video/widgets/video_card_h_member_video.dart';
-import 'package:pilinarafuture/models_new/space/space_archive/item.dart';
-import 'package:pilinarafuture/pages/member_audio/widgets/item.dart';
-import 'package:pilinarafuture/models_new/space/space_audio/item.dart';
-import 'package:pilinarafuture/pages/member_cheese/widgets/item.dart';
-import 'package:pilinarafuture/models_new/space/space_cheese/item.dart';
-import 'package:pilinarafuture/pages/member_article/widget/item.dart';
-import 'package:pilinarafuture/models_new/space/space_article/item.dart';
-import 'package:pilinarafuture/pages/member_favorite/widget/item.dart';
-import 'package:pilinarafuture/models_new/space/space_fav/list.dart';
-
 import 'dart:ui' as ui;
 
+import 'package:fixnum/fixnum.dart';
 import 'package:flutter/rendering.dart'
     show RenderParagraph, RenderRepaintBoundary;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/storage/boxes.dart';
-import 'package:pilinarafuture/utils/update.dart';
+
 import 'package:pilinarafuture/common/style.dart';
+import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
+import 'package:pilinarafuture/common/widgets/sliver_wrap.dart';
+import 'package:pilinarafuture/common/widgets/video_card/video_card_h.dart';
+import 'package:pilinarafuture/common/widgets/video_card/video_card_v.dart';
+import 'package:pilinarafuture/design/item_selection.dart';
+import 'package:pilinarafuture/domain/loading_state.dart' as loading;
+import 'package:pilinarafuture/grpc/bilibili/app/im/v1.pb.dart' show Session;
+import 'package:pilinarafuture/grpc/bilibili/dagw/component/avatar/v1.pb.dart'
+    show Layer;
+import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
+    show ReplyControl, ReplyCardLabel;
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/model_avatar.dart';
-import 'package:pilinarafuture/models/search/result.dart';
 import 'package:pilinarafuture/models/model_hot_video_item.dart';
-import 'package:pilinarafuture/models_new/live/live_search/user_item.dart';
-import 'package:pilinarafuture/models_new/live/live_feed_index/card_data_list_item.dart';
-import 'package:pilinarafuture/models_new/space/space_shop/item.dart';
+import 'package:pilinarafuture/models/model_rec_video_item.dart';
+import 'package:pilinarafuture/models/search/result.dart';
 import 'package:pilinarafuture/models_new/dynamic/dyn_mention/item.dart';
 import 'package:pilinarafuture/models_new/dynamic/dyn_topic_top/topic_item.dart';
 import 'package:pilinarafuture/models_new/fav/fav_article/item.dart';
-import 'package:pilinarafuture/pages/live/widgets/live_item_app.dart';
-import 'package:pilinarafuture/pages/live_search/widgets/live_search_user.dart';
-import 'package:pilinarafuture/pages/search_panel/user/widgets/item.dart';
-import 'package:pilinarafuture/pages/search_panel/article/widgets/item.dart';
-import 'package:pilinarafuture/pages/member_shop/widgets/item.dart';
+import 'package:pilinarafuture/models_new/follow/list.dart';
+import 'package:pilinarafuture/models_new/history/list.dart';
+import 'package:pilinarafuture/models_new/live/live_feed_index/card_data_list_item.dart';
+import 'package:pilinarafuture/models_new/live/live_search/user_item.dart';
+import 'package:pilinarafuture/models_new/member/coin_like_arc/item.dart';
+import 'package:pilinarafuture/models_new/pgc/pgc_index_result/list.dart';
+import 'package:pilinarafuture/models_new/space/space_archive/item.dart';
+import 'package:pilinarafuture/models_new/space/space_article/item.dart';
+import 'package:pilinarafuture/models_new/space/space_audio/item.dart';
+import 'package:pilinarafuture/models_new/space/space_cheese/item.dart';
+import 'package:pilinarafuture/models_new/space/space_fav/list.dart';
+import 'package:pilinarafuture/models_new/space/space_shop/item.dart';
+import 'package:pilinarafuture/models_new/sub/sub/list.dart';
+import 'package:pilinarafuture/pages/common/multi_select/base.dart';
+import 'package:pilinarafuture/pages/download/widgets/folder_card.dart';
 import 'package:pilinarafuture/pages/dynamics_mention/widgets/item.dart';
 import 'package:pilinarafuture/pages/dynamics_select_topic/widgets/item.dart';
 import 'package:pilinarafuture/pages/fav/article/widget/item.dart';
-import 'package:pilinarafuture/pages/download/widgets/folder_card.dart';
+import 'package:pilinarafuture/pages/follow/widgets/follow_item.dart';
+import 'package:pilinarafuture/pages/history/widgets/item.dart';
+import 'package:pilinarafuture/pages/live/widgets/live_item_app.dart';
+import 'package:pilinarafuture/pages/live_search/widgets/live_search_user.dart';
+import 'package:pilinarafuture/pages/login/view.dart';
+import 'package:pilinarafuture/pages/member_article/widget/item.dart';
+import 'package:pilinarafuture/pages/member_audio/widgets/item.dart';
+import 'package:pilinarafuture/pages/member_cheese/widgets/item.dart';
+import 'package:pilinarafuture/pages/member_coin_arc/widgets/item.dart';
+import 'package:pilinarafuture/pages/member_comic/widgets/item.dart';
+import 'package:pilinarafuture/pages/member_favorite/widget/item.dart';
+import 'package:pilinarafuture/pages/member_shop/widgets/item.dart';
+import 'package:pilinarafuture/pages/member_video/widgets/video_card_h_member_video.dart';
+import 'package:pilinarafuture/pages/pgc_index/widgets/pgc_card_v_pgc_index.dart';
+import 'package:pilinarafuture/pages/rcmd/grid_layout.dart';
+import 'package:pilinarafuture/pages/search/widgets/search_text.dart';
+import 'package:pilinarafuture/pages/search_panel/article/widgets/item.dart';
+import 'package:pilinarafuture/pages/search_panel/user/widgets/item.dart';
 import 'package:pilinarafuture/pages/setting/widgets/dual_slider_dialog.dart';
 import 'package:pilinarafuture/pages/setting/widgets/list_editor_dialog.dart';
-import 'package:pilinarafuture/pages/search/widgets/search_text.dart';
+import 'package:pilinarafuture/pages/subscription/widgets/item.dart';
 import 'package:pilinarafuture/pages/video/reply/widgets/reply_action_bar.dart';
+import 'package:pilinarafuture/pages/whisper/widgets/item.dart';
 import 'package:pilinarafuture/plugin/pl_player/widgets/video_end_screen.dart';
-import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
-    show ReplyControl, ReplyCardLabel;
+import 'package:pilinarafuture/state/signals.dart';
+import 'package:pilinarafuture/storage/boxes.dart';
+import 'package:pilinarafuture/utils/grid.dart' as grid;
+import 'package:pilinarafuture/utils/update.dart';
 
 class _Selection extends Fake implements MultiSelectBase<HistoryItemModel> {
   @override
-  final enableMultiSelect = RxBool(false);
+  final enableMultiSelect = Signal<bool>(false);
 }
 
 const modes = [

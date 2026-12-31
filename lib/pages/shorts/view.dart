@@ -1,10 +1,12 @@
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
 import 'package:pilinarafuture/common/widgets/video_card/cover_flight.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/pages/shorts/controller.dart';
 import 'package:pilinarafuture/pages/shorts/item.dart';
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
 
 /// Shorts 模式：全屏竖向翻页播放推荐视频。
 class ShortsPage extends StatefulWidget {
@@ -95,85 +97,91 @@ class _ShortsPageState extends State<ShortsPage> with WidgetsBindingObserver {
         Positioned.fill(
           child: Material(
             color: Colors.black,
-            child: Obx(() {
-              final items = _c.items.toList();
-              final active = _c.activeIndex.value;
-              if (items.isEmpty) {
-                return Center(
-                  child: _c.loading.value
-                      ? Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: <Widget>[
-                            const CircularProgressIndicator(),
-                            const SizedBox(height: 14),
-                            Text(
-                              tr('pages.shorts.view.text_5925013f'),
-                              style: const TextStyle(
+            child: SignalBuilder(
+              builder: (_) {
+                final items = _c.items.toList();
+                final active = _c.activeIndex.value;
+                if (items.isEmpty) {
+                  return Center(
+                    child: _c.loading.value
+                        ? Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: <Widget>[
+                              const CircularProgressIndicator(),
+                              const SizedBox(height: 14),
+                              Text(
+                                tr('pages.shorts.view.text_5925013f'),
+                                style: const TextStyle(
+                                  color: Colors.white54,
+                                  fontSize: 12,
+                                ),
+                              ),
+                              const SizedBox(height: 10),
+                            ],
+                          )
+                        : Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: <Widget>[
+                              const Icon(
+                                Icons.smart_display_outlined,
+                                size: 48,
                                 color: Colors.white54,
-                                fontSize: 12,
                               ),
-                            ),
-                            const SizedBox(height: 10),
-                          ],
-                        )
-                      : Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: <Widget>[
-                            const Icon(
-                              Icons.smart_display_outlined,
-                              size: 48,
-                              color: Colors.white54,
-                            ),
-                            const SizedBox(height: 12),
-                            Text(
-                              tr('pages.shorts.view.text_3c784a16'),
-                              style: const TextStyle(color: Colors.white70),
-                            ),
-                            const SizedBox(height: 8),
-                            Text(
-                              _c.message.value ??
-                                  tr('pages.shorts.view.text_93cb0388'),
-                              style: const TextStyle(color: Colors.white54),
-                              textAlign: TextAlign.center,
-                            ),
-                            const SizedBox(height: 16),
-                            FilledButton(
-                              onPressed: _c.refresh,
-                              child: Text(
-                                tr('pages.shorts.view.text_36adbef6'),
+                              const SizedBox(height: 12),
+                              Text(
+                                tr('pages.shorts.view.text_3c784a16'),
+                                style: const TextStyle(color: Colors.white70),
                               ),
-                            ),
-                            const SizedBox(height: 6),
-                          ],
-                        ),
+                              const SizedBox(height: 8),
+                              Text(
+                                _c.message.value ??
+                                    tr('pages.shorts.view.text_93cb0388'),
+                                style: const TextStyle(color: Colors.white54),
+                                textAlign: TextAlign.center,
+                              ),
+                              const SizedBox(height: 16),
+                              FilledButton(
+                                onPressed: _c.refresh,
+                                child: Text(
+                                  tr('pages.shorts.view.text_36adbef6'),
+                                ),
+                              ),
+                              const SizedBox(height: 6),
+                            ],
+                          ),
+                  );
+                }
+                return PageView.builder(
+                  controller: _page,
+                  scrollDirection: Axis.vertical,
+                  itemCount: items.length,
+                  onPageChanged: _c.onPageChanged,
+                  itemBuilder: (context, i) => ShortsItem(
+                    key: ValueKey(items[i].bvid),
+                    video: items[i],
+                    isActive: visible && active == i,
+                    onReject: _onReject,
+                    controller: _c,
+                  ),
                 );
-              }
-              return PageView.builder(
-                controller: _page,
-                scrollDirection: Axis.vertical,
-                itemCount: items.length,
-                onPageChanged: _c.onPageChanged,
-                itemBuilder: (context, i) => ShortsItem(
-                  key: ValueKey(items[i].bvid),
-                  video: items[i],
-                  isActive: visible && active == i,
-                  onReject: _onReject,
-                  controller: _c,
-                ),
-              );
-            }),
+              },
+            ),
           ),
         ),
         if (widget.coverTag case final tag?
             when !MediaQuery.disableAnimationsOf(context) &&
                 Get.defaultTransition != Transition.noTransition)
           Positioned.fill(
-            child: Obx(() {
-              final initial =
-                  _c.activeIndex.value == 0 &&
-                  _c.items.firstOrNull?.bvid == widget.initialBvid;
-              return initial ? playerCoverTarget(tag) : const SizedBox.shrink();
-            }),
+            child: SignalBuilder(
+              builder: (_) {
+                final initial =
+                    _c.activeIndex.value == 0 &&
+                    _c.items.firstOrNull?.bvid == widget.initialBvid;
+                return initial
+                    ? playerCoverTarget(tag)
+                    : const SizedBox.shrink();
+              },
+            ),
           ),
         if (ModalRoute.of(context)?.settings.name == '/shorts' ||
             widget.initialBvid != null)

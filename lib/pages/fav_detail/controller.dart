@@ -1,12 +1,15 @@
-import 'package:pilinarafuture/design/load_feedback.dart';
-import 'package:pilinarafuture/settings/settings.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-
 import 'dart:async';
 
+import 'package:flutter/widgets.dart' show Text, ValueChanged;
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+import 'package:get/get.dart';
+
 import 'package:pilinarafuture/common/widgets/dialog/dialog.dart';
-import 'package:pilinarafuture/http/fav.dart';
+import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/http/fav.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/fav_order_type.dart';
 import 'package:pilinarafuture/models/common/video/source_type.dart';
 import 'package:pilinarafuture/models_new/fav/fav_detail/data.dart';
@@ -17,13 +20,11 @@ import 'package:pilinarafuture/pages/common/multi_select/base.dart';
 import 'package:pilinarafuture/pages/common/multi_select/multi_select_controller.dart';
 import 'package:pilinarafuture/pages/common/page_order/page_order_mixin.dart';
 import 'package:pilinarafuture/pages/fav_sort/view.dart';
-import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/settings/settings.dart';
+import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/extension/scroll_controller_ext.dart';
 import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
-import 'package:flutter/widgets.dart' show Text, ValueChanged;
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
 
 mixin BaseFavController
     on
@@ -44,7 +45,7 @@ mixin BaseFavController
     if (res.isSuccess) {
       loadingState
         ..value.data!.removeAt(index)
-        ..refresh();
+        ..notifyMutation();
       updateCount?.call(1);
       SmartDialog.showToast(
         tr('pages.fav_detail.controller.showtoast_dca60869'),
@@ -89,9 +90,9 @@ class FavDetailController
   final int mediaId;
   final String heroTag;
   FavDetailController(this.mediaId, this.heroTag);
-  final Rx<FavFolderInfo> folderInfo = FavFolderInfo().obs;
-  final RxBool _isOwner = false.obs;
-  final Rx<FavOrderType> order = FavOrderType.mtime.obs;
+  final Signal<FavFolderInfo> folderInfo = signal(FavFolderInfo());
+  final Signal<bool> _isOwner = signal(false);
+  final Signal<FavOrderType> order = signal(FavOrderType.mtime);
 
   @override
   bool get isOwner => _isOwner.value;
@@ -99,7 +100,7 @@ class FavDetailController
   late final account = activeAccounts.main;
 
   late double dx = 0;
-  late final RxBool isPlayAll = Pref.enablePlayAll.obs;
+  late final Signal<bool> isPlayAll = signal(Pref.enablePlayAll);
 
   void setIsPlayAll(bool isPlayAll) {
     if (this.isPlayAll.value == isPlayAll) return;
@@ -158,7 +159,7 @@ class FavDetailController
   ValueChanged<int>? get updateCount =>
       (count) => folderInfo
         ..value.mediaCount -= count
-        ..refresh();
+        ..notifyMutation();
 
   @override
   Future<LoadingState<FavDetailData>> customGetData() =>
@@ -205,7 +206,7 @@ class FavDetailController
     if (res.isSuccess) {
       folderInfo
         ..value.favState = isFav ? 0 : 1
-        ..refresh();
+        ..notifyMutation();
       SmartDialog.showToast(
         tr('pages.fav_detail.controller.showtoast_d8b6e2a7', [
           isFav ? tr('pages.fav_detail.controller.argument_2cd0f3be') : '',

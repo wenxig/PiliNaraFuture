@@ -1,5 +1,8 @@
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/router/navigation.dart';
+import 'package:flutter/services.dart' show LengthLimitingTextInputFormatter;
+import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
 import 'package:pilinarafuture/common/widgets/dialog/dialog.dart';
 import 'package:pilinarafuture/common/widgets/dialog/simple_dialog_option.dart';
 import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
@@ -9,20 +12,19 @@ import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show tabBarView;
 import 'package:pilinarafuture/common/widgets/view_safe_area.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/member/tags.dart';
 import 'package:pilinarafuture/pages/common/fab_mixin.dart';
 import 'package:pilinarafuture/pages/follow/child/child_controller.dart';
 import 'package:pilinarafuture/pages/follow/child/child_view.dart';
 import 'package:pilinarafuture/pages/follow/controller.dart';
 import 'package:pilinarafuture/pages/follow_tag_sort/view.dart';
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/utils/bili_utils.dart';
 import 'package:pilinarafuture/utils/parse_int.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/utils/request_utils.dart';
 import 'package:pilinarafuture/utils/utils.dart';
-import 'package:flutter/services.dart' show LengthLimitingTextInputFormatter;
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
 
 class FollowPage extends StatefulWidget {
   const FollowPage({super.key, this.userId, this.userName});
@@ -68,7 +70,9 @@ class _FollowPageState extends State<FollowPage>
       appBar: _buildAppBar,
       body: _followController.isOwner
           ? fabAnimWrapper(
-              child: Obx(() => _buildBody(_followController.followState.value)),
+              child: SignalBuilder(
+                builder: (_) => _buildBody(_followController.followState.value),
+              ),
             )
           : _childPage(),
       fab: _followController.isOwner
@@ -82,8 +86,9 @@ class _FollowPageState extends State<FollowPage>
                 child: FloatingActionButton.extended(
                   onPressed: _followController.toggleOrderType,
                   icon: const Icon(Icons.format_list_bulleted, size: 20),
-                  label: Obx(
-                    () => Text(_followController.orderType.value.title),
+                  label: SignalBuilder(
+                    builder: (_) =>
+                        Text(_followController.orderType.value.title),
                   ),
                 ),
               ),
@@ -95,13 +100,15 @@ class _FollowPageState extends State<FollowPage>
   PreferredSizeWidget get _buildAppBar => AppBar(
     title: _followController.isOwner
         ? Text(tr('pages.follow.view.text_9dccba0e'))
-        : Obx(() {
-            final name = _followController.name.value;
-            if (name != null) {
-              return Text(tr('pages.follow.view.text_0bd6548e', [name]));
-            }
-            return const SizedBox.shrink();
-          }),
+        : SignalBuilder(
+            builder: (_) {
+              final name = _followController.name.value;
+              if (name != null) {
+                return Text(tr('pages.follow.view.text_0bd6548e', [name]));
+              }
+              return const SizedBox.shrink();
+            },
+          ),
     actions: _followController.isOwner
         ? [
             IconButton(
@@ -170,35 +177,37 @@ class _FollowPageState extends State<FollowPage>
               tabAlignment: TabAlignment.start,
               controller: _followController.tabController,
               tabs: List.generate(_followController.tabs.length, (index) {
-                return Obx(() {
-                  final item = _followController.tabs[index];
-                  int? count = item.count;
-                  if (BiliUtils.isCustomFollowTag(item.tagid)) {
-                    return GestureDetector(
-                      behavior: HitTestBehavior.translucent,
-                      onLongPress: () {
-                        Feedback.forLongPress(context);
-                        _onHandleTag(index, item);
-                      },
-                      onSecondaryTap: PlatformUtils.isMobile
-                          ? null
-                          : () => _onHandleTag(index, item),
-                      child: Tab(
-                        child: Row(
-                          children: [
-                            Text(
-                              '${item.name}${count != null ? '($count)' : ''} ',
-                            ),
-                            const Icon(Icons.menu, size: 18),
-                          ],
+                return SignalBuilder(
+                  builder: (_) {
+                    final item = _followController.tabs[index];
+                    int? count = item.count;
+                    if (BiliUtils.isCustomFollowTag(item.tagid)) {
+                      return GestureDetector(
+                        behavior: HitTestBehavior.translucent,
+                        onLongPress: () {
+                          Feedback.forLongPress(context);
+                          _onHandleTag(index, item);
+                        },
+                        onSecondaryTap: PlatformUtils.isMobile
+                            ? null
+                            : () => _onHandleTag(index, item),
+                        child: Tab(
+                          child: Row(
+                            children: [
+                              Text(
+                                '${item.name}${count != null ? '($count)' : ''} ',
+                              ),
+                              const Icon(Icons.menu, size: 18),
+                            ],
+                          ),
                         ),
-                      ),
+                      );
+                    }
+                    return Tab(
+                      text: '${item.name}${count != null ? '($count)' : ''}',
                     );
-                  }
-                  return Tab(
-                    text: '${item.name}${count != null ? '($count)' : ''}',
-                  );
-                });
+                  },
+                );
               }),
               onTap: (value) {
                 if (!_followController.tabController!.indexIsChanging) {

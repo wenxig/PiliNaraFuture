@@ -1,19 +1,20 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
+
 import 'package:pilinarafuture/common/widgets/progress_bar/audio_video_progress_bar.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/pages/video/controller.dart';
 import 'package:pilinarafuture/pages/video/widgets/playback_download_speed.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
-import 'package:pilinarafuture/plugin/pl_player/widgets/bottom_control.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/fullscreen_layout.dart';
+import 'package:pilinarafuture/plugin/pl_player/widgets/bottom_control.dart';
+import 'package:pilinarafuture/state/signals.dart';
 
 class _Player extends Fake implements PlPlayerController {
   @override
-  final isFullScreen = false.obs;
+  final isFullScreen = signal(false);
   @override
-  final fullscreenLayout = FullscreenLayout.defaults(isMobile: true).obs;
+  final fullscreenLayout = signal(FullscreenLayout.defaults(isMobile: true));
   @override
   bool get usesFullscreenLayout => isFullScreen.value;
   @override
@@ -23,13 +24,13 @@ class _Player extends Fake implements PlPlayerController {
   @override
   Null get videoPlayerController => null;
   @override
-  final showControls = true.obs;
+  final showControls = signal(true);
   @override
-  final showDesktopProgressFeedback = false.obs;
+  final showDesktopProgressFeedback = signal(false);
   @override
-  final buffered = 0.obs;
+  final buffered = signal(0);
   @override
-  final duration = 100.obs;
+  final duration = signal(100);
   @override
   int get progress => 0;
   @override
@@ -40,7 +41,7 @@ class _Video extends Fake implements VideoDetailController {
   @override
   bool get isFileSource => false;
   @override
-  final showDmTrendChart = false.obs;
+  final showDmTrendChart = signal(false);
 }
 
 void main() {

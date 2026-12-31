@@ -1,10 +1,12 @@
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+
 import 'package:pilinarafuture/design/load_feedback.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/http/msg.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/msg/msg_sys/data.dart';
 import 'package:pilinarafuture/pages/common/common_list_controller.dart';
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+import 'package:pilinarafuture/state/signals.dart';
 
 class SysMsgController
     extends CommonListController<List<MsgSysItem>?, MsgSysItem> {
@@ -42,7 +44,7 @@ class SysMsgController
       if (res.isSuccess) {
         loadingState
           ..value.data!.removeAt(index)
-          ..refresh();
+          ..notifyMutation();
         SmartDialog.showToast(
           tr('pages.msg_feed_top.sys_msg.controller.showtoast_5223f91b'),
         );

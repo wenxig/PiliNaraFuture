@@ -1,21 +1,23 @@
+import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
+import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
 import 'package:pilinarafuture/common/skeleton/space_opus.dart';
 import 'package:pilinarafuture/common/sliver_single_child_delegate.dart';
 import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/grpc/bilibili/app/dynamic/v2.pb.dart'
     show OpusFlowItem;
-import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/pages/common/fab_mixin.dart';
 import 'package:pilinarafuture/pages/member_opus/controller.dart';
 import 'package:pilinarafuture/pages/member_opus/widgets/collection_item.dart';
 import 'package:pilinarafuture/pages/member_opus/widgets/space_opus_item_grpc.dart';
 import 'package:pilinarafuture/utils/grid.dart';
 import 'package:pilinarafuture/utils/waterfall.dart';
-import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
 
 class MemberOpus extends StatefulWidget {
   const MemberOpus({
@@ -79,7 +81,9 @@ class _MemberOpusState extends State<MemberOpus>
                   right: Style.safeSpace,
                   bottom: bottom + 100,
                 ),
-                sliver: Obx(() => _buildBody(_controller.loadingState.value)),
+                sliver: SignalBuilder(
+                  builder: (_) => _buildBody(_controller.loadingState.value),
+                ),
               ),
             ],
           ),
@@ -127,8 +131,8 @@ class _MemberOpusState extends State<MemberOpus>
                     ),
                   ),
                   icon: const Icon(size: 20, Icons.sort),
-                  label: Obx(
-                    () {
+                  label: SignalBuilder(
+                    builder: (_) {
                       final type = _controller.type.value;
                       return Text(type.text ?? type.tabName!);
                     },

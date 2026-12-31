@@ -1,26 +1,28 @@
-import 'package:pilinarafuture/design/load_feedback.dart';
-import 'package:pilinarafuture/common/app_motion.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/common/widgets/colored_box_transition.dart';
-import 'package:pilinarafuture/common/widgets/flutter/text_field/controller.dart';
-import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
-    show MainListReply, ReplyInfo, SubjectControl, Mode, CursorReply;
-import 'package:pilinarafuture/domain/loading_state.dart';
-import 'package:pilinarafuture/http/reply.dart';
-import 'package:pilinarafuture/models/common/reply/reply_sort_type.dart';
-import 'package:pilinarafuture/models_new/dynamic/dyn_mention/item.dart';
-import 'package:pilinarafuture/pages/common/common_list_controller.dart';
-import 'package:pilinarafuture/pages/common/publish/publish_route.dart';
-import 'package:pilinarafuture/pages/video/reply_new/view.dart';
-import 'package:pilinarafuture/utils/feed_back.dart';
-import 'package:pilinarafuture/utils/reply_scheme_helper.dart';
-import 'package:pilinarafuture/utils/reply_utils.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:collection/collection.dart';
 import 'package:fixnum/fixnum.dart' show Int64;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'package:pilinarafuture/common/app_motion.dart';
+import 'package:pilinarafuture/common/widgets/colored_box_transition.dart';
+import 'package:pilinarafuture/common/widgets/flutter/text_field/controller.dart';
+import 'package:pilinarafuture/design/load_feedback.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
+    show MainListReply, ReplyInfo, SubjectControl, Mode, CursorReply;
+import 'package:pilinarafuture/http/reply.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/models/common/reply/reply_sort_type.dart';
+import 'package:pilinarafuture/models_new/dynamic/dyn_mention/item.dart';
+import 'package:pilinarafuture/pages/common/common_list_controller.dart';
+import 'package:pilinarafuture/pages/common/publish/publish_route.dart';
+import 'package:pilinarafuture/pages/video/reply_new/view.dart';
+import 'package:pilinarafuture/state/signals.dart';
+import 'package:pilinarafuture/utils/feed_back.dart';
+import 'package:pilinarafuture/utils/reply_scheme_helper.dart';
+import 'package:pilinarafuture/utils/reply_utils.dart';
+import 'package:pilinarafuture/utils/storage_pref.dart';
 
 mixin MainReplyLocateMixin on ReplyLocateMixin<MainListReply> {
   final Map args = Get.arguments ?? const {};
@@ -100,15 +102,15 @@ mixin ReplyLocateMixin<T>
 }
 
 abstract class ReplyController<R> extends CommonListController<R, ReplyInfo> {
-  ReplyController({int count = -1}) : count = RxInt(count);
+  ReplyController({int count = -1}) : count = Signal<int>(count);
 
   int get oid;
   int get replyType;
 
   Int64? rootRpId;
-  late final RxInt count;
+  late final Signal<int> count;
 
-  late final Rx<ReplySortType> sortType;
+  late final Signal<ReplySortType> sortType;
   late Mode mode;
 
   final savedReplies = <Object, List<RichTextItem>?>{};
@@ -134,7 +136,7 @@ abstract class ReplyController<R> extends CommonListController<R, ReplyInfo> {
   void onInit() {
     super.onInit();
     final cacheSortType = prefSortType;
-    sortType = cacheSortType.obs;
+    sortType = signal(cacheSortType);
     mode = cacheSortType == .time ? Mode.MAIN_LIST_TIME : Mode.MAIN_LIST_HOT;
   }
 
@@ -302,7 +304,7 @@ abstract class ReplyController<R> extends CommonListController<R, ReplyInfo> {
                     ..count += 1
                     ..replies.add(replyInfo);
                 }
-                loadingState.refresh();
+                loadingState.notifyMutation();
               }
             } else {
               loadingState.value = Success([replyInfo]);
@@ -326,7 +328,7 @@ abstract class ReplyController<R> extends CommonListController<R, ReplyInfo> {
         ..replies.removeAt(subIndex);
     }
     count.value -= 1;
-    loadingState.refresh();
+    loadingState.notifyMutation();
   }
 
   void onCheckReply(ReplyInfo replyInfo, {bool isManual = true}) {
@@ -354,7 +356,7 @@ abstract class ReplyController<R> extends CommonListController<R, ReplyInfo> {
           ..first.replyControl.isUpTop = false
           ..insert(0, list.removeAt(index));
       }
-      loadingState.refresh();
+      loadingState.notifyMutation();
       SmartDialog.showToast(
         tr('pages.common.reply.reply_controller.showtoast_3331c605', [
           isUpTop

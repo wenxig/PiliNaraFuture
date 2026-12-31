@@ -1,6 +1,7 @@
-import 'package:pilinarafuture/router/location.dart';
-import 'package:pilinarafuture/routes/search/results/params.dart';
-import 'package:pilinarafuture/router/navigation.dart';
+import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show tabBarView;
@@ -14,8 +15,9 @@ import 'package:pilinarafuture/pages/search_panel/pgc/view.dart';
 import 'package:pilinarafuture/pages/search_panel/user/view.dart';
 import 'package:pilinarafuture/pages/search_panel/video/view.dart';
 import 'package:pilinarafuture/pages/search_result/controller.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:pilinarafuture/router/location.dart';
+import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/routes/search/results/params.dart';
 
 class SearchResultPage extends StatefulWidget {
   const SearchResultPage({
@@ -126,8 +128,8 @@ class _SearchResultPageState extends State<SearchResultPage>
               controller: _tabController,
               tabs: SearchType.actives
                   .map(
-                    (item) => Obx(
-                      () {
+                    (item) => SignalBuilder(
+                      builder: (_) {
                         int count = _searchResultController.count[item.index];
                         return Tab(
                           text:
@@ -160,11 +162,7 @@ class _SearchResultPageState extends State<SearchResultPage>
               tabAlignment: TabAlignment.start,
               onTap: (index) {
                 if (!_tabController.indexIsChanging) {
-                  if (_searchResultController.toTopIndex.value == index) {
-                    _searchResultController.toTopIndex.refresh();
-                  } else {
-                    _searchResultController.toTopIndex.value = index;
-                  }
+                  _searchResultController.reselect(index);
                 }
               },
             ),

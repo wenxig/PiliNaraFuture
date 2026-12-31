@@ -1,14 +1,16 @@
-import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
 import 'package:pilinarafuture/common/widgets/dialog/dialog.dart';
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/space/space_cheese/item.dart';
 import 'package:pilinarafuture/pages/fav/cheese/controller.dart';
 import 'package:pilinarafuture/pages/member_cheese/widgets/item.dart';
 import 'package:pilinarafuture/utils/grid.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
 
 class FavCheesePage extends StatefulWidget {
   const FavCheesePage({super.key});
@@ -39,8 +41,8 @@ class _FavCheesePageState extends State<FavCheesePage>
               top: 7,
               bottom: MediaQuery.viewPaddingOf(context).bottom + 100,
             ),
-            sliver: Obx(
-              () => _buildBody(theme, _controller.loadingState.value),
+            sliver: SignalBuilder(
+              builder: (_) => _buildBody(theme, _controller.loadingState.value),
             ),
           ),
         ],

@@ -1,17 +1,18 @@
-import 'package:pilinarafuture/common/app_motion.dart';
-
 import 'dart:async';
 import 'dart:math' show max, min;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart'
     show PointerEnterEvent, PointerExitEvent, PointerScrollEvent;
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
+import 'package:pilinarafuture/common/app_motion.dart';
 import 'package:pilinarafuture/common/widgets/pip_control_button.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/play_status.dart';
 import 'package:pilinarafuture/services/pip_transition_coordinator.dart';
+import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 
 class PipWindow extends StatefulWidget {
@@ -19,7 +20,7 @@ class PipWindow extends StatefulWidget {
   videoPlayerBuilder;
   final PipTransitionCoordinator transition;
   final bool isVertical;
-  final RxBool nativePip;
+  final Signal<bool> nativePip;
   final VoidCallback onDispose;
   final PlPlayerController? Function() player;
   final AsyncCallback? onRefresh;
@@ -349,16 +350,18 @@ class _PipWindowState extends State<PipWindow>
         Expanded(
           child: player == null
               ? const SizedBox.shrink()
-              : Obx(() {
-                  final playing = player.playerStatus == PlayerStatus.playing;
-                  return button(playing ? Icons.pause : Icons.play_arrow, () {
-                    if (playing) {
-                      player.pause();
-                    } else {
-                      player.play();
-                    }
-                  }, size: 30);
-                }),
+              : SignalBuilder(
+                  builder: (_) {
+                    final playing = player.playerStatus == PlayerStatus.playing;
+                    return button(playing ? Icons.pause : Icons.play_arrow, () {
+                      if (playing) {
+                        player.pause();
+                      } else {
+                        player.play();
+                      }
+                    }, size: 30);
+                  },
+                ),
         ),
         Expanded(
           child: live
@@ -371,288 +374,295 @@ class _PipWindowState extends State<PipWindow>
 
   @override
   Widget build(BuildContext context) {
-    return Obx(() {
-      final isNative = widget.nativePip.value;
-      final screenSize = MediaQuery.of(context).size;
-      final resized = _lastScreenSize != screenSize;
-      _lastScreenSize = screenSize;
+    return SignalBuilder(
+      builder: (_) {
+        final isNative = widget.nativePip.value;
+        final screenSize = MediaQuery.of(context).size;
+        final resized = _lastScreenSize != screenSize;
+        _lastScreenSize = screenSize;
 
-      // 系统 PiP 模式下直接铺满窗口，且不执行任何自定义尺寸/位置计算：此时
-      // MediaQuery 给出的是系统 PiP 窗口自身的尺寸（非整屏），若照常钳制会把
-      // 缩放下限强加给小窗并写回会话记忆，退出 PiP 后小窗就永久停在最小档。
-      // 收起/归位动画同时让位（相位仍由协调器推进，回到应用内后自然衔接）。
-      if (isNative) {
-        return Positioned.fill(
-          child: ColoredBox(
-            color: Colors.black,
-            child: AbsorbPointer(
-              child: widget.videoPlayerBuilder(
-                true,
-                screenSize.width,
-                screenSize.height,
+        // 系统 PiP 模式下直接铺满窗口，且不执行任何自定义尺寸/位置计算：此时
+        // MediaQuery 给出的是系统 PiP 窗口自身的尺寸（非整屏），若照常钳制会把
+        // 缩放下限强加给小窗并写回会话记忆，退出 PiP 后小窗就永久停在最小档。
+        // 收起/归位动画同时让位（相位仍由协调器推进，回到应用内后自然衔接）。
+        if (isNative) {
+          return Positioned.fill(
+            child: ColoredBox(
+              color: Colors.black,
+              child: AbsorbPointer(
+                child: widget.videoPlayerBuilder(
+                  true,
+                  screenSize.width,
+                  screenSize.height,
+                ),
               ),
             ),
-          ),
+          );
+        }
+
+        // 按当前窗口短边分档:手机维持现状,平板/桌面放大
+        _baseLong = PipWindowMemory.basePipLong(screenSize);
+        _baseShort = PipWindowMemory.basePipShort(screenSize);
+        // 窗口变化只限制显示尺寸，保留用户最近主动选择的缩放比例。
+        _scale = PipWindowMemory.clampScaleContinuous(
+          PipWindowMemory.scale,
+          screenSize,
+          isVertical: widget.isVertical,
         );
-      }
+        _left ??=
+            (PipWindowMemory.position?.dx ?? screenSize.width - _width - 16)
+                .clamp(0.0, max(0.0, screenSize.width - _width))
+                .toDouble();
+        _top ??=
+            (PipWindowMemory.position?.dy ?? screenSize.height - _height - 100)
+                .clamp(0.0, max(0.0, screenSize.height - _height))
+                .toDouble();
 
-      // 按当前窗口短边分档:手机维持现状,平板/桌面放大
-      _baseLong = PipWindowMemory.basePipLong(screenSize);
-      _baseShort = PipWindowMemory.basePipShort(screenSize);
-      // 窗口变化只限制显示尺寸，保留用户最近主动选择的缩放比例。
-      _scale = PipWindowMemory.clampScaleContinuous(
-        PipWindowMemory.scale,
-        screenSize,
-        isVertical: widget.isVertical,
-      );
-      _left ??= (PipWindowMemory.position?.dx ?? screenSize.width - _width - 16)
-          .clamp(0.0, max(0.0, screenSize.width - _width))
-          .toDouble();
-      _top ??=
-          (PipWindowMemory.position?.dy ?? screenSize.height - _height - 100)
-              .clamp(0.0, max(0.0, screenSize.height - _height))
-              .toDouble();
+        return AnimatedBuilder(
+          animation: Listenable.merge([_phaseCtr, _closeCtr, _transition]),
+          builder: (context, _) {
+            final phase = _transition.phase;
+            // 显示位置按当前屏幕钳回界内；不回写 _left/_top，窗口恢复时自动归位
+            final dispLeft = _left!
+                .clamp(0.0, max(0.0, screenSize.width - _width))
+                .toDouble();
+            final dispTop = _top!
+                .clamp(0.0, max(0.0, screenSize.height - _height))
+                .toDouble();
+            final miniRect = Rect.fromLTWH(dispLeft, dispTop, _width, _height);
+            final progress = PipTransitionCoordinator.animCurve.transform(
+              _phaseCtr.value,
+            );
+            final rect = _transition.resolveRect(
+              miniRect: miniRect,
+              progress: progress,
+            );
+            final radius = _transition.resolveRadius(
+              base: 8,
+              progress: progress,
+            );
+            final bool inTransition =
+                phase == PipPhase.entering || phase == PipPhase.restoring;
+            final bool interactive = phase == PipPhase.active && !_isClosing;
 
-      return AnimatedBuilder(
-        animation: Listenable.merge([_phaseCtr, _closeCtr, _transition]),
-        builder: (context, _) {
-          final phase = _transition.phase;
-          // 显示位置按当前屏幕钳回界内；不回写 _left/_top，窗口恢复时自动归位
-          final dispLeft = _left!
-              .clamp(0.0, max(0.0, screenSize.width - _width))
-              .toDouble();
-          final dispTop = _top!
-              .clamp(0.0, max(0.0, screenSize.height - _height))
-              .toDouble();
-          final miniRect = Rect.fromLTWH(dispLeft, dispTop, _width, _height);
-          final progress = PipTransitionCoordinator.animCurve.transform(
-            _phaseCtr.value,
-          );
-          final rect = _transition.resolveRect(
-            miniRect: miniRect,
-            progress: progress,
-          );
-          final radius = _transition.resolveRadius(base: 8, progress: progress);
-          final bool inTransition =
-              phase == PipPhase.entering || phase == PipPhase.restoring;
-          final bool interactive = phase == PipPhase.active && !_isClosing;
+            // 控件触控目标随窗口短边自适应
+            final double shortSide = min(_width, _height);
+            final double topControl = (shortSide * 0.38)
+                .clamp(28.0, 37.0)
+                .toDouble();
+            final double bottomControl = (shortSide - 2 - topControl - 4)
+                .clamp(40.0, 48.0)
+                .toDouble();
 
-          // 控件触控目标随窗口短边自适应
-          final double shortSide = min(_width, _height);
-          final double topControl = (shortSide * 0.38)
-              .clamp(28.0, 37.0)
-              .toDouble();
-          final double bottomControl = (shortSide - 2 - topControl - 4)
-              .clamp(40.0, 48.0)
-              .toDouble();
-
-          // AnimatedPositioned 与下方 AnimatedContainer 共用相同的
-          // duration/curve 条件:双击档位切换时位置与尺寸同步 250ms 过渡,
-          // 否则右边缘双击放大时"位置先瞬移、尺寸后长大"地抽搐
-          // (左边缘因 _left 钳制后仍为 0 不受影响,故仅右侧显现)。
-          // inTransition(收起/归位)与 _instantResize(捏合/滚轮)期间归零,
-          // 与 AnimatedContainer 行为一致。
-          return AnimatedPositioned(
-            duration:
-                resized ||
-                    inTransition ||
-                    _instantResize ||
-                    MediaQuery.disableAnimationsOf(context)
-                ? Duration.zero
-                : const Duration(milliseconds: 250),
-            curve: Curves.easeOutCubic,
-            left: rect.left,
-            top: rect.top,
-            child: IgnorePointer(
-              // 收起中/归位中/关闭淡出中不可交互
-              ignoring: !interactive,
-              child: Listener(
-                // 桌面滚轮缩放:绕中心乘性 ±10%/格,同捏合连续区间
-                onPointerSignal: (event) {
-                  if (event is PointerScrollEvent) {
-                    _instantResize = true;
-                    _wheelResizeTimer?.cancel();
-                    _wheelResizeTimer = Timer(
-                      const Duration(milliseconds: 300),
-                      () {
-                        if (mounted) {
-                          setState(() => _instantResize = false);
-                        }
-                      },
-                    );
-                    setState(() {
-                      final factor = event.scrollDelta.dy < 0 ? 1.1 : 1 / 1.1;
-                      _applyScale(_scale * factor, screenSize);
-                    });
-                    PipWindowMemory.scale = _scale;
-                    PipWindowMemory.position = Offset(_left!, _top!);
-                    if (_showControls) _startHideTimer();
-                  }
-                },
-                child: MouseRegion(
-                  onEnter: _onHoverEnter,
-                  onExit: _onHoverExit,
-                  child: FadeTransition(
-                    opacity: _closeCtr.drive(Tween(begin: 1.0, end: 0.0)),
-                    child: ScaleTransition(
-                      scale: _closeCtr.drive(
-                        Tween(
-                          begin: 1.0,
-                          end: 0.85,
-                        ).chain(CurveTween(curve: Curves.easeOut)),
-                      ),
-                      child: AnimatedContainer(
-                        // 过渡中矩形逐帧由协调器插值给出;捏合/滚轮中尺寸须与
-                        // 位置同帧生效(见 _instantResize)。两者时长归零,
-                        // 仅双击档位切换保留 250ms 尺寸过渡
-                        duration:
-                            resized ||
-                                inTransition ||
-                                _instantResize ||
-                                MediaQuery.disableAnimationsOf(context)
-                            ? Duration.zero
-                            : const Duration(milliseconds: 250),
-                        curve: Curves.easeOutCubic,
-                        width: rect.width,
-                        height: rect.height,
-                        decoration: BoxDecoration(
-                          color: Colors.black,
-                          borderRadius: BorderRadius.circular(radius),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withValues(
-                                alpha: widget.onRefresh == null ? 0.5 : 0.6,
-                              ),
-                              blurRadius: widget.onRefresh == null ? 10 : 12,
-                              spreadRadius: 2,
-                            ),
-                          ],
+            // AnimatedPositioned 与下方 AnimatedContainer 共用相同的
+            // duration/curve 条件:双击档位切换时位置与尺寸同步 250ms 过渡,
+            // 否则右边缘双击放大时"位置先瞬移、尺寸后长大"地抽搐
+            // (左边缘因 _left 钳制后仍为 0 不受影响,故仅右侧显现)。
+            // inTransition(收起/归位)与 _instantResize(捏合/滚轮)期间归零,
+            // 与 AnimatedContainer 行为一致。
+            return AnimatedPositioned(
+              duration:
+                  resized ||
+                      inTransition ||
+                      _instantResize ||
+                      MediaQuery.disableAnimationsOf(context)
+                  ? Duration.zero
+                  : const Duration(milliseconds: 250),
+              curve: Curves.easeOutCubic,
+              left: rect.left,
+              top: rect.top,
+              child: IgnorePointer(
+                // 收起中/归位中/关闭淡出中不可交互
+                ignoring: !interactive,
+                child: Listener(
+                  // 桌面滚轮缩放:绕中心乘性 ±10%/格,同捏合连续区间
+                  onPointerSignal: (event) {
+                    if (event is PointerScrollEvent) {
+                      _instantResize = true;
+                      _wheelResizeTimer?.cancel();
+                      _wheelResizeTimer = Timer(
+                        const Duration(milliseconds: 300),
+                        () {
+                          if (mounted) {
+                            setState(() => _instantResize = false);
+                          }
+                        },
+                      );
+                      setState(() {
+                        final factor = event.scrollDelta.dy < 0 ? 1.1 : 1 / 1.1;
+                        _applyScale(_scale * factor, screenSize);
+                      });
+                      PipWindowMemory.scale = _scale;
+                      PipWindowMemory.position = Offset(_left!, _top!);
+                      if (_showControls) _startHideTimer();
+                    }
+                  },
+                  child: MouseRegion(
+                    onEnter: _onHoverEnter,
+                    onExit: _onHoverExit,
+                    child: FadeTransition(
+                      opacity: _closeCtr.drive(Tween(begin: 1.0, end: 0.0)),
+                      child: ScaleTransition(
+                        scale: _closeCtr.drive(
+                          Tween(
+                            begin: 1.0,
+                            end: 0.85,
+                          ).chain(CurveTween(curve: Curves.easeOut)),
                         ),
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(radius),
-                          child: Stack(
-                            children: [
-                              Positioned.fill(
-                                child: GestureDetector(
-                                  behavior: HitTestBehavior.opaque,
-                                  onTap: _onTap,
-                                  onDoubleTap: _onDoubleTap,
-                                  // 仅视频区域处理小窗移动/缩放，避免与控制按钮竞争手势。
-                                  onScaleStart: (details) {
-                                    _anchor = Offset(
-                                      details.localFocalPoint.dx / _width,
-                                      details.localFocalPoint.dy / _height,
-                                    );
-                                    _wheelResizeTimer?.cancel();
-                                    _hideTimer?.cancel();
-                                    _scaleStart = _scale;
-                                    _instantResize = true;
-                                  },
-                                  onScaleUpdate: (details) {
-                                    setState(() {
-                                      // 平移:单指拖动 / 双指整体移动(focalPointDelta)
-                                      _left =
-                                          _left! + details.focalPointDelta.dx;
-                                      _top = _top! + details.focalPointDelta.dy;
-                                      // 缩放:双指时 scale≠1;单指恒为 1,仅钳位置
-                                      if (details.pointerCount > 1 ||
-                                          details.scale != 1.0) {
-                                        _applyScale(
-                                          _scaleStart * details.scale,
-                                          screenSize,
-                                          anchor: _anchor,
-                                        );
-                                      } else {
-                                        _clampPositionInScreen(screenSize);
+                        child: AnimatedContainer(
+                          // 过渡中矩形逐帧由协调器插值给出;捏合/滚轮中尺寸须与
+                          // 位置同帧生效(见 _instantResize)。两者时长归零,
+                          // 仅双击档位切换保留 250ms 尺寸过渡
+                          duration:
+                              resized ||
+                                  inTransition ||
+                                  _instantResize ||
+                                  MediaQuery.disableAnimationsOf(context)
+                              ? Duration.zero
+                              : const Duration(milliseconds: 250),
+                          curve: Curves.easeOutCubic,
+                          width: rect.width,
+                          height: rect.height,
+                          decoration: BoxDecoration(
+                            color: Colors.black,
+                            borderRadius: BorderRadius.circular(radius),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withValues(
+                                  alpha: widget.onRefresh == null ? 0.5 : 0.6,
+                                ),
+                                blurRadius: widget.onRefresh == null ? 10 : 12,
+                                spreadRadius: 2,
+                              ),
+                            ],
+                          ),
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(radius),
+                            child: Stack(
+                              children: [
+                                Positioned.fill(
+                                  child: GestureDetector(
+                                    behavior: HitTestBehavior.opaque,
+                                    onTap: _onTap,
+                                    onDoubleTap: _onDoubleTap,
+                                    // 仅视频区域处理小窗移动/缩放，避免与控制按钮竞争手势。
+                                    onScaleStart: (details) {
+                                      _anchor = Offset(
+                                        details.localFocalPoint.dx / _width,
+                                        details.localFocalPoint.dy / _height,
+                                      );
+                                      _wheelResizeTimer?.cancel();
+                                      _hideTimer?.cancel();
+                                      _scaleStart = _scale;
+                                      _instantResize = true;
+                                    },
+                                    onScaleUpdate: (details) {
+                                      setState(() {
+                                        // 平移:单指拖动 / 双指整体移动(focalPointDelta)
+                                        _left =
+                                            _left! + details.focalPointDelta.dx;
+                                        _top =
+                                            _top! + details.focalPointDelta.dy;
+                                        // 缩放:双指时 scale≠1;单指恒为 1,仅钳位置
+                                        if (details.pointerCount > 1 ||
+                                            details.scale != 1.0) {
+                                          _applyScale(
+                                            _scaleStart * details.scale,
+                                            screenSize,
+                                            anchor: _anchor,
+                                          );
+                                        } else {
+                                          _clampPositionInScreen(screenSize);
+                                        }
+                                      });
+                                      PipWindowMemory.position = Offset(
+                                        _left!,
+                                        _top!,
+                                      );
+                                      PipWindowMemory.scale = _scale;
+                                    },
+                                    onScaleEnd: (_) {
+                                      setState(() => _instantResize = false);
+                                      if (_showControls) {
+                                        _startHideTimer();
                                       }
-                                    });
-                                    PipWindowMemory.position = Offset(
-                                      _left!,
-                                      _top!,
-                                    );
-                                    PipWindowMemory.scale = _scale;
-                                  },
-                                  onScaleEnd: (_) {
-                                    setState(() => _instantResize = false);
-                                    if (_showControls) {
-                                      _startHideTimer();
-                                    }
-                                  },
-                                  child: AbsorbPointer(
-                                    child: widget.videoPlayerBuilder(
-                                      false,
-                                      rect.width,
-                                      rect.height,
+                                    },
+                                    child: AbsorbPointer(
+                                      child: widget.videoPlayerBuilder(
+                                        false,
+                                        rect.width,
+                                        rect.height,
+                                      ),
                                     ),
                                   ),
                                 ),
-                              ),
-                              Positioned.fill(
-                                child: PipControlsOverlay(
-                                  visible: interactive && _showControls,
-                                  child: Stack(
-                                    children: [
-                                      Positioned.fill(
-                                        child: IgnorePointer(
-                                          child: Container(
-                                            color: Colors.black.withValues(
-                                              alpha: 0.4,
+                                Positioned.fill(
+                                  child: PipControlsOverlay(
+                                    visible: interactive && _showControls,
+                                    child: Stack(
+                                      children: [
+                                        Positioned.fill(
+                                          child: IgnorePointer(
+                                            child: Container(
+                                              color: Colors.black.withValues(
+                                                alpha: 0.4,
+                                              ),
                                             ),
                                           ),
                                         ),
-                                      ),
-                                      // 左上角关闭：先播缩小淡出再 stopPip。
-                                      // 次要按钮触控目标仅比图标大一圈,
-                                      // 同系统 PiP 顶部按钮,降低误触
-                                      Positioned(
-                                        top: 2,
-                                        left: 4,
-                                        child: PipControlButton(
-                                          targetSize: topControl,
-                                          onTap: _beginClose,
-                                          icon: const Icon(
-                                            Icons.close,
-                                            color: Colors.white,
-                                            size: 21,
+                                        // 左上角关闭：先播缩小淡出再 stopPip。
+                                        // 次要按钮触控目标仅比图标大一圈,
+                                        // 同系统 PiP 顶部按钮,降低误触
+                                        Positioned(
+                                          top: 2,
+                                          left: 4,
+                                          child: PipControlButton(
+                                            targetSize: topControl,
+                                            onTap: _beginClose,
+                                            icon: const Icon(
+                                              Icons.close,
+                                              color: Colors.white,
+                                              size: 21,
+                                            ),
                                           ),
                                         ),
-                                      ),
-                                      // 右上角还原：归位动画启动，窗口保持显示飞向页面。
-                                      // 次要按钮,触控目标仅比图标大一圈
-                                      Positioned(
-                                        top: 2,
-                                        right: 4,
-                                        child: PipControlButton(
-                                          targetSize: topControl,
-                                          onTap: () {
-                                            _hideTimer?.cancel();
-                                            widget.onTapToReturn();
-                                          },
-                                          icon: Icon(
-                                            Icons.open_in_full,
-                                            color: Colors.white,
-                                            size: widget.onRefresh == null
-                                                ? 19
-                                                : 18,
+                                        // 右上角还原：归位动画启动，窗口保持显示飞向页面。
+                                        // 次要按钮,触控目标仅比图标大一圈
+                                        Positioned(
+                                          top: 2,
+                                          right: 4,
+                                          child: PipControlButton(
+                                            targetSize: topControl,
+                                            onTap: () {
+                                              _hideTimer?.cancel();
+                                              widget.onTapToReturn();
+                                            },
+                                            icon: Icon(
+                                              Icons.open_in_full,
+                                              color: Colors.white,
+                                              size: widget.onRefresh == null
+                                                  ? 19
+                                                  : 18,
+                                            ),
                                           ),
                                         ),
-                                      ),
-                                      // 底部控制栏:主操作按钮触控目标自适应(正常档 48,
-                                      // 同系统 PiP 的 pip_action_size,图标居中四周留白;
-                                      // 窄窗收缩见 bottomControl),间距 8dp
-                                      Positioned(
-                                        left: 0,
-                                        right: 0,
-                                        bottom: 4,
-                                        child: _buildPlaybackControls(
-                                          bottomControl,
+                                        // 底部控制栏:主操作按钮触控目标自适应(正常档 48,
+                                        // 同系统 PiP 的 pip_action_size,图标居中四周留白;
+                                        // 窄窗收缩见 bottomControl),间距 8dp
+                                        Positioned(
+                                          left: 0,
+                                          right: 0,
+                                          bottom: 4,
+                                          child: _buildPlaybackControls(
+                                            bottomControl,
+                                          ),
                                         ),
-                                      ),
-                                    ],
+                                      ],
+                                    ),
                                   ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
                         ),
                       ),
@@ -660,11 +670,11 @@ class _PipWindowState extends State<PipWindow>
                   ),
                 ),
               ),
-            ),
-          );
-        },
-      );
-    });
+            );
+          },
+        );
+      },
+    );
   }
 }
 

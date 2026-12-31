@@ -1,6 +1,9 @@
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/common/skeleton/video_card_v.dart';
+import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
 import 'package:pilinarafuture/common/skeleton/skeleton.dart';
+import 'package:pilinarafuture/common/skeleton/video_card_v.dart';
 import 'package:pilinarafuture/common/sliver_single_child_delegate.dart';
 import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
@@ -9,13 +12,13 @@ import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart';
 import 'package:pilinarafuture/common/widgets/video_card/video_card_v.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
-import 'package:pilinarafuture/pages/rcmd/controller.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/pages/home/home_preview_scope.dart';
+import 'package:pilinarafuture/pages/rcmd/controller.dart';
 import 'package:pilinarafuture/pages/rcmd/grid_layout.dart';
+import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
 
 class RcmdPage extends StatefulWidget {
   const RcmdPage({super.key});
@@ -50,8 +53,9 @@ class _RcmdPageState extends State<RcmdPage>
           slivers: [
             SliverPadding(
               padding: const .only(top: Style.cardSpace, bottom: 100),
-              sliver: Obx(
-                () => _buildBody(colorScheme, controller.loadingState.value),
+              sliver: SignalBuilder(
+                builder: (_) =>
+                    _buildBody(colorScheme, controller.loadingState.value),
               ),
             ),
           ],
@@ -134,7 +138,7 @@ class _RcmdPageState extends State<RcmdPage>
                         }
                         controller.loadingState
                           ..value.data!.removeAt(actualIndex)
-                          ..refresh();
+                          ..notifyMutation();
                       },
                     );
                   } else {
@@ -142,7 +146,7 @@ class _RcmdPageState extends State<RcmdPage>
                       videoItem: response[index],
                       onRemove: () => controller.loadingState
                         ..value.data!.removeAt(index)
-                        ..refresh(),
+                        ..notifyMutation(),
                     );
                   }
                 },

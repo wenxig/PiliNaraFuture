@@ -1,4 +1,8 @@
-import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart' hide ListTile;
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
 import 'package:pilinarafuture/common/skeleton/msg_feed_sys_msg_.dart';
 import 'package:pilinarafuture/common/sliver_single_child_delegate.dart';
 import 'package:pilinarafuture/common/widgets/dialog/dialog.dart';
@@ -8,15 +12,13 @@ import 'package:pilinarafuture/common/widgets/gesture/tap_gesture_recognizer.dar
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/msg/msg_sys/data.dart';
 import 'package:pilinarafuture/pages/msg_feed_top/sys_msg/controller.dart';
 import 'package:pilinarafuture/utils/app_scheme.dart';
 import 'package:pilinarafuture/utils/id_utils.dart';
 import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart' hide ListTile;
 
 class SysMsgPage extends StatefulWidget {
   const SysMsgPage({super.key});
@@ -48,8 +50,9 @@ class _SysMsgPageState extends State<SysMsgPage> {
               padding: EdgeInsets.only(
                 bottom: MediaQuery.viewPaddingOf(context).bottom + 100,
               ),
-              sliver: Obx(
-                () => _buildBody(theme, _sysMsgController.loadingState.value),
+              sliver: SignalBuilder(
+                builder: (_) =>
+                    _buildBody(theme, _sysMsgController.loadingState.value),
               ),
             ),
           ],

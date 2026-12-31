@@ -1,6 +1,9 @@
-import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:easy_debounce/easy_throttle.dart';
 import 'package:fixnum/fixnum.dart' show Int64;
-import 'package:pilinarafuture/router/navigation.dart';
+import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
 import 'package:pilinarafuture/common/skeleton/video_reply.dart';
 import 'package:pilinarafuture/common/sliver_single_child_delegate.dart';
 import 'package:pilinarafuture/common/style.dart';
@@ -10,21 +13,20 @@ import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/sliver/sliver_floating_header.dart';
 import 'package:pilinarafuture/common/widgets/view_safe_area.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
     show ReplyInfo, MainListReply;
-import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/pages/common/fab_mixin.dart';
 import 'package:pilinarafuture/pages/common/reply/reply_footer_mixin.dart';
 import 'package:pilinarafuture/pages/main_reply/controller.dart';
 import 'package:pilinarafuture/pages/video/reply/widgets/reply_item_grpc.dart';
 import 'package:pilinarafuture/pages/video/reply_reply/view.dart';
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/utils/extension/widget_ext.dart';
 import 'package:pilinarafuture/utils/feed_back.dart';
 import 'package:pilinarafuture/utils/num_utils.dart';
 import 'package:pilinarafuture/utils/utils.dart';
-import 'package:easy_debounce/easy_throttle.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
 
 class MainReplyPage extends StatefulWidget {
   const MainReplyPage({super.key});
@@ -78,7 +80,9 @@ class _MainReplyPageState extends State<MainReplyPage>
               physics: const AlwaysScrollableScrollPhysics(),
               slivers: [
                 buildReplyHeader(),
-                Obx(() => _buildBody(controller.loadingState.value)),
+                SignalBuilder(
+                  builder: (_) => _buildBody(controller.loadingState.value),
+                ),
               ],
             ),
           ),
@@ -174,20 +178,22 @@ class _MainReplyPageState extends State<MainReplyPage>
         child: Row(
           mainAxisAlignment: .spaceBetween,
           children: [
-            Obx(() {
-              final count = controller.count.value;
-              return Text(
-                tr('pages.main_reply.view.text_2a6e3f08', [
-                  count == -1 ? 0 : NumUtils.numFormat(count),
-                ]),
-              );
-            }),
+            SignalBuilder(
+              builder: (_) {
+                final count = controller.count.value;
+                return Text(
+                  tr('pages.main_reply.view.text_2a6e3f08', [
+                    count == -1 ? 0 : NumUtils.numFormat(count),
+                  ]),
+                );
+              },
+            ),
             TextButton.icon(
               style: Style.buttonStyle,
               onPressed: controller.queryBySort,
               icon: Icon(Icons.sort, size: 16, color: secondary),
-              label: Obx(
-                () => Text(
+              label: SignalBuilder(
+                builder: (_) => Text(
                   controller.sortType.value.descShort,
                   style: TextStyle(fontSize: 13, color: secondary),
                 ),

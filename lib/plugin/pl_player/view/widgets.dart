@@ -8,8 +8,7 @@ const double desktopProgressInteractiveHeight =
     desktopProgressHoverPadding * 2 + desktopProgressBarHeight;
 const double desktopProgressBarTopInset =
     desktopProgressHoverPadding + desktopProgressBarHeight;
-const double desktopProgressDmChartOffset =
-    desktopProgressBarTopInset - 4.25;
+const double desktopProgressDmChartOffset = desktopProgressBarTopInset - 4.25;
 // 底部控制栏和进度条之间的基础留白。
 const double desktopProgressBottomPadding = 7.0;
 // 底部控制栏本身的高度。
@@ -108,8 +107,8 @@ Widget buildSeekPreviewWidget(
   double maxHeight,
   ValueGetter<bool> isMounted,
 ) {
-  return Obx(
-    () {
+  return SignalBuilder(
+    builder: (_) {
       if (!plPlayerController.showPreview.value) {
         return const SizedBox.shrink();
       }
@@ -170,8 +169,8 @@ Widget buildSeekPreviewWidget(
         );
 
         return positionPreview(
-          Obx(
-            () {
+          SignalBuilder(
+            builder: (_) {
               final index = plPlayerController.previewIndex.value;
               if (index == null) {
                 return _SeekPreviewPlaceholder(
@@ -371,9 +370,7 @@ double _desktopPreviewAnchorCenter({
     maxWidth: maxWidth,
     previewValue: previewValue,
   );
-  final left = (anchorCenter - width / 2)
-      .clamp(margin, maxLeft)
-      .toDouble();
+  final left = (anchorCenter - width / 2).clamp(margin, maxLeft).toDouble();
   return left + width / 2;
 }
 

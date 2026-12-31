@@ -1,3 +1,7 @@
+import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/pages/common/publish/publish_route.dart';
 import 'package:pilinarafuture/pages/fans_medal/medal_setting_mixin.dart';
@@ -6,8 +10,6 @@ import 'package:pilinarafuture/pages/live_room/controller.dart';
 import 'package:pilinarafuture/pages/live_room/fans_medal/view.dart';
 import 'package:pilinarafuture/pages/member/widget/medal_widget.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
 
 mixin LiveMedalMixin<T extends StatefulWidget>
     on State<T>, MedalSettingMixin<T> {
@@ -15,7 +17,9 @@ mixin LiveMedalMixin<T extends StatefulWidget>
   LiveRoomController get liveController;
 
   Widget? get medalBtn {
-    if (liveController.isMainLogin) return Obx(buildMedalBtn);
+    if (liveController.isMainLogin) {
+      return SignalBuilder(builder: (_) => buildMedalBtn());
+    }
     return null;
   }
 

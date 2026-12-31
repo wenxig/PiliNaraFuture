@@ -1,15 +1,17 @@
-import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart'
+    hide SliverGridDelegateWithMaxCrossAxisExtent;
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
 import 'package:pilinarafuture/common/skeleton/msg_feed_top.dart';
 import 'package:pilinarafuture/common/sliver_single_child_delegate.dart';
 import 'package:pilinarafuture/common/widgets/sliver/sliver_floating_header.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/search/result.dart';
 import 'package:pilinarafuture/pages/search_panel/user/controller.dart';
 import 'package:pilinarafuture/pages/search_panel/user/widgets/item.dart';
 import 'package:pilinarafuture/pages/search_panel/view.dart';
 import 'package:pilinarafuture/utils/grid.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart'
-    hide SliverGridDelegateWithMaxCrossAxisExtent;
 
 class SearchUserPanel extends CommonSearchPanel {
   const SearchUserPanel({
@@ -54,8 +56,8 @@ class _SearchUserPanelState
         padding: const .fromLTRB(25, 0, 12, 4),
         child: Row(
           children: [
-            Obx(
-              () => Text(
+            SignalBuilder(
+              builder: (_) => Text(
                 tr('pages.search_panel.user.view.text_82bb152f', [
                   controller.userOrderType!.value.label,
                 ]),
@@ -64,8 +66,8 @@ class _SearchUserPanelState
               ),
             ),
             const Spacer(),
-            Obx(
-              () => Text(
+            SignalBuilder(
+              builder: (_) => Text(
                 tr('pages.search_panel.user.view.text_f3a550cc', [
                   controller.userType!.value.label,
                 ]),

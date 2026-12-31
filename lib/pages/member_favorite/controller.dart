@@ -1,14 +1,15 @@
-import 'package:pilinarafuture/http/api.dart';
-import 'package:pilinarafuture/http/fav.dart';
-import 'package:pilinarafuture/http/client.dart';
+import 'package:flutter/foundation.dart' show kDebugMode;
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+import 'package:material_ui/material_ui.dart';
+
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/http/api.dart';
+import 'package:pilinarafuture/http/client.dart';
+import 'package:pilinarafuture/http/fav.dart';
 import 'package:pilinarafuture/models_new/space/space_fav/data.dart';
 import 'package:pilinarafuture/models_new/space/space_fav/list.dart';
 import 'package:pilinarafuture/pages/common/common_data_controller.dart';
-import 'package:flutter/foundation.dart' show kDebugMode;
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:pilinarafuture/state/signals.dart';
 
 class MemberFavoriteCtr
     extends CommonDataController<List<SpaceFavData>?, List<SpaceFavData>?> {
@@ -20,13 +21,13 @@ class MemberFavoriteCtr
 
   late int favPage = 2;
   bool _favExpand = true;
-  final RxBool favEnd = true.obs;
-  final Rx<SpaceFavData> favState = SpaceFavData().obs;
+  final Signal<bool> favEnd = signal(true);
+  final Signal<SpaceFavData> favState = signal(SpaceFavData());
 
   late int subPage = 2;
   bool _subExpand = true;
-  final RxBool subEnd = true.obs;
-  final Rx<SpaceFavData> subState = SpaceFavData().obs;
+  final Signal<bool> subEnd = signal(true);
+  final Signal<SpaceFavData> subState = signal(SpaceFavData());
 
   bool isExpand(bool isFav) {
     return isFav ? _favExpand : _subExpand;
@@ -100,7 +101,7 @@ class MemberFavoriteCtr
           if (list != null && list.isNotEmpty) {
             favState
               ..value.mediaListResponse!.list!.addAll(list)
-              ..refresh();
+              ..notifyMutation();
           } else {
             favEnd.value = true;
           }
@@ -137,7 +138,7 @@ class MemberFavoriteCtr
           if (list != null && list.isNotEmpty) {
             subState
               ..value.mediaListResponse!.list!.addAll(list)
-              ..refresh();
+              ..notifyMutation();
           } else {
             subEnd.value = true;
           }

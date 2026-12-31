@@ -1,11 +1,11 @@
-import 'package:pilinarafuture/features/people/presentation/remarks.dart';
-import 'package:pilinarafuture/common/widgets/list_morph.dart';
-import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
-import 'package:pilinarafuture/settings/settings.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/router/navigation.dart';
-
 import 'dart:math' show min;
+
+import 'package:flutter/foundation.dart' show kDebugMode;
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
+import 'package:get/get.dart';
+import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
+import 'package:material_ui/material_ui.dart' hide DraggableScrollableSheet;
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
 import 'package:pilinarafuture/common/assets.dart';
 import 'package:pilinarafuture/common/style.dart';
@@ -14,17 +14,22 @@ import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/gesture/tap_gesture_recognizer.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/common/widgets/image_viewer/hero.dart';
+import 'package:pilinarafuture/common/widgets/list_morph.dart';
+import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/common/widgets/progress_bar/audio_video_progress_bar.dart';
 import 'package:pilinarafuture/common/widgets/progress_bar/segment_progress_bar.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show platformClampingPhysics;
 import 'package:pilinarafuture/common/widgets/selection_text.dart';
+import 'package:pilinarafuture/design/image_dimensions.dart';
+import 'package:pilinarafuture/features/people/presentation/remarks.dart';
 import 'package:pilinarafuture/grpc/bilibili/app/listener/v1.pb.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/image_preview_type.dart';
 import 'package:pilinarafuture/pages/audio/controller.dart';
-import 'package:pilinarafuture/pages/audio/widgets/transport_controls.dart';
 import 'package:pilinarafuture/pages/audio/volume_button.dart';
+import 'package:pilinarafuture/pages/audio/widgets/transport_controls.dart';
 import 'package:pilinarafuture/pages/live_room/controller.dart';
 import 'package:pilinarafuture/pages/setting/models/play_settings.dart'
     show showPlayerVolumeDialog;
@@ -32,12 +37,13 @@ import 'package:pilinarafuture/pages/video/introduction/ugc/widgets/action_item.
 import 'package:pilinarafuture/pages/video/widgets/header_control.dart'
     show HeaderControlState;
 import 'package:pilinarafuture/plugin/pl_player/models/play_repeat.dart';
-import 'package:pilinarafuture/services/shutdown_timer_service.dart';
-import 'package:pilinarafuture/services/pip_overlay_service.dart';
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/services/live_pip_overlay_service.dart';
+import 'package:pilinarafuture/services/pip_overlay_service.dart';
+import 'package:pilinarafuture/services/shutdown_timer_service.dart';
+import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/utils/date_utils.dart';
 import 'package:pilinarafuture/utils/duration_utils.dart';
-import 'package:pilinarafuture/design/image_dimensions.dart';
 import 'package:pilinarafuture/utils/extension/num_ext.dart';
 import 'package:pilinarafuture/utils/extension/string_ext.dart';
 import 'package:pilinarafuture/utils/extension/theme_ext.dart';
@@ -46,11 +52,6 @@ import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/utils.dart';
-import 'package:flutter/foundation.dart' show kDebugMode;
-import 'package:font_awesome_flutter/font_awesome_flutter.dart';
-import 'package:get/get.dart';
-import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
-import 'package:material_ui/material_ui.dart' hide DraggableScrollableSheet;
 
 class AudioPage extends StatefulWidget {
   const AudioPage({super.key});
@@ -154,16 +155,18 @@ class _AudioPageState extends State<AudioPage> {
       appBar: AppBar(
         actions: [
           if (_controller.isUgc && _controller.enableSponsorBlock)
-            Obx(() {
-              if (_controller.segmentProgressList.isNotEmpty) {
-                return IconButton(
-                  tooltip: tr('pages.audio.view.tooltip_a3c7f3f1'),
-                  onPressed: _controller.showSBDetail,
-                  icon: const Icon(MdiIcons.advertisements, size: 22),
-                );
-              }
-              return const SizedBox.shrink();
-            }),
+            SignalBuilder(
+              builder: (_) {
+                if (_controller.segmentProgressList.isNotEmpty) {
+                  return IconButton(
+                    tooltip: tr('pages.audio.view.tooltip_a3c7f3f1'),
+                    onPressed: _controller.showSBDetail,
+                    icon: const Icon(MdiIcons.advertisements, size: 22),
+                  );
+                }
+                return const SizedBox.shrink();
+              },
+            ),
           IconButton(
             tooltip: tr('pages.audio.view.tooltip_8e4a4f2e'),
             onPressed: () => shutdownTimerService
@@ -211,13 +214,15 @@ class _AudioPageState extends State<AudioPage> {
                       mainAxisAlignment: MainAxisAlignment.center,
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Obx(() {
-                          final audioItem = _controller.audioItem.value;
-                          if (audioItem != null) {
-                            return _buildActions(audioItem);
-                          }
-                          return const SizedBox.shrink();
-                        }),
+                        SignalBuilder(
+                          builder: (_) {
+                            final audioItem = _controller.audioItem.value;
+                            if (audioItem != null) {
+                              return _buildActions(audioItem);
+                            }
+                            return const SizedBox.shrink();
+                          },
+                        ),
                         const SizedBox(height: 25),
                         _buildProgressBar(colorScheme),
                         _buildDuration(colorScheme),
@@ -728,8 +733,8 @@ class _AudioPageState extends State<AudioPage> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Obx(
-            () => ActionItem(
+          SignalBuilder(
+            builder: (_) => ActionItem(
               animation: _controller.tripleAnimation,
               icon: const Icon(FontAwesomeIcons.thumbsUp),
               selectIcon: const Icon(FontAwesomeIcons.solidThumbsUp),
@@ -740,8 +745,8 @@ class _AudioPageState extends State<AudioPage> {
               onCancelTriple: _controller.onCancelTriple,
             ),
           ),
-          Obx(
-            () => ActionItem(
+          SignalBuilder(
+            builder: (_) => ActionItem(
               animation: _controller.tripleAnimation,
               icon: const Icon(FontAwesomeIcons.b),
               selectIcon: const Icon(FontAwesomeIcons.b),
@@ -751,8 +756,8 @@ class _AudioPageState extends State<AudioPage> {
               text: NumUtils.numFormat(audioItem.stat.coin),
             ),
           ),
-          Obx(
-            () => ActionItem(
+          SignalBuilder(
+            builder: (_) => ActionItem(
               animation: _controller.tripleAnimation,
               icon: const Icon(FontAwesomeIcons.star),
               selectIcon: const Icon(FontAwesomeIcons.solidStar),
@@ -819,8 +824,8 @@ class _AudioPageState extends State<AudioPage> {
     final baseBarColor = colorScheme.isDark
         ? const Color(0x33FFFFFF)
         : const Color(0x33999999);
-    Widget child = Obx(
-      () => ProgressBar(
+    Widget child = SignalBuilder(
+      builder: (_) => ProgressBar(
         progress: _controller.position.value,
         total: _controller.duration.value,
         baseBarColor: baseBarColor,
@@ -843,15 +848,17 @@ class _AudioPageState extends State<AudioPage> {
             left: 0,
             right: 0,
             bottom: 3.5,
-            child: Obx(() {
-              if (_controller.segmentProgressList.isNotEmpty) {
-                return SegmentProgressBar(
-                  height: 5,
-                  segments: _controller.segmentProgressList,
-                );
-              }
-              return const SizedBox.shrink();
-            }),
+            child: SignalBuilder(
+              builder: (_) {
+                if (_controller.segmentProgressList.isNotEmpty) {
+                  return SegmentProgressBar(
+                    height: 5,
+                    segments: _controller.segmentProgressList,
+                  );
+                }
+                return const SizedBox.shrink();
+              },
+            ),
           ),
         ],
       );
@@ -876,20 +883,24 @@ class _AudioPageState extends State<AudioPage> {
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Obx(() {
-              final position = _controller.position.value;
-              if (_controller.player != null) {
-                return Text(DurationUtils.formatDuration(position));
-              }
-              return const SizedBox.shrink();
-            }),
-            Obx(() {
-              final duration = _controller.duration.value;
-              if (_controller.player != null) {
-                return Text(DurationUtils.formatDuration(duration));
-              }
-              return const SizedBox.shrink();
-            }),
+            SignalBuilder(
+              builder: (_) {
+                final position = _controller.position.value;
+                if (_controller.player != null) {
+                  return Text(DurationUtils.formatDuration(position));
+                }
+                return const SizedBox.shrink();
+              },
+            ),
+            SignalBuilder(
+              builder: (_) {
+                final duration = _controller.duration.value;
+                if (_controller.player != null) {
+                  return Text(DurationUtils.formatDuration(duration));
+                }
+                return const SizedBox.shrink();
+              },
+            ),
           ],
         ),
       ),
@@ -902,8 +913,8 @@ class _AudioPageState extends State<AudioPage> {
       onPrevious: _controller.playPrev,
       onPlayPause: _controller.playOrPause,
       onNext: _controller.playNext,
-      leading: Obx(
-        () => IconButton(
+      leading: SignalBuilder(
+        builder: (_) => IconButton(
           onPressed: _showPlaySettings,
           icon: Icon(size: 26, _controller.playMode.value.icon),
         ),
@@ -916,119 +927,123 @@ class _AudioPageState extends State<AudioPage> {
   }
 
   Widget _buildInfo(ColorScheme colorScheme, bool isPortrait) {
-    return Obx(() {
-      final audioItem = _controller.audioItem.value;
-      if (audioItem != null) {
-        final cover = audioItem.arc.cover.http2https;
-        return Column(
-          children: [
-            Expanded(
-              child: Center(
-                child: ListView(
-                  padding: .zero,
-                  shrinkWrap: true,
-                  physics: platformClampingPhysics,
-                  key: const PageStorageKey(_AudioPageState),
-                  children: [
-                    Center(
-                      child: GestureDetector(
-                        onTap: () => PageUtils.imageView(
-                          imgList: [SourceModel(url: cover)],
-                        ),
-                        child: fromHero(
-                          tag: cover,
-                          child: NetworkImgLayer(
-                            src: cover,
-                            width: 170,
-                            height: 170,
-                            cacheWidth: false,
+    return SignalBuilder(
+      builder: (_) {
+        final audioItem = _controller.audioItem.value;
+        if (audioItem != null) {
+          final cover = audioItem.arc.cover.http2https;
+          return Column(
+            children: [
+              Expanded(
+                child: Center(
+                  child: ListView(
+                    padding: .zero,
+                    shrinkWrap: true,
+                    physics: platformClampingPhysics,
+                    key: const PageStorageKey(_AudioPageState),
+                    children: [
+                      Center(
+                        child: GestureDetector(
+                          onTap: () => PageUtils.imageView(
+                            imgList: [SourceModel(url: cover)],
+                          ),
+                          child: fromHero(
+                            tag: cover,
+                            child: NetworkImgLayer(
+                              src: cover,
+                              width: 170,
+                              height: 170,
+                              cacheWidth: false,
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                    const SizedBox(height: 12),
-                    SelectionText(
-                      audioItem.arc.title,
-                      style: const TextStyle(height: 1.7, fontSize: 16),
-                    ),
-                    const SizedBox(height: 12),
-                    if (audioItem.owner.hasName()) ...[
-                      GestureDetector(
-                        behavior: HitTestBehavior.opaque,
-                        onTap: () {
-                          _controller.onPause();
-                          nav.space(audioItem.owner.mid);
-                        },
-                        child: Row(
-                          spacing: 6,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            if (audioItem.owner.hasAvatar())
-                              PendantAvatar(
-                                audioItem.owner.avatar,
-                                size: 22,
-                                mid: audioItem.owner.mid,
-                              ),
-                            Text(
-                              remarkedName(
-                                audioItem.owner.mid.toInt(),
-                                audioItem.owner.name,
-                              ),
-                            ),
-                          ],
-                        ),
+                      const SizedBox(height: 12),
+                      SelectionText(
+                        audioItem.arc.title,
+                        style: const TextStyle(height: 1.7, fontSize: 16),
                       ),
-                      const SizedBox(height: 10),
-                    ],
-                    Row(
-                      children: [
-                        Icon(
-                          size: 14,
-                          Icons.headphones_outlined,
-                          color: colorScheme.outline,
-                        ),
-                        Text.rich(
-                          TextSpan(
+                      const SizedBox(height: 12),
+                      if (audioItem.owner.hasName()) ...[
+                        GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: () {
+                            _controller.onPause();
+                            nav.space(audioItem.owner.mid);
+                          },
+                          child: Row(
+                            spacing: 6,
+                            mainAxisSize: MainAxisSize.min,
                             children: [
-                              TextSpan(
-                                text:
-                                    ' ${NumUtils.numFormat(audioItem.stat.view)}   '
-                                    '${DateFormatUtils.dateFormat(audioItem.arc.publish.toInt(), long: DateFormatUtils.longFormatD)}   ',
-                              ),
-                              TextSpan(
-                                text: audioItem.arc.displayedOid,
-                                style: TextStyle(color: colorScheme.secondary),
-                                recognizer: NoDeadlineTapGestureRecognizer()
-                                  ..onTap = () => Utils.copyText(
-                                    audioItem.arc.displayedOid,
-                                  ),
+                              if (audioItem.owner.hasAvatar())
+                                PendantAvatar(
+                                  audioItem.owner.avatar,
+                                  size: 22,
+                                  mid: audioItem.owner.mid,
+                                ),
+                              Text(
+                                remarkedName(
+                                  audioItem.owner.mid.toInt(),
+                                  audioItem.owner.name,
+                                ),
                               ),
                             ],
                           ),
-                          style: TextStyle(
-                            fontSize: 13,
+                        ),
+                        const SizedBox(height: 10),
+                      ],
+                      Row(
+                        children: [
+                          Icon(
+                            size: 14,
+                            Icons.headphones_outlined,
                             color: colorScheme.outline,
                           ),
-                        ),
+                          Text.rich(
+                            TextSpan(
+                              children: [
+                                TextSpan(
+                                  text:
+                                      ' ${NumUtils.numFormat(audioItem.stat.view)}   '
+                                      '${DateFormatUtils.dateFormat(audioItem.arc.publish.toInt(), long: DateFormatUtils.longFormatD)}   ',
+                                ),
+                                TextSpan(
+                                  text: audioItem.arc.displayedOid,
+                                  style: TextStyle(
+                                    color: colorScheme.secondary,
+                                  ),
+                                  recognizer: NoDeadlineTapGestureRecognizer()
+                                    ..onTap = () => Utils.copyText(
+                                      audioItem.arc.displayedOid,
+                                    ),
+                                ),
+                              ],
+                            ),
+                            style: TextStyle(
+                              fontSize: 13,
+                              color: colorScheme.outline,
+                            ),
+                          ),
+                        ],
+                      ),
+                      if (audioItem.arc.hasDesc()) ...[
+                        const SizedBox(height: 10),
+                        SelectionText(audioItem.arc.desc),
                       ],
-                    ),
-                    if (audioItem.arc.hasDesc()) ...[
-                      const SizedBox(height: 10),
-                      SelectionText(audioItem.arc.desc),
                     ],
-                  ],
+                  ),
                 ),
               ),
-            ),
-            if (isPortrait) ...[
-              const SizedBox(height: 10),
-              _buildActions(audioItem),
+              if (isPortrait) ...[
+                const SizedBox(height: 10),
+                _buildActions(audioItem),
+              ],
             ],
-          ],
-        );
-      }
-      return const SizedBox.shrink();
-    });
+          );
+        }
+        return const SizedBox.shrink();
+      },
+    );
   }
 }
 

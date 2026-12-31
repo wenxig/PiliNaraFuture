@@ -1,8 +1,10 @@
+import 'package:get/get.dart';
+
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show ReloadMixin;
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/pages/common/common_list_controller.dart';
-import 'package:get/get.dart';
+import 'package:pilinarafuture/state/signals.dart';
 
 const int ps = 30;
 
@@ -12,7 +14,7 @@ abstract class BaseVideoWebCtr<R, T, V> extends CommonListController<R, T>
 
   int? totalPage;
   int? count;
-  Rx<V> get order;
+  Signal<V> get order;
 
   @override
   void onInit() {

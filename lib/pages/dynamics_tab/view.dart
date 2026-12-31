@@ -1,9 +1,12 @@
-import 'package:pilinarafuture/utils/storage_pref.dart';
-
 import 'dart:async';
 
-import 'package:pilinarafuture/common/widgets/list_morph.dart';
+import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
+import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
+import 'package:pilinarafuture/common/widgets/list_morph.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/models/common/dynamic/dynamics_type.dart';
@@ -11,11 +14,10 @@ import 'package:pilinarafuture/models/dynamics/result.dart';
 import 'package:pilinarafuture/pages/dynamics/controller.dart';
 import 'package:pilinarafuture/pages/dynamics/widgets/dynamic_panel.dart';
 import 'package:pilinarafuture/pages/dynamics_tab/controller.dart';
+import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/extension/get_ext.dart';
+import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/waterfall.dart';
-import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
 
 class DynamicsTabPage extends StatefulWidget {
   const DynamicsTabPage({super.key, required this.dynamicsType});
@@ -61,7 +63,9 @@ class _DynamicsTabPageState extends State<DynamicsTabPage>
           SliverPadding(
             padding: const EdgeInsets.only(bottom: 100),
             sliver: buildPage(
-              Obx(() => _buildBody(controller.loadingState.value)),
+              SignalBuilder(
+                builder: (_) => _buildBody(controller.loadingState.value),
+              ),
             ),
           ),
         ],
@@ -108,7 +112,7 @@ class _DynamicsTabPageState extends State<DynamicsTabPage>
       onUnfold: () => controller.onUnfold(item, index),
       onUpdate: (newItem) {
         list[index] = newItem;
-        controller.loadingState.refresh();
+        controller.loadingState.notifyMutation();
       },
     );
     return item.visible == null

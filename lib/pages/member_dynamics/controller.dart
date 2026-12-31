@@ -1,12 +1,14 @@
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+
 import 'package:pilinarafuture/design/load_feedback.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/http/dynamics.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/http/dynamics.dart';
 import 'package:pilinarafuture/http/member.dart';
 import 'package:pilinarafuture/http/msg.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/dynamics/result.dart';
 import 'package:pilinarafuture/pages/common/common_list_controller.dart';
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+import 'package:pilinarafuture/state/signals.dart';
 
 class MemberDynamicsController
     extends CommonListController<DynamicsDataModel, DynamicItemModel> {
@@ -52,7 +54,7 @@ class MemberDynamicsController
     if (res.isSuccess) {
       loadingState
         ..value.data!.removeWhere((item) => item.idStr == dynamicId)
-        ..refresh();
+        ..notifyMutation();
       SmartDialog.showToast(
         tr('pages.member_dynamics.controller.showtoast_5223f91b'),
       );
@@ -71,7 +73,7 @@ class MemberDynamicsController
         ..moduleTag = null
         ..moduleAuthor?.isTop = false;
       if (isTop) {
-        loadingState.refresh();
+        loadingState.notifyMutation();
         SmartDialog.showToast(
           tr('pages.member_dynamics.controller.showtoast_200c7bac'),
         );
@@ -85,7 +87,7 @@ class MemberDynamicsController
         list
           ..remove(item)
           ..insert(0, item);
-        loadingState.refresh();
+        loadingState.notifyMutation();
         SmartDialog.showToast(
           tr('pages.member_dynamics.controller.showtoast_30d6cc95'),
         );

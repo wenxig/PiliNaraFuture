@@ -1,30 +1,32 @@
-import 'package:pilinarafuture/pages/main/destination_icons.dart';
-import 'package:pilinarafuture/settings/settings.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/utils/platform_utils.dart';
-
-import 'package:pilinarafuture/common/skeleton/video_card_h.dart';
-import 'package:pilinarafuture/common/skeleton/video_card_v.dart';
-import 'package:pilinarafuture/common/style.dart';
-import 'package:pilinarafuture/common/widgets/list_morph.dart';
-import 'package:pilinarafuture/common/widgets/color_palette.dart';
-import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
-import 'package:pilinarafuture/models/common/home_tab_type.dart';
-import 'package:pilinarafuture/models/common/nav_bar_config.dart';
-import 'package:pilinarafuture/design/theme_color_type.dart';
-import 'package:pilinarafuture/models/common/theme/theme_type.dart';
-import 'package:pilinarafuture/pages/setting/slide_color_picker.dart';
-import 'package:pilinarafuture/pages/setting/widgets/popup_item.dart';
-import 'package:pilinarafuture/pages/setting/widgets/select_dialog.dart';
-import 'package:pilinarafuture/utils/extension/theme_ext.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
-import 'package:pilinarafuture/settings/appearance.dart';
 import 'package:collection/collection.dart';
 import 'package:flex_seed_scheme/flex_seed_scheme.dart';
 import 'package:flutter/foundation.dart' show kReleaseMode;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
+import 'package:pilinarafuture/common/skeleton/video_card_h.dart';
+import 'package:pilinarafuture/common/skeleton/video_card_v.dart';
+import 'package:pilinarafuture/common/style.dart';
+import 'package:pilinarafuture/common/widgets/color_palette.dart';
+import 'package:pilinarafuture/common/widgets/list_morph.dart';
+import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
+import 'package:pilinarafuture/design/theme_color_type.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/models/common/home_tab_type.dart';
+import 'package:pilinarafuture/models/common/nav_bar_config.dart';
+import 'package:pilinarafuture/models/common/theme/theme_type.dart';
+import 'package:pilinarafuture/pages/main/destination_icons.dart';
+import 'package:pilinarafuture/pages/setting/slide_color_picker.dart';
+import 'package:pilinarafuture/pages/setting/widgets/popup_item.dart';
+import 'package:pilinarafuture/pages/setting/widgets/select_dialog.dart';
+import 'package:pilinarafuture/settings/appearance.dart';
+import 'package:pilinarafuture/settings/settings.dart';
+import 'package:pilinarafuture/state/signals.dart';
+import 'package:pilinarafuture/utils/extension/theme_ext.dart';
+import 'package:pilinarafuture/utils/platform_utils.dart';
+import 'package:pilinarafuture/utils/storage_pref.dart';
 
 class ColorSelectPage extends StatefulWidget {
   const ColorSelectPage({super.key});
@@ -114,8 +116,8 @@ class _ColorSelectPageState extends State<ColorSelectPage> {
               ),
             ),
           ),
-          Obx(
-            () => PopupListTile<FlexSchemeVariant>(
+          SignalBuilder(
+            builder: (_) => PopupListTile<FlexSchemeVariant>(
               enabled: !ctr.dynamicColor.value,
               leading: const Icon(Icons.palette_outlined),
               title: Text(tr('pages.setting.pages.color_select.text_33806efd')),
@@ -135,8 +137,8 @@ class _ColorSelectPageState extends State<ColorSelectPage> {
             ),
           ),
           if (!PlatformUtils.isIOS)
-            Obx(
-              () => ListTile(
+            SignalBuilder(
+              builder: (_) => ListTile(
                 title: Text(
                   tr('pages.setting.pages.color_select.text_f4fc70f4'),
                 ),
@@ -153,7 +155,7 @@ class _ColorSelectPageState extends State<ColorSelectPage> {
             ),
           Padding(
             padding: padding + const .all(12),
-            child: Obx(_buildColorPanel),
+            child: SignalBuilder(builder: (_) => _buildColorPanel()),
           ),
           Padding(padding: padding, child: const _Preview()),
         ],
@@ -264,8 +266,8 @@ class _ColorSelectPageState extends State<ColorSelectPage> {
 }
 
 class _ColorSelectController extends GetxController {
-  final RxBool dynamicColor = Pref.dynamicColor.obs;
-  final RxInt currentColor = Pref.customColor.obs;
+  final Signal<bool> dynamicColor = signal(Pref.dynamicColor);
+  final Signal<int> currentColor = signal(Pref.customColor);
 }
 
 class _Preview extends StatelessWidget {

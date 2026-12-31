@@ -1,10 +1,19 @@
 import 'dart:async';
 import 'dart:typed_data';
 
+import 'package:dio/dio.dart';
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:get/get.dart';
+import 'package:hive_ce/hive.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:media_kit/media_kit.dart';
+
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/http/api.dart';
+import 'package:pilinarafuture/http/client.dart';
 import 'package:pilinarafuture/http/endpoint.dart';
 import 'package:pilinarafuture/http/sponsor_block_api.dart';
-import 'package:pilinarafuture/http/client.dart';
 import 'package:pilinarafuture/models/common/account_type.dart';
 import 'package:pilinarafuture/models/common/sponsor_block/segment_model.dart';
 import 'package:pilinarafuture/models/common/sponsor_block/segment_type.dart';
@@ -15,29 +24,22 @@ import 'package:pilinarafuture/models_new/history/list.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/episode.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/page.dart';
 import 'package:pilinarafuture/models_new/video/video_play_info/data.dart';
-import 'package:pilinarafuture/pages/video/introduction/ugc/controller.dart';
 import 'package:pilinarafuture/pages/sponsor_block/block_mixin.dart';
 import 'package:pilinarafuture/pages/video/controller.dart';
+import 'package:pilinarafuture/pages/video/introduction/ugc/controller.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/data_source.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/data_status.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/heart_beat_type.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/playback_resume.dart';
-import 'package:pilinarafuture/features/accounts/application/selection.dart';
-import 'package:pilinarafuture/utils/accounts/account.dart';
+import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/storage/boxes.dart';
+import 'package:pilinarafuture/utils/accounts/account.dart';
 import 'package:pilinarafuture/utils/storage_key.dart';
-import 'package:dio/dio.dart';
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:flutter_test/flutter_test.dart';
-import 'package:get/get.dart';
-import 'package:hive_ce/hive.dart';
-import 'package:material_ui/material_ui.dart';
-import 'package:media_kit/media_kit.dart';
 
 class _PartPage extends VideoDetailController {
   _PartPage() : super({}) {
-    cid = 1.obs;
+    cid = signal(1);
   }
 
   @override
@@ -198,7 +200,10 @@ void main() {
   setUpAll(() async {
     localBoxes.setting = await Hive.openBox('setting', bytes: Uint8List(0));
     localBoxes.video = await Hive.openBox('video', bytes: Uint8List(0));
-    localBoxes.localCache = await Hive.openBox('localCache', bytes: Uint8List(0));
+    localBoxes.localCache = await Hive.openBox(
+      'localCache',
+      bytes: Uint8List(0),
+    );
     await localBoxes.setting.put(SettingBoxKey.showSeekPreview, false);
     biliHttp.api.interceptors
       ..clear()
@@ -325,11 +330,11 @@ void main() {
     final page = VideoDetailController({'progress': ?progress})
       ..bvid = 'BV1test'
       ..aid = 1
-      ..cid = 1.obs
+      ..cid = signal(1)
       ..heroTag = 'history-test'
       ..videoType = type
       ..isFileSource = false
-      ..isVertical = false.obs
+      ..isVertical = signal(false)
       ..minVideoHeight = 360
       ..maxVideoHeight = 720;
     PlPlayerController.setPlayCallBack(

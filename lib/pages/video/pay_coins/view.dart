@@ -1,25 +1,27 @@
-import 'package:pilinarafuture/common/app_motion.dart';
-import 'package:pilinarafuture/settings/settings.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-
 import 'dart:async';
 import 'dart:math' as math;
 import 'dart:math' show max;
 
+import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
+import 'package:pilinarafuture/common/app_motion.dart';
 import 'package:pilinarafuture/common/assets.dart';
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show tabBarScrollPhysics;
-import 'package:pilinarafuture/domain/loading_state.dart';
-import 'package:pilinarafuture/http/user.dart';
-import 'package:pilinarafuture/pages/common/publish/publish_route.dart';
 import 'package:pilinarafuture/design/image_dimensions.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/accounts/application/balance.dart';
+import 'package:pilinarafuture/http/user.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/pages/common/publish/publish_route.dart';
+import 'package:pilinarafuture/settings/settings.dart';
+import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/extension/num_ext.dart';
 import 'package:pilinarafuture/utils/extension/size_ext.dart';
 import 'package:pilinarafuture/utils/extension/widget_ext.dart';
-import 'package:pilinarafuture/features/accounts/application/balance.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
 
 typedef OnPayCoin = Function(int coin, bool coinWithLike);
 
@@ -68,9 +70,10 @@ class _PayCoinsPageState extends State<PayCoinsPage>
   late final _hasCopyright = widget.hasCopyright;
   late bool _isPaying = false;
   PageController? _controller;
-  late final RxBool _coinWithLike =
-      (widget.showCoinWithLike && Pref.coinWithLike).obs;
-  late final RxInt _pageIndex = 0.obs;
+  late final Signal<bool> _coinWithLike = signal(
+    (widget.showCoinWithLike && Pref.coinWithLike),
+  );
+  late final Signal<int> _pageIndex = signal(0);
 
   late final AnimationController _slide22Controller;
   late final Animation<Offset> _slide22Anim;
@@ -82,7 +85,7 @@ class _PayCoinsPageState extends State<PayCoinsPage>
   late final Animation<Offset> _boxAnim;
 
   Timer? _timer;
-  late final RxInt _thunderIndex = (-1).obs;
+  late final Signal<int> _thunderIndex = signal(-1);
   static const List<String> _thunderImages = [
     Assets.thunder1,
     Assets.thunder2,
@@ -94,7 +97,7 @@ class _PayCoinsPageState extends State<PayCoinsPage>
   }
 
   final num? _coins = coinBalances.main.amount;
-  final RxnInt _todayExp = RxnInt();
+  final Signal<int?> _todayExp = Signal<int?>(null);
 
   bool _canPay(int index) {
     if (index == 1 && widget.hasCoin) {
@@ -319,13 +322,15 @@ class _PayCoinsPageState extends State<PayCoinsPage>
     alignment: Alignment.center,
     children: [
       if (_hasCopyright)
-        Obx(() {
-          final index = _thunderIndex.value;
-          return Offstage(
-            offstage: index == -1 || index == 3,
-            child: Image.asset(_thunderImages[index.clamp(0, 2)]),
-          );
-        }),
+        SignalBuilder(
+          builder: (_) {
+            final index = _thunderIndex.value;
+            return Offstage(
+              offstage: index == -1 || index == 3,
+              child: Image.asset(_thunderImages[index.clamp(0, 2)]),
+            );
+          },
+        ),
       Align(
         alignment: Alignment.bottomCenter,
         child: Listener(
@@ -361,12 +366,15 @@ class _PayCoinsPageState extends State<PayCoinsPage>
                                   factor =
                                       1 - (_controller!.page! - index).abs();
                                 }
-                                return Obx(() {
-                                  if (_pageIndex.value != index && _isPaying) {
-                                    return const SizedBox.shrink();
-                                  }
-                                  return _buildCoinWidget(index, factor);
-                                });
+                                return SignalBuilder(
+                                  builder: (_) {
+                                    if (_pageIndex.value != index &&
+                                        _isPaying) {
+                                      return const SizedBox.shrink();
+                                    }
+                                    return _buildCoinWidget(index, factor);
+                                  },
+                                );
                               },
                             );
                           }),
@@ -375,47 +383,51 @@ class _PayCoinsPageState extends State<PayCoinsPage>
                     ),
                     Align(
                       alignment: Alignment.centerLeft,
-                      child: Obx(() {
-                        final index = _pageIndex.value;
-                        if (_isPaying) {
-                          return const SizedBox.shrink();
-                        }
-                        return GestureDetector(
-                          onTap: index == 0 ? null : () => _onScroll(0),
-                          behavior: HitTestBehavior.opaque,
-                          child: Padding(
-                            padding: const EdgeInsets.only(left: 12),
-                            child: Image.asset(
-                              width: 16,
-                              height: 28,
-                              index == 0 ? Assets.leftDisable : Assets.left,
-                              cacheWidth: 16.cacheSize(context),
+                      child: SignalBuilder(
+                        builder: (_) {
+                          final index = _pageIndex.value;
+                          if (_isPaying) {
+                            return const SizedBox.shrink();
+                          }
+                          return GestureDetector(
+                            onTap: index == 0 ? null : () => _onScroll(0),
+                            behavior: HitTestBehavior.opaque,
+                            child: Padding(
+                              padding: const EdgeInsets.only(left: 12),
+                              child: Image.asset(
+                                width: 16,
+                                height: 28,
+                                index == 0 ? Assets.leftDisable : Assets.left,
+                                cacheWidth: 16.cacheSize(context),
+                              ),
                             ),
-                          ),
-                        );
-                      }),
+                          );
+                        },
+                      ),
                     ),
                     Align(
                       alignment: Alignment.centerRight,
-                      child: Obx(() {
-                        final index = _pageIndex.value;
-                        if (_isPaying) {
-                          return const SizedBox.shrink();
-                        }
-                        return GestureDetector(
-                          behavior: HitTestBehavior.opaque,
-                          onTap: index == 1 ? null : () => _onScroll(1),
-                          child: Padding(
-                            padding: const EdgeInsets.only(right: 12),
-                            child: Image.asset(
-                              width: 16,
-                              height: 28,
-                              index == 1 ? Assets.rightDisable : Assets.right,
-                              cacheWidth: 16.cacheSize(context),
+                      child: SignalBuilder(
+                        builder: (_) {
+                          final index = _pageIndex.value;
+                          if (_isPaying) {
+                            return const SizedBox.shrink();
+                          }
+                          return GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            onTap: index == 1 ? null : () => _onScroll(1),
+                            child: Padding(
+                              padding: const EdgeInsets.only(right: 12),
+                              child: Image.asset(
+                                width: 16,
+                                height: 28,
+                                index == 1 ? Assets.rightDisable : Assets.right,
+                                cacheWidth: 16.cacheSize(context),
+                              ),
                             ),
-                          ),
-                        );
-                      }),
+                          );
+                        },
+                      ),
                     ),
                   ],
                 )
@@ -439,7 +451,9 @@ class _PayCoinsPageState extends State<PayCoinsPage>
                   onHorizontalDragCancel: () {
                     if (_isHorizontal) _cancelDrag();
                   },
-                  child: Center(child: Obx(_build22)),
+                  child: Center(
+                    child: SignalBuilder(builder: (_) => _build22()),
+                  ),
                 )
               else
                 Center(child: _build22()),
@@ -452,26 +466,28 @@ class _PayCoinsPageState extends State<PayCoinsPage>
                   ),
                 ),
               ],
-              Obx(() {
-                final todayExp = _todayExp.value;
-                if (todayExp == null) return const SizedBox.shrink();
-                final gainExp = (_pageIndex.value + 1) * 10;
-                return Padding(
-                  padding: const EdgeInsets.only(top: 6),
-                  child: Center(
-                    child: Text(
-                      tr('pages.video.pay_coins.view.text_9bcc6139', [
-                        gainExp,
-                        todayExp,
-                      ]),
-                      style: TextStyle(
-                        color: Colors.white.withValues(alpha: 0.75),
-                        fontSize: 12,
+              SignalBuilder(
+                builder: (_) {
+                  final todayExp = _todayExp.value;
+                  if (todayExp == null) return const SizedBox.shrink();
+                  final gainExp = (_pageIndex.value + 1) * 10;
+                  return Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: Center(
+                      child: Text(
+                        tr('pages.video.pay_coins.view.text_9bcc6139', [
+                          gainExp,
+                          todayExp,
+                        ]),
+                        style: TextStyle(
+                          color: Colors.white.withValues(alpha: 0.75),
+                          fontSize: 12,
+                        ),
                       ),
                     ),
-                  ),
-                );
-              }),
+                  );
+                },
+              ),
               const SizedBox(height: 10),
               Stack(
                 clipBehavior: Clip.none,
@@ -489,8 +505,8 @@ class _PayCoinsPageState extends State<PayCoinsPage>
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           const SizedBox(width: 12),
-                          Obx(
-                            () => Icon(
+                          SignalBuilder(
+                            builder: (_) => Icon(
                               _coinWithLike.value
                                   ? Icons.check_box_outlined
                                   : Icons.check_box_outline_blank,
@@ -566,7 +582,7 @@ class _PayCoinsPageState extends State<PayCoinsPage>
     if (_isPaying || !_canPay(index)) return;
     setState(() => _isPaying = true);
     _controller?.jumpToPage(index);
-    _pageIndex.refresh();
+    _pageIndex.notifyMutation();
     _slide22Controller.forward().whenComplete(() {
       _slide22Controller.reverse().whenComplete(() {
         if (index == 1) {

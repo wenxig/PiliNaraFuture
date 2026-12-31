@@ -1,11 +1,15 @@
-import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:fixnum/fixnum.dart' show Int64;
+import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/view_safe_area.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
     show ReplyInfo;
-import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/match/match_info/contest.dart';
 import 'package:pilinarafuture/pages/common/dyn/common_dyn_page.dart';
 import 'package:pilinarafuture/pages/match_info/controller.dart';
@@ -13,8 +17,6 @@ import 'package:pilinarafuture/pages/match_info/widgets/match_info_item.dart';
 import 'package:pilinarafuture/pages/video/reply_reply/view.dart';
 import 'package:pilinarafuture/utils/extension/get_ext.dart';
 import 'package:pilinarafuture/utils/extension/widget_ext.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
 
 class MatchInfoPage extends StatefulWidget {
   const MatchInfoPage({super.key, required this.id});
@@ -45,9 +47,13 @@ class _MatchInfoPageState extends CommonDynPageState<MatchInfoPage> {
             child: CustomScrollView(
               physics: const AlwaysScrollableScrollPhysics(),
               slivers: [
-                Obx(() => _buildInfo(controller.infoState.value)),
+                SignalBuilder(
+                  builder: (_) => _buildInfo(controller.infoState.value),
+                ),
                 buildReplyHeader(),
-                Obx(() => replyList(controller.loadingState.value)),
+                SignalBuilder(
+                  builder: (_) => replyList(controller.loadingState.value),
+                ),
               ],
             ),
           ),

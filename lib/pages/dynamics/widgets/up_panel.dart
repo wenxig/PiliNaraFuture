@@ -1,21 +1,22 @@
-import 'package:pilinarafuture/features/people/presentation/remarks.dart';
-import 'package:pilinarafuture/common/widgets/sliver/sliver_morph.dart';
-import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
-import 'package:pilinarafuture/settings/settings.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/router/navigation.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
 import 'package:pilinarafuture/common/widgets/custom_icon.dart';
+import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
+import 'package:pilinarafuture/common/widgets/sliver/sliver_morph.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/features/people/presentation/remarks.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/dynamic/up_panel_position.dart';
 import 'package:pilinarafuture/models/dynamics/up.dart';
 import 'package:pilinarafuture/pages/dynamics/controller.dart';
-import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/utils/feed_back.dart';
 import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
-import 'package:material_ui/material_ui.dart';
-import 'package:get/get.dart';
 
 class UpPanel extends StatefulWidget {
   const UpPanel({
@@ -124,8 +125,8 @@ class _UpPanelState extends State<UpPanel> {
               return const SliverToBoxAdapter(child: SizedBox.shrink());
             }
             return SliverToBoxAdapter(
-              child: Obx(
-                () => upItemBuild(
+              child: SignalBuilder(
+                builder: (_) => upItemBuild(
                   theme,
                   UpItem(
                     uname: '我',

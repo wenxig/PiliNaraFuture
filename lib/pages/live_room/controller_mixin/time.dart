@@ -2,14 +2,14 @@ part of 'package:pilinarafuture/pages/live_room/controller.dart';
 
 mixin _LiveTimeMixin on GetxController, _LiveDataMixin {
   Timer? _liveTimeTimer;
-  late final liveTime = RxnInt();
+  late final liveTime = Signal<int?>(null);
 
   void _startLiveTimeTimer() {
     if (isControllerClosed) return;
     if (liveTime.value != null) {
       _liveTimeTimer ??= Timer.periodic(
         const Duration(minutes: 5),
-        (_) => liveTime.refresh(),
+        (_) => liveTime.notifyMutation(),
       );
     }
   }
@@ -19,23 +19,25 @@ mixin _LiveTimeMixin on GetxController, _LiveDataMixin {
     _liveTimeTimer = null;
   }
 
-  Widget get timeWidget => Obx(() {
-    final liveTime = this.liveTime.value;
-    String text = '';
-    if (liveTime != null) {
-      final duration = DurationUtils.formatDurationBetween(
-        liveTime * 1000,
-        DateTime.now().millisecondsSinceEpoch,
+  Widget get timeWidget => SignalBuilder(
+    builder: (_) {
+      final liveTime = this.liveTime.value;
+      String text = '';
+      if (liveTime != null) {
+        final duration = DurationUtils.formatDurationBetween(
+          liveTime * 1000,
+          DateTime.now().millisecondsSinceEpoch,
+        );
+        text += duration.isEmpty ? '刚刚开播' : '开播$duration';
+      }
+      if (text.isEmpty) return const SizedBox.shrink();
+      return Text(
+        text,
+        style: const TextStyle(
+          fontSize: 12,
+          color: Colors.white,
+        ),
       );
-      text += duration.isEmpty ? '刚刚开播' : '开播$duration';
-    }
-    if (text.isEmpty) return const SizedBox.shrink();
-    return Text(
-      text,
-      style: const TextStyle(
-        fontSize: 12,
-        color: Colors.white,
-      ),
-    );
-  });
+    },
+  );
 }

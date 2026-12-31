@@ -1,31 +1,36 @@
-import 'package:pilinarafuture/design/load_feedback.dart';
-import 'package:pilinarafuture/common/app_motion.dart';
-import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/router/navigation.dart';
-
 import 'dart:math';
 
-import 'package:pilinarafuture/utils/platform_utils.dart';
+import 'package:fl_chart/fl_chart.dart';
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
+import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
+import 'package:pilinarafuture/common/app_motion.dart';
 import 'package:pilinarafuture/common/widgets/badge.dart';
 import 'package:pilinarafuture/common/widgets/custom_icon.dart';
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/common/widgets/image_viewer/hero.dart';
 import 'package:pilinarafuture/common/widgets/marquee.dart';
+import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/mini_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/selection_text.dart';
 import 'package:pilinarafuture/common/widgets/sliver/sliver_to_box_adapter.dart';
+import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/http/music.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/image_preview_type.dart';
 import 'package:pilinarafuture/models/common/image_type.dart';
 import 'package:pilinarafuture/models_new/music/bgm_detail.dart';
 import 'package:pilinarafuture/pages/common/dyn/common_dyn_page.dart';
 import 'package:pilinarafuture/pages/music/controller.dart';
 import 'package:pilinarafuture/pages/music/video/view.dart';
-import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/utils/android/android_helper.dart';
 import 'package:pilinarafuture/utils/date_utils.dart';
 import 'package:pilinarafuture/utils/extension/get_ext.dart';
@@ -35,13 +40,9 @@ import 'package:pilinarafuture/utils/extension/string_ext.dart';
 import 'package:pilinarafuture/utils/grid.dart';
 import 'package:pilinarafuture/utils/num_utils.dart';
 import 'package:pilinarafuture/utils/page_utils.dart';
+import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/utils/share_utils.dart';
 import 'package:pilinarafuture/utils/utils.dart';
-import 'package:fl_chart/fl_chart.dart';
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:font_awesome_flutter/font_awesome_flutter.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
 
 class MusicDetailPage extends StatefulWidget {
   const MusicDetailPage({super.key, required this.id});
@@ -82,118 +83,127 @@ class _MusicDetailPageState extends CommonDynPageState<MusicDetailPage> {
   PreferredSizeWidget _buildAppBar() => AppBar(
     title: Padding(
       padding: const EdgeInsets.only(right: 12),
-      child: Obx(() {
-        if (controller.infoState.value case Success(:final response)) {
-          final showTitle = controller.showTitle.value;
-          return AnimatedOpacity(
-            curve: AppMotion.out,
-            opacity: showTitle ? 1 : 0,
-            duration: const Duration(milliseconds: 300),
-            child: IgnorePointer(
-              ignoring: !showTitle,
-              child: Row(
-                spacing: 8,
-                children: [
-                  NetworkImgLayer(
-                    src: response.mvCover,
-                    width: 36,
-                    height: 36,
-                    type: ImageType.avatar,
-                  ),
-                  Text(response.musicTitle!),
-                ],
+      child: SignalBuilder(
+        builder: (_) {
+          if (controller.infoState.value case Success(:final response)) {
+            final showTitle = controller.showTitle.value;
+            return AnimatedOpacity(
+              curve: AppMotion.out,
+              opacity: showTitle ? 1 : 0,
+              duration: const Duration(milliseconds: 300),
+              child: IgnorePointer(
+                ignoring: !showTitle,
+                child: Row(
+                  spacing: 8,
+                  children: [
+                    NetworkImgLayer(
+                      src: response.mvCover,
+                      width: 36,
+                      height: 36,
+                      type: ImageType.avatar,
+                    ),
+                    Text(response.musicTitle!),
+                  ],
+                ),
               ),
-            ),
-          );
-        }
-        return const SizedBox.shrink();
-      }),
+            );
+          }
+          return const SizedBox.shrink();
+        },
+      ),
     ),
     actions: isPortrait
         ? null
         : [ratioWidget(maxWidth), const SizedBox(width: 16)],
   );
 
-  Widget _buildBody() => Obx(() {
-    switch (controller.infoState.value) {
-      case Success(:final response):
-        double padding = max(maxWidth / 2 - Grid.smallCardWidth, 0);
-        final Widget child;
-        if (isPortrait) {
-          child = Padding(
-            padding: EdgeInsets.symmetric(horizontal: padding),
-            child: CustomScrollView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              slivers: [
-                SliverToBoxWithOffsetAdapter(
-                  offset: 45,
-                  onVisibilityChanged: controller.showTitle.call,
-                  child: _buildCard(response, maxWidth),
-                ),
-                SliverToBoxAdapter(child: _buildChart(response, maxWidth)),
-                buildReplyHeader(),
-                Obx(() => replyList(controller.loadingState.value)),
-              ],
-            ),
-          );
-        } else {
-          padding = padding / 4;
-          final flex = controller.ratio[0].toInt();
-          final flex1 = controller.ratio[1].toInt();
-          final leftWidth =
-              (maxWidth - this.padding.horizontal) * (flex / (flex + flex1)) -
-              padding;
-          child = Row(
-            children: [
-              Expanded(
-                flex: flex,
-                child: CustomScrollView(
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  slivers: [
-                    SliverPadding(
-                      padding: EdgeInsets.only(left: padding),
-                      sliver: SliverToBoxAdapter(
-                        child: _buildCard(response, leftWidth),
-                      ),
-                    ),
-                    SliverPadding(
-                      padding: EdgeInsets.only(
-                        left: padding,
-                        bottom: this.padding.bottom + 100,
-                      ),
-                      sliver: SliverToBoxAdapter(
-                        child: _buildChart(response, leftWidth),
-                      ),
-                    ),
-                  ],
-                ),
+  Widget _buildBody() => SignalBuilder(
+    builder: (_) {
+      switch (controller.infoState.value) {
+        case Success(:final response):
+          double padding = max(maxWidth / 2 - Grid.smallCardWidth, 0);
+          final Widget child;
+          if (isPortrait) {
+            child = Padding(
+              padding: EdgeInsets.symmetric(horizontal: padding),
+              child: CustomScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                slivers: [
+                  SliverToBoxWithOffsetAdapter(
+                    offset: 45,
+                    onVisibilityChanged: controller.showTitle.set,
+                    child: _buildCard(response, maxWidth),
+                  ),
+                  SliverToBoxAdapter(child: _buildChart(response, maxWidth)),
+                  buildReplyHeader(),
+                  SignalBuilder(
+                    builder: (_) => replyList(controller.loadingState.value),
+                  ),
+                ],
               ),
-              Expanded(
-                flex: flex1,
-                child: Padding(
-                  padding: EdgeInsets.only(right: padding),
-                  child: MiniScaffold(
-                    body: refreshIndicator(
-                      onRefresh: controller.onRefresh,
-                      child: CustomScrollView(
-                        physics: const AlwaysScrollableScrollPhysics(),
-                        slivers: [
-                          buildReplyHeader(),
-                          Obx(() => replyList(controller.loadingState.value)),
-                        ],
+            );
+          } else {
+            padding = padding / 4;
+            final flex = controller.ratio[0].toInt();
+            final flex1 = controller.ratio[1].toInt();
+            final leftWidth =
+                (maxWidth - this.padding.horizontal) * (flex / (flex + flex1)) -
+                padding;
+            child = Row(
+              children: [
+                Expanded(
+                  flex: flex,
+                  child: CustomScrollView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    slivers: [
+                      SliverPadding(
+                        padding: EdgeInsets.only(left: padding),
+                        sliver: SliverToBoxAdapter(
+                          child: _buildCard(response, leftWidth),
+                        ),
+                      ),
+                      SliverPadding(
+                        padding: EdgeInsets.only(
+                          left: padding,
+                          bottom: this.padding.bottom + 100,
+                        ),
+                        sliver: SliverToBoxAdapter(
+                          child: _buildChart(response, leftWidth),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Expanded(
+                  flex: flex1,
+                  child: Padding(
+                    padding: EdgeInsets.only(right: padding),
+                    child: MiniScaffold(
+                      body: refreshIndicator(
+                        onRefresh: controller.onRefresh,
+                        child: CustomScrollView(
+                          physics: const AlwaysScrollableScrollPhysics(),
+                          slivers: [
+                            buildReplyHeader(),
+                            SignalBuilder(
+                              builder: (_) =>
+                                  replyList(controller.loadingState.value),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
                 ),
-              ),
-            ],
-          );
-        }
-        return ScaffoldLayout(body: child, fab: _buildBottom(response));
-      default:
-        return const SizedBox.shrink();
-    }
-  });
+              ],
+            );
+          }
+          return ScaffoldLayout(body: child, fab: _buildBottom(response));
+        default:
+          return const SizedBox.shrink();
+      }
+    },
+  );
 
   Widget _buildBottom(MusicDetail item) {
     if (!controller.showDynActionBar) {

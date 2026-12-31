@@ -1,11 +1,13 @@
+import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
+
 import 'package:pilinarafuture/models/common/live/live_search_type.dart';
 import 'package:pilinarafuture/pages/live_search/child/controller.dart';
+import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/extension/scroll_controller_ext.dart';
 import 'package:pilinarafuture/utils/id_utils.dart';
 import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:pilinarafuture/utils/utils.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
 
 class LiveSearchController extends GetxController
     with GetSingleTickerProviderStateMixin {
@@ -13,8 +15,8 @@ class LiveSearchController extends GetxController
   final editingController = TextEditingController();
   final focusNode = FocusNode();
 
-  final RxBool hasData = false.obs;
-  final RxList<int> counts = <int>[-1, -1].obs;
+  final Signal<bool> hasData = signal(false);
+  final ListSignal<int> counts = ListSignal(<int>[-1, -1]);
 
   late final roomCtr = Get.put(
     LiveSearchChildController(this, LiveSearchType.room),

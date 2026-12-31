@@ -1,12 +1,13 @@
+import 'package:flutter/foundation.dart' show kDebugMode;
+
 import 'package:pilinarafuture/design/load_feedback.dart';
-import 'package:pilinarafuture/http/live.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/http/live.dart';
 import 'package:pilinarafuture/models_new/live/live_config_plugs/data.dart';
 import 'package:pilinarafuture/models_new/live/live_fans_medal/data.dart';
 import 'package:pilinarafuture/models_new/live/live_fans_medal/item.dart';
 import 'package:pilinarafuture/pages/common/common_list_controller.dart';
-import 'package:flutter/foundation.dart' show kDebugMode;
-import 'package:get/get.dart' show RxnInt;
+import 'package:pilinarafuture/state/signals.dart';
 
 class FansMedalController
     extends CommonListController<FansMedalData, FansMedalItem> {
@@ -15,7 +16,7 @@ class FansMedalController
   Object? roomId;
   Object? targetId;
 
-  final count = RxnInt();
+  final count = Signal<int?>(null);
 
   ConfigPlusData? config;
 
@@ -77,7 +78,7 @@ class FansMedalController
         }
       }
       item.medal.wearingStatus = 1;
-      if (refresh) loadingState.refresh();
+      if (refresh) loadingState.notifyMutation();
       return true;
     } else {
       res.toast();
@@ -89,7 +90,7 @@ class FansMedalController
     final res = await LiveHttp.takeOffFansMedal();
     if (res.isSuccess) {
       item.medal.wearingStatus = 0;
-      if (refresh) loadingState.refresh();
+      if (refresh) loadingState.notifyMutation();
       return true;
     } else {
       res.toast();
@@ -101,7 +102,7 @@ class FansMedalController
     if (kDebugMode) {
       loadingState
         ..value.data!.remove(item)
-        ..refresh();
+        ..notifyMutation();
       return;
     }
     // final res = await LiveHttp.delFansMedal(medalId: item.uinfoMedal.id!);

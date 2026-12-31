@@ -1,9 +1,11 @@
-import 'package:pilinarafuture/models/common/member/search_type.dart';
-import 'package:pilinarafuture/pages/member_search/child/controller.dart';
-import 'package:pilinarafuture/utils/extension/scroll_controller_ext.dart';
-import 'package:pilinarafuture/utils/utils.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'package:pilinarafuture/models/common/member/search_type.dart';
+import 'package:pilinarafuture/pages/member_search/child/controller.dart';
+import 'package:pilinarafuture/state/signals.dart';
+import 'package:pilinarafuture/utils/extension/scroll_controller_ext.dart';
+import 'package:pilinarafuture/utils/utils.dart';
 
 class MemberSearchController extends GetxController
     with GetSingleTickerProviderStateMixin {
@@ -15,8 +17,8 @@ class MemberSearchController extends GetxController
   final String mid;
   final String? uname;
 
-  final RxBool hasData = false.obs;
-  final RxList<int> counts = <int>[-1, -1].obs;
+  final Signal<bool> hasData = signal(false);
+  final ListSignal<int> counts = ListSignal(<int>[-1, -1]);
 
   late final MemberSearchChildController arcCtr;
   late final MemberSearchChildController dynCtr;

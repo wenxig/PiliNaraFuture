@@ -1,27 +1,27 @@
-import 'package:pilinarafuture/i18n/strings.dart';
-
 import 'dart:async';
 
-import 'package:pilinarafuture/utils/platform_utils.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
 
-import 'package:pilinarafuture/common/widgets/pip_window.dart';
 import 'package:pilinarafuture/common/widgets/pip_mini_video_content.dart';
+import 'package:pilinarafuture/common/widgets/pip_window.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/pages/live_room/controller.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
 import 'package:pilinarafuture/services/pip_transition_coordinator.dart';
 import 'package:pilinarafuture/services/service_locator.dart';
+import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/device_utils.dart';
+import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
-import 'package:flutter/foundation.dart';
-import 'package:material_ui/material_ui.dart';
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
 
 class LivePipOverlayService {
   static OverlayEntry? _overlayEntry;
   static bool _isInPipMode = false;
   static bool isVertical = false;
-  static final RxBool _isNativePip = false.obs;
+  static final Signal<bool> _isNativePip = signal(false);
   static bool get isNativePip => _isNativePip.value;
   static set isNativePip(bool value) => _isNativePip.value = value;
   static String? _currentLiveHeroTag;
@@ -226,8 +226,8 @@ class LivePipOverlayService {
     // 瞬时关闭/握手 finalize 一律复位相位机;若页面此后才上报 attach,
     // 协调器会立即回调防止其停留在透明占位
     transition.reset();
-    // isNativePip 是 Rx 变量，不能在 build 阶段（如 initState）同步修改，
-    // 否则会触发 Obx rebuild 导致 "setState during build" 错误
+    // isNativePip 是 响应式状态 变量，不能在 build 阶段（如 initState）同步修改，
+    // 否则会触发 订阅组件 rebuild 导致 "setState during build" 错误
     WidgetsBinding.instance.addPostFrameCallback((_) {
       isNativePip = false;
     });

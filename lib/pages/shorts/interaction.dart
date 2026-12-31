@@ -1,16 +1,17 @@
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:get/get.dart' show RxBool;
-import 'package:pilinarafuture/pages/common/common_intro_controller.dart'
-    show FavMixin;
-import 'package:pilinarafuture/domain/loading_state.dart';
-import 'package:pilinarafuture/http/video.dart';
-import 'package:pilinarafuture/models/shorts_video.dart';
-import 'package:pilinarafuture/models_new/video/video_detail/data.dart';
-import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:flutter/foundation.dart' show ChangeNotifier;
 import 'package:flutter/widgets.dart' show BuildContext;
-import 'package:pilinarafuture/utils/request_utils.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/http/video.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/models/shorts_video.dart';
+import 'package:pilinarafuture/models_new/video/video_detail/data.dart';
+import 'package:pilinarafuture/pages/common/common_intro_controller.dart'
+    show FavMixin;
+import 'package:pilinarafuture/state/signals.dart';
+import 'package:pilinarafuture/utils/request_utils.dart';
 
 class ShortsMeta {
   VideoDetailData? detail;
@@ -90,7 +91,7 @@ class ShortsInteraction extends ChangeNotifier with FavMixin {
   }
 
   @override
-  final RxBool hasFav = RxBool(false);
+  final Signal<bool> hasFav = Signal<bool>(false);
 
   @override
   (Object, int) get getFavRidType => (video.aid, 2);

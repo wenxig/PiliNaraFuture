@@ -1,13 +1,15 @@
-import 'package:pilinarafuture/settings/settings.dart';
+import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/audio_normalization.dart';
 import 'package:pilinarafuture/pages/audio/controller.dart'
     show AudioController;
 import 'package:pilinarafuture/pages/setting/widgets/select_dialog.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
+import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
 
 class LoudnessSettingPage extends StatefulWidget {
   const LoudnessSettingPage({super.key});
@@ -452,21 +454,23 @@ class _LoudnessSettingPageState extends State<LoudnessSettingPage> {
             onChanged: _onShowBtnChanged,
           ),
           if (hasActiveVideo)
-            Obx(() {
-              final summary = activePlayer!.loudnessActiveSummary;
-              return ListTile(
-                title: Text(
-                  tr('pages.setting.pages.loudness_setting.text_f453a8fa'),
-                ),
-                subtitle: Text(summary.shortStatusText),
-                leading: Icon(
-                  Icons.graphic_eq,
-                  color: summary.enabled
-                      ? theme.colorScheme.primary
-                      : theme.colorScheme.outline,
-                ),
-              );
-            }),
+            SignalBuilder(
+              builder: (_) {
+                final summary = activePlayer!.loudnessActiveSummary;
+                return ListTile(
+                  title: Text(
+                    tr('pages.setting.pages.loudness_setting.text_f453a8fa'),
+                  ),
+                  subtitle: Text(summary.shortStatusText),
+                  leading: Icon(
+                    Icons.graphic_eq,
+                    color: summary.enabled
+                        ? theme.colorScheme.primary
+                        : theme.colorScheme.outline,
+                  ),
+                );
+              },
+            ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
             child: Text(

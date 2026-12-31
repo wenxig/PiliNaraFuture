@@ -1,16 +1,18 @@
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/router/navigation.dart';
+import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
 import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/msg/im_user_infos/datum.dart';
 import 'package:pilinarafuture/models_new/msg/msg_dnd/uid_setting.dart';
 import 'package:pilinarafuture/models_new/msg/session_ss/data.dart';
 import 'package:pilinarafuture/pages/whisper_link_setting/controller.dart';
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/utils/extension/theme_ext.dart';
 import 'package:pilinarafuture/utils/utils.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
 
 class WhisperLinkSettingPage extends StatefulWidget {
   const WhisperLinkSettingPage({super.key, required this.talkerUid});
@@ -56,23 +58,26 @@ class _WhisperLinkSettingPageState extends State<WhisperLinkSettingPage> {
         ),
         children: [
           divider,
-          Obx(
-            () => _buildUserInfo(theme, divider, _controller.userState.value),
+          SignalBuilder(
+            builder: (_) =>
+                _buildUserInfo(theme, divider, _controller.userState.value),
           ),
-          Obx(
-            () => _buildSessionSs(
+          SignalBuilder(
+            builder: (_) => _buildSessionSs(
               theme,
               divider,
               divider2,
               _controller.sessionSs.value,
             ),
           ),
-          Obx(() {
-            if (_controller.sessionSs.value case Success(:final response)) {
-              return _buildBlockItem(response.followStatus == 128);
-            }
-            return const SizedBox.shrink();
-          }),
+          SignalBuilder(
+            builder: (_) {
+              if (_controller.sessionSs.value case Success(:final response)) {
+                return _buildBlockItem(response.followStatus == 128);
+              }
+              return const SizedBox.shrink();
+            },
+          ),
           divider2,
           ListTile(
             dense: true,
@@ -220,8 +225,8 @@ class _WhisperLinkSettingPageState extends State<WhisperLinkSettingPage> {
                   ),
                 ),
               divider2,
-              Obx(
-                () => ListTile(
+              SignalBuilder(
+                builder: (_) => ListTile(
                   dense: true,
                   onTap: _controller.setPin,
                   title: Text(
@@ -239,7 +244,9 @@ class _WhisperLinkSettingPageState extends State<WhisperLinkSettingPage> {
                 ),
               ),
               divider2,
-              Obx(() => _buildMuteItem(_controller.msgDnd.value)),
+              SignalBuilder(
+                builder: (_) => _buildMuteItem(_controller.msgDnd.value),
+              ),
               divider,
             ],
           );

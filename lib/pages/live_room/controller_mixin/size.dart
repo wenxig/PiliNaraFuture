@@ -2,7 +2,7 @@ part of 'package:pilinarafuture/pages/live_room/controller.dart';
 
 mixin _LiveSizeMixin on GetxController, _LiveDataMixin {
   StreamSubscription? _sizeSub;
-  final streamAspectRatio = Rxn<double>();
+  final streamAspectRatio = Signal<double?>(null);
 
   void _onSizeChanged((int, int) value) {
     if (value.$1 <= 0 || value.$2 <= 0) return;

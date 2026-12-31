@@ -1,13 +1,16 @@
-import 'package:pilinarafuture/services/download/download_index.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/router/navigation.dart';
-import 'package:pilinarafuture/utils/platform_utils.dart';
+import 'package:collection/collection.dart';
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart'
+    hide SliverGridDelegateWithMaxCrossAxisExtent;
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
 import 'package:pilinarafuture/common/widgets/appbar/appbar.dart';
 import 'package:pilinarafuture/common/widgets/flutter/pop_scope.dart';
 import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/download/bili_download_entry_info.dart';
 import 'package:pilinarafuture/models_new/download/download_folder.dart';
 import 'package:pilinarafuture/models_new/download/download_info.dart';
@@ -26,15 +29,13 @@ import 'package:pilinarafuture/pages/download/utils/card_menu.dart';
 import 'package:pilinarafuture/pages/download/utils/open_download_entry.dart';
 import 'package:pilinarafuture/pages/download/widgets/folder_card.dart';
 import 'package:pilinarafuture/pages/download/widgets/folder_dialog.dart';
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/services/download/download_folder_service.dart';
+import 'package:pilinarafuture/services/download/download_index.dart';
 import 'package:pilinarafuture/services/download/download_service.dart';
 import 'package:pilinarafuture/utils/extension/iterable_ext.dart';
 import 'package:pilinarafuture/utils/grid.dart';
-import 'package:collection/collection.dart';
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart'
-    hide SliverGridDelegateWithMaxCrossAxisExtent;
+import 'package:pilinarafuture/utils/platform_utils.dart';
 
 class DownloadPage extends StatefulWidget {
   const DownloadPage({super.key});
@@ -217,59 +218,61 @@ class _DownloadPageState extends State<DownloadPage>
 
   /// 文件夹区：与自动分组同处一个列表，不另开页签。
   Widget _buildFolderSection() {
-    return Obx(() {
-      final folders = _controller.folders;
-      if (folders.isEmpty) {
-        return const SliverToBoxAdapter();
-      }
-      return SliverMainAxisGroup(
-        slivers: [
-          SliverPadding(
-            padding: const EdgeInsets.only(left: 12, bottom: 7, top: 7),
-            sliver: SliverToBoxAdapter(
-              child: Row(
-                children: [
-                  Text(tr('pages.download.download.view.text_7c7802d8')),
-                  const Spacer(),
-                  TextButton(
-                    style: TextButton.styleFrom(
-                      visualDensity: VisualDensity.compact,
+    return SignalBuilder(
+      builder: (_) {
+        final folders = _controller.folders;
+        if (folders.isEmpty) {
+          return const SliverToBoxAdapter();
+        }
+        return SliverMainAxisGroup(
+          slivers: [
+            SliverPadding(
+              padding: const EdgeInsets.only(left: 12, bottom: 7, top: 7),
+              sliver: SliverToBoxAdapter(
+                child: Row(
+                  children: [
+                    Text(tr('pages.download.download.view.text_7c7802d8')),
+                    const Spacer(),
+                    TextButton(
+                      style: TextButton.styleFrom(
+                        visualDensity: VisualDensity.compact,
+                      ),
+                      onPressed: _openFolderManagePage,
+                      child: Text(
+                        tr('pages.download.download.view.text_bb6d9957'),
+                      ),
                     ),
-                    onPressed: _openFolderManagePage,
-                    child: Text(
-                      tr('pages.download.download.view.text_bb6d9957'),
-                    ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
-          ),
-          SliverGrid.builder(
-            gridDelegate: gridDelegate,
-            itemCount: folders.length,
-            itemBuilder: (context, index) {
-              final folder = folders[index];
-              final entries = _folderService.resolveFolderEntries(folder.id);
-              return DownloadFolderCard(
-                title: folder.title,
-                count: entries.length,
-                entry: entries.firstOrNull,
-                onTap: () async {
-                  await nav.open(
-                    RouteId.downloadFolder,
-                    parameters: {'folderId': folder.id},
-                  );
-                  if (mounted) {
-                    await _controller.libraryService.refreshContinueTarget();
-                  }
-                },
-                trailing: _buildFolderMenu(folder),
-              );
-            },
-          ),
-        ],
-      );
-    });
+            SliverGrid.builder(
+              gridDelegate: gridDelegate,
+              itemCount: folders.length,
+              itemBuilder: (context, index) {
+                final folder = folders[index];
+                final entries = _folderService.resolveFolderEntries(folder.id);
+                return DownloadFolderCard(
+                  title: folder.title,
+                  count: entries.length,
+                  entry: entries.firstOrNull,
+                  onTap: () async {
+                    await nav.open(
+                      RouteId.downloadFolder,
+                      parameters: {'folderId': folder.id},
+                    );
+                    if (mounted) {
+                      await _controller.libraryService.refreshContinueTarget();
+                    }
+                  },
+                  trailing: _buildFolderMenu(folder),
+                );
+              },
+            ),
+          ],
+        );
+      },
+    );
   }
 
   Future<void> _exportChecked() async {
@@ -316,279 +319,310 @@ class _DownloadPageState extends State<DownloadPage>
   }
 
   Widget _buildContinueFab() {
-    return Obx(() {
-      final target = _controller.libraryService.continueTarget.value;
-      final shouldShow = target != null && !_controller.enableMultiSelect.value;
-      if (!shouldShow) {
-        return const SizedBox.shrink();
-      }
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) {
-          showFab();
+    return SignalBuilder(
+      builder: (_) {
+        final target = _controller.libraryService.continueTarget.value;
+        final shouldShow =
+            target != null && !_controller.enableMultiSelect.value;
+        if (!shouldShow) {
+          return const SizedBox.shrink();
         }
-      });
-      final padding = MediaQuery.viewPaddingOf(context);
-      return Positioned(
-        right: padding.right + kFloatingActionButtonMargin,
-        bottom: 0,
-        child: SlideTransition(
-          position: fabAnimation,
-          child: Padding(
-            padding: EdgeInsets.only(
-              bottom: padding.bottom + kFloatingActionButtonMargin,
-            ),
-            child: FloatingActionButton.extended(
-              onPressed: _isOpeningContinue
-                  ? null
-                  : () => _openContinueTarget(target),
-              label: Text(tr('pages.download.download.view.text_11a6c8e6')),
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) {
+            showFab();
+          }
+        });
+        final padding = MediaQuery.viewPaddingOf(context);
+        return Positioned(
+          right: padding.right + kFloatingActionButtonMargin,
+          bottom: 0,
+          child: SlideTransition(
+            position: fabAnimation,
+            child: Padding(
+              padding: EdgeInsets.only(
+                bottom: padding.bottom + kFloatingActionButtonMargin,
+              ),
+              child: FloatingActionButton.extended(
+                onPressed: _isOpeningContinue
+                    ? null
+                    : () => _openContinueTarget(target),
+                label: Text(tr('pages.download.download.view.text_11a6c8e6')),
+              ),
             ),
           ),
-        ),
-      );
-    });
+        );
+      },
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final padding = MediaQuery.viewPaddingOf(context);
-    return Obx(() {
-      final enableMultiSelect = _controller.enableMultiSelect.value;
-      return popScope(
-        canPop: !enableMultiSelect,
-        onPopInvokedWithResult: (didPop, result) {
-          if (enableMultiSelect) {
-            _controller.handleSelect();
-          }
-        },
-        child: SimpleScaffold(
-          appBar: MultiSelectAppBarWidget(
-            ctr: _controller,
-            visible: enableMultiSelect,
-            actions: [
-              // 更新弹幕 / 更新片段来自 mixin，作用于选中的整个合集
-              updateBtn(),
-              TextButton(
-                style: TextButton.styleFrom(
-                  visualDensity: VisualDensity.compact,
-                ),
-                onPressed: _controller.checkedCount == 0
-                    ? null
-                    : _addSelectedToFolders,
-                child: Text(tr('pages.download.download.view.text_54276be3')),
-              ),
-              if (PlatformUtils.isAndroid)
+    return SignalBuilder(
+      builder: (_) {
+        final enableMultiSelect = _controller.enableMultiSelect.value;
+        return popScope(
+          canPop: !enableMultiSelect,
+          onPopInvokedWithResult: (didPop, result) {
+            if (enableMultiSelect) {
+              _controller.handleSelect();
+            }
+          },
+          child: SimpleScaffold(
+            appBar: MultiSelectAppBarWidget(
+              ctr: _controller,
+              visible: enableMultiSelect,
+              actions: [
+                // 更新弹幕 / 更新片段来自 mixin，作用于选中的整个合集
+                updateBtn(),
                 TextButton(
                   style: TextButton.styleFrom(
                     visualDensity: VisualDensity.compact,
                   ),
                   onPressed: _controller.checkedCount == 0
                       ? null
-                      : _exportChecked,
-                  child: Text(tr('pages.download.download.view.text_76420433')),
+                      : _addSelectedToFolders,
+                  child: Text(tr('pages.download.download.view.text_54276be3')),
                 ),
-            ],
-            child: AppBar(
-              title: Text(tr('pages.download.download.view.text_ed068529')),
-              actions: [
-                IconButton(
-                  tooltip: tr('pages.download.download.view.tooltip_44ce7ae9'),
-                  onPressed: () async {
-                    await downloadService.waitForInitialization;
-                    if (!mounted) return;
-                    await Get.to(DownloadSearchPage(progress: _progress));
-                    if (mounted) {
-                      await _controller.libraryService.refreshContinueTarget();
-                    }
-                  },
-                  icon: const Icon(Icons.search),
+                if (PlatformUtils.isAndroid)
+                  TextButton(
+                    style: TextButton.styleFrom(
+                      visualDensity: VisualDensity.compact,
+                    ),
+                    onPressed: _controller.checkedCount == 0
+                        ? null
+                        : _exportChecked,
+                    child: Text(
+                      tr('pages.download.download.view.text_76420433'),
+                    ),
+                  ),
+              ],
+              child: AppBar(
+                title: Text(tr('pages.download.download.view.text_ed068529')),
+                actions: [
+                  IconButton(
+                    tooltip: tr(
+                      'pages.download.download.view.tooltip_44ce7ae9',
+                    ),
+                    onPressed: () async {
+                      await downloadService.waitForInitialization;
+                      if (!mounted) return;
+                      await Get.to(DownloadSearchPage(progress: _progress));
+                      if (mounted) {
+                        await _controller.libraryService
+                            .refreshContinueTarget();
+                      }
+                    },
+                    icon: const Icon(Icons.search),
+                  ),
+                  IconButton(
+                    tooltip: tr(
+                      'pages.download.download.view.tooltip_84244abc',
+                    ),
+                    onPressed: _createFolder,
+                    icon: const Icon(Icons.create_new_folder_outlined),
+                  ),
+                  IconButton(
+                    tooltip: tr(
+                      'pages.download.download.view.tooltip_461e085d',
+                    ),
+                    onPressed: () {
+                      if (enableMultiSelect) {
+                        _controller.handleSelect();
+                      } else {
+                        _controller.enableMultiSelect.value = true;
+                      }
+                    },
+                    icon: const Icon(Icons.edit_note),
+                  ),
+                  const SizedBox(width: 6),
+                ],
+              ),
+            ),
+            body: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                fabAnimWrapper(
+                  child: Padding(
+                    padding: EdgeInsets.only(
+                      left: padding.left,
+                      right: padding.right,
+                    ),
+                    child: CustomScrollView(
+                      slivers: [
+                        SignalBuilder(
+                          builder: (_) {
+                            final entry =
+                                downloadService.waitDownloadQueue
+                                    .firstWhereOrNull(
+                                      (e) => e.cid == downloadService.curCid,
+                                    ) ??
+                                downloadService.waitDownloadQueue.firstOrNull;
+                            if (entry == null) {
+                              return const SliverToBoxAdapter();
+                            }
+                            return SliverMainAxisGroup(
+                              slivers: [
+                                SliverPadding(
+                                  padding: const EdgeInsets.only(
+                                    left: 12,
+                                    bottom: 7,
+                                  ),
+                                  sliver: SliverToBoxAdapter(
+                                    child: Text(
+                                      tr(
+                                        'pages.download.download.view.text_999eca65',
+                                        [
+                                          downloadService
+                                              .waitDownloadQueue
+                                              .length,
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                SliverToBoxAdapter(
+                                  child: SizedBox(
+                                    height: 110,
+                                    child: DetailItem(
+                                      entry: entry,
+                                      progress: _progress,
+                                      downloadService: downloadService,
+                                      showTitle: true,
+                                      isCurr: true,
+                                      controller: _controller,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            );
+                          },
+                        ),
+                        _buildFolderSection(),
+                        SignalBuilder(
+                          builder: (_) {
+                            if (_controller.seasons.isEmpty) {
+                              if (downloadService
+                                  .waitDownloadQueue
+                                  .isNotEmpty) {
+                                return const SliverToBoxAdapter();
+                              }
+                              return const HttpError();
+                            }
+                            return SliverMainAxisGroup(
+                              slivers: [
+                                SliverPadding(
+                                  padding: EdgeInsets.only(
+                                    left: 12,
+                                    bottom: 7,
+                                    top:
+                                        downloadService
+                                            .waitDownloadQueue
+                                            .isEmpty
+                                        ? 0
+                                        : 7,
+                                  ),
+                                  sliver: SliverToBoxAdapter(
+                                    child: Text(
+                                      tr(
+                                        'pages.download.download.view.text_268f3ebd',
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                SliverGrid.builder(
+                                  gridDelegate: gridDelegate,
+                                  itemBuilder: (context, index) {
+                                    final season = _controller.seasons[index];
+                                    final seasonInfo = season.seasonInfo;
+                                    final pages = season.pages;
+
+                                    // 多视频合集单独成卡，点进去才是合集内的视频列表
+                                    if (seasonInfo != null &&
+                                        pages.length > 1) {
+                                      return SeasonInfoItem(
+                                        controller: _controller,
+                                        downloadService: downloadService,
+                                        season: season,
+                                        seasonInfo: seasonInfo,
+                                        selectable: season,
+                                        enableMultiSelect: enableMultiSelect,
+                                        progress: _progress,
+                                        updateSeasonDm: updateSeasonDm,
+                                        updateSeasonSeg: updateSeasonSeg,
+                                        updateSeasonVolume: updateSeasonVolume,
+                                        updateSeasonPlayInfo:
+                                            updateSeasonPlayInfo,
+                                        updateSeasonSeasonInfo:
+                                            updateSeasonSeasonInfo,
+                                      );
+                                    }
+
+                                    final page = pages.first;
+                                    if (page.entries.length == 1) {
+                                      final entry = page.entries.first;
+                                      return DetailItem(
+                                        entry: entry,
+                                        progress: _progress,
+                                        downloadService: downloadService,
+                                        showTitle: true,
+                                        onDelete: () => deleteLocalEntries(
+                                          downloadService: downloadService,
+                                          entries: [entry],
+                                        ),
+                                        controller: _controller,
+                                        selectionItem: season,
+                                        playContext:
+                                            const DownloadVideoPlayContext.all(),
+                                        extraMoreItemsBuilder: (menuContext) =>
+                                            buildAddEntriesToFolderMenuItems(
+                                              context: menuContext,
+                                              entries: [entry],
+                                            ),
+                                        onPlayReturned: _controller
+                                            .libraryService
+                                            .refreshContinueTarget,
+                                        customOnLongPress: () => _controller
+                                          ..enableMultiSelect.value = true
+                                          ..onSelect(season),
+                                      );
+                                    }
+
+                                    return PageInfoItem(
+                                      controller: _controller,
+                                      downloadService: downloadService,
+                                      selectable: season,
+                                      pageInfo: page,
+                                      seasonKey: season.playlistKey,
+                                      enableMultiSelect: enableMultiSelect,
+                                      progress: _progress,
+                                      updatePageDm: updatePageDm,
+                                      updatePageSeg: updatePageSeg,
+                                      updatePageVolume: updatePageVolume,
+                                      updatePagePlayInfo: updatePagePlayInfo,
+                                      updatePageSeasonInfo:
+                                          updatePageSeasonInfo,
+                                    );
+                                  },
+                                  itemCount: _controller.seasons.length,
+                                ),
+                              ],
+                            );
+                          },
+                        ),
+                        SliverToBoxAdapter(
+                          child: SizedBox(height: padding.bottom + 100),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
-                IconButton(
-                  tooltip: tr('pages.download.download.view.tooltip_84244abc'),
-                  onPressed: _createFolder,
-                  icon: const Icon(Icons.create_new_folder_outlined),
-                ),
-                IconButton(
-                  tooltip: tr('pages.download.download.view.tooltip_461e085d'),
-                  onPressed: () {
-                    if (enableMultiSelect) {
-                      _controller.handleSelect();
-                    } else {
-                      _controller.enableMultiSelect.value = true;
-                    }
-                  },
-                  icon: const Icon(Icons.edit_note),
-                ),
-                const SizedBox(width: 6),
+                _buildContinueFab(),
               ],
             ),
           ),
-          body: Stack(
-            clipBehavior: Clip.none,
-            children: [
-              fabAnimWrapper(
-                child: Padding(
-                  padding: EdgeInsets.only(
-                    left: padding.left,
-                    right: padding.right,
-                  ),
-                  child: CustomScrollView(
-                    slivers: [
-                      Obx(() {
-                        final entry =
-                            downloadService.waitDownloadQueue.firstWhereOrNull(
-                              (e) => e.cid == downloadService.curCid,
-                            ) ??
-                            downloadService.waitDownloadQueue.firstOrNull;
-                        if (entry == null) {
-                          return const SliverToBoxAdapter();
-                        }
-                        return SliverMainAxisGroup(
-                          slivers: [
-                            SliverPadding(
-                              padding: const EdgeInsets.only(
-                                left: 12,
-                                bottom: 7,
-                              ),
-                              sliver: SliverToBoxAdapter(
-                                child: Text(
-                                  tr(
-                                    'pages.download.download.view.text_999eca65',
-                                    [downloadService.waitDownloadQueue.length],
-                                  ),
-                                ),
-                              ),
-                            ),
-                            SliverToBoxAdapter(
-                              child: SizedBox(
-                                height: 110,
-                                child: DetailItem(
-                                  entry: entry,
-                                  progress: _progress,
-                                  downloadService: downloadService,
-                                  showTitle: true,
-                                  isCurr: true,
-                                  controller: _controller,
-                                ),
-                              ),
-                            ),
-                          ],
-                        );
-                      }),
-                      _buildFolderSection(),
-                      Obx(() {
-                        if (_controller.seasons.isEmpty) {
-                          if (downloadService.waitDownloadQueue.isNotEmpty) {
-                            return const SliverToBoxAdapter();
-                          }
-                          return const HttpError();
-                        }
-                        return SliverMainAxisGroup(
-                          slivers: [
-                            SliverPadding(
-                              padding: EdgeInsets.only(
-                                left: 12,
-                                bottom: 7,
-                                top: downloadService.waitDownloadQueue.isEmpty
-                                    ? 0
-                                    : 7,
-                              ),
-                              sliver: SliverToBoxAdapter(
-                                child: Text(
-                                  tr(
-                                    'pages.download.download.view.text_268f3ebd',
-                                  ),
-                                ),
-                              ),
-                            ),
-                            SliverGrid.builder(
-                              gridDelegate: gridDelegate,
-                              itemBuilder: (context, index) {
-                                final season = _controller.seasons[index];
-                                final seasonInfo = season.seasonInfo;
-                                final pages = season.pages;
-
-                                // 多视频合集单独成卡，点进去才是合集内的视频列表
-                                if (seasonInfo != null && pages.length > 1) {
-                                  return SeasonInfoItem(
-                                    controller: _controller,
-                                    downloadService: downloadService,
-                                    season: season,
-                                    seasonInfo: seasonInfo,
-                                    selectable: season,
-                                    enableMultiSelect: enableMultiSelect,
-                                    progress: _progress,
-                                    updateSeasonDm: updateSeasonDm,
-                                    updateSeasonSeg: updateSeasonSeg,
-                                    updateSeasonVolume: updateSeasonVolume,
-                                    updateSeasonPlayInfo: updateSeasonPlayInfo,
-                                    updateSeasonSeasonInfo:
-                                        updateSeasonSeasonInfo,
-                                  );
-                                }
-
-                                final page = pages.first;
-                                if (page.entries.length == 1) {
-                                  final entry = page.entries.first;
-                                  return DetailItem(
-                                    entry: entry,
-                                    progress: _progress,
-                                    downloadService: downloadService,
-                                    showTitle: true,
-                                    onDelete: () => deleteLocalEntries(
-                                      downloadService: downloadService,
-                                      entries: [entry],
-                                    ),
-                                    controller: _controller,
-                                    selectionItem: season,
-                                    playContext:
-                                        const DownloadVideoPlayContext.all(),
-                                    extraMoreItemsBuilder: (menuContext) =>
-                                        buildAddEntriesToFolderMenuItems(
-                                          context: menuContext,
-                                          entries: [entry],
-                                        ),
-                                    onPlayReturned: _controller
-                                        .libraryService
-                                        .refreshContinueTarget,
-                                    customOnLongPress: () => _controller
-                                      ..enableMultiSelect.value = true
-                                      ..onSelect(season),
-                                  );
-                                }
-
-                                return PageInfoItem(
-                                  controller: _controller,
-                                  downloadService: downloadService,
-                                  selectable: season,
-                                  pageInfo: page,
-                                  seasonKey: season.playlistKey,
-                                  enableMultiSelect: enableMultiSelect,
-                                  progress: _progress,
-                                  updatePageDm: updatePageDm,
-                                  updatePageSeg: updatePageSeg,
-                                  updatePageVolume: updatePageVolume,
-                                  updatePagePlayInfo: updatePagePlayInfo,
-                                  updatePageSeasonInfo: updatePageSeasonInfo,
-                                );
-                              },
-                              itemCount: _controller.seasons.length,
-                            ),
-                          ],
-                        );
-                      }),
-                      SliverToBoxAdapter(
-                        child: SizedBox(height: padding.bottom + 100),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              _buildContinueFab(),
-            ],
-          ),
-        ),
-      );
-    });
+        );
+      },
+    );
   }
 }

@@ -1,3 +1,7 @@
+import 'package:material_ui/material_ui.dart'
+    hide SliverGridDelegateWithMaxCrossAxisExtent;
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
 import 'package:pilinarafuture/common/skeleton/msg_feed_top.dart';
 import 'package:pilinarafuture/common/sliver_single_child_delegate.dart';
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
@@ -9,9 +13,6 @@ import 'package:pilinarafuture/models_new/follow/list.dart';
 import 'package:pilinarafuture/pages/follow/widgets/follow_item.dart';
 import 'package:pilinarafuture/pages/follow_type/controller.dart';
 import 'package:pilinarafuture/utils/grid.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart'
-    hide SliverGridDelegateWithMaxCrossAxisExtent;
 
 abstract class FollowTypePageState<T extends StatefulWidget> extends State<T> {
   FollowTypeController get controller;
@@ -30,8 +31,9 @@ abstract class FollowTypePageState<T extends StatefulWidget> extends State<T> {
           // controller: controller.scrollController,
           slivers: [
             ViewSliverSafeArea(
-              sliver: Obx(
-                () => _buildBody(theme, controller.loadingState.value),
+              sliver: SignalBuilder(
+                builder: (_) =>
+                    _buildBody(theme, controller.loadingState.value),
               ),
             ),
           ],

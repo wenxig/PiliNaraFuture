@@ -1,9 +1,11 @@
-import 'package:pilinarafuture/design/load_feedback.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-
 import 'dart:async';
 import 'dart:io';
 import 'dart:math' show max;
+
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart' hide TextField;
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
 import 'package:pilinarafuture/common/widgets/button/toolbar_icon_button.dart';
 import 'package:pilinarafuture/common/widgets/custom_icon.dart';
@@ -13,10 +15,12 @@ import 'package:pilinarafuture/common/widgets/flutter/text_field/text_field.dart
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show platformClampingPhysics;
 import 'package:pilinarafuture/common/widgets/view_safe_area.dart';
-import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
-    show ReplyInfo;
+import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/replies/data/commands.dart';
+import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
+    show ReplyInfo;
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/dynamics/result.dart' show FilePicModel;
 import 'package:pilinarafuture/models_new/dynamic/dyn_mention/item.dart';
 import 'package:pilinarafuture/pages/common/publish/common_rich_text_pub_page.dart';
@@ -25,17 +29,15 @@ import 'package:pilinarafuture/pages/emote/controller.dart';
 import 'package:pilinarafuture/pages/emote/view.dart';
 import 'package:pilinarafuture/pages/video/controller.dart';
 import 'package:pilinarafuture/pages/video/reply_search_item/view.dart';
+import 'package:pilinarafuture/settings/appearance.dart';
+import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/duration_utils.dart';
 import 'package:pilinarafuture/utils/grid.dart';
 import 'package:pilinarafuture/utils/image_utils.dart';
 import 'package:pilinarafuture/utils/latex_to_unicode.dart';
 import 'package:pilinarafuture/utils/path_utils.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
-import 'package:pilinarafuture/settings/appearance.dart';
 import 'package:pilinarafuture/utils/utils.dart';
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart' hide TextField;
 
 class ReplyPage extends CommonRichTextPubPage {
   const ReplyPage({
@@ -68,10 +70,10 @@ class ReplyPage extends CommonRichTextPubPage {
 }
 
 class _ReplyPageState extends CommonRichTextPubPageState<ReplyPage> {
-  final RxBool _syncToDynamic = false.obs;
+  final Signal<bool> _syncToDynamic = signal(false);
   final heroTag = Get.arguments?['heroTag'];
 
-  final RxBool _latexOn = false.obs;
+  final Signal<bool> _latexOn = signal(false);
 
   @override
   void dispose() {
@@ -119,22 +121,24 @@ class _ReplyPageState extends CommonRichTextPubPageState<ReplyPage> {
   Widget? get customPanel => EmotePanel(onChoose: onChooseEmote);
 
   Widget buildImagePreview() {
-    return Obx(() {
-      if (imageList.isNotEmpty) {
-        return SizedBox(
-          height: 85,
-          child: ListView.separated(
-            scrollDirection: .horizontal,
-            padding: const .fromLTRB(15, 0, 15, 10),
-            itemCount: imageList.length,
-            itemBuilder: (_, index) => buildImage(index, 75),
-            separatorBuilder: (_, _) => const SizedBox(width: 10),
-          ),
-        );
-      } else {
-        return const SizedBox.shrink();
-      }
-    });
+    return SignalBuilder(
+      builder: (_) {
+        if (imageList.isNotEmpty) {
+          return SizedBox(
+            height: 85,
+            child: ListView.separated(
+              scrollDirection: .horizontal,
+              padding: const .fromLTRB(15, 0, 15, 10),
+              itemCount: imageList.length,
+              itemBuilder: (_, index) => buildImage(index, 75),
+              separatorBuilder: (_, _) => const SizedBox(width: 10),
+            ),
+          );
+        } else {
+          return const SizedBox.shrink();
+        }
+      },
+    );
   }
 
   List<Widget> buildInputView() {
@@ -189,10 +193,10 @@ class _ReplyPageState extends CommonRichTextPubPageState<ReplyPage> {
             const SizedBox(width: 8),
             moreBtn,
             const SizedBox(width: 8),
-            Obx(
-              () => ToolbarIconButton(
+            SignalBuilder(
+              builder: (_) => ToolbarIconButton(
                 tooltip: tr('pages.video.reply_new.view.tooltip_b35be29d'),
-                onPressed: _syncToDynamic.toggle,
+                onPressed: _syncToDynamic.invert,
                 icon: const Icon(
                   CustomIcons.repeat_rounded_rotate_90,
                   size: 22,
@@ -201,8 +205,8 @@ class _ReplyPageState extends CommonRichTextPubPageState<ReplyPage> {
               ),
             ),
             const Spacer(),
-            Obx(
-              () => FilledButton.tonal(
+            SignalBuilder(
+              builder: (_) => FilledButton.tonal(
                 onPressed: enablePublish.value ? onPublishThrottle : null,
                 style: FilledButton.styleFrom(
                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -414,15 +418,17 @@ class _ReplyPageState extends CommonRichTextPubPageState<ReplyPage> {
     }
   }
 
-  Widget get latexBtn => Obx(() {
-    final latexOn = _latexOn.value;
-    return ToolbarIconButton(
-      onPressed: latexOn ? _unlatexify : _latexify,
-      icon: const Icon(Icons.functions, size: 22),
-      tooltip: tr('pages.video.reply_new.view.tooltip_f3fcceda'),
-      selected: latexOn,
-    );
-  });
+  Widget get latexBtn => SignalBuilder(
+    builder: (_) {
+      final latexOn = _latexOn.value;
+      return ToolbarIconButton(
+        onPressed: latexOn ? _unlatexify : _latexify,
+        icon: const Icon(Icons.functions, size: 22),
+        tooltip: tr('pages.video.reply_new.view.tooltip_f3fcceda'),
+        selected: latexOn,
+      );
+    },
+  );
 
   Future<void> _latexify() async {
     // value.text is the display space (\uFFFC per emote), the same space

@@ -1,24 +1,26 @@
+import 'package:get/get.dart';
+import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
 import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
-import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
+import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/common/widgets/sliver/sliver_reverse.dart';
-import 'package:pilinarafuture/http/constants.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/http/constants.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/article/article_list/article.dart';
 import 'package:pilinarafuture/models_new/article/article_list/list.dart';
 import 'package:pilinarafuture/pages/article_list/controller.dart';
 import 'package:pilinarafuture/pages/article_list/widgets/item.dart';
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/utils/date_utils.dart';
 import 'package:pilinarafuture/utils/grid.dart';
 import 'package:pilinarafuture/utils/num_utils.dart';
 import 'package:pilinarafuture/utils/page_utils.dart';
-import 'package:get/get.dart';
-import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
-import 'package:material_ui/material_ui.dart';
 
 class ArticleListPage extends StatefulWidget {
   const ArticleListPage({super.key, required this.id});
@@ -54,14 +56,16 @@ class _ArticleListPageState extends State<ArticleListPage> with GridMixin {
         child: CustomScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
           slivers: [
-            Obx(() => _buildHeader(_controller.list.value)),
+            SignalBuilder(builder: (_) => _buildHeader(_controller.list.value)),
             SliverPadding(
               padding: EdgeInsets.only(
                 left: padding.left,
                 right: padding.right,
                 bottom: padding.bottom + 100,
               ),
-              sliver: Obx(() => _buildBody(_controller.loadingState.value)),
+              sliver: SignalBuilder(
+                builder: (_) => _buildBody(_controller.loadingState.value),
+              ),
             ),
           ],
         ),

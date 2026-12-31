@@ -1,40 +1,41 @@
-import 'package:pilinarafuture/design/load_feedback.dart';
-import 'package:pilinarafuture/common/widgets/flutter/morph_menu.dart';
-import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/router/navigation.dart';
-
 import 'dart:async';
 import 'dart:io' show File;
 
-import 'package:pilinarafuture/common/assets.dart';
-import 'package:pilinarafuture/common/widgets/dialog/report.dart';
-import 'package:pilinarafuture/common/widgets/flutter/chat_list_view.dart';
-import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
-import 'package:pilinarafuture/common/widgets/flutter/text_field/text_field.dart';
-import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart';
-import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
-import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
-    show platformAlwaysClampingPhysics;
-import 'package:pilinarafuture/grpc/bilibili/im/type.pb.dart' show Msg;
-import 'package:pilinarafuture/domain/loading_state.dart';
-import 'package:pilinarafuture/http/msg.dart';
-import 'package:pilinarafuture/pages/common/publish/common_rich_text_pub_page.dart';
-import 'package:pilinarafuture/pages/emote/view.dart';
-import 'package:pilinarafuture/pages/whisper_detail/controller.dart';
-import 'package:pilinarafuture/pages/whisper_detail/widget/chat_item.dart';
-import 'package:pilinarafuture/pages/whisper_link_setting/view.dart';
-import 'package:pilinarafuture/utils/extension/file_ext.dart';
-import 'package:pilinarafuture/design/image_dimensions.dart';
-import 'package:pilinarafuture/utils/feed_back.dart';
-import 'package:pilinarafuture/utils/page_utils.dart';
-import 'package:pilinarafuture/utils/platform_utils.dart';
-import 'package:pilinarafuture/utils/utils.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart' hide TextField;
 import 'package:mime/mime.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
+import 'package:pilinarafuture/common/assets.dart';
+import 'package:pilinarafuture/common/widgets/dialog/report.dart';
+import 'package:pilinarafuture/common/widgets/flutter/chat_list_view.dart';
+import 'package:pilinarafuture/common/widgets/flutter/morph_menu.dart';
+import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
+import 'package:pilinarafuture/common/widgets/flutter/text_field/text_field.dart';
+import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart';
+import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
+import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
+import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
+    show platformAlwaysClampingPhysics;
+import 'package:pilinarafuture/design/image_dimensions.dart';
+import 'package:pilinarafuture/design/load_feedback.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/grpc/bilibili/im/type.pb.dart' show Msg;
+import 'package:pilinarafuture/http/msg.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/pages/common/publish/common_rich_text_pub_page.dart';
+import 'package:pilinarafuture/pages/emote/view.dart';
+import 'package:pilinarafuture/pages/whisper_detail/controller.dart';
+import 'package:pilinarafuture/pages/whisper_detail/widget/chat_item.dart';
+import 'package:pilinarafuture/pages/whisper_link_setting/view.dart';
+import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/utils/extension/file_ext.dart';
+import 'package:pilinarafuture/utils/feed_back.dart';
+import 'package:pilinarafuture/utils/page_utils.dart';
+import 'package:pilinarafuture/utils/platform_utils.dart';
+import 'package:pilinarafuture/utils/utils.dart';
 
 const _kMaxExtent = 625.0;
 const _kConstraints = BoxConstraints(maxWidth: _kMaxExtent);
@@ -137,8 +138,9 @@ class _WhisperDetailPageState
               child: Listener(
                 onPointerDown: hidePanel,
                 behavior: .opaque,
-                child: Obx(
-                  () => _buildBody(_whisperDetailController.loadingState.value),
+                child: SignalBuilder(
+                  builder: (_) =>
+                      _buildBody(_whisperDetailController.loadingState.value),
                 ),
               ),
             ),
@@ -324,95 +326,99 @@ class _WhisperDetailPageState
               // inputFormatters: [LengthLimitingTextInputFormatter(500)],
             ),
           ),
-          Obx(() {
-            if (_whisperDetailController.sending.value) {
-              return const SizedBox.square(
-                dimension: 48,
-                child: Padding(
-                  padding: EdgeInsets.all(14),
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                ),
-              );
-            }
-            final enablePublish = this.enablePublish.value;
-            return IconButton(
-              onPressed: () async {
-                if (enablePublish) {
-                  final sent = editController.rawText;
-                  final revision = _revision;
-                  _whisperDetailController.sendMsg(
-                    message: sent,
-                    onClearText: () {
-                      if (!mounted ||
-                          revision != _revision ||
-                          editController.rawText != sent) {
-                        return;
-                      }
-                      editController.clear();
-                      this.enablePublish.value = false;
-                    },
-                  );
-                } else {
-                  try {
-                    final pickedFile = await imagePicker.pickImage(
-                      source: ImageSource.gallery,
-                      imageQuality: 100,
-                      requestFullMetadata: false,
+          SignalBuilder(
+            builder: (_) {
+              if (_whisperDetailController.sending.value) {
+                return const SizedBox.square(
+                  dimension: 48,
+                  child: Padding(
+                    padding: EdgeInsets.all(14),
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  ),
+                );
+              }
+              final enablePublish = this.enablePublish.value;
+              return IconButton(
+                onPressed: () async {
+                  if (enablePublish) {
+                    final sent = editController.rawText;
+                    final revision = _revision;
+                    _whisperDetailController.sendMsg(
+                      message: sent,
+                      onClearText: () {
+                        if (!mounted ||
+                            revision != _revision ||
+                            editController.rawText != sent) {
+                          return;
+                        }
+                        editController.clear();
+                        this.enablePublish.value = false;
+                      },
                     );
-                    if (pickedFile != null) {
-                      final path = pickedFile.path;
-                      SmartDialog.showLoading(
-                        msg: tr('pages.whisper_detail.view.msg_ac3831f6'),
+                  } else {
+                    try {
+                      final pickedFile = await imagePicker.pickImage(
+                        source: ImageSource.gallery,
+                        imageQuality: 100,
+                        requestFullMetadata: false,
                       );
-                      final result = await MsgHttp.uploadBfs(
-                        path: path,
-                        biz: 'im',
-                      );
-                      if (result case Success(:final response)) {
-                        final mimeType =
-                            lookupMimeType(path)
-                                ?.split('/')
-                                .elementAtOrNull(1) ??
-                            'jpg';
-                        final picMsg = {
-                          'url': response.imageUrl,
-                          'height': response.imageHeight,
-                          'width': response.imageWidth,
-                          'imageType': mimeType,
-                          'original': 1,
-                          'size': response.imgSize,
-                        };
+                      if (pickedFile != null) {
+                        final path = pickedFile.path;
                         SmartDialog.showLoading(
-                          msg: tr('pages.whisper_detail.view.msg_2d88d503'),
+                          msg: tr('pages.whisper_detail.view.msg_ac3831f6'),
                         );
-                        await _whisperDetailController
-                            .sendMsg(
-                              picMsg: picMsg,
-                            )
-                            .whenComplete(() {
-                              if (PlatformUtils.isMobile) {
-                                File(path).tryDel();
-                              }
-                            });
-                      } else {
-                        SmartDialog.dismiss();
-                        result.toast();
-                        return;
+                        final result = await MsgHttp.uploadBfs(
+                          path: path,
+                          biz: 'im',
+                        );
+                        if (result case Success(:final response)) {
+                          final mimeType =
+                              lookupMimeType(path)
+                                  ?.split('/')
+                                  .elementAtOrNull(1) ??
+                              'jpg';
+                          final picMsg = {
+                            'url': response.imageUrl,
+                            'height': response.imageHeight,
+                            'width': response.imageWidth,
+                            'imageType': mimeType,
+                            'original': 1,
+                            'size': response.imgSize,
+                          };
+                          SmartDialog.showLoading(
+                            msg: tr('pages.whisper_detail.view.msg_2d88d503'),
+                          );
+                          await _whisperDetailController
+                              .sendMsg(
+                                picMsg: picMsg,
+                              )
+                              .whenComplete(() {
+                                if (PlatformUtils.isMobile) {
+                                  File(path).tryDel();
+                                }
+                              });
+                        } else {
+                          SmartDialog.dismiss();
+                          result.toast();
+                          return;
+                        }
                       }
+                    } catch (e) {
+                      SmartDialog.showToast(e.toString());
                     }
-                  } catch (e) {
-                    SmartDialog.showToast(e.toString());
                   }
-                }
-              },
-              icon: Icon(
-                enablePublish ? Icons.send : Icons.add_photo_alternate_outlined,
-              ),
-              tooltip: enablePublish
-                  ? tr('pages.whisper_detail.view.tooltip_edecf0ae')
-                  : tr('pages.whisper_detail.view.tooltip_d24c10d3'),
-            );
-          }),
+                },
+                icon: Icon(
+                  enablePublish
+                      ? Icons.send
+                      : Icons.add_photo_alternate_outlined,
+                ),
+                tooltip: enablePublish
+                    ? tr('pages.whisper_detail.view.tooltip_edecf0ae')
+                    : tr('pages.whisper_detail.view.tooltip_d24c10d3'),
+              );
+            },
+          ),
         ],
       ),
     );

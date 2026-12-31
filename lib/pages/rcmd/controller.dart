@@ -1,19 +1,21 @@
+import 'package:collection/collection.dart';
+
+import 'package:pilinarafuture/design/load_feedback.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/features/people/data/directory.dart';
 import 'package:pilinarafuture/http/observe_load.dart';
-import 'package:pilinarafuture/observability/performance.dart';
-import 'package:pilinarafuture/design/load_feedback.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/http/video.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/rcmd_source.dart';
 import 'package:pilinarafuture/models/model_rec_video_item.dart';
+import 'package:pilinarafuture/observability/performance.dart';
 import 'package:pilinarafuture/pages/common/common_list_controller.dart';
 import 'package:pilinarafuture/services/logger.dart';
-import 'package:pilinarafuture/utils/rcmd_quality.dart';
-import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/accounts/account.dart';
+import 'package:pilinarafuture/utils/rcmd_quality.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
-import 'package:collection/collection.dart';
 
 typedef _RcmdBatchContext = ({
   Account account,
@@ -241,7 +243,7 @@ class RcmdController
           loadingState.value = Success(items);
         } else if (loadingState.value case Success(:final response)) {
           response?.addAll(items);
-          loadingState.refresh();
+          loadingState.notifyMutation();
         }
         _replaceOnNextBatch = false;
         page++;

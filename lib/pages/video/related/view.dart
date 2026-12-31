@@ -1,6 +1,8 @@
-import 'package:pilinarafuture/pages/video/controller.dart';
-
 import 'dart:math';
+
+import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
 import 'package:pilinarafuture/common/skeleton/video_card_h.dart';
 import 'package:pilinarafuture/common/sliver_single_child_delegate.dart';
@@ -9,11 +11,11 @@ import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/video_card/video_card_h.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/models/model_hot_video_item.dart';
+import 'package:pilinarafuture/pages/video/controller.dart';
 import 'package:pilinarafuture/pages/video/related/controller.dart';
+import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/extension/get_ext.dart';
 import 'package:pilinarafuture/utils/grid.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
 
 const _kBaseMainAxisExtent = 110.0;
 const _kCardVerticalPadding = 10.0;
@@ -165,8 +167,8 @@ class _RelatedVideoPanelState extends State<RelatedVideoPanel> {
         );
         return SliverPadding(
           padding: const EdgeInsets.only(top: 7, bottom: 100),
-          sliver: Obx(
-            () => _buildBody(
+          sliver: SignalBuilder(
+            builder: (_) => _buildBody(
               _relatedController.loadingState.value,
               gridDelegate,
             ),
@@ -198,7 +200,7 @@ class _RelatedVideoPanelState extends State<RelatedVideoPanel> {
                     adaptive: true,
                     onRemove: () => _relatedController.loadingState
                       ..value.data!.removeAt(index)
-                      ..refresh(),
+                      ..notifyMutation(),
                   );
                 },
                 itemCount: response.length,

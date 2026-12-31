@@ -1,34 +1,44 @@
-import 'package:pilinarafuture/http/api.dart';
-import 'package:pilinarafuture/features/watch_later/presentation/actions.dart';
-import 'package:pilinarafuture/design/load_feedback.dart';
-import 'package:pilinarafuture/observability/performance.dart';
-import 'package:pilinarafuture/http/observe_load.dart';
-import 'package:pilinarafuture/pages/video/first_frame.dart';
-import 'package:pilinarafuture/settings/settings.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/router/navigation.dart';
-
 import 'dart:async';
 import 'dart:convert' show jsonDecode;
 import 'dart:io';
 import 'dart:math' show Random, min;
 import 'dart:ui';
 
+import 'package:collection/collection.dart';
+import 'package:dio/dio.dart' show Options;
+import 'package:extended_nested_scroll_view/extended_nested_scroll_view.dart'
+    show ExtendedNestedScrollViewState;
+import 'package:flutter/foundation.dart' show kDebugMode, kIsWeb;
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+import 'package:flutter_volume_controller/flutter_volume_controller.dart';
+import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:path/path.dart' as path;
+
 import 'package:pilinarafuture/common/style.dart';
-import 'package:pilinarafuture/domain/tuples.dart';
 import 'package:pilinarafuture/common/widgets/progress_bar/segment_progress_bar.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/mini_scaffold.dart';
+import 'package:pilinarafuture/design/load_feedback.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/domain/media_files.dart';
+import 'package:pilinarafuture/domain/tuples.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/features/subtitles/application/library.dart';
+import 'package:pilinarafuture/features/subtitles/data/source.dart';
+import 'package:pilinarafuture/features/watch_later/presentation/actions.dart';
 import 'package:pilinarafuture/grpc/bilibili/app/listener/v1.pbenum.dart'
     show PlaylistSource;
 import 'package:pilinarafuture/grpc/bilibili/community/service/dm/v1.pb.dart'
     show DanmakuElem;
 import 'package:pilinarafuture/grpc/dm.dart';
+import 'package:pilinarafuture/http/api.dart';
 import 'package:pilinarafuture/http/browser_ua.dart';
-import 'package:pilinarafuture/http/fav.dart';
 import 'package:pilinarafuture/http/client.dart';
-import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/http/fav.dart';
+import 'package:pilinarafuture/http/observe_load.dart';
 import 'package:pilinarafuture/http/user.dart';
 import 'package:pilinarafuture/http/video.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/account_type.dart';
 import 'package:pilinarafuture/models/common/list_order.dart';
 import 'package:pilinarafuture/models/common/sponsor_block/action_type.dart';
@@ -53,6 +63,7 @@ import 'package:pilinarafuture/models_new/video/video_pbp/data.dart';
 import 'package:pilinarafuture/models_new/video/video_play_info/data.dart';
 import 'package:pilinarafuture/models_new/video/video_play_info/subtitle.dart';
 import 'package:pilinarafuture/models_new/video/video_stein_edgeinfo/data.dart';
+import 'package:pilinarafuture/observability/performance.dart';
 import 'package:pilinarafuture/pages/ai_chat/controller.dart';
 import 'package:pilinarafuture/pages/audio/view.dart';
 import 'package:pilinarafuture/pages/common/publish/publish_route.dart';
@@ -60,8 +71,9 @@ import 'package:pilinarafuture/pages/danmaku/mask/controller.dart';
 import 'package:pilinarafuture/pages/search/widgets/search_text.dart';
 import 'package:pilinarafuture/pages/sponsor_block/block_mixin.dart';
 import 'package:pilinarafuture/pages/video/download_panel/view.dart';
-import 'package:pilinarafuture/pages/video/introduction/pgc/controller.dart';
 import 'package:pilinarafuture/pages/video/end_screen_state.dart';
+import 'package:pilinarafuture/pages/video/first_frame.dart';
+import 'package:pilinarafuture/pages/video/introduction/pgc/controller.dart';
 import 'package:pilinarafuture/pages/video/introduction/ugc/controller.dart';
 import 'package:pilinarafuture/pages/video/medialist/view.dart';
 import 'package:pilinarafuture/pages/video/note/view.dart';
@@ -74,40 +86,29 @@ import 'package:pilinarafuture/plugin/pl_player/models/fullscreen_layout.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/heart_beat_type.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/play_status.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/playback_resume.dart';
+import 'package:pilinarafuture/plugin/pl_player/platform/player.dart'
+    hide Subtitle;
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/services/download/download_library_service.dart';
 import 'package:pilinarafuture/services/download/download_service.dart';
 import 'package:pilinarafuture/services/pip_overlay_service.dart';
+import 'package:pilinarafuture/services/playback_diagnostics.dart';
 import 'package:pilinarafuture/services/route_restore_service.dart';
 import 'package:pilinarafuture/services/thread_ripper/thread_ripper_manager.dart';
-import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/settings/appearance.dart';
+import 'package:pilinarafuture/settings/settings.dart';
+import 'package:pilinarafuture/state/signals.dart';
+import 'package:pilinarafuture/storage/boxes.dart';
 import 'package:pilinarafuture/utils/connectivity_utils.dart';
 import 'package:pilinarafuture/utils/danmaku_density_trend.dart';
 import 'package:pilinarafuture/utils/extension/nested_scroll_ext.dart';
 import 'package:pilinarafuture/utils/extension/num_ext.dart';
 import 'package:pilinarafuture/utils/page_utils.dart';
-import 'package:pilinarafuture/domain/media_files.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/utils/reply_scheme_helper.dart';
-import 'package:pilinarafuture/storage/boxes.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
-import 'package:pilinarafuture/features/subtitles/application/library.dart';
-import 'package:pilinarafuture/features/subtitles/data/source.dart';
-import 'package:pilinarafuture/settings/appearance.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 import 'package:pilinarafuture/utils/video_utils.dart';
-import 'package:pilinarafuture/services/playback_diagnostics.dart';
-import 'package:collection/collection.dart';
-import 'package:dio/dio.dart' show Options;
-import 'package:extended_nested_scroll_view/extended_nested_scroll_view.dart'
-    show ExtendedNestedScrollViewState;
-import 'package:flutter/foundation.dart' show kDebugMode, kIsWeb;
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:flutter_volume_controller/flutter_volume_controller.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
-import 'package:pilinarafuture/plugin/pl_player/platform/player.dart'
-    hide Subtitle;
-import 'package:path/path.dart' as path;
 
 class VideoDetailController extends GetxController
     with GetTickerProviderStateMixin, BlockMixin {
@@ -117,12 +118,12 @@ class VideoDetailController extends GetxController
   final Map args;
   late String bvid;
   late int aid;
-  late final RxInt cid;
+  late final Signal<int> cid;
   int? epId;
   int? seasonId;
   int? pgcType;
   late final String heroTag;
-  late final RxString cover;
+  late final Signal<String> cover;
 
   // 视频类型 默认投稿视频
   late final VideoType videoType;
@@ -143,7 +144,9 @@ class VideoDetailController extends GetxController
   static final _random = Random();
   List<int> _shuffledPages = [];
   int _shufflePageIdx = 0;
-  late final RxList<MediaListItemModel> mediaList = <MediaListItemModel>[].obs;
+  late final ListSignal<MediaListItemModel> mediaList = ListSignal(
+    <MediaListItemModel>[],
+  );
   late String watchLaterTitle;
 
   // 是否正在进入应用内小窗
@@ -171,19 +174,19 @@ class VideoDetailController extends GetxController
 
   // 请求返回的视频信息
   late PlayUrlModel data;
-  final RxBool videoState = false.obs;
+  final Signal<bool> videoState = signal(false);
   final firstFrame = FirstFrame();
   late final File? initialCoverFile = isFileSource
       ? File(path.join(entry.entryDirPath, MediaFiles.coverName))
       : null;
 
   /// 播放器配置 画质 音质 解码格式
-  final Rxn<VideoQuality> currentVideoQa = Rxn<VideoQuality>();
+  final Signal<VideoQuality?> currentVideoQa = Signal<VideoQuality?>(null);
   AudioQuality? currentAudioQa;
   late VideoDecodeFormatType currentDecodeFormats;
 
   // 是否开始自动播放 存在多p的情况下，第二p需要为true
-  final RxBool _autoPlay = Pref.autoPlayEnable.obs;
+  final Signal<bool> _autoPlay = signal(Pref.autoPlayEnable);
 
   bool _autoPlayNetworkChecked = false;
 
@@ -268,8 +271,8 @@ class VideoDetailController extends GetxController
   PlayerStatus? playerStatus;
 
   late final scrollKey = GlobalKey<ExtendedNestedScrollViewState>();
-  late final RxBool isVertical;
-  late final RxDouble scrollRatio = 0.0.obs;
+  late final Signal<bool> isVertical;
+  late final Signal<double> scrollRatio = signal(0.0);
 
   ScrollController? _scrollCtr;
   ScrollController get scrollCtr => _scrollCtr ??= ScrollController();
@@ -607,13 +610,13 @@ class VideoDetailController extends GetxController
 
     bvid = args['bvid'];
     aid = args['aid'];
-    cid = RxInt(args['cid']);
+    cid = Signal<int>(args['cid']);
     epId = args['epId'];
     seasonId = args['seasonId'];
     pgcType = args['pgcType'];
     heroTag = args['heroTag'];
-    cover = RxString(args['cover'] ?? '');
-    isVertical = RxBool(args['isVertical'] ?? false);
+    cover = Signal<String>(args['cover'] ?? '');
+    isVertical = Signal<bool>(args['isVertical'] ?? false);
 
     sourceType = args['sourceType'] ?? SourceType.normal;
     isFileSource = sourceType == SourceType.file;
@@ -849,7 +852,7 @@ class VideoDetailController extends GetxController
       (!horizontalScreen && !isPortrait) || plPlayerController.isDesktopPip;
 
   @override
-  late final RxString videoLabel = ''.obs;
+  late final Signal<String> videoLabel = signal('');
   @override
   int? get timeLength => data.timeLength;
   @override
@@ -1273,8 +1276,8 @@ class VideoDetailController extends GetxController
   String? _lastQueryBvid;
   int? _lastQueryCid;
 
-  final languages = Rxn<List<LanguageItem>>();
-  final currLang = Rxn<String>();
+  final languages = Signal<List<LanguageItem>?>(null);
+  final currLang = Signal<String?>(null);
   void setLanguage(String language) {
     if (currLang.value == language) return;
     if (!isLoginVideo) {
@@ -1555,7 +1558,7 @@ class VideoDetailController extends GetxController
       if (video == null || video.isEmpty) {
         Utils.reportError(
           'null or empty dash video:\n'
-          'bvid: $bvid, cid: $cid, seasonId: $seasonId, epId: $epId, '
+          'bvid: $bvid, cid: ${cid.value}, seasonId: $seasonId, epId: $epId, '
           'videoType: $_actualVideoType',
         );
         return;
@@ -1697,15 +1700,17 @@ class VideoDetailController extends GetxController
     }
   }
 
-  RxList<Subtitle> subtitles = RxList<Subtitle>();
+  ListSignal<Subtitle> subtitles = ListSignal<Subtitle>([]);
   final danmakuMaskController = DanmakuMaskController();
   final subtitleLibrary = SubtitleLibrary(
     body: subtitleSource.body,
     bytes: subtitleSource.bytes,
   );
-  late final RxInt vttSubtitlesIndex = (-1).obs;
-  late final RxBool showVP = Pref.showViewPointsOverlay.obs;
-  late final RxList<ViewPointSegment> viewPointList = <ViewPointSegment>[].obs;
+  late final Signal<int> vttSubtitlesIndex = signal(-1);
+  late final Signal<bool> showVP = signal(Pref.showViewPointsOverlay);
+  late final ListSignal<ViewPointSegment> viewPointList = ListSignal(
+    <ViewPointSegment>[],
+  );
 
   ({List<SegmentItemModel> items, bool useBlockConfig, bool isBlockSource})?
   _resolveLocalSkipSegments(DownloadPlaybackMeta meta) {
@@ -1754,18 +1759,19 @@ class VideoDetailController extends GetxController
           durationMs > 0 &&
           viewPointList.isEmpty &&
           chapters != null) {
-        viewPointList.assignAll(
-          chapters.items.where((item) => item.toMs != null).map((item) {
-            final toMs = item.toMs!;
-            return ViewPointSegment(
-              end: (toMs / durationMs).clamp(0.0, 1.0),
-              title: item.content,
-              url: item.imgUrl,
-              from: item.fromMs == null ? null : item.fromMs! ~/ 1000,
-              to: toMs ~/ 1000,
-            );
-          }).toList(),
-        );
+        viewPointList.value = chapters.items
+            .where((item) => item.toMs != null)
+            .map((item) {
+              final toMs = item.toMs!;
+              return ViewPointSegment(
+                end: (toMs / durationMs).clamp(0.0, 1.0),
+                title: item.content,
+                url: item.imgUrl,
+                from: item.fromMs == null ? null : item.fromMs! ~/ 1000,
+                to: toMs ~/ 1000,
+              );
+            })
+            .toList();
       }
       final resolved = entry.segments?.isNotEmpty == true
           ? null
@@ -1884,7 +1890,7 @@ class VideoDetailController extends GetxController
   }
 
   // 副字幕(双语字幕):0 表示关闭,>0 对应 subtitles[index - 1]
-  late final RxInt vttSecondarySubtitlesIndex = 0.obs;
+  late final Signal<int> vttSecondarySubtitlesIndex = signal(0);
 
   Future<void> setSecondarySubtitle(int index) async {
     final player = plPlayerController.videoPlayerController;
@@ -1933,7 +1939,7 @@ class VideoDetailController extends GetxController
   // interactive video
   int? graphVersion;
   EdgeInfoData? steinEdgeInfo;
-  late final RxBool showSteinEdgeInfo = false.obs;
+  late final Signal<bool> showSteinEdgeInfo = signal(false);
 
   Future<void> getSteinEdgeInfo([int? edgeId]) async {
     steinEdgeInfo = null;
@@ -2195,7 +2201,7 @@ class VideoDetailController extends GetxController
     stopSkipTimer();
     _dmTrendTaskId++;
     _dmFetchTaskId++;
-    cid.close();
+    cid.dispose();
     // 退出页面（小窗保留除外）：丢弃 Thread Ripper 会话与代理登记
     ThreadRipperManager.I.endVideo();
     introScrollCtr?.dispose();
@@ -2319,13 +2325,13 @@ class VideoDetailController extends GetxController
     }
   }
 
-  late final Rx<LoadingState<List<double>>?> dmTrend =
-      Rx<LoadingState<List<double>>?>(null);
-  late final RxBool showDmTrendChart = true.obs;
+  late final Signal<LoadingState<List<double>>?> dmTrend =
+      Signal<LoadingState<List<double>>?>(null);
+  late final Signal<bool> showDmTrendChart = signal(true);
   int _dmTrendTaskId = 0;
 
   /// 当前分P弹幕数（null 表示尚未就绪）
-  late final Rx<int?> dmCount = Rx<int?>(null);
+  late final Signal<int?> dmCount = Signal<int?>(null);
   int _dmFetchTaskId = 0;
   int? _dmElemsCid;
   Future<List<DanmakuElem>?>? _dmElemsFuture;

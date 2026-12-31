@@ -1,6 +1,7 @@
-import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
+import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/model_hot_video_item.dart';
 import 'package:pilinarafuture/pages/video/introduction/ugc/controller.dart';
@@ -38,56 +39,59 @@ class VideoEndScreen extends StatelessWidget {
                 detail.endScreen.dismiss();
                 player.controls = true;
               },
-              author: Obx(() {
-                final video = intro.videoDetail.value;
-                final owner = video.owner;
-                final attr = intro.followStatus.value.attribute ?? 0;
-                return Row(
-                  children: [
-                    PendantAvatar(
-                      owner?.face,
-                      size: 58,
-                      mid: owner?.mid,
-                    ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            owner?.name ?? '',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 18,
-                              color: Colors.white,
-                            ),
-                          ),
-                          if (owner?.mid != null &&
-                              video.staff?.isNotEmpty != true &&
-                              attr != -10)
-                            FilledButton(
-                              style: FilledButton.styleFrom(
-                                backgroundColor: attr == 0
-                                    ? const Color(0xffcc5078)
-                                    : Colors.white24,
-                                foregroundColor: Colors.white,
-                              ),
-                              onPressed: () => intro.actionRelationMod(context),
-                              child: Text(
-                                tr(switch (attr) {
-                                  0 => 'pages.video.introduction.ugc.view.text_e3a3699a',
-                                  128 => 'pages.video.introduction.ugc.view.text_7e661099',
-                                  _ => 'pages.video.introduction.ugc.view.text_9fe1d0c9',
-                                }),
-                              ),
-                            ),
-                        ],
+              author: SignalBuilder(
+                builder: (_) {
+                  final video = intro.videoDetail.value;
+                  final owner = video.owner;
+                  final attr = intro.followStatus.value.attribute ?? 0;
+                  return Row(
+                    children: [
+                      PendantAvatar(
+                        owner?.face,
+                        size: 58,
+                        mid: owner?.mid,
                       ),
-                    ),
-                  ],
-                );
-              }),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              owner?.name ?? '',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 18,
+                                color: Colors.white,
+                              ),
+                            ),
+                            if (owner?.mid != null &&
+                                video.staff?.isNotEmpty != true &&
+                                attr != -10)
+                              FilledButton(
+                                style: FilledButton.styleFrom(
+                                  backgroundColor: attr == 0
+                                      ? const Color(0xffcc5078)
+                                      : Colors.white24,
+                                  foregroundColor: Colors.white,
+                                ),
+                                onPressed: () =>
+                                    intro.actionRelationMod(context),
+                                child: Text(
+                                  tr(switch (attr) {
+                                    0 => 'pages.video.introduction.ugc.view.text_e3a3699a',
+                                    128 => 'pages.video.introduction.ugc.view.text_7e661099',
+                                    _ => 'pages.video.introduction.ugc.view.text_9fe1d0c9',
+                                  }),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  );
+                },
+              ),
               actions: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [

@@ -1,25 +1,27 @@
-import 'dart:async' show StreamSubscription, unawaited;
+import 'dart:async' show unawaited;
 import 'dart:collection';
 import 'dart:io' show File;
 import 'dart:math' show log;
 
-import 'package:pilinarafuture/grpc/bilibili/community/service/dm/v1.pb.dart';
-import 'package:pilinarafuture/grpc/dm.dart';
-import 'package:pilinarafuture/services/danmaku/session.dart';
-import 'package:pilinarafuture/domain/loading_state.dart';
-import 'package:pilinarafuture/http/danmaku.dart';
-import 'package:pilinarafuture/domain/danmaku/metadata.dart';
-import 'package:pilinarafuture/plugin/pl_player/controller.dart';
-import 'package:pilinarafuture/plugin/pl_player/models/data_source.dart';
-import 'package:pilinarafuture/features/accounts/application/selection.dart';
-import 'package:pilinarafuture/utils/danmaku_merge/models.dart';
-import 'package:pilinarafuture/utils/danmaku_merge/worker_client.dart';
-import 'package:pilinarafuture/domain/media_files.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
-import 'package:pilinarafuture/utils/utils.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:path/path.dart' as path;
+
+import 'package:pilinarafuture/domain/danmaku/metadata.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/domain/media_files.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/grpc/bilibili/community/service/dm/v1.pb.dart';
+import 'package:pilinarafuture/grpc/dm.dart';
+import 'package:pilinarafuture/http/danmaku.dart';
+import 'package:pilinarafuture/plugin/pl_player/controller.dart';
+import 'package:pilinarafuture/plugin/pl_player/models/data_source.dart';
+import 'package:pilinarafuture/services/danmaku/session.dart';
+import 'package:pilinarafuture/state/signals.dart';
+import 'package:pilinarafuture/utils/danmaku_merge/models.dart';
+import 'package:pilinarafuture/utils/danmaku_merge/worker_client.dart';
+import 'package:pilinarafuture/utils/storage_pref.dart';
+import 'package:pilinarafuture/utils/utils.dart';
 
 // Page, fullscreen and PiP share the same in-flight request and original bytes.
 final _segments =
@@ -110,7 +112,7 @@ class PlDanmakuController {
         ),
       );
       if (!_isFileSource) {
-        _durationSubscription = _plPlayerController.duration.listen(
+        _durationSubscription = _plPlayerController.duration.listenChanges(
           _onDurationChanged,
         );
       }
@@ -138,7 +140,7 @@ class PlDanmakuController {
   late final Set<int> _mergedSeg = HashSet();
   final ListQueue<_QueuedDanmakuRequest> _downloadQueue = ListQueue();
   final Set<int> _mergingSeg = HashSet();
-  StreamSubscription<int>? _durationSubscription;
+  EffectCleanup? _durationSubscription;
   int _activeDownloads = 0;
   int? _fileMaxSegment;
   bool _disposed = false;
@@ -177,7 +179,7 @@ class PlDanmakuController {
       );
     }
     _disposed = true;
-    _durationSubscription?.cancel();
+    _durationSubscription?.call();
     _durationSubscription = null;
     if (_mergeDanmaku) {
       _mergeWorker.cancelOwner(_workerOwnerId);

@@ -1,19 +1,37 @@
-import 'package:pilinarafuture/playback/audio_filters.dart';
-import 'package:pilinarafuture/observability/performance.dart';
-import 'package:pilinarafuture/http/network_proxy.dart';
-import 'package:pilinarafuture/settings/settings.dart' show K, prefs;
-import 'package:pilinarafuture/i18n/strings.dart';
-
 import 'dart:async' show Completer, StreamSubscription, Timer, unawaited;
 import 'dart:convert' show ascii, utf8;
 import 'dart:math' show max, min;
 import 'dart:ui' as ui;
 
+import 'package:archive/archive.dart' show getCrc32;
+import 'package:canvas_danmaku/canvas_danmaku.dart';
+import 'package:easy_debounce/easy_throttle.dart';
+import 'package:flutter/foundation.dart'
+    show ValueNotifier, clampDouble, kDebugMode, visibleForTesting;
+import 'package:flutter/foundation.dart' show kIsWeb, kDebugMode, debugPrint;
+import 'package:flutter/services.dart'
+    show DeviceOrientation, HapticFeedback, KeyDownEvent;
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+import 'package:flutter_volume_controller/flutter_volume_controller.dart';
+import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:native_device_orientation/native_device_orientation.dart';
+import 'package:nativeapi/nativeapi.dart' as nativeapi show Size, Rectangle;
+import 'package:path/path.dart' as path;
+import 'package:screen_brightness_platform_interface/screen_brightness_platform_interface.dart';
+import 'package:wakelock_plus/wakelock_plus.dart';
+import 'package:window_manager/window_manager.dart';
+
 import 'package:pilinarafuture/common/assets.dart';
+import 'package:pilinarafuture/design/danmaku_badge.dart';
+import 'package:pilinarafuture/domain/danmaku/metadata.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/http/browser_ua.dart';
 import 'package:pilinarafuture/http/constants.dart';
-import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/http/network_proxy.dart';
 import 'package:pilinarafuture/http/video.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/account_type.dart';
 import 'package:pilinarafuture/models/common/audio_normalization.dart';
 import 'package:pilinarafuture/models/common/dm_chart_source.dart';
@@ -22,30 +40,36 @@ import 'package:pilinarafuture/models/common/video/video_type.dart';
 import 'package:pilinarafuture/models/user/danmaku_rule.dart';
 import 'package:pilinarafuture/models/video/play/url.dart';
 import 'package:pilinarafuture/models_new/video/video_shot/data.dart';
+import 'package:pilinarafuture/observability/performance.dart';
 import 'package:pilinarafuture/pages/audio/controller.dart'
     show AudioController;
-import 'package:pilinarafuture/design/danmaku_badge.dart';
-import 'package:pilinarafuture/domain/danmaku/metadata.dart';
 import 'package:pilinarafuture/pages/sponsor_block/block_mixin.dart';
+import 'package:pilinarafuture/playback/audio_filters.dart';
+import 'package:pilinarafuture/plugin/pl_player/models/auto_audio_only_state.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/data_source.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/data_status.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/double_tap_seek_layout.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/double_tap_type.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/duration.dart';
-import 'package:pilinarafuture/plugin/pl_player/models/fullscreen_mode.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/fullscreen_layout.dart';
+import 'package:pilinarafuture/plugin/pl_player/models/fullscreen_mode.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/heart_beat_type.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/play_repeat.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/play_status.dart';
+import 'package:pilinarafuture/plugin/pl_player/models/playback_resume.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/speed_lock_hint.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/video_fit_type.dart';
+import 'package:pilinarafuture/plugin/pl_player/platform/player.dart';
+import 'package:pilinarafuture/plugin/pl_player/platform/video.dart';
 import 'package:pilinarafuture/plugin/pl_player/utils/danmaku_options.dart';
 import 'package:pilinarafuture/plugin/pl_player/utils/fullscreen.dart';
 import 'package:pilinarafuture/router/navigation.dart' show nav;
 import 'package:pilinarafuture/services/live_pip_overlay_service.dart';
 import 'package:pilinarafuture/services/pip_overlay_service.dart';
+import 'package:pilinarafuture/services/playback_diagnostics.dart';
 import 'package:pilinarafuture/services/service_locator.dart';
-import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/settings/settings.dart' show K, prefs;
+import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/android/android_helper.dart';
 import 'package:pilinarafuture/utils/asset_utils.dart';
 import 'package:pilinarafuture/utils/desktop/window_controller.dart';
@@ -62,29 +86,6 @@ import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 import 'package:pilinarafuture/utils/video_utils.dart';
-import 'package:pilinarafuture/services/playback_diagnostics.dart';
-import 'package:archive/archive.dart' show getCrc32;
-import 'package:canvas_danmaku/canvas_danmaku.dart';
-import 'package:easy_debounce/easy_throttle.dart';
-import 'package:flutter/foundation.dart' show kIsWeb, kDebugMode, debugPrint;
-import 'package:flutter/foundation.dart'
-    show ValueNotifier, clampDouble, kDebugMode, visibleForTesting;
-import 'package:flutter/services.dart'
-    show DeviceOrientation, HapticFeedback, KeyDownEvent;
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:flutter_volume_controller/flutter_volume_controller.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
-import 'package:pilinarafuture/plugin/pl_player/platform/player.dart';
-import 'package:pilinarafuture/plugin/pl_player/platform/video.dart';
-import 'package:native_device_orientation/native_device_orientation.dart';
-import 'package:nativeapi/nativeapi.dart' as nativeapi show Size, Rectangle;
-import 'package:path/path.dart' as path;
-import 'package:screen_brightness_platform_interface/screen_brightness_platform_interface.dart';
-import 'package:wakelock_plus/wakelock_plus.dart';
-import 'package:window_manager/window_manager.dart';
-import 'package:pilinarafuture/plugin/pl_player/models/auto_audio_only_state.dart';
-import 'package:pilinarafuture/plugin/pl_player/models/playback_resume.dart';
 
 typedef PlayCallback = Future<void>? Function();
 typedef PlayerInitCallback = Future<void> Function();
@@ -96,26 +97,26 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
 
   static PlPlayerController? _instance;
 
-  final Rx<PlayerStatus> _playerStatus = Rx(.paused);
+  final Signal<PlayerStatus> _playerStatus = Signal(.paused);
   PlayerStatus get playerStatus => _playerStatus.value;
   set playerStatus(PlayerStatus value) => _playerStatus.value = value;
 
-  final Rx<DataStatus> dataStatus = Rx(.none);
+  final Signal<DataStatus> dataStatus = Signal(.none);
 
   Duration? seekToPos;
   bool hasToasted = false;
-  final RxBool isSeeking = false.obs;
+  final Signal<bool> isSeeking = signal(false);
 
-  final RxInt position = RxInt(0);
-  final RxInt seekPosition = RxInt(0);
+  final Signal<int> position = Signal<int>(0);
+  final Signal<int> seekPosition = Signal<int>(0);
   int get progress => isSeeking.value ? seekPosition.value : position.value;
 
   int get positionInMilliseconds =>
       videoPlayerController?.state.position.inMilliseconds ?? 0;
 
-  final RxInt buffered = RxInt(0);
+  final Signal<int> buffered = Signal<int>(0);
 
-  final RxInt duration = RxInt(0);
+  final Signal<int> duration = Signal<int>(0);
 
   int durationInMilliseconds = 0;
 
@@ -127,42 +128,46 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
   int _playerCount = 0;
 
   late double lastPlaybackSpeed = 1.0;
-  final RxDouble _playbackSpeed = Pref.playSpeedDefault.obs;
-  late final RxDouble _longPressSpeed = Pref.longPressSpeedDefault.obs;
+  final Signal<double> _playbackSpeed = signal(Pref.playSpeedDefault);
+  late final Signal<double> _longPressSpeed = signal(
+    Pref.longPressSpeedDefault,
+  );
 
-  final RxDouble volume = RxDouble(
+  final Signal<double> volume = Signal<double>(
     PlatformUtils.isDesktop ? Pref.desktopVolume : 1.0,
   );
   final setSystemBrightness = Pref.setSystemBrightness;
 
   /// 系统音量（仅在应用内音量模式下用于追踪当前系统音量）
-  final RxDouble systemVolume = RxDouble(1.0);
+  final Signal<double> systemVolume = Signal<double>(1.0);
 
   /// duck 相关状态
   bool _isDucked = false;
   double _preDuckVolume = 1.0;
-  final RxDouble brightness = (-1.0).obs;
+  final Signal<double> brightness = signal(-1.0);
 
-  final RxBool showControls = false.obs;
+  final Signal<bool> showControls = signal(false);
 
-  final RxBool showBrightnessStatus = false.obs;
+  final Signal<bool> showBrightnessStatus = signal(false);
 
-  final RxBool longPressStatus = false.obs;
+  final Signal<bool> longPressStatus = signal(false);
 
   /// 长按倍速锁定（仅当次播放生效，不持久化）
   bool speedLocked = false;
 
   /// 长按倍速锁定提示（六态，驱动播放器顶部 toast）
-  final Rx<SpeedLockHint> speedLockHint = SpeedLockHint.none.obs;
+  final Signal<SpeedLockHint> speedLockHint = signal(SpeedLockHint.none);
 
   /// 长按中滑动越线后的预备态：松手才提交锁定/解锁
   bool _speedLockArmed = false;
   Timer? _speedLockHintTimer;
 
-  final RxBool controlsLock = false.obs;
+  final Signal<bool> controlsLock = signal(false);
 
-  final RxBool isFullScreen = false.obs;
-  late final Rx<FullscreenLayout> fullscreenLayout = Pref.fullscreenLayout.obs;
+  final Signal<bool> isFullScreen = signal(false);
+  late final Signal<FullscreenLayout> fullscreenLayout = signal(
+    Pref.fullscreenLayout,
+  );
   bool editingFullscreenLayout = false;
 
   bool get usesFullscreenLayout => isFullScreen.value && !isLive && !isPipMode;
@@ -174,15 +179,16 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
 
   void Function(bool isFullScreen)? onFullScreenChanged;
   // 系统原生 PiP 状态
-  final RxBool isNativePip = false.obs;
+  final Signal<bool> isNativePip = signal(false);
   bool isLive = false;
 
   bool _isVertical = false;
 
-  final Rx<VideoFitType> videoFit = Rx(.contain);
+  final Signal<VideoFitType> videoFit = Signal(.contain);
 
-  late final RxBool continuePlayInBackground =
-      Pref.continuePlayInBackground.obs;
+  late final Signal<bool> continuePlayInBackground = signal(
+    Pref.continuePlayInBackground,
+  );
 
   bool _autoPlay = false;
 
@@ -200,7 +206,8 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
   int? width;
   int? height;
 
-  late final tryLook = !activeAccounts.get(AccountType.video).isLogin && Pref.p1080;
+  late final tryLook =
+      !activeAccounts.get(AccountType.video).isLogin && Pref.p1080;
 
   late DataSource dataSource;
   Media? _lastBackupMedia;
@@ -250,7 +257,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
   bool isMuted = false;
 
   /// 听视频
-  late final RxBool onlyPlayAudio = false.obs;
+  late final Signal<bool> onlyPlayAudio = signal(false);
 
   /// 后台自动只听音频状态机
   AutoAudioOnlyState _autoAudioState = AutoAudioOnlyState.idle;
@@ -262,17 +269,17 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
   Timer? _autoAudioRestoreTimer;
   StreamSubscription? _autoAudioRestoreSubscription;
   Completer<bool>? _autoAudioRestoreCompleter;
-  final RxBool suppressBufferingIndicator = false.obs;
+  final Signal<bool> suppressBufferingIndicator = signal(false);
 
   /// 自动恢复需要重初始化的回调（视频→playerInit，直播→queryLiveUrl）
   PlayerInitCallback? onNeedsPlayerInit;
 
   /// 镜像
-  late final RxBool flipX = false.obs;
+  late final Signal<bool> flipX = signal(false);
 
-  late final RxBool flipY = false.obs;
+  late final Signal<bool> flipY = signal(false);
 
-  final RxBool isBuffering = true.obs;
+  final Signal<bool> isBuffering = signal(true);
 
   /// 全屏方向
   // ignore: unnecessary_getters_setters
@@ -283,9 +290,11 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
   }
 
   /// 弹幕开关
-  late final RxBool enableShowDanmaku = Pref.enableShowDanmaku.obs;
-  late final RxBool enableShowLiveDanmaku = Pref.enableShowLiveDanmaku.obs;
-  RxBool get enableShowDanmakuAdaptive =>
+  late final Signal<bool> enableShowDanmaku = signal(Pref.enableShowDanmaku);
+  late final Signal<bool> enableShowLiveDanmaku = signal(
+    Pref.enableShowLiveDanmaku,
+  );
+  Signal<bool> get enableShowDanmakuAdaptive =>
       isLive ? enableShowLiveDanmaku : enableShowDanmaku;
 
   late final bool autoPiP = Pref.autoPiP;
@@ -352,7 +361,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
   }
 
   late final showWindowTitleBar = Pref.showWindowTitleBar;
-  late final RxBool isAlwaysOnTop = false.obs;
+  late final Signal<bool> isAlwaysOnTop = signal(false);
   void setAlwaysOnTop(bool value, {Window? window}) {
     window ??= WindowController.instance.window;
     if (window == null) return;
@@ -544,14 +553,14 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
   final ValueNotifier<Path?> danmakuMaskPath = ValueNotifier(null);
   bool showDanmaku = true;
   Set<int> dmState = <int>{};
-  final fullDanmakuSettings = 0.obs;
-  late final fullDanmaku = (prefs.stored(K.fullDanmaku) ?? false).obs;
-  final danmakuMergeRevision = 0.obs;
+  final fullDanmakuSettings = signal(0);
+  late final fullDanmaku = signal((prefs.stored(K.fullDanmaku) ?? false));
+  final danmakuMergeRevision = signal(0);
   late final String midHash = getCrc32(
     ascii.encode(activeAccounts.main.mid.toString()),
     0,
   ).toRadixString(16);
-  late final RxDouble danmakuOpacity = Pref.danmakuOpacity.obs;
+  late final Signal<double> danmakuOpacity = signal(Pref.danmakuOpacity);
 
   late List<double> speedList = Pref.speedList;
   late bool enableAutoLongPressSpeed = Pref.enableAutoLongPressSpeed;
@@ -628,15 +637,24 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
   static const int audioDelayStep = 10;
   static const Duration _videoPictureSaveDelay = Duration(milliseconds: 300);
 
-  late final RxInt videoBrightness =
-      (tempPlayerConf ? 0 : Pref.videoBrightness).obs;
-  late final RxInt videoContrast =
-      (tempPlayerConf ? 0 : Pref.videoContrast).obs;
-  late final RxInt videoSaturation =
-      (tempPlayerConf ? 0 : Pref.videoSaturation).obs;
-  late final RxInt videoGamma = (tempPlayerConf ? 0 : Pref.videoGamma).obs;
-  late final RxInt videoHue = (tempPlayerConf ? 0 : Pref.videoHue).obs;
-  late final RxInt audioDelayMs = (tempPlayerConf ? 0 : Pref.audioDelayMs).obs;
+  late final Signal<int> videoBrightness = signal(
+    (tempPlayerConf ? 0 : Pref.videoBrightness),
+  );
+  late final Signal<int> videoContrast = signal(
+    (tempPlayerConf ? 0 : Pref.videoContrast),
+  );
+  late final Signal<int> videoSaturation = signal(
+    (tempPlayerConf ? 0 : Pref.videoSaturation),
+  );
+  late final Signal<int> videoGamma = signal(
+    (tempPlayerConf ? 0 : Pref.videoGamma),
+  );
+  late final Signal<int> videoHue = signal(
+    (tempPlayerConf ? 0 : Pref.videoHue),
+  );
+  late final Signal<int> audioDelayMs = signal(
+    (tempPlayerConf ? 0 : Pref.audioDelayMs),
+  );
   Timer? _videoPictureSaveTimer;
 
   late int? cacheVideoQa = PlatformUtils.isMobile || PlatformUtils.isLinux
@@ -691,7 +709,9 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
     bgOpacity: subtitleSecondaryBgOpacity,
   );
 
-  late final Rx<SubtitleViewConfiguration> subtitleConfig = getSubConfig.obs;
+  late final Signal<SubtitleViewConfiguration> subtitleConfig = signal(
+    getSubConfig,
+  );
   String? _activeVideoContextKey;
 
   SubtitleViewConfiguration get getSubConfig {
@@ -1012,14 +1032,15 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
       .clamp(videoPictureParameterMin, videoPictureParameterMax)
       .toInt();
 
-  RxInt? _videoPictureParameterState(String property) => switch (property) {
-    'brightness' => videoBrightness,
-    'contrast' => videoContrast,
-    'saturation' => videoSaturation,
-    'gamma' => videoGamma,
-    'hue' => videoHue,
-    _ => null,
-  };
+  Signal<int>? _videoPictureParameterState(String property) =>
+      switch (property) {
+        'brightness' => videoBrightness,
+        'contrast' => videoContrast,
+        'saturation' => videoSaturation,
+        'gamma' => videoGamma,
+        'hue' => videoHue,
+        _ => null,
+      };
 
   void setVideoPictureParameter(String property, num value) {
     final state = _videoPictureParameterState(property);
@@ -1110,11 +1131,15 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
   }
 
   static const Duration _loudnessSaveDelay = Duration(milliseconds: 250);
-  late final RxString audioNormalizationMode = Pref.audioNormalization.obs;
-  late final RxInt loudnessTarget = Pref.loudnessTarget.obs;
-  late final RxInt loudnessStrength = Pref.loudnessStrength.obs;
-  late final RxBool showPlayerLoudnessBtn = Pref.showPlayerLoudnessBtn.obs;
-  final Rxn<Volume> currentVolume = Rxn<Volume>();
+  late final Signal<String> audioNormalizationMode = signal(
+    Pref.audioNormalization,
+  );
+  late final Signal<int> loudnessTarget = signal(Pref.loudnessTarget);
+  late final Signal<int> loudnessStrength = signal(Pref.loudnessStrength);
+  late final Signal<bool> showPlayerLoudnessBtn = signal(
+    Pref.showPlayerLoudnessBtn,
+  );
+  final Signal<Volume?> currentVolume = Signal<Volume?>(null);
   Timer? _loudnessSaveTimer;
 
   bool get enableAudioNormalization =>
@@ -1450,8 +1475,9 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
   }
 
   late final isAnim = _pgcType == 1 || _pgcType == 4;
-  late final Rx<SuperResolutionType> superResolutionType =
-      (isAnim ? Pref.superResolutionType : SuperResolutionType.disable).obs;
+  late final Signal<SuperResolutionType> superResolutionType = signal(
+    (isAnim ? Pref.superResolutionType : SuperResolutionType.disable),
+  );
   Future<void> setShader([SuperResolutionType? type, NativePlayer? pp]) async {
     if (type == null) {
       type = superResolutionType.value;
@@ -2231,7 +2257,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
     hideTaskControls();
   }
 
-  final RxBool volumeIndicator = false.obs;
+  final Signal<bool> volumeIndicator = signal(false);
   Timer? volumeTimer;
   bool volumeInterceptEventStream = false;
 
@@ -2624,8 +2650,8 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
     }
   }
 
-  final RxBool mountSeekBackwardButton = false.obs;
-  final RxBool mountSeekForwardButton = false.obs;
+  final Signal<bool> mountSeekBackwardButton = signal(false);
+  final Signal<bool> mountSeekForwardButton = signal(false);
 
   void onDoubleTapSeekBackward() {
     mountSeekBackwardButton.value = true;
@@ -2693,7 +2719,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
       hideDesktopProgressPreview();
     }
     if (!val && showControls.value) {
-      showControls.refresh();
+      showControls.notifyMutation();
     }
     controls = !val;
   }
@@ -3389,7 +3415,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
   }
 
   void setContinuePlayInBackground() {
-    continuePlayInBackground.toggle();
+    continuePlayInBackground.invert();
     if (!tempPlayerConf) {
       prefs.write(
         K.continuePlayInBackground.to(continuePlayInBackground.value),
@@ -3403,14 +3429,14 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
 
   late final Map<String, ui.Image?> previewCache = {};
   LoadingState<VideoShotData>? videoShot;
-  late final RxBool showPreview = false.obs;
+  late final Signal<bool> showPreview = signal(false);
   late final showSeekPreview = Pref.showSeekPreview;
-  late final previewIndex = RxnInt();
-  final RxBool showDesktopProgressFeedback = false.obs;
-  final Rx<double?> desktopProgressHoverValue = Rx<double?>(null);
-  final Rx<double?> desktopProgressPreviewValue = Rx<double?>(null);
-  final RxInt progressPreviewSeconds = 0.obs;
-  final RxInt desktopProgressPreviewLayoutVersion = 0.obs;
+  late final previewIndex = Signal<int?>(null);
+  final Signal<bool> showDesktopProgressFeedback = signal(false);
+  final Signal<double?> desktopProgressHoverValue = Signal<double?>(null);
+  final Signal<double?> desktopProgressPreviewValue = Signal<double?>(null);
+  final Signal<int> progressPreviewSeconds = signal(0);
+  final Signal<int> desktopProgressPreviewLayoutVersion = signal(0);
   bool _desktopProgressPointerInside = false;
   bool requireDesktopProgressHoverReenter = false;
 

@@ -15,30 +15,40 @@
  * along with PiliPlus.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-import 'package:pilinarafuture/common/widgets/flutter/morph_menu.dart';
-import 'package:pilinarafuture/http/network_proxy.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-
 import 'dart:async';
 import 'dart:io' show File;
 
+import 'package:flutter/gestures.dart' show LongPressGestureRecognizer;
+import 'package:flutter/physics.dart' show SpringSimulation, Tolerance;
+import 'package:flutter/services.dart' show HapticFeedback;
+import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart' hide Image;
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
 import 'package:pilinarafuture/common/widgets/colored_box_transition.dart';
 import 'package:pilinarafuture/common/widgets/dialog/simple_dialog_option.dart';
+import 'package:pilinarafuture/common/widgets/flutter/morph_menu.dart';
 import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
 import 'package:pilinarafuture/common/widgets/gesture/image_double_tap_gesture_recognizer.dart';
 import 'package:pilinarafuture/common/widgets/gesture/image_horizontal_drag_gesture_recognizer.dart';
 import 'package:pilinarafuture/common/widgets/gesture/image_tap_gesture_recognizer.dart';
+import 'package:pilinarafuture/common/widgets/image/platform_image.dart';
 import 'package:pilinarafuture/common/widgets/image_viewer/image.dart';
 import 'package:pilinarafuture/common/widgets/image_viewer/loading_indicator.dart'
     as gallery;
 import 'package:pilinarafuture/common/widgets/image_viewer/viewer.dart';
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show tabBarScrollPhysics;
-import 'package:pilinarafuture/design/viewport.dart';
-import 'package:pilinarafuture/models/common/image_preview_type.dart';
-import 'package:pilinarafuture/plugin/pl_player/utils/fullscreen.dart';
-import 'package:pilinarafuture/utils/device_utils.dart';
 import 'package:pilinarafuture/design/image_dimensions.dart';
+import 'package:pilinarafuture/design/viewport.dart';
+import 'package:pilinarafuture/http/network_proxy.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/models/common/image_preview_type.dart';
+import 'package:pilinarafuture/plugin/pl_player/platform/player.dart';
+import 'package:pilinarafuture/plugin/pl_player/platform/video.dart';
+import 'package:pilinarafuture/plugin/pl_player/utils/fullscreen.dart';
+import 'package:pilinarafuture/state/signals.dart';
+import 'package:pilinarafuture/utils/device_utils.dart';
 import 'package:pilinarafuture/utils/extension/num_ext.dart';
 import 'package:pilinarafuture/utils/extension/string_ext.dart';
 import 'package:pilinarafuture/utils/image_utils.dart';
@@ -47,14 +57,6 @@ import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/utils.dart';
-import 'package:pilinarafuture/common/widgets/image/platform_image.dart';
-import 'package:flutter/gestures.dart' show LongPressGestureRecognizer;
-import 'package:flutter/physics.dart' show SpringSimulation, Tolerance;
-import 'package:flutter/services.dart' show HapticFeedback;
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart' hide Image;
-import 'package:pilinarafuture/plugin/pl_player/platform/player.dart';
-import 'package:pilinarafuture/plugin/pl_player/platform/video.dart';
 
 ///
 /// created by dom on 2026/02/14
@@ -107,7 +109,7 @@ class _GalleryViewerState extends State<GalleryViewer>
     with SingleTickerProviderStateMixin {
   late Size _containerSize;
   late final int _quality;
-  late final RxInt _currIndex;
+  late final Signal<int> _currIndex;
   GlobalKey? _key;
   EdgeInsets? _padding;
 
@@ -158,7 +160,7 @@ class _GalleryViewerState extends State<GalleryViewer>
           extras: NetworkProxy.mediaOptions(currItem.liveUrl!),
         ),
       );
-      _currIndex.refresh();
+      _currIndex.notifyMutation();
     }
   }
 
@@ -166,7 +168,7 @@ class _GalleryViewerState extends State<GalleryViewer>
   void initState() {
     super.initState();
     _quality = Pref.previewQ;
-    _currIndex = widget.initIndex.obs;
+    _currIndex = signal(widget.initIndex);
     final item = widget.sources[widget.initIndex];
     _playIfNeeded(item);
 
@@ -345,7 +347,7 @@ class _GalleryViewerState extends State<GalleryViewer>
         }
       }
     }
-    Timer(const Duration(milliseconds: 200), _currIndex.close);
+    _currIndex.dispose();
     super.dispose();
     if (_hideSystemBar) {
       showSystemBar();
@@ -411,8 +413,8 @@ class _GalleryViewerState extends State<GalleryViewer>
           ),
         ),
         alignment: Alignment.center,
-        child: Obx(
-          () => Text(
+        child: SignalBuilder(
+          builder: (_) => Text(
             "${_currIndex.value + 1}/${widget.sources.length}",
             style: const TextStyle(color: Colors.white),
           ),
@@ -544,9 +546,9 @@ class _GalleryViewerState extends State<GalleryViewer>
           return child;
         }
       case SourceType.livePhoto:
-        child = Obx(
+        child = SignalBuilder(
           key: _key,
-          () => _currIndex.value == index && _videoController != null
+          builder: (_) => _currIndex.value == index && _videoController != null
               ? Viewer(
                   minScale: widget.minScale,
                   maxScale: widget.maxScale,

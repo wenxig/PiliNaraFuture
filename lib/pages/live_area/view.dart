@@ -1,4 +1,9 @@
-import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:flutter_sortable_wrap/sortable_wrap.dart';
+import 'package:get/get.dart';
+import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
 import 'package:pilinarafuture/common/widgets/button/icon_button.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/common/widgets/keep_alive_wrapper.dart';
@@ -7,17 +12,15 @@ import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show tabBarView;
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/image_type.dart';
 import 'package:pilinarafuture/models_new/live/live_area_list/area_item.dart';
 import 'package:pilinarafuture/models_new/live/live_area_list/area_list.dart';
 import 'package:pilinarafuture/pages/live_area/controller.dart';
-import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/pages/search/widgets/search_text.dart';
+import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/extension/iterable_ext.dart';
-import 'package:flutter_sortable_wrap/sortable_wrap.dart';
-import 'package:get/get.dart';
-import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
-import 'package:material_ui/material_ui.dart';
 
 void _openArea(AreaItem item) {
   if (item.id == null || item.parentId == null) return;
@@ -55,8 +58,8 @@ class _LiveAreaPageState extends State<LiveAreaPage> {
                   style: TextButton.styleFrom(
                     visualDensity: VisualDensity.compact,
                   ),
-                  child: Obx(
-                    () => Text(
+                  child: SignalBuilder(
+                    builder: (_) => Text(
                       _controller.isEditing.value
                           ? tr('pages.live_area.view.text_c0b3fbff')
                           : tr('pages.live_area.view.text_05183656'),
@@ -73,10 +76,13 @@ class _LiveAreaPageState extends State<LiveAreaPage> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             if (_controller.isLogin)
-              Obx(() => _buildFavWidget(theme, _controller.favState.value)),
+              SignalBuilder(
+                builder: (_) =>
+                    _buildFavWidget(theme, _controller.favState.value),
+              ),
             Expanded(
-              child: Obx(
-                () => _buildBody(
+              child: SignalBuilder(
+                builder: (_) => _buildBody(
                   theme,
                   padding.bottom,
                   _controller.loadingState.value,
@@ -142,7 +148,7 @@ class _LiveAreaPageState extends State<LiveAreaPage> {
                                                   false;
                                               _controller.favState
                                                 ..value.data.remove(item)
-                                                ..refresh();
+                                                ..notifyMutation();
                                               (context as Element)
                                                   .markNeedsBuild();
                                             } else {
@@ -155,7 +161,7 @@ class _LiveAreaPageState extends State<LiveAreaPage> {
                                                     true;
                                                 _controller.favState
                                                   ..value.data.add(item)
-                                                  ..refresh();
+                                                  ..notifyMutation();
                                                 (context as Element)
                                                     .markNeedsBuild();
                                               }
@@ -221,7 +227,7 @@ class _LiveAreaPageState extends State<LiveAreaPage> {
                           response.remove(item);
                           _controller
                             ..favInfo[item.id] = false
-                            ..favState.refresh();
+                            ..favState.notifyMutation();
                         },
                       ),
                     )
@@ -280,34 +286,36 @@ class _LiveAreaPageState extends State<LiveAreaPage> {
             Positioned(
               top: 0,
               right: 16,
-              child: Obx(() {
-                if (_controller.isEditing.value) {
-                  if (_controller.favState.value case Success(
-                    :final response,
-                  )) {
-                    bool? isFav = _controller.favInfo[item.id];
-                    if (isFav == null) {
-                      isFav = response.contains(item);
-                      _controller.favInfo[item.id] = isFav;
+              child: SignalBuilder(
+                builder: (_) {
+                  if (_controller.isEditing.value) {
+                    if (_controller.favState.value case Success(
+                      :final response,
+                    )) {
+                      bool? isFav = _controller.favInfo[item.id];
+                      if (isFav == null) {
+                        isFav = response.contains(item);
+                        _controller.favInfo[item.id] = isFav;
+                      }
+                      return iconButton(
+                        size: 17,
+                        iconSize: 13,
+                        icon: isFav
+                            ? const Icon(MdiIcons.check)
+                            : const Icon(MdiIcons.plus),
+                        bgColor: isFav
+                            ? theme.colorScheme.onInverseSurface
+                            : theme.colorScheme.secondaryContainer,
+                        iconColor: isFav
+                            ? theme.colorScheme.outline
+                            : theme.colorScheme.onSecondaryContainer,
+                        onPressed: onPressed,
+                      );
                     }
-                    return iconButton(
-                      size: 17,
-                      iconSize: 13,
-                      icon: isFav
-                          ? const Icon(MdiIcons.check)
-                          : const Icon(MdiIcons.plus),
-                      bgColor: isFav
-                          ? theme.colorScheme.onInverseSurface
-                          : theme.colorScheme.secondaryContainer,
-                      iconColor: isFav
-                          ? theme.colorScheme.outline
-                          : theme.colorScheme.onSecondaryContainer,
-                      onPressed: onPressed,
-                    );
                   }
-                }
-                return const SizedBox.shrink();
-              }),
+                  return const SizedBox.shrink();
+                },
+              ),
             ),
         ],
       ),
@@ -346,24 +354,26 @@ class _LiveAreaPageState extends State<LiveAreaPage> {
         Positioned(
           right: -4,
           top: -4,
-          child: Obx(() {
-            if (_controller.isEditing.value) {
-              final isDark = theme.brightness == Brightness.dark;
-              return iconButton(
-                size: 16,
-                iconSize: 12,
-                icon: const Icon(Icons.horizontal_rule),
-                bgColor: isDark
-                    ? theme.colorScheme.error
-                    : theme.colorScheme.errorContainer,
-                iconColor: isDark
-                    ? theme.colorScheme.onError
-                    : theme.colorScheme.onErrorContainer,
-                onPressed: onPressed,
-              );
-            }
-            return const SizedBox.shrink();
-          }),
+          child: SignalBuilder(
+            builder: (_) {
+              if (_controller.isEditing.value) {
+                final isDark = theme.brightness == Brightness.dark;
+                return iconButton(
+                  size: 16,
+                  iconSize: 12,
+                  icon: const Icon(Icons.horizontal_rule),
+                  bgColor: isDark
+                      ? theme.colorScheme.error
+                      : theme.colorScheme.errorContainer,
+                  iconColor: isDark
+                      ? theme.colorScheme.onError
+                      : theme.colorScheme.onErrorContainer,
+                  onPressed: onPressed,
+                );
+              }
+              return const SizedBox.shrink();
+            },
+          ),
         ),
       ],
     );

@@ -1,5 +1,10 @@
+import 'package:flutter/services.dart';
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
 import 'package:pilinarafuture/common/app_motion.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/widgets/button/icon_button.dart';
 import 'package:pilinarafuture/common/widgets/dialog/dialog.dart';
 import 'package:pilinarafuture/common/widgets/dialog/export_import.dart';
@@ -9,6 +14,7 @@ import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show tabBarView;
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/dm_block_type.dart';
 import 'package:pilinarafuture/models/user/danmaku_block.dart';
 import 'package:pilinarafuture/models/user/danmaku_rule.dart';
@@ -17,10 +23,6 @@ import 'package:pilinarafuture/plugin/pl_player/controller.dart';
 import 'package:pilinarafuture/plugin/pl_player/utils/danmaku_options.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/utils/utils.dart';
-import 'package:flutter/services.dart';
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
 
 class DanmakuBlockPage extends StatefulWidget {
   const DanmakuBlockPage({super.key});
@@ -120,8 +122,8 @@ class _DanmakuBlockPageState extends State<DanmakuBlockPage> {
             controller: _controller.tabController,
             tabs: DmBlockType.values
                 .map(
-                  (e) => Obx(
-                    () => Tab(
+                  (e) => SignalBuilder(
+                    builder: (_) => Tab(
                       text: _controller.hasLoadedRules
                           ? '${e.label}(${_controller.rules[e.index].length})'
                           : e.label,
@@ -173,8 +175,8 @@ class _DanmakuBlockPageState extends State<DanmakuBlockPage> {
               children: DmBlockType.values
                   .map(
                     (e) => KeepAliveWrapper(
-                      child: Obx(
-                        () => switch (_controller.syncState.value) {
+                      child: SignalBuilder(
+                        builder: (_) => switch (_controller.syncState.value) {
                           Loading() => m3eLoading,
                           Failure(:final errMsg) => scrollErrorWidget(
                             errMsg: errMsg,

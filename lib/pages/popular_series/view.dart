@@ -1,6 +1,8 @@
-import 'package:pilinarafuture/i18n/strings.dart';
-
 import 'dart:math';
+
+import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
@@ -11,14 +13,13 @@ import 'package:pilinarafuture/common/widgets/sliver/sliver_floating_header.dart
 import 'package:pilinarafuture/common/widgets/video_card/video_card_h.dart';
 import 'package:pilinarafuture/common/widgets/view_sliver_safe_area.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/video/source_type.dart';
 import 'package:pilinarafuture/models/model_hot_video_item.dart';
 import 'package:pilinarafuture/models_new/popular/popular_series_one/config.dart';
 import 'package:pilinarafuture/pages/popular_series/controller.dart';
 import 'package:pilinarafuture/utils/grid.dart';
 import 'package:pilinarafuture/utils/page_utils.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
 
 class PopularSeriesPage extends StatefulWidget {
   const PopularSeriesPage({super.key});
@@ -34,13 +35,15 @@ class _PopularSeriesPageState extends State<PopularSeriesPage> with GridMixin {
   Widget build(BuildContext context) {
     return SimpleScaffold(
       appBar: AppBar(
-        title: Obx(() {
-          final config = _controller.config.value;
-          if (config != null) {
-            return Text(config.name!);
-          }
-          return Text(tr('pages.popular_series.view.text_f0de070a'));
-        }),
+        title: SignalBuilder(
+          builder: (_) {
+            final config = _controller.config.value;
+            if (config != null) {
+              return Text(config.name!);
+            }
+            return Text(tr('pages.popular_series.view.text_f0de070a'));
+          },
+        ),
       ),
       body: refreshIndicator(
         onRefresh: _controller.onRefresh,
@@ -48,7 +51,9 @@ class _PopularSeriesPageState extends State<PopularSeriesPage> with GridMixin {
           physics: ReloadScrollPhysics(controller: _controller),
           slivers: [
             ViewSliverSafeArea(
-              sliver: Obx(() => _buildBody(_controller.loadingState.value)),
+              sliver: SignalBuilder(
+                builder: (_) => _buildBody(_controller.loadingState.value),
+              ),
             ),
           ],
         ),

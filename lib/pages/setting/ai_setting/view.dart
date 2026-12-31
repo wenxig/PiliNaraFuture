@@ -1,16 +1,18 @@
-import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
-import 'package:pilinarafuture/pages/setting/widgets/settings_slider.dart';
-import 'package:pilinarafuture/services/ai_chat/codex.dart';
 import 'package:dio/dio.dart' show CancelToken, DioException;
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 import 'package:url_launcher/url_launcher.dart';
+
+import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/pages/setting/ai_setting/controller.dart';
 import 'package:pilinarafuture/pages/setting/widgets/searchable_picker.dart';
+import 'package:pilinarafuture/pages/setting/widgets/settings_slider.dart';
+import 'package:pilinarafuture/services/ai_chat/codex.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
-import 'package:material_ui/material_ui.dart';
-import 'package:get/get.dart';
 
 /// M3 Filled 文本域：容器用 surfaceContainerHighest 填充、无描边，
 /// 只有底部 active indicator（聚焦时为主题色），标签浮动在填充内，
@@ -54,8 +56,8 @@ class AiSettingPage extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         children: [
           // 总开关
-          Obx(
-            () => SwitchListTile(
+          SignalBuilder(
+            builder: (_) => SwitchListTile(
               title: Text(tr('pages.setting.ai_setting.view.text_51d1e14b')),
               subtitle: Text(tr('pages.setting.ai_setting.view.text_bc63280e')),
               value: controller.enableAiChat.value,
@@ -91,132 +93,136 @@ class AiSettingPage extends StatelessWidget {
                       ),
                     ],
                   ),
-                  Obx(() {
-                    final active = controller.activeProfile.value;
-                    return Row(
-                      children: [
-                        Expanded(
-                          child: MorphDropdown<int>(
-                            isExpanded: true,
-                            value: active,
-                            items: [
-                              for (final (index, profile)
-                                  in controller.profiles.indexed)
-                                DropdownMenuItem(
-                                  value: index,
-                                  child: Text(
-                                    profile['name'] ??
-                                        tr(
-                                          'pages.setting.ai_setting.view.text_0313d168',
-                                        ),
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                ),
-                            ],
-                            onChanged: (index) {
-                              if (index != null && index != active) {
-                                controller.selectProfile(index);
-                              }
-                            },
-                          ),
-                        ),
-                        IconButton(
-                          tooltip: tr(
-                            'pages.setting.ai_setting.view.tooltip_8ef76ee0',
-                          ),
-                          onPressed: () => _showProfileName(
-                            context,
-                            controller,
-                            currentName: controller.profiles[active]['name'],
-                          ),
-                          icon: const Icon(Icons.edit_outlined),
-                        ),
-                        IconButton(
-                          tooltip: tr(
-                            'pages.setting.ai_setting.view.tooltip_49b82b04',
-                          ),
-                          onPressed: controller.profiles.length > 1
-                              ? () async {
-                                  final confirmed = await showDialog<bool>(
-                                    context: context,
-                                    builder: (context) => AlertDialog(
-                                      title: Text(
-                                        tr(
-                                          'pages.setting.ai_setting.view.text_da89a142',
-                                        ),
-                                      ),
-                                      actions: [
-                                        TextButton(
-                                          onPressed: () =>
-                                              Navigator.pop(context),
-                                          child: Text(
-                                            tr(
-                                              'pages.setting.ai_setting.view.text_2cd0f3be',
-                                            ),
+                  SignalBuilder(
+                    builder: (_) {
+                      final active = controller.activeProfile.value;
+                      return Row(
+                        children: [
+                          Expanded(
+                            child: MorphDropdown<int>(
+                              isExpanded: true,
+                              value: active,
+                              items: [
+                                for (final (index, profile)
+                                    in controller.profiles.indexed)
+                                  DropdownMenuItem(
+                                    value: index,
+                                    child: Text(
+                                      profile['name'] ??
+                                          tr(
+                                            'pages.setting.ai_setting.view.text_0313d168',
                                           ),
-                                        ),
-                                        TextButton(
-                                          onPressed: () =>
-                                              Navigator.pop(context, true),
-                                          child: Text(
-                                            tr(
-                                              'pages.setting.ai_setting.view.text_2f9daa82',
-                                            ),
-                                          ),
-                                        ),
-                                      ],
+                                      overflow: TextOverflow.ellipsis,
                                     ),
-                                  );
-                                  if (context.mounted && confirmed == true) {
-                                    controller.deleteProfile();
-                                  }
+                                  ),
+                              ],
+                              onChanged: (index) {
+                                if (index != null && index != active) {
+                                  controller.selectProfile(index);
                                 }
-                              : null,
-                          icon: const Icon(Icons.delete_outline),
-                        ),
-                      ],
-                    );
-                  }),
+                              },
+                            ),
+                          ),
+                          IconButton(
+                            tooltip: tr(
+                              'pages.setting.ai_setting.view.tooltip_8ef76ee0',
+                            ),
+                            onPressed: () => _showProfileName(
+                              context,
+                              controller,
+                              currentName: controller.profiles[active]['name'],
+                            ),
+                            icon: const Icon(Icons.edit_outlined),
+                          ),
+                          IconButton(
+                            tooltip: tr(
+                              'pages.setting.ai_setting.view.tooltip_49b82b04',
+                            ),
+                            onPressed: controller.profiles.length > 1
+                                ? () async {
+                                    final confirmed = await showDialog<bool>(
+                                      context: context,
+                                      builder: (context) => AlertDialog(
+                                        title: Text(
+                                          tr(
+                                            'pages.setting.ai_setting.view.text_da89a142',
+                                          ),
+                                        ),
+                                        actions: [
+                                          TextButton(
+                                            onPressed: () =>
+                                                Navigator.pop(context),
+                                            child: Text(
+                                              tr(
+                                                'pages.setting.ai_setting.view.text_2cd0f3be',
+                                              ),
+                                            ),
+                                          ),
+                                          TextButton(
+                                            onPressed: () =>
+                                                Navigator.pop(context, true),
+                                            child: Text(
+                                              tr(
+                                                'pages.setting.ai_setting.view.text_2f9daa82',
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    );
+                                    if (context.mounted && confirmed == true) {
+                                      controller.deleteProfile();
+                                    }
+                                  }
+                                : null,
+                            icon: const Icon(Icons.delete_outline),
+                          ),
+                        ],
+                      );
+                    },
+                  ),
                   const SizedBox(height: 12),
-                  Obx(() {
-                    if (controller.isCodex) {
-                      return _CodexAccount(controller: controller);
-                    }
-                    return Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        TextField(
-                          controller: controller.apiUrlCtl,
-                          decoration: _filledDecoration(
-                            colorScheme,
-                            labelText: tr(
-                              'pages.setting.ai_setting.view.labeltext_03b11112',
+                  SignalBuilder(
+                    builder: (_) {
+                      if (controller.isCodex) {
+                        return _CodexAccount(controller: controller);
+                      }
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          TextField(
+                            controller: controller.apiUrlCtl,
+                            decoration: _filledDecoration(
+                              colorScheme,
+                              labelText: tr(
+                                'pages.setting.ai_setting.view.labeltext_03b11112',
+                              ),
+                              hintText: 'https://api.example.com/v1',
+                              helperText: tr(
+                                'pages.setting.ai_setting.view.helpertext_66da6694',
+                              ),
+                              helperMaxLines: 3,
+                              prefixIcon: const Icon(Icons.link),
                             ),
-                            hintText: 'https://api.example.com/v1',
-                            helperText: tr(
-                              'pages.setting.ai_setting.view.helpertext_66da6694',
+                            onChanged: controller.saveApiUrl,
+                          ),
+                          const SizedBox(height: 12),
+                          SignalBuilder(
+                            builder: (_) => _ApiKeyField(
+                              key: ValueKey(controller.activeProfile.value),
+                              controller: controller,
                             ),
-                            helperMaxLines: 3,
-                            prefixIcon: const Icon(Icons.link),
                           ),
-                          onChanged: controller.saveApiUrl,
-                        ),
-                        const SizedBox(height: 12),
-                        Obx(
-                          () => _ApiKeyField(
-                            key: ValueKey(controller.activeProfile.value),
-                            controller: controller,
-                          ),
-                        ),
-                        if (!kIsWeb)
-                          TextButton.icon(
-                            onPressed: controller.selectCodex,
-                            icon: const Icon(Icons.account_circle_outlined),
-                            label: Text(tr('codex.use')),
-                          ),
-                      ],
-                    );
-                  }),
+                          if (!kIsWeb)
+                            TextButton.icon(
+                              onPressed: controller.selectCodex,
+                              icon: const Icon(Icons.account_circle_outlined),
+                              label: Text(tr('codex.use')),
+                            ),
+                        ],
+                      );
+                    },
+                  ),
                 ],
               ),
             ),
@@ -237,8 +243,8 @@ class AiSettingPage extends StatelessWidget {
                         style: theme.textTheme.titleMedium,
                       ),
                       const Spacer(),
-                      Obx(
-                        () => controller.isLoadingModels.value
+                      SignalBuilder(
+                        builder: (_) => controller.isLoadingModels.value
                             // 与 IconButton 等高的占位，避免标题行跳动
                             ? const Padding(
                                 padding: EdgeInsets.all(10),
@@ -262,26 +268,28 @@ class AiSettingPage extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(height: 8),
-                  Obx(() {
-                    if (controller.modelList.isEmpty) {
-                      return TextField(
-                        controller: controller.modelCtl,
-                        decoration: _filledDecoration(
-                          colorScheme,
-                          labelText: tr(
-                            'pages.setting.ai_setting.view.labeltext_cb2f1709',
+                  SignalBuilder(
+                    builder: (_) {
+                      if (controller.modelList.isEmpty) {
+                        return TextField(
+                          controller: controller.modelCtl,
+                          decoration: _filledDecoration(
+                            colorScheme,
+                            labelText: tr(
+                              'pages.setting.ai_setting.view.labeltext_cb2f1709',
+                            ),
+                            hintText: 'gpt-5.4',
+                            prefixIcon: const Icon(Icons.smart_toy),
                           ),
-                          hintText: 'gpt-5.4',
-                          prefixIcon: const Icon(Icons.smart_toy),
-                        ),
-                        onChanged: controller.saveModel,
-                      );
-                    }
-                    return _buildModelSelector(context, controller, theme);
-                  }),
+                          onChanged: controller.saveModel,
+                        );
+                      }
+                      return _buildModelSelector(context, controller, theme);
+                    },
+                  ),
                   const SizedBox(height: 12),
-                  Obx(
-                    () => _buildReasoningEffortItem(
+                  SignalBuilder(
+                    builder: (_) => _buildReasoningEffortItem(
                       context,
                       controller,
                       colorScheme,
@@ -327,114 +335,118 @@ class AiSettingPage extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(height: 8),
-                  Obx(() {
-                    if (controller.templates.isEmpty) {
-                      return Padding(
-                        padding: const EdgeInsets.all(16),
-                        child: Center(
-                          child: Text(
-                            tr('pages.setting.ai_setting.view.text_5782fdb7'),
-                            style: TextStyle(color: colorScheme.outline),
-                          ),
-                        ),
-                      );
-                    }
-                    return ReorderableListView.builder(
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      // 自备拖拽把柄，避免桌面端再叠一个默认把柄
-                      buildDefaultDragHandles: false,
-                      itemCount: controller.templates.length,
-                      onReorderItem: controller.reorderTemplate,
-                      itemBuilder: (context, index) {
-                        final t = controller.templates[index];
+                  SignalBuilder(
+                    builder: (_) {
+                      if (controller.templates.isEmpty) {
                         return Padding(
-                          key: ValueKey('${t.name}_$index'),
-                          padding: const EdgeInsets.symmetric(vertical: 4),
-                          child: Dismissible(
-                            key: ValueKey('dismiss_${t.name}_$index'),
-                            direction: DismissDirection.endToStart,
-                            background: Container(
-                              alignment: Alignment.centerRight,
-                              padding: const EdgeInsets.only(right: 20),
-                              decoration: BoxDecoration(
-                                color: colorScheme.errorContainer,
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                              child: Icon(
-                                Icons.delete_outline,
-                                color: colorScheme.onErrorContainer,
-                              ),
-                            ),
-                            confirmDismiss: (_) =>
-                                _confirmDeleteTemplate(context, t.name),
-                            onDismissed: (_) =>
-                                controller.deleteTemplate(index),
-                            child: Material(
-                              color: colorScheme.surfaceContainerHighest,
-                              borderRadius: BorderRadius.circular(12),
-                              clipBehavior: Clip.antiAlias,
-                              child: InkWell(
-                                // 点击整行进编辑；删除收进左滑与编辑弹窗
-                                onTap: () => _showTemplateDialog(
-                                  context,
-                                  controller,
-                                  index: index,
-                                ),
-                                child: Padding(
-                                  padding: const EdgeInsets.fromLTRB(
-                                    16,
-                                    10,
-                                    4,
-                                    10,
-                                  ),
-                                  child: Row(
-                                    children: [
-                                      Expanded(
-                                        child: Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
-                                          children: [
-                                            Text(
-                                              t.name,
-                                              style: theme.textTheme.titleSmall,
-                                            ),
-                                            const SizedBox(height: 2),
-                                            Text(
-                                              t.prompt,
-                                              maxLines: 2,
-                                              overflow: TextOverflow.ellipsis,
-                                              style: theme.textTheme.bodySmall
-                                                  ?.copyWith(
-                                                    color: colorScheme.outline,
-                                                  ),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                      // 48dp 防误触热区，只有把柄能拖动排序
-                                      ReorderableDragStartListener(
-                                        index: index,
-                                        child: SizedBox(
-                                          width: 48,
-                                          height: 48,
-                                          child: Icon(
-                                            Icons.drag_handle,
-                                            size: 20,
-                                            color: colorScheme.outline,
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
+                          padding: const EdgeInsets.all(16),
+                          child: Center(
+                            child: Text(
+                              tr('pages.setting.ai_setting.view.text_5782fdb7'),
+                              style: TextStyle(color: colorScheme.outline),
                             ),
                           ),
                         );
-                      },
-                    );
-                  }),
+                      }
+                      return ReorderableListView.builder(
+                        shrinkWrap: true,
+                        physics: const NeverScrollableScrollPhysics(),
+                        // 自备拖拽把柄，避免桌面端再叠一个默认把柄
+                        buildDefaultDragHandles: false,
+                        itemCount: controller.templates.length,
+                        onReorderItem: controller.reorderTemplate,
+                        itemBuilder: (context, index) {
+                          final t = controller.templates[index];
+                          return Padding(
+                            key: ValueKey('${t.name}_$index'),
+                            padding: const EdgeInsets.symmetric(vertical: 4),
+                            child: Dismissible(
+                              key: ValueKey('dismiss_${t.name}_$index'),
+                              direction: DismissDirection.endToStart,
+                              background: Container(
+                                alignment: Alignment.centerRight,
+                                padding: const EdgeInsets.only(right: 20),
+                                decoration: BoxDecoration(
+                                  color: colorScheme.errorContainer,
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: Icon(
+                                  Icons.delete_outline,
+                                  color: colorScheme.onErrorContainer,
+                                ),
+                              ),
+                              confirmDismiss: (_) =>
+                                  _confirmDeleteTemplate(context, t.name),
+                              onDismissed: (_) =>
+                                  controller.deleteTemplate(index),
+                              child: Material(
+                                color: colorScheme.surfaceContainerHighest,
+                                borderRadius: BorderRadius.circular(12),
+                                clipBehavior: Clip.antiAlias,
+                                child: InkWell(
+                                  // 点击整行进编辑；删除收进左滑与编辑弹窗
+                                  onTap: () => _showTemplateDialog(
+                                    context,
+                                    controller,
+                                    index: index,
+                                  ),
+                                  child: Padding(
+                                    padding: const EdgeInsets.fromLTRB(
+                                      16,
+                                      10,
+                                      4,
+                                      10,
+                                    ),
+                                    child: Row(
+                                      children: [
+                                        Expanded(
+                                          child: Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            children: [
+                                              Text(
+                                                t.name,
+                                                style:
+                                                    theme.textTheme.titleSmall,
+                                              ),
+                                              const SizedBox(height: 2),
+                                              Text(
+                                                t.prompt,
+                                                maxLines: 2,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: theme.textTheme.bodySmall
+                                                    ?.copyWith(
+                                                      color:
+                                                          colorScheme.outline,
+                                                    ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                        // 48dp 防误触热区，只有把柄能拖动排序
+                                        ReorderableDragStartListener(
+                                          index: index,
+                                          child: SizedBox(
+                                            width: 48,
+                                            height: 48,
+                                            child: Icon(
+                                              Icons.drag_handle,
+                                              size: 20,
+                                              color: colorScheme.outline,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          );
+                        },
+                      );
+                    },
+                  ),
                 ],
               ),
             ),
@@ -453,8 +465,8 @@ class AiSettingPage extends StatelessWidget {
                     style: theme.textTheme.titleMedium,
                   ),
                   const SizedBox(height: 8),
-                  Obx(
-                    () => SwitchListTile(
+                  SignalBuilder(
+                    builder: (_) => SwitchListTile(
                       contentPadding: EdgeInsets.zero,
                       title: Text(
                         tr('pages.setting.ai_setting.view.text_9e69a1ae'),

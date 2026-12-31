@@ -1,8 +1,11 @@
-import 'package:pilinarafuture/settings/settings.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/router/navigation.dart';
+import 'package:flutter/foundation.dart' show kDebugMode;
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
 import 'package:pilinarafuture/common/widgets/custom_icon.dart';
 import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/video/base_quality.dart';
 import 'package:pilinarafuture/pages/live_room/controller.dart';
 import 'package:pilinarafuture/pages/video/widgets/header_mixin.dart';
@@ -10,11 +13,9 @@ import 'package:pilinarafuture/plugin/pl_player/controller.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/video_fit_type.dart';
 import 'package:pilinarafuture/plugin/pl_player/widgets/common_btn.dart';
 import 'package:pilinarafuture/plugin/pl_player/widgets/play_pause_btn.dart';
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/settings/appearance.dart';
-import 'package:flutter/foundation.dart' show kDebugMode;
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:pilinarafuture/settings/settings.dart';
 
 class BottomControl extends StatefulWidget {
   const BottomControl({
@@ -86,43 +87,45 @@ class _BottomControlState extends State<BottomControl> with HeaderMixin {
               },
             ),
             const SizedBox(width: 3),
-            Obx(() {
-              final enableShowLiveDanmaku =
-                  plPlayerController.enableShowLiveDanmaku.value;
-              return ComBtn(
-                height: 30,
-                tooltip: tr(
-                  'pages.live_room.widgets.bottom_control.tooltip_4d376ef0',
-                  [
-                    enableShowLiveDanmaku
-                        ? tr(
-                            'pages.live_room.widgets.bottom_control.argument_3fd47edc',
-                          )
-                        : tr(
-                            'pages.live_room.widgets.bottom_control.argument_8da97ddd',
-                          ),
-                  ],
-                ),
-                icon: enableShowLiveDanmaku
-                    ? const Icon(
-                        size: 18,
-                        CustomIcons.dm_on,
-                        color: Colors.white,
-                      )
-                    : const Icon(
-                        size: 18,
-                        CustomIcons.dm_off,
-                        color: Colors.white,
-                      ),
-                onTap: () {
-                  final newVal = !enableShowLiveDanmaku;
-                  plPlayerController.enableShowLiveDanmaku.value = newVal;
-                  if (!plPlayerController.tempPlayerConf) {
-                    prefs.write(K.enableShowLiveDanmaku.to(newVal));
-                  }
-                },
-              );
-            }),
+            SignalBuilder(
+              builder: (_) {
+                final enableShowLiveDanmaku =
+                    plPlayerController.enableShowLiveDanmaku.value;
+                return ComBtn(
+                  height: 30,
+                  tooltip: tr(
+                    'pages.live_room.widgets.bottom_control.tooltip_4d376ef0',
+                    [
+                      enableShowLiveDanmaku
+                          ? tr(
+                              'pages.live_room.widgets.bottom_control.argument_3fd47edc',
+                            )
+                          : tr(
+                              'pages.live_room.widgets.bottom_control.argument_8da97ddd',
+                            ),
+                    ],
+                  ),
+                  icon: enableShowLiveDanmaku
+                      ? const Icon(
+                          size: 18,
+                          CustomIcons.dm_on,
+                          color: Colors.white,
+                        )
+                      : const Icon(
+                          size: 18,
+                          CustomIcons.dm_off,
+                          color: Colors.white,
+                        ),
+                  onTap: () {
+                    final newVal = !enableShowLiveDanmaku;
+                    plPlayerController.enableShowLiveDanmaku.value = newVal;
+                    if (!plPlayerController.tempPlayerConf) {
+                      prefs.write(K.enableShowLiveDanmaku.to(newVal));
+                    }
+                  },
+                );
+              },
+            ),
             ComBtn(
               height: 30,
               tooltip: tr(
@@ -135,8 +138,8 @@ class _BottomControlState extends State<BottomControl> with HeaderMixin {
               ),
               onTap: () => showSetDanmaku(isLive: true),
             ),
-            Obx(
-              () => StaticPopupMenuButton<VideoFitType>(
+            SignalBuilder(
+              builder: (_) => StaticPopupMenuButton<VideoFitType>(
                 tooltip: tr(
                   'pages.live_room.widgets.bottom_control.tooltip_5c6d3903',
                 ),
@@ -174,49 +177,51 @@ class _BottomControlState extends State<BottomControl> with HeaderMixin {
                 ),
               ),
             ),
-            Obx(() {
-              final quality = liveRoomCtr.currentQn.value;
-              if (quality == null) {
-                return const SizedBox.shrink();
-              }
-              return StaticPopupMenuButton<LiveQuality>(
-                tooltip: tr(
-                  'pages.live_room.widgets.bottom_control.tooltip_77ccdb7b',
-                ),
-                padding: .zero,
-                initialValue: quality,
-                onSelected: liveRoomCtr.changeQn,
-                color: Colors.black.withValues(alpha: 0.8),
-                menuPadding: EdgeInsets.zero,
-                menuItemOuterPadding: EdgeInsets.zero,
-                menuItemStateLayerColor: Colors.white,
-                itemBuilder: (context) {
-                  return liveRoomCtr.acceptQnList
-                      .map(
-                        (e) => PopupMenuItem<LiveQuality>(
-                          height: 35,
-                          padding: const EdgeInsets.only(left: 30),
-                          value: e,
-                          child: Text(
-                            e.desc,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 13,
+            SignalBuilder(
+              builder: (_) {
+                final quality = liveRoomCtr.currentQn.value;
+                if (quality == null) {
+                  return const SizedBox.shrink();
+                }
+                return StaticPopupMenuButton<LiveQuality>(
+                  tooltip: tr(
+                    'pages.live_room.widgets.bottom_control.tooltip_77ccdb7b',
+                  ),
+                  padding: .zero,
+                  initialValue: quality,
+                  onSelected: liveRoomCtr.changeQn,
+                  color: Colors.black.withValues(alpha: 0.8),
+                  menuPadding: EdgeInsets.zero,
+                  menuItemOuterPadding: EdgeInsets.zero,
+                  menuItemStateLayerColor: Colors.white,
+                  itemBuilder: (context) {
+                    return liveRoomCtr.acceptQnList
+                        .map(
+                          (e) => PopupMenuItem<LiveQuality>(
+                            height: 35,
+                            padding: const EdgeInsets.only(left: 30),
+                            value: e,
+                            child: Text(
+                              e.desc,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 13,
+                              ),
                             ),
                           ),
-                        ),
-                      )
-                      .toList();
-                },
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 10),
-                  child: Text(
-                    quality.desc,
-                    style: const TextStyle(color: Colors.white, fontSize: 13),
+                        )
+                        .toList();
+                  },
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    child: Text(
+                      quality.desc,
+                      style: const TextStyle(color: Colors.white, fontSize: 13),
+                    ),
                   ),
-                ),
-              );
-            }),
+                );
+              },
+            ),
             if (!plPlayerController.isDesktopPip)
               ComBtn(
                 height: 30,

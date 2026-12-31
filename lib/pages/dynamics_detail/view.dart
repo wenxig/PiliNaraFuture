@@ -1,16 +1,19 @@
-import 'package:pilinarafuture/common/app_motion.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-
 import 'dart:async';
 import 'dart:math';
 
+import 'package:flutter/foundation.dart' show kDebugMode;
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
+import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
+import 'package:pilinarafuture/common/app_motion.dart';
 import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/custom_icon.dart';
 import 'package:pilinarafuture/common/widgets/flutter/dyn_tab_bar.dart';
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/flutter/text_field/controller.dart';
 import 'package:pilinarafuture/common/widgets/gesture/horizontal_drag_gesture_recognizer.dart';
-import 'package:pilinarafuture/domain/tuples.dart';
 import 'package:pilinarafuture/common/widgets/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/mini_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
@@ -21,9 +24,11 @@ import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
 import 'package:pilinarafuture/common/widgets/sliver/sliver_floating_header.dart';
 import 'package:pilinarafuture/common/widgets/sliver/sliver_to_box_adapter.dart';
 import 'package:pilinarafuture/common/widgets/tap_region_surface.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/domain/tuples.dart';
 import 'package:pilinarafuture/http/constants.dart';
 import 'package:pilinarafuture/http/dynamics.dart';
-import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/reply/reply_option_type.dart';
 import 'package:pilinarafuture/models/dynamics/result.dart';
 import 'package:pilinarafuture/pages/common/dyn/common_dyn_page.dart';
@@ -36,16 +41,13 @@ import 'package:pilinarafuture/pages/dynamics/widgets/dynamic_panel.dart';
 import 'package:pilinarafuture/pages/dynamics_create/view.dart';
 import 'package:pilinarafuture/pages/dynamics_detail/controller.dart';
 import 'package:pilinarafuture/pages/dynamics_repost/view.dart';
+import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/extension/get_ext.dart';
 import 'package:pilinarafuture/utils/grid.dart';
 import 'package:pilinarafuture/utils/num_utils.dart';
 import 'package:pilinarafuture/utils/reply_scheme_helper.dart';
 import 'package:pilinarafuture/utils/request_utils.dart';
 import 'package:pilinarafuture/utils/share_utils.dart';
-import 'package:flutter/foundation.dart' show kDebugMode;
-import 'package:font_awesome_flutter/font_awesome_flutter.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
 
 class DynamicDetailPage extends StatefulWidget {
   const DynamicDetailPage({super.key, required this.args});
@@ -62,7 +64,7 @@ class _DynamicDetailPageState extends CommonDynPageMultiState<DynamicDetailPage>
   late final DynRepostController _repostController;
   late final DynLikeController _likeController;
 
-  late final RxBool _isRefreshing = false.obs;
+  late final Signal<bool> _isRefreshing = signal(false);
 
   void _stopRefresh() {
     if (!mounted) return;
@@ -111,20 +113,25 @@ class _DynamicDetailPageState extends CommonDynPageMultiState<DynamicDetailPage>
 
   @override
   Widget build(BuildContext context) {
-    return Obx(() {
-      controller.detailVersion.value;
-      return SelectionTapRegionSurface(
-        isScrolling: () => _scrollable?.shouldIgnorePointer ?? false,
-        child: SimpleScaffold(
-          appBar: _buildAppBar(),
-          body: Padding(
-            padding: EdgeInsets.only(left: padding.left, right: padding.right),
-            child: _buildBody(),
+    return SignalBuilder(
+      builder: (_) {
+        controller.detailVersion.value;
+        return SelectionTapRegionSurface(
+          isScrolling: () => _scrollable?.shouldIgnorePointer ?? false,
+          child: SimpleScaffold(
+            appBar: _buildAppBar(),
+            body: Padding(
+              padding: EdgeInsets.only(
+                left: padding.left,
+                right: padding.right,
+              ),
+              child: _buildBody(),
+            ),
+            fab: SlideTransition(position: fabAnimation, child: _buildBottom()),
           ),
-          fab: SlideTransition(position: fabAnimation, child: _buildBottom()),
-        ),
-      );
-    });
+        );
+      },
+    );
   }
 
   void _onEdit() {
@@ -251,24 +258,26 @@ class _DynamicDetailPageState extends CommonDynPageMultiState<DynamicDetailPage>
   PreferredSizeWidget _buildAppBar() => AppBar(
     title: Padding(
       padding: const EdgeInsets.only(right: 12),
-      child: Obx(() {
-        final showTitle = controller.showTitle.value;
-        return AnimatedOpacity(
-          curve: AppMotion.out,
-          opacity: showTitle ? 1 : 0,
-          duration: const Duration(milliseconds: 300),
-          child: IgnorePointer(
-            ignoring: !showTitle,
-            child: AuthorPanel(
-              item: controller.dynItem,
-              isDetail: true,
-              onSetPubSetting: controller.onSetPubSetting,
-              onEdit: _onEdit,
-              onSetReplySubject: controller.onSetReplySubject,
+      child: SignalBuilder(
+        builder: (_) {
+          final showTitle = controller.showTitle.value;
+          return AnimatedOpacity(
+            curve: AppMotion.out,
+            opacity: showTitle ? 1 : 0,
+            duration: const Duration(milliseconds: 300),
+            child: IgnorePointer(
+              ignoring: !showTitle,
+              child: AuthorPanel(
+                item: controller.dynItem,
+                isDetail: true,
+                onSetPubSetting: controller.onSetPubSetting,
+                onEdit: _onEdit,
+                onSetReplySubject: controller.onSetReplySubject,
+              ),
             ),
-          ),
-        );
-      }),
+          );
+        },
+      ),
     ),
     actions: isPortrait
         ? null
@@ -310,16 +319,18 @@ class _DynamicDetailPageState extends CommonDynPageMultiState<DynamicDetailPage>
         tabs: DynType.values
             .map(
               (e) => Tab(
-                child: Obx(() {
-                  final count = switch (e) {
-                    .repost => _repostController.count.value,
-                    .reply => controller.count.value,
-                    .like => _likeController.count.value,
-                  };
-                  return Text(
-                    '${e.label}${count < 0 ? '' : ' ${NumUtils.numFormat(count)}'}',
-                  );
-                }),
+                child: SignalBuilder(
+                  builder: (_) {
+                    final count = switch (e) {
+                      .repost => _repostController.count.value,
+                      .reply => controller.count.value,
+                      .like => _likeController.count.value,
+                    };
+                    return Text(
+                      '${e.label}${count < 0 ? '' : ' ${NumUtils.numFormat(count)}'}',
+                    );
+                  },
+                ),
               ),
             )
             .toList(),
@@ -337,7 +348,7 @@ class _DynamicDetailPageState extends CommonDynPageMultiState<DynamicDetailPage>
       ),
       slivers: [
         buildReplyHeader(isPortrait),
-        Obx(() => replyList(controller.loadingState.value)),
+        SignalBuilder(builder: (_) => replyList(controller.loadingState.value)),
       ],
     );
     if (!isPortrait) {
@@ -388,7 +399,7 @@ class _DynamicDetailPageState extends CommonDynPageMultiState<DynamicDetailPage>
   Widget _buildDynPanel() {
     return SliverToBoxWithOffsetAdapter(
       offset: 55,
-      onVisibilityChanged: controller.showTitle.call,
+      onVisibilityChanged: controller.showTitle.set,
       child: Builder(
         builder: (context) {
           _scrollable = Scrollable.maybeOf(context);
@@ -628,24 +639,26 @@ class _DynamicDetailPageState extends CommonDynPageMultiState<DynamicDetailPage>
     final secondary = theme.colorScheme.secondary;
     final child = Padding(
       padding: const .fromLTRB(12, 2.5, 6, 2.5),
-      child: Obx(() {
-        final sortType = controller.sortType.value;
-        return Row(
-          mainAxisAlignment: .spaceBetween,
-          children: [
-            Text(sortType.desc),
-            TextButton.icon(
-              style: Style.buttonStyle,
-              onPressed: controller.queryBySort,
-              icon: Icon(Icons.sort, size: 16, color: secondary),
-              label: Text(
-                sortType.descShort,
-                style: TextStyle(fontSize: 13, color: secondary),
+      child: SignalBuilder(
+        builder: (_) {
+          final sortType = controller.sortType.value;
+          return Row(
+            mainAxisAlignment: .spaceBetween,
+            children: [
+              Text(sortType.desc),
+              TextButton.icon(
+                style: Style.buttonStyle,
+                onPressed: controller.queryBySort,
+                icon: Icon(Icons.sort, size: 16, color: secondary),
+                label: Text(
+                  sortType.descShort,
+                  style: TextStyle(fontSize: 13, color: secondary),
+                ),
               ),
-            ),
-          ],
-        );
-      }),
+            ],
+          );
+        },
+      ),
     );
     return SliverFloatingHeaderWidget(
       backgroundColor: theme.colorScheme.surface,

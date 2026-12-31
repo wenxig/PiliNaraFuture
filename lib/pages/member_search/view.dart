@@ -1,15 +1,17 @@
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/router/navigation.dart';
-import 'package:pilinarafuture/routes/space/[mid]/search/params.dart';
+import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show tabBarView;
 import 'package:pilinarafuture/common/widgets/view_safe_area.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/pages/member_search/child/view.dart';
 import 'package:pilinarafuture/pages/member_search/controller.dart';
+import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/routes/space/[mid]/search/params.dart';
 import 'package:pilinarafuture/utils/utils.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
 
 class MemberSearchPage extends StatefulWidget {
   const MemberSearchPage({
@@ -118,64 +120,72 @@ class _MemberSearchPageState extends State<MemberSearchPage> {
         child: Stack(
           clipBehavior: Clip.none,
           children: [
-            Obx(() {
-              return Opacity(
-                opacity: _controller.hasData.value ? 1 : 0,
-                child: Column(
-                  children: [
-                    TabBar(
-                      controller: _controller.tabController,
-                      tabs: [
-                        Obx(
-                          () => Tab(
-                            text: tr('pages.member_search.view.text_12bf8377', [
-                              _controller.counts[0] != -1
-                                  ? _controller.counts[0]
-                                  : '',
-                            ]),
-                          ),
-                        ),
-                        Obx(
-                          () => Tab(
-                            text: tr('pages.member_search.view.text_7e3ecf52', [
-                              _controller.counts[1] != -1
-                                  ? _controller.counts[1]
-                                  : '',
-                            ]),
-                          ),
-                        ),
-                      ],
-                      onTap: (index) {
-                        if (!_controller.tabController.indexIsChanging) {
-                          if (index == 0) {
-                            _controller.arcCtr.animateToTop();
-                          } else {
-                            _controller.dynCtr.animateToTop();
-                          }
-                        }
-                      },
-                    ),
-                    Expanded(
-                      child: tabBarView(
+            SignalBuilder(
+              builder: (_) {
+                return Opacity(
+                  opacity: _controller.hasData.value ? 1 : 0,
+                  child: Column(
+                    children: [
+                      TabBar(
                         controller: _controller.tabController,
-                        children: [
-                          MemberSearchChildPage(
-                            controller: _controller.arcCtr,
-                            searchType: .archive,
+                        tabs: [
+                          SignalBuilder(
+                            builder: (_) => Tab(
+                              text: tr(
+                                'pages.member_search.view.text_12bf8377',
+                                [
+                                  _controller.counts[0] != -1
+                                      ? _controller.counts[0]
+                                      : '',
+                                ],
+                              ),
+                            ),
                           ),
-                          MemberSearchChildPage(
-                            controller: _controller.dynCtr,
-                            searchType: .dynamic,
+                          SignalBuilder(
+                            builder: (_) => Tab(
+                              text: tr(
+                                'pages.member_search.view.text_7e3ecf52',
+                                [
+                                  _controller.counts[1] != -1
+                                      ? _controller.counts[1]
+                                      : '',
+                                ],
+                              ),
+                            ),
                           ),
                         ],
+                        onTap: (index) {
+                          if (!_controller.tabController.indexIsChanging) {
+                            if (index == 0) {
+                              _controller.arcCtr.animateToTop();
+                            } else {
+                              _controller.dynCtr.animateToTop();
+                            }
+                          }
+                        },
                       ),
-                    ),
-                  ],
-                ),
-              );
-            }),
-            Obx(
-              () => _controller.hasData.value
+                      Expanded(
+                        child: tabBarView(
+                          controller: _controller.tabController,
+                          children: [
+                            MemberSearchChildPage(
+                              controller: _controller.arcCtr,
+                              searchType: .archive,
+                            ),
+                            MemberSearchChildPage(
+                              controller: _controller.dynCtr,
+                              searchType: .dynamic,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              },
+            ),
+            SignalBuilder(
+              builder: (_) => _controller.hasData.value
                   ? const SizedBox.shrink()
                   : Align(
                       alignment: const Alignment(0, -0.5),

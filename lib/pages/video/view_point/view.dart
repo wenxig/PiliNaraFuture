@@ -1,20 +1,21 @@
-import 'package:pilinarafuture/settings/settings.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-
 import 'dart:math';
+
+import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
 import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/button/icon_button.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/common/widgets/progress_bar/segment_progress_bar.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/pages/common/slide/common_slide_page.dart';
 import 'package:pilinarafuture/pages/video/controller.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
+import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/utils/duration_utils.dart';
 import 'package:pilinarafuture/utils/scroll_offset_helper.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
 
 class ViewPointsPage extends CommonSlidePage {
   const ViewPointsPage({
@@ -97,14 +98,14 @@ class _ViewPointsPageState extends State<ViewPointsPage>
               tr('pages.video.view_point.view.text_a5d8c6f7'),
               style: const TextStyle(fontSize: 16),
             ),
-            Obx(
-              () => Transform.scale(
+            SignalBuilder(
+              builder: (_) => Transform.scale(
                 alignment: .centerLeft,
                 scale: 0.8,
                 child: Switch(
                   value: videoDetailController.showVP.value,
                   onChanged: (value) {
-                    videoDetailController.showVP.call(value);
+                    videoDetailController.showVP.set(value);
                     if (plPlayerController?.tempPlayerConf != true) {
                       prefs.write(K.showViewPointsOverlay.to(value));
                     }

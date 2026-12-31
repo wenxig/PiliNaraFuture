@@ -1,23 +1,28 @@
-import 'package:pilinarafuture/design/load_feedback.dart';
-import 'package:pilinarafuture/settings/settings.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/router/navigation.dart';
-
 import 'dart:convert' show jsonEncode;
 import 'dart:math';
+
+import 'package:flutter/foundation.dart' show kDebugMode;
+import 'package:flutter/services.dart' show LengthLimitingTextInputFormatter;
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/common/widgets/dialog/dialog.dart';
 import 'package:pilinarafuture/common/widgets/dialog/simple_dialog_option.dart';
 import 'package:pilinarafuture/common/widgets/selection_text.dart';
+import 'package:pilinarafuture/design/load_feedback.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/grpc/bilibili/im/type.pbenum.dart';
 import 'package:pilinarafuture/grpc/im.dart';
 import 'package:pilinarafuture/http/dynamics.dart';
 import 'package:pilinarafuture/http/fav.dart';
-import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/http/member.dart';
 import 'package:pilinarafuture/http/user.dart';
 import 'package:pilinarafuture/http/validate.dart';
 import 'package:pilinarafuture/http/video.dart';
+import 'package:pilinarafuture/http/web_theme.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/dynamics/result.dart';
 import 'package:pilinarafuture/models/login/model.dart';
 import 'package:pilinarafuture/models_new/fav/fav_detail/media.dart';
@@ -29,19 +34,15 @@ import 'package:pilinarafuture/pages/fav_detail/controller.dart'
     show BaseFavController;
 import 'package:pilinarafuture/pages/group_panel/view.dart';
 import 'package:pilinarafuture/pages/login/geetest/geetest_webview_dialog.dart';
-import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/settings/settings.dart';
+import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/extension/string_ext.dart';
 import 'package:pilinarafuture/utils/extension/theme_ext.dart';
 import 'package:pilinarafuture/utils/feed_back.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
-import 'package:pilinarafuture/http/web_theme.dart';
 import 'package:pilinarafuture/utils/utils.dart';
-import 'package:flutter/foundation.dart' show kDebugMode;
-import 'package:flutter/services.dart' show LengthLimitingTextInputFormatter;
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
 
 abstract final class RequestUtils {
   static Future<void> syncHistoryStatus() async {
@@ -284,7 +285,7 @@ abstract final class RequestUtils {
           final ctr = Get.find<DynamicsTabController>(tag: 'all');
           if (ctr.loadingState.value case Success(:final response?)) {
             response.insert(0, e.response);
-            ctr.loadingState.refresh();
+            ctr.loadingState.notifyMutation();
             return;
           }
           ctr.loadingState.value = Success([e.response]);
@@ -507,7 +508,7 @@ abstract final class RequestUtils {
                           if (!isCopy) {
                             ctr.loadingState
                               ..value.data!.removeWhere(removeList.contains)
-                              ..refresh();
+                              ..notifyMutation();
                             if (isFav) {
                               (ctr as BaseFavController).updateCount?.call(
                                 removeList.length,

@@ -1,14 +1,16 @@
-import 'package:pilinarafuture/common/style.dart';
-import 'package:pilinarafuture/pages/home/controller.dart';
-import 'package:pilinarafuture/pages/main/controller.dart';
 import 'package:flutter/foundation.dart' show clampDouble;
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:pilinarafuture/common/style.dart';
+import 'package:pilinarafuture/pages/home/controller.dart';
+import 'package:pilinarafuture/pages/main/controller.dart';
+import 'package:pilinarafuture/state/signals.dart';
+
 abstract class CommonPageState<T extends StatefulWidget> extends State<T> {
-  RxDouble? _barOffset;
-  RxBool? _showTopBar;
-  RxBool? _showBottomBar;
+  Signal<double>? _barOffset;
+  Signal<bool>? _showTopBar;
+  Signal<bool>? _showBottomBar;
   final _mainController = Get.find<MainController>();
 
   bool get needsCorrection => false;

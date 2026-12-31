@@ -1,20 +1,22 @@
-import 'package:pilinarafuture/design/load_feedback.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/http/live.dart';
-import 'package:pilinarafuture/domain/loading_state.dart';
-import 'package:pilinarafuture/models_new/live/live_area_list/area_item.dart';
-import 'package:pilinarafuture/models_new/live/live_area_list/area_list.dart';
-import 'package:pilinarafuture/pages/common/common_list_controller.dart';
-import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart' show TabController;
+
+import 'package:pilinarafuture/design/load_feedback.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/http/live.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/models_new/live/live_area_list/area_item.dart';
+import 'package:pilinarafuture/models_new/live/live_area_list/area_list.dart';
+import 'package:pilinarafuture/pages/common/common_list_controller.dart';
+import 'package:pilinarafuture/state/signals.dart';
 
 class LiveAreaController extends CommonListController<List<AreaList>?, AreaList>
     with GetSingleTickerProviderStateMixin {
   late final isLogin = activeAccounts.main.isLogin;
 
-  late final isEditing = false.obs;
+  late final isEditing = signal(false);
   late final favInfo = {};
 
   TabController? tabController;
@@ -46,8 +48,9 @@ class LiveAreaController extends CommonListController<List<AreaList>?, AreaList>
     return super.customHandleResponse(isRefresh, response);
   }
 
-  Rx<LoadingState<List<AreaItem>>> favState =
-      LoadingState<List<AreaItem>>.loading().obs;
+  Signal<LoadingState<List<AreaItem>>> favState = signal(
+    LoadingState<List<AreaItem>>.loading(),
+  );
 
   @override
   Future<LoadingState<List<AreaList>?>> customGetData() =>
@@ -63,7 +66,7 @@ class LiveAreaController extends CommonListController<List<AreaList>?, AreaList>
         ids: response.map((e) => e.id).join(','),
       );
       if (res.isSuccess) {
-        isEditing.toggle();
+        isEditing.invert();
         SmartDialog.showToast(
           tr('pages.live_area.controller.showtoast_c48405ac'),
         );
@@ -71,7 +74,7 @@ class LiveAreaController extends CommonListController<List<AreaList>?, AreaList>
         res.toast();
       }
     } else {
-      isEditing.toggle();
+      isEditing.invert();
     }
   }
 
@@ -79,7 +82,7 @@ class LiveAreaController extends CommonListController<List<AreaList>?, AreaList>
     if (isEditing.value) {
       setFavTag();
     } else {
-      isEditing.toggle();
+      isEditing.invert();
     }
   }
 

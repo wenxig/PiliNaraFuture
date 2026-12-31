@@ -1,7 +1,8 @@
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/router/navigation.dart';
-
 import 'dart:math';
+
+import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
 import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/button/more_btn.dart';
@@ -9,19 +10,19 @@ import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/fav_type.dart';
 import 'package:pilinarafuture/models/common/home_tab_type.dart';
 import 'package:pilinarafuture/models_new/fav/fav_pgc/list.dart';
 import 'package:pilinarafuture/models_new/pgc/pgc_index_result/list.dart';
 import 'package:pilinarafuture/models_new/pgc/pgc_timeline/result.dart';
-import 'package:pilinarafuture/pages/pgc/controller.dart';
 import 'package:pilinarafuture/pages/home/home_preview_scope.dart';
+import 'package:pilinarafuture/pages/pgc/controller.dart';
 import 'package:pilinarafuture/pages/pgc/widgets/pgc_card_v.dart';
 import 'package:pilinarafuture/pages/pgc/widgets/pgc_card_v_timeline.dart';
 import 'package:pilinarafuture/pages/pgc_index/widgets/pgc_card_v_pgc_index.dart';
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/utils/grid.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
 
 class PgcPage extends StatefulWidget {
   const PgcPage({super.key, required this.tabType});
@@ -65,8 +66,9 @@ class _PgcPageState extends State<PgcPage> with AutomaticKeepAliveClientMixin {
                 height:
                     Grid.smallCardWidth / 2 / 0.75 +
                     MediaQuery.textScalerOf(context).scale(96),
-                child: Obx(
-                  () => _buildTimeline(theme, controller.timelineState.value),
+                child: SignalBuilder(
+                  builder: (_) =>
+                      _buildTimeline(theme, controller.timelineState.value),
                 ),
               ),
             ),
@@ -198,7 +200,9 @@ class _PgcPageState extends State<PgcPage> with AutomaticKeepAliveClientMixin {
         right: Style.safeSpace,
         bottom: 100,
       ),
-      sliver: Obx(() => _buildRcmdBody(controller.loadingState.value)),
+      sliver: SignalBuilder(
+        builder: (_) => _buildRcmdBody(controller.loadingState.value),
+      ),
     ),
   ];
 
@@ -260,8 +264,8 @@ class _PgcPageState extends State<PgcPage> with AutomaticKeepAliveClientMixin {
   }
 
   Widget _buildFollow(ThemeData theme) => SliverToBoxAdapter(
-    child: Obx(
-      () => controller.accountService.isLogin.value
+    child: SignalBuilder(
+      builder: (_) => controller.accountService.isLogin.value
           ? Column(
               children: [
                 _buildFollowTitle(theme),
@@ -269,8 +273,9 @@ class _PgcPageState extends State<PgcPage> with AutomaticKeepAliveClientMixin {
                   height:
                       Grid.smallCardWidth / 2 / 0.75 +
                       MediaQuery.textScalerOf(context).scale(50),
-                  child: Obx(
-                    () => _buildFollowBody(controller.followState.value),
+                  child: SignalBuilder(
+                    builder: (_) =>
+                        _buildFollowBody(controller.followState.value),
                   ),
                 ),
               ],
@@ -283,8 +288,8 @@ class _PgcPageState extends State<PgcPage> with AutomaticKeepAliveClientMixin {
     padding: const EdgeInsets.only(left: 16),
     child: Row(
       children: [
-        Obx(
-          () => Text(
+        SignalBuilder(
+          builder: (_) => Text(
             tr('pages.pgc.view.text_1e777bbd', [
               widget.tabType == HomeTabType.bangumi
                   ? tr('pages.pgc.view.argument_0cf49169')
@@ -305,8 +310,8 @@ class _PgcPageState extends State<PgcPage> with AutomaticKeepAliveClientMixin {
             ..queryPgcFollow(),
           icon: const Icon(Icons.refresh, size: 20),
         ),
-        Obx(
-          () => controller.accountService.isLogin.value
+        SignalBuilder(
+          builder: (_) => controller.accountService.isLogin.value
               ? Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 10),
                   child: moreTextButton(

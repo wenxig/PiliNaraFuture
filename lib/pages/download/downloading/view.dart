@@ -1,20 +1,23 @@
-import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart'
+    hide SliverGridDelegateWithMaxCrossAxisExtent;
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
 import 'package:pilinarafuture/common/widgets/appbar/appbar.dart';
 import 'package:pilinarafuture/common/widgets/dialog/dialog.dart';
 import 'package:pilinarafuture/common/widgets/flutter/pop_scope.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/view_sliver_safe_area.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/download/bili_download_entry_info.dart';
 import 'package:pilinarafuture/pages/common/multi_select/base.dart'
     show MultiSelectMixin;
 import 'package:pilinarafuture/pages/download/detail/widgets/item.dart';
 import 'package:pilinarafuture/services/download/download_service.dart';
+import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/grid.dart';
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart'
-    hide SliverGridDelegateWithMaxCrossAxisExtent;
 
 class DownloadingPage extends StatefulWidget {
   const DownloadingPage({super.key});
@@ -28,82 +31,88 @@ class _DownloadingPageState extends State<DownloadingPage>
   final _downloadService = Get.find<DownloadService>();
   late final _waitDownloadQueue = _downloadService.waitDownloadQueue;
   @override
-  RxList<BiliDownloadEntryInfo> get list => _waitDownloadQueue;
+  ListSignal<BiliDownloadEntryInfo> get list => _waitDownloadQueue;
 
   @override
   Widget build(BuildContext context) {
-    return Obx(() {
-      final enableMultiSelect = this.enableMultiSelect.value;
-      return popScope(
-        canPop: !enableMultiSelect,
-        onPopInvokedWithResult: (didPop, result) {
-          if (enableMultiSelect) {
-            handleSelect();
-          }
-        },
-        child: SimpleScaffold(
-          appBar: MultiSelectAppBarWidget(
-            ctr: this,
-            child: AppBar(
-              title: Text(tr('pages.download.downloading.view.text_cdb96abb')),
-              actions: [
-                IconButton(
-                  tooltip: tr(
-                    'pages.download.downloading.view.tooltip_461e085d',
-                  ),
-                  onPressed: () {
-                    if (enableMultiSelect) {
-                      handleSelect();
-                    } else {
-                      this.enableMultiSelect.value = true;
-                    }
-                  },
-                  icon: const Icon(Icons.edit_note),
+    return SignalBuilder(
+      builder: (_) {
+        final enableMultiSelect = this.enableMultiSelect.value;
+        return popScope(
+          canPop: !enableMultiSelect,
+          onPopInvokedWithResult: (didPop, result) {
+            if (enableMultiSelect) {
+              handleSelect();
+            }
+          },
+          child: SimpleScaffold(
+            appBar: MultiSelectAppBarWidget(
+              ctr: this,
+              child: AppBar(
+                title: Text(
+                  tr('pages.download.downloading.view.text_cdb96abb'),
                 ),
-                const SizedBox(width: 6),
+                actions: [
+                  IconButton(
+                    tooltip: tr(
+                      'pages.download.downloading.view.tooltip_461e085d',
+                    ),
+                    onPressed: () {
+                      if (enableMultiSelect) {
+                        handleSelect();
+                      } else {
+                        this.enableMultiSelect.value = true;
+                      }
+                    },
+                    icon: const Icon(Icons.edit_note),
+                  ),
+                  const SizedBox(width: 6),
+                ],
+              ),
+            ),
+            body: CustomScrollView(
+              slivers: [
+                ViewSliverSafeArea(
+                  sliver: SignalBuilder(
+                    builder: (_) {
+                      if (_waitDownloadQueue.isNotEmpty) {
+                        return SliverGrid.builder(
+                          gridDelegate: gridDelegate,
+                          itemCount: _waitDownloadQueue.length,
+                          itemBuilder: (context, index) {
+                            final entry = _waitDownloadQueue[index];
+                            final isCurr = entry.cid == _downloadService.curCid;
+                            return DetailItem(
+                              entry: entry,
+                              downloadService: _downloadService,
+                              showTitle: true,
+                              isCurr: isCurr,
+                              customOnLongPress: () {
+                                this.enableMultiSelect.value = true;
+                                onSelect(entry);
+                              },
+                              onDelete: () => _downloadService.deleteDownload(
+                                entry: entry,
+                                removeQueue: true,
+                                downloadNext:
+                                    isCurr &&
+                                    entry.status == DownloadStatus.downloading,
+                              ),
+                              controller: this,
+                            );
+                          },
+                        );
+                      }
+                      return const HttpError();
+                    },
+                  ),
+                ),
               ],
             ),
           ),
-          body: CustomScrollView(
-            slivers: [
-              ViewSliverSafeArea(
-                sliver: Obx(() {
-                  if (_waitDownloadQueue.isNotEmpty) {
-                    return SliverGrid.builder(
-                      gridDelegate: gridDelegate,
-                      itemCount: _waitDownloadQueue.length,
-                      itemBuilder: (context, index) {
-                        final entry = _waitDownloadQueue[index];
-                        final isCurr = entry.cid == _downloadService.curCid;
-                        return DetailItem(
-                          entry: entry,
-                          downloadService: _downloadService,
-                          showTitle: true,
-                          isCurr: isCurr,
-                          customOnLongPress: () {
-                            this.enableMultiSelect.value = true;
-                            onSelect(entry);
-                          },
-                          onDelete: () => _downloadService.deleteDownload(
-                            entry: entry,
-                            removeQueue: true,
-                            downloadNext:
-                                isCurr &&
-                                entry.status == DownloadStatus.downloading,
-                          ),
-                          controller: this,
-                        );
-                      },
-                    );
-                  }
-                  return const HttpError();
-                }),
-              ),
-            ],
-          ),
-        ),
-      );
-    });
+        );
+      },
+    );
   }
 
   @override

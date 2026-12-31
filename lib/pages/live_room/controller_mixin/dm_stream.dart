@@ -11,27 +11,29 @@ mixin _LiveDMStreamMixin
   LiveMessageStream? get msgStream => _msgStream;
 
   late final headerKey = GlobalKey<TimeBatteryMixin>();
-  late final RxString title = ''.obs;
-  final likes = RxnInt();
-  final views = <RoomEntry>[].obs;
+  late final Signal<String> title = signal('');
+  final likes = Signal<int?>(null);
+  final views = ListSignal(<RoomEntry>[]);
   int viewsRevision = 0;
-  late final RxnString onlineCount = RxnString();
-  late final RxnString watchedShow = RxnString();
-  Widget get watchedWidget => Obx(() {
-    if (isUnstartedRoom.value) {
+  late final Signal<String?> onlineCount = Signal<String?>(null);
+  late final Signal<String?> watchedShow = Signal<String?>(null);
+  Widget get watchedWidget => SignalBuilder(
+    builder: (_) {
+      if (isUnstartedRoom.value) {
+        return const SizedBox.shrink();
+      }
+      if (watchedShow.value case final watchedShow?) {
+        return Text(
+          watchedShow,
+          style: const TextStyle(
+            fontSize: 12,
+            color: Colors.white,
+          ),
+        );
+      }
       return const SizedBox.shrink();
-    }
-    if (watchedShow.value case final watchedShow?) {
-      return Text(
-        watchedShow,
-        style: const TextStyle(
-          fontSize: 12,
-          color: Colors.white,
-        ),
-      );
-    }
-    return const SizedBox.shrink();
-  });
+    },
+  );
 
   void startLiveMsgStream() {
     if (messages.isEmpty) {
@@ -81,7 +83,7 @@ mixin _LiveDMStreamMixin
       }
     }
 
-    messages.addOnly(msg);
+    messages.peek().add(msg);
   }
 
   @pragma('vm:notify-debugger-on-exception')
@@ -204,15 +206,15 @@ mixin _LiveDMStreamMixin
         case 'COLLABORATION_LIVE_INFO':
           viewsRevision++;
           final data = obj['data'];
-          views.assignAll(
-            RoomBoardData.fromJson(
+          views.value = [
+            ...RoomBoardData.fromJson(
               data['show_multi_view'] == 1
                   ? data['multi_view'] ?? const {}
                   : const {},
               RoomBoard.views,
               roomInfoH5.value?.roomInfo?.roomId ?? roomId,
             ).entries,
-          );
+          ];
           break;
         case 'WATCHED_CHANGE':
           watchedShow.value = obj['data']['text_large'];
@@ -230,7 +232,7 @@ mixin _LiveDMStreamMixin
           if (isMainLogin) {
             final json = obj['data']['uinfo_medal'];
             final updateRuid = json['ruid'];
-            final medalRuid = medal.rawValue?.ruid;
+            final medalRuid = medal.peek()?.ruid;
             if (medalRuid == updateRuid ||
                 (medalRuid == null && updateRuid == ruid)) {
               medal.value = .fromJson(json);

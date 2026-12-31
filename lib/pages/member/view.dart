@@ -1,8 +1,11 @@
-import 'package:pilinarafuture/design/load_feedback.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/router/navigation.dart';
-
 import 'dart:math' as math;
+
+import 'package:extended_nested_scroll_view/extended_nested_scroll_view.dart';
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
+import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
 import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/button/icon_button.dart';
@@ -17,9 +20,11 @@ import 'package:pilinarafuture/common/widgets/scroll_behavior.dart'
     show NoOverscrollIndicator;
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show tabBarView;
-import 'package:pilinarafuture/http/live.dart';
+import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/http/live.dart';
 import 'package:pilinarafuture/http/user.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/live/live_medal_wall/data.dart';
 import 'package:pilinarafuture/models_new/space/space/data.dart';
 import 'package:pilinarafuture/models_new/space/space/reservation_card_list.dart';
@@ -43,6 +48,7 @@ import 'package:pilinarafuture/pages/member_pgc/view.dart';
 import 'package:pilinarafuture/pages/member_shop/view.dart';
 import 'package:pilinarafuture/pages/member_video_web/archive/view.dart';
 import 'package:pilinarafuture/pages/member_video_web/season_series/view.dart';
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/utils/android/android_helper.dart';
 import 'package:pilinarafuture/utils/cache_manager.dart';
 import 'package:pilinarafuture/utils/date_utils.dart';
@@ -51,11 +57,6 @@ import 'package:pilinarafuture/utils/num_utils.dart';
 import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/utils/utils.dart';
-import 'package:extended_nested_scroll_view/extended_nested_scroll_view.dart';
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:font_awesome_flutter/font_awesome_flutter.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
 
 class MemberPage extends StatefulWidget {
   const MemberPage({super.key, required this.mid, this.fromViewAid});
@@ -101,8 +102,8 @@ class _MemberPageState extends State<MemberPage> {
     final padding = MediaQuery.viewPaddingOf(context);
     return Material(
       color: theme.surface,
-      child: Obx(
-        () => switch (_userController.loadingState.value) {
+      child: SignalBuilder(
+        builder: (_) => switch (_userController.loadingState.value) {
           Loading() => m3eLoading,
           Success(:final response) => _space(response, theme, padding),
           Failure(:final errMsg) => scrollErrorWidget(
@@ -157,8 +158,8 @@ class _MemberPageState extends State<MemberPage> {
             DynamicSliverAppBar.medium(
               actions: _actions(theme),
               title: Text(_userController.username ?? ''),
-              flexibleSpace: Obx(
-                () => UserInfoCard(
+              flexibleSpace: SignalBuilder(
+                builder: (_) => UserInfoCard(
                   isOwner: owner,
                   relation: _userController.relation.value,
                   card: response.card!,
@@ -423,8 +424,8 @@ class _MemberPageState extends State<MemberPage> {
               children: [
                 const Icon(Icons.edit_note, size: 19),
                 const SizedBox(width: 10),
-                Obx(
-                  () => Text(
+                SignalBuilder(
+                  builder: (_) => Text(
                     _userController.remark.value.isEmpty
                         ? tr('pages.member.view.text_7378abf1')
                         : tr('pages.member.view.text_2d22af42'),
@@ -662,8 +663,8 @@ class _MemberPageState extends State<MemberPage> {
       return switch (item.param!) {
         'home' => MemberHome(heroTag: _heroTag),
         'dynamic' => MemberDynamicsPage(mid: _mid),
-        'contribute' => Obx(
-          () => MemberContribute(
+        'contribute' => SignalBuilder(
+          builder: (_) => MemberContribute(
             heroTag: _heroTag,
             initialIndex: _userController.contributeInitialIndex.value,
             mid: _mid,

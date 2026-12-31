@@ -1,26 +1,28 @@
-import 'package:pilinarafuture/pages/later/child_view.dart';
+import 'package:get/get.dart';
+import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
 import 'package:pilinarafuture/common/app_motion.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/widgets/appbar/appbar.dart';
-import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
 import 'package:pilinarafuture/common/widgets/flutter/pop_scope.dart';
+import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
 import 'package:pilinarafuture/common/widgets/gesture/horizontal_drag_gesture_recognizer.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show tabBarScrollPhysics;
 import 'package:pilinarafuture/common/widgets/view_safe_area.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/later_view_type.dart';
 import 'package:pilinarafuture/models_new/later/list.dart';
 import 'package:pilinarafuture/pages/later/base_controller.dart';
+import 'package:pilinarafuture/pages/later/child_view.dart';
 import 'package:pilinarafuture/pages/later/controller.dart';
-import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/utils/extension/get_ext.dart';
 import 'package:pilinarafuture/utils/extension/scroll_controller_ext.dart';
 import 'package:pilinarafuture/utils/request_utils.dart';
-import 'package:get/get.dart';
-import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
-import 'package:material_ui/material_ui.dart';
 
 class LaterPage extends StatefulWidget {
   const LaterPage({super.key});
@@ -68,93 +70,97 @@ class _LaterPageState extends State<LaterPage>
   @override
   Widget build(BuildContext context) {
     final padding = MediaQuery.viewPaddingOf(context);
-    return Obx(() {
-      final enableMultiSelect = _baseCtr.enableMultiSelect.value;
-      return popScope(
-        canPop: !enableMultiSelect,
-        onPopInvokedWithResult: (didPop, result) {
-          if (enableMultiSelect) {
-            currCtr().handleSelect();
-          }
-        },
-        child: SimpleScaffold(
-          appBar: _buildAppbar(enableMultiSelect),
-          fab: Padding(
-            padding: .only(
-              right: kFloatingActionButtonMargin + padding.right,
-              bottom: kFloatingActionButtonMargin + padding.bottom,
-            ),
-            child: Obx(
-              () => currCtr().loadingState.value.isSuccess
-                  ? AnimatedSlide(
-                      curve: AppMotion.out,
-                      offset: _baseCtr.isPlayAll.value
-                          ? Offset.zero
-                          : const Offset(0.75, 0),
-                      duration: const Duration(milliseconds: 120),
-                      child: GestureDetector(
-                        onHorizontalDragDown: (details) =>
-                            _baseCtr.dx = details.localPosition.dx,
-                        onHorizontalDragStart: (details) =>
-                            _baseCtr.setIsPlayAll(
-                              details.localPosition.dx < _baseCtr.dx,
-                            ),
-                        child: FloatingActionButton.extended(
-                          onPressed: () {
-                            if (_baseCtr.isPlayAll.value) {
-                              currCtr().toViewPlayAll();
-                            } else {
-                              _baseCtr.setIsPlayAll(true);
-                            }
-                          },
-                          label: Text(tr('pages.later.view.text_6e6523fc')),
-                          icon: const Icon(Icons.playlist_play),
+    return SignalBuilder(
+      builder: (_) {
+        final enableMultiSelect = _baseCtr.enableMultiSelect.value;
+        return popScope(
+          canPop: !enableMultiSelect,
+          onPopInvokedWithResult: (didPop, result) {
+            if (enableMultiSelect) {
+              currCtr().handleSelect();
+            }
+          },
+          child: SimpleScaffold(
+            appBar: _buildAppbar(enableMultiSelect),
+            fab: Padding(
+              padding: .only(
+                right: kFloatingActionButtonMargin + padding.right,
+                bottom: kFloatingActionButtonMargin + padding.bottom,
+              ),
+              child: SignalBuilder(
+                builder: (_) => currCtr().loadingState.value.isSuccess
+                    ? AnimatedSlide(
+                        curve: AppMotion.out,
+                        offset: _baseCtr.isPlayAll.value
+                            ? Offset.zero
+                            : const Offset(0.75, 0),
+                        duration: const Duration(milliseconds: 120),
+                        child: GestureDetector(
+                          onHorizontalDragDown: (details) =>
+                              _baseCtr.dx = details.localPosition.dx,
+                          onHorizontalDragStart: (details) =>
+                              _baseCtr.setIsPlayAll(
+                                details.localPosition.dx < _baseCtr.dx,
+                              ),
+                          child: FloatingActionButton.extended(
+                            onPressed: () {
+                              if (_baseCtr.isPlayAll.value) {
+                                currCtr().toViewPlayAll();
+                              } else {
+                                _baseCtr.setIsPlayAll(true);
+                              }
+                            },
+                            label: Text(tr('pages.later.view.text_6e6523fc')),
+                            icon: const Icon(Icons.playlist_play),
+                          ),
                         ),
-                      ),
-                    )
-                  : const SizedBox.shrink(),
+                      )
+                    : const SizedBox.shrink(),
+              ),
             ),
-          ),
-          body: ViewSafeArea(
-            child: Column(
-              children: [
-                TabBar(
-                  // isScrollable: true,
-                  // tabAlignment: TabAlignment.start,
-                  controller: _tabController,
-                  tabs: LaterViewType.values.map((item) {
-                    final count = _baseCtr.counts[item.index];
-                    return Tab(
-                      text: '${item.title}${count != -1 ? '($count)' : ''}',
-                    );
-                  }).toList(),
-                  onTap: (_) {
-                    if (!_tabController.indexIsChanging) {
-                      currCtr().scrollController.animToTop();
-                    } else if (enableMultiSelect) {
-                      currCtr(_tabController.previousIndex).handleSelect();
-                    }
-                  },
-                ),
-                Expanded(
-                  child: TabBarView(
-                    physics: enableMultiSelect
-                        ? const NeverScrollableScrollPhysics()
-                        : tabBarScrollPhysics,
+            body: ViewSafeArea(
+              child: Column(
+                children: [
+                  TabBar(
+                    // isScrollable: true,
+                    // tabAlignment: TabAlignment.start,
                     controller: _tabController,
-                    horizontalDragGestureRecognizer:
-                        CustomHorizontalDragGestureRecognizer.new,
-                    children: LaterViewType.values
-                        .map((item) => LaterViewChildPage(laterViewType: item))
-                        .toList(),
+                    tabs: LaterViewType.values.map((item) {
+                      final count = _baseCtr.counts[item.index];
+                      return Tab(
+                        text: '${item.title}${count != -1 ? '($count)' : ''}',
+                      );
+                    }).toList(),
+                    onTap: (_) {
+                      if (!_tabController.indexIsChanging) {
+                        currCtr().scrollController.animToTop();
+                      } else if (enableMultiSelect) {
+                        currCtr(_tabController.previousIndex).handleSelect();
+                      }
+                    },
                   ),
-                ),
-              ],
+                  Expanded(
+                    child: TabBarView(
+                      physics: enableMultiSelect
+                          ? const NeverScrollableScrollPhysics()
+                          : tabBarScrollPhysics,
+                      controller: _tabController,
+                      horizontalDragGestureRecognizer:
+                          CustomHorizontalDragGestureRecognizer.new,
+                      children: LaterViewType.values
+                          .map(
+                            (item) => LaterViewChildPage(laterViewType: item),
+                          )
+                          .toList(),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
-        ),
-      );
-    });
+        );
+      },
+    );
   }
 
   PreferredSizeWidget _buildAppbar(bool enableMultiSelect) {

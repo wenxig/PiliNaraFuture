@@ -1,30 +1,31 @@
-import 'package:pilinarafuture/pages/dynamics/view.dart';
-import 'package:pilinarafuture/pages/mine/view.dart';
-import 'package:pilinarafuture/pages/main/destination_icons.dart';
-import 'package:pilinarafuture/common/app_motion.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/utils/extension/size_ext.dart';
-import 'package:pilinarafuture/router/navigation.dart';
-import 'package:pilinarafuture/pages/shorts/view.dart';
+import 'package:flutter/services.dart';
+import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:nativeapi/nativeapi.dart' as nativeapi;
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
+import 'package:pilinarafuture/common/app_motion.dart';
 import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/floating_navigation_bar.dart';
 import 'package:pilinarafuture/common/widgets/flutter/pop_scope.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/common/widgets/main_layout.dart';
 import 'package:pilinarafuture/common/widgets/route_aware_mixin.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/nav_bar_config.dart';
+import 'package:pilinarafuture/pages/dynamics/view.dart';
 import 'package:pilinarafuture/pages/home/view.dart';
 import 'package:pilinarafuture/pages/main/controller.dart';
+import 'package:pilinarafuture/pages/main/destination_icons.dart';
+import 'package:pilinarafuture/pages/mine/view.dart';
+import 'package:pilinarafuture/pages/shorts/view.dart';
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/utils/android/android_helper.dart';
+import 'package:pilinarafuture/utils/extension/size_ext.dart';
 import 'package:pilinarafuture/utils/extension/theme_ext.dart';
 import 'package:pilinarafuture/utils/mobile_observer.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
-import 'package:flutter/services.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
-import 'package:nativeapi/nativeapi.dart' as nativeapi;
 
 class MainApp extends StatefulWidget {
   const MainApp({super.key});
@@ -141,8 +142,8 @@ class _MainAppState extends PopScopeState<MainApp>
     Widget? bottomNav;
     if (_mainController.navigationBars.length > 1) {
       if (_mainController.floatingNavBar) {
-        bottomNav = Obx(
-          () => FloatingNavigationBar(
+        bottomNav = SignalBuilder(
+          builder: (_) => FloatingNavigationBar(
             style: _mainController.floatingNavBarStyle.value,
             onDestinationSelected: _mainController.setIndex,
             selectedIndex: _mainController.selectedIndex.value,
@@ -160,8 +161,8 @@ class _MainAppState extends PopScopeState<MainApp>
           ),
         );
       } else if (_mainController.enableMYBar) {
-        bottomNav = Obx(
-          () => NavigationBar(
+        bottomNav = SignalBuilder(
+          builder: (_) => NavigationBar(
             animationDuration: MediaQuery.disableAnimationsOf(context)
                 ? Duration.zero
                 : AppMotion.standard,
@@ -180,8 +181,8 @@ class _MainAppState extends PopScopeState<MainApp>
           ),
         );
       } else {
-        bottomNav = Obx(
-          () => BottomNavigationBar(
+        bottomNav = SignalBuilder(
+          builder: (_) => BottomNavigationBar(
             currentIndex: _mainController.selectedIndex.value,
             onTap: _mainController.setIndex,
             iconSize: 16,
@@ -214,8 +215,8 @@ class _MainAppState extends PopScopeState<MainApp>
           child: MediaQuery.removePadding(
             context: context,
             removeRight: true,
-            child: Obx(
-              () => DrawerTheme(
+            child: SignalBuilder(
+              builder: (_) => DrawerTheme(
                 data: DrawerThemeData(
                   width:
                       (_mainController.hideSideBarLabel ? 80 : 130) +
@@ -255,8 +256,8 @@ class _MainAppState extends PopScopeState<MainApp>
           ),
         );
       }
-      return Obx(
-        () => NavigationRail(
+      return SignalBuilder(
+        builder: (_) => NavigationRail(
           groupAlignment: 0.5,
           labelType: _mainController.hideSideBarLabel ? .none : .selected,
           leading: userAndSearchVertical(),
@@ -284,134 +285,137 @@ class _MainAppState extends PopScopeState<MainApp>
 
   @override
   Widget build(BuildContext context) {
-    return Obx(() {
-      // 订阅布局 tick：设置里改「横屏也用底部导航栏」时即时重建主框架。
-      _mainController.navLayoutTick.value;
-      _syncNavLayout(context);
+    return SignalBuilder(
+      builder: (_) {
+        // 订阅布局 tick：设置里改「横屏也用底部导航栏」时即时重建主框架。
+        _mainController.navLayoutTick.value;
+        _syncNavLayout(context);
 
-      Widget child;
-      final pages = [
-        for (final type in _mainController.navigationBars)
-          switch (type) {
-            .home => const HomePage(),
-            .dynamics => const DynamicsPage(),
-            .mine => const MinePage(),
-            .shorts => ShortsPage(
-              active:
-                  _mainController.navigationBars[_mainController
-                      .selectedIndex
-                      .value] ==
-                  type,
-            ),
-          },
-      ];
-      if (_mainController.mainTabBarView) {
-        child = TabBarView(
-          controller: _mainController.controller,
-          physics: const NeverScrollableScrollPhysics(),
-          scrollDirection: _mainController.useBottomNav
-              ? .horizontal
-              : .vertical,
-          children: pages,
-        );
-      } else {
-        child = PageView(
-          controller: _mainController.controller,
-          physics: const NeverScrollableScrollPhysics(),
-          children: pages,
-        );
-      }
-
-      Widget? sideBar;
-      Widget? bottomNav;
-      final EdgeInsets padding;
-      if (_mainController.useBottomNav) {
-        bottomNav = _bottomNav;
-        if (bottomNav != null) {
-          bottomNav = MediaQuery.removePadding(
-            context: context,
-            removeTop: true,
-            child: bottomNav,
+        Widget child;
+        final pages = [
+          for (final type in _mainController.navigationBars)
+            switch (type) {
+              .home => const HomePage(),
+              .dynamics => const DynamicsPage(),
+              .mine => const MinePage(),
+              .shorts => ShortsPage(
+                active:
+                    _mainController.navigationBars[_mainController
+                        .selectedIndex
+                        .value] ==
+                    type,
+              ),
+            },
+        ];
+        if (_mainController.mainTabBarView) {
+          child = TabBarView(
+            controller: _mainController.controller,
+            physics: const NeverScrollableScrollPhysics(),
+            scrollDirection: _mainController.useBottomNav
+                ? .horizontal
+                : .vertical,
+            children: pages,
+          );
+        } else {
+          child = PageView(
+            controller: _mainController.controller,
+            physics: const NeverScrollableScrollPhysics(),
+            children: pages,
           );
         }
-        // 底栏存在时由 MainLayout 按实测高度避让；没有底栏（单 tab）
-        // 则保留系统底部安全区，别让内容贴到 home indicator。
-        padding = _padding.copyWith(
-          bottom: bottomNav == null ? _padding.bottom : 0,
-        );
-      } else {
-        sideBar = DecoratedBox(
-          decoration: BoxDecoration(
-            border: Border(
-              right: BorderSide(
-                color: _colorScheme.outline.withValues(alpha: 0.06),
+
+        Widget? sideBar;
+        Widget? bottomNav;
+        final EdgeInsets padding;
+        if (_mainController.useBottomNav) {
+          bottomNav = _bottomNav;
+          if (bottomNav != null) {
+            bottomNav = MediaQuery.removePadding(
+              context: context,
+              removeTop: true,
+              child: bottomNav,
+            );
+          }
+          // 底栏存在时由 MainLayout 按实测高度避让；没有底栏（单 tab）
+          // 则保留系统底部安全区，别让内容贴到 home indicator。
+          padding = _padding.copyWith(
+            bottom: bottomNav == null ? _padding.bottom : 0,
+          );
+        } else {
+          sideBar = DecoratedBox(
+            decoration: BoxDecoration(
+              border: Border(
+                right: BorderSide(
+                  color: _colorScheme.outline.withValues(alpha: 0.06),
+                ),
               ),
             ),
-          ),
-          child: _sideBar(),
+            child: _sideBar(),
+          );
+          padding = .only(top: _padding.top, right: _padding.right);
+        }
+
+        final body = Padding(padding: padding, child: child);
+        Widget buildLayout(double hiddenFraction) => MainLayout(
+          sideBar: sideBar,
+          bottomNav: bottomNav,
+          reserveForBottomNav: bottomNav != null,
+          bottomNavGap: bottomNav != null && _mainController.floatingNavBar
+              ? 10.0
+              : 0.0,
+          bottomNavHiddenFraction: hiddenFraction,
+          bottomSafeArea: _padding.bottom,
+          body: body,
         );
-        padding = .only(top: _padding.top, right: _padding.right);
-      }
 
-      final body = Padding(padding: padding, child: child);
-      Widget buildLayout(double hiddenFraction) => MainLayout(
-        sideBar: sideBar,
-        bottomNav: bottomNav,
-        reserveForBottomNav: bottomNav != null,
-        bottomNavGap: bottomNav != null && _mainController.floatingNavBar
-            ? 10.0
-            : 0.0,
-        bottomNavHiddenFraction: hiddenFraction,
-        bottomSafeArea: _padding.bottom,
-        body: body,
-      );
-
-      final Widget mainLayout;
-      if (bottomNav != null && _mainController.hideBottomBar) {
-        if (_mainController.barOffset case final barOffset?) {
-          mainLayout = Obx(
-            () => buildLayout(barOffset.value / Style.topBarHeight),
-          );
-        } else if (_mainController.showBottomBar case final showBottomBar?) {
-          mainLayout = Obx(
-            () => BottomNavHideTransition(
-              shown: showBottomBar.value,
-              builder: (_, fraction, _) => buildLayout(fraction),
-            ),
-          );
+        final Widget mainLayout;
+        if (bottomNav != null && _mainController.hideBottomBar) {
+          if (_mainController.barOffset case final barOffset?) {
+            mainLayout = SignalBuilder(
+              builder: (_) => buildLayout(barOffset.value / Style.topBarHeight),
+            );
+          } else if (_mainController.showBottomBar case final showBottomBar?) {
+            mainLayout = SignalBuilder(
+              builder: (_) => BottomNavHideTransition(
+                shown: showBottomBar.value,
+                builder: (_, fraction, _) => buildLayout(fraction),
+              ),
+            );
+          } else {
+            mainLayout = buildLayout(0);
+          }
         } else {
           mainLayout = buildLayout(0);
         }
-      } else {
-        mainLayout = buildLayout(0);
-      }
-      child = Material(
-        child: Pref.enableGradientBg
-            ? Stack(
-                children: [
-                  Positioned.fill(child: _gradientBg()),
-                  mainLayout,
-                ],
-              )
-            : mainLayout,
-      );
-
-      if (PlatformUtils.isMobile) {
-        return AnnotatedRegion<SystemUiOverlayStyle>(
-          value: SystemUiOverlayStyle(
-            statusBarColor: Colors.transparent,
-            statusBarBrightness: _colorScheme.brightness,
-            statusBarIconBrightness: _colorScheme.brightness.reverse,
-            systemStatusBarContrastEnforced: false,
-            systemNavigationBarColor: Colors.transparent,
-            systemNavigationBarIconBrightness: _colorScheme.brightness.reverse,
-          ),
-          child: child,
+        child = Material(
+          child: Pref.enableGradientBg
+              ? Stack(
+                  children: [
+                    Positioned.fill(child: _gradientBg()),
+                    mainLayout,
+                  ],
+                )
+              : mainLayout,
         );
-      }
 
-      return child;
-    });
+        if (PlatformUtils.isMobile) {
+          return AnnotatedRegion<SystemUiOverlayStyle>(
+            value: SystemUiOverlayStyle(
+              statusBarColor: Colors.transparent,
+              statusBarBrightness: _colorScheme.brightness,
+              statusBarIconBrightness: _colorScheme.brightness.reverse,
+              systemStatusBarContrastEnforced: false,
+              systemNavigationBarColor: Colors.transparent,
+              systemNavigationBarIconBrightness:
+                  _colorScheme.brightness.reverse,
+            ),
+            child: child,
+          );
+        }
+
+        return child;
+      },
+    );
   }
 
   /// 决定这一帧用底栏还是侧边栏。
@@ -458,17 +462,19 @@ class _MainAppState extends PopScopeState<MainApp>
   Widget _buildIcon({required NavigationBarType type, bool selected = false}) {
     final icon = selected ? type.selectIcon : type.icon;
     return type == .dynamics
-        ? Obx(() {
-            final dynCount = _mainController.dynCount.value;
-            return Badge(
-              isLabelVisible: dynCount > 0,
-              label: _mainController.dynamicBadgeMode == .number
-                  ? Text(dynCount.toString())
-                  : null,
-              padding: const .symmetric(horizontal: 6),
-              child: icon,
-            );
-          })
+        ? SignalBuilder(
+            builder: (_) {
+              final dynCount = _mainController.dynCount.value;
+              return Badge(
+                isLabelVisible: dynCount > 0,
+                label: _mainController.dynamicBadgeMode == .number
+                    ? Text(dynCount.toString())
+                    : null,
+                padding: const .symmetric(horizontal: 6),
+                child: icon,
+              );
+            },
+          )
         : icon;
   }
 

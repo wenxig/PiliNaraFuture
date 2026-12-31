@@ -1,26 +1,28 @@
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/router/navigation.dart';
-
 import 'dart:math';
+
+import 'package:flutter/services.dart' show SystemUiOverlayStyle;
+import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart' hide ListTile;
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
 import 'package:pilinarafuture/common/assets.dart';
 import 'package:pilinarafuture/common/widgets/flutter/list_tile.dart';
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
+import 'package:pilinarafuture/common/widgets/image/platform_image.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart';
 import 'package:pilinarafuture/common/widgets/sliver/trending_header.dart';
+import 'package:pilinarafuture/design/image_dimensions.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/search/search_trending/list.dart';
 import 'package:pilinarafuture/pages/search_trending/controller.dart';
+import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/color_utils.dart';
 import 'package:pilinarafuture/utils/extension/get_ext.dart';
-import 'package:pilinarafuture/design/image_dimensions.dart';
 import 'package:pilinarafuture/utils/extension/size_ext.dart';
 import 'package:pilinarafuture/utils/image_utils.dart';
-import 'package:pilinarafuture/common/widgets/image/platform_image.dart';
-import 'package:flutter/services.dart' show SystemUiOverlayStyle;
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart' hide ListTile;
 
 class SearchTrendingPage extends StatefulWidget {
   const SearchTrendingPage({super.key});
@@ -33,7 +35,7 @@ class _SearchTrendingPageState extends State<SearchTrendingPage> {
   final _controller = Get.putOrFind(SearchTrendingController.new);
 
   late double _offset;
-  final RxDouble _scrollRatio = 0.0.obs;
+  final Signal<double> _scrollRatio = signal(0.0);
 
   @override
   Widget build(BuildContext context) {
@@ -59,7 +61,7 @@ class _SearchTrendingPageState extends State<SearchTrendingPage> {
                     slivers: [
                       TrendingHeader(
                         offset: _offset,
-                        onScrollRatioChanged: _scrollRatio.call,
+                        onScrollRatioChanged: _scrollRatio.set,
                         child: Image.asset(
                           width: width,
                           height: height,
@@ -71,8 +73,8 @@ class _SearchTrendingPageState extends State<SearchTrendingPage> {
                       ),
                       SliverPadding(
                         padding: .only(bottom: padding.bottom + 100),
-                        sliver: Obx(
-                          () =>
+                        sliver: SignalBuilder(
+                          builder: (_) =>
                               _buildBody(theme, _controller.loadingState.value),
                         ),
                       ),
@@ -86,38 +88,40 @@ class _SearchTrendingPageState extends State<SearchTrendingPage> {
             left: 0,
             top: 0,
             right: 0,
-            child: Obx(() {
-              final scrollRatio = _scrollRatio.value;
-              final flag = maxWidth > width || scrollRatio >= 0.5;
-              return AppBar(
-                title: Opacity(
-                  opacity: scrollRatio,
-                  child: Text(
-                    tr('pages.search_trending.view.text_70663646'),
-                    style: TextStyle(color: flag ? null : Colors.white),
+            child: SignalBuilder(
+              builder: (_) {
+                final scrollRatio = _scrollRatio.value;
+                final flag = maxWidth > width || scrollRatio >= 0.5;
+                return AppBar(
+                  title: Opacity(
+                    opacity: scrollRatio,
+                    child: Text(
+                      tr('pages.search_trending.view.text_70663646'),
+                      style: TextStyle(color: flag ? null : Colors.white),
+                    ),
                   ),
-                ),
-                backgroundColor: theme.colorScheme.surface.withValues(
-                  alpha: scrollRatio,
-                ),
-                foregroundColor: flag ? null : Colors.white,
-                systemOverlayStyle: flag
-                    ? null
-                    : const SystemUiOverlayStyle(
-                        statusBarBrightness: Brightness.dark,
-                        statusBarIconBrightness: Brightness.light,
-                      ),
-                shape: scrollRatio == 1
-                    ? Border(
-                        bottom: BorderSide(
-                          color: theme.colorScheme.outline.withValues(
-                            alpha: 0.1,
-                          ),
+                  backgroundColor: theme.colorScheme.surface.withValues(
+                    alpha: scrollRatio,
+                  ),
+                  foregroundColor: flag ? null : Colors.white,
+                  systemOverlayStyle: flag
+                      ? null
+                      : const SystemUiOverlayStyle(
+                          statusBarBrightness: Brightness.dark,
+                          statusBarIconBrightness: Brightness.light,
                         ),
-                      )
-                    : null,
-              );
-            }),
+                  shape: scrollRatio == 1
+                      ? Border(
+                          bottom: BorderSide(
+                            color: theme.colorScheme.outline.withValues(
+                              alpha: 0.1,
+                            ),
+                          ),
+                        )
+                      : null,
+                );
+              },
+            ),
           ),
         ],
       ),

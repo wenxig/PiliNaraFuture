@@ -1,9 +1,23 @@
-import 'package:pilinarafuture/common/app_motion.dart';
-import 'package:pilinarafuture/common/widgets/expandable.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/common/widgets/dialog/dialog.dart';
-import 'package:pilinarafuture/utils/platform_utils.dart';
+import 'package:flutter/foundation.dart' show clampDouble;
+import 'package:flutter/gestures.dart'
+    show PointerScrollEvent, PointerSignalEvent;
+import 'package:flutter/rendering.dart' show ScrollDirection;
+import 'package:flutter/services.dart';
+import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
+import 'package:flutter_markdown_plus_latex/flutter_markdown_plus_latex.dart';
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+import 'package:get/get.dart';
+import 'package:markdown/markdown.dart' as md;
+import 'package:material_ui/material_ui.dart' hide TextField;
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
+import 'package:pilinarafuture/common/app_motion.dart';
+import 'package:pilinarafuture/common/widgets/dialog/dialog.dart';
+import 'package:pilinarafuture/common/widgets/expandable.dart';
+import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
+import 'package:pilinarafuture/common/widgets/flutter/text_field/controller.dart';
+import 'package:pilinarafuture/common/widgets/flutter/text_field/text_field.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/page.dart';
 import 'package:pilinarafuture/pages/ai_chat/controller.dart';
 import 'package:pilinarafuture/pages/ai_chat/models.dart';
@@ -12,21 +26,9 @@ import 'package:pilinarafuture/pages/common/slide/common_slide_page.dart';
 import 'package:pilinarafuture/pages/video/controller.dart';
 import 'package:pilinarafuture/pages/video/introduction/ugc/controller.dart';
 import 'package:pilinarafuture/services/ai_chat/ai_chat_service.dart';
+import 'package:pilinarafuture/state/signals.dart';
+import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
-import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
-import 'package:pilinarafuture/common/widgets/flutter/text_field/controller.dart';
-import 'package:pilinarafuture/common/widgets/flutter/text_field/text_field.dart';
-import 'package:material_ui/material_ui.dart' hide TextField;
-import 'package:flutter/services.dart';
-import 'package:flutter/foundation.dart' show clampDouble;
-import 'package:flutter/gestures.dart'
-    show PointerScrollEvent, PointerSignalEvent;
-import 'package:flutter/rendering.dart' show ScrollDirection;
-import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
-import 'package:flutter_markdown_plus_latex/flutter_markdown_plus_latex.dart';
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
-import 'package:markdown/markdown.dart' as md;
 
 class AiChatPage extends CommonSlidePage {
   const AiChatPage({super.key, required this.heroTag});
@@ -403,29 +405,31 @@ class _AiChatPageState extends State<AiChatPage>
                   ),
                   _buildCollapsedPartPill(theme),
                   const Spacer(),
-                  Obx(() {
-                    if (chatCtl.messages.isNotEmpty) {
-                      return TextButton.icon(
-                        onPressed: () async {
-                          if (await showConfirmDialog(
-                                context: context,
-                                title: Text(tr('aiChat.confirmClear')),
-                              ) &&
-                              mounted) {
-                            chatCtl.clearMessages();
-                          }
-                        },
-                        style: _isCompact
-                            ? TextButton.styleFrom(
-                                visualDensity: VisualDensity.compact,
-                              )
-                            : null,
-                        icon: const Icon(Icons.delete_outline, size: 18),
-                        label: Text(tr('pages.ai_chat.view.text_cb5d682b')),
-                      );
-                    }
-                    return const SizedBox.shrink();
-                  }),
+                  SignalBuilder(
+                    builder: (_) {
+                      if (chatCtl.messages.isNotEmpty) {
+                        return TextButton.icon(
+                          onPressed: () async {
+                            if (await showConfirmDialog(
+                                  context: context,
+                                  title: Text(tr('aiChat.confirmClear')),
+                                ) &&
+                                mounted) {
+                              chatCtl.clearMessages();
+                            }
+                          },
+                          style: _isCompact
+                              ? TextButton.styleFrom(
+                                  visualDensity: VisualDensity.compact,
+                                )
+                              : null,
+                          icon: const Icon(Icons.delete_outline, size: 18),
+                          label: Text(tr('pages.ai_chat.view.text_cb5d682b')),
+                        );
+                      }
+                      return const SizedBox.shrink();
+                    },
+                  ),
                 ],
               ),
             ),
@@ -439,8 +443,8 @@ class _AiChatPageState extends State<AiChatPage>
                 children: [
                   _buildModelPicker(),
                   _buildPromptBar(theme),
-                  Obx(
-                    () => chatCtl.isMultiPart
+                  SignalBuilder(
+                    builder: (_) => chatCtl.isMultiPart
                         ? _buildPartContextRibbon(theme)
                         : const SizedBox.shrink(),
                   ),
@@ -449,26 +453,28 @@ class _AiChatPageState extends State<AiChatPage>
                     duration: const Duration(milliseconds: 220),
                     curve: Curves.easeOutCubic,
                     alignment: Alignment.topCenter,
-                    child: Obx(() {
-                      if (!chatCtl.subtitleWarning.value) {
-                        return const SizedBox.shrink();
-                      }
-                      return Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 6,
-                        ),
-                        color: colorScheme.errorContainer,
-                        child: Text(
-                          tr('pages.ai_chat.view.text_bdeac850'),
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: colorScheme.onErrorContainer,
+                    child: SignalBuilder(
+                      builder: (_) {
+                        if (!chatCtl.subtitleWarning.value) {
+                          return const SizedBox.shrink();
+                        }
+                        return Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 6,
                           ),
-                        ),
-                      );
-                    }),
+                          color: colorScheme.errorContainer,
+                          child: Text(
+                            tr('pages.ai_chat.view.text_bdeac850'),
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: colorScheme.onErrorContainer,
+                            ),
+                          ),
+                        );
+                      },
+                    ),
                   ),
                 ],
               ),
@@ -477,8 +483,8 @@ class _AiChatPageState extends State<AiChatPage>
             Expanded(child: enableSlide ? slideList() : buildList()),
 
             // Input bar
-            Obx(
-              () => _collapsibleBar(
+            SignalBuilder(
+              builder: (_) => _collapsibleBar(
                 slideUp: false,
                 keepVisible: chatCtl.isRequesting.value,
                 child: _buildInputBar(theme),
@@ -545,24 +551,26 @@ class _AiChatPageState extends State<AiChatPage>
   }
 
   Widget _buildModelPicker() {
-    return Obx(() {
-      final profile = chatCtl.currentProfile;
-      final model = profile['model'] ?? '';
-      final label = model.isEmpty
-          ? tr('pages.ai_chat.view.label_1afed6a8')
-          : model;
-      return Align(
-        alignment: Alignment.centerLeft,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: TextButton.icon(
-            onPressed: chatCtl.isRequesting.value ? null : _selectModel,
-            icon: const Icon(Icons.smart_toy_outlined, size: 18),
-            label: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
+    return SignalBuilder(
+      builder: (_) {
+        final profile = chatCtl.currentProfile;
+        final model = profile['model'] ?? '';
+        final label = model.isEmpty
+            ? tr('pages.ai_chat.view.label_1afed6a8')
+            : model;
+        return Align(
+          alignment: Alignment.centerLeft,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: TextButton.icon(
+              onPressed: chatCtl.isRequesting.value ? null : _selectModel,
+              icon: const Icon(Icons.smart_toy_outlined, size: 18),
+              label: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
+            ),
           ),
-        ),
-      );
-    });
+        );
+      },
+    );
   }
 
   Widget _buildPromptBar(ThemeData theme) {
@@ -583,38 +591,40 @@ class _AiChatPageState extends State<AiChatPage>
                 : _buildTemplateSelector(theme),
           ),
           const SizedBox(width: 12),
-          Obx(() {
-            final requesting = chatCtl.isRequesting.value;
-            final hasContext = chatCtl.hasVideoContext.value;
-            final hasSubs = chatCtl.hasSubtitles;
-            final multiPart = chatCtl.isMultiPart;
-            return Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (!multiPart && (!hasContext || !hasSubs))
-                  Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: IconButton(
-                      onPressed: (requesting || hasContext)
-                          ? null
-                          : () => chatCtl.loadVideoContext(),
-                      icon: Icon(Icons.post_add, size: _isCompact ? 18 : 22),
-                      tooltip: tr('pages.ai_chat.view.tooltip_6e6da479'),
+          SignalBuilder(
+            builder: (_) {
+              final requesting = chatCtl.isRequesting.value;
+              final hasContext = chatCtl.hasVideoContext.value;
+              final hasSubs = chatCtl.hasSubtitles;
+              final multiPart = chatCtl.isMultiPart;
+              return Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (!multiPart && (!hasContext || !hasSubs))
+                    Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: IconButton(
+                        onPressed: (requesting || hasContext)
+                            ? null
+                            : () => chatCtl.loadVideoContext(),
+                        icon: Icon(Icons.post_add, size: _isCompact ? 18 : 22),
+                        tooltip: tr('pages.ai_chat.view.tooltip_6e6da479'),
+                      ),
                     ),
+                  FilledButton.icon(
+                    onPressed: requesting ? null : _sendSelectedPrompt,
+                    style: _isCompact
+                        ? FilledButton.styleFrom(
+                            visualDensity: VisualDensity.compact,
+                          )
+                        : null,
+                    icon: const Icon(Icons.play_arrow, size: 20),
+                    label: Text(tr('pages.ai_chat.view.text_2af437d3')),
                   ),
-                FilledButton.icon(
-                  onPressed: requesting ? null : _sendSelectedPrompt,
-                  style: _isCompact
-                      ? FilledButton.styleFrom(
-                          visualDensity: VisualDensity.compact,
-                        )
-                      : null,
-                  icon: const Icon(Icons.play_arrow, size: 20),
-                  label: Text(tr('pages.ai_chat.view.text_2af437d3')),
-                ),
-              ],
-            );
-          }),
+                ],
+              );
+            },
+          ),
         ],
       ),
     );
@@ -711,76 +721,85 @@ class _AiChatPageState extends State<AiChatPage>
 
   Widget _buildContent(ThemeData theme) {
     final colorScheme = theme.colorScheme;
-    return Obx(() {
-      final msgs = chatCtl.messages;
+    return SignalBuilder(
+      builder: (_) {
+        final msgs = chatCtl.messages;
 
-      // Empty state
-      if (msgs.isEmpty) {
-        return Center(
-          child: Padding(
-            padding: const EdgeInsets.all(32),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(Icons.auto_awesome, size: 48, color: colorScheme.outline),
-                const SizedBox(height: 16),
-                Text(
-                  chatCtl.isMultiPart
-                      ? tr('sync.partStatus', [
-                          chatCtl.currentPartPage,
-                          chatCtl.videoParts.length,
-                        ])
-                      : chatCtl.hasVideoContext.value
-                      ? tr('pages.ai_chat.view.text_fd514172')
-                      : chatCtl.hasSubtitles
-                      ? tr('pages.ai_chat.view.text_c5836bd5')
-                      : tr('pages.ai_chat.view.text_a2514ada'),
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: colorScheme.outline, height: 1.5),
-                ),
-              ],
+        // Empty state
+        if (msgs.isEmpty) {
+          return Center(
+            child: Padding(
+              padding: const EdgeInsets.all(32),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.auto_awesome,
+                    size: 48,
+                    color: colorScheme.outline,
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    chatCtl.isMultiPart
+                        ? tr('sync.partStatus', [
+                            chatCtl.currentPartPage,
+                            chatCtl.videoParts.length,
+                          ])
+                        : chatCtl.hasVideoContext.value
+                        ? tr('pages.ai_chat.view.text_fd514172')
+                        : chatCtl.hasSubtitles
+                        ? tr('pages.ai_chat.view.text_c5836bd5')
+                        : tr('pages.ai_chat.view.text_a2514ada'),
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: colorScheme.outline, height: 1.5),
+                  ),
+                ],
+              ),
             ),
+          );
+        }
+
+        _scrollToBottom();
+
+        return NotificationListener<ScrollNotification>(
+          onNotification: _onScrollNotification,
+          child: Stack(
+            children: [
+              ListView.builder(
+                controller: _scrollCtl,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 8,
+                ),
+                itemCount: msgs.length,
+                itemBuilder: (context, index) {
+                  final msg = msgs[index];
+                  if (msg.isDivider) return _buildDivider(msg, theme);
+                  if (msg.role == 'user') {
+                    final displayText = msg.templateName != null
+                        ? '/${msg.templateName}'
+                        : msg.content;
+                    return _buildUserMessage(displayText, theme);
+                  }
+                  return _buildAssistantMessage(msg, theme);
+                },
+              ),
+              if (!_isAtBottom)
+                Positioned(
+                  right: 16,
+                  bottom: 16,
+                  child: FloatingActionButton.small(
+                    heroTag: null,
+                    tooltip: tr('pages.ai_chat.view.tooltip_1c59875d'),
+                    onPressed: _jumpToLatest,
+                    child: const Icon(Icons.keyboard_arrow_down_rounded),
+                  ),
+                ),
+            ],
           ),
         );
-      }
-
-      _scrollToBottom();
-
-      return NotificationListener<ScrollNotification>(
-        onNotification: _onScrollNotification,
-        child: Stack(
-          children: [
-            ListView.builder(
-              controller: _scrollCtl,
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              itemCount: msgs.length,
-              itemBuilder: (context, index) {
-                final msg = msgs[index];
-                if (msg.isDivider) return _buildDivider(msg, theme);
-                if (msg.role == 'user') {
-                  final displayText = msg.templateName != null
-                      ? '/${msg.templateName}'
-                      : msg.content;
-                  return _buildUserMessage(displayText, theme);
-                }
-                return _buildAssistantMessage(msg, theme);
-              },
-            ),
-            if (!_isAtBottom)
-              Positioned(
-                right: 16,
-                bottom: 16,
-                child: FloatingActionButton.small(
-                  heroTag: null,
-                  tooltip: tr('pages.ai_chat.view.tooltip_1c59875d'),
-                  onPressed: _jumpToLatest,
-                  child: const Icon(Icons.keyboard_arrow_down_rounded),
-                ),
-              ),
-          ],
-        ),
-      );
-    });
+      },
+    );
   }
 
   Widget _buildDivider(ChatMessage msg, ThemeData theme) {
@@ -819,72 +838,74 @@ class _AiChatPageState extends State<AiChatPage>
       valueListenable: _barCollapse,
       builder: (context, progress, _) {
         final visible = progress > 0.55;
-        return Obx(() {
-          if (!chatCtl.isMultiPart) return const SizedBox.shrink();
-          final total = chatCtl.videoParts.length;
-          final loadedCount = chatCtl.loadedParts.length;
-          final curUnloaded = !chatCtl.isCurrentPartLoaded;
-          final requesting = chatCtl.isRequesting.value;
-          return IgnorePointer(
-            ignoring: !visible,
-            child: AnimatedOpacity(
-              opacity: visible ? 1.0 : 0.0,
-              duration: const Duration(milliseconds: 180),
-              curve: Curves.easeOut,
-              child: AnimatedScale(
-                scale: visible ? 1.0 : 0.9,
-                duration: const Duration(milliseconds: 220),
-                curve: Curves.easeOutBack,
-                child: Material(
-                  color: curUnloaded
-                      ? colorScheme.primaryContainer
-                      : colorScheme.secondaryContainer,
-                  borderRadius: BorderRadius.circular(99),
-                  child: InkWell(
-                    onTap: requesting ? null : _showPartPickerSheet,
+        return SignalBuilder(
+          builder: (_) {
+            if (!chatCtl.isMultiPart) return const SizedBox.shrink();
+            final total = chatCtl.videoParts.length;
+            final loadedCount = chatCtl.loadedParts.length;
+            final curUnloaded = !chatCtl.isCurrentPartLoaded;
+            final requesting = chatCtl.isRequesting.value;
+            return IgnorePointer(
+              ignoring: !visible,
+              child: AnimatedOpacity(
+                opacity: visible ? 1.0 : 0.0,
+                duration: const Duration(milliseconds: 180),
+                curve: Curves.easeOut,
+                child: AnimatedScale(
+                  scale: visible ? 1.0 : 0.9,
+                  duration: const Duration(milliseconds: 220),
+                  curve: Curves.easeOutBack,
+                  child: Material(
+                    color: curUnloaded
+                        ? colorScheme.primaryContainer
+                        : colorScheme.secondaryContainer,
                     borderRadius: BorderRadius.circular(99),
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(9, 4, 5, 4),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          if (curUnloaded) ...[
-                            Container(
-                              width: 6,
-                              height: 6,
-                              decoration: BoxDecoration(
-                                color: colorScheme.primary,
-                                shape: BoxShape.circle,
+                    child: InkWell(
+                      onTap: requesting ? null : _showPartPickerSheet,
+                      borderRadius: BorderRadius.circular(99),
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(9, 4, 5, 4),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (curUnloaded) ...[
+                              Container(
+                                width: 6,
+                                height: 6,
+                                decoration: BoxDecoration(
+                                  color: colorScheme.primary,
+                                  shape: BoxShape.circle,
+                                ),
+                              ),
+                              const SizedBox(width: 4),
+                            ],
+                            Text(
+                              tr('sync.partCount', [loadedCount, total]),
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w600,
+                                color: curUnloaded
+                                    ? colorScheme.onPrimaryContainer
+                                    : colorScheme.onSecondaryContainer,
                               ),
                             ),
-                            const SizedBox(width: 4),
-                          ],
-                          Text(
-                            tr('sync.partCount', [loadedCount, total]),
-                            style: TextStyle(
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w600,
+                            Icon(
+                              Icons.keyboard_arrow_down_rounded,
+                              size: 16,
                               color: curUnloaded
                                   ? colorScheme.onPrimaryContainer
                                   : colorScheme.onSecondaryContainer,
                             ),
-                          ),
-                          Icon(
-                            Icons.keyboard_arrow_down_rounded,
-                            size: 16,
-                            color: curUnloaded
-                                ? colorScheme.onPrimaryContainer
-                                : colorScheme.onSecondaryContainer,
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
                   ),
                 ),
               ),
-            ),
-          );
-        });
+            );
+          },
+        );
       },
     );
   }
@@ -1175,7 +1196,7 @@ class _AiChatPageState extends State<AiChatPage>
                 if (msg.hasReasoning) ...[
                   _ReasoningBlock(
                     msg: msg,
-                    onChanged: chatCtl.messages.refresh,
+                    onChanged: chatCtl.messages.notifyMutation,
                     onOuterScrollBy: _scrollOuterBy,
                     isOuterAtBottom: () => _isAtBottom,
                     onInnerWheelConsumed: () => _reasoningWheelConsumed = true,
@@ -1488,32 +1509,36 @@ class _AiChatPageState extends State<AiChatPage>
             ),
           ),
           const SizedBox(width: 8),
-          Obx(() {
-            final requesting = chatCtl.isRequesting.value;
-            return IconButton.filled(
-              onPressed: requesting ? chatCtl.cancelRequest : _sendCustomPrompt,
-              tooltip: requesting
-                  ? tr('pages.ai_chat.view.tooltip_9ad0aac3')
-                  : tr('pages.ai_chat.view.tooltip_edecf0ae'),
-              icon: requesting
-                  ? SizedBox.square(
-                      dimension: 24,
-                      child: Stack(
-                        alignment: Alignment.center,
-                        children: [
-                          Positioned.fill(
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: colorScheme.onPrimary,
+          SignalBuilder(
+            builder: (_) {
+              final requesting = chatCtl.isRequesting.value;
+              return IconButton.filled(
+                onPressed: requesting
+                    ? chatCtl.cancelRequest
+                    : _sendCustomPrompt,
+                tooltip: requesting
+                    ? tr('pages.ai_chat.view.tooltip_9ad0aac3')
+                    : tr('pages.ai_chat.view.tooltip_edecf0ae'),
+                icon: requesting
+                    ? SizedBox.square(
+                        dimension: 24,
+                        child: Stack(
+                          alignment: Alignment.center,
+                          children: [
+                            Positioned.fill(
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: colorScheme.onPrimary,
+                              ),
                             ),
-                          ),
-                          const Icon(Icons.stop_rounded, size: 16),
-                        ],
-                      ),
-                    )
-                  : const Icon(Icons.send),
-            );
-          }),
+                            const Icon(Icons.stop_rounded, size: 16),
+                          ],
+                        ),
+                      )
+                    : const Icon(Icons.send),
+              );
+            },
+          ),
         ],
       ),
     );

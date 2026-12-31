@@ -1,10 +1,15 @@
-import 'package:pilinarafuture/design/load_feedback.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart' hide TextField;
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
 import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/button/toolbar_icon_button.dart';
 import 'package:pilinarafuture/common/widgets/flutter/text_field/text_field.dart';
 import 'package:pilinarafuture/common/widgets/view_safe_area.dart';
+import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/http/live.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/pages/common/publish/common_rich_text_pub_page.dart';
 import 'package:pilinarafuture/pages/fans_medal/controller.dart';
 import 'package:pilinarafuture/pages/fans_medal/medal_setting_mixin.dart';
@@ -13,9 +18,6 @@ import 'package:pilinarafuture/pages/live_emote/view.dart';
 import 'package:pilinarafuture/pages/live_room/controller.dart';
 import 'package:pilinarafuture/pages/live_room/medal/medal_mixin.dart';
 import 'package:pilinarafuture/pages/member/widget/medal_widget.dart';
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart' hide TextField;
 
 class LiveSendDmPanel extends CommonRichTextPubPage {
   final LiveRoomController liveRoomController;
@@ -50,35 +52,37 @@ class _ReplyPageState extends CommonRichTextPubPageState<LiveSendDmPanel>
 
   Widget get fansMedalBtn {
     if (!liveController.isMainLogin) return const SizedBox.shrink();
-    return Obx(() {
-      final medal = liveController.medal.value;
-      if (medal == null) {
-        return ToolbarIconButton(
-          tooltip: tr('pages.live_room.send_danmaku.view.tooltip_c466d326'),
-          selected: false,
-          icon: const Icon(Icons.workspace_premium_outlined, size: 22),
-          onPressed: showMedalDialog,
-        );
-      }
-      return Tooltip(
-        message: tr('pages.live_room.send_danmaku.view.message_c466d326'),
-        child: Material(
-          type: MaterialType.transparency,
-          borderRadius: Style.mdRadius,
-          child: InkWell(
+    return SignalBuilder(
+      builder: (_) {
+        final medal = liveController.medal.value;
+        if (medal == null) {
+          return ToolbarIconButton(
+            tooltip: tr('pages.live_room.send_danmaku.view.tooltip_c466d326'),
+            selected: false,
+            icon: const Icon(Icons.workspace_premium_outlined, size: 22),
+            onPressed: showMedalDialog,
+          );
+        }
+        return Tooltip(
+          message: tr('pages.live_room.send_danmaku.view.message_c466d326'),
+          child: Material(
+            type: MaterialType.transparency,
             borderRadius: Style.mdRadius,
-            onTap: showMedalDialog,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
-              child: MedalWidget.fromMedalInfo(
-                medal: medal,
-                padding: MedalWidget.mediumPadding,
+            child: InkWell(
+              borderRadius: Style.mdRadius,
+              onTap: showMedalDialog,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+                child: MedalWidget.fromMedalInfo(
+                  medal: medal,
+                  padding: MedalWidget.mediumPadding,
+                ),
               ),
             ),
           ),
-        ),
-      );
-    });
+        );
+      },
+    );
   }
 
   @override
@@ -173,8 +177,8 @@ class _ReplyPageState extends CommonRichTextPubPageState<LiveSendDmPanel>
               mainAxisSize: MainAxisSize.min,
               children: [emojiBtn, const SizedBox(width: 4), fansMedalBtn],
             ),
-            Obx(
-              () => FilledButton.tonal(
+            SignalBuilder(
+              builder: (_) => FilledButton.tonal(
                 onPressed: enablePublish.value ? onPublishThrottle : null,
                 style: FilledButton.styleFrom(
                   visualDensity: .compact,

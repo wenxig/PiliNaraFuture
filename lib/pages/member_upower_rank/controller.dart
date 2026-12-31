@@ -4,7 +4,7 @@ import 'package:pilinarafuture/models_new/upower_rank/data.dart';
 import 'package:pilinarafuture/models_new/upower_rank/level_info.dart';
 import 'package:pilinarafuture/models_new/upower_rank/rank_info.dart';
 import 'package:pilinarafuture/pages/common/common_list_controller.dart';
-import 'package:get/get.dart';
+import 'package:pilinarafuture/state/signals.dart';
 
 class UpowerRankController
     extends CommonListController<UpowerRankData, UpowerRankInfo> {
@@ -16,7 +16,7 @@ class UpowerRankController
   final String upMid;
   final int? privilegeType;
 
-  late final Rx<List<LevelInfo>?> tabs = Rx<List<LevelInfo>?>(null);
+  late final Signal<List<LevelInfo>?> tabs = Signal<List<LevelInfo>?>(null);
 
   @override
   void onInit() {

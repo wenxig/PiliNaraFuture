@@ -1,10 +1,16 @@
 import 'dart:async';
 import 'dart:collection';
 
+import 'package:extended_nested_scroll_view/extended_nested_scroll_view.dart';
+import 'package:fixnum/fixnum.dart';
+import 'package:flutter/scheduler.dart';
+import 'package:get/get.dart';
+import 'package:super_sliver_list/super_sliver_list.dart';
+
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
     show ReplyInfo, DetailListReply;
 import 'package:pilinarafuture/grpc/reply.dart';
-import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/models/common/reply/reply_sort_type.dart';
 import 'package:pilinarafuture/models_new/dynamic/dyn_mention/item.dart';
 import 'package:pilinarafuture/pages/common/publish/publish_route.dart';
@@ -12,13 +18,9 @@ import 'package:pilinarafuture/pages/common/reply/fold/reply_fold_mixin.dart';
 import 'package:pilinarafuture/pages/common/reply/reply_controller.dart';
 import 'package:pilinarafuture/pages/video/reply_new/view.dart';
 import 'package:pilinarafuture/pages/video/reply_reply/tree.dart';
+import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/id_utils.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
-import 'package:extended_nested_scroll_view/extended_nested_scroll_view.dart';
-import 'package:fixnum/fixnum.dart';
-import 'package:flutter/scheduler.dart';
-import 'package:get/get.dart';
-import 'package:super_sliver_list/super_sliver_list.dart';
 
 class VideoReplyReplyController extends ReplyController
     with
@@ -44,9 +46,9 @@ class VideoReplyReplyController extends ReplyController
   int replyType;
 
   bool hasRoot = false;
-  final firstFloor = Rxn<ReplyInfo>();
+  final firstFloor = Signal<ReplyInfo?>(null);
 
-  final index = RxnInt();
+  final index = Signal<int?>(null);
 
   final listController = ListController();
 
@@ -233,13 +235,13 @@ class VideoReplyReplyController extends ReplyController
     if (await _sendReply(replyItem) case final replyInfo?) {
       loadingState
         ..value.dataOrNull?.insert(index + 1, replyInfo)
-        ..refresh();
+        ..notifyMutation();
     }
   }
 
   Timer? _replyTimer;
   Future<void>? _inflightReply;
-  final progress = RxDouble(0);
+  final progress = Signal<double>(0);
 
   bool get inFetchReply => _replyTimer != null || _inflightReply != null;
 
@@ -281,9 +283,9 @@ class VideoReplyReplyController extends ReplyController
     await super.queryData(isRefresh);
     if (isEnd) {
       progress.value = 1;
-    } else if (count.rawValue > 0) {
+    } else if (count.peek() > 0) {
       progress.value =
-          (loadingState.rawValue.dataOrNull?.length ?? 0) / count.rawValue;
+          (loadingState.peek().dataOrNull?.length ?? 0) / count.peek();
     }
   }
 
@@ -301,13 +303,13 @@ class VideoReplyReplyController extends ReplyController
 
   @override
   void queryBySort() {
-    if (replyTree.rawValue != null) return;
+    if (replyTree.peek() != null) return;
     super.queryBySort();
   }
 
   @override
   Future<void> onRefresh() async {
-    if (replyTree.rawValue != null) return Future.syncValue(null);
+    if (replyTree.peek() != null) return Future.syncValue(null);
     if (_inflightReply != null) await _inflightReply;
     _cancelReplyTimer();
     return super.onRefresh();
@@ -320,10 +322,10 @@ class VideoReplyReplyController extends ReplyController
   }
 
   bool showReplyTree = false;
-  final replyTree = Rxn<ReplyTree>();
+  final replyTree = Signal<ReplyTree?>(null);
 
   void buildTree() {
-    final data = loadingState.rawValue.data!;
+    final data = loadingState.peek().data!;
     if (data.isEmpty) return;
     final seen = HashSet<Int64>();
     data.retainWhere((i) => seen.add(i.id));
@@ -331,7 +333,7 @@ class VideoReplyReplyController extends ReplyController
     replyTree.value = ReplyTree.build(
       data: data,
       seen: seen,
-      rootId: firstFloor.rawValue?.id ?? data.first.root,
+      rootId: firstFloor.peek()?.id ?? data.first.root,
       removed: removedReply,
       foldDepth: Pref.foldDepth,
     );
@@ -339,13 +341,13 @@ class VideoReplyReplyController extends ReplyController
 
   void toggleCollapseTree(int index) {
     replyTree
-      ..rawValue!.toggleCollapse(index)
-      ..refresh();
+      ..peek()!.toggleCollapse(index)
+      ..notifyMutation();
   }
 
   bool setIndexByTreeNode(int end, ReplyTreeNode? node) {
     if (node != null) {
-      final index = replyTree.rawValue!.reverseIdentityIndexOf(node, end);
+      final index = replyTree.peek()!.reverseIdentityIndexOf(node, end);
       if (index != -1) {
         this.index.value = index;
         jumpToItem(index);
@@ -358,10 +360,10 @@ class VideoReplyReplyController extends ReplyController
   Future<void> onReplyByTreeNode(int index, ReplyInfo replyItem) async {
     if (await _sendReply(replyItem) case final replyInfo?) {
       replyTree
-        ..rawValue!.appendLeaf(replyInfo, index)
-        ..refresh();
+        ..peek()!.appendLeaf(replyInfo, index)
+        ..notifyMutation();
 
-      final data = loadingState.rawValue.dataOrNull;
+      final data = loadingState.peek().dataOrNull;
       if (data != null) {
         final index = data.reverseIdentityIndexOf(replyItem);
         data.insert(index + 1, replyInfo);
@@ -371,10 +373,10 @@ class VideoReplyReplyController extends ReplyController
 
   void onRemoveByTreeNode(int index, ReplyInfo replyItem) {
     replyTree
-      ..rawValue!.remove(index)
-      ..refresh();
+      ..peek()!.remove(index)
+      ..notifyMutation();
 
-    final data = loadingState.rawValue.dataOrNull;
+    final data = loadingState.peek().dataOrNull;
     if (data != null) {
       final index = data.reverseIdentityIndexOf(replyItem);
       onRemove(index, replyItem, null);

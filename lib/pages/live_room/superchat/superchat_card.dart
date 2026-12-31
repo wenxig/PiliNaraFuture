@@ -1,15 +1,20 @@
-import 'package:pilinarafuture/common/widgets/flutter/morph_menu.dart';
-import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/router/navigation.dart';
-
 import 'dart:async' show Timer;
 
+import 'package:flutter/foundation.dart' show kDebugMode;
+import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
+import 'package:pilinarafuture/common/widgets/flutter/morph_menu.dart';
 import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
+import 'package:pilinarafuture/common/widgets/image/platform_image.dart';
+import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/common/widgets/selection_text.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/super_chat_time_type.dart';
 import 'package:pilinarafuture/models_new/live/live_superchat/item.dart';
 import 'package:pilinarafuture/pages/member/widget/medal_widget.dart';
+import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/app_scheme.dart';
 import 'package:pilinarafuture/utils/color_utils.dart';
 import 'package:pilinarafuture/utils/extension/iterable_ext.dart';
@@ -19,10 +24,6 @@ import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/utils/screenshot.dart';
 import 'package:pilinarafuture/utils/utils.dart';
-import 'package:pilinarafuture/common/widgets/image/platform_image.dart';
-import 'package:flutter/foundation.dart' show kDebugMode;
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
 
 part 'package:pilinarafuture/common/widgets/context_menu/live_menu_helper.dart';
 
@@ -48,7 +49,7 @@ class SuperChatCard extends StatefulWidget {
 
 class _SuperChatCardState extends State<SuperChatCard> {
   Timer? _timer;
-  RxInt? _remains;
+  Signal<int>? _remains;
 
   @override
   void initState() {
@@ -61,7 +62,7 @@ class _SuperChatCardState extends State<SuperChatCard> {
       final now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
       final offset = widget.item.endTime - now;
       if (offset > 0) {
-        _remains = offset.obs;
+        _remains = signal(offset);
         _startTimer();
       } else {
         _remove();
@@ -198,7 +199,7 @@ String _formatTime(int ts) {
 Widget _build({
   required SuperChatItem item,
   Function(Offset, SuperChatItem)? showMenu,
-  RxInt? remains,
+  Signal<int>? remains,
   bool showTime = false,
 }) {
   final bottomColor = ColourUtils.parseColor(item.backgroundBottomColor);
@@ -233,9 +234,9 @@ Widget _build({
   Widget price = Text("￥${item.price}", style: TextStyle(color: bottomColor));
   Widget? remains_;
   if (remains != null) {
-    remains_ = Obx(
-      () => Text(
-        remains.toString(),
+    remains_ = SignalBuilder(
+      builder: (_) => Text(
+        remains.value.toString(),
         style: const TextStyle(fontSize: 14, color: Colors.grey),
       ),
     );

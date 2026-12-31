@@ -1,14 +1,16 @@
 import 'dart:async' show unawaited;
 
+import 'package:collection/collection.dart';
+import 'package:get/get.dart';
+
 import 'package:pilinarafuture/models_new/download/bili_download_entry_info.dart';
 import 'package:pilinarafuture/models_new/download/download_folder.dart';
 import 'package:pilinarafuture/models_new/download/download_info.dart';
 import 'package:pilinarafuture/services/download/download_index.dart';
 import 'package:pilinarafuture/services/download/download_service.dart';
+import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/storage/boxes.dart';
 import 'package:pilinarafuture/utils/storage_key.dart';
-import 'package:collection/collection.dart';
-import 'package:get/get.dart';
 
 /// 文件夹里一个条目解析后的样子。
 ///
@@ -51,7 +53,7 @@ class DownloadFolderService extends GetxService {
   final flagNotifier = SetNotifier();
 
   /// 按用户排出的顺序暴露，UI 直接消费。
-  final folders = RxList<DownloadFolder>();
+  final folders = ListSignal<DownloadFolder>([]);
 
   final List<DownloadFolder> _records = <DownloadFolder>[];
   final List<String> _folderOrder = <String>[];

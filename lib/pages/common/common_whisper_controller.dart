@@ -1,14 +1,16 @@
+import 'package:fixnum/fixnum.dart';
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+
 import 'package:pilinarafuture/design/load_feedback.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/grpc/bilibili/app/im/v1.pb.dart'
     show SessionPageType, SessionId, Session;
 import 'package:pilinarafuture/grpc/im.dart';
-import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/http/msg.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/pages/common/common_list_controller.dart';
-import 'package:pilinarafuture/features/accounts/application/selection.dart';
-import 'package:fixnum/fixnum.dart';
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+import 'package:pilinarafuture/state/signals.dart';
 
 abstract class CommonWhisperController<R>
     extends CommonListController<R, Session> {
@@ -19,7 +21,7 @@ abstract class CommonWhisperController<R>
     if (res.isSuccess) {
       loadingState
         ..value.data!.removeAt(index)
-        ..refresh();
+        ..notifyMutation();
       SmartDialog.showToast(
         tr('pages.common.common_whisper_controller.showtoast_5223f91b'),
       );
@@ -44,7 +46,7 @@ abstract class CommonWhisperController<R>
       if (!isTop) {
         list.insert(0, list.removeAt(index));
       }
-      loadingState.refresh();
+      loadingState.notifyMutation();
       SmartDialog.showToast(
         tr('pages.common.common_whisper_controller.showtoast_3331c605', [
           isTop
@@ -65,7 +67,7 @@ abstract class CommonWhisperController<R>
     );
     if (res.isSuccess) {
       item.isMuted = !isMuted;
-      loadingState.refresh();
+      loadingState.notifyMutation();
       SmartDialog.showToast(
         tr('pages.common.common_whisper_controller.showtoast_c48405ac'),
       );
@@ -84,7 +86,7 @@ abstract class CommonWhisperController<R>
               item.clearUnread();
             }
           }
-          loadingState.refresh();
+          loadingState.notifyMutation();
         }
       }
       SmartDialog.showToast(

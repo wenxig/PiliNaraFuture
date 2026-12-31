@@ -1,12 +1,14 @@
-import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
 import 'package:pilinarafuture/common/widgets/sliver/sliver_floating_header.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/search/result.dart';
 import 'package:pilinarafuture/pages/search_panel/article/controller.dart';
 import 'package:pilinarafuture/pages/search_panel/article/widgets/item.dart';
 import 'package:pilinarafuture/pages/search_panel/view.dart';
 import 'package:pilinarafuture/utils/grid.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
 
 class SearchArticlePanel extends CommonSearchPanel {
   const SearchArticlePanel({
@@ -56,8 +58,8 @@ class _SearchArticlePanelState
         padding: const .fromLTRB(25, 0, 12, 4),
         child: Row(
           children: [
-            Obx(
-              () => Text(
+            SignalBuilder(
+              builder: (_) => Text(
                 tr('pages.search_panel.article.view.text_82bb152f', [
                   controller.articleOrderType.value.label,
                 ]),
@@ -66,8 +68,8 @@ class _SearchArticlePanelState
               ),
             ),
             const Spacer(),
-            Obx(
-              () => Text(
+            SignalBuilder(
+              builder: (_) => Text(
                 tr('pages.search_panel.article.view.text_0b4d4ff4', [
                   controller.articleZoneType!.value.label,
                 ]),
@@ -85,8 +87,8 @@ class _SearchArticlePanelState
                   padding: WidgetStatePropertyAll(EdgeInsets.zero),
                 ),
                 onPressed: () => controller.onShowFilterDialog(context),
-                icon: Obx(
-                  () => Icon(
+                icon: SignalBuilder(
+                  builder: (_) => Icon(
                     controller.includeKeywords.isNotEmpty ||
                             controller.excludeKeywords.isNotEmpty
                         ? Icons.filter_list

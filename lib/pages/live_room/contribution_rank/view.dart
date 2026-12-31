@@ -1,8 +1,12 @@
-import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
-import 'package:pilinarafuture/router/navigation.dart';
+import 'package:flutter/foundation.dart' show kDebugMode;
+import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart';
+import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show tabBarView;
 import 'package:pilinarafuture/common/widgets/view_sliver_safe_area.dart';
@@ -11,12 +15,10 @@ import 'package:pilinarafuture/models/common/live/live_contribution_rank_type.da
 import 'package:pilinarafuture/models_new/live/live_contribution_rank/item.dart';
 import 'package:pilinarafuture/pages/live_room/contribution_rank/controller.dart';
 import 'package:pilinarafuture/pages/member/widget/medal_widget.dart';
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/utils/color_utils.dart';
 import 'package:pilinarafuture/utils/extension/scroll_controller_ext.dart';
 import 'package:pilinarafuture/utils/utils.dart';
-import 'package:flutter/foundation.dart' show kDebugMode;
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
 
 class ContributionRankPanel extends StatefulWidget {
   const ContributionRankPanel({
@@ -139,8 +141,9 @@ class _ContributionRankTypeState extends State<_ContributionRankType>
           physics: const AlwaysScrollableScrollPhysics(),
           slivers: [
             ViewSliverSafeArea(
-              sliver: Obx(
-                () => _buildBody(showScore, _controller.loadingState.value),
+              sliver: SignalBuilder(
+                builder: (_) =>
+                    _buildBody(showScore, _controller.loadingState.value),
               ),
             ),
           ],

@@ -1,7 +1,11 @@
-import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart' hide DraggableScrollableSheet;
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show tabBarView;
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/dynamic/dynamics_type.dart';
 import 'package:pilinarafuture/models/common/dynamic/up_panel_position.dart';
 import 'package:pilinarafuture/models/dynamics/up.dart';
@@ -13,8 +17,6 @@ import 'package:pilinarafuture/pages/dynamics_tab/view.dart';
 import 'package:pilinarafuture/pages/main/controller.dart';
 import 'package:pilinarafuture/utils/extension/get_ext.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart' hide DraggableScrollableSheet;
 
 class DynamicsPage extends StatefulWidget {
   const DynamicsPage({super.key});
@@ -67,8 +69,9 @@ class _DynamicsPageState extends CommonPageState<DynamicsPage>
             }
             return false;
           },
-          child: Obx(
-            () => _buildUpPanel(_dynamicsController.loadingState.value),
+          child: SignalBuilder(
+            builder: (_) =>
+                _buildUpPanel(_dynamicsController.loadingState.value),
           ),
         ),
       ),

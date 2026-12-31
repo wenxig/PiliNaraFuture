@@ -1,4 +1,8 @@
-import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:flutter/foundation.dart' show kDebugMode;
+import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
 import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
@@ -7,6 +11,7 @@ import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show ReloadScrollPhysics;
 import 'package:pilinarafuture/common/widgets/sliver/sliver_floating_header.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/member/contribute_type.dart';
 import 'package:pilinarafuture/models_new/space/space_archive/item.dart';
 import 'package:pilinarafuture/pages/common/fab_mixin.dart';
@@ -15,9 +20,6 @@ import 'package:pilinarafuture/pages/member_video/controller.dart';
 import 'package:pilinarafuture/pages/member_video/widgets/member_video_filter_dialog.dart';
 import 'package:pilinarafuture/pages/member_video/widgets/video_card_h_member_video.dart';
 import 'package:pilinarafuture/utils/grid.dart';
-import 'package:flutter/foundation.dart' show kDebugMode;
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
 
 class MemberVideo extends StatefulWidget {
   const MemberVideo({
@@ -147,15 +149,17 @@ class _MemberVideoState extends State<MemberVideo>
       slivers: [
         SliverPadding(
           padding: EdgeInsets.only(bottom: padding.bottom + 100),
-          sliver: Obx(() => _buildBody(theme, _controller.loadingState.value)),
+          sliver: SignalBuilder(
+            builder: (_) => _buildBody(theme, _controller.loadingState.value),
+          ),
         ),
       ],
     );
     if (_controller.isVideo && _controller.fromViewAid?.isNotEmpty == true) {
       child = ScaffoldLayout(
         body: fabAnimWrapper(child: child),
-        fab: Obx(
-          () => !_controller.isLocating
+        fab: SignalBuilder(
+          builder: (_) => !_controller.isLocating
               ? SlideTransition(
                   position: fabAnimation,
                   child: Padding(
@@ -212,57 +216,59 @@ class _MemberVideoState extends State<MemberVideo>
   ) {
     return switch (loadingState) {
       Loading() => gridSkeleton,
-      Success() => Obx(() {
-        final list = _controller.filteredList;
-        if (list.isEmpty) {
-          if (_controller.isEnd) {
-            return _buildFilteredOutEnd(theme);
+      Success() => SignalBuilder(
+        builder: (_) {
+          final list = _controller.filteredList;
+          if (list.isEmpty) {
+            if (_controller.isEnd) {
+              return _buildFilteredOutEnd(theme);
+            }
+            if (_controller.hasActiveFilter) {
+              return _buildFilteredOutAutoLoading(theme);
+            }
+            return HttpError(onReload: _controller.onReload);
           }
-          if (_controller.hasActiveFilter) {
-            return _buildFilteredOutAutoLoading(theme);
+          final mediaQuery = MediaQuery.of(context);
+          // 过滤开启且未到底时，可见内容填不满当前页面就自动补载。
+          // 尾项回调只在最后一项被构建时触发，填不满一屏时最后一项不会被构建，
+          // 所以这里在列表构建后按视口尺寸单独调度。
+          if (_controller.hasActiveFilter &&
+              !_controller.isEnd &&
+              widget.type != .season) {
+            _controller.scheduleAutoLoadMore(
+              viewportHeight: mediaQuery.size.height,
+              crossAxisExtent: mediaQuery.size.width,
+            );
           }
-          return HttpError(onReload: _controller.onReload);
-        }
-        final mediaQuery = MediaQuery.of(context);
-        // 过滤开启且未到底时，可见内容填不满当前页面就自动补载。
-        // 尾项回调只在最后一项被构建时触发，填不满一屏时最后一项不会被构建，
-        // 所以这里在列表构建后按视口尺寸单独调度。
-        if (_controller.hasActiveFilter &&
-            !_controller.isEnd &&
-            widget.type != .season) {
-          _controller.scheduleAutoLoadMore(
-            viewportHeight: mediaQuery.size.height,
-            crossAxisExtent: mediaQuery.size.width,
-          );
-        }
-        return SliverMainAxisGroup(
-          slivers: [
-            _buildHeader(theme),
-            SliverGrid.builder(
-              gridDelegate: gridDelegate,
-              itemBuilder: (context, index) {
-                if (index == list.length - 1) {
-                  if (widget.type == .season) {
-                    // 合集类型无分页，到底即结束
-                  } else if (!_controller.hasActiveFilter) {
-                    _controller.onLoadMore();
-                  } else {
-                    // 过滤开启时尾项触发手动加载（节流），加载后自动重新过滤
-                    _controller.manualLoadMore();
+          return SliverMainAxisGroup(
+            slivers: [
+              _buildHeader(theme),
+              SliverGrid.builder(
+                gridDelegate: gridDelegate,
+                itemBuilder: (context, index) {
+                  if (index == list.length - 1) {
+                    if (widget.type == .season) {
+                      // 合集类型无分页，到底即结束
+                    } else if (!_controller.hasActiveFilter) {
+                      _controller.onLoadMore();
+                    } else {
+                      // 过滤开启时尾项触发手动加载（节流），加载后自动重新过滤
+                      _controller.manualLoadMore();
+                    }
                   }
-                }
-                return VideoCardHMemberVideo(
-                  videoItem: list[index],
-                  fromViewAid: _controller.fromViewAid,
-                );
-              },
-              itemCount: list.length,
-            ),
-            if (_controller.autoLoadPaused.value)
-              SliverToBoxAdapter(child: _buildAutoLoadPaused(theme)),
-          ],
-        );
-      }),
+                  return VideoCardHMemberVideo(
+                    videoItem: list[index],
+                    fromViewAid: _controller.fromViewAid,
+                  );
+                },
+                itemCount: list.length,
+              ),
+              if (_controller.autoLoadPaused.value)
+                SliverToBoxAdapter(child: _buildAutoLoadPaused(theme)),
+            ],
+          );
+        },
+      ),
       Failure(:final errMsg) => HttpError(
         errMsg: errMsg,
         onReload: _controller.onReload,
@@ -382,7 +388,7 @@ class _MemberVideoState extends State<MemberVideo>
   }
 
   Widget _buildFilterBtn(ThemeData theme) {
-    // 依赖父级 Obx（filterActive/filteredList）重建，弹窗关闭后 onFilterChanged 会刷新列表
+    // 依赖父级 订阅组件（filterActive/filteredList）重建，弹窗关闭后 onFilterChanged 会刷新列表
     return IconButton(
       tooltip: tr('pages.member_video.view.tooltip_b5f15473'),
       style: const ButtonStyle(
@@ -392,16 +398,18 @@ class _MemberVideoState extends State<MemberVideo>
         context,
         _controller.filter,
       ).whenComplete(_applyFilterFromDialog),
-      icon: Obx(() {
-        final hasFilter = _controller.filterActive.value;
-        return Icon(
-          hasFilter ? Icons.filter_list : Icons.filter_list_off,
-          size: 18,
-          color: hasFilter
-              ? theme.colorScheme.primary
-              : theme.colorScheme.secondary,
-        );
-      }),
+      icon: SignalBuilder(
+        builder: (_) {
+          final hasFilter = _controller.filterActive.value;
+          return Icon(
+            hasFilter ? Icons.filter_list : Icons.filter_list_off,
+            size: 18,
+            color: hasFilter
+                ? theme.colorScheme.primary
+                : theme.colorScheme.secondary,
+          );
+        },
+      ),
     );
   }
 

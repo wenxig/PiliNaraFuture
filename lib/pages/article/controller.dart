@@ -1,9 +1,14 @@
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+import 'package:get/get.dart';
+
 import 'package:pilinarafuture/design/load_feedback.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/accounts/application/balance.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/http/dynamics.dart';
 import 'package:pilinarafuture/http/fav.dart';
-import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/http/video.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/image_preview_type.dart';
 import 'package:pilinarafuture/models/dynamics/article_content_model.dart'
     show ArticleContentModel;
@@ -14,14 +19,11 @@ import 'package:pilinarafuture/models_new/dynamic/dyn_mention/item.dart';
 import 'package:pilinarafuture/pages/common/dyn/common_dyn_controller.dart';
 import 'package:pilinarafuture/pages/common/reply/reply_controller.dart';
 import 'package:pilinarafuture/pages/video/pay_coins/view.dart';
-import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/extension/get_ext.dart';
 import 'package:pilinarafuture/utils/extension/string_ext.dart';
-import 'package:pilinarafuture/features/accounts/application/balance.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/url_utils.dart';
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
 
 class ArticleController extends CommonDynController
     with
@@ -45,20 +47,20 @@ class ArticleController extends CommonDynController
   @override
   MentionItem? get mentionItem => summary.author?.mentionItem;
 
-  late final RxInt topIndex = 0.obs;
+  late final Signal<int> topIndex = signal(0);
 
   @override
   dynamic get sourceId => commentType == 12 ? 'cv$commentId' : id;
 
-  final RxBool isLoaded = false.obs;
+  final Signal<bool> isLoaded = signal(false);
   DynamicItemModel? opusData; // 标题信息从summary获取, 动态没有favorite
   ArticleViewData? articleData;
-  final stats = Rxn<ModuleStatModel>();
+  final stats = Signal<ModuleStatModel?>(null);
 
   ArticleController(this.params);
   final Map<String, String> params;
   // 投币数量（0/1/2）
-  final RxInt coinNum = 0.obs;
+  final Signal<int> coinNum = signal(0);
   bool get hasCoin => coinNum.value != 0;
 
   List<ArticleContentModel>? get opus =>
@@ -249,7 +251,7 @@ class ArticleController extends CommonDynController
       favorite
         ..status = !isFav
         ..count = (favorite.count ?? 0) + (isFav ? -1 : 1);
-      stats.refresh();
+      stats.notifyMutation();
       SmartDialog.showToast(
         tr('pages.article.controller.showtoast_d8b6e2a7', [
           isFav ? tr('pages.article.controller.argument_2cd0f3be') : '',
@@ -272,7 +274,7 @@ class ArticleController extends CommonDynController
       like
         ..status = !isLike
         ..count = (like.count ?? 0) + (isLike ? -1 : 1);
-      stats.refresh();
+      stats.notifyMutation();
       SmartDialog.showToast(
         !isLike
             ? tr('pages.article.controller.showtoast_1b3f994b')
@@ -322,7 +324,7 @@ class ArticleController extends CommonDynController
         like
           ..status = true
           ..count = (like.count ?? 0) + 1;
-        stats.refresh();
+        stats.notifyMutation();
       }
     } else {
       res.toast();

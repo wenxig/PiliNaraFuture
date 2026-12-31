@@ -1,13 +1,19 @@
-import 'package:pilinarafuture/common/widgets/list_morph.dart';
-import 'package:pilinarafuture/settings/settings.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-
 import 'dart:math' as math;
+
+import 'package:collection/collection.dart';
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
+import 'package:get/get.dart';
+import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
 import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/draggable_sheet/dyn.dart';
 import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
+import 'package:pilinarafuture/common/widgets/list_morph.dart';
 import 'package:pilinarafuture/common/widgets/marquee.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/pages/live_room/controller.dart';
 import 'package:pilinarafuture/pages/setting/models/play_settings.dart'
     show showPlayerVolumeDialog;
@@ -17,16 +23,12 @@ import 'package:pilinarafuture/plugin/pl_player/controller.dart';
 import 'package:pilinarafuture/plugin/pl_player/widgets/common_btn.dart';
 import 'package:pilinarafuture/services/shutdown_timer_service.dart'
     show shutdownTimerService;
+import 'package:pilinarafuture/settings/settings.dart';
+import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/android/android_helper.dart';
 import 'package:pilinarafuture/utils/ios/pip_helper.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
-import 'package:collection/collection.dart';
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:font_awesome_flutter/font_awesome_flutter.dart';
-import 'package:get/get.dart';
-import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
-import 'package:material_ui/material_ui.dart';
 
 class LiveHeaderControl extends StatefulWidget {
   const LiveHeaderControl({
@@ -77,9 +79,9 @@ class _LiveHeaderControlState extends State<LiveHeaderControl>
         PlatformUtils.isDesktop ||
         !(MediaQuery.orientationOf(context) == Orientation.portrait);
     Widget child;
-    child = Obx(
+    child = SignalBuilder(
       key: titleKey,
-      () => MarqueeText(
+      builder: (_) => MarqueeText(
         liveController.title.value,
         spacing: 30,
         velocity: 30,
@@ -137,21 +139,30 @@ class _LiveHeaderControlState extends State<LiveHeaderControl>
           ...?timeBatteryWidgets,
           const SizedBox(width: 10),
           if (PlatformUtils.isDesktop && !plPlayerController.isDesktopPip)
-            Obx(() {
-              final isAlwaysOnTop = plPlayerController.isAlwaysOnTop.value;
-              return ComBtn(
-                height: btnHeight,
-                tooltip: isAlwaysOnTop ? tr('action.unpin') : tr('action.pin'),
-                icon: isAlwaysOnTop
-                    ? const Icon(size: 18, Icons.push_pin, color: Colors.white)
-                    : const Icon(
-                        size: 18,
-                        Icons.push_pin_outlined,
-                        color: Colors.white,
-                      ),
-                onTap: () => plPlayerController.setAlwaysOnTop(!isAlwaysOnTop),
-              );
-            }),
+            SignalBuilder(
+              builder: (_) {
+                final isAlwaysOnTop = plPlayerController.isAlwaysOnTop.value;
+                return ComBtn(
+                  height: btnHeight,
+                  tooltip: isAlwaysOnTop
+                      ? tr('action.unpin')
+                      : tr('action.pin'),
+                  icon: isAlwaysOnTop
+                      ? const Icon(
+                          size: 18,
+                          Icons.push_pin,
+                          color: Colors.white,
+                        )
+                      : const Icon(
+                          size: 18,
+                          Icons.push_pin_outlined,
+                          color: Colors.white,
+                        ),
+                  onTap: () =>
+                      plPlayerController.setAlwaysOnTop(!isAlwaysOnTop),
+                );
+              },
+            ),
           if (isFullScreen || PlatformUtils.isDesktop)
             ComBtn(
               height: btnHeight,
@@ -195,14 +206,14 @@ class _LiveHeaderControlState extends State<LiveHeaderControl>
               onTap: liveController.onCast,
               icon: const Icon(size: 18, Icons.cast, color: Colors.white),
             ),
-          Obx(
-            () => ComBtn(
+          SignalBuilder(
+            builder: (_) => ComBtn(
               height: btnHeight,
               tooltip: tr(
                 'pages.live_room.widgets.header_control.tooltip_466c1c53',
               ),
               onTap: () {
-                plPlayerController.onlyPlayAudio.toggle();
+                plPlayerController.onlyPlayAudio.invert();
                 plPlayerController.markManualOnlyPlayAudio(
                   plPlayerController.onlyPlayAudio.value,
                 );
@@ -222,35 +233,37 @@ class _LiveHeaderControlState extends State<LiveHeaderControl>
             ),
           ),
           if (PlatformUtils.isMobile)
-            Obx(() {
-              final continuePlayInBackground =
-                  plPlayerController.continuePlayInBackground.value;
-              return ComBtn(
-                height: btnHeight,
-                tooltip: tr(
-                  'pages.live_room.widgets.header_control.tooltip_0d873e55',
-                  [
-                    continuePlayInBackground
-                        ? tr(
-                            'pages.live_room.widgets.header_control.argument_3fd47edc',
-                          )
-                        : '',
-                  ],
-                ),
-                onTap: plPlayerController.setContinuePlayInBackground,
-                icon: continuePlayInBackground
-                    ? const Icon(
-                        size: 18,
-                        Icons.play_circle,
-                        color: Colors.white,
-                      )
-                    : const Icon(
-                        size: 18,
-                        Icons.play_circle_outline,
-                        color: Colors.white,
-                      ),
-              );
-            }),
+            SignalBuilder(
+              builder: (_) {
+                final continuePlayInBackground =
+                    plPlayerController.continuePlayInBackground.value;
+                return ComBtn(
+                  height: btnHeight,
+                  tooltip: tr(
+                    'pages.live_room.widgets.header_control.tooltip_0d873e55',
+                    [
+                      continuePlayInBackground
+                          ? tr(
+                              'pages.live_room.widgets.header_control.argument_3fd47edc',
+                            )
+                          : '',
+                    ],
+                  ),
+                  onTap: plPlayerController.setContinuePlayInBackground,
+                  icon: continuePlayInBackground
+                      ? const Icon(
+                          size: 18,
+                          Icons.play_circle,
+                          color: Colors.white,
+                        )
+                      : const Icon(
+                          size: 18,
+                          Icons.play_circle_outline,
+                          color: Colors.white,
+                        ),
+                );
+              },
+            ),
           ComBtn(
             height: btnHeight,
             tooltip: tr(

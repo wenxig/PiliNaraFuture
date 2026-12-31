@@ -1,18 +1,22 @@
-import 'package:pilinarafuture/features/video/presentation/resolve_part.dart';
-import 'package:pilinarafuture/design/load_feedback.dart';
-import 'package:pilinarafuture/utils/request_utils.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show kDebugMode;
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
+
 import 'package:pilinarafuture/common/widgets/dialog/simple_dialog_option.dart';
+import 'package:pilinarafuture/design/load_feedback.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/accounts/application/balance.dart';
+import 'package:pilinarafuture/features/video/presentation/resolve_part.dart';
 import 'package:pilinarafuture/http/constants.dart';
 import 'package:pilinarafuture/http/fav.dart';
-import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/http/pgc.dart';
 import 'package:pilinarafuture/http/search.dart';
 import 'package:pilinarafuture/http/video.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/pgc_episode_type.dart';
 import 'package:pilinarafuture/models/common/video/source_type.dart';
 import 'package:pilinarafuture/models/common/video/video_type.dart';
@@ -27,18 +31,15 @@ import 'package:pilinarafuture/pages/video/reply/controller.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/play_repeat.dart';
 import 'package:pilinarafuture/services/logger.dart';
 import 'package:pilinarafuture/services/service_locator.dart';
+import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/android/android_helper.dart';
 import 'package:pilinarafuture/utils/bili_utils.dart';
 import 'package:pilinarafuture/utils/feed_back.dart';
-import 'package:pilinarafuture/features/accounts/application/balance.dart';
 import 'package:pilinarafuture/utils/id_utils.dart';
 import 'package:pilinarafuture/utils/page_utils.dart';
+import 'package:pilinarafuture/utils/request_utils.dart';
 import 'package:pilinarafuture/utils/share_utils.dart';
 import 'package:pilinarafuture/utils/utils.dart';
-import 'package:flutter/foundation.dart' show kDebugMode;
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
 
 typedef OnChangePgcEpisode = Function(
   BaseEpisodeItem episode, {
@@ -71,9 +72,9 @@ class PgcIntroController extends CommonIntroController {
   @override
   StatDetail? getStat() => pgcItem.stat;
 
-  late final RxBool isFollowed = false.obs;
-  late final RxInt followStatus = (-1).obs;
-  late final RxBool isFav = (pgcItem.userStatus?.favored == 1).obs;
+  late final Signal<bool> isFollowed = signal(false);
+  late final Signal<int> followStatus = signal(-1);
+  late final Signal<bool> isFav = signal((pgcItem.userStatus?.favored == 1));
 
   late int seasonIndex = 0;
   late int episodeIndex = 0;
@@ -527,7 +528,7 @@ class PgcIntroController extends CommonIntroController {
     episode ??= findEpisode(cid.value);
     videoDetail
       ..value.title = episode.showTitle
-      ..refresh();
+      ..notifyMutation();
     videoPlayerServiceHandler?.onVideoDetailChange(
       episode,
       cid.value,
@@ -541,7 +542,7 @@ class PgcIntroController extends CommonIntroController {
         ? await FavHttp.delFavPugv(seasonId)
         : await FavHttp.addFavPugv(seasonId);
     if (res.isSuccess) {
-      this.isFav.toggle();
+      this.isFav.invert();
       SmartDialog.showToast(
         tr('pages.video.introduction.pgc.controller.showtoast_d8b6e2a7', [
           isFav

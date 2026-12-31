@@ -1,16 +1,18 @@
+import 'package:get/get.dart';
+
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/http/member.dart';
 import 'package:pilinarafuture/models_new/follow/data.dart';
 import 'package:pilinarafuture/models_new/follow/list.dart';
 import 'package:pilinarafuture/pages/common/common_list_controller.dart';
-import 'package:pilinarafuture/features/accounts/application/selection.dart';
-import 'package:get/get.dart';
+import 'package:pilinarafuture/state/signals.dart';
 
 abstract class FollowTypeController
     extends CommonListController<FollowData, FollowItemModel> {
   late final int mid;
-  late final RxnString name;
+  late final Signal<String?> name;
 
-  RxInt total = 0.obs;
+  Signal<int> total = signal(0);
 
   @override
   void onInit() {
@@ -23,7 +25,7 @@ abstract class FollowTypeController
     final Map? args = Get.arguments;
     mid = args?['mid'] ?? ownerMid;
     final String? name = args?['name'];
-    this.name = RxnString(name);
+    this.name = Signal<String?>(name);
     if (name == null) {
       queryUserName();
     }

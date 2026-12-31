@@ -1,16 +1,19 @@
-import 'package:pilinarafuture/router/navigation.dart';
-import 'package:pilinarafuture/common/widgets/dialog/simple_dialog_option.dart';
-import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart';
-import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
-import 'package:pilinarafuture/grpc/bilibili/app/im/v1.pb.dart'
-    show IMSettingType, Setting;
-import 'package:pilinarafuture/domain/loading_state.dart';
-import 'package:pilinarafuture/pages/whisper_settings/controller.dart';
-import 'package:pilinarafuture/pages/whisper_settings/widgets/item.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:protobuf/protobuf.dart' show PbMap;
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
+import 'package:pilinarafuture/common/widgets/dialog/simple_dialog_option.dart';
+import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart';
+import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/grpc/bilibili/app/im/v1.pb.dart'
+    show IMSettingType, Setting;
+import 'package:pilinarafuture/pages/whisper_settings/controller.dart';
+import 'package:pilinarafuture/pages/whisper_settings/widgets/item.dart';
+import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/state/signals.dart';
 
 class WhisperSettingsPage extends StatefulWidget {
   const WhisperSettingsPage({
@@ -42,9 +45,11 @@ class _WhisperSettingsPageState extends State<WhisperSettingsPage> {
     final ThemeData theme = Theme.of(context);
     return SimpleScaffold(
       appBar: AppBar(
-        title: Obx(() => Text(_controller.title.value)),
+        title: SignalBuilder(builder: (_) => Text(_controller.title.value)),
       ),
-      body: Obx(() => _buildBody(theme, _controller.loadingState.value)),
+      body: SignalBuilder(
+        builder: (_) => _buildBody(theme, _controller.loadingState.value),
+      ),
     );
   }
 
@@ -74,7 +79,7 @@ class _WhisperSettingsPageState extends State<WhisperSettingsPage> {
           onUpdate: (value) {
             _controller.loadingState
               ..value.data[key]?.redirect.settingPage.subSettings.addAll(value)
-              ..refresh();
+              ..notifyMutation();
           },
         ),
         preventDuplicates: false,
@@ -100,7 +105,7 @@ class _WhisperSettingsPageState extends State<WhisperSettingsPage> {
                     }
                     item.redirect.selectedSummary = e.text;
                     e.selected = true;
-                    _controller.loadingState.refresh();
+                    _controller.loadingState.notifyMutation();
                     final settings = {key: item};
                     final res = await _controller.onSet(settings);
                     if (!res) {
@@ -108,7 +113,7 @@ class _WhisperSettingsPageState extends State<WhisperSettingsPage> {
                         j.selected = j.text == selected;
                       }
                       item.redirect.selectedSummary = selected!;
-                      _controller.loadingState.refresh();
+                      _controller.loadingState.notifyMutation();
                     }
                   }
                 },

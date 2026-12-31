@@ -1,5 +1,7 @@
-import 'package:pilinarafuture/http/fav.dart';
+import 'package:get/get.dart';
+
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/http/fav.dart';
 import 'package:pilinarafuture/models/common/fav_order_type.dart';
 import 'package:pilinarafuture/models/common/video/source_type.dart';
 import 'package:pilinarafuture/models_new/fav/fav_detail/data.dart';
@@ -7,8 +9,8 @@ import 'package:pilinarafuture/models_new/fav/fav_detail/media.dart';
 import 'package:pilinarafuture/pages/common/multi_select/base.dart';
 import 'package:pilinarafuture/pages/common/search/common_search_controller.dart';
 import 'package:pilinarafuture/pages/fav_detail/controller.dart';
+import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/page_utils.dart';
-import 'package:get/get.dart';
 
 class FavSearchController
     extends CommonSearchController<FavDetailData, FavDetailItemModel>
@@ -35,7 +37,7 @@ class FavSearchController
     super.onInit();
   }
 
-  final Rx<FavOrderType> order = FavOrderType.mtime.obs;
+  final Signal<FavOrderType> order = signal(FavOrderType.mtime);
 
   @override
   Future<LoadingState<FavDetailData>> customGetData() =>

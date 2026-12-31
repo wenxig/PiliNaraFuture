@@ -1,17 +1,20 @@
-import 'package:pilinarafuture/models/video_reply_preview.dart';
-import 'package:pilinarafuture/utils/app_scheme.dart';
+import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
 import 'package:pilinarafuture/common/style.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/common/widgets/sliver/sliver_floating_header.dart';
 import 'package:pilinarafuture/common/widgets/video_card/video_card_h.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/search/video_search_type.dart';
 import 'package:pilinarafuture/models/search/result.dart';
+import 'package:pilinarafuture/models/video_reply_preview.dart';
 import 'package:pilinarafuture/pages/search/widgets/search_text.dart';
 import 'package:pilinarafuture/pages/search_panel/video/controller.dart';
 import 'package:pilinarafuture/pages/search_panel/view.dart';
+import 'package:pilinarafuture/state/signals.dart';
+import 'package:pilinarafuture/utils/app_scheme.dart';
 import 'package:pilinarafuture/utils/grid.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
 
 class SearchVideoPanel extends CommonSearchPanel {
   const SearchVideoPanel({
@@ -84,8 +87,8 @@ mixin SearchVideoPanelMixin<S extends SearchVideoPanel>
                 child: Wrap(
                   children: [
                     for (final e in ArchiveFilterType.values)
-                      Obx(
-                        () => SearchText(
+                      SignalBuilder(
+                        builder: (_) => SearchText(
                           fontSize: 13,
                           text: e.desc,
                           bgColor: Colors.transparent,
@@ -113,8 +116,8 @@ mixin SearchVideoPanelMixin<S extends SearchVideoPanel>
                   padding: WidgetStatePropertyAll(EdgeInsets.zero),
                 ),
                 onPressed: () => controller.onShowFilterDialog(context),
-                icon: Obx(
-                  () => Icon(
+                icon: SignalBuilder(
+                  builder: (_) => Icon(
                     controller.includeKeywords.isNotEmpty ||
                             controller.excludeKeywords.isNotEmpty
                         ? Icons.filter_list
@@ -169,7 +172,7 @@ mixin SearchVideoPanelMixin<S extends SearchVideoPanel>
             videoItem: item,
             onRemove: () => controller.loadingState
               ..value.dataOrNull?.remove(item)
-              ..refresh(),
+              ..notifyMutation(),
           ),
         ),
         // 搜索接口只提供评论数，限制额外请求，避免滚动时逐条拉取评论。

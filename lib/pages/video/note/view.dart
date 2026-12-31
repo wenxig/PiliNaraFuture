@@ -1,21 +1,23 @@
-import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/router/navigation.dart';
+import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
 import 'package:pilinarafuture/common/skeleton/video_reply.dart';
 import 'package:pilinarafuture/common/sliver_single_child_delegate.dart';
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
+import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/mini_scaffold.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/video/video_note_list/list.dart';
 import 'package:pilinarafuture/pages/common/slide/common_slide_page.dart';
 import 'package:pilinarafuture/pages/video/note/controller.dart';
 import 'package:pilinarafuture/pages/webview/view.dart';
-import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/utils/bili_utils.dart';
 import 'package:pilinarafuture/utils/extension/theme_ext.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
 
 class NoteListPage extends CommonSlidePage {
   const NoteListPage({
@@ -74,15 +76,17 @@ class _NoteListPageState extends State<NoteListPage>
                 children: [
                   const SizedBox(width: 16),
                   Expanded(
-                    child: Obx(() {
-                      final count = _controller.count.value;
-                      return Text(
-                        tr('pages.video.note.view.text_769a40f9', [
-                          count == -1 ? '' : '($count)',
-                        ]),
-                        style: const TextStyle(fontSize: 16),
-                      );
-                    }),
+                    child: SignalBuilder(
+                      builder: (_) {
+                        final count = _controller.count.value;
+                        return Text(
+                          tr('pages.video.note.view.text_769a40f9', [
+                            count == -1 ? '' : '($count)',
+                          ]),
+                          style: const TextStyle(fontSize: 16),
+                        );
+                      },
+                    ),
                   ),
                   IconButton(
                     tooltip: tr('pages.video.note.view.tooltip_3fd47edc'),
@@ -119,7 +123,9 @@ class _NoteListPageState extends State<NoteListPage>
         slivers: [
           SliverPadding(
             padding: const .only(bottom: 100),
-            sliver: Obx(() => _buildBody(_controller.loadingState.value)),
+            sliver: SignalBuilder(
+              builder: (_) => _buildBody(_controller.loadingState.value),
+            ),
           ),
         ],
       ),

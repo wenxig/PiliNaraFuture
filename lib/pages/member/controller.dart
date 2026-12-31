@@ -1,15 +1,20 @@
-import 'package:pilinarafuture/features/people/presentation/remarks.dart';
-import 'package:pilinarafuture/features/people/data/directory.dart';
-import 'package:pilinarafuture/design/load_feedback.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/router/navigation.dart';
-
 import 'dart:math';
 
+import 'package:extended_nested_scroll_view/extended_nested_scroll_view.dart'
+    show ExtendedNestedScrollViewState;
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/features/people/data/directory.dart';
+import 'package:pilinarafuture/features/people/presentation/remarks.dart';
 import 'package:pilinarafuture/http/member.dart';
 import 'package:pilinarafuture/http/user.dart';
 import 'package:pilinarafuture/http/video.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/member/tab_type.dart';
 import 'package:pilinarafuture/models/model_owner.dart';
 import 'package:pilinarafuture/models_new/space/space/data.dart';
@@ -19,16 +24,12 @@ import 'package:pilinarafuture/models_new/space/space/reservation_card_list.dart
 import 'package:pilinarafuture/models_new/space/space/setting.dart';
 import 'package:pilinarafuture/models_new/space/space/tab2.dart';
 import 'package:pilinarafuture/pages/common/common_data_controller.dart';
-import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/extension/nested_scroll_ext.dart';
 import 'package:pilinarafuture/utils/request_utils.dart';
 import 'package:pilinarafuture/utils/share_utils.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
-import 'package:extended_nested_scroll_view/extended_nested_scroll_view.dart'
-    show ExtendedNestedScrollViewState;
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
 
 class MemberController extends CommonDataController<SpaceData, SpaceData?>
     with GetTickerProviderStateMixin {
@@ -39,13 +40,13 @@ class MemberController extends CommonDataController<SpaceData, SpaceData?>
 
   late final account = activeAccounts.main;
 
-  RxString remark = ''.obs;
+  Signal<String> remark = signal('');
 
   Live? live;
   int? silence;
 
   int? isFollowed; // 被关注
-  RxInt relation = 0.obs;
+  Signal<int> relation = signal(0);
   bool get isFollow {
     final relation = this.relation.value;
     return relation != 0 && relation != 128 && relation != -1;
@@ -55,7 +56,7 @@ class MemberController extends CommonDataController<SpaceData, SpaceData?>
   List<SpaceTab2>? tab2;
   late List<Tab> tabs;
   TabController? tabController;
-  RxInt contributeInitialIndex = 0.obs;
+  Signal<int> contributeInitialIndex = signal(0);
 
   bool? hasSeasonOrSeries;
 

@@ -1,67 +1,67 @@
-import 'package:pilinarafuture/design/load_feedback.dart';
-import 'package:pilinarafuture/http/user.dart';
-import 'package:pilinarafuture/models_new/live/room_board.dart';
-import 'package:pilinarafuture/models_new/live/live_contribution_rank/item.dart';
-import 'package:pilinarafuture/common/widgets/image/platform_image.dart';
-import 'package:pilinarafuture/common/app_motion.dart';
-import 'package:pilinarafuture/settings/settings.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/router/navigation.dart';
-import 'package:pilinarafuture/utils/android/android_helper.dart';
-
 import 'dart:async' show Timer, StreamSubscription;
 import 'dart:convert' show jsonDecode;
-
 import 'dart:math' as math;
 
-import 'package:pilinarafuture/common/widgets/dialog/report.dart';
-import 'package:pilinarafuture/common/widgets/flutter/text_field/controller.dart';
-import 'package:pilinarafuture/http/live.dart';
-import 'package:pilinarafuture/domain/loading_state.dart';
-import 'package:pilinarafuture/http/video.dart';
-import 'package:pilinarafuture/models/common/super_chat_type.dart';
-import 'package:pilinarafuture/models/common/video/base_quality.dart';
-import 'package:pilinarafuture/models/model_owner.dart';
-import 'package:pilinarafuture/models_new/live/live_danmaku/danmaku_msg.dart';
-import 'package:pilinarafuture/models_new/live/live_danmaku/live_emote.dart';
-import 'package:pilinarafuture/models_new/live/live_dm_info/data.dart';
-import 'package:pilinarafuture/models_new/live/live_info_by_user/medal.dart';
-import 'package:pilinarafuture/models_new/live/live_medal_wall/uinfo_medal.dart';
-import 'package:pilinarafuture/models_new/live/live_room_info_h5/data.dart';
-import 'package:pilinarafuture/models_new/live/live_room_play_info/data.dart';
-import 'package:pilinarafuture/models_new/live/live_room_play_info/codec.dart';
-import 'package:pilinarafuture/models_new/live/live_room_play_info/stream.dart';
-import 'package:pilinarafuture/models_new/live/live_superchat/item.dart';
-import 'package:pilinarafuture/pages/common/publish/publish_route.dart';
-import 'package:pilinarafuture/domain/danmaku/metadata.dart';
-import 'package:pilinarafuture/pages/fans_medal/controller.dart';
-import 'package:pilinarafuture/pages/live_room/send_danmaku/view.dart';
-import 'package:pilinarafuture/pages/video/widgets/header_control.dart';
-import 'package:pilinarafuture/plugin/pl_player/controller.dart';
-import 'package:pilinarafuture/plugin/pl_player/models/data_source.dart';
-import 'package:pilinarafuture/plugin/pl_player/utils/danmaku_options.dart';
-import 'package:pilinarafuture/services/service_locator.dart';
-import 'package:pilinarafuture/tcp/live.dart';
-import 'package:pilinarafuture/features/accounts/application/selection.dart';
-import 'package:pilinarafuture/utils/accounts/account.dart';
-import 'package:pilinarafuture/utils/connectivity_utils.dart';
-import 'package:pilinarafuture/utils/danmaku_utils.dart';
-import 'package:pilinarafuture/utils/duration_utils.dart';
-import 'package:pilinarafuture/utils/extension/get_ext.dart';
-import 'package:pilinarafuture/utils/extension/iterable_ext.dart';
-import 'package:pilinarafuture/utils/extension/rx_ext.dart';
-import 'package:pilinarafuture/utils/num_utils.dart';
-import 'package:pilinarafuture/utils/platform_utils.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
-import 'package:pilinarafuture/settings/appearance.dart';
-import 'package:pilinarafuture/utils/utils.dart';
-import 'package:pilinarafuture/utils/video_utils.dart';
 import 'package:canvas_danmaku/canvas_danmaku.dart';
 import 'package:easy_debounce/easy_throttle.dart';
 import 'package:flutter/foundation.dart' show kDebugMode, kReleaseMode;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
+import 'package:pilinarafuture/common/app_motion.dart';
+import 'package:pilinarafuture/common/widgets/dialog/report.dart';
+import 'package:pilinarafuture/common/widgets/flutter/text_field/controller.dart';
+import 'package:pilinarafuture/common/widgets/image/platform_image.dart';
+import 'package:pilinarafuture/design/load_feedback.dart';
+import 'package:pilinarafuture/domain/danmaku/metadata.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/http/live.dart';
+import 'package:pilinarafuture/http/user.dart';
+import 'package:pilinarafuture/http/video.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/models/common/super_chat_type.dart';
+import 'package:pilinarafuture/models/common/video/base_quality.dart';
+import 'package:pilinarafuture/models/model_owner.dart';
+import 'package:pilinarafuture/models_new/live/live_contribution_rank/item.dart';
+import 'package:pilinarafuture/models_new/live/live_danmaku/danmaku_msg.dart';
+import 'package:pilinarafuture/models_new/live/live_danmaku/live_emote.dart';
+import 'package:pilinarafuture/models_new/live/live_dm_info/data.dart';
+import 'package:pilinarafuture/models_new/live/live_info_by_user/medal.dart';
+import 'package:pilinarafuture/models_new/live/live_medal_wall/uinfo_medal.dart';
+import 'package:pilinarafuture/models_new/live/live_room_info_h5/data.dart';
+import 'package:pilinarafuture/models_new/live/live_room_play_info/codec.dart';
+import 'package:pilinarafuture/models_new/live/live_room_play_info/data.dart';
+import 'package:pilinarafuture/models_new/live/live_room_play_info/stream.dart';
+import 'package:pilinarafuture/models_new/live/live_superchat/item.dart';
+import 'package:pilinarafuture/models_new/live/room_board.dart';
+import 'package:pilinarafuture/pages/common/publish/publish_route.dart';
+import 'package:pilinarafuture/pages/fans_medal/controller.dart';
+import 'package:pilinarafuture/pages/live_room/send_danmaku/view.dart';
+import 'package:pilinarafuture/pages/video/widgets/header_control.dart';
+import 'package:pilinarafuture/plugin/pl_player/controller.dart';
+import 'package:pilinarafuture/plugin/pl_player/models/data_source.dart';
+import 'package:pilinarafuture/plugin/pl_player/utils/danmaku_options.dart';
+import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/services/service_locator.dart';
+import 'package:pilinarafuture/settings/appearance.dart';
+import 'package:pilinarafuture/settings/settings.dart';
+import 'package:pilinarafuture/state/signals.dart';
+import 'package:pilinarafuture/tcp/live.dart';
+import 'package:pilinarafuture/utils/accounts/account.dart';
+import 'package:pilinarafuture/utils/android/android_helper.dart';
+import 'package:pilinarafuture/utils/connectivity_utils.dart';
+import 'package:pilinarafuture/utils/danmaku_utils.dart';
+import 'package:pilinarafuture/utils/duration_utils.dart';
+import 'package:pilinarafuture/utils/extension/get_ext.dart';
+import 'package:pilinarafuture/utils/extension/iterable_ext.dart';
+import 'package:pilinarafuture/utils/num_utils.dart';
+import 'package:pilinarafuture/utils/platform_utils.dart';
+import 'package:pilinarafuture/utils/storage_pref.dart';
+import 'package:pilinarafuture/utils/utils.dart';
+import 'package:pilinarafuture/utils/video_utils.dart';
 
 part 'package:pilinarafuture/pages/live_room/controller_mixin/block.dart';
 part 'package:pilinarafuture/pages/live_room/controller_mixin/data.dart';
@@ -437,8 +437,8 @@ class LiveRoomController extends GetxController
     return url;
   }
 
-  final relation = RxnInt();
-  final viewers = <LiveContributionRankItem>[].obs;
+  final relation = Signal<int?>(null);
+  final viewers = ListSignal(<LiveContributionRankItem>[]);
 
   Future<void> _loadHeader(int id, int anchor) async {
     Future<void> optional(Future<void> Function() load) async {
@@ -467,14 +467,14 @@ class LiveRoomController extends GetxController
       );
       if (isControllerClosed) return;
       if (result case Success(:final response)) {
-        viewers.assignAll(response.item?.take(3) ?? const []);
+        viewers.value = [...response.item?.take(3) ?? const []];
       }
     });
     final revision = viewsRevision;
     await optional(() async {
       final result = await LiveHttp.roomBoard(RoomBoard.views, id, anchor);
       if (!isControllerClosed && revision == viewsRevision) {
-        views.assignAll(result.entries);
+        views.value = [...result.entries];
       }
     });
   }
@@ -643,7 +643,7 @@ class LiveRoomController extends GetxController
   }
 
   void toggleDanmaku() {
-    final newVal = !plPlayerController.enableShowLiveDanmaku.rawValue;
+    final newVal = !plPlayerController.enableShowLiveDanmaku.peek();
     plPlayerController.enableShowLiveDanmaku.value = newVal;
     if (!plPlayerController.tempPlayerConf) {
       prefs.write(K.enableShowLiveDanmaku.to(newVal));

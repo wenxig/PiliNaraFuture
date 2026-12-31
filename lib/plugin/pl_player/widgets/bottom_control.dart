@@ -1,3 +1,6 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
 import 'package:pilinarafuture/common/widgets/progress_bar/audio_video_progress_bar.dart';
 import 'package:pilinarafuture/common/widgets/progress_bar/segment_progress_bar.dart';
 import 'package:pilinarafuture/pages/video/controller.dart';
@@ -8,8 +11,6 @@ import 'package:pilinarafuture/plugin/pl_player/widgets/common_btn.dart';
 import 'package:pilinarafuture/utils/extension/theme_ext.dart';
 import 'package:pilinarafuture/utils/feed_back.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
 
 class BottomControl extends StatelessWidget {
   const BottomControl({
@@ -79,32 +80,34 @@ class BottomControl extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (!isPipMode && !videoDetailController.isFileSource)
-            Obx(() {
-              if (!controller.usesFullscreenLayout) {
-                return const SizedBox.shrink();
-              }
-              final layout = controller.fullscreenLayout.value;
-              final hasButtons = layout.items(.right).any(layout.shows);
-              // 外层已有 10 像素边距，网速与最靠内的按钮再间隔 8 像素。
-              final right = hasButtons
-                  ? rightControlInset + ComBtn.defaultSize + 8 - 10
-                  : 10.0;
-              return Align(
-                alignment: Alignment.centerRight,
-                child: Padding(
-                  padding: EdgeInsets.only(right: right, bottom: 4),
-                  child: IgnorePointer(
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: PlaybackDownloadSpeed(
-                        controller: controller,
-                        alwaysVisible: true,
+            SignalBuilder(
+              builder: (_) {
+                if (!controller.usesFullscreenLayout) {
+                  return const SizedBox.shrink();
+                }
+                final layout = controller.fullscreenLayout.value;
+                final hasButtons = layout.items(.right).any(layout.shows);
+                // 外层已有 10 像素边距，网速与最靠内的按钮再间隔 8 像素。
+                final right = hasButtons
+                    ? rightControlInset + ComBtn.defaultSize + 8 - 10
+                    : 10.0;
+                return Align(
+                  alignment: Alignment.centerRight,
+                  child: Padding(
+                    padding: EdgeInsets.only(right: right, bottom: 4),
+                    child: IgnorePointer(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: PlaybackDownloadSpeed(
+                          controller: controller,
+                          alwaysVisible: true,
+                        ),
                       ),
                     ),
                   ),
-                ),
-              );
-            }),
+                );
+              },
+            ),
           Padding(
             padding: const EdgeInsets.fromLTRB(
               10,
@@ -112,15 +115,15 @@ class BottomControl extends StatelessWidget {
               10,
               desktopProgressInnerBottomPadding,
             ),
-            child: Obx(
-              () => IgnorePointer(
+            child: SignalBuilder(
+              builder: (_) => IgnorePointer(
                 ignoring: !controller.showControls.value,
                 child: Stack(
                   clipBehavior: Clip.none,
                   alignment: Alignment.bottomCenter,
                   children: [
-                    Obx(
-                      () => ProgressBar(
+                    SignalBuilder(
+                      builder: (_) => ProgressBar(
                         progress: controller.progress,
                         buffered: controller.buffered.value,
                         total: controller.duration.value,
@@ -207,18 +210,20 @@ class BottomControl extends StatelessWidget {
                     if (isDesktop)
                       Positioned.fill(
                         child: IgnorePointer(
-                          child: Obx(() {
-                            final hoverValue =
-                                controller.showDesktopProgressFeedback.value
-                                ? controller.desktopProgressHoverValue.value
-                                : null;
-                            return CustomPaint(
-                              painter: _DesktopProgressHoverPainter(
-                                hoverValue: hoverValue,
-                                color: primary,
-                              ),
-                            );
-                          }),
+                          child: SignalBuilder(
+                            builder: (_) {
+                              final hoverValue =
+                                  controller.showDesktopProgressFeedback.value
+                                  ? controller.desktopProgressHoverValue.value
+                                  : null;
+                              return CustomPaint(
+                                painter: _DesktopProgressHoverPainter(
+                                  hoverValue: hoverValue,
+                                  color: primary,
+                                ),
+                              );
+                            },
+                          ),
                         ),
                       ),
                   ],

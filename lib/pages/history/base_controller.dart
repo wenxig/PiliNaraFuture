@@ -1,17 +1,19 @@
-import 'package:pilinarafuture/design/load_feedback.dart';
-import 'package:pilinarafuture/settings/settings.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/http/user.dart';
-import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
-class HistoryBaseController extends GetxController {
-  RxBool pauseStatus = false.obs;
+import 'package:pilinarafuture/design/load_feedback.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/http/user.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/settings/settings.dart';
+import 'package:pilinarafuture/state/signals.dart';
 
-  RxBool enableMultiSelect = false.obs;
-  RxInt checkedCount = 0.obs;
+class HistoryBaseController extends GetxController {
+  Signal<bool> pauseStatus = signal(false);
+
+  Signal<bool> enableMultiSelect = signal(false);
+  Signal<int> checkedCount = signal(0);
 
   final account = activeAccounts.history;
 

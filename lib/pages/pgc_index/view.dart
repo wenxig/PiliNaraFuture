@@ -1,4 +1,7 @@
-import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
 import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/list_morph.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
@@ -6,6 +9,7 @@ import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/self_sized_horizontal_list.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/pgc/pgc_index_condition/data.dart';
 import 'package:pilinarafuture/models_new/pgc/pgc_index_condition/sort.dart';
 import 'package:pilinarafuture/models_new/pgc/pgc_index_condition/value.dart';
@@ -13,9 +17,8 @@ import 'package:pilinarafuture/models_new/pgc/pgc_index_result/list.dart';
 import 'package:pilinarafuture/pages/pgc_index/controller.dart';
 import 'package:pilinarafuture/pages/pgc_index/widgets/pgc_card_v_pgc_index.dart';
 import 'package:pilinarafuture/pages/search/widgets/search_text.dart';
+import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/grid.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
 
 class PgcIndexPage extends StatefulWidget {
   const PgcIndexPage({super.key, this.indexType});
@@ -51,9 +54,13 @@ class _PgcIndexPageState extends State<PgcIndexPage>
             appBar: AppBar(
               title: Text(tr('pages.pgc_index.view.text_9ac22d24')),
             ),
-            body: Obx(() => _buildBody(theme, _ctr.conditionState.value)),
+            body: SignalBuilder(
+              builder: (_) => _buildBody(theme, _ctr.conditionState.value),
+            ),
           )
-        : Obx(() => _buildBody(theme, _ctr.conditionState.value));
+        : SignalBuilder(
+            builder: (_) => _buildBody(theme, _ctr.conditionState.value),
+          );
   }
 
   Widget _buildBody(
@@ -78,7 +85,10 @@ class _PgcIndexPageState extends State<PgcIndexPage>
                   const SliverToBoxAdapter(child: SizedBox(height: 12)),
                 SliverToBoxAdapter(
                   child: count > 5
-                      ? Obx(() => _buildSortsWidget(theme, count, response))
+                      ? SignalBuilder(
+                          builder: (_) =>
+                              _buildSortsWidget(theme, count, response),
+                        )
                       : _buildSortsWidget(theme, count, response),
                 ),
                 SliverPadding(
@@ -88,7 +98,9 @@ class _PgcIndexPageState extends State<PgcIndexPage>
                     top: 12,
                     bottom: padding.bottom + 100,
                   ),
-                  sliver: Obx(() => _buildList(_ctr.loadingState.value)),
+                  sliver: SignalBuilder(
+                    builder: (_) => _buildList(_ctr.loadingState.value),
+                  ),
                 ),
               ],
             ),
@@ -159,24 +171,26 @@ class _PgcIndexPageState extends State<PgcIndexPage>
                 : data.filter![index - 1].values
           : data.filter![index].values;
       if (item != null && item.isNotEmpty) {
-        return Obx(() {
-          // ignore: invalid_use_of_protected_member
-          final indexParams = _ctr.indexParams.value;
-          return SelfSizedHorizontalList(
-            padding: isFirst
-                ? const .symmetric(horizontal: 12)
-                : const .fromLTRB(12, 10, 12, 0),
-            separatorBuilder: (_, _) => const SizedBox(width: 12),
-            itemBuilder: (context, childIndex) => _buildSortWidget(
-              theme,
-              index,
-              data,
-              item[childIndex],
-              indexParams,
-            ),
-            itemCount: item.length,
-          );
-        });
+        return SignalBuilder(
+          builder: (_) {
+            // ignore: invalid_use_of_protected_member
+            final indexParams = _ctr.indexParams.value;
+            return SelfSizedHorizontalList(
+              padding: isFirst
+                  ? const .symmetric(horizontal: 12)
+                  : const .fromLTRB(12, 10, 12, 0),
+              separatorBuilder: (_, _) => const SizedBox(width: 12),
+              itemBuilder: (context, childIndex) => _buildSortWidget(
+                theme,
+                index,
+                data,
+                item[childIndex],
+                indexParams,
+              ),
+              itemCount: item.length,
+            );
+          },
+        );
       }
       return const SizedBox.shrink();
     }
@@ -200,7 +214,7 @@ class _PgcIndexPageState extends State<PgcIndexPage>
           const SizedBox(height: 8),
           GestureDetector(
             behavior: .opaque,
-            onTap: _ctr.isExpand.toggle,
+            onTap: _ctr.isExpand.invert,
             child: Center(
               child: Row(
                 mainAxisSize: .min,

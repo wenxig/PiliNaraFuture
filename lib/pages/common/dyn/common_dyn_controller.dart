@@ -1,14 +1,15 @@
 import 'package:fixnum/fixnum.dart' show Int64;
+
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart';
 import 'package:pilinarafuture/grpc/reply.dart';
-import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/models_new/dynamic/dyn_mention/item.dart';
 import 'package:pilinarafuture/pages/common/reply/fold/reply_fold_mixin.dart';
 import 'package:pilinarafuture/pages/common/reply/reply_controller.dart';
 import 'package:pilinarafuture/pages/common/reply/vote/reply_vote_mixin.dart';
+import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/reply_scheme_helper.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
-import 'package:get/get.dart';
 
 mixin DynReplyLocateMixin on MainReplyLocateMixin {
   Int64? targetSecondRpId; // jump
@@ -31,7 +32,7 @@ abstract class CommonDynController extends ReplyController<MainListReply>
 
   MentionItem? get mentionItem => null;
 
-  late final RxBool showTitle = false.obs;
+  late final Signal<bool> showTitle = signal(false);
 
   late final horizontalPreview = Pref.horizontalPreview;
   late final List<double> ratio = Pref.dynamicDetailRatio;

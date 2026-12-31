@@ -7,15 +7,15 @@ import 'package:pilinarafuture/models_new/popular/popular_series_list/list.dart'
 import 'package:pilinarafuture/models_new/popular/popular_series_one/config.dart';
 import 'package:pilinarafuture/models_new/popular/popular_series_one/data.dart';
 import 'package:pilinarafuture/pages/common/common_list_controller.dart';
+import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/extension/iterable_ext.dart';
-import 'package:get/get.dart';
 
 class PopularSeriesController
     extends CommonListController<PopularSeriesOneData, HotVideoItemModel>
     with ReloadMixin {
   late int number;
 
-  final config = Rxn<PopularSeriesConfig>();
+  final config = Signal<PopularSeriesConfig?>(null);
   String? reminder;
   List<PopularSeriesListItem>? seriesList;
 

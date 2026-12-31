@@ -1,23 +1,24 @@
-import 'package:pilinarafuture/design/load_feedback.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:pilinarafuture/grpc/bilibili/im/interfaces/v1.pb.dart'
-    show EmotionInfo, RspSessionMsg;
-import 'package:pilinarafuture/grpc/bilibili/im/type.pb.dart' show Msg, MsgType;
-import 'package:pilinarafuture/grpc/im.dart';
-import 'package:pilinarafuture/domain/loading_state.dart';
-import 'package:pilinarafuture/http/msg.dart';
-import 'package:pilinarafuture/pages/common/common_list_controller.dart';
-import 'package:pilinarafuture/features/accounts/application/selection.dart';
-import 'package:pilinarafuture/utils/extension/scroll_controller_ext.dart';
-import 'package:pilinarafuture/utils/feed_back.dart';
 import 'package:fixnum/fixnum.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'package:pilinarafuture/design/load_feedback.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/grpc/bilibili/im/interfaces/v1.pb.dart'
+    show EmotionInfo, RspSessionMsg;
+import 'package:pilinarafuture/grpc/bilibili/im/type.pb.dart' show Msg, MsgType;
+import 'package:pilinarafuture/grpc/im.dart';
+import 'package:pilinarafuture/http/msg.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/pages/common/common_list_controller.dart';
+import 'package:pilinarafuture/state/signals.dart';
+import 'package:pilinarafuture/utils/extension/scroll_controller_ext.dart';
+import 'package:pilinarafuture/utils/feed_back.dart';
 
 class WhisperDetailController extends CommonListController<RspSessionMsg, Msg> {
   late final account = activeAccounts.main;
@@ -75,7 +76,7 @@ class WhisperDetailController extends CommonListController<RspSessionMsg, Msg> {
     }
   }
 
-  final sending = false.obs;
+  final sending = signal(false);
   Future<void> sendMsg({
     String? message,
     Map? picMsg,
@@ -109,7 +110,7 @@ class WhisperDetailController extends CommonListController<RspSessionMsg, Msg> {
         if (msgType == .EN_MSG_TYPE_DRAW_BACK) {
           loadingState
             ..value.data![index!].msgStatus = 1
-            ..refresh();
+            ..notifyMutation();
           SmartDialog.showToast(
             tr('pages.whisper_detail.controller.showtoast_80784c04'),
           );

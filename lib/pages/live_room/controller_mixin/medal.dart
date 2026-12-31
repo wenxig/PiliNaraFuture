@@ -2,7 +2,7 @@ part of 'package:pilinarafuture/pages/live_room/controller.dart';
 
 mixin _LiveMedalMixin on GetxController, _LiveDataMixin {
   late bool hasMedal = false;
-  late final medal = Rxn<UinfoMedal>();
+  late final medal = Signal<UinfoMedal?>(null);
   late final FansMedalController medalController = Get.putOrFind(
     () => FansMedalController(roomId: roomId, targetId: ruid),
     tag: heroTag,

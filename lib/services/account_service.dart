@@ -1,21 +1,22 @@
-import 'package:pilinarafuture/features/accounts/application/selection.dart';
-
 import 'dart:async';
 
-import 'package:pilinarafuture/domain/loading_state.dart';
-import 'package:pilinarafuture/http/user.dart';
-import 'package:pilinarafuture/models/user/info.dart';
-import 'package:pilinarafuture/features/accounts/application/actions.dart';
-import 'package:pilinarafuture/features/accounts/application/balance.dart';
-import 'package:pilinarafuture/storage/boxes.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
 
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/accounts/application/actions.dart';
+import 'package:pilinarafuture/features/accounts/application/balance.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/http/user.dart';
+import 'package:pilinarafuture/models/user/info.dart';
+import 'package:pilinarafuture/state/signals.dart';
+import 'package:pilinarafuture/storage/boxes.dart';
+import 'package:pilinarafuture/utils/storage_pref.dart';
+
 class AccountService extends GetxService {
-  final userInfo = UserInfoData().obs;
-  final RxString face = ''.obs;
-  final RxBool isLogin = false.obs;
+  final userInfo = signal(UserInfoData());
+  final Signal<String> face = signal('');
+  final Signal<bool> isLogin = signal(false);
 
   @override
   void onInit() {
@@ -32,7 +33,7 @@ class AccountService extends GetxService {
     coinBalances.main.seed(userInfo.value.money);
     face.value = userInfo.value.face ?? '';
     if (main.isLogin && isLogin.value) {
-      isLogin.refresh();
+      isLogin.notifyMutation();
     } else {
       isLogin.value = main.isLogin;
     }
@@ -63,7 +64,7 @@ class AccountService extends GetxService {
 }
 
 mixin AccountMixin on GetLifeCycleBase {
-  StreamSubscription<bool>? _listener;
+  EffectCleanup? _listener;
 
   AccountService get accountService => Get.find<AccountService>();
 
@@ -72,12 +73,12 @@ mixin AccountMixin on GetLifeCycleBase {
   @override
   void onInit() {
     super.onInit();
-    _listener = accountService.isLogin.listen(onChangeAccount);
+    _listener = accountService.isLogin.listenChanges(onChangeAccount);
   }
 
   @override
   void onClose() {
-    _listener?.cancel();
+    _listener?.call();
     _listener = null;
     super.onClose();
   }

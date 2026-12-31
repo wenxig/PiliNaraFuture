@@ -1,24 +1,25 @@
-import 'package:pilinarafuture/common/app_motion.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-
 import 'dart:async';
 import 'dart:math';
 
+import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
+import 'package:pilinarafuture/common/app_motion.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/sliver/sliver_pinned_header.dart';
 import 'package:pilinarafuture/common/widgets/view_insets_safe_area.dart';
+import 'package:pilinarafuture/design/debounced_input.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/dynamic/dyn_mention/group.dart';
 import 'package:pilinarafuture/models_new/dynamic/dyn_mention/item.dart';
 import 'package:pilinarafuture/pages/dynamics_mention/controller.dart';
 import 'package:pilinarafuture/pages/dynamics_mention/widgets/item.dart';
-import 'package:pilinarafuture/design/debounced_input.dart';
 import 'package:pilinarafuture/utils/extension/iterable_ext.dart';
 import 'package:pilinarafuture/utils/extension/scroll_controller_ext.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
 
 class DynMentionPanel extends StatefulWidget {
   const DynMentionPanel({
@@ -138,8 +139,8 @@ class _DynMentionPanelState
                 horizontal: 16,
                 vertical: 6,
               ),
-              suffixIcon: Obx(
-                () => _controller.enableClear.value
+              suffixIcon: SignalBuilder(
+                builder: (_) => _controller.enableClear.value
                     ? Padding(
                         padding: const EdgeInsets.only(right: 12),
                         child: GestureDetector(
@@ -186,7 +187,10 @@ class _DynMentionPanelState
               child: CustomScrollView(
                 controller: widget.scrollController,
                 slivers: [
-                  Obx(() => _buildBody(theme, _controller.loadingState.value)),
+                  SignalBuilder(
+                    builder: (_) =>
+                        _buildBody(theme, _controller.loadingState.value),
+                  ),
                   SliverToBoxAdapter(child: SizedBox(height: padding + 100)),
                 ],
               ),

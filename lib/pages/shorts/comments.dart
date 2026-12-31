@@ -1,9 +1,12 @@
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
 import 'package:pilinarafuture/common/widgets/scaffold/mini_scaffold.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/pages/video/reply/controller.dart';
 import 'package:pilinarafuture/pages/video/reply/view.dart';
+import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/num_utils.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 
@@ -29,7 +32,7 @@ class _ShortsCommentsState extends State<ShortsComments> {
   late final _tag = Utils.makeHeroTag('shorts-${widget.aid}');
   final _sheetKey = GlobalKey<MiniScaffoldState>();
   late final VideoReplyController _controller;
-  late final Worker _countWorker;
+  late final EffectCleanup _stopCounting;
 
   @override
   void initState() {
@@ -41,12 +44,14 @@ class _ShortsCommentsState extends State<ShortsComments> {
       )..intro = widget.intro,
       tag: _tag,
     );
-    _countWorker = ever(_controller.count, widget.onCountChanged);
+    _stopCounting = _controller.count.listenChanges(
+      (count) => widget.onCountChanged(count),
+    );
   }
 
   @override
   void dispose() {
-    _countWorker.dispose();
+    _stopCounting();
     Get.delete<VideoReplyController>(tag: _tag);
     super.dispose();
   }
@@ -60,14 +65,16 @@ class _ShortsCommentsState extends State<ShortsComments> {
         children: [
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 12),
-            child: Obx(() {
-              final count = _controller.count.value;
-              return Text(
-                tr('pages.shorts.comments.text_b6803bbd', [
-                  NumUtils.numFormat(count < 0 ? widget.count : count),
-                ]),
-              );
-            }),
+            child: SignalBuilder(
+              builder: (_) {
+                final count = _controller.count.value;
+                return Text(
+                  tr('pages.shorts.comments.text_b6803bbd', [
+                    NumUtils.numFormat(count < 0 ? widget.count : count),
+                  ]),
+                );
+              },
+            ),
           ),
           const Divider(height: 1),
           Expanded(child: VideoReplyPanel(heroTag: _tag, isNested: false)),

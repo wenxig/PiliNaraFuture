@@ -1,19 +1,20 @@
-import 'package:pilinarafuture/i18n/strings.dart';
-
 import 'dart:async' show unawaited;
+
+import 'package:flutter/widgets.dart' show Text;
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+import 'package:get/get.dart';
 
 import 'package:pilinarafuture/common/widgets/dialog/dialog.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/download/bili_download_entry_info.dart';
 import 'package:pilinarafuture/pages/common/multi_select/base.dart'
     show MultiSelectMixin;
 import 'package:pilinarafuture/pages/common/search/common_search_controller.dart';
 import 'package:pilinarafuture/services/download/download_library_service.dart';
 import 'package:pilinarafuture/services/download/download_service.dart';
+import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/storage/boxes.dart';
-import 'package:flutter/widgets.dart' show Text;
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
 
 class DownloadSearchController
     extends
@@ -47,7 +48,7 @@ class DownloadSearchController
   void onRemoveSingle(int index, BiliDownloadEntryInfo entry) {
     loadingState
       ..value.data!.removeAt(index)
-      ..refresh();
+      ..notifyMutation();
     unawaited(() async {
       await localBoxes.watchProgress.delete(entry.cid.toString());
       await _libraryService.clearLastLocalPlayedIfCid(entry.cid);
@@ -74,7 +75,7 @@ class DownloadSearchController
         }
         loadingState
           ..value.data!.removeWhere(allChecked.contains)
-          ..refresh();
+          ..notifyMutation();
         _downloadService.flagNotifier.refresh();
         if (enableMultiSelect.value) {
           handleSelect();

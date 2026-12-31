@@ -1,35 +1,38 @@
-import 'package:pilinarafuture/common/widgets/list_morph.dart';
-import 'package:pilinarafuture/pages/video/reply_reply/tree.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:extended_nested_scroll_view/extended_nested_scroll_view.dart';
+import 'package:fixnum/fixnum.dart' show Int64;
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+import 'package:super_sliver_list/super_sliver_list.dart';
+
 import 'package:pilinarafuture/common/skeleton/video_reply.dart';
 import 'package:pilinarafuture/common/sliver_single_child_delegate.dart';
 import 'package:pilinarafuture/common/widgets/dialog/dialog.dart';
 import 'package:pilinarafuture/common/widgets/filtered_replies.dart';
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
+import 'package:pilinarafuture/common/widgets/list_morph.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/mini_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/simple_colored_box.dart';
 import 'package:pilinarafuture/common/widgets/sliver/sliver_pinned_header.dart';
 import 'package:pilinarafuture/common/widgets/view_safe_area.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
     show ReplyInfo;
-import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/pages/common/reply/reply_footer_mixin.dart';
 import 'package:pilinarafuture/pages/common/slide/common_slide_page.dart';
 import 'package:pilinarafuture/pages/video/reply/widgets/reply_item_grpc.dart';
 import 'package:pilinarafuture/pages/video/reply/widgets/reply_sort_button.dart';
 import 'package:pilinarafuture/pages/video/reply_reply/controller.dart';
+import 'package:pilinarafuture/pages/video/reply_reply/tree.dart';
+import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/app_scheme.dart';
 import 'package:pilinarafuture/utils/extension/widget_ext.dart';
 import 'package:pilinarafuture/utils/num_utils.dart';
 import 'package:pilinarafuture/utils/utils.dart';
-import 'package:extended_nested_scroll_view/extended_nested_scroll_view.dart';
-import 'package:fixnum/fixnum.dart' show Int64;
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
-import 'package:super_sliver_list/super_sliver_list.dart';
 
 class VideoReplyReplyPanel extends CommonSlidePage {
   const VideoReplyReplyPanel({
@@ -229,16 +232,20 @@ class _VideoReplyReplyPanelState extends State<VideoReplyReplyPanel>
                 case final firstFloor?)
               _header(firstFloor)
             else
-              Obx(() {
-                final firstFloor = controller.firstFloor.value;
-                if (firstFloor == null) {
-                  return const SliverToBoxAdapter();
-                }
-                return _header(firstFloor);
-              }),
+              SignalBuilder(
+                builder: (_) {
+                  final firstFloor = controller.firstFloor.value;
+                  if (firstFloor == null) {
+                    return const SliverToBoxAdapter();
+                  }
+                  return _header(firstFloor);
+                },
+              ),
             _sortWidget(theme.colorScheme),
           ],
-          Obx(() => _buildBody(controller.loadingState.value)),
+          SignalBuilder(
+            builder: (_) => _buildBody(controller.loadingState.value),
+          ),
         ],
       ),
     );
@@ -283,28 +290,30 @@ class _VideoReplyReplyPanelState extends State<VideoReplyReplyPanel>
               children: [
                 ConstrainedBox(
                   constraints: limit,
-                  child: Obx(() {
-                    final count = controller.count.value;
-                    return count != -1
-                        ? Text(
-                            tr('pages.video.reply_reply.view.text_eb421855', [
-                              NumUtils.numFormat(count),
-                            ]),
-                            style: const TextStyle(
-                              fontSize: 14,
-                              fontWeight: .w600,
-                            ),
-                          )
-                        : const SizedBox.shrink();
-                  }),
+                  child: SignalBuilder(
+                    builder: (_) {
+                      final count = controller.count.value;
+                      return count != -1
+                          ? Text(
+                              tr('pages.video.reply_reply.view.text_eb421855', [
+                                NumUtils.numFormat(count),
+                              ]),
+                              style: const TextStyle(
+                                fontSize: 14,
+                                fontWeight: .w600,
+                              ),
+                            )
+                          : const SizedBox.shrink();
+                    },
+                  ),
                 ),
                 IconButton(
                   visualDensity: .compact,
                   onPressed: () {
-                    if (controller.replyTree.rawValue != null) {
+                    if (controller.replyTree.peek() != null) {
                       controller
                         ..showReplyTree = !controller.showReplyTree
-                        ..replyTree.refresh();
+                        ..replyTree.notifyMutation();
                       return;
                     }
 
@@ -319,7 +328,7 @@ class _VideoReplyReplyPanelState extends State<VideoReplyReplyPanel>
                         controller.nextReplyRound();
                         return;
                       }
-                      final count = controller.count.rawValue;
+                      final count = controller.count.peek();
                       if (count != -1) {
                         final total = (count / 20).ceil();
                         final remain = total - (controller.page - 1);
@@ -345,8 +354,8 @@ class _VideoReplyReplyPanelState extends State<VideoReplyReplyPanel>
                   tooltip: tr('pages.video.reply_reply.view.tooltip_9ee93365'),
                 ),
                 Expanded(
-                  child: Obx(
-                    () => LinearProgressIndicator(
+                  child: SignalBuilder(
+                    builder: (_) => LinearProgressIndicator(
                       // ignore: deprecated_member_use
                       year2023: true,
                       borderRadius: const .all(.circular(4)),
@@ -357,8 +366,8 @@ class _VideoReplyReplyPanelState extends State<VideoReplyReplyPanel>
                 ),
                 ConstrainedBox(
                   constraints: limit,
-                  child: Obx(
-                    () => ReplySortButton(
+                  child: SignalBuilder(
+                    builder: (_) => ReplySortButton(
                       label: controller.sortType.value.label,
                       onPressed: controller.queryBySort,
                     ),
@@ -411,7 +420,7 @@ class _VideoReplyReplyPanelState extends State<VideoReplyReplyPanel>
           if (!mounted) return;
           _outgoing = const [];
           _branch = null;
-          controller.replyTree.refresh();
+          controller.replyTree.notifyMutation();
         });
   }
 

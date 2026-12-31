@@ -1,16 +1,14 @@
-import 'dart:async';
-
-import 'package:get/get.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/play_repeat.dart';
+import 'package:pilinarafuture/state/signals.dart';
 
 // 只消费本次播放的完成事件，切换全屏不会重新消费。
 class EndScreenState {
-  final visible = false.obs;
+  final visible = signal(false);
   bool _completed = false;
-  StreamSubscription<bool>? _fullscreen;
+  EffectCleanup? _fullscreen;
 
   void complete({
-    required RxBool fullscreen,
+    required Signal<bool> fullscreen,
     required PlayRepeat repeat,
     required bool stayedPaused,
   }) {
@@ -21,14 +19,14 @@ class EndScreenState {
         (repeat != PlayRepeat.pause && repeat != PlayRepeat.listOrder)) {
       return;
     }
-    _fullscreen = fullscreen.listen((active) {
+    _fullscreen = fullscreen.listenChanges((active) {
       if (!active) dismiss();
     });
     visible.value = true;
   }
 
   void dismiss() {
-    _fullscreen?.cancel();
+    _fullscreen?.call();
     _fullscreen = null;
     visible.value = false;
   }

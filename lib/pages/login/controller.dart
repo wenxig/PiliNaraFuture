@@ -1,35 +1,36 @@
-import 'package:pilinarafuture/features/accounts/application/selection.dart';
-import 'package:pilinarafuture/features/accounts/data/records.dart';
-import 'package:pilinarafuture/common/app_motion.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/router/navigation.dart';
-
 import 'dart:async';
 import 'dart:io';
 
+import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart' show kDebugMode;
+import 'package:flutter/services.dart';
+import 'package:flutter_inappwebview/flutter_inappwebview.dart' as web;
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'package:pilinarafuture/common/app_motion.dart';
 import 'package:pilinarafuture/common/dial_prefix.dart';
 import 'package:pilinarafuture/common/widgets/button/icon_button.dart';
 import 'package:pilinarafuture/common/widgets/radio_widget.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/accounts/application/actions.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/features/accounts/data/records.dart';
 import 'package:pilinarafuture/http/api.dart';
 import 'package:pilinarafuture/http/client.dart';
-import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/http/login.dart';
-import 'package:pilinarafuture/platform/webview.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/account_type.dart';
 import 'package:pilinarafuture/models/login/captcha_config.dart';
 import 'package:pilinarafuture/models/login/model.dart';
 import 'package:pilinarafuture/pages/login/geetest/geetest_webview_dialog.dart';
-import 'package:pilinarafuture/features/accounts/application/actions.dart';
+import 'package:pilinarafuture/platform/webview.dart';
+import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/settings/appearance.dart';
+import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/accounts/account.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
-import 'package:pilinarafuture/settings/appearance.dart';
-import 'package:dio/dio.dart';
-import 'package:flutter/foundation.dart' show kDebugMode;
-import 'package:flutter_inappwebview/flutter_inappwebview.dart' as web;
-import 'package:flutter/services.dart';
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
 
 class LoginPageController extends GetxController
     with GetSingleTickerProviderStateMixin {
@@ -39,18 +40,19 @@ class LoginPageController extends GetxController
   final TextEditingController smsCodeTextController = TextEditingController();
   final TextEditingController cookieTextController = TextEditingController();
 
-  late final codeInfo =
-      LoadingState<({String authCode, String url})>.loading().obs;
+  late final codeInfo = signal(
+    LoadingState<({String authCode, String url})>.loading(),
+  );
 
   late final TabController tabController;
 
   late final CaptchaDataModel captchaData = CaptchaDataModel();
-  late final RxInt qrCodeLeftTime = 180.obs;
-  late final RxString statusQRCode = ''.obs;
+  late final Signal<int> qrCodeLeftTime = signal(180);
+  late final Signal<String> statusQRCode = signal('');
 
   late var selectedCountryCodeId = Login.dialPrefix.first;
   late String captchaKey = '';
-  late final RxInt smsSendCooldown = 0.obs;
+  late final Signal<int> smsSendCooldown = signal(0);
   late int smsSendTimestamp = 0;
 
   // 定时器
@@ -734,7 +736,7 @@ class LoginPageController extends GetxController
         timer,
       ) {
         smsSendCooldown.value = 60 - timer.tick;
-        if (smsSendCooldown <= 0) {
+        if (smsSendCooldown.value <= 0) {
           smsSendCooldownTimer?.cancel();
           smsSendCooldown.value = 0;
         }

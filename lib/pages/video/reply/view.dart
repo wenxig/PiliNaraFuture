@@ -1,5 +1,7 @@
-import 'package:pilinarafuture/pages/video/reply/locate.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
 import 'package:pilinarafuture/common/skeleton/video_reply.dart';
 import 'package:pilinarafuture/common/sliver_single_child_delegate.dart';
 import 'package:pilinarafuture/common/widgets/filtered_replies.dart';
@@ -7,18 +9,19 @@ import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/sliver/sliver_floating_header.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
     show ReplyInfo, MainListReply;
-import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/pages/common/fab_mixin.dart';
 import 'package:pilinarafuture/pages/common/reply/reply_footer_mixin.dart';
 import 'package:pilinarafuture/pages/common/reply/vote/reply_vote_item.dart';
 import 'package:pilinarafuture/pages/video/reply/controller.dart';
+import 'package:pilinarafuture/pages/video/reply/locate.dart';
 import 'package:pilinarafuture/pages/video/reply/widgets/reply_item_grpc.dart';
 import 'package:pilinarafuture/pages/video/reply/widgets/reply_sort_button.dart';
+import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/feed_back.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
 
 class VideoReplyPanel extends StatefulWidget {
   const VideoReplyPanel({
@@ -86,35 +89,39 @@ class _VideoReplyPanelState extends State<VideoReplyPanel>
                 backgroundColor: colorScheme.surface,
                 child: Padding(
                   padding: const .fromLTRB(12, 2.5, 6, 2.5),
-                  child: Obx(() {
-                    final sortType = controller.sortType.value;
-                    return Row(
-                      mainAxisAlignment: .spaceBetween,
-                      children: [
-                        Expanded(
-                          child: Text(
-                            sortType.desc,
-                            style: const TextStyle(
-                              fontSize: 14,
-                              fontWeight: .w600,
+                  child: SignalBuilder(
+                    builder: (_) {
+                      final sortType = controller.sortType.value;
+                      return Row(
+                        mainAxisAlignment: .spaceBetween,
+                        children: [
+                          Expanded(
+                            child: Text(
+                              sortType.desc,
+                              style: const TextStyle(
+                                fontSize: 14,
+                                fontWeight: .w600,
+                              ),
                             ),
                           ),
-                        ),
-                        Flexible(
-                          child: Align(
-                            alignment: Alignment.centerRight,
-                            child: ReplySortButton(
-                              label: sortType.descShort,
-                              onPressed: controller.queryBySort,
+                          Flexible(
+                            child: Align(
+                              alignment: Alignment.centerRight,
+                              child: ReplySortButton(
+                                label: sortType.descShort,
+                                onPressed: controller.queryBySort,
+                              ),
                             ),
                           ),
-                        ),
-                      ],
-                    );
-                  }),
+                        ],
+                      );
+                    },
+                  ),
                 ),
               ),
-              Obx(() => _buildBody(controller.loadingState.value)),
+              SignalBuilder(
+                builder: (_) => _buildBody(controller.loadingState.value),
+              ),
             ],
           ),
           fab: SlideTransition(
@@ -172,7 +179,7 @@ class _VideoReplyPanelState extends State<VideoReplyPanel>
       } finally {
         if (active()) {
           controller.clearTargetRootRpId();
-          controller.loadingState.refresh();
+          controller.loadingState.notifyMutation();
         }
         _locating = false;
       }

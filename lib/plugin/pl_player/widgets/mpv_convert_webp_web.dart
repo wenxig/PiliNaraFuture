@@ -1,7 +1,6 @@
 import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:get/get_rx/get_rx.dart';
-
 import 'package:pilinarafuture/plugin/pl_player/widgets/webp_preset.dart';
+import 'package:pilinarafuture/state/signals.dart';
 
 class MpvConvertWebp {
   MpvConvertWebp(
@@ -9,7 +8,7 @@ class MpvConvertWebp {
     String outFile,
     double start,
     double end, {
-    RxDouble? progress,
+    Signal<double>? progress,
     WebpPreset preset = WebpPreset.def,
   });
   Future<bool> convert() => Future.error(

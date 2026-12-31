@@ -1,5 +1,8 @@
-import 'package:pilinarafuture/http/fav.dart';
+import 'package:flutter/widgets.dart' show ScrollController;
+import 'package:get/get.dart';
+
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/http/fav.dart';
 import 'package:pilinarafuture/http/pgc.dart';
 import 'package:pilinarafuture/models/common/home_tab_type.dart';
 import 'package:pilinarafuture/models_new/fav/fav_pgc/list.dart';
@@ -9,10 +12,9 @@ import 'package:pilinarafuture/pages/common/common_controller.dart'
     show RefreshImplMixin;
 import 'package:pilinarafuture/pages/common/common_list_controller.dart';
 import 'package:pilinarafuture/services/account_service.dart';
+import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/extension/scroll_controller_ext.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
-import 'package:flutter/widgets.dart' show ScrollController;
-import 'package:get/get.dart';
 
 class PgcController
     extends CommonListController<List<PgcIndexItem>?, PgcIndexItem>
@@ -59,16 +61,18 @@ class PgcController
 
   // follow
   late int followPage = 1;
-  late RxInt followCount = (-1).obs;
+  late Signal<int> followCount = signal(-1);
   late bool followLoading = false;
   late bool followEnd = false;
-  late Rx<LoadingState<List<FavPgcItemModel>?>> followState =
-      LoadingState<List<FavPgcItemModel>?>.loading().obs;
+  late Signal<LoadingState<List<FavPgcItemModel>?>> followState = signal(
+    LoadingState<List<FavPgcItemModel>?>.loading(),
+  );
   final followController = ScrollController();
 
   // timeline
-  late Rx<LoadingState<List<TimelineResult>?>> timelineState =
-      LoadingState<List<TimelineResult>?>.loading().obs;
+  late Signal<LoadingState<List<TimelineResult>?>> timelineState = signal(
+    LoadingState<List<TimelineResult>?>.loading(),
+  );
 
   Future<void> queryPgcTimeline() async {
     final res = await Future.wait([
@@ -125,7 +129,7 @@ class PgcController
         if (currentList.length >= followCount.value) {
           followEnd = true;
         }
-        followState.refresh();
+        followState.notifyMutation();
       }
       followPage++;
     } else if (isRefresh) {

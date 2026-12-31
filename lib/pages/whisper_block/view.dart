@@ -1,18 +1,20 @@
-import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:flutter/services.dart' show LengthLimitingTextInputFormatter;
+import 'package:flutter_svg/svg.dart';
+import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
 import 'package:pilinarafuture/common/assets.dart';
 import 'package:pilinarafuture/common/widgets/dialog/dialog.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/view_insets_safe_area.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/grpc/bilibili/app/im/v1.pb.dart'
     show KeywordBlockingItem;
-import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/pages/search/widgets/search_text.dart';
 import 'package:pilinarafuture/pages/whisper_block/controller.dart';
-import 'package:flutter/services.dart' show LengthLimitingTextInputFormatter;
-import 'package:flutter_svg/svg.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
 
 class WhisperBlockPage extends StatefulWidget {
   const WhisperBlockPage({super.key});
@@ -29,7 +31,9 @@ class _WhisperBlockPageState extends State<WhisperBlockPage> {
     final ThemeData theme = Theme.of(context);
     return SimpleScaffold(
       appBar: AppBar(title: Text(tr('pages.whisper_block.view.text_2d447418'))),
-      body: Obx(() => _buildBody(theme, _controller.loadingState.value)),
+      body: SignalBuilder(
+        builder: (_) => _buildBody(theme, _controller.loadingState.value),
+      ),
     );
   }
 
@@ -57,8 +61,8 @@ class _WhisperBlockPageState extends State<WhisperBlockPage> {
                           ),
                         ),
                         if (_controller.listLimit != null)
-                          Obx(
-                            () => Text(
+                          SignalBuilder(
+                            builder: (_) => Text(
                               '${_controller.count.value}/${_controller.listLimit}',
                               style: TextStyle(
                                 fontSize: 13,

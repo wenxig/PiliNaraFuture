@@ -1,24 +1,24 @@
-import 'package:pilinarafuture/models/video_reply_preview.dart';
-import 'package:pilinarafuture/grpc/reply.dart';
-import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
-    show Mode;
-import 'package:pilinarafuture/i18n/strings.dart';
-
 import 'dart:math';
 
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+import 'package:material_ui/material_ui.dart';
+
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
+    show Mode;
+import 'package:pilinarafuture/grpc/reply.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/search/video_search_type.dart';
 import 'package:pilinarafuture/models/search/result.dart';
+import 'package:pilinarafuture/models/video_reply_preview.dart';
 import 'package:pilinarafuture/pages/search/widgets/search_text.dart';
 import 'package:pilinarafuture/pages/search_panel/controller.dart';
+import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/app_scheme.dart';
-import 'package:pilinarafuture/utils/url_utils.dart';
-import 'package:pilinarafuture/utils/recommend_filter.dart';
 import 'package:pilinarafuture/utils/date_utils.dart';
 import 'package:pilinarafuture/utils/id_utils.dart';
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:pilinarafuture/utils/recommend_filter.dart';
+import 'package:pilinarafuture/utils/url_utils.dart';
 
 final _b23Regex = RegExp(r'b23\.tv/[A-Za-z0-9]{7}$', caseSensitive: false);
 
@@ -141,7 +141,9 @@ class SearchVideoController
         return null;
       });
 
-  final Rx<ArchiveFilterType> selectedType = ArchiveFilterType.totalrank.obs;
+  final Signal<ArchiveFilterType> selectedType = signal(
+    ArchiveFilterType.totalrank,
+  );
   VideoPubTimeType? pubTimeType = VideoPubTimeType.all;
   late DateTime pubBeginDate;
   late DateTime pubEndDate;

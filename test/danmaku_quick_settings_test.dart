@@ -1,30 +1,31 @@
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:get/get.dart';
 import 'package:hive_ce/hive.dart';
 import 'package:material_ui/material_ui.dart';
+
 import 'package:pilinarafuture/models/user/danmaku_rule.dart';
 import 'package:pilinarafuture/pages/setting/models/dm_settings.dart';
-import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/pages/video/introduction/ugc/widgets/menu_row.dart';
 import 'package:pilinarafuture/pages/video/widgets/header_mixin.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
 import 'package:pilinarafuture/plugin/pl_player/utils/danmaku_options.dart';
+import 'package:pilinarafuture/settings/settings.dart';
+import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/storage/boxes.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 
 class _Player extends Fake implements PlPlayerController {
   @override
-  final isFullScreen = false.obs;
+  final isFullScreen = signal(false);
   @override
-  final fullDanmaku = false.obs;
+  final fullDanmaku = signal(false);
   @override
-  final fullDanmakuSettings = 0.obs;
+  final fullDanmakuSettings = signal(0);
   @override
-  final danmakuMergeRevision = 0.obs;
+  final danmakuMergeRevision = signal(0);
   @override
-  final danmakuOpacity = 0.8.obs;
+  final danmakuOpacity = signal(0.8);
   @override
   RuleFilter filters = RuleFilter.empty();
   @override

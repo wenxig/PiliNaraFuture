@@ -1,8 +1,10 @@
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/router/navigation.dart';
+import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
 import 'package:pilinarafuture/common/widgets/appbar/appbar.dart';
-import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
 import 'package:pilinarafuture/common/widgets/flutter/pop_scope.dart';
+import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/gesture/horizontal_drag_gesture_recognizer.dart';
 import 'package:pilinarafuture/common/widgets/keep_alive_wrapper.dart';
@@ -11,14 +13,14 @@ import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show tabBarScrollPhysics;
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/history/list.dart';
 import 'package:pilinarafuture/pages/history/base_controller.dart';
 import 'package:pilinarafuture/pages/history/controller.dart';
 import 'package:pilinarafuture/pages/history/widgets/item.dart';
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/utils/extension/scroll_controller_ext.dart';
 import 'package:pilinarafuture/utils/grid.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
 
 class HistoryPage extends StatefulWidget {
   const HistoryPage({super.key, this.type});
@@ -72,8 +74,8 @@ class _HistoryPageState extends State<HistoryPage>
         slivers: [
           SliverPadding(
             padding: EdgeInsets.only(top: 7, bottom: padding.bottom + 100),
-            sliver: Obx(
-              () => _buildBody(_historyController.loadingState.value),
+            sliver: SignalBuilder(
+              builder: (_) => _buildBody(_historyController.loadingState.value),
             ),
           ),
         ],
@@ -82,72 +84,78 @@ class _HistoryPageState extends State<HistoryPage>
     if (widget.type != null) {
       return child;
     }
-    return Obx(() {
-      final enableMultiSelect =
-          _historyController.baseCtr.enableMultiSelect.value;
-      return popScope(
-        canPop: !enableMultiSelect,
-        onPopInvokedWithResult: (didPop, result) {
-          if (enableMultiSelect) {
-            currCtr().handleSelect();
-          }
-        },
-        child: SimpleScaffold(
-          appBar: MultiSelectAppBarWidget(
-            visible: enableMultiSelect,
-            ctr: currCtr(),
-            child: _buildAppBar,
-          ),
-          body: Padding(
-            padding: .only(left: padding.left, right: padding.right),
-            child: Obx(() {
-              final tabs = _historyController.tabs;
-              if (tabs.isEmpty) {
-                return child;
-              }
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  ?_buildPauseTip,
-                  TabBar(
-                    controller: _historyController.tabController,
-                    onTap: (index) {
-                      if (!_historyController.tabController!.indexIsChanging) {
-                        currCtr().scrollController.animToTop();
-                      } else {
-                        if (enableMultiSelect) {
-                          currCtr(
-                            _historyController.tabController!.previousIndex,
-                          ).handleSelect();
-                        }
-                      }
-                    },
-                    tabs: [
-                      Tab(text: tr('pages.history.view.text_5c55a679')),
-                      ...tabs.map((item) => Tab(text: item.name)),
+    return SignalBuilder(
+      builder: (_) {
+        final enableMultiSelect =
+            _historyController.baseCtr.enableMultiSelect.value;
+        return popScope(
+          canPop: !enableMultiSelect,
+          onPopInvokedWithResult: (didPop, result) {
+            if (enableMultiSelect) {
+              currCtr().handleSelect();
+            }
+          },
+          child: SimpleScaffold(
+            appBar: MultiSelectAppBarWidget(
+              visible: enableMultiSelect,
+              ctr: currCtr(),
+              child: _buildAppBar,
+            ),
+            body: Padding(
+              padding: .only(left: padding.left, right: padding.right),
+              child: SignalBuilder(
+                builder: (_) {
+                  final tabs = _historyController.tabs;
+                  if (tabs.isEmpty) {
+                    return child;
+                  }
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      ?_buildPauseTip,
+                      TabBar(
+                        controller: _historyController.tabController,
+                        onTap: (index) {
+                          if (!_historyController
+                              .tabController!
+                              .indexIsChanging) {
+                            currCtr().scrollController.animToTop();
+                          } else {
+                            if (enableMultiSelect) {
+                              currCtr(
+                                _historyController.tabController!.previousIndex,
+                              ).handleSelect();
+                            }
+                          }
+                        },
+                        tabs: [
+                          Tab(text: tr('pages.history.view.text_5c55a679')),
+                          ...tabs.map((item) => Tab(text: item.name)),
+                        ],
+                      ),
+                      Expanded(
+                        child: TabBarView(
+                          physics: enableMultiSelect
+                              ? const NeverScrollableScrollPhysics()
+                              : tabBarScrollPhysics,
+                          controller: _historyController.tabController,
+                          horizontalDragGestureRecognizer:
+                              CustomHorizontalDragGestureRecognizer.new,
+                          children: [
+                            KeepAliveWrapper(child: child),
+                            ...tabs.map((item) => HistoryPage(type: item.type)),
+                          ],
+                        ),
+                      ),
                     ],
-                  ),
-                  Expanded(
-                    child: TabBarView(
-                      physics: enableMultiSelect
-                          ? const NeverScrollableScrollPhysics()
-                          : tabBarScrollPhysics,
-                      controller: _historyController.tabController,
-                      horizontalDragGestureRecognizer:
-                          CustomHorizontalDragGestureRecognizer.new,
-                      children: [
-                        KeepAliveWrapper(child: child),
-                        ...tabs.map((item) => HistoryPage(type: item.type)),
-                      ],
-                    ),
-                  ),
-                ],
-              );
-            }),
+                  );
+                },
+              ),
+            ),
           ),
-        ),
-      );
-    });
+        );
+      },
+    );
   }
 
   AppBar get _buildAppBar => AppBar(

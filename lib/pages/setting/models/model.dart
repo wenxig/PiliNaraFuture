@@ -1,18 +1,18 @@
-import 'package:pilinarafuture/settings/settings.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/pages/setting/widgets/slider_dialog.dart';
-
-import 'package:pilinarafuture/models/common/enum_with_label.dart';
-import 'package:pilinarafuture/pages/setting/widgets/normal_item.dart';
-import 'package:pilinarafuture/pages/setting/widgets/popup_item.dart';
-import 'package:pilinarafuture/pages/setting/widgets/select_dialog.dart';
-import 'package:pilinarafuture/pages/setting/widgets/switch_item.dart';
-import 'package:pilinarafuture/pages/setting/widgets/list_editor_dialog.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:flutter/services.dart' show FilteringTextInputFormatter;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart' hide PopupMenuItemSelected;
+
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/models/common/enum_with_label.dart';
+import 'package:pilinarafuture/pages/setting/widgets/list_editor_dialog.dart';
+import 'package:pilinarafuture/pages/setting/widgets/normal_item.dart';
+import 'package:pilinarafuture/pages/setting/widgets/popup_item.dart';
+import 'package:pilinarafuture/pages/setting/widgets/select_dialog.dart';
+import 'package:pilinarafuture/pages/setting/widgets/slider_dialog.dart';
+import 'package:pilinarafuture/pages/setting/widgets/switch_item.dart';
+import 'package:pilinarafuture/settings/settings.dart';
+import 'package:pilinarafuture/utils/storage_pref.dart';
 
 @immutable
 sealed class SettingsModel {
@@ -538,9 +538,7 @@ SettingsModel getVideoFilterSelectModel({
           ]),
           value: value,
           values:
-              (List<int>.of(values)
-                    ..addIf(!values.contains(value), value)
-                    ..sort())
+              ([...values, if (!values.contains(value)) value]..sort())
                   .map(
                     (e) => (
                       e,

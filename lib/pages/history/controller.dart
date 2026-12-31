@@ -1,19 +1,21 @@
-import 'package:pilinarafuture/design/load_feedback.dart';
-import 'package:pilinarafuture/settings/settings.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
+
 import 'package:pilinarafuture/common/widgets/dialog/dialog.dart';
+import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/http/user.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/history/data.dart';
 import 'package:pilinarafuture/models_new/history/list.dart';
 import 'package:pilinarafuture/models_new/history/tab.dart';
 import 'package:pilinarafuture/pages/common/multi_select/multi_select_controller.dart';
 import 'package:pilinarafuture/pages/history/base_controller.dart';
+import 'package:pilinarafuture/settings/settings.dart';
+import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/accounts/account.dart';
 import 'package:pilinarafuture/utils/extension/scroll_controller_ext.dart';
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
 
 class HistoryController
     extends MultiSelectController<HistoryData, HistoryItemModel>
@@ -26,16 +28,16 @@ class HistoryController
 
   final String? type;
   TabController? tabController;
-  late RxList<HistoryTab> tabs = <HistoryTab>[].obs;
+  late ListSignal<HistoryTab> tabs = ListSignal(<HistoryTab>[]);
 
   int? max;
   int? viewAt;
 
   @override
-  RxInt get rxCount => baseCtr.checkedCount;
+  Signal<int> get rxCount => baseCtr.checkedCount;
 
   @override
-  RxBool get enableMultiSelect => baseCtr.enableMultiSelect;
+  Signal<bool> get enableMultiSelect => baseCtr.enableMultiSelect;
 
   @override
   void onInit() {

@@ -1,29 +1,31 @@
-import 'package:pilinarafuture/pages/hot/view.dart';
-import 'package:pilinarafuture/pages/live/view.dart';
-import 'package:pilinarafuture/pages/pgc/view.dart';
-import 'package:pilinarafuture/pages/rank/view.dart';
-import 'package:pilinarafuture/pages/rcmd/view.dart';
+import 'package:get/get.dart';
+import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
 import 'package:pilinarafuture/common/app_motion.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/utils/extension/size_ext.dart';
-import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/custom_height_widget.dart';
 import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show tabBarView;
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/pages/common/common_page.dart';
 import 'package:pilinarafuture/pages/home/controller.dart';
 import 'package:pilinarafuture/pages/home/home_preview_scope.dart';
+import 'package:pilinarafuture/pages/hot/view.dart';
+import 'package:pilinarafuture/pages/live/view.dart';
 import 'package:pilinarafuture/pages/main/controller.dart';
+import 'package:pilinarafuture/pages/pgc/view.dart';
 import 'package:pilinarafuture/pages/quick_nav/view.dart';
-import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/pages/rank/view.dart';
+import 'package:pilinarafuture/pages/rcmd/view.dart';
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/utils/extension/get_ext.dart';
+import 'package:pilinarafuture/utils/extension/size_ext.dart';
 import 'package:pilinarafuture/utils/feed_back.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
-import 'package:get/get.dart';
-import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
-import 'package:material_ui/material_ui.dart';
 
 /// 0.2.0-beta：头像统一直接跳个人档案页，不再只是切到「我的」tab。
 /// 未登录则去登录页；与 MineController.onLogin 的行为一致。
@@ -151,14 +153,16 @@ class _HomePageState extends CommonPageState<HomePage>
     );
     if (_homeController.hideTopBar) {
       if (_mainController.barOffset case final barOffset?) {
-        return Obx(() {
-          final offset = barOffset.value;
-          return CustomHeightWidget(
-            offset: Offset(0, -offset),
-            height: Style.topBarHeight - offset,
-            child: Padding(padding: padding, child: child),
-          );
-        });
+        return SignalBuilder(
+          builder: (_) {
+            final offset = barOffset.value;
+            return CustomHeightWidget(
+              offset: Offset(0, -offset),
+              height: Style.topBarHeight - offset,
+              child: Padding(padding: padding, child: child),
+            );
+          },
+        );
       }
       if (_homeController.showTopBar case final showTopBar?) {
         final duration = MediaQuery.disableAnimationsOf(context)
@@ -169,23 +173,25 @@ class _HomePageState extends CommonPageState<HomePage>
           padding: padding,
           child: child,
         );
-        return Obx(() {
-          final showSearchBar = showTopBar.value;
-          return AnimatedOpacity(
-            opacity: showSearchBar ? 1 : 0,
-            duration: duration,
-            curve: AppMotion.move,
-            child: ClipRect(
-              child: AnimatedAlign(
-                alignment: Alignment.bottomCenter,
-                curve: AppMotion.move,
-                duration: duration,
-                heightFactor: showSearchBar ? 1 : 0,
-                child: bar,
+        return SignalBuilder(
+          builder: (_) {
+            final showSearchBar = showTopBar.value;
+            return AnimatedOpacity(
+              opacity: showSearchBar ? 1 : 0,
+              duration: duration,
+              curve: AppMotion.move,
+              child: ClipRect(
+                child: AnimatedAlign(
+                  alignment: Alignment.bottomCenter,
+                  curve: AppMotion.move,
+                  duration: duration,
+                  heightFactor: showSearchBar ? 1 : 0,
+                  child: bar,
+                ),
               ),
-            ),
-          );
-        });
+            );
+          },
+        );
       }
     }
     return Container(
@@ -202,41 +208,43 @@ class _HomePageState extends CommonPageState<HomePage>
 
   /// 标签栏右侧的顶栏快捷栏。
   ///
-  /// 用 Obx 订阅 navLayoutTick：切换底栏 / 侧边栏形态立即跟着变。
+  /// 用 订阅组件 订阅 navLayoutTick：切换底栏 / 侧边栏形态立即跟着变。
   ///  · 底栏 + 竖屏：搜索 + 快捷导航（大顶栏已有通知与头像，不重复）
   ///  · 底栏 + 横屏：搜索 + 通知 + 头像 + 快捷导航（补齐横屏缺的入口）
   ///  · 侧边栏模式：只留快捷导航（侧栏自带搜索 / 通知 / 头像）
   Widget _quickActions() {
-    return Obx(() {
-      _mainController.navLayoutTick.value;
-      final useBottomNav = _mainController.useBottomNav;
-      final showFull = useBottomNav && !MediaQuery.sizeOf(context).isPortrait;
-      return Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (useBottomNav)
-            _iconBtn(
-              tooltip: tr('pages.home.view.tooltip_44ce7ae9'),
-              icon: Icons.search_outlined,
-              onPressed: _openSearch,
-            ),
-          if (showFull) msgBadge(_mainController),
-          if (showFull)
-            Padding(
-              padding: const EdgeInsets.only(left: 2),
-              child: userAvatar(
-                colorScheme: _colorScheme,
-                mainController: _mainController,
+    return SignalBuilder(
+      builder: (_) {
+        _mainController.navLayoutTick.value;
+        final useBottomNav = _mainController.useBottomNav;
+        final showFull = useBottomNav && !MediaQuery.sizeOf(context).isPortrait;
+        return Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (useBottomNav)
+              _iconBtn(
+                tooltip: tr('pages.home.view.tooltip_44ce7ae9'),
+                icon: Icons.search_outlined,
+                onPressed: _openSearch,
               ),
+            if (showFull) msgBadge(_mainController),
+            if (showFull)
+              Padding(
+                padding: const EdgeInsets.only(left: 2),
+                child: userAvatar(
+                  colorScheme: _colorScheme,
+                  mainController: _mainController,
+                ),
+              ),
+            _iconBtn(
+              tooltip: tr('pages.home.view.tooltip_89f51bb8'),
+              icon: Icons.apps_outlined,
+              onPressed: () => showQuickNav(context),
             ),
-          _iconBtn(
-            tooltip: tr('pages.home.view.tooltip_89f51bb8'),
-            icon: Icons.apps_outlined,
-            onPressed: () => showQuickNav(context),
-          ),
-        ],
-      );
-    });
+          ],
+        );
+      },
+    );
   }
 
   Widget _iconBtn({
@@ -292,8 +300,8 @@ class _HomePageState extends CommonPageState<HomePage>
                 ),
                 const SizedBox(width: 10),
                 Expanded(
-                  child: Obx(
-                    () => Text(
+                  child: SignalBuilder(
+                    builder: (_) => Text(
                       _homeController.defaultSearch.value,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -319,100 +327,104 @@ Widget userAvatar({
   final tap = onTap ?? openMemberProfile;
   return Semantics(
     label: tr('pages.home.view.label_7f1d9dd0'),
-    child: Obx(() {
-      if (mainController.accountService.isLogin.value) {
-        return Stack(
-          clipBehavior: .none,
-          children: [
-            PendantAvatar(
-              mainController.accountService.face.value,
-              size: 34,
-              pendantImage:
-                  mainController.accountService.userInfo.value.pendantImage,
-            ),
-            Positioned.fill(
-              child: Material(
-                type: .transparency,
-                child: InkWell(
-                  onTap: tap,
-                  splashColor: colorScheme.primaryContainer.withValues(
-                    alpha: 0.3,
+    child: SignalBuilder(
+      builder: (_) {
+        if (mainController.accountService.isLogin.value) {
+          return Stack(
+            clipBehavior: .none,
+            children: [
+              PendantAvatar(
+                mainController.accountService.face.value,
+                size: 34,
+                pendantImage:
+                    mainController.accountService.userInfo.value.pendantImage,
+              ),
+              Positioned.fill(
+                child: Material(
+                  type: .transparency,
+                  child: InkWell(
+                    onTap: tap,
+                    splashColor: colorScheme.primaryContainer.withValues(
+                      alpha: 0.3,
+                    ),
+                    customBorder: const CircleBorder(),
                   ),
-                  customBorder: const CircleBorder(),
                 ),
               ),
-            ),
-            Positioned(
-              right: -4,
-              bottom: -4,
-              child: ValueListenableBuilder(
-                valueListenable: activeAccounts.anonymity,
-                builder: (_, anonymous, _) => anonymous
-                    ? IgnorePointer(
-                        child: Container(
-                          padding: const .all(2),
-                          decoration: BoxDecoration(
-                            shape: .circle,
-                            color: colorScheme.secondaryContainer,
+              Positioned(
+                right: -4,
+                bottom: -4,
+                child: ValueListenableBuilder(
+                  valueListenable: activeAccounts.anonymity,
+                  builder: (_, anonymous, _) => anonymous
+                      ? IgnorePointer(
+                          child: Container(
+                            padding: const .all(2),
+                            decoration: BoxDecoration(
+                              shape: .circle,
+                              color: colorScheme.secondaryContainer,
+                            ),
+                            child: Icon(
+                              size: 14,
+                              MdiIcons.incognito,
+                              color: colorScheme.onSecondaryContainer,
+                            ),
                           ),
-                          child: Icon(
-                            size: 14,
-                            MdiIcons.incognito,
-                            color: colorScheme.onSecondaryContainer,
-                          ),
-                        ),
-                      )
-                    : const SizedBox.shrink(),
+                        )
+                      : const SizedBox.shrink(),
+                ),
               ),
+            ],
+          );
+        }
+        return SizedBox(
+          width: 38,
+          height: 38,
+          child: IconButton(
+            tooltip: tr('pages.home.view.tooltip_a6d06e2c'),
+            style: IconButton.styleFrom(
+              padding: .zero,
+              backgroundColor: colorScheme.onInverseSurface,
             ),
-          ],
+            onPressed: tap,
+            icon: Icon(
+              Icons.person_rounded,
+              size: 22,
+              color: colorScheme.primary,
+            ),
+          ),
         );
-      }
-      return SizedBox(
-        width: 38,
-        height: 38,
-        child: IconButton(
-          tooltip: tr('pages.home.view.tooltip_a6d06e2c'),
-          style: IconButton.styleFrom(
-            padding: .zero,
-            backgroundColor: colorScheme.onInverseSurface,
-          ),
-          onPressed: tap,
-          icon: Icon(
-            Icons.person_rounded,
-            size: 22,
-            color: colorScheme.primary,
-          ),
-        ),
-      );
-    }),
+      },
+    ),
   );
 }
 
 Widget msgBadge(MainController mainController) {
-  return Obx(() {
-    if (mainController.accountService.isLogin.value) {
-      final count = mainController.msgUnReadCount.value;
-      final isNumBadge = mainController.msgBadgeMode == .number;
-      return IconButton(
-        tooltip: tr('pages.home.view.tooltip_4da199fa'),
-        onPressed: () {
-          mainController
-            ..clearUnreadMsg()
-            ..lastCheckUnreadAt = DateTime.now().millisecondsSinceEpoch;
-          nav.open(RouteId.whisper);
-        },
-        icon: Badge(
-          isLabelVisible:
-              mainController.msgBadgeMode != .hidden && count != null,
-          alignment: isNumBadge
-              ? const Alignment(0.0, -0.85)
-              : const Alignment(1.0, -0.85),
-          label: isNumBadge && count != null ? Text(count) : null,
-          child: const Icon(Icons.notifications_none),
-        ),
-      );
-    }
-    return const SizedBox.shrink();
-  });
+  return SignalBuilder(
+    builder: (_) {
+      if (mainController.accountService.isLogin.value) {
+        final count = mainController.msgUnReadCount.value;
+        final isNumBadge = mainController.msgBadgeMode == .number;
+        return IconButton(
+          tooltip: tr('pages.home.view.tooltip_4da199fa'),
+          onPressed: () {
+            mainController
+              ..clearUnreadMsg()
+              ..lastCheckUnreadAt = DateTime.now().millisecondsSinceEpoch;
+            nav.open(RouteId.whisper);
+          },
+          icon: Badge(
+            isLabelVisible:
+                mainController.msgBadgeMode != .hidden && count != null,
+            alignment: isNumBadge
+                ? const Alignment(0.0, -0.85)
+                : const Alignment(1.0, -0.85),
+            label: isNumBadge && count != null ? Text(count) : null,
+            child: const Icon(Icons.notifications_none),
+          ),
+        );
+      }
+      return const SizedBox.shrink();
+    },
+  );
 }

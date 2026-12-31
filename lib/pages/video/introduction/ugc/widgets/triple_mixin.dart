@@ -1,24 +1,25 @@
-import 'package:pilinarafuture/i18n/strings.dart';
-
 import 'dart:async';
 
-import 'package:pilinarafuture/pages/video/pay_coins/view.dart';
-import 'package:pilinarafuture/features/accounts/application/balance.dart';
-import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:pilinarafuture/features/accounts/application/balance.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/pages/video/pay_coins/view.dart';
+import 'package:pilinarafuture/state/signals.dart';
+import 'package:pilinarafuture/utils/platform_utils.dart';
+
 mixin TripleMixin on GetxController, TickerProvider {
   // 是否点赞
-  final RxBool hasLike = false.obs;
+  final Signal<bool> hasLike = signal(false);
   // 投币数量
-  final RxNum coinNum = RxNum(0);
+  final Signal<num> coinNum = Signal<num>(0);
   // 是否投币
   bool get hasCoin => coinNum.value != 0;
   // 是否收藏
-  final RxBool hasFav = false.obs;
+  final Signal<bool> hasFav = signal(false);
 
   bool get hasTriple => hasLike.value && hasCoin && hasFav.value;
 

@@ -1,18 +1,20 @@
-import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:collection/collection.dart';
+import 'package:flutter/services.dart' show FilteringTextInputFormatter;
+import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
 import 'package:pilinarafuture/common/widgets/dialog/dialog.dart';
 import 'package:pilinarafuture/common/widgets/keep_alive_wrapper.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show tabBarView;
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/live/live_info_by_user/shield_user_list.dart';
 import 'package:pilinarafuture/pages/live_dm_block/controller.dart';
 import 'package:pilinarafuture/pages/search/widgets/search_text.dart';
 import 'package:pilinarafuture/utils/utils.dart';
-import 'package:collection/collection.dart';
-import 'package:flutter/services.dart' show FilteringTextInputFormatter;
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
 
 class LiveDmBlockPage extends StatefulWidget {
   const LiveDmBlockPage({super.key});
@@ -44,10 +46,14 @@ class _LiveDmBlockPageState extends State<LiveDmBlockPage> {
       controller: _controller.tabController,
       children: [
         KeepAliveWrapper(
-          child: Obx(() => _buildKeyword(_controller.keywordList)),
+          child: SignalBuilder(
+            builder: (_) => _buildKeyword(_controller.keywordList),
+          ),
         ),
         KeepAliveWrapper(
-          child: Obx(() => _buildKeyword(_controller.shieldUserList)),
+          child: SignalBuilder(
+            builder: (_) => _buildKeyword(_controller.shieldUserList),
+          ),
         ),
       ],
     );

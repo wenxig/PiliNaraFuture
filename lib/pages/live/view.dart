@@ -1,6 +1,8 @@
-import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/router/navigation.dart';
+import 'package:get/get.dart';
+import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
 import 'package:pilinarafuture/common/skeleton/video_card_v.dart';
 import 'package:pilinarafuture/common/sliver_single_child_delegate.dart';
 import 'package:pilinarafuture/common/style.dart';
@@ -8,24 +10,24 @@ import 'package:pilinarafuture/common/widgets/button/icon_button.dart';
 import 'package:pilinarafuture/common/widgets/button/more_btn.dart';
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
-import 'package:pilinarafuture/domain/tuples.dart';
+import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/common/widgets/sliver/sliver_pinned_header.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/domain/tuples.dart';
+import 'package:pilinarafuture/http/web_theme.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/live/live_feed_index/card_data_list_item.dart';
 import 'package:pilinarafuture/models_new/live/live_feed_index/card_list.dart';
-import 'package:pilinarafuture/pages/live/controller.dart';
 import 'package:pilinarafuture/pages/home/home_preview_scope.dart';
+import 'package:pilinarafuture/pages/live/controller.dart';
 import 'package:pilinarafuture/pages/live/widgets/live_item_app.dart';
 import 'package:pilinarafuture/pages/live/widgets/sliver_pinned_header.dart';
 import 'package:pilinarafuture/pages/search/widgets/search_text.dart';
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/utils/extension/theme_ext.dart';
 import 'package:pilinarafuture/utils/grid.dart';
 import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
-import 'package:pilinarafuture/http/web_theme.dart';
-import 'package:get/get.dart';
-import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
-import 'package:material_ui/material_ui.dart';
 
 class LivePage extends StatefulWidget {
   const LivePage({super.key});
@@ -64,8 +66,10 @@ class _LivePageState extends State<LivePage>
           controller: controller.scrollController,
           physics: const AlwaysScrollableScrollPhysics(),
           slivers: [
-            Obx(() => _buildTop(controller.topState.value)),
-            Obx(() => _buildBody(controller.loadingState.value)),
+            SignalBuilder(builder: (_) => _buildTop(controller.topState.value)),
+            SignalBuilder(
+              builder: (_) => _buildBody(controller.loadingState.value),
+            ),
             const SliverPadding(padding: .only(bottom: 100)),
           ],
         ),
@@ -106,37 +110,41 @@ class _LivePageState extends State<LivePage>
             child: SizedBox(
               // 10+14*textScaler
               height: areaHeight,
-              child: Obx(() {
-                final areaIndex = controller.areaIndex.value;
-                return ListView.separated(
-                  scrollDirection: .horizontal,
-                  padding: const .only(right: 8),
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  separatorBuilder: (_, _) => const SizedBox(width: 12),
-                  itemBuilder: (context, index) {
-                    final isFirst = index == 0;
-                    late final item = list[index - 1];
-                    final isCurr = index == areaIndex;
-                    return SearchText(
-                      height: 1,
-                      fontSize: 14,
-                      padding: const .symmetric(horizontal: 8, vertical: 5),
-                      text: isFirst
-                          ? tr('pages.live.view.text_1452deaf')
-                          : item.title!,
-                      bgColor: isCurr
-                          ? colorScheme.secondaryContainer
-                          : Colors.transparent,
-                      textColor: isCurr
-                          ? colorScheme.onSecondaryContainer
-                          : null,
-                      onTap: (_) =>
-                          controller.onSelectArea(index, isFirst ? null : item),
-                    );
-                  },
-                  itemCount: list.length + 1,
-                );
-              }),
+              child: SignalBuilder(
+                builder: (_) {
+                  final areaIndex = controller.areaIndex.value;
+                  return ListView.separated(
+                    scrollDirection: .horizontal,
+                    padding: const .only(right: 8),
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    separatorBuilder: (_, _) => const SizedBox(width: 12),
+                    itemBuilder: (context, index) {
+                      final isFirst = index == 0;
+                      late final item = list[index - 1];
+                      final isCurr = index == areaIndex;
+                      return SearchText(
+                        height: 1,
+                        fontSize: 14,
+                        padding: const .symmetric(horizontal: 8, vertical: 5),
+                        text: isFirst
+                            ? tr('pages.live.view.text_1452deaf')
+                            : item.title!,
+                        bgColor: isCurr
+                            ? colorScheme.secondaryContainer
+                            : Colors.transparent,
+                        textColor: isCurr
+                            ? colorScheme.onSecondaryContainer
+                            : null,
+                        onTap: (_) => controller.onSelectArea(
+                          index,
+                          isFirst ? null : item,
+                        ),
+                      );
+                    },
+                    itemCount: list.length + 1,
+                  );
+                },
+              ),
             ),
           ),
           iconButton(
@@ -214,34 +222,36 @@ class _LivePageState extends State<LivePage>
               child: SizedBox(
                 // 8+10+13*textScaler
                 height: 18.0 + textScaler.scale(13),
-                child: Obx(() {
-                  final tagIndex = controller.tagIndex.value;
-                  return ListView.separated(
-                    scrollDirection: .horizontal,
-                    padding: const .only(bottom: 8),
-                    separatorBuilder: (_, _) => const SizedBox(width: 12),
-                    physics: const AlwaysScrollableScrollPhysics(),
-                    itemBuilder: (context, index) {
-                      final item = newTags[index];
-                      final isCurr = index == tagIndex;
-                      return SearchText(
-                        height: 1,
-                        fontSize: 13,
-                        padding: const .symmetric(horizontal: 8, vertical: 5),
-                        text: item.name!,
-                        bgColor: isCurr
-                            ? colorScheme.secondaryContainer
-                            : Colors.transparent,
-                        textColor: isCurr
-                            ? colorScheme.onSecondaryContainer
-                            : null,
-                        onTap: (value) =>
-                            controller.onSelectTag(index, item.sortType),
-                      );
-                    },
-                    itemCount: newTags.length,
-                  );
-                }),
+                child: SignalBuilder(
+                  builder: (_) {
+                    final tagIndex = controller.tagIndex.value;
+                    return ListView.separated(
+                      scrollDirection: .horizontal,
+                      padding: const .only(bottom: 8),
+                      separatorBuilder: (_, _) => const SizedBox(width: 12),
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      itemBuilder: (context, index) {
+                        final item = newTags[index];
+                        final isCurr = index == tagIndex;
+                        return SearchText(
+                          height: 1,
+                          fontSize: 13,
+                          padding: const .symmetric(horizontal: 8, vertical: 5),
+                          text: item.name!,
+                          bgColor: isCurr
+                              ? colorScheme.secondaryContainer
+                              : Colors.transparent,
+                          textColor: isCurr
+                              ? colorScheme.onSecondaryContainer
+                              : null,
+                          onTap: (value) =>
+                              controller.onSelectTag(index, item.sortType),
+                        );
+                      },
+                      itemCount: newTags.length,
+                    );
+                  },
+                ),
               ),
             ),
           response != null && response.isNotEmpty

@@ -1,21 +1,22 @@
-import 'package:pilinarafuture/design/load_feedback.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-
 import 'dart:async';
 
 import 'package:flutter/foundation.dart' show ValueChanged;
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+import 'package:get/get.dart';
+
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show ReloadMixin;
-import 'package:pilinarafuture/http/dynamics.dart';
+import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/http/dynamics.dart';
 import 'package:pilinarafuture/http/reply.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/dynamics/result.dart';
 import 'package:pilinarafuture/models_new/dynamic/dyn_mention/item.dart';
 import 'package:pilinarafuture/pages/common/dyn/common_dyn_controller.dart';
 import 'package:pilinarafuture/pages/common/reply/reply_controller.dart';
+import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/id_utils.dart';
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
 
 class DynamicDetailController extends CommonDynController
     with
@@ -32,7 +33,7 @@ class DynamicDetailController extends CommonDynController
   @override
   late int replyType;
   late DynamicItemModel dynItem;
-  final RxInt detailVersion = 0.obs;
+  final Signal<int> detailVersion = signal(0);
   ValueChanged<DynamicItemModel>? _onUpdate;
 
   @override

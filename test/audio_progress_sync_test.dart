@@ -1,7 +1,12 @@
-import 'package:pilinarafuture/router/navigation.dart';
-
 import 'dart:async';
 import 'dart:typed_data';
+
+import 'package:dio/dio.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:get/get.dart';
+import 'package:hive_ce/hive.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:media_kit/media_kit.dart';
 
 import 'package:pilinarafuture/grpc/bilibili/app/listener/v1.pb.dart'
     show PlaylistSource;
@@ -14,14 +19,10 @@ import 'package:pilinarafuture/pages/video/controller.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/data_source.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/play_status.dart';
+import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/storage/boxes.dart';
 import 'package:pilinarafuture/utils/storage_key.dart';
-import 'package:dio/dio.dart';
-import 'package:flutter_test/flutter_test.dart';
-import 'package:get/get.dart';
-import 'package:hive_ce/hive.dart';
-import 'package:material_ui/material_ui.dart';
-import 'package:media_kit/media_kit.dart';
 
 class _FakePlayer extends Fake implements NativePlayer {
   @override
@@ -109,7 +110,10 @@ void main() {
     nav = AppNavigation(builder: (_) => const SizedBox())..observers = [];
     localBoxes.setting = await Hive.openBox('setting', bytes: Uint8List(0));
     localBoxes.video = await Hive.openBox('video', bytes: Uint8List(0));
-    localBoxes.localCache = await Hive.openBox('localCache', bytes: Uint8List(0));
+    localBoxes.localCache = await Hive.openBox(
+      'localCache',
+      bytes: Uint8List(0),
+    );
     await localBoxes.setting.put(SettingBoxKey.showSeekPreview, false);
     biliHttp.api.interceptors
       ..clear()
@@ -147,12 +151,12 @@ void main() {
     final controller = VideoDetailController({})
       ..bvid = 'BV1audioSync'
       ..aid = 12345
-      ..cid = 67890.obs
+      ..cid = signal(67890)
       ..heroTag = heroTag
       ..videoType = VideoType.ugc
       ..isPlayAll = false
       ..isFileSource = false
-      ..isVertical = false.obs
+      ..isVertical = signal(false)
       ..minVideoHeight = 360
       ..maxVideoHeight = 720
       ..plPlayerController = plPlayerController

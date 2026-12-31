@@ -1,16 +1,18 @@
-import 'package:pilinarafuture/design/load_feedback.dart';
-import 'package:pilinarafuture/settings/settings.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/domain/loading_state.dart';
-import 'package:pilinarafuture/http/member.dart';
-import 'package:pilinarafuture/models/common/follow_order_type.dart';
-import 'package:pilinarafuture/models/member/tags.dart';
-import 'package:pilinarafuture/pages/follow/child/child_controller.dart';
-import 'package:pilinarafuture/features/accounts/application/selection.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'package:pilinarafuture/design/load_feedback.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/http/member.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/models/common/follow_order_type.dart';
+import 'package:pilinarafuture/models/member/tags.dart';
+import 'package:pilinarafuture/pages/follow/child/child_controller.dart';
+import 'package:pilinarafuture/settings/settings.dart';
+import 'package:pilinarafuture/state/signals.dart';
+import 'package:pilinarafuture/utils/storage_pref.dart';
 
 class FollowController extends GetxController with GetTickerProviderStateMixin {
   final String tag;
@@ -19,14 +21,16 @@ class FollowController extends GetxController with GetTickerProviderStateMixin {
   final String? userName;
 
   late final int mid;
-  late final RxnString name;
+  late final Signal<String?> name;
   late final bool isOwner;
 
-  late final Rx<LoadingState> followState = LoadingState.loading().obs;
-  late final RxList<MemberTagItemModel> tabs = <MemberTagItemModel>[].obs;
+  late final Signal<LoadingState> followState = signal(LoadingState.loading());
+  late final ListSignal<MemberTagItemModel> tabs = ListSignal(
+    <MemberTagItemModel>[],
+  );
   TabController? tabController;
 
-  late final Rx<FollowOrderType> orderType = Pref.followOrderType.obs;
+  late final Signal<FollowOrderType> orderType = signal(Pref.followOrderType);
 
   void toggleOrderType() {
     final FollowOrderType type = orderType.value == .def ? .attention : .def;
@@ -50,7 +54,7 @@ class FollowController extends GetxController with GetTickerProviderStateMixin {
       queryFollowUpTags();
     } else {
       final String? name = userName;
-      this.name = RxnString(name);
+      this.name = Signal<String?>(name);
       if (name == null) {
         _queryUserName();
       }
@@ -65,9 +69,7 @@ class FollowController extends GetxController with GetTickerProviderStateMixin {
   Future<void> queryFollowUpTags() async {
     final res = await MemberHttp.followUpTags();
     if (res case Success(:final response)) {
-      tabs
-        ..assign(MemberTagItemModel(name: '全部关注'))
-        ..addAll(response);
+      tabs.value = [MemberTagItemModel(name: '全部关注'), ...response];
       onInitTab();
       followState.value = Success(tabs.hashCode);
     } else {
@@ -93,7 +95,7 @@ class FollowController extends GetxController with GetTickerProviderStateMixin {
     if (followState.value.isSuccess) {
       tabs.add(MemberTagItemModel.fromCreate(res));
       onInitTab();
-      followState.refresh();
+      followState.notifyMutation();
     } else {
       followState.value = LoadingState.loading();
       queryFollowUpTags();
@@ -104,7 +106,7 @@ class FollowController extends GetxController with GetTickerProviderStateMixin {
     final res = await MemberHttp.updateFollowTag(item.tagid!, tagName);
     if (res.isSuccess) {
       item.name = tagName;
-      tabs.refresh();
+      tabs.notifyMutation();
       SmartDialog.showToast(tr('pages.follow.controller.showtoast_3602152b'));
     } else {
       res.toast();
@@ -116,7 +118,7 @@ class FollowController extends GetxController with GetTickerProviderStateMixin {
     if (res.isSuccess) {
       tabs.removeAt(index);
       onInitTab();
-      followState.refresh();
+      followState.notifyMutation();
       SmartDialog.showToast(tr('pages.follow.controller.showtoast_5223f91b'));
     } else {
       res.toast();

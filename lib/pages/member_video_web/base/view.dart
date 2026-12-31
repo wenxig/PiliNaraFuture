@@ -1,4 +1,9 @@
-import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
 import 'package:pilinarafuture/common/widgets/button/icon_button.dart';
 import 'package:pilinarafuture/common/widgets/dialog/dialog.dart';
 import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
@@ -10,15 +15,12 @@ import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
 import 'package:pilinarafuture/common/widgets/sliver/sliver_pinned_header.dart';
 import 'package:pilinarafuture/common/widgets/video_card/video_card_h.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/enum_with_label.dart';
 import 'package:pilinarafuture/models/horizontal_video_model.dart';
 import 'package:pilinarafuture/pages/member_video_web/base/controller.dart';
 import 'package:pilinarafuture/pages/search/widgets/search_text.dart';
 import 'package:pilinarafuture/utils/grid.dart';
-import 'package:flutter/services.dart';
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
 
 abstract class BaseVideoWebState<
   S extends StatefulWidget,
@@ -47,18 +49,22 @@ abstract class BaseVideoWebState<
       appBar: AppBar(
         title: Text(name),
         actions: [
-          Obx(() {
-            final order = controller.order.value;
-            return StaticPopupMenuButton<V>(
-              tooltip: tr('pages.member_video_web.base.view.tooltip_a96c9a85'),
-              icon: const Icon(Icons.sort),
-              initialValue: order,
-              onSelected: controller.queryBySort,
-              itemBuilder: (_) => values
-                  .map((e) => PopupMenuItem(value: e, child: Text(e.label)))
-                  .toList(),
-            );
-          }),
+          SignalBuilder(
+            builder: (_) {
+              final order = controller.order.value;
+              return StaticPopupMenuButton<V>(
+                tooltip: tr(
+                  'pages.member_video_web.base.view.tooltip_a96c9a85',
+                ),
+                icon: const Icon(Icons.sort),
+                initialValue: order,
+                onSelected: controller.queryBySort,
+                itemBuilder: (_) => values
+                    .map((e) => PopupMenuItem(value: e, child: Text(e.label)))
+                    .toList(),
+              );
+            },
+          ),
           const SizedBox(width: 6),
         ],
       ),
@@ -71,8 +77,9 @@ abstract class BaseVideoWebState<
               padding: .only(
                 bottom: MediaQuery.viewPaddingOf(context).bottom + 100,
               ),
-              sliver: Obx(
-                () => buildBody(colorScheme, controller.loadingState.value),
+              sliver: SignalBuilder(
+                builder: (_) =>
+                    buildBody(colorScheme, controller.loadingState.value),
               ),
             ),
           ],

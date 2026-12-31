@@ -1,9 +1,12 @@
-import 'package:pilinarafuture/i18n/strings.dart';
+import 'dart:async';
 
-import 'dart:async' show StreamSubscription;
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/http/search.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/search/article_search_type.dart';
 import 'package:pilinarafuture/models/common/search/search_type.dart';
 import 'package:pilinarafuture/models/common/search/user_search_type.dart';
@@ -12,10 +15,8 @@ import 'package:pilinarafuture/models/search/result.dart';
 import 'package:pilinarafuture/pages/common/common_list_controller.dart';
 import 'package:pilinarafuture/pages/search_result/controller.dart';
 import 'package:pilinarafuture/pages/setting/widgets/list_editor_dialog.dart';
+import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/extension/scroll_controller_ext.dart';
-import 'package:material_ui/material_ui.dart';
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
 
 class SearchPanelController<R extends SearchNumData<T>, T>
     extends CommonListController<R, T> {
@@ -43,17 +44,17 @@ class SearchPanelController<R extends SearchNumData<T>, T>
   int? pubEnd;
 
   // user
-  Rx<UserOrderType>? userOrderType;
-  Rx<UserType>? userType;
+  Signal<UserOrderType>? userOrderType;
+  Signal<UserType>? userType;
 
   // article
-  Rx<ArticleZoneType>? articleZoneType; // int? categoryId;
+  Signal<ArticleZoneType>? articleZoneType; // int? categoryId;
 
   SearchResultController? searchResultController;
 
   // client-side keyword filter
-  final RxList<String> includeKeywords = <String>[].obs;
-  final RxList<String> excludeKeywords = <String>[].obs;
+  final ListSignal<String> includeKeywords = ListSignal(<String>[]);
+  final ListSignal<String> excludeKeywords = ListSignal(<String>[]);
 
   bool get supportsVideoTagFilter =>
       searchType == SearchType.all || searchType == SearchType.video;
@@ -257,7 +258,7 @@ class SearchPanelController<R extends SearchNumData<T>, T>
     BuildContext context,
     void Function(VoidCallback fn) setState, {
     required String title,
-    required RxList<String> keywords,
+    required ListSignal<String> keywords,
     required ThemeData theme,
     required bool isInclude,
   }) async {
@@ -314,7 +315,7 @@ class SearchPanelController<R extends SearchNumData<T>, T>
     onReload().whenComplete(SmartDialog.dismiss);
   }
 
-  StreamSubscription? _listener;
+  StreamSubscription<int>? _listener;
 
   void cancelListener() {
     _listener?.cancel();
@@ -326,7 +327,7 @@ class SearchPanelController<R extends SearchNumData<T>, T>
     super.onInit();
     try {
       searchResultController = Get.find<SearchResultController>(tag: tag);
-      _listener = searchResultController!.toTopIndex.listen((index) {
+      _listener = searchResultController!.reselected.listen((index) {
         if (index == searchType.index) {
           scrollController.animToTop();
         }

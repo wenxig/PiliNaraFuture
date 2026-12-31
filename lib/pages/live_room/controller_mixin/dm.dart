@@ -6,11 +6,11 @@ mixin _LiveDMMixin
   List<RichTextItem>? savedDanmaku;
 
   int builtLength = 0;
-  final messages = <dynamic>[].obs;
+  final messages = ListSignal(<dynamic>[]);
   bool get shouldRefresh => builtLength != messages.length;
 
   bool autoScroll = true;
-  late final disableAutoScroll = false.obs;
+  late final disableAutoScroll = signal(false);
   late final ScrollController scrollController;
 
   @override
@@ -40,7 +40,9 @@ mixin _LiveDMMixin
 
   void refreshMsgIfNeeded() {
     if (shouldRefresh) {
-      WidgetsBinding.instance.addPostFrameCallback((_) => messages.refresh());
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => messages.notifyMutation(),
+      );
     }
   }
 
@@ -70,7 +72,7 @@ mixin _LiveDMMixin
   void handleJumpToBottom() {
     disableAutoScroll.value = false;
     if (shouldRefresh) {
-      messages.refresh();
+      messages.notifyMutation();
       WidgetsBinding.instance.addPostFrameCallback(_jumpToBottom);
     } else {
       _jumpToBottom();

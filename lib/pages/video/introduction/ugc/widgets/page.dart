@@ -1,13 +1,14 @@
-import 'package:pilinarafuture/common/widgets/episode_scroll.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
+import 'package:material_ui/material_ui.dart';
+
 import 'package:pilinarafuture/common/assets.dart';
+import 'package:pilinarafuture/common/widgets/episode_scroll.dart';
+import 'package:pilinarafuture/design/image_dimensions.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/episode.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/page.dart';
 import 'package:pilinarafuture/pages/video/introduction/ugc/controller.dart';
-import 'package:pilinarafuture/design/image_dimensions.dart';
 import 'package:pilinarafuture/utils/scroll_offset_helper.dart';
-import 'package:font_awesome_flutter/font_awesome_flutter.dart';
-import 'package:material_ui/material_ui.dart';
 
 class PagePanel extends StatefulWidget {
   const PagePanel({
@@ -110,7 +111,7 @@ class _PagePanelState extends State<PagePanel> {
 
   (bool bvidChanged, bool dispose) _initIfNeeded() {
     assert(_isCurr);
-    final videoDetail = _ugcController.videoDetail.rawValue;
+    final videoDetail = _ugcController.videoDetail.peek();
     if (!videoDetail.hasParts) return const (true, true);
     final bvidChanged = _bvid != _videoDetailCtr.bvid;
     _bvid = _videoDetailCtr.bvid;

@@ -1,17 +1,18 @@
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+
 import 'package:pilinarafuture/design/load_feedback.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/http/dynamics.dart';
 import 'package:pilinarafuture/http/fav.dart';
-import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/dynamic/dyn_topic_feed/item.dart';
 import 'package:pilinarafuture/models_new/dynamic/dyn_topic_feed/topic_card_list.dart';
 import 'package:pilinarafuture/models_new/dynamic/dyn_topic_feed/topic_sort_by_conf.dart';
 import 'package:pilinarafuture/models_new/dynamic/dyn_topic_top/top_details.dart';
 import 'package:pilinarafuture/pages/common/common_list_controller.dart';
-import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/extension/scroll_controller_ext.dart';
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
 
 class DynTopicController
     extends CommonListController<TopicCardList?, TopicCardItem> {
@@ -21,15 +22,16 @@ class DynTopicController
 
   int sortBy = 0;
   String? offset;
-  final topicSortByConf = Rxn<TopicSortByConf>();
+  final topicSortByConf = Signal<TopicSortByConf?>(null);
 
   double? appbarOffset;
 
   // top
-  final isFav = false.obs;
-  final isLike = false.obs;
-  Rx<LoadingState<TopDetails?>> topState =
-      LoadingState<TopDetails?>.loading().obs;
+  final isFav = signal(false);
+  final isLike = signal(false);
+  Signal<LoadingState<TopDetails?>> topState = signal(
+    LoadingState<TopDetails?>.loading(),
+  );
 
   late final isLogin = activeAccounts.main.isLogin;
 
@@ -110,7 +112,7 @@ class DynTopicController
       } else {
         topState.value.data!.topicItem!.fav += 1;
       }
-      this.isFav.toggle();
+      this.isFav.invert();
     } else {
       res.toast();
     }
@@ -131,7 +133,7 @@ class DynTopicController
       } else {
         topState.value.data!.topicItem!.like += 1;
       }
-      this.isLike.toggle();
+      this.isLike.invert();
     } else {
       res.toast();
     }
@@ -144,7 +146,7 @@ class DynTopicController
         loadingState.value.data!
           ..removeLast()
           ..addAll(items);
-        loadingState.refresh();
+        loadingState.notifyMutation();
       }
     }
   }

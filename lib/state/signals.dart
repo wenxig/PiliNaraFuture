@@ -28,7 +28,8 @@ extension StateChanges<T> on ReadonlySignal<T> {
 extension MutableState<T> on Signal<T> {
   /// Publish an in-place change to the object held by this signal.
   /// When changing a collection in a batch, assign a new snapshot so the
-  /// old and new values remain distinct. Assignment and normal ListSignal/MapSignal methods already notify.
+  /// old and new values remain distinct. Assignment and normal collection
+  /// signal methods already notify.
   void notifyMutation() => set(peek(), force: true);
 }
 

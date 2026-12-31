@@ -4,8 +4,8 @@ import 'package:pilinarafuture/models/model_hot_video_item.dart';
 import 'package:pilinarafuture/pages/common/common_controller.dart'
     show RefreshImplMixin;
 import 'package:pilinarafuture/pages/common/common_list_controller.dart';
+import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/recommend_filter.dart';
-import 'package:get/get.dart';
 
 class HotController
     extends CommonListController<HotVideoListData, HotVideoItemModel>
@@ -37,7 +37,7 @@ class HotController
   final DateTime Function() _now;
   final bool Function()? isFilterActive;
 
-  final RxBool isLoadingMore = false.obs;
+  final Signal<bool> isLoadingMore = signal(false);
   bool hasFilteredOut = false;
   bool hitAutoLoadCap = false;
 
@@ -104,7 +104,7 @@ class HotController
           if (_roundFetchCount >= _maxRequestsPerRound) {
             hitAutoLoadCap = true;
             if (!isRefresh) {
-              loadingState.refresh();
+              loadingState.notifyMutation();
             }
             break;
           }
@@ -148,7 +148,7 @@ class HotController
                 List<HotVideoItemModel>.of(dataList),
               );
             } else {
-              loadingState.refresh();
+              loadingState.notifyMutation();
             }
             break;
           }
@@ -163,7 +163,7 @@ class HotController
           } else if (loadingState.value case Success(:final response)
               when response != null && response.isNotEmpty) {
             response.addAll(dataList);
-            loadingState.refresh();
+            loadingState.notifyMutation();
           } else {
             loadingState.value = Success(List<HotVideoItemModel>.of(dataList));
           }
@@ -173,7 +173,7 @@ class HotController
             loadingState.value = res as Failure;
           } else if (!isRefresh && filterActive) {
             hitAutoLoadCap = true;
-            loadingState.refresh();
+            loadingState.notifyMutation();
           }
           break;
         }
@@ -213,7 +213,7 @@ class HotController
         when response != null) {
       if (response.remove(item)) {
         hasFilteredOut = true;
-        loadingState.refresh();
+        loadingState.notifyMutation();
       }
     }
   }

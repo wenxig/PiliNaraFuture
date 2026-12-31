@@ -1,12 +1,13 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show platformClampingPhysics;
+import 'package:pilinarafuture/design/debounced_input.dart';
 import 'package:pilinarafuture/models/common/super_chat_time_type.dart';
 import 'package:pilinarafuture/models/common/super_chat_type.dart';
 import 'package:pilinarafuture/pages/live_room/controller.dart';
 import 'package:pilinarafuture/pages/live_room/superchat/superchat_card.dart';
-import 'package:pilinarafuture/design/debounced_input.dart';
-import 'package:get/get_state_manager/src/rx_flutter/rx_obx_widget.dart';
-import 'package:material_ui/material_ui.dart';
 
 class SuperChatPanel extends StatefulWidget {
   const SuperChatPanel({
@@ -33,8 +34,8 @@ class _SuperChatPanelState extends DebouncedInputState<SuperChatPanel, bool>
   @override
   Widget build(BuildContext context) {
     super.build(context);
-    return Obx(
-      () => ListView.separated(
+    return SignalBuilder(
+      builder: (_) => ListView.separated(
         key: const PageStorageKey(_SuperChatPanelState),
         padding: const EdgeInsets.symmetric(horizontal: 12),
         physics: platformClampingPhysics,

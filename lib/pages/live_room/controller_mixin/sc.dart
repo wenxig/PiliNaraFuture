@@ -1,7 +1,7 @@
 part of 'package:pilinarafuture/pages/live_room/controller.dart';
 
 mixin _LiveSCMixin on GetxController, _LiveDataMixin {
-  late final fsSC = Rxn<SuperChatItem>();
+  late final fsSC = Signal<SuperChatItem?>(null);
   late final enableFSSC = Pref.enableFullScreenSC;
   late final fsSCScale = Pref.fullScreenSCScale;
   late final fsSCOpacity = Pref.fullScreenSCOpacity;
@@ -9,9 +9,11 @@ mixin _LiveSCMixin on GetxController, _LiveDataMixin {
   final superChatType = Pref.superChatType;
   late final showSuperChat = superChatType != SuperChatType.disable;
   final superChatTimeType = Pref.superChatTimeType;
-  late final RxList<SuperChatItem> superChatMsg = <SuperChatItem>[].obs;
+  late final ListSignal<SuperChatItem> superChatMsg = ListSignal(
+    <SuperChatItem>[],
+  );
 
-  late final RxInt pageIndex = 0.obs;
+  late final Signal<int> pageIndex = signal(0);
   PageController? pageController;
 
   @override

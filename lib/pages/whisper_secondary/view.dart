@@ -1,16 +1,18 @@
+import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
 import 'package:pilinarafuture/common/skeleton/whisper_item.dart';
 import 'package:pilinarafuture/common/sliver_single_child_delegate.dart';
 import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
-import 'package:pilinarafuture/grpc/bilibili/app/im/v1.pb.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/grpc/bilibili/app/im/v1.pb.dart';
 import 'package:pilinarafuture/pages/whisper/widgets/item.dart';
 import 'package:pilinarafuture/pages/whisper_secondary/controller.dart';
 import 'package:pilinarafuture/utils/extension/three_dot_ext.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
 
 class WhisperSecPage extends StatefulWidget {
   const WhisperSecPage({
@@ -44,33 +46,35 @@ class _WhisperSecPageState extends State<WhisperSecPage> {
       appBar: AppBar(
         title: Text(widget.name),
         actions: [
-          Obx(() {
-            final threeDotItems = _controller.threeDotItems.value;
-            if (threeDotItems != null && threeDotItems.isNotEmpty) {
-              return StaticPopupMenuButton(
-                itemBuilder: (context) {
-                  return threeDotItems
-                      .map(
-                        (e) => PopupMenuItem(
-                          onTap: () => e.type.action(
-                            context: context,
-                            controller: _controller,
-                            item: e,
+          SignalBuilder(
+            builder: (_) {
+              final threeDotItems = _controller.threeDotItems.value;
+              if (threeDotItems != null && threeDotItems.isNotEmpty) {
+                return StaticPopupMenuButton(
+                  itemBuilder: (context) {
+                    return threeDotItems
+                        .map(
+                          (e) => PopupMenuItem(
+                            onTap: () => e.type.action(
+                              context: context,
+                              controller: _controller,
+                              item: e,
+                            ),
+                            child: Row(
+                              children: [
+                                e.type.icon,
+                                Text('  ${e.title}'),
+                              ],
+                            ),
                           ),
-                          child: Row(
-                            children: [
-                              e.type.icon,
-                              Text('  ${e.title}'),
-                            ],
-                          ),
-                        ),
-                      )
-                      .toList();
-                },
-              );
-            }
-            return const SizedBox.shrink();
-          }),
+                        )
+                        .toList();
+                  },
+                );
+              }
+              return const SizedBox.shrink();
+            },
+          ),
         ],
       ),
       body: refreshIndicator(
@@ -82,7 +86,9 @@ class _WhisperSecPageState extends State<WhisperSecPage> {
               padding: EdgeInsets.only(
                 bottom: MediaQuery.viewPaddingOf(context).bottom + 100,
               ),
-              sliver: Obx(() => _buildBody(_controller.loadingState.value)),
+              sliver: SignalBuilder(
+                builder: (_) => _buildBody(_controller.loadingState.value),
+              ),
             ),
           ],
         ),

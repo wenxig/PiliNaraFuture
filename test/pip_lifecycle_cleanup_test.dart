@@ -1,7 +1,15 @@
-import 'package:pilinarafuture/features/accounts/application/selection.dart';
-
 import 'dart:io';
 
+import 'package:dio/dio.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:get/get.dart';
+import 'package:hive_ce/hive.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:media_kit/media_kit.dart';
+
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/http/client.dart';
 import 'package:pilinarafuture/models/common/video/video_type.dart';
 import 'package:pilinarafuture/models_new/download/bili_download_entry_info.dart';
@@ -17,16 +25,9 @@ import 'package:pilinarafuture/services/download/download_library_service.dart';
 import 'package:pilinarafuture/services/live_pip_overlay_service.dart';
 import 'package:pilinarafuture/services/pip_overlay_service.dart';
 import 'package:pilinarafuture/services/pip_transition_coordinator.dart';
+import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/storage/boxes.dart';
 import 'package:pilinarafuture/utils/storage_key.dart';
-import 'package:dio/dio.dart';
-import 'package:flutter/services.dart';
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:flutter_test/flutter_test.dart';
-import 'package:get/get.dart';
-import 'package:hive_ce/hive.dart';
-import 'package:material_ui/material_ui.dart';
-import 'package:media_kit/media_kit.dart';
 
 class _FakePlayer extends Fake implements NativePlayer {
   @override
@@ -218,7 +219,10 @@ void main() {
     Hive.init(tempDir.path);
     localBoxes.setting = await Hive.openBox('setting', bytes: Uint8List(0));
     localBoxes.video = await Hive.openBox('video', bytes: Uint8List(0));
-    localBoxes.localCache = await Hive.openBox('localCache', bytes: Uint8List(0));
+    localBoxes.localCache = await Hive.openBox(
+      'localCache',
+      bytes: Uint8List(0),
+    );
     localBoxes.watchProgress = await Hive.openBox<int>(
       'watchProgress',
       bytes: Uint8List(0),
@@ -605,12 +609,12 @@ void main() {
       final videoCtr = VideoDetailController(<String, dynamic>{})
         ..bvid = 'BV1offline'
         ..aid = 100
-        ..cid = 1001.obs
+        ..cid = signal(1001)
         ..heroTag = 'offline-pip-test'
         ..videoType = VideoType.ugc
         ..isFileSource = true
         ..entry = entry
-        ..isVertical = false.obs
+        ..isVertical = signal(false)
         ..playedTime = const Duration(seconds: 10)
         ..plPlayerController = offlinePlayer
         ..tabCtr = TabController(length: 1, vsync: const TestVSync());
@@ -670,11 +674,11 @@ void main() {
       final videoCtr = VideoDetailController(<String, dynamic>{})
         ..bvid = 'BV1race'
         ..aid = 200
-        ..cid = 2002.obs
+        ..cid = signal(2002)
         ..heroTag = 'race-pip-test'
         ..videoType = VideoType.ugc
         ..isFileSource = false
-        ..isVertical = false.obs
+        ..isVertical = signal(false)
         ..plPlayerController = sharedPlayer
         ..tabCtr = TabController(length: 2, vsync: const TestVSync());
 
@@ -739,11 +743,11 @@ void main() {
           VideoDetailController(<String, dynamic>{})
             ..bvid = 'BV1$tag'
             ..aid = cid
-            ..cid = cid.obs
+            ..cid = signal(cid)
             ..heroTag = tag
             ..videoType = VideoType.ugc
             ..isFileSource = false
-            ..isVertical = false.obs
+            ..isVertical = signal(false)
             ..plPlayerController = sharedPlayer
             ..tabCtr = TabController(length: 2, vsync: const TestVSync());
 
@@ -944,11 +948,11 @@ void main() {
       final controller = VideoDetailController(<String, dynamic>{})
         ..bvid = 'BV1multi'
         ..aid = 500
-        ..cid = 5001.obs
+        ..cid = signal(5001)
         ..heroTag = 'multi-ref-video'
         ..videoType = VideoType.ugc
         ..isFileSource = false
-        ..isVertical = false.obs
+        ..isVertical = signal(false)
         ..plPlayerController = multiRefPlayer
         ..tabCtr = TabController(length: 2, vsync: const TestVSync());
 

@@ -1,15 +1,17 @@
-import 'package:pilinarafuture/design/load_feedback.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/http/fav.dart';
-import 'package:pilinarafuture/domain/loading_state.dart';
-import 'package:pilinarafuture/http/user.dart';
-import 'package:pilinarafuture/models_new/sub/sub/data.dart';
-import 'package:pilinarafuture/models_new/sub/sub/list.dart';
-import 'package:pilinarafuture/pages/common/common_list_controller.dart';
-import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'package:pilinarafuture/design/load_feedback.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/http/fav.dart';
+import 'package:pilinarafuture/http/user.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/models_new/sub/sub/data.dart';
+import 'package:pilinarafuture/models_new/sub/sub/list.dart';
+import 'package:pilinarafuture/pages/common/common_list_controller.dart';
+import 'package:pilinarafuture/state/signals.dart';
 
 class SubController extends CommonListController<SubData, SubItemModel> {
   late final account = activeAccounts.main;
@@ -55,7 +57,7 @@ class SubController extends CommonListController<SubData, SubItemModel> {
               if (res.isSuccess) {
                 loadingState
                   ..value.data!.remove(subFolderItem)
-                  ..refresh();
+                  ..notifyMutation();
                 SmartDialog.showToast(
                   tr('pages.subscription.controller.showtoast_a49d6164'),
                 );

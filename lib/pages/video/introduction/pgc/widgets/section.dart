@@ -1,27 +1,26 @@
-import 'package:pilinarafuture/common/widgets/video_card/cover_flight.dart';
-import 'package:pilinarafuture/common/widgets/episode_scroll.dart';
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:super_sliver_list/super_sliver_list.dart';
+
 import 'package:pilinarafuture/common/app_motion.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-
-import 'dart:async' show StreamSubscription;
-
 import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/badge.dart';
+import 'package:pilinarafuture/common/widgets/episode_scroll.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
+import 'package:pilinarafuture/common/widgets/video_card/cover_flight.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/pgc/pgc_info_model/episode.dart';
 import 'package:pilinarafuture/models_new/pgc/pgc_info_model/section.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/episode.dart'
     hide EpisodeItem;
 import 'package:pilinarafuture/pages/video/introduction/pgc/controller.dart';
-import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/app_scheme.dart';
 import 'package:pilinarafuture/utils/duration_utils.dart';
 import 'package:pilinarafuture/utils/extension/iterable_ext.dart';
 import 'package:pilinarafuture/utils/extension/scroll_controller_ext.dart';
 import 'package:pilinarafuture/utils/scroll_offset_helper.dart';
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:material_ui/material_ui.dart';
-import 'package:super_sliver_list/super_sliver_list.dart';
 
 const double _itemExtent = 140;
 
@@ -51,7 +50,7 @@ class _SectionPanelState extends State<SectionPanel> {
   late final _pgcController = widget.pgcController;
   late final _videoDetailCtr = _pgcController.videoDetailCtr;
   int get _sectionIndex => _pgcController.sectionIndex;
-  late final StreamSubscription<int> _listener;
+  late final EffectCleanup _listener;
   late final ScrollController _scrollController;
   late final ListController _sectionListController;
   late final ScrollController _sectionScrollController;
@@ -73,7 +72,7 @@ class _SectionPanelState extends State<SectionPanel> {
 
   @override
   void dispose() {
-    _listener.cancel();
+    _listener();
     _scrollController.dispose();
     _sectionListController.dispose();
     _sectionScrollController.dispose();
@@ -87,7 +86,7 @@ class _SectionPanelState extends State<SectionPanel> {
     _isVip = activeAccounts.isVideoVip;
 
     _scrollController = ScrollController(keepScrollOffset: false);
-    _listener = _videoDetailCtr.cid.listen(_onCidChanged);
+    _listener = _videoDetailCtr.cid.listenChanges(_onCidChanged);
     _sectionScrollController = ScrollController(keepScrollOffset: false);
     _sectionListController = ListController();
     WidgetsBinding.instance.addPostFrameCallback(
@@ -141,7 +140,7 @@ class _SectionPanelState extends State<SectionPanel> {
     _episodes = _sections[sectionIndex].episodes!;
     setState(() {});
     final episode = _episodes.getOrNull(_index);
-    if (episode?.cid == _pgcController.cid.rawValue) {
+    if (episode?.cid == _pgcController.cid.peek()) {
       _jumpToCurrent();
     } else {
       _scrollController.jumpToTop();
@@ -235,7 +234,7 @@ class _SectionPanelState extends State<SectionPanel> {
   Widget _buildItem(BuildContext context, int index) {
     final item = _episodes[index];
     final flight = VideoCardFlight(context, item.cover);
-    final color = item.cid == _pgcController.cid.rawValue
+    final color = item.cid == _pgcController.cid.peek()
         ? colorScheme.primary
         : colorScheme.onSurface;
     return GestureDetector(

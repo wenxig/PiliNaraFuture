@@ -1,20 +1,35 @@
-import 'package:pilinarafuture/design/load_feedback.dart';
-import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
-import 'package:pilinarafuture/settings/settings.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-
 import 'dart:async' show StreamSubscription, Timer;
+
+import 'package:battery_plus/battery_plus.dart';
+import 'package:canvas_danmaku/canvas_danmaku.dart';
+import 'package:collection/collection.dart';
+import 'package:easy_debounce/easy_throttle.dart';
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart' show kDebugMode;
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
+import 'package:get/get.dart';
+import 'package:intl/intl.dart' show DateFormat;
+import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
+import 'package:material_ui/material_ui.dart' hide showBottomSheet;
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
 import 'package:pilinarafuture/common/widgets/button/icon_button.dart';
 import 'package:pilinarafuture/common/widgets/custom_icon.dart';
 import 'package:pilinarafuture/common/widgets/dialog/report.dart';
 import 'package:pilinarafuture/common/widgets/dialog/simple_dialog_option.dart';
+import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
 import 'package:pilinarafuture/common/widgets/marquee.dart';
 import 'package:pilinarafuture/common/widgets/player_bar.dart';
+import 'package:pilinarafuture/design/load_feedback.dart';
+import 'package:pilinarafuture/domain/danmaku/metadata.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/domain/subtitles.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/http/danmaku.dart';
 import 'package:pilinarafuture/http/danmaku_block.dart';
 import 'package:pilinarafuture/http/live.dart';
-import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/super_resolution_type.dart';
 import 'package:pilinarafuture/models/common/video/author_play_speed.dart';
 import 'package:pilinarafuture/models/common/video/base_quality.dart';
@@ -22,7 +37,6 @@ import 'package:pilinarafuture/models/common/video/video_decode_type.dart';
 import 'package:pilinarafuture/models/model_owner.dart';
 import 'package:pilinarafuture/models/video/play/url.dart';
 import 'package:pilinarafuture/pages/common/common_intro_controller.dart';
-import 'package:pilinarafuture/domain/danmaku/metadata.dart';
 import 'package:pilinarafuture/pages/setting/models/play_settings.dart'
     show showPlayerVolumeDialog;
 import 'package:pilinarafuture/pages/setting/widgets/cdn_select_dialog.dart';
@@ -38,10 +52,13 @@ import 'package:pilinarafuture/plugin/pl_player/controller.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/data_source.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/fullscreen_layout.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/play_repeat.dart';
+import 'package:pilinarafuture/plugin/pl_player/platform/player.dart'
+    show NativePlayer;
 import 'package:pilinarafuture/plugin/pl_player/widgets/fullscreen_layout_editor.dart';
 import 'package:pilinarafuture/services/shutdown_timer_service.dart'
     show shutdownTimerService, ShutdownPanel;
-import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/settings/settings.dart';
+import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/android/android_helper.dart';
 import 'package:pilinarafuture/utils/connectivity_utils.dart';
 import 'package:pilinarafuture/utils/extension/num_ext.dart';
@@ -51,23 +68,8 @@ import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/storage_utils.dart';
-import 'package:pilinarafuture/domain/subtitles.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 import 'package:pilinarafuture/utils/video_utils.dart';
-import 'package:battery_plus/battery_plus.dart';
-import 'package:canvas_danmaku/canvas_danmaku.dart';
-import 'package:collection/collection.dart';
-import 'package:easy_debounce/easy_throttle.dart';
-import 'package:file_picker/file_picker.dart';
-import 'package:flutter/foundation.dart' show kDebugMode;
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:font_awesome_flutter/font_awesome_flutter.dart';
-import 'package:get/get.dart';
-import 'package:intl/intl.dart' show DateFormat;
-import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
-import 'package:material_ui/material_ui.dart' hide showBottomSheet;
-import 'package:pilinarafuture/plugin/pl_player/platform/player.dart'
-    show NativePlayer;
 
 class _BatteryInfo {
   const _BatteryInfo({required this.level, required this.state});
@@ -99,22 +101,26 @@ mixin TimeBatteryMixin<T extends StatefulWidget> on State<T> {
   bool get horizontalScreen;
 
   Timer? _clock;
-  StreamSubscription? _layoutSubscription;
-  StreamSubscription? _fullscreenSubscription;
-  RxString now = ''.obs;
+  EffectCleanup? _layoutSubscription;
+  EffectCleanup? _fullscreenSubscription;
+  Signal<String> now = signal('');
 
   static final _format = DateFormat('HH:mm');
 
   @override
   void initState() {
     super.initState();
-    _layoutSubscription = plPlayerController.fullscreenLayout.listen((_) {
+    _layoutSubscription = plPlayerController.fullscreenLayout.listenChanges((
+      _,
+    ) {
       if (mounted) {
         setState(() {});
         _refreshLayout();
       }
     });
-    _fullscreenSubscription = plPlayerController.isFullScreen.listen((_) {
+    _fullscreenSubscription = plPlayerController.isFullScreen.listenChanges((
+      _,
+    ) {
       if (mounted) _refreshLayout();
     });
   }
@@ -143,8 +149,8 @@ mixin TimeBatteryMixin<T extends StatefulWidget> on State<T> {
 
   @override
   void dispose() {
-    _layoutSubscription?.cancel();
-    _fullscreenSubscription?.cancel();
+    _layoutSubscription?.call();
+    _fullscreenSubscription?.call();
     stopBatteryInfoListener();
     stopClock();
     super.dispose();
@@ -185,7 +191,7 @@ mixin TimeBatteryMixin<T extends StatefulWidget> on State<T> {
   }
 
   late final _battery = Battery();
-  late final Rxn<_BatteryInfo> _batteryInfo = Rxn<_BatteryInfo>();
+  late final Signal<_BatteryInfo?> _batteryInfo = Signal<_BatteryInfo?>(null);
   StreamSubscription<BatteryState>? _batterySubscription;
   bool get _showBatteryLevel => plPlayerController.usesFullscreenLayout
       ? plPlayerController.fullscreenLayout.value.shows(
@@ -258,27 +264,29 @@ mixin TimeBatteryMixin<T extends StatefulWidget> on State<T> {
     if (_showCurrTime) {
       return [
         if (_showBatteryLevel) ...[
-          Obx(() {
-            final batteryInfo = _batteryInfo.value;
-            if (batteryInfo == null) {
-              return const SizedBox.shrink();
-            }
-            return Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                _batteryStatusIcon(batteryInfo),
-                Text(
-                  '${batteryInfo.level}%',
-                  style: const TextStyle(color: Colors.white, fontSize: 13),
-                ),
-              ],
-            );
-          }),
+          SignalBuilder(
+            builder: (_) {
+              final batteryInfo = _batteryInfo.value;
+              if (batteryInfo == null) {
+                return const SizedBox.shrink();
+              }
+              return Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _batteryStatusIcon(batteryInfo),
+                  Text(
+                    '${batteryInfo.level}%',
+                    style: const TextStyle(color: Colors.white, fontSize: 13),
+                  ),
+                ],
+              );
+            },
+          ),
           if (_showClock) const SizedBox(width: 10),
         ],
         if (_showClock)
-          Obx(
-            () => Text(
+          SignalBuilder(
+            builder: (_) => Text(
               now.value,
               style: const TextStyle(color: Colors.white, fontSize: 13),
             ),
@@ -597,23 +605,23 @@ class HeaderControlState extends State<HeaderControl>
                         iconData: Icons.rotate_right,
                       ),
                     ],
-                    Obx(
-                      () => ActionRowLineItem(
+                    SignalBuilder(
+                      builder: (_) => ActionRowLineItem(
                         text: tr(
                           'pages.video.widgets.header_control.text_7e83e944',
                         ),
                         iconData: Icons.flip,
-                        onTap: plPlayerController.flipX.toggle,
+                        onTap: plPlayerController.flipX.invert,
                         selectStatus: plPlayerController.flipX.value,
                       ),
                     ),
-                    Obx(
-                      () => ActionRowLineItem(
+                    SignalBuilder(
+                      builder: (_) => ActionRowLineItem(
                         text: tr(
                           'pages.video.widgets.header_control.text_6be1a125',
                         ),
                         iconData: CustomIcons.flip_rotate_90,
-                        onTap: plPlayerController.flipY.toggle,
+                        onTap: plPlayerController.flipY.invert,
                         selectStatus: plPlayerController.flipY.value,
                       ),
                     ),
@@ -622,38 +630,40 @@ class HeaderControlState extends State<HeaderControl>
                                 .isMp4) ||
                         (!isFileSource &&
                             videoDetailCtr.audioUrl?.isNotEmpty == true))
-                      Obx(() {
-                        final onlyPlayAudio =
-                            plPlayerController.onlyPlayAudio.value;
-                        return ActionRowLineItem(
-                          iconData: Icons.headphones,
-                          onTap: () {
-                            plPlayerController.onlyPlayAudio.value =
-                                !onlyPlayAudio;
-                            plPlayerController.markManualOnlyPlayAudio(
-                              !onlyPlayAudio,
-                            );
-                            final player =
-                                plPlayerController.videoPlayerController!;
-                            if (onlyPlayAudio &&
-                                player.state.tracks.video.length <= 2) {
-                              videoDetailCtr.playerInit();
-                            } else {
-                              player.setProperty(
-                                'file-local-options/vid',
-                                onlyPlayAudio ? 'auto' : 'no',
+                      SignalBuilder(
+                        builder: (_) {
+                          final onlyPlayAudio =
+                              plPlayerController.onlyPlayAudio.value;
+                          return ActionRowLineItem(
+                            iconData: Icons.headphones,
+                            onTap: () {
+                              plPlayerController.onlyPlayAudio.value =
+                                  !onlyPlayAudio;
+                              plPlayerController.markManualOnlyPlayAudio(
+                                !onlyPlayAudio,
                               );
-                            }
-                          },
-                          text: tr(
-                            'pages.video.widgets.header_control.text_cd46a0d6',
-                          ),
-                          selectStatus: onlyPlayAudio,
-                        );
-                      }),
+                              final player =
+                                  plPlayerController.videoPlayerController!;
+                              if (onlyPlayAudio &&
+                                  player.state.tracks.video.length <= 2) {
+                                videoDetailCtr.playerInit();
+                              } else {
+                                player.setProperty(
+                                  'file-local-options/vid',
+                                  onlyPlayAudio ? 'auto' : 'no',
+                                );
+                              }
+                            },
+                            text: tr(
+                              'pages.video.widgets.header_control.text_cd46a0d6',
+                            ),
+                            selectStatus: onlyPlayAudio,
+                          );
+                        },
+                      ),
                     if (PlatformUtils.isMobile)
-                      Obx(
-                        () => ActionRowLineItem(
+                      SignalBuilder(
+                        builder: (_) => ActionRowLineItem(
                           iconData: Icons.play_circle_outline,
                           onTap: plPlayerController.setContinuePlayInBackground,
                           text: tr(
@@ -663,8 +673,8 @@ class HeaderControlState extends State<HeaderControl>
                               plPlayerController.continuePlayInBackground.value,
                         ),
                       ),
-                    Obx(
-                      () => ActionRowLineItem(
+                    SignalBuilder(
+                      builder: (_) => ActionRowLineItem(
                         iconData: Icons.graphic_eq,
                         onTap: plPlayerController.toggleLoudnessBalance,
                         text: tr(
@@ -924,25 +934,27 @@ class HeaderControlState extends State<HeaderControl>
                     ),
                   ),
               if (plPlayerController.videoPlayerController != null)
-                Obx(() {
-                  final summary = plPlayerController.loudnessActiveSummary;
-                  return ListTile(
-                    dense: true,
-                    leading: const Icon(Icons.graphic_eq, size: 20),
-                    title: Text(
-                      tr('pages.video.widgets.header_control.text_5431dc7b'),
-                      style: titleStyle,
-                    ),
-                    subtitle: Text(
-                      summary.shortStatusText,
-                      style: subTitleStyle,
-                    ),
-                    onTap: () {
-                      Get.back();
-                      showLoudnessBalanceSheet();
-                    },
-                  );
-                }),
+                SignalBuilder(
+                  builder: (_) {
+                    final summary = plPlayerController.loudnessActiveSummary;
+                    return ListTile(
+                      dense: true,
+                      leading: const Icon(Icons.graphic_eq, size: 20),
+                      title: Text(
+                        tr('pages.video.widgets.header_control.text_5431dc7b'),
+                        style: titleStyle,
+                      ),
+                      subtitle: Text(
+                        summary.shortStatusText,
+                        style: subTitleStyle,
+                      ),
+                      onTap: () {
+                        Get.back();
+                        showLoudnessBalanceSheet();
+                      },
+                    );
+                  },
+                ),
               if (!isFileSource)
                 ListTile(
                   dense: true,
@@ -2288,8 +2300,8 @@ class HeaderControlState extends State<HeaderControl>
       PlayerLayoutControl.like: SizedBox(
         width: btnWidth,
         height: btnHeight,
-        child: Obx(
-          () => ActionItem(
+        child: SignalBuilder(
+          builder: (_) => ActionItem(
             expand: false,
             icon: const Icon(FontAwesomeIcons.thumbsUp, color: Colors.white),
             selectIcon: const Icon(FontAwesomeIcons.solidThumbsUp),
@@ -2314,8 +2326,8 @@ class HeaderControlState extends State<HeaderControl>
       PlayerLayoutControl.coin: SizedBox(
         width: btnWidth,
         height: btnHeight,
-        child: Obx(
-          () => ActionItem(
+        child: SignalBuilder(
+          builder: (_) => ActionItem(
             expand: false,
             animation: introController.tripleAnimation,
             icon: const Icon(FontAwesomeIcons.b, color: Colors.white),
@@ -2331,8 +2343,8 @@ class HeaderControlState extends State<HeaderControl>
       PlayerLayoutControl.favorite: SizedBox(
         width: btnWidth,
         height: btnHeight,
-        child: Obx(
-          () => ActionItem(
+        child: SignalBuilder(
+          builder: (_) => ActionItem(
             expand: false,
             animation: introController.tripleAnimation,
             icon: const Icon(FontAwesomeIcons.star, color: Colors.white),
@@ -2379,26 +2391,28 @@ class HeaderControlState extends State<HeaderControl>
 
     final headerWidgets = <PlayerLayoutControl, Widget>{
       if (PlatformUtils.isDesktop && !plPlayerController.isDesktopPip)
-        PlayerLayoutControl.pin: Obx(() {
-          final isAlwaysOnTop = plPlayerController.isAlwaysOnTop.value;
-          return SizedBox(
-            width: btnWidth,
-            height: btnHeight,
-            child: IconButton(
-              style: btnStyle,
-              tooltip: isAlwaysOnTop ? tr('action.unpin') : tr('action.pin'),
-              onPressed: () =>
-                  plPlayerController.setAlwaysOnTop(!isAlwaysOnTop),
-              icon: isAlwaysOnTop
-                  ? const Icon(size: 19, Icons.push_pin, color: Colors.white)
-                  : const Icon(
-                      size: 19,
-                      Icons.push_pin_outlined,
-                      color: Colors.white,
-                    ),
-            ),
-          );
-        }),
+        PlayerLayoutControl.pin: SignalBuilder(
+          builder: (_) {
+            final isAlwaysOnTop = plPlayerController.isAlwaysOnTop.value;
+            return SizedBox(
+              width: btnWidth,
+              height: btnHeight,
+              child: IconButton(
+                style: btnStyle,
+                tooltip: isAlwaysOnTop ? tr('action.unpin') : tr('action.pin'),
+                onPressed: () =>
+                    plPlayerController.setAlwaysOnTop(!isAlwaysOnTop),
+                icon: isAlwaysOnTop
+                    ? const Icon(size: 19, Icons.push_pin, color: Colors.white)
+                    : const Icon(
+                        size: 19,
+                        Icons.push_pin_outlined,
+                        color: Colors.white,
+                      ),
+              ),
+            );
+          },
+        ),
       if (!isFileSource &&
           (kDebugMode || plPlayerController.enableSponsorBlock))
         PlayerLayoutControl.sponsorSubmit: SizedBox(
@@ -2416,8 +2430,8 @@ class HeaderControlState extends State<HeaderControl>
           ),
         ),
       if (plPlayerController.enableBlock)
-        PlayerLayoutControl.sponsorInfo: Obx(
-          () => videoDetailCtr.segmentProgressList.isNotEmpty
+        PlayerLayoutControl.sponsorInfo: SignalBuilder(
+          builder: (_) => videoDetailCtr.segmentProgressList.isNotEmpty
               ? SizedBox(
                   width: btnWidth,
                   height: btnHeight,
@@ -2482,29 +2496,31 @@ class HeaderControlState extends State<HeaderControl>
             padding: isPortrait
                 ? EdgeInsets.zero
                 : const EdgeInsets.only(right: 10),
-            child: Obx(() {
-              final videoDetail = introController.videoDetail.value;
-              final String title;
-              if (isFileSource || videoDetail.videos == 1) {
-                title = videoDetail.title!;
-              } else {
-                title =
-                    videoDetail.pages
-                        ?.firstWhereOrNull(
-                          (e) => e.cid == videoDetailCtr.cid.value,
-                        )
-                        ?.part ??
-                    videoDetail.title!;
-              }
-              return MarqueeText(
-                title,
-                spacing: 30,
-                velocity: 30,
-                strutStyle: const StrutStyle(fontSize: 16, leading: 0),
-                style: const TextStyle(color: Colors.white, fontSize: 16),
-                provider: effectiveProvider,
-              );
-            }),
+            child: SignalBuilder(
+              builder: (_) {
+                final videoDetail = introController.videoDetail.value;
+                final String title;
+                if (isFileSource || videoDetail.videos == 1) {
+                  title = videoDetail.title!;
+                } else {
+                  title =
+                      videoDetail.pages
+                          ?.firstWhereOrNull(
+                            (e) => e.cid == videoDetailCtr.cid.value,
+                          )
+                          ?.part ??
+                      videoDetail.title!;
+                }
+                return MarqueeText(
+                  title,
+                  spacing: 30,
+                  velocity: 30,
+                  strutStyle: const StrutStyle(fontSize: 16, leading: 0),
+                  style: const TextStyle(color: Colors.white, fontSize: 16),
+                  provider: effectiveProvider,
+                );
+              },
+            ),
           ),
           if (showOnline || showDmCount)
             Positioned(
@@ -2512,22 +2528,30 @@ class HeaderControlState extends State<HeaderControl>
               bottom: 0,
               child: FractionalTranslation(
                 translation: const Offset(0, 1),
-                child: Obx(() {
-                  final parts = <String>[
-                    if (showOnline)
-                      tr('pages.video.widgets.header_control.parts_417370d7', [
-                        introController.total.value,
-                      ]),
-                    if (showDmCount && videoDetailCtr.dmCount.value != null)
-                      tr('pages.video.widgets.header_control.parts_7905347c', [
-                        videoDetailCtr.dmCount.value,
-                      ]),
-                  ];
-                  return Text(
-                    parts.join('  '),
-                    style: const TextStyle(color: Colors.white, fontSize: 11),
-                  );
-                }),
+                child: SignalBuilder(
+                  builder: (_) {
+                    final parts = <String>[
+                      if (showOnline)
+                        tr(
+                          'pages.video.widgets.header_control.parts_417370d7',
+                          [
+                            introController.total.value,
+                          ],
+                        ),
+                      if (showDmCount && videoDetailCtr.dmCount.value != null)
+                        tr(
+                          'pages.video.widgets.header_control.parts_7905347c',
+                          [
+                            videoDetailCtr.dmCount.value,
+                          ],
+                        ),
+                    ];
+                    return Text(
+                      parts.join('  '),
+                      style: const TextStyle(color: Colors.white, fontSize: 11),
+                    );
+                  },
+                ),
               ),
             ),
         ],
@@ -2633,28 +2657,31 @@ class HeaderControlState extends State<HeaderControl>
                   ?headerWidgets[PlayerLayoutControl.sponsorInfo],
                 ],
                 if (!isPortrait || isFullScreen || PlatformUtils.isDesktop) ...[
-                  Obx(() {
-                    if (!plPlayerController.showPlayerLoudnessBtn.value) {
-                      return const SizedBox.shrink();
-                    }
-                    final enabled = plPlayerController.enableAudioNormalization;
-                    return SizedBox(
-                      width: btnWidth,
-                      height: btnHeight,
-                      child: IconButton(
-                        tooltip: tr(
-                          'pages.video.widgets.header_control.tooltip_5431dc7b',
+                  SignalBuilder(
+                    builder: (_) {
+                      if (!plPlayerController.showPlayerLoudnessBtn.value) {
+                        return const SizedBox.shrink();
+                      }
+                      final enabled =
+                          plPlayerController.enableAudioNormalization;
+                      return SizedBox(
+                        width: btnWidth,
+                        height: btnHeight,
+                        child: IconButton(
+                          tooltip: tr(
+                            'pages.video.widgets.header_control.tooltip_5431dc7b',
+                          ),
+                          style: btnStyle,
+                          onPressed: showLoudnessBalanceSheet,
+                          icon: Icon(
+                            Icons.graphic_eq,
+                            size: 19,
+                            color: enabled ? Colors.white : Colors.white54,
+                          ),
                         ),
-                        style: btnStyle,
-                        onPressed: showLoudnessBalanceSheet,
-                        icon: Icon(
-                          Icons.graphic_eq,
-                          size: 19,
-                          color: enabled ? Colors.white : Colors.white54,
-                        ),
-                      ),
-                    );
-                  }),
+                      );
+                    },
+                  ),
                 ],
                 if (layout != null)
                   ...headerControls(

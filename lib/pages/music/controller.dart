@@ -2,7 +2,7 @@ import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/http/music.dart';
 import 'package:pilinarafuture/models_new/music/bgm_detail.dart';
 import 'package:pilinarafuture/pages/common/dyn/common_dyn_controller.dart';
-import 'package:get/get.dart';
+import 'package:pilinarafuture/state/signals.dart';
 
 class MusicDetailController extends CommonDynController {
   @override
@@ -13,7 +13,7 @@ class MusicDetailController extends CommonDynController {
   @override
   dynamic get sourceId => oid.toString();
 
-  final infoState = LoadingState<MusicDetail>.loading().obs;
+  final infoState = signal(LoadingState<MusicDetail>.loading());
 
   MusicDetailController(this.musicId);
   final String musicId;

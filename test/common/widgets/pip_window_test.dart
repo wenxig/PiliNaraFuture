@@ -2,17 +2,18 @@ import 'dart:async';
 import 'dart:ui' show PointerDeviceKind;
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
+
 import 'package:pilinarafuture/common/widgets/pip_window.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/play_status.dart';
 import 'package:pilinarafuture/services/pip_transition_coordinator.dart';
+import 'package:pilinarafuture/state/signals.dart';
 
 class _Player extends Fake implements PlPlayerController {
-  final status = PlayerStatus.paused.obs;
+  final status = signal(PlayerStatus.paused);
   @override
-  final position = 40.obs;
+  final position = signal(40);
   @override
   PlayerStatus get playerStatus => status.value;
   @override
@@ -36,7 +37,7 @@ void main() {
       (tester) async {
         final transition = PipTransitionCoordinator()..beginEnter();
         final player = _Player();
-        final native = false.obs;
+        final native = signal(false);
         final refresh = Completer<void>();
         var refreshCount = 0;
         var closed = false;

@@ -1,6 +1,8 @@
-import 'package:pilinarafuture/common/widgets/custom_arc.dart';
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
+import 'package:pilinarafuture/common/widgets/custom_arc.dart';
+import 'package:pilinarafuture/state/signals.dart';
 
 class LoadingWidget extends StatelessWidget {
   const LoadingWidget({
@@ -11,7 +13,7 @@ class LoadingWidget extends StatelessWidget {
 
   ///loading msg
   final String msg;
-  final RxDouble progress;
+  final Signal<double> progress;
 
   @override
   Widget build(BuildContext context) {
@@ -28,8 +30,8 @@ class LoadingWidget extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           //loading animation
-          Obx(
-            () => Arc(
+          SignalBuilder(
+            builder: (_) => Arc(
               size: 40,
               color: onSurfaceVariant,
               strokeWidth: 3,

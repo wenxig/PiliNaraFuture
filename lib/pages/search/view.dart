@@ -1,6 +1,6 @@
-import 'package:pilinarafuture/settings/settings.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/router/navigation.dart';
+import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
 import 'package:pilinarafuture/common/widgets/dialog/export_import.dart';
 import 'package:pilinarafuture/common/widgets/disabled_icon.dart';
@@ -9,15 +9,16 @@ import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/sliver_wrap.dart';
 import 'package:pilinarafuture/common/widgets/view_insets_safe_area.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/search/data/history.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/search/search_rcmd/data.dart';
 import 'package:pilinarafuture/pages/search/controller.dart';
 import 'package:pilinarafuture/pages/search/widgets/hot_keyword.dart';
 import 'package:pilinarafuture/pages/search/widgets/search_text.dart';
+import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/utils/em.dart' show Em;
-import 'package:pilinarafuture/features/search/data/history.dart';
 import 'package:pilinarafuture/utils/utils.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
 
 class SearchPage extends StatefulWidget {
   const SearchPage({super.key, this.text, this.hintText});
@@ -99,8 +100,8 @@ class _SearchPageState extends State<SearchPage> {
       ),
     ),
     actions: [
-      Obx(
-        () => _searchController.showUidBtn.value
+      SignalBuilder(
+        builder: (_) => _searchController.showUidBtn.value
             ? IconButton(
                 tooltip: tr('pages.search.view.tooltip_90335419'),
                 icon: const Icon(Icons.person_outline, size: 22),
@@ -140,43 +141,46 @@ class _SearchPageState extends State<SearchPage> {
   );
 
   Widget _buildSearchSuggest() {
-    return Obx(() {
-      final list = _searchController.searchSuggestList;
-      return list.isNotEmpty &&
-              list.first.term != null &&
-              _searchController.controller.text != ''
-          ? SliverList.list(
-              children: list
-                  .map(
-                    (item) => InkWell(
-                      borderRadius: const .all(.circular(4)),
-                      onTap: () => _searchController.onClickKeyword(item.term!),
-                      child: Padding(
-                        padding: const .only(left: 20, top: 9, bottom: 9),
-                        child: Text.rich(
-                          TextSpan(
-                            children: Em.regTitle(item.textRich)
-                                .map(
-                                  (e) => TextSpan(
-                                    text: e.text,
-                                    style: e.isEm
-                                        ? TextStyle(
-                                            fontWeight: .bold,
-                                            color: theme.colorScheme.primary,
-                                          )
-                                        : null,
-                                  ),
-                                )
-                                .toList(),
+    return SignalBuilder(
+      builder: (_) {
+        final list = _searchController.searchSuggestList;
+        return list.isNotEmpty &&
+                list.first.term != null &&
+                _searchController.controller.text != ''
+            ? SliverList.list(
+                children: list
+                    .map(
+                      (item) => InkWell(
+                        borderRadius: const .all(.circular(4)),
+                        onTap: () =>
+                            _searchController.onClickKeyword(item.term!),
+                        child: Padding(
+                          padding: const .only(left: 20, top: 9, bottom: 9),
+                          child: Text.rich(
+                            TextSpan(
+                              children: Em.regTitle(item.textRich)
+                                  .map(
+                                    (e) => TextSpan(
+                                      text: e.text,
+                                      style: e.isEm
+                                          ? TextStyle(
+                                              fontWeight: .bold,
+                                              color: theme.colorScheme.primary,
+                                            )
+                                          : null,
+                                    ),
+                                  )
+                                  .toList(),
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                  )
-                  .toList(),
-            )
-          : const SliverToBoxAdapter();
-    });
+                    )
+                    .toList(),
+              )
+            : const SliverToBoxAdapter();
+      },
+    );
   }
 
   Widget _buildHotSearch({bool isTrending = true}) {
@@ -272,8 +276,8 @@ class _SearchPageState extends State<SearchPage> {
               ),
             ),
           ),
-          Obx(
-            () => _buildHotKey(
+          SignalBuilder(
+            builder: (_) => _buildHotKey(
               isTrending
                   ? _searchController.trendingState.value
                   : _searchController.recommendData.value,
@@ -376,32 +380,34 @@ class _SearchPageState extends State<SearchPage> {
     );
   }
 
-  Widget get _recordBtn => Obx(() {
-    bool enable = _searchController.recordSearchHistory.value;
-    return IconButton(
-      iconSize: 22,
-      tooltip: enable
-          ? tr('pages.search.view.tooltip_b147ddb1')
-          : tr('pages.search.view.tooltip_6b1b8543'),
-      icon: DisabledIcon(
-        disable: !enable,
-        child: Icon(
-          Icons.history,
-          color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.8),
+  Widget get _recordBtn => SignalBuilder(
+    builder: (_) {
+      bool enable = _searchController.recordSearchHistory.value;
+      return IconButton(
+        iconSize: 22,
+        tooltip: enable
+            ? tr('pages.search.view.tooltip_b147ddb1')
+            : tr('pages.search.view.tooltip_6b1b8543'),
+        icon: DisabledIcon(
+          disable: !enable,
+          child: Icon(
+            Icons.history,
+            color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.8),
+          ),
         ),
-      ),
-      style: const ButtonStyle(
-        visualDensity: .comfortable,
-        tapTargetSize: .shrinkWrap,
-        padding: WidgetStatePropertyAll(.zero),
-      ),
-      onPressed: () {
-        enable = !enable;
-        _searchController.recordSearchHistory.value = enable;
-        prefs.write(K.recordSearchHistory.to(enable));
-      },
-    );
-  });
+        style: const ButtonStyle(
+          visualDensity: .comfortable,
+          tapTargetSize: .shrinkWrap,
+          padding: WidgetStatePropertyAll(.zero),
+        ),
+        onPressed: () {
+          enable = !enable;
+          _searchController.recordSearchHistory.value = enable;
+          prefs.write(K.recordSearchHistory.to(enable));
+        },
+      );
+    },
+  );
 
   Widget get _exportBtn => IconButton(
     iconSize: 22,

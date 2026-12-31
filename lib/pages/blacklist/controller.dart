@@ -1,16 +1,18 @@
-import 'package:pilinarafuture/features/people/data/directory.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+import 'package:material_ui/material_ui.dart';
+
 import 'package:pilinarafuture/common/widgets/dialog/dialog.dart';
-import 'package:pilinarafuture/http/black.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/features/people/data/directory.dart';
+import 'package:pilinarafuture/http/black.dart';
 import 'package:pilinarafuture/http/video.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/blacklist/data.dart';
 import 'package:pilinarafuture/models_new/blacklist/list.dart';
 import 'package:pilinarafuture/pages/common/common_list_controller.dart';
-import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/extension/num_ext.dart';
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:material_ui/material_ui.dart';
 
 class BlackListController
     extends CommonListController<BlackListData, BlackListItem> {
@@ -54,7 +56,7 @@ class BlackListController
         final items = loadingState.value.dataOrNull;
         if (items == null) return true;
         items.removeWhere((item) => item.mid == mid);
-        loadingState.refresh();
+        loadingState.notifyMutation();
         _total -= 1;
         SmartDialog.showToast(
           tr('pages.blacklist.controller.showtoast_1ca489cc'),

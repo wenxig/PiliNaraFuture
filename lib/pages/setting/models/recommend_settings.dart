@@ -1,18 +1,20 @@
-import 'package:pilinarafuture/features/people/data/directory.dart';
-import 'package:pilinarafuture/settings/settings.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/http/video.dart';
-import 'package:pilinarafuture/models/common/rcmd_source.dart';
-import 'package:pilinarafuture/pages/rcmd/controller.dart';
-import 'package:pilinarafuture/pages/setting/models/model.dart';
-import 'package:pilinarafuture/pages/setting/widgets/ordered_multi_select_dialog.dart';
-import 'package:pilinarafuture/utils/recommend_filter.dart';
-import 'package:pilinarafuture/utils/storage_key.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'package:pilinarafuture/features/people/data/directory.dart';
+import 'package:pilinarafuture/http/video.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/models/common/rcmd_source.dart';
+import 'package:pilinarafuture/pages/rcmd/controller.dart';
+import 'package:pilinarafuture/pages/setting/models/model.dart';
+import 'package:pilinarafuture/pages/setting/widgets/ordered_multi_select_dialog.dart';
+import 'package:pilinarafuture/settings/settings.dart';
+import 'package:pilinarafuture/state/signals.dart';
+import 'package:pilinarafuture/utils/recommend_filter.dart';
+import 'package:pilinarafuture/utils/storage_key.dart';
+import 'package:pilinarafuture/utils/storage_pref.dart';
 
 List<SettingsModel> get recommendSettings => [
   NormalModel(
@@ -63,7 +65,7 @@ List<SettingsModel> get recommendSettings => [
         Get.find<RcmdController>()
           ..enableSaveLastData = value
           ..lastRefreshAt = null
-          ..loadingState.refresh();
+          ..loadingState.notifyMutation();
       } catch (e) {
         if (kDebugMode) debugPrint('$e');
       }
@@ -80,7 +82,7 @@ List<SettingsModel> get recommendSettings => [
         Get.find<RcmdController>()
           ..savedRcmdTip = value
           ..lastRefreshAt = null
-          ..loadingState.refresh();
+          ..loadingState.notifyMutation();
       } catch (e) {
         if (kDebugMode) debugPrint('$e');
       }

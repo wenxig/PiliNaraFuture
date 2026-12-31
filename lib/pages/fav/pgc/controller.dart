@@ -1,14 +1,16 @@
-import 'package:pilinarafuture/design/load_feedback.dart';
-import 'package:pilinarafuture/http/fav.dart';
-import 'package:pilinarafuture/domain/loading_state.dart';
-import 'package:pilinarafuture/http/video.dart';
-import 'package:pilinarafuture/models_new/fav/fav_pgc/data.dart';
-import 'package:pilinarafuture/models_new/fav/fav_pgc/list.dart';
-import 'package:pilinarafuture/pages/common/multi_select/multi_select_controller.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'package:pilinarafuture/design/load_feedback.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/http/fav.dart';
+import 'package:pilinarafuture/http/video.dart';
+import 'package:pilinarafuture/models_new/fav/fav_pgc/data.dart';
+import 'package:pilinarafuture/models_new/fav/fav_pgc/list.dart';
+import 'package:pilinarafuture/pages/common/multi_select/multi_select_controller.dart';
+import 'package:pilinarafuture/state/signals.dart';
 
 class FavPgcController
     extends MultiSelectController<FavPgcData, FavPgcItemModel> {
@@ -48,7 +50,7 @@ class FavPgcController
     if (result case Success(:final response)) {
       loadingState
         ..value.data!.removeAt(index)
-        ..refresh();
+        ..notifyMutation();
       SmartDialog.showToast(response);
     } else {
       result.toast();
@@ -74,7 +76,7 @@ class FavPgcController
             0,
             removeList,
           );
-          ctr.loadingState.refresh();
+          ctr.loadingState.notifyMutation();
         }
       } catch (e) {
         if (kDebugMode) debugPrint('fav pgc onUpdate: $e');
@@ -94,12 +96,12 @@ class FavPgcController
     if (res case Success(:final response)) {
       List<FavPgcItemModel> list = loadingState.value.data!;
       final item = list.removeAt(index);
-      loadingState.refresh();
+      loadingState.notifyMutation();
       try {
         final ctr = Get.find<FavPgcController>(tag: '$type$followStatus');
         if (ctr.loadingState.value case Success(:final response)) {
           response?.insert(0, item);
-          ctr.loadingState.refresh();
+          ctr.loadingState.notifyMutation();
         }
       } catch (e) {
         if (kDebugMode) debugPrint('fav pgc pgcUpdate: $e');

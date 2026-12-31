@@ -1,4 +1,6 @@
-import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
 import 'package:pilinarafuture/common/widgets/appbar/appbar.dart';
 import 'package:pilinarafuture/common/widgets/flutter/pop_scope.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
@@ -6,10 +8,9 @@ import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/view_insets_safe_area.dart';
 import 'package:pilinarafuture/common/widgets/view_sliver_safe_area.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/pages/common/multi_select/base.dart';
 import 'package:pilinarafuture/pages/common/search/common_search_controller.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
 
 abstract class CommonSearchPageState<S extends StatefulWidget, R, T>
     extends State<S> {
@@ -22,18 +23,20 @@ abstract class CommonSearchPageState<S extends StatefulWidget, R, T>
   @override
   Widget build(BuildContext context) {
     if (controller case final MultiSelectBase multiCtr) {
-      return Obx(() {
-        final enableMultiSelect = multiCtr.enableMultiSelect.value;
-        return popScope(
-          canPop: !enableMultiSelect,
-          onPopInvokedWithResult: (didPop, result) {
-            if (enableMultiSelect) {
-              multiCtr.handleSelect();
-            }
-          },
-          child: _build(true),
-        );
-      });
+      return SignalBuilder(
+        builder: (_) {
+          final enableMultiSelect = multiCtr.enableMultiSelect.value;
+          return popScope(
+            canPop: !enableMultiSelect,
+            onPopInvokedWithResult: (didPop, result) {
+              if (enableMultiSelect) {
+                multiCtr.handleSelect();
+              }
+            },
+            child: _build(true),
+          );
+        },
+      );
     }
     return _build(false);
   }
@@ -47,7 +50,9 @@ abstract class CommonSearchPageState<S extends StatefulWidget, R, T>
           controller: controller.scrollController,
           slivers: [
             ViewSliverSafeArea(
-              sliver: Obx(() => _buildBody(controller.loadingState.value)),
+              sliver: SignalBuilder(
+                builder: (_) => _buildBody(controller.loadingState.value),
+              ),
             ),
           ],
         ),

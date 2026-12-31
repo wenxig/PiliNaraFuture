@@ -1,8 +1,7 @@
-import 'dart:async' show StreamSubscription;
-
-import 'package:pilinarafuture/utils/extension/theme_ext.dart';
-import 'package:get/get_rx/src/rx_types/rx_types.dart' show RxBool;
 import 'package:material_ui/material_ui.dart';
+
+import 'package:pilinarafuture/state/signals.dart';
+import 'package:pilinarafuture/utils/extension/theme_ext.dart';
 
 // ignore: camel_case_types
 class RefreshIndicator_ extends StatefulWidget {
@@ -11,7 +10,7 @@ class RefreshIndicator_ extends StatefulWidget {
     required this.isRefreshing,
   });
 
-  final RxBool isRefreshing;
+  final Signal<bool> isRefreshing;
 
   @override
   State<RefreshIndicator_> createState() => _RefreshIndicatorState();
@@ -20,7 +19,7 @@ class RefreshIndicator_ extends StatefulWidget {
 class _RefreshIndicatorState extends State<RefreshIndicator_>
     with TickerProviderStateMixin {
   late Color _color;
-  late final StreamSubscription _listener;
+  late final EffectCleanup _listener;
   late final AnimationController _scaleController;
 
   void _onRefreshChanged(bool isRefreshing) {
@@ -45,12 +44,12 @@ class _RefreshIndicatorState extends State<RefreshIndicator_>
       vsync: this,
       duration: const Duration(milliseconds: 200),
     );
-    _listener = widget.isRefreshing.listen(_onRefreshChanged);
+    _listener = widget.isRefreshing.listenChanges(_onRefreshChanged);
   }
 
   @override
   void dispose() {
-    _listener.cancel();
+    _listener();
     _scaleController.dispose();
     super.dispose();
   }

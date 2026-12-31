@@ -1,26 +1,28 @@
-import 'package:pilinarafuture/design/load_feedback.dart';
-import 'package:pilinarafuture/models/danmaku/record.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-
 import 'dart:async';
 
-import 'package:pilinarafuture/common/widgets/button/icon_button.dart';
-import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
-    show platformClampingPhysics;
-import 'package:pilinarafuture/common/widgets/view_safe_area.dart';
-import 'package:pilinarafuture/http/danmaku.dart';
-import 'package:pilinarafuture/domain/loading_state.dart';
-import 'package:pilinarafuture/models/common/publish_panel_type.dart';
-import 'package:pilinarafuture/pages/common/publish/common_text_pub_page.dart';
-import 'package:pilinarafuture/domain/danmaku/metadata.dart';
-import 'package:pilinarafuture/pages/setting/slide_color_picker.dart';
-import 'package:pilinarafuture/plugin/pl_player/controller.dart';
-import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:canvas_danmaku/models/danmaku_content_item.dart';
 import 'package:flutter/services.dart' show LengthLimitingTextInputFormatter;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
+import 'package:pilinarafuture/common/widgets/button/icon_button.dart';
+import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
+    show platformClampingPhysics;
+import 'package:pilinarafuture/common/widgets/view_safe_area.dart';
+import 'package:pilinarafuture/design/load_feedback.dart';
+import 'package:pilinarafuture/domain/danmaku/metadata.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/http/danmaku.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/models/common/publish_panel_type.dart';
+import 'package:pilinarafuture/models/danmaku/record.dart';
+import 'package:pilinarafuture/pages/common/publish/common_text_pub_page.dart';
+import 'package:pilinarafuture/pages/setting/slide_color_picker.dart';
+import 'package:pilinarafuture/plugin/pl_player/controller.dart';
+import 'package:pilinarafuture/state/signals.dart';
 
 class SendDanmakuPanel extends CommonTextPubPage {
   // video
@@ -51,9 +53,9 @@ class SendDanmakuPanel extends CommonTextPubPage {
 }
 
 class _SendDanmakuPanelState extends CommonTextPubPageState<SendDanmakuPanel> {
-  late final RxInt _mode;
-  late final RxInt _fontSize;
-  late final Rx<Color> _color;
+  late final Signal<int> _mode;
+  late final Signal<int> _fontSize;
+  late final Signal<Color> _color;
 
   final List<Color> _colorList = [
     Colors.white,
@@ -75,9 +77,9 @@ class _SendDanmakuPanelState extends CommonTextPubPageState<SendDanmakuPanel> {
   @override
   void initState() {
     super.initState();
-    _mode = (widget.dmConfig?.mode ?? 1).obs;
-    _fontSize = (widget.dmConfig?.fontSize ?? 25).obs;
-    _color = (widget.dmConfig?.color ?? Colors.white).obs;
+    _mode = signal((widget.dmConfig?.mode ?? 1));
+    _fontSize = signal((widget.dmConfig?.fontSize ?? 25));
+    _color = signal((widget.dmConfig?.color ?? Colors.white));
     if (activeAccounts.isMainVip) {
       _colorList.add(Colors.transparent);
     }
@@ -94,44 +96,46 @@ class _SendDanmakuPanelState extends CommonTextPubPageState<SendDanmakuPanel> {
   }
 
   Widget get _buildColorPanel => Expanded(
-    child: Obx(() {
-      final bool isCustomColor = !_colorList.contains(_color.value);
-      final int length = _colorList.length + (isCustomColor ? 1 : 0) + 1;
-      return GridView.builder(
-        shrinkWrap: true,
-        physics: const NeverScrollableScrollPhysics(),
-        padding: EdgeInsets.zero,
-        gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-          maxCrossAxisExtent: 42,
-          crossAxisSpacing: 4,
-          mainAxisSpacing: 4,
-        ),
-        itemCount: length,
-        itemBuilder: (context, index) {
-          if (index == length - 1) {
-            return GestureDetector(
-              onTap: _showColorPicker,
-              child: Container(
-                decoration: BoxDecoration(
-                  color: theme.colorScheme.secondaryContainer,
-                  borderRadius: const BorderRadius.all(Radius.circular(8)),
+    child: SignalBuilder(
+      builder: (_) {
+        final bool isCustomColor = !_colorList.contains(_color.value);
+        final int length = _colorList.length + (isCustomColor ? 1 : 0) + 1;
+        return GridView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          padding: EdgeInsets.zero,
+          gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+            maxCrossAxisExtent: 42,
+            crossAxisSpacing: 4,
+            mainAxisSpacing: 4,
+          ),
+          itemCount: length,
+          itemBuilder: (context, index) {
+            if (index == length - 1) {
+              return GestureDetector(
+                onTap: _showColorPicker,
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: theme.colorScheme.secondaryContainer,
+                    borderRadius: const BorderRadius.all(Radius.circular(8)),
+                  ),
+                  alignment: Alignment.center,
+                  margin: const EdgeInsets.all(2),
+                  child: Icon(
+                    size: 22,
+                    Icons.edit,
+                    color: theme.colorScheme.onSecondaryContainer,
+                  ),
                 ),
-                alignment: Alignment.center,
-                margin: const EdgeInsets.all(2),
-                child: Icon(
-                  size: 22,
-                  Icons.edit,
-                  color: theme.colorScheme.onSecondaryContainer,
-                ),
-              ),
-            );
-          } else if (index == length - 2 && isCustomColor) {
-            return _buildColorItem(_color.value);
-          }
-          return _buildColorItem(_colorList[index]);
-        },
-      );
-    }),
+              );
+            } else if (index == length - 2 && isCustomColor) {
+              return _buildColorItem(_color.value);
+            }
+            return _buildColorItem(_colorList[index]);
+          },
+        );
+      },
+    ),
   );
 
   @override
@@ -286,8 +290,8 @@ class _SendDanmakuPanelState extends CommonTextPubPageState<SendDanmakuPanel> {
   }
 
   Widget _buildPositionItem(int mode, String title) {
-    return Obx(
-      () => Expanded(
+    return SignalBuilder(
+      builder: (_) => Expanded(
         child: GestureDetector(
           onTap: () => _mode.value = mode,
           child: Container(
@@ -314,8 +318,8 @@ class _SendDanmakuPanelState extends CommonTextPubPageState<SendDanmakuPanel> {
   }
 
   Widget _buildFontSizeItem(int fontSize, String title) {
-    return Obx(
-      () => Expanded(
+    return SignalBuilder(
+      builder: (_) => Expanded(
         child: GestureDetector(
           onTap: () => _fontSize.value = fontSize,
           child: Container(
@@ -346,18 +350,20 @@ class _SendDanmakuPanelState extends CommonTextPubPageState<SendDanmakuPanel> {
       padding: const EdgeInsets.only(left: 8, top: 2, right: 8),
       child: Row(
         children: [
-          Obx(() {
-            final isEmoji = panelType.value == PanelType.emoji;
-            return iconButton(
-              tooltip: tr('pages.video.send_danmaku.view.tooltip_e2a325db'),
-              iconSize: 24,
-              onPressed: () => updatePanelType(isEmoji ? .keyboard : .emoji),
-              icon: const Icon(Icons.text_format),
-              iconColor: isEmoji
-                  ? theme.colorScheme.primary
-                  : theme.colorScheme.onSurfaceVariant,
-            );
-          }),
+          SignalBuilder(
+            builder: (_) {
+              final isEmoji = panelType.value == PanelType.emoji;
+              return iconButton(
+                tooltip: tr('pages.video.send_danmaku.view.tooltip_e2a325db'),
+                iconSize: 24,
+                onPressed: () => updatePanelType(isEmoji ? .keyboard : .emoji),
+                icon: const Icon(Icons.text_format),
+                iconColor: isEmoji
+                    ? theme.colorScheme.primary
+                    : theme.colorScheme.onSurfaceVariant,
+              );
+            },
+          ),
           const SizedBox(width: 12),
           Expanded(
             child: TextField(
@@ -379,8 +385,8 @@ class _SendDanmakuPanelState extends CommonTextPubPageState<SendDanmakuPanel> {
               style: theme.textTheme.bodyLarge,
             ),
           ),
-          Obx(
-            () => enablePublish.value
+          SignalBuilder(
+            builder: (_) => enablePublish.value
                 ? iconButton(
                     iconSize: 22,
                     iconColor: theme.colorScheme.onSurfaceVariant,
@@ -393,8 +399,8 @@ class _SendDanmakuPanelState extends CommonTextPubPageState<SendDanmakuPanel> {
                 : const SizedBox.shrink(),
           ),
           const SizedBox(width: 12),
-          Obx(
-            () => iconButton(
+          SignalBuilder(
+            builder: (_) => iconButton(
               tooltip: tr('pages.video.send_danmaku.view.tooltip_edecf0ae'),
               iconSize: 22,
               iconColor: enablePublish.value

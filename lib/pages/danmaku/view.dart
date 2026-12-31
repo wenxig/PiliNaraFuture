@@ -1,23 +1,22 @@
-import 'package:pilinarafuture/models/danmaku/record.dart';
-import 'package:pilinarafuture/common/app_motion.dart';
-import 'package:pilinarafuture/pages/danmaku/full_playback.dart';
-
 import 'dart:convert';
 
-import 'package:pilinarafuture/pages/danmaku/featured_overlay.dart';
+import 'package:canvas_danmaku/canvas_danmaku.dart';
+import 'package:flutter/foundation.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
-import 'package:pilinarafuture/grpc/bilibili/community/service/dm/v1.pb.dart';
-import 'package:pilinarafuture/pages/danmaku/controller.dart';
+import 'package:pilinarafuture/common/app_motion.dart';
 import 'package:pilinarafuture/domain/danmaku/metadata.dart';
+import 'package:pilinarafuture/grpc/bilibili/community/service/dm/v1.pb.dart';
+import 'package:pilinarafuture/models/danmaku/record.dart';
+import 'package:pilinarafuture/pages/danmaku/controller.dart';
+import 'package:pilinarafuture/pages/danmaku/featured_overlay.dart';
+import 'package:pilinarafuture/pages/danmaku/full_playback.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/play_status.dart';
 import 'package:pilinarafuture/plugin/pl_player/utils/danmaku_options.dart';
 import 'package:pilinarafuture/utils/danmaku_utils.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
-import 'package:canvas_danmaku/canvas_danmaku.dart';
-import 'package:flutter/foundation.dart';
-import 'package:material_ui/material_ui.dart';
-import 'package:get/get.dart';
 
 /// 传入播放器控制器，监听播放进度，加载对应弹幕
 class PlDanmaku extends StatelessWidget {
@@ -41,8 +40,8 @@ class PlDanmaku extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) => Obx(
-    () => playerController.fullDanmaku.value
+  Widget build(BuildContext context) => SignalBuilder(
+    builder: (_) => playerController.fullDanmaku.value
         ? (playerController.enableShowDanmaku.value
               ? Opacity(
                   opacity: playerController.danmakuOpacity.value,
@@ -261,8 +260,8 @@ class _PlDanmakuState extends State<_InteractiveDanmaku> {
       notFullscreen: widget.config.notFullscreen,
       speed: playerController.playbackSpeed,
     );
-    return Obx(
-      () => AnimatedOpacity(
+    return SignalBuilder(
+      builder: (_) => AnimatedOpacity(
         curve: AppMotion.out,
         opacity: playerController.enableShowDanmaku.value
             ? playerController.danmakuOpacity.value

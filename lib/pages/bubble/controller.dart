@@ -1,12 +1,14 @@
-import 'package:pilinarafuture/http/dynamics.dart';
+import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart' show TabController;
+
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/http/dynamics.dart';
 import 'package:pilinarafuture/models_new/bubble/category_list.dart';
 import 'package:pilinarafuture/models_new/bubble/data.dart';
 import 'package:pilinarafuture/models_new/bubble/dyn_list.dart';
 import 'package:pilinarafuture/models_new/bubble/sort_info.dart';
 import 'package:pilinarafuture/pages/common/common_list_controller.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart' show TabController;
+import 'package:pilinarafuture/state/signals.dart';
 
 class BubbleController extends CommonListController<BubbleData, DynList>
     with GetSingleTickerProviderStateMixin {
@@ -16,10 +18,10 @@ class BubbleController extends CommonListController<BubbleData, DynList>
   late final Object tribeId;
   int? sortType;
 
-  final Rxn<SortInfo> sortInfo = Rxn<SortInfo>();
+  final Signal<SortInfo?> sortInfo = Signal<SortInfo?>(null);
   TabController? tabController;
-  final RxnString tribeName = RxnString();
-  final Rxn<List<CategoryList>> tabs = Rxn<List<CategoryList>>();
+  final Signal<String?> tribeName = Signal<String?>(null);
+  final Signal<List<CategoryList>?> tabs = Signal<List<CategoryList>?>(null);
 
   @override
   void onInit() {

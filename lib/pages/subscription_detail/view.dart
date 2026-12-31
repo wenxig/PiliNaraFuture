@@ -1,20 +1,22 @@
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/router/navigation.dart';
+import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/sub/sub/list.dart';
 import 'package:pilinarafuture/models_new/sub/sub_detail/data.dart';
 import 'package:pilinarafuture/models_new/sub/sub_detail/media.dart';
 import 'package:pilinarafuture/pages/common/page_order/page_order_btn_mixin.dart';
 import 'package:pilinarafuture/pages/subscription_detail/controller.dart';
 import 'package:pilinarafuture/pages/subscription_detail/widget/sub_video_card.dart';
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/utils/grid.dart';
 import 'package:pilinarafuture/utils/num_utils.dart';
 import 'package:pilinarafuture/utils/utils.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
 
 class SubDetailPage extends StatefulWidget {
   const SubDetailPage({super.key});
@@ -70,7 +72,9 @@ class _SubDetailPageState extends State<SubDetailPage>
                 right: padding.right,
                 bottom: padding.bottom + 100,
               ),
-              sliver: Obx(() => _buildBody(controller.loadingState.value)),
+              sliver: SignalBuilder(
+                builder: (_) => _buildBody(controller.loadingState.value),
+              ),
             ),
           ],
         ),
@@ -104,12 +108,14 @@ class _SubDetailPageState extends State<SubDetailPage>
   Widget _appBar(ThemeData theme, EdgeInsets padding) {
     final info = controller.subInfo;
     if (info != null) return _buildAppBar(theme, padding, info);
-    return Obx(() {
-      return switch (controller.loadingState.value) {
-        Loading() || Failure() => const SliverAppBar(),
-        Success() => _buildAppBar(theme, padding, controller.subInfo!),
-      };
-    });
+    return SignalBuilder(
+      builder: (_) {
+        return switch (controller.loadingState.value) {
+          Loading() || Failure() => const SliverAppBar(),
+          Success() => _buildAppBar(theme, padding, controller.subInfo!),
+        };
+      },
+    );
   }
 
   Widget _buildAppBar(ThemeData theme, EdgeInsets padding, SubItemModel info) {

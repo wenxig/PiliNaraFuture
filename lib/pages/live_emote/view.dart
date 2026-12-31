@@ -1,6 +1,8 @@
-import 'package:pilinarafuture/i18n/strings.dart';
-
 import 'dart:math';
+
+import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
 import 'package:pilinarafuture/common/widgets/emote_tooltip.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
@@ -8,12 +10,11 @@ import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show tabBarView, platformClampingPhysics;
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/image_type.dart';
 import 'package:pilinarafuture/models_new/live/live_emote/datum.dart';
 import 'package:pilinarafuture/models_new/live/live_emote/emoticon.dart';
 import 'package:pilinarafuture/pages/live_emote/controller.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
 
 class LiveEmotePanel extends StatefulWidget {
   final int roomId;
@@ -49,7 +50,9 @@ class _LiveEmotePanelState extends State<LiveEmotePanel>
   @override
   Widget build(BuildContext context) {
     super.build(context);
-    return Obx(() => _buildBody(_emotePanelController.loadingState.value));
+    return SignalBuilder(
+      builder: (_) => _buildBody(_emotePanelController.loadingState.value),
+    );
   }
 
   Widget _buildBody(LoadingState<List<LiveEmoteDatum>?> loadingState) {

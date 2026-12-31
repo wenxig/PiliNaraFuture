@@ -1,12 +1,14 @@
-import 'package:pilinarafuture/design/load_feedback.dart';
-import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
-    show FoldCard, MainListReply, MixedCard, ReplyInfo;
-import 'package:pilinarafuture/grpc/reply.dart';
-import 'package:pilinarafuture/domain/loading_state.dart';
-import 'package:pilinarafuture/pages/common/reply/reply_controller.dart';
 import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+
+import 'package:pilinarafuture/design/load_feedback.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
+    show FoldCard, MainListReply, MixedCard, ReplyInfo;
+import 'package:pilinarafuture/grpc/reply.dart';
+import 'package:pilinarafuture/pages/common/reply/reply_controller.dart';
+import 'package:pilinarafuture/state/signals.dart';
 
 mixin BaseReplyFoldMixin<R> on ReplyController<R> {
   FoldCard? foldCard;
@@ -33,7 +35,7 @@ mixin BaseReplyFoldMixin<R> on ReplyController<R> {
             count.value += response.replies.length;
             loadingState
               ..value.data!.addAll(response.replies)
-              ..refresh();
+              ..notifyMutation();
             if (toast && response.hasTitle()) {
               SmartDialog.showToast(response.title);
             }

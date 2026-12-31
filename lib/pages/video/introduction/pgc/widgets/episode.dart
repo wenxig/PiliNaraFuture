@@ -1,22 +1,21 @@
-import 'package:pilinarafuture/common/widgets/episode_scroll.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-
-import 'dart:async' show StreamSubscription;
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+import 'package:flutter_svg/svg.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/common/assets.dart';
+import 'package:pilinarafuture/common/widgets/episode_scroll.dart';
+import 'package:pilinarafuture/design/image_dimensions.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/pgc/pgc_info_model/episode.dart';
 import 'package:pilinarafuture/models_new/pgc/pgc_info_model/new_ep.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/episode.dart'
     hide EpisodeItem;
 import 'package:pilinarafuture/pages/video/introduction/pgc/controller.dart';
-import 'package:pilinarafuture/features/accounts/application/selection.dart';
-import 'package:pilinarafuture/design/image_dimensions.dart';
+import 'package:pilinarafuture/state/signals.dart';
+import 'package:pilinarafuture/utils/extension/string_ext.dart';
 import 'package:pilinarafuture/utils/extension/theme_ext.dart';
 import 'package:pilinarafuture/utils/scroll_offset_helper.dart';
-import 'package:pilinarafuture/utils/extension/string_ext.dart';
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:flutter_svg/svg.dart';
-import 'package:material_ui/material_ui.dart';
 
 class EpisodePanel extends StatefulWidget {
   const EpisodePanel({
@@ -45,7 +44,7 @@ class _EpisodePanelState extends State<EpisodePanel> {
 
   late final _pgcController = widget.pgcController;
   late final _videoDetailCtr = _pgcController.videoDetailCtr;
-  late final StreamSubscription<int> _listener;
+  late final EffectCleanup _listener;
   late final ScrollController _scrollController;
 
   late final bool _isVip;
@@ -65,7 +64,7 @@ class _EpisodePanelState extends State<EpisodePanel> {
 
   @override
   void dispose() {
-    _listener.cancel();
+    _listener();
     _scrollController.dispose();
     super.dispose();
   }
@@ -77,7 +76,7 @@ class _EpisodePanelState extends State<EpisodePanel> {
     _isVip = activeAccounts.isVideoVip;
 
     _scrollController = ScrollController(keepScrollOffset: false);
-    _listener = _videoDetailCtr.cid.listen(_onCidChanged);
+    _listener = _videoDetailCtr.cid.listenChanges(_onCidChanged);
     if (_index > 0) {
       WidgetsBinding.instance.addPostFrameCallback(_jumpToCurrent);
     }

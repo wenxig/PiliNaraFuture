@@ -1,13 +1,14 @@
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+
 import 'package:pilinarafuture/design/load_feedback.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/http/pgc.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/pgc_review_type.dart';
 import 'package:pilinarafuture/models_new/pgc/pgc_review/data.dart';
 import 'package:pilinarafuture/models_new/pgc/pgc_review/list.dart';
 import 'package:pilinarafuture/pages/common/common_list_controller.dart';
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
+import 'package:pilinarafuture/state/signals.dart';
 
 class PgcReviewController
     extends CommonListController<PgcReviewData, PgcReviewItemModel> {
@@ -16,9 +17,9 @@ class PgcReviewController
   final PgcReviewType type;
   final dynamic mediaId;
 
-  final count = RxnInt();
+  final count = Signal<int?>(null);
   String? next;
-  final sortType = PgcReviewSortType.def.obs;
+  final sortType = signal(PgcReviewSortType.def);
 
   @override
   void onInit() {
@@ -74,7 +75,7 @@ class PgcReviewController
       if (!isLike) {
         item.stat?.disliked = 0;
       }
-      loadingState.refresh();
+      loadingState.notifyMutation();
     } else {
       res.toast();
     }
@@ -97,7 +98,7 @@ class PgcReviewController
         }
         item.stat?.liked = 0;
       }
-      loadingState.refresh();
+      loadingState.notifyMutation();
     } else {
       res.toast();
     }
@@ -111,7 +112,7 @@ class PgcReviewController
     if (res.isSuccess) {
       loadingState
         ..value.data!.removeAt(index)
-        ..refresh();
+        ..notifyMutation();
       SmartDialog.showToast(
         tr('pages.pgc_review.child.controller.showtoast_5223f91b'),
       );

@@ -3,14 +3,14 @@ import 'package:pilinarafuture/http/video.dart';
 import 'package:pilinarafuture/models_new/video/video_note_list/data.dart';
 import 'package:pilinarafuture/models_new/video/video_note_list/list.dart';
 import 'package:pilinarafuture/pages/common/common_list_controller.dart';
-import 'package:get/get.dart';
+import 'package:pilinarafuture/state/signals.dart';
 
 class NoteListPageCtr
     extends CommonListController<VideoNoteData, VideoNoteItemModel> {
   NoteListPageCtr({required this.oid});
   final int oid;
 
-  RxInt count = (-1).obs;
+  Signal<int> count = signal(-1);
 
   @override
   void onInit() {

@@ -1,10 +1,12 @@
+import 'package:flutter/widgets.dart';
+import 'package:get/get.dart';
+
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/http/music.dart';
 import 'package:pilinarafuture/models_new/music/bgm_detail.dart';
 import 'package:pilinarafuture/models_new/music/bgm_recommend_list.dart';
 import 'package:pilinarafuture/pages/common/common_list_controller.dart';
-import 'package:flutter/widgets.dart';
-import 'package:get/get.dart';
+import 'package:pilinarafuture/state/signals.dart';
 
 typedef MusicRecommendArgs = ({String id, MusicDetail item});
 
@@ -13,11 +15,12 @@ class MusicRecommendController
   late final String musicId;
   late final MusicDetail musicDetail;
 
-  final Rx<MusicRecommendOrderType> order =
-      MusicRecommendOrderType.defaultOrder.obs;
+  final Signal<MusicRecommendOrderType> order = signal(
+    MusicRecommendOrderType.defaultOrder,
+  );
   List<BgmRecommend>? originalList;
 
-  final isSearchMode = false.obs;
+  final isSearchMode = signal(false);
   final TextEditingController searchController = TextEditingController();
   final FocusNode searchFocusNode = FocusNode();
 

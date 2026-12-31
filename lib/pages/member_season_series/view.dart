@@ -1,3 +1,7 @@
+import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart';
@@ -10,8 +14,6 @@ import 'package:pilinarafuture/pages/member_season_series/controller.dart';
 import 'package:pilinarafuture/pages/member_season_series/widget/season_series_card.dart';
 import 'package:pilinarafuture/pages/member_video/view.dart';
 import 'package:pilinarafuture/utils/grid.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
 
 class SeasonSeriesPage extends StatefulWidget {
   const SeasonSeriesPage({
@@ -53,8 +55,8 @@ class _SeasonSeriesPageState extends State<SeasonSeriesPage>
           padding: EdgeInsets.only(
             bottom: MediaQuery.viewPaddingOf(context).bottom + 100,
           ),
-          sliver: Obx(
-            () => _buildBody(_controller.loadingState.value),
+          sliver: SignalBuilder(
+            builder: (_) => _buildBody(_controller.loadingState.value),
           ),
         ),
       ],

@@ -1,10 +1,10 @@
-import 'package:get/get.dart';
 import 'package:pilinarafuture/design/item_selection.dart';
 import 'package:pilinarafuture/pages/common/common_list_controller.dart';
+import 'package:pilinarafuture/state/signals.dart';
 
 abstract interface class MultiSelectBase<T> {
   ItemSelection<T> get selection;
-  RxBool get enableMultiSelect;
+  Signal<bool> get enableMultiSelect;
   int get checkedCount;
   void onSelect(T item);
   void handleSelect({bool checked = false, bool disableSelect = true});
@@ -17,8 +17,8 @@ mixin MultiSelectMixin<T> implements MultiSelectBase<T> {
   @override
   final selection = ItemSelection<T>();
   @override
-  late final RxBool enableMultiSelect = false.obs;
-  late final RxInt rxCount = 0.obs;
+  late final Signal<bool> enableMultiSelect = signal(false);
+  late final Signal<int> rxCount = signal(0);
   @override
   int get checkedCount => rxCount.value;
 
@@ -74,7 +74,7 @@ mixin DeleteItemMixin<R, T> on CommonListController<R, T>, MultiSelectMixin<T> {
     rows.removeWhere(removeList.contains);
     if (enableMultiSelect.value) handleSelect();
     if (rows.isNotEmpty || isEnd) {
-      loadingState.refresh();
+      loadingState.notifyMutation();
     } else {
       await onReload();
     }

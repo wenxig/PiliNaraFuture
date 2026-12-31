@@ -1,10 +1,11 @@
+import 'package:protobuf/protobuf.dart' show PbMap;
+
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/grpc/bilibili/app/im/v1.pb.dart'
     show Offset, Session, SessionPageType, SessionSecondaryReply, ThreeDotItem;
 import 'package:pilinarafuture/grpc/im.dart';
-import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/pages/common/common_whisper_controller.dart';
-import 'package:get/get.dart';
-import 'package:protobuf/protobuf.dart' show PbMap;
+import 'package:pilinarafuture/state/signals.dart';
 
 class WhisperSecController
     extends CommonWhisperController<SessionSecondaryReply> {
@@ -15,7 +16,7 @@ class WhisperSecController
   PbMap<int, Offset>? offset;
   @override
   final SessionPageType sessionPageType;
-  Rx<List<ThreeDotItem>?> threeDotItems = Rx<List<ThreeDotItem>?>(null);
+  Signal<List<ThreeDotItem>?> threeDotItems = Signal<List<ThreeDotItem>?>(null);
 
   @override
   void onInit() {

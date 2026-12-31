@@ -1,14 +1,20 @@
-import 'package:pilinarafuture/features/watch_later/presentation/actions.dart';
-import 'package:pilinarafuture/design/load_feedback.dart';
-import 'package:pilinarafuture/settings/settings.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-
 import 'dart:async' show FutureOr, Timer;
 
-import 'package:pilinarafuture/http/fav.dart';
+import 'package:collection/collection.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/accounts/application/balance.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/features/watch_later/presentation/actions.dart';
+import 'package:pilinarafuture/http/fav.dart';
 import 'package:pilinarafuture/http/user.dart';
 import 'package:pilinarafuture/http/video.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/video/source_type.dart';
 import 'package:pilinarafuture/models_new/fav/fav_folder/data.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/data.dart';
@@ -17,16 +23,11 @@ import 'package:pilinarafuture/models_new/video/video_detail/stat_detail.dart';
 import 'package:pilinarafuture/models_new/video/video_tag/data.dart';
 import 'package:pilinarafuture/pages/video/controller.dart';
 import 'package:pilinarafuture/pages/video/introduction/ugc/widgets/triple_mixin.dart';
-import 'package:pilinarafuture/features/accounts/application/selection.dart';
-import 'package:pilinarafuture/features/accounts/application/balance.dart';
+import 'package:pilinarafuture/settings/settings.dart';
+import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/id_utils.dart';
 import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
-import 'package:collection/collection.dart';
-import 'package:flutter/foundation.dart';
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
 
 abstract class CommonIntroController extends GetxController
     with GetSingleTickerProviderStateMixin, TripleMixin, FavMixin {
@@ -35,13 +36,15 @@ abstract class CommonIntroController extends GetxController
 
   int get aid => videoDetailCtr.aid;
   String get bvid => videoDetailCtr.bvid;
-  RxInt get cid => videoDetailCtr.cid;
+  Signal<int> get cid => videoDetailCtr.cid;
   final VideoDetailController videoDetailCtr;
 
   // 是否稍后再看
-  late final RxBool hasLater;
+  late final Signal<bool> hasLater;
 
-  final Rx<List<VideoTagItem>?> videoTags = Rx<List<VideoTagItem>?>(null);
+  final Signal<List<VideoTagItem>?> videoTags = Signal<List<VideoTagItem>?>(
+    null,
+  );
 
   bool isProcessing = false;
   Future<void> handleAction(FutureOr Function() action) async {
@@ -62,7 +65,7 @@ abstract class CommonIntroController extends GetxController
     getStat()?.favorite += count;
   }
 
-  final Rx<VideoDetailData> videoDetail = VideoDetailData().obs;
+  final Signal<VideoDetailData> videoDetail = signal(VideoDetailData());
 
   void queryVideoIntro();
 
@@ -104,14 +107,14 @@ abstract class CommonIntroController extends GetxController
     }
   }
 
-  late final RxString total = '1'.obs;
+  late final Signal<String> total = signal('1');
   Timer? timer;
 
   @override
   void onInit() {
     super.onInit();
     final args = videoDetailCtr.args;
-    hasLater = RxBool(
+    hasLater = Signal<bool>(
       args['viewLater'] ?? args['sourceType'] == SourceType.watchLater,
     );
 
@@ -228,16 +231,16 @@ abstract class CommonIntroController extends GetxController
     final res = await (hasLater.value
         ? removeFromWatchLater(aids: aid)
         : addToWatchLater(bvid: bvid));
-    if (res.isSuccess) hasLater.toggle();
+    if (res.isSuccess) hasLater.invert();
   }
 }
 
 mixin FavMixin {
-  RxBool get hasFav;
+  Signal<bool> get hasFav;
   Set? favIds;
   int? quickFavId;
   late final enableQuickFav = Pref.enableQuickFav;
-  final Rx<FavFolderData> favFolderData = FavFolderData().obs;
+  final Signal<FavFolderData> favFolderData = signal(FavFolderData());
 
   (Object, int) get getFavRidType;
 
@@ -319,7 +322,7 @@ mixin FavMixin {
           SmartDialog.dismiss();
           if (result.isSuccess) {
             updateFavCount(hasFav ? -1 : 1);
-            this.hasFav.toggle();
+            this.hasFav.invert();
             SmartDialog.showToast(
               hasFav
                   ? tr(

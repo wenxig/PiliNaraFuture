@@ -1,13 +1,15 @@
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+
 import 'package:pilinarafuture/design/load_feedback.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/domain/tuples.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/domain/tuples.dart';
 import 'package:pilinarafuture/http/msg.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/msg/msg_like/data.dart';
 import 'package:pilinarafuture/models_new/msg/msg_like/item.dart';
 import 'package:pilinarafuture/pages/common/common_data_controller.dart';
+import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/extension/iterable_ext.dart';
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 
 class LikeMeController
     extends
@@ -77,7 +79,7 @@ class LikeMeController
         } else {
           pair.second.removeAt(index);
         }
-        loadingState.refresh();
+        loadingState.notifyMutation();
         SmartDialog.showToast(
           tr('pages.msg_feed_top.like_me.controller.showtoast_5223f91b'),
         );
@@ -95,7 +97,7 @@ class LikeMeController
     );
     if (res.isSuccess) {
       item.noticeState = noticeState;
-      loadingState.refresh();
+      loadingState.notifyMutation();
       SmartDialog.showToast(
         tr('pages.msg_feed_top.like_me.controller.showtoast_c48405ac'),
       );

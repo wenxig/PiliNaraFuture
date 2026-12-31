@@ -1,26 +1,29 @@
-import 'package:pilinarafuture/design/load_feedback.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-
 import 'dart:convert';
 
-import 'package:pilinarafuture/http/danmaku_block.dart';
-import 'package:pilinarafuture/domain/loading_state.dart';
-import 'package:pilinarafuture/models/common/dm_block_type.dart';
-import 'package:pilinarafuture/models/user/danmaku_block.dart';
 import 'package:archive/archive.dart' show getCrc32;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:pilinarafuture/design/load_feedback.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/http/danmaku_block.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/models/common/dm_block_type.dart';
+import 'package:pilinarafuture/models/user/danmaku_block.dart';
+import 'package:pilinarafuture/state/signals.dart';
+
 class DanmakuBlockController extends GetxController
     with GetSingleTickerProviderStateMixin {
-  late final List<RxList<SimpleRule>> rules = List.generate(
+  late final List<ListSignal<SimpleRule>> rules = List.generate(
     DmBlockType.values.length,
-    (_) => <SimpleRule>[].obs,
+    (_) => ListSignal(<SimpleRule>[]),
   );
 
   late TabController tabController;
-  final Rx<LoadingState<void>> syncState = LoadingState<void>.loading().obs;
+  final Signal<LoadingState<void>> syncState = signal(
+    LoadingState<void>.loading(),
+  );
   bool _querying = false;
 
   bool get hasLoadedRules => syncState.value.isSuccess;
@@ -55,9 +58,9 @@ class DanmakuBlockController extends GetxController
       final result = await DanmakuFilterHttp.danmakuFilter();
       if (isClosed) return;
       if (result case Success(:final response)) {
-        rules[0].assignAll(response.rule);
-        rules[1].assignAll(response.rule1);
-        rules[2].assignAll(response.rule2);
+        rules[0].value = [...response.rule];
+        rules[1].value = [...response.rule1];
+        rules[2].value = [...response.rule2];
         syncState.value = const Success(null);
         if (response.toast case final toast?) {
           SmartDialog.showToast(toast);

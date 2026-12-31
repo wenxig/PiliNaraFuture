@@ -1,21 +1,23 @@
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/router/navigation.dart';
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
 import 'package:pilinarafuture/common/skeleton/whisper_item.dart';
 import 'package:pilinarafuture/common/sliver_single_child_delegate.dart';
 import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
-import 'package:pilinarafuture/grpc/bilibili/app/im/v1.pb.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/grpc/bilibili/app/im/v1.pb.dart';
+import 'package:pilinarafuture/http/web_theme.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/pages/whisper/controller.dart';
 import 'package:pilinarafuture/pages/whisper/widgets/item.dart';
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/utils/extension/theme_ext.dart';
 import 'package:pilinarafuture/utils/extension/three_dot_ext.dart';
-import 'package:pilinarafuture/http/web_theme.dart';
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
 
 class WhisperPage extends StatefulWidget {
   const WhisperPage({super.key});
@@ -46,50 +48,54 @@ class _WhisperPageState extends State<WhisperPage> {
             ),
             icon: const Icon(Icons.account_circle_outlined),
           ),
-          Obx(() {
-            final outsideItem = _controller.outsideItem.value;
-            if (outsideItem != null && outsideItem.isNotEmpty) {
-              return Row(
-                mainAxisSize: .min,
-                children: outsideItem.map((e) {
-                  return IconButton(
-                    tooltip: e.hasTitle() ? e.title : null,
-                    onPressed: () => e.type.action(
-                      context: context,
-                      controller: _controller,
-                      item: e,
-                    ),
-                    icon: e.type.icon,
-                  );
-                }).toList(),
-              );
-            }
-            return const SizedBox.shrink();
-          }),
-          Obx(() {
-            final threeDotItems = _controller.threeDotItems.value;
-            if (threeDotItems != null && threeDotItems.isNotEmpty) {
-              return StaticPopupMenuButton(
-                itemBuilder: (context) {
-                  return threeDotItems
-                      .map(
-                        (e) => PopupMenuItem(
-                          onTap: () => e.type.action(
-                            context: context,
-                            controller: _controller,
-                            item: e,
+          SignalBuilder(
+            builder: (_) {
+              final outsideItem = _controller.outsideItem.value;
+              if (outsideItem != null && outsideItem.isNotEmpty) {
+                return Row(
+                  mainAxisSize: .min,
+                  children: outsideItem.map((e) {
+                    return IconButton(
+                      tooltip: e.hasTitle() ? e.title : null,
+                      onPressed: () => e.type.action(
+                        context: context,
+                        controller: _controller,
+                        item: e,
+                      ),
+                      icon: e.type.icon,
+                    );
+                  }).toList(),
+                );
+              }
+              return const SizedBox.shrink();
+            },
+          ),
+          SignalBuilder(
+            builder: (_) {
+              final threeDotItems = _controller.threeDotItems.value;
+              if (threeDotItems != null && threeDotItems.isNotEmpty) {
+                return StaticPopupMenuButton(
+                  itemBuilder: (context) {
+                    return threeDotItems
+                        .map(
+                          (e) => PopupMenuItem(
+                            onTap: () => e.type.action(
+                              context: context,
+                              controller: _controller,
+                              item: e,
+                            ),
+                            child: Row(
+                              children: [e.type.icon, Text('  ${e.title}')],
+                            ),
                           ),
-                          child: Row(
-                            children: [e.type.icon, Text('  ${e.title}')],
-                          ),
-                        ),
-                      )
-                      .toList();
-                },
-              );
-            }
-            return const SizedBox.shrink();
-          }),
+                        )
+                        .toList();
+                  },
+                );
+              }
+              return const SizedBox.shrink();
+            },
+          ),
           const SizedBox(width: 5),
         ],
       ),
@@ -101,7 +107,9 @@ class _WhisperPageState extends State<WhisperPage> {
             _buildTopItems(theme, padding),
             SliverPadding(
               padding: EdgeInsets.only(bottom: padding.bottom + 100),
-              sliver: Obx(() => _buildBody(_controller.loadingState.value)),
+              sliver: SignalBuilder(
+                builder: (_) => _buildBody(_controller.loadingState.value),
+              ),
             ),
           ],
         ),
@@ -169,27 +177,29 @@ class _WhisperPageState extends State<WhisperPage> {
                   crossAxisAlignment: CrossAxisAlignment.center,
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Obx(() {
-                      final count = _controller.unreadCounts[index];
-                      return Badge(
-                        isLabelVisible: count > 0,
-                        label: Text(" $count "),
-                        alignment: Alignment.topRight,
-                        child: Container(
-                          width: 44,
-                          height: 44,
-                          decoration: BoxDecoration(
-                            shape: .circle,
-                            color: theme.colorScheme.onInverseSurface,
+                    SignalBuilder(
+                      builder: (_) {
+                        final count = _controller.unreadCounts[index];
+                        return Badge(
+                          isLabelVisible: count > 0,
+                          label: Text(" $count "),
+                          alignment: Alignment.topRight,
+                          child: Container(
+                            width: 44,
+                            height: 44,
+                            decoration: BoxDecoration(
+                              shape: .circle,
+                              color: theme.colorScheme.onInverseSurface,
+                            ),
+                            child: Icon(
+                              item.icon,
+                              size: 20,
+                              color: theme.colorScheme.primary,
+                            ),
                           ),
-                          child: Icon(
-                            item.icon,
-                            size: 20,
-                            color: theme.colorScheme.primary,
-                          ),
-                        ),
-                      );
-                    }),
+                        );
+                      },
+                    ),
                     const SizedBox(height: 6),
                     Text(item.name, style: const TextStyle(fontSize: 13)),
                   ],

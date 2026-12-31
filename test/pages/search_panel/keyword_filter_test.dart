@@ -1,11 +1,15 @@
-import 'package:pilinarafuture/features/people/data/directory.dart';
-
 import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:get/get.dart';
+import 'package:hive_ce/hive.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/common/widgets/video_card/video_card_h.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/people/data/directory.dart';
 import 'package:pilinarafuture/models/common/search/search_type.dart';
 import 'package:pilinarafuture/models/search/result.dart';
 import 'package:pilinarafuture/models/search/search_esports.dart';
@@ -22,12 +26,9 @@ import 'package:pilinarafuture/pages/search_panel/pgc/widgets/item.dart';
 import 'package:pilinarafuture/pages/search_panel/video/controller.dart';
 import 'package:pilinarafuture/pages/search_panel/video/view.dart';
 import 'package:pilinarafuture/pages/setting/widgets/list_editor_dialog.dart';
-import 'package:pilinarafuture/utils/recommend_filter.dart';
+import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/storage/boxes.dart';
-import 'package:flutter_test/flutter_test.dart';
-import 'package:get/get.dart';
-import 'package:hive_ce/hive.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:pilinarafuture/utils/recommend_filter.dart';
 
 class _SearchController extends SearchAllController {
   _SearchController({super.searchType = SearchType.all})
@@ -229,13 +230,13 @@ void main() {
         );
     controller.includeKeywords.add('#历史');
     expect(filtered(), [items[0], items[2]]);
-    controller.includeKeywords.assignAll(['#c++']);
+    controller.includeKeywords.value = ['#c++'];
     expect(filtered(), [items[0]]);
-    controller.includeKeywords.assignAll(['#[vlog]']);
+    controller.includeKeywords.value = ['#[vlog]'];
     expect(filtered(), [items[0]]);
-    controller.includeKeywords.assignAll(['#历史,C++']);
+    controller.includeKeywords.value = ['#历史,C++'];
     expect(filtered(), isEmpty);
-    controller.includeKeywords.assignAll(['#历史.*']);
+    controller.includeKeywords.value = ['#历史.*'];
     expect(filtered(), isEmpty);
   });
 
@@ -311,11 +312,11 @@ void main() {
       expect(controller.loadingState.value.data, data.list);
       expect(find.text('继续加载'), findsOneWidget);
 
-      controller.includeKeywords.assignAll(['#c++']);
+      controller.includeKeywords.value = ['#c++'];
       await tester.pumpAndSettle();
       expect(_visibleVideos(tester), [shown]);
 
-      controller.includeKeywords.assignAll(['#历史 , C++']);
+      controller.includeKeywords.value = ['#历史 , C++'];
       await tester.pumpAndSettle();
       expect(_visibleVideos(tester), isEmpty);
       expect(find.text('当前页结果已被关键词过滤'), findsOneWidget);
@@ -528,7 +529,7 @@ void main() {
     expect(find.text('排除视频'), findsOneWidget);
     expect(user.res, [nested]);
 
-    controller.includeKeywords.assignAll(['本地备注']);
+    controller.includeKeywords.value = ['本地备注'];
     await tester.pumpAndSettle();
     expect(find.byType(SearchAllUserItem), findsNothing);
   });
@@ -621,10 +622,10 @@ void main() {
       ]);
       await controller.queryData();
       final endStates = <bool>[];
-      final subscription = controller.loadingState.listen((_) {
+      final subscription = controller.loadingState.listenChanges((_) {
         endStates.add(controller.isEnd);
       });
-      addTearDown(subscription.cancel);
+      addTearDown(subscription);
       await controller.onLoadMore();
       expect(controller.hasKeywordFilter, isFalse);
       expect(endStates, [true]);

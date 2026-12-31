@@ -1,28 +1,29 @@
-import 'package:pilinarafuture/design/load_feedback.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-
 import 'dart:async';
 
-import 'package:pilinarafuture/common/widgets/dialog/dialog.dart';
-import 'package:pilinarafuture/common/widgets/dialog/report_member.dart';
-import 'package:pilinarafuture/grpc/bilibili/app/im/v1.pb.dart';
-import 'package:pilinarafuture/grpc/im.dart';
-import 'package:pilinarafuture/domain/loading_state.dart';
-import 'package:pilinarafuture/http/msg.dart';
-import 'package:pilinarafuture/http/video.dart';
-import 'package:pilinarafuture/models_new/msg/im_user_infos/datum.dart';
-import 'package:pilinarafuture/models_new/msg/msg_dnd/uid_setting.dart';
-import 'package:pilinarafuture/models_new/msg/session_ss/data.dart';
-import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:fixnum/fixnum.dart';
 import 'package:flutter/widgets.dart' show Text;
 import 'package:get/get.dart';
+
+import 'package:pilinarafuture/common/widgets/dialog/dialog.dart';
+import 'package:pilinarafuture/common/widgets/dialog/report_member.dart';
+import 'package:pilinarafuture/design/load_feedback.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/grpc/bilibili/app/im/v1.pb.dart';
+import 'package:pilinarafuture/grpc/im.dart';
+import 'package:pilinarafuture/http/msg.dart';
+import 'package:pilinarafuture/http/video.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/models_new/msg/im_user_infos/datum.dart';
+import 'package:pilinarafuture/models_new/msg/msg_dnd/uid_setting.dart';
+import 'package:pilinarafuture/models_new/msg/session_ss/data.dart';
+import 'package:pilinarafuture/state/signals.dart';
 
 class WhisperLinkSettingController extends GetxController {
   WhisperLinkSettingController({required this.talkerUid});
 
   final int talkerUid;
-  RxBool isPinned = false.obs;
+  Signal<bool> isPinned = signal(false);
   late final sessionId = SessionId(
     privateId: PrivateId(talkerUid: Int64(talkerUid)),
   );
@@ -36,12 +37,15 @@ class WhisperLinkSettingController extends GetxController {
     getIsPinned();
   }
 
-  final Rx<LoadingState<List<ImUserInfosData>?>> userState =
-      LoadingState<List<ImUserInfosData>?>.loading().obs;
-  final Rx<LoadingState<SessionSsData>> sessionSs =
-      LoadingState<SessionSsData>.loading().obs;
-  final Rx<LoadingState<List<UidSetting>?>> msgDnd =
-      LoadingState<List<UidSetting>?>.loading().obs;
+  final Signal<LoadingState<List<ImUserInfosData>?>> userState = signal(
+    LoadingState<List<ImUserInfosData>?>.loading(),
+  );
+  final Signal<LoadingState<SessionSsData>> sessionSs = signal(
+    LoadingState<SessionSsData>.loading(),
+  );
+  final Signal<LoadingState<List<UidSetting>?>> msgDnd = signal(
+    LoadingState<List<UidSetting>?>.loading(),
+  );
 
   Future<void> getUserInfo() async {
     userState.value = await MsgHttp.imUserInfos(uids: talkerUid.toString());
@@ -83,7 +87,7 @@ class WhisperLinkSettingController extends GetxController {
     if (res.isSuccess) {
       sessionSs
         ..value.data.pushSetting = setting
-        ..refresh();
+        ..notifyMutation();
     } else {
       res.toast();
     }
@@ -94,7 +98,7 @@ class WhisperLinkSettingController extends GetxController {
         ? await ImGrpc.unpinSession(sessionId: sessionId)
         : await ImGrpc.pinSession(sessionId: sessionId);
     if (res.isSuccess) {
-      isPinned.toggle();
+      isPinned.invert();
     } else {
       res.toast();
     }
@@ -110,7 +114,7 @@ class WhisperLinkSettingController extends GetxController {
     if (res.isSuccess) {
       msgDnd
         ..value.data!.first.setting = setting
-        ..refresh();
+        ..notifyMutation();
     } else {
       res.toast();
     }
@@ -126,7 +130,7 @@ class WhisperLinkSettingController extends GetxController {
       if (res.isSuccess) {
         sessionSs
           ..value.data.followStatus = null
-          ..refresh();
+          ..notifyMutation();
       } else {
         res.toast();
       }
@@ -146,7 +150,7 @@ class WhisperLinkSettingController extends GetxController {
           if (res.isSuccess) {
             sessionSs
               ..value.data.followStatus = 128
-              ..refresh();
+              ..notifyMutation();
           } else {
             res.toast();
           }

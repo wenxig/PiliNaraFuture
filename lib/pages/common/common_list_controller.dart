@@ -1,6 +1,6 @@
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/pages/common/common_controller.dart';
-import 'package:get/get.dart';
+import 'package:pilinarafuture/state/signals.dart';
 
 abstract class CommonListController<R, T> extends CommonController<R, T> {
   Future<void> replaceQuery() {
@@ -14,8 +14,9 @@ abstract class CommonListController<R, T> extends CommonController<R, T> {
   bool get hasFooter => false;
 
   @override
-  Rx<LoadingState<List<T>?>> loadingState =
-      LoadingState<List<T>?>.loading().obs;
+  Signal<LoadingState<List<T>?>> loadingState = signal(
+    LoadingState<List<T>?>.loading(),
+  );
 
   void handleListResponse(List<T> dataList) {}
 
@@ -38,7 +39,7 @@ abstract class CommonListController<R, T> extends CommonController<R, T> {
         if (isRefresh) {
           loadingState.value = Success(rows?.toList());
         } else if (hasFooter) {
-          loadingState.refresh();
+          loadingState.notifyMutation();
         }
         return;
       }
@@ -51,7 +52,7 @@ abstract class CommonListController<R, T> extends CommonController<R, T> {
       } else {
         current.addAll(rows);
         checkIsEnd(current.length);
-        loadingState.refresh();
+        loadingState.notifyMutation();
       }
     }
     page++;

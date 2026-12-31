@@ -1,17 +1,21 @@
-import 'package:pilinarafuture/design/load_feedback.dart';
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
 import 'package:pilinarafuture/common/app_motion.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/common/widgets/button/icon_button.dart';
 import 'package:pilinarafuture/common/widgets/dialog/dialog.dart';
-import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
 import 'package:pilinarafuture/common/widgets/flutter/pop_scope.dart';
+import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
-import 'package:pilinarafuture/http/fav.dart';
+import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/http/fav.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/fav_order_type.dart';
 import 'package:pilinarafuture/models_new/fav/fav_detail/data.dart';
 import 'package:pilinarafuture/models_new/fav/fav_detail/media.dart';
@@ -20,14 +24,12 @@ import 'package:pilinarafuture/pages/common/page_order/page_order_btn_mixin.dart
 import 'package:pilinarafuture/pages/dynamics_repost/view.dart';
 import 'package:pilinarafuture/pages/fav_detail/controller.dart';
 import 'package:pilinarafuture/pages/fav_detail/widget/fav_video_card.dart';
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/utils/bili_utils.dart';
 import 'package:pilinarafuture/utils/grid.dart';
 import 'package:pilinarafuture/utils/request_utils.dart';
 import 'package:pilinarafuture/utils/share_utils.dart';
 import 'package:pilinarafuture/utils/utils.dart';
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
 
 class FavDetailPage extends StatefulWidget {
   const FavDetailPage({super.key, required this.id, this.heroTag});
@@ -65,81 +67,83 @@ class _FavDetailPageState extends State<FavDetailPage>
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     padding = MediaQuery.viewPaddingOf(context);
-    return Obx(() {
-      final enableMultiSelect = controller.enableMultiSelect.value;
-      return popScope(
-        canPop: !enableMultiSelect,
-        onPopInvokedWithResult: (didPop, result) {
-          if (enableMultiSelect) {
-            controller.handleSelect();
-          }
-        },
-        child: SimpleScaffold(
-          fab: Padding(
-            padding: .only(
-              right: kFloatingActionButtonMargin + padding.right,
-              bottom: kFloatingActionButtonMargin + padding.bottom,
-            ),
-            child: Obx(
-              () => controller.folderInfo.value.mediaCount > 0
-                  ? AnimatedSlide(
-                      curve: AppMotion.out,
-                      offset: controller.isPlayAll.value
-                          ? Offset.zero
-                          : const Offset(0.75, 0),
-                      duration: const Duration(milliseconds: 120),
-                      child: GestureDetector(
-                        onHorizontalDragDown: (details) =>
-                            controller.dx = details.localPosition.dx,
-                        onHorizontalDragStart: (details) =>
-                            controller.setIsPlayAll(
-                              details.localPosition.dx < controller.dx,
+    return SignalBuilder(
+      builder: (_) {
+        final enableMultiSelect = controller.enableMultiSelect.value;
+        return popScope(
+          canPop: !enableMultiSelect,
+          onPopInvokedWithResult: (didPop, result) {
+            if (enableMultiSelect) {
+              controller.handleSelect();
+            }
+          },
+          child: SimpleScaffold(
+            fab: Padding(
+              padding: .only(
+                right: kFloatingActionButtonMargin + padding.right,
+                bottom: kFloatingActionButtonMargin + padding.bottom,
+              ),
+              child: SignalBuilder(
+                builder: (_) => controller.folderInfo.value.mediaCount > 0
+                    ? AnimatedSlide(
+                        curve: AppMotion.out,
+                        offset: controller.isPlayAll.value
+                            ? Offset.zero
+                            : const Offset(0.75, 0),
+                        duration: const Duration(milliseconds: 120),
+                        child: GestureDetector(
+                          onHorizontalDragDown: (details) =>
+                              controller.dx = details.localPosition.dx,
+                          onHorizontalDragStart: (details) =>
+                              controller.setIsPlayAll(
+                                details.localPosition.dx < controller.dx,
+                              ),
+                          child: FloatingActionButton.extended(
+                            onPressed: () {
+                              if (controller.isPlayAll.value) {
+                                controller.toViewPlayAll();
+                              } else {
+                                controller.setIsPlayAll(true);
+                              }
+                            },
+                            label: Text(
+                              tr('pages.fav_detail.view.text_6e6523fc'),
                             ),
-                        child: FloatingActionButton.extended(
-                          onPressed: () {
-                            if (controller.isPlayAll.value) {
-                              controller.toViewPlayAll();
-                            } else {
-                              controller.setIsPlayAll(true);
-                            }
-                          },
-                          label: Text(
-                            tr('pages.fav_detail.view.text_6e6523fc'),
+                            icon: const Icon(Icons.playlist_play),
                           ),
-                          icon: const Icon(Icons.playlist_play),
                         ),
-                      ),
-                    )
-                  : const SizedBox.shrink(),
+                      )
+                    : const SizedBox.shrink(),
+              ),
             ),
-          ),
-          body: refreshIndicator(
-            onRefresh: controller.onRefresh,
-            child: CustomScrollView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              controller: controller.scrollController,
-              slivers: [
-                _buildHeader(enableMultiSelect, theme),
-                SliverPadding(
-                  padding: EdgeInsets.only(
-                    left: padding.left,
-                    right: padding.right,
-                    bottom: padding.bottom + 100,
-                  ),
-                  sliver: Obx(
-                    () => _buildBody(
-                      enableMultiSelect,
-                      theme,
-                      controller.loadingState.value,
+            body: refreshIndicator(
+              onRefresh: controller.onRefresh,
+              child: CustomScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                controller: controller.scrollController,
+                slivers: [
+                  _buildHeader(enableMultiSelect, theme),
+                  SliverPadding(
+                    padding: EdgeInsets.only(
+                      left: padding.left,
+                      right: padding.right,
+                      bottom: padding.bottom + 100,
+                    ),
+                    sliver: SignalBuilder(
+                      builder: (_) => _buildBody(
+                        enableMultiSelect,
+                        theme,
+                        controller.loadingState.value,
+                      ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
-        ),
-      );
-    });
+        );
+      },
+    );
   }
 
   Widget _buildHeader(bool enableMultiSelect, ThemeData theme) {
@@ -154,14 +158,16 @@ class _FavDetailPageState extends State<FavDetailPage>
                   onPressed: controller.handleSelect,
                   icon: const Icon(Icons.close_outlined),
                 ),
-                Obx(() {
-                  return Text(
-                    tr('pages.fav_detail.view.text_9ca731a4', [
-                      controller.checkedCount,
-                    ]),
-                    style: const TextStyle(fontSize: 15),
-                  );
-                }),
+                SignalBuilder(
+                  builder: (_) {
+                    return Text(
+                      tr('pages.fav_detail.view.text_9ca731a4', [
+                        controller.checkedCount,
+                      ]),
+                      style: const TextStyle(fontSize: 15),
+                    );
+                  },
+                ),
               ],
             )
           : null,
@@ -208,33 +214,37 @@ class _FavDetailPageState extends State<FavDetailPage>
         },
         icon: const Icon(Icons.search_outlined),
       ),
-      Obx(() {
-        final attr = controller.folderInfo.value.attr;
-        return attr == -1 || !BiliUtils.isPublicFav(attr)
-            ? const SizedBox.shrink()
-            : IconButton(
-                iconSize: 22,
-                tooltip: tr('pages.fav_detail.view.tooltip_7e564575'),
-                onPressed: () => ShareUtils.shareText(
-                  'https://www.bilibili.com/medialist/detail/ml${controller.mediaId}',
-                ),
-                icon: const Icon(Icons.share),
-              );
-      }),
+      SignalBuilder(
+        builder: (_) {
+          final attr = controller.folderInfo.value.attr;
+          return attr == -1 || !BiliUtils.isPublicFav(attr)
+              ? const SizedBox.shrink()
+              : IconButton(
+                  iconSize: 22,
+                  tooltip: tr('pages.fav_detail.view.tooltip_7e564575'),
+                  onPressed: () => ShareUtils.shareText(
+                    'https://www.bilibili.com/medialist/detail/ml${controller.mediaId}',
+                  ),
+                  icon: const Icon(Icons.share),
+                );
+        },
+      ),
       pageOrderBtn,
-      Obx(() {
-        return StaticPopupMenuButton<FavOrderType>(
-          icon: const Icon(Icons.sort),
-          initialValue: controller.order.value,
-          tooltip: tr('pages.fav_detail.view.tooltip_1ce6b1d7'),
-          onSelected: (value) => controller
-            ..order.value = value
-            ..onReload(),
-          itemBuilder: (context) => FavOrderType.values
-              .map((e) => PopupMenuItem(value: e, child: Text(e.label)))
-              .toList(),
-        );
-      }),
+      SignalBuilder(
+        builder: (_) {
+          return StaticPopupMenuButton<FavOrderType>(
+            icon: const Icon(Icons.sort),
+            initialValue: controller.order.value,
+            tooltip: tr('pages.fav_detail.view.tooltip_1ce6b1d7'),
+            onSelected: (value) => controller
+              ..order.value = value
+              ..onReload(),
+            itemBuilder: (context) => FavOrderType.values
+                .map((e) => PopupMenuItem(value: e, child: Text(e.label)))
+                .toList(),
+          );
+        },
+      ),
       if (controller.account.isLogin)
         StaticPopupMenuButton(
           icon: const Icon(Icons.more_vert),
@@ -387,106 +397,112 @@ class _FavDetailPageState extends State<FavDetailPage>
         ),
         child: SizedBox(
           height: 110,
-          child: Obx(() {
-            final folderInfo = controller.folderInfo.value;
-            return Row(
-              spacing: 12,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Stack(
-                  clipBehavior: Clip.none,
-                  children: [
-                    Hero(
-                      tag: controller.heroTag,
-                      child: NetworkImgLayer(
-                        width: 176,
-                        height: 110,
-                        src: folderInfo.cover,
+          child: SignalBuilder(
+            builder: (_) {
+              final folderInfo = controller.folderInfo.value;
+              return Row(
+                spacing: 12,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      Hero(
+                        tag: controller.heroTag,
+                        child: NetworkImgLayer(
+                          width: 176,
+                          height: 110,
+                          src: folderInfo.cover,
+                        ),
                       ),
-                    ),
-                    Positioned(
-                      right: 6,
-                      top: 6,
-                      child: Obx(() {
-                        if (controller.isOwner ||
-                            controller.loadingState.value is! Success) {
-                          return const SizedBox.shrink();
-                        }
-                        bool isFav = folderInfo.favState == 1;
-                        return iconButton(
-                          size: 28,
-                          iconSize: 18,
-                          tooltip: tr(
-                            'pages.fav_detail.view.tooltip_3d6a15eb',
-                            [
-                              isFav
-                                  ? tr(
-                                      'pages.fav_detail.view.argument_2cd0f3be',
-                                    )
-                                  : '',
-                            ],
-                          ),
-                          onPressed: () => controller.onFav(isFav),
-                          icon: isFav
-                              ? const Icon(Icons.favorite)
-                              : const Icon(Icons.favorite_border),
-                          bgColor: isFav
-                              ? theme.colorScheme.secondaryContainer
-                              : theme.colorScheme.onInverseSurface,
-                          iconColor: isFav
-                              ? theme.colorScheme.onSecondaryContainer
-                              : theme.colorScheme.onSurfaceVariant,
-                        );
-                      }),
-                    ),
-                  ],
-                ),
-                if (folderInfo.title.isNotEmpty)
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(
-                          child: Text(
-                            folderInfo.title,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: theme.textTheme.titleMedium!.fontSize,
-                              fontWeight: FontWeight.bold,
+                      Positioned(
+                        right: 6,
+                        top: 6,
+                        child: SignalBuilder(
+                          builder: (_) {
+                            if (controller.isOwner ||
+                                controller.loadingState.value is! Success) {
+                              return const SizedBox.shrink();
+                            }
+                            bool isFav = folderInfo.favState == 1;
+                            return iconButton(
+                              size: 28,
+                              iconSize: 18,
+                              tooltip: tr(
+                                'pages.fav_detail.view.tooltip_3d6a15eb',
+                                [
+                                  isFav
+                                      ? tr(
+                                          'pages.fav_detail.view.argument_2cd0f3be',
+                                        )
+                                      : '',
+                                ],
+                              ),
+                              onPressed: () => controller.onFav(isFav),
+                              icon: isFav
+                                  ? const Icon(Icons.favorite)
+                                  : const Icon(Icons.favorite_border),
+                              bgColor: isFav
+                                  ? theme.colorScheme.secondaryContainer
+                                  : theme.colorScheme.onInverseSurface,
+                              iconColor: isFav
+                                  ? theme.colorScheme.onSecondaryContainer
+                                  : theme.colorScheme.onSurfaceVariant,
+                            );
+                          },
+                        ),
+                      ),
+                    ],
+                  ),
+                  if (folderInfo.title.isNotEmpty)
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: Text(
+                              folderInfo.title,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: theme.textTheme.titleMedium!.fontSize,
+                                fontWeight: FontWeight.bold,
+                              ),
                             ),
                           ),
-                        ),
-                        GestureDetector(
-                          onTap: () => nav.space(folderInfo.upper!.mid),
-                          child: Text(
-                            folderInfo.upper!.name!,
-                            style: TextStyle(color: theme.colorScheme.primary),
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        if (folderInfo.intro?.isNotEmpty == true) ...[
-                          Text(
-                            folderInfo.intro!,
-                            style: style,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
+                          GestureDetector(
+                            onTap: () => nav.space(folderInfo.upper!.mid),
+                            child: Text(
+                              folderInfo.upper!.name!,
+                              style: TextStyle(
+                                color: theme.colorScheme.primary,
+                              ),
+                            ),
                           ),
                           const SizedBox(height: 4),
+                          if (folderInfo.intro?.isNotEmpty == true) ...[
+                            Text(
+                              folderInfo.intro!,
+                              style: style,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            const SizedBox(height: 4),
+                          ],
+                          Text(
+                            tr('pages.fav_detail.view.text_1bcd45dd', [
+                              folderInfo.mediaCount,
+                              BiliUtils.isPublicFavText(folderInfo.attr),
+                            ]),
+                            style: style,
+                          ),
                         ],
-                        Text(
-                          tr('pages.fav_detail.view.text_1bcd45dd', [
-                            folderInfo.mediaCount,
-                            BiliUtils.isPublicFavText(folderInfo.attr),
-                          ]),
-                          style: style,
-                        ),
-                      ],
+                      ),
                     ),
-                  ),
-              ],
-            );
-          }),
+                ],
+              );
+            },
+          ),
         ),
       ),
     );

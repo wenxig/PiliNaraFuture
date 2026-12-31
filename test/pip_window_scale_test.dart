@@ -1,13 +1,14 @@
-import 'package:pilinarafuture/common/widgets/pip_window.dart';
-import 'package:get/get.dart';
-import 'package:pilinarafuture/services/pip_overlay_service.dart';
-import 'package:pilinarafuture/services/pip_transition_coordinator.dart';
 import 'package:flutter/gestures.dart' show PointerScrollEvent;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:pilinarafuture/common/widgets/pip_window.dart';
+import 'package:pilinarafuture/services/pip_overlay_service.dart';
+import 'package:pilinarafuture/services/pip_transition_coordinator.dart';
+import 'package:pilinarafuture/state/signals.dart';
+
 void main() {
-  final nativePip = false.obs;
+  final nativePip = signal(false);
   setUp(() {
     PipWindowMemory.scale = 1.0;
     PipWindowMemory.position = null;

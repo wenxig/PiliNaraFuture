@@ -1,31 +1,33 @@
-import 'package:pilinarafuture/design/load_feedback.dart';
-import 'package:pilinarafuture/common/widgets/dialog/dialog.dart';
-import 'package:pilinarafuture/http/dynamics.dart';
-import 'package:pilinarafuture/domain/loading_state.dart';
-import 'package:pilinarafuture/http/msg.dart';
-import 'package:pilinarafuture/models/dynamics/vote_model.dart';
-import 'package:pilinarafuture/features/accounts/application/selection.dart';
-import 'package:pilinarafuture/utils/utils.dart';
 import 'package:flutter/widgets.dart' show Text;
 import 'package:get/get.dart';
+
+import 'package:pilinarafuture/common/widgets/dialog/dialog.dart';
+import 'package:pilinarafuture/design/load_feedback.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/http/dynamics.dart';
+import 'package:pilinarafuture/http/msg.dart';
+import 'package:pilinarafuture/models/dynamics/vote_model.dart';
+import 'package:pilinarafuture/state/signals.dart';
+import 'package:pilinarafuture/utils/utils.dart';
 
 class CreateVoteController extends GetxController {
   CreateVoteController(this.voteId);
   final int? voteId;
 
   String key = Utils.generateRandomString(6);
-  final RxString title = ''.obs;
-  final RxString desc = ''.obs;
-  final RxInt type = 0.obs;
-  final RxList<Option> options = <Option>[
+  final Signal<String> title = signal('');
+  final Signal<String> desc = signal('');
+  final Signal<int> type = signal(0);
+  final ListSignal<Option> options = ListSignal(<Option>[
     Option(optDesc: '', imgUrl: ''),
     Option(optDesc: '', imgUrl: ''),
-  ].obs;
-  final RxInt choiceCnt = 1.obs;
+  ]);
+  final Signal<int> choiceCnt = signal(1);
   final now = DateTime.now();
   late final end = now.copyWith(day: now.day + 90);
-  late Rx<DateTime> endtime;
-  final RxBool canCreate = false.obs;
+  late Signal<DateTime> endtime;
+  final Signal<bool> canCreate = signal(false);
 
   void updateCanCreate() {
     if (type.value == 0) {
@@ -45,13 +47,15 @@ class CreateVoteController extends GetxController {
   @override
   void onInit() {
     super.onInit();
-    endtime = DateTime(
-      now.year,
-      now.month,
-      now.day + 1,
-      now.hour,
-      now.minute,
-    ).obs;
+    endtime = signal(
+      DateTime(
+        now.year,
+        now.month,
+        now.day + 1,
+        now.hour,
+        now.minute,
+      ),
+    );
     if (voteId != null) {
       queryData();
     }
@@ -119,7 +123,7 @@ class CreateVoteController extends GetxController {
     if (res case Success(:final response)) {
       options
         ..[index].imgUrl = response.imageUrl
-        ..refresh();
+        ..notifyMutation();
       updateCanCreate();
     } else {
       res.toast();

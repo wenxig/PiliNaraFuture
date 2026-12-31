@@ -1,6 +1,8 @@
-import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/router/navigation.dart';
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
+import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
 import 'package:pilinarafuture/common/skeleton/video_reply.dart';
 import 'package:pilinarafuture/common/sliver_single_child_delegate.dart';
 import 'package:pilinarafuture/common/style.dart';
@@ -9,21 +11,21 @@ import 'package:pilinarafuture/common/widgets/dialog/dialog.dart';
 import 'package:pilinarafuture/common/widgets/dialog/simple_dialog_option.dart';
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
+import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/common/widgets/selection_text.dart';
 import 'package:pilinarafuture/common/widgets/sliver/sliver_floating_header.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/pgc_review_type.dart';
 import 'package:pilinarafuture/models_new/pgc/pgc_review/list.dart';
 import 'package:pilinarafuture/pages/pgc_review/child/controller.dart';
 import 'package:pilinarafuture/pages/pgc_review/post/view.dart';
-import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/utils/bili_utils.dart';
 import 'package:pilinarafuture/utils/extension/theme_ext.dart';
 import 'package:pilinarafuture/utils/num_utils.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
-import 'package:font_awesome_flutter/font_awesome_flutter.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
 
 class PgcReviewChildPage extends StatefulWidget {
   const PgcReviewChildPage({
@@ -78,8 +80,8 @@ class _PgcReviewChildPageState extends State<PgcReviewChildPage>
             padding: EdgeInsets.only(
               bottom: MediaQuery.viewPaddingOf(context).bottom + 100,
             ),
-            sliver: Obx(
-              () => _buildBody(theme, _controller.loadingState.value),
+            sliver: SignalBuilder(
+              builder: (_) => _buildBody(theme, _controller.loadingState.value),
             ),
           ),
         ],
@@ -382,17 +384,19 @@ class _PgcReviewChildPageState extends State<PgcReviewChildPage>
       child: Row(
         mainAxisAlignment: .spaceBetween,
         children: [
-          Obx(() {
-            final count = _controller.count.value;
-            return count == null
-                ? const SizedBox.shrink()
-                : Text(
-                    tr('pages.pgc_review.child.view.text_43e89816', [
-                      NumUtils.numFormat(count),
-                    ]),
-                    style: const TextStyle(fontSize: 13),
-                  );
-          }),
+          SignalBuilder(
+            builder: (_) {
+              final count = _controller.count.value;
+              return count == null
+                  ? const SizedBox.shrink()
+                  : Text(
+                      tr('pages.pgc_review.child.view.text_43e89816', [
+                        NumUtils.numFormat(count),
+                      ]),
+                      style: const TextStyle(fontSize: 13),
+                    );
+            },
+          ),
           TextButton.icon(
             style: Style.buttonStyle,
             onPressed: _controller.queryBySort,
@@ -401,8 +405,8 @@ class _PgcReviewChildPageState extends State<PgcReviewChildPage>
               size: 16,
               color: theme.colorScheme.secondary,
             ),
-            label: Obx(
-              () => Text(
+            label: SignalBuilder(
+              builder: (_) => Text(
                 _controller.sortType.value.label,
                 style: TextStyle(
                   fontSize: 13,

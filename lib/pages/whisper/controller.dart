@@ -1,17 +1,18 @@
+import 'package:flutter/foundation.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:protobuf/protobuf.dart' show PbMap;
+
 import 'package:pilinarafuture/design/load_feedback.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/router/route_id.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/grpc/bilibili/app/im/v1.pb.dart'
     show Offset, Session, SessionMainReply, SessionPageType, ThreeDotItem;
 import 'package:pilinarafuture/grpc/im.dart';
-import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/msg/msgfeed_unread.dart';
 import 'package:pilinarafuture/pages/common/common_whisper_controller.dart';
+import 'package:pilinarafuture/router/route_id.dart';
+import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
-import 'package:flutter/foundation.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
-import 'package:protobuf/protobuf.dart' show PbMap;
 
 typedef MsgFeedTopItem = ({
   bool enabled,
@@ -26,12 +27,12 @@ class WhisperController extends CommonWhisperController<SessionMainReply> {
 
   late final List<MsgFeedTopItem> msgFeedTopItems;
   final disableLikeMsg = Pref.disableLikeMsg;
-  late final RxList<int> unreadCounts;
+  late final ListSignal<int> unreadCounts;
 
   PbMap<int, Offset>? offset;
 
-  Rx<List<ThreeDotItem>?> threeDotItems = Rx<List<ThreeDotItem>?>(null);
-  Rx<List<ThreeDotItem>?> outsideItem = Rx<List<ThreeDotItem>?>(null);
+  Signal<List<ThreeDotItem>?> threeDotItems = Signal<List<ThreeDotItem>?>(null);
+  Signal<List<ThreeDotItem>?> outsideItem = Signal<List<ThreeDotItem>?>(null);
 
   @override
   void onInit() {
@@ -62,7 +63,7 @@ class WhisperController extends CommonWhisperController<SessionMainReply> {
         enabled: true,
       ),
     ];
-    unreadCounts = List.filled(msgFeedTopItems.length, 0).obs;
+    unreadCounts = ListSignal(List.filled(msgFeedTopItems.length, 0));
     queryMsgFeedUnread();
     queryData();
   }

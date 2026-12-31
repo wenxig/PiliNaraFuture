@@ -1,6 +1,8 @@
-import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/router/navigation.dart';
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
 import 'package:pilinarafuture/common/skeleton/video_card_h.dart';
 import 'package:pilinarafuture/common/sliver_single_child_delegate.dart';
 import 'package:pilinarafuture/common/style.dart';
@@ -8,13 +10,16 @@ import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart'
     show displacement;
 import 'package:pilinarafuture/common/widgets/loading_widget/http_error.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart';
+import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/common/widgets/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show platformAlwaysClampingPhysics;
 import 'package:pilinarafuture/common/widgets/sliver/sliver_pinned_header.dart';
-import 'package:pilinarafuture/domain/loading_state.dart';
-import 'package:pilinarafuture/models/common/image_preview_type.dart';
 import 'package:pilinarafuture/design/user_info_type.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/models/common/image_preview_type.dart';
 import 'package:pilinarafuture/models/member/info.dart';
 import 'package:pilinarafuture/models_new/space/space_archive/item.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/episode.dart';
@@ -24,7 +29,8 @@ import 'package:pilinarafuture/pages/member_video/widgets/video_card_h_member_vi
 import 'package:pilinarafuture/pages/video/controller.dart';
 import 'package:pilinarafuture/pages/video/introduction/ugc/controller.dart';
 import 'package:pilinarafuture/pages/video/member/controller.dart';
-import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/bili_utils.dart';
 import 'package:pilinarafuture/utils/extension/get_ext.dart';
 import 'package:pilinarafuture/utils/extension/theme_ext.dart';
@@ -32,9 +38,6 @@ import 'package:pilinarafuture/utils/num_utils.dart';
 import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:pilinarafuture/utils/request_utils.dart';
 import 'package:pilinarafuture/utils/utils.dart';
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
 
 class HorizontalMemberPage extends StatefulWidget {
   const HorizontalMemberPage({
@@ -57,7 +60,7 @@ class _HorizontalMemberPageState extends State<HorizontalMemberPage> {
   late final account = activeAccounts.main;
   late final String _bvid;
   late ColorScheme colorScheme;
-  late final _isRefreshing = RxBool(false);
+  late final _isRefreshing = Signal<bool>(false);
 
   @override
   void initState() {
@@ -96,7 +99,9 @@ class _HorizontalMemberPageState extends State<HorizontalMemberPage> {
   @override
   Widget build(BuildContext context) {
     return Material(
-      child: Obx(() => _buildUserPage(_controller.userState.value)),
+      child: SignalBuilder(
+        builder: (_) => _buildUserPage(_controller.userState.value),
+      ),
     );
   }
 
@@ -144,8 +149,9 @@ class _HorizontalMemberPageState extends State<HorizontalMemberPage> {
                           bottom:
                               MediaQuery.viewPaddingOf(context).bottom + 100,
                         ),
-                        sliver: Obx(
-                          () => _buildVideoList(_controller.loadingState.value),
+                        sliver: SignalBuilder(
+                          builder: (_) =>
+                              _buildVideoList(_controller.loadingState.value),
                         ),
                       ),
                     ],
@@ -305,8 +311,8 @@ class _HorizontalMemberPageState extends State<HorizontalMemberPage> {
         ],
       ),
       const SizedBox(height: 4),
-      Obx(
-        () => Row(
+      SignalBuilder(
+        builder: (_) => Row(
           children: UserInfoType.values
               .map(
                 (e) => _buildChildInfo(
@@ -361,7 +367,7 @@ class _HorizontalMemberPageState extends State<HorizontalMemberPage> {
                     afterMod: (attribute) {
                       _controller
                         ..userState.value.data.isFollowed = attribute != 0
-                        ..userState.refresh();
+                        ..userState.notifyMutation();
                     },
                   );
                 }

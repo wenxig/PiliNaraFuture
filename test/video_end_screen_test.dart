@@ -1,15 +1,16 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:get/get.dart';
-import 'package:pilinarafuture/plugin/pl_player/models/play_repeat.dart';
 import 'package:material_ui/material_ui.dart';
+
 import 'package:pilinarafuture/models/model_hot_video_item.dart';
 import 'package:pilinarafuture/pages/video/end_screen_state.dart';
+import 'package:pilinarafuture/plugin/pl_player/models/play_repeat.dart';
 import 'package:pilinarafuture/plugin/pl_player/widgets/video_end_screen.dart';
+import 'package:pilinarafuture/state/signals.dart';
 
 void main() {
   test('fullscreen exit consumes completion until playback restarts', () async {
     final state = EndScreenState();
-    final fullscreen = true.obs;
+    final fullscreen = signal(true);
     void finish() => state.complete(
       fullscreen: fullscreen,
       repeat: .pause,
@@ -36,7 +37,7 @@ void main() {
         for (final paused in [false, true]) {
           final state = EndScreenState()
             ..complete(
-              fullscreen: fullscreen.obs,
+              fullscreen: signal(fullscreen),
               repeat: mode,
               stayedPaused: paused,
             );

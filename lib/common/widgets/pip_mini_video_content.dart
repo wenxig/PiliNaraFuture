@@ -1,8 +1,9 @@
-import 'package:pilinarafuture/plugin/pl_player/controller.dart';
-import 'package:pilinarafuture/services/pip_transition_coordinator.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:get/get.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
+import 'package:pilinarafuture/plugin/pl_player/controller.dart';
 import 'package:pilinarafuture/plugin/pl_player/platform/video.dart';
+import 'package:pilinarafuture/services/pip_transition_coordinator.dart';
 
 /// 轻量小窗内容:视频纹理 + 弹幕(仅活跃态) + 缓冲指示。
 ///
@@ -31,25 +32,27 @@ class PipMiniVideoContent extends StatelessWidget {
       children: [
         ColoredBox(
           color: Colors.black,
-          child: Obx(() {
-            final videoController = plPlayerController.videoController;
-            if (videoController == null) {
-              return const SizedBox.shrink();
-            }
-            final videoFit = plPlayerController.videoFit.value;
-            return Transform.flip(
-              flipX: plPlayerController.flipX.value,
-              flipY: plPlayerController.flipY.value,
-              child: FittedBox(
-                fit: videoFit.boxFit,
-                clipBehavior: Clip.hardEdge,
-                child: SimpleVideo(
-                  controller: videoController,
-                  aspectRatio: videoFit.aspectRatio,
+          child: SignalBuilder(
+            builder: (_) {
+              final videoController = plPlayerController.videoController;
+              if (videoController == null) {
+                return const SizedBox.shrink();
+              }
+              final videoFit = plPlayerController.videoFit.value;
+              return Transform.flip(
+                flipX: plPlayerController.flipX.value,
+                flipY: plPlayerController.flipY.value,
+                child: FittedBox(
+                  fit: videoFit.boxFit,
+                  clipBehavior: Clip.hardEdge,
+                  child: SimpleVideo(
+                    controller: videoController,
+                    aspectRatio: videoFit.aspectRatio,
+                  ),
                 ),
-              ),
-            );
-          }),
+              );
+            },
+          ),
         ),
         if (danmuWidget != null)
           ListenableBuilder(
@@ -58,8 +61,8 @@ class PipMiniVideoContent extends StatelessWidget {
                 ? IgnorePointer(child: danmuWidget)
                 : const SizedBox.shrink(),
           ),
-        Obx(
-          () => plPlayerController.isBuffering.value
+        SignalBuilder(
+          builder: (_) => plPlayerController.isBuffering.value
               ? const Center(
                   child: SizedBox(
                     width: 26,

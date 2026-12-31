@@ -1,6 +1,10 @@
-import 'package:pilinarafuture/i18n/strings.dart';
-
 import 'dart:math';
+
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+import 'package:get/get.dart';
+import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
 import 'package:pilinarafuture/common/widgets/badge.dart';
 import 'package:pilinarafuture/common/widgets/button/icon_button.dart';
@@ -9,19 +13,17 @@ import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart';
 import 'package:pilinarafuture/common/widgets/image/image_save.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/common/widgets/stat/stat.dart';
-import 'package:pilinarafuture/models/common/badge_type.dart';
 import 'package:pilinarafuture/design/stat_type.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/models/common/badge_type.dart';
+import 'package:pilinarafuture/models/common/list_order.dart';
 import 'package:pilinarafuture/models_new/media_list/media_list.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/episode.dart';
 import 'package:pilinarafuture/pages/common/slide/common_slide_page.dart';
-import 'package:pilinarafuture/models/common/list_order.dart';
+import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/duration_utils.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/utils/scroll_offset_helper.dart';
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
-import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
-import 'package:material_ui/material_ui.dart';
 
 class MediaListPanel extends CommonSlidePage {
   const MediaListPanel({
@@ -38,7 +40,7 @@ class MediaListPanel extends CommonSlidePage {
     this.onDelete,
   });
 
-  final RxList<MediaListItemModel> mediaList;
+  final ListSignal<MediaListItemModel> mediaList;
   final Future<bool> Function(BaseEpisodeItem episode, {bool manual})
   onChangeEpisode;
   final String? panelTitle;
@@ -154,8 +156,8 @@ class _MediaListPanelState extends State<MediaListPanel>
             top: 7,
             bottom: MediaQuery.viewPaddingOf(context).bottom + 100,
           ),
-          sliver: Obx(
-            () => SliverFixedExtentList.builder(
+          sliver: SignalBuilder(
+            builder: (_) => SliverFixedExtentList.builder(
               itemExtent: 112,
               itemCount: widget.mediaList.length,
               itemBuilder: (context, index) {

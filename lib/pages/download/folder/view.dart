@@ -1,11 +1,16 @@
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/utils/platform_utils.dart';
+import 'package:collection/collection.dart';
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart'
+    hide SliverGridDelegateWithMaxCrossAxisExtent;
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
 import 'package:pilinarafuture/common/widgets/appbar/appbar.dart';
 import 'package:pilinarafuture/common/widgets/flutter/pop_scope.dart';
 import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/view_sliver_safe_area.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/download/bili_download_entry_info.dart';
 import 'package:pilinarafuture/models_new/download/download_folder.dart';
 import 'package:pilinarafuture/models_new/download/download_playback.dart';
@@ -24,13 +29,10 @@ import 'package:pilinarafuture/pages/download/widgets/folder_dialog.dart';
 import 'package:pilinarafuture/services/download/download_folder_service.dart';
 import 'package:pilinarafuture/services/download/download_library_service.dart';
 import 'package:pilinarafuture/services/download/download_service.dart';
+import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/extension/iterable_ext.dart';
 import 'package:pilinarafuture/utils/grid.dart';
-import 'package:collection/collection.dart';
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart'
-    hide SliverGridDelegateWithMaxCrossAxisExtent;
+import 'package:pilinarafuture/utils/platform_utils.dart';
 
 enum _FolderSortAction { manual, collection, cacheTime }
 
@@ -56,7 +58,7 @@ class _DownloadFolderPageState extends State<DownloadFolderPage>
         BaseDownloadActionMixin<DownloadFolderPage, DownloadFolderItem> {
   final _folderService = Get.find<DownloadFolderService>();
   final _libraryService = Get.find<DownloadLibraryService>();
-  final _resolved = RxList<ResolvedFolderItem>();
+  final _resolved = ListSignal<ResolvedFolderItem>([]);
   final _progress = ChangeNotifier();
 
   bool _isOpening = false;
@@ -460,97 +462,102 @@ class _DownloadFolderPageState extends State<DownloadFolderPage>
 
   @override
   Widget build(BuildContext context) {
-    return Obx(() {
-      final enableMultiSelect = this.enableMultiSelect.value;
-      final folder = _folderService.getFolder(widget.folderId);
-      final playable = _folderService
-          .resolveFolderEntries(widget.folderId)
-          .any((entry) => entry.isCompleted);
-      return popScope(
-        canPop: !enableMultiSelect,
-        onPopInvokedWithResult: (didPop, result) {
-          if (enableMultiSelect) {
-            handleSelect();
-          }
-        },
-        child: SimpleScaffold(
-          appBar: MultiSelectAppBarWidget(
-            ctr: this,
-            visible: enableMultiSelect,
-            actions: [
-              updateBtn(),
-              TextButton(
-                style: TextButton.styleFrom(
-                  visualDensity: VisualDensity.compact,
-                ),
-                onPressed: checkedCount == 0 ? null : _addSelectedToFolder,
-                child: Text(tr('pages.download.folder.view.text_54276be3')),
-              ),
-              if (PlatformUtils.isAndroid)
+    return SignalBuilder(
+      builder: (_) {
+        final enableMultiSelect = this.enableMultiSelect.value;
+        final folder = _folderService.getFolder(widget.folderId);
+        final playable = _folderService
+            .resolveFolderEntries(widget.folderId)
+            .any((entry) => entry.isCompleted);
+        return popScope(
+          canPop: !enableMultiSelect,
+          onPopInvokedWithResult: (didPop, result) {
+            if (enableMultiSelect) {
+              handleSelect();
+            }
+          },
+          child: SimpleScaffold(
+            appBar: MultiSelectAppBarWidget(
+              ctr: this,
+              visible: enableMultiSelect,
+              actions: [
+                updateBtn(),
                 TextButton(
                   style: TextButton.styleFrom(
                     visualDensity: VisualDensity.compact,
                   ),
-                  onPressed: checkedCount == 0 ? null : _exportSelected,
-                  child: Text(tr('pages.download.folder.view.text_76420433')),
+                  onPressed: checkedCount == 0 ? null : _addSelectedToFolder,
+                  child: Text(tr('pages.download.folder.view.text_54276be3')),
                 ),
-            ],
-            child: AppBar(
-              title: Text(
-                folder?.title ?? tr('pages.download.folder.view.text_7c7802d8'),
+                if (PlatformUtils.isAndroid)
+                  TextButton(
+                    style: TextButton.styleFrom(
+                      visualDensity: VisualDensity.compact,
+                    ),
+                    onPressed: checkedCount == 0 ? null : _exportSelected,
+                    child: Text(tr('pages.download.folder.view.text_76420433')),
+                  ),
+              ],
+              child: AppBar(
+                title: Text(
+                  folder?.title ??
+                      tr('pages.download.folder.view.text_7c7802d8'),
+                ),
+                actions: [
+                  _buildSortBtn(),
+                  _buildFolderMenu(),
+                  IconButton(
+                    tooltip: tr('pages.download.folder.view.tooltip_461e085d'),
+                    onPressed: () {
+                      if (enableMultiSelect) {
+                        handleSelect();
+                      } else {
+                        this.enableMultiSelect.value = true;
+                      }
+                    },
+                    icon: const Icon(Icons.edit_note),
+                  ),
+                  const SizedBox(width: 6),
+                ],
               ),
-              actions: [
-                _buildSortBtn(),
-                _buildFolderMenu(),
-                IconButton(
-                  tooltip: tr('pages.download.folder.view.tooltip_461e085d'),
-                  onPressed: () {
-                    if (enableMultiSelect) {
-                      handleSelect();
-                    } else {
-                      this.enableMultiSelect.value = true;
-                    }
-                  },
-                  icon: const Icon(Icons.edit_note),
+            ),
+            fab: playable && !enableMultiSelect ? _buildPlayFab() : null,
+            body: CustomScrollView(
+              slivers: [
+                ViewSliverSafeArea(
+                  sliver: SignalBuilder(
+                    builder: (_) {
+                      if (_resolved.isEmpty) {
+                        return SliverToBoxAdapter(
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 48),
+                            child: Center(
+                              child: Text(
+                                tr('pages.download.folder.view.text_0f7641bd'),
+                              ),
+                            ),
+                          ),
+                        );
+                      }
+                      return SliverGrid.builder(
+                        gridDelegate: gridDelegate,
+                        itemCount: _resolved.length,
+                        itemBuilder: (context, index) =>
+                            _buildItem(_resolved[index], enableMultiSelect),
+                      );
+                    },
+                  ),
                 ),
-                const SizedBox(width: 6),
+                SliverToBoxAdapter(
+                  child: SizedBox(
+                    height: MediaQuery.viewPaddingOf(context).bottom + 100,
+                  ),
+                ),
               ],
             ),
           ),
-          fab: playable && !enableMultiSelect ? _buildPlayFab() : null,
-          body: CustomScrollView(
-            slivers: [
-              ViewSliverSafeArea(
-                sliver: Obx(() {
-                  if (_resolved.isEmpty) {
-                    return SliverToBoxAdapter(
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 48),
-                        child: Center(
-                          child: Text(
-                            tr('pages.download.folder.view.text_0f7641bd'),
-                          ),
-                        ),
-                      ),
-                    );
-                  }
-                  return SliverGrid.builder(
-                    gridDelegate: gridDelegate,
-                    itemCount: _resolved.length,
-                    itemBuilder: (context, index) =>
-                        _buildItem(_resolved[index], enableMultiSelect),
-                  );
-                }),
-              ),
-              SliverToBoxAdapter(
-                child: SizedBox(
-                  height: MediaQuery.viewPaddingOf(context).bottom + 100,
-                ),
-              ),
-            ],
-          ),
-        ),
-      );
-    });
+        );
+      },
+    );
   }
 }

@@ -1,3 +1,7 @@
+import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
 import 'package:pilinarafuture/common/skeleton/video_card_v.dart';
 import 'package:pilinarafuture/common/sliver_single_child_delegate.dart';
 import 'package:pilinarafuture/common/style.dart';
@@ -10,8 +14,6 @@ import 'package:pilinarafuture/pages/live/widgets/live_item_app.dart';
 import 'package:pilinarafuture/pages/live_area_detail/child/controller.dart';
 import 'package:pilinarafuture/pages/search/widgets/search_text.dart';
 import 'package:pilinarafuture/utils/grid.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
 
 class LiveAreaChildPage extends StatefulWidget {
   const LiveAreaChildPage({
@@ -65,7 +67,9 @@ class _LiveAreaChildPageState extends State<LiveAreaChildPage>
               right: Style.safeSpace,
               bottom: MediaQuery.viewPaddingOf(context).bottom + 100,
             ),
-            sliver: Obx(() => _buildBody(_controller.loadingState.value)),
+            sliver: SignalBuilder(
+              builder: (_) => _buildBody(_controller.loadingState.value),
+            ),
           ),
         ],
       ),
@@ -119,33 +123,38 @@ class _LiveAreaChildPageState extends State<LiveAreaChildPage>
                 backgroundColor: colorScheme.surface,
                 child: SizedBox(
                   height: 48,
-                  child: Obx(() {
-                    final tagIndex = _controller.tagIndex.value;
-                    return ListView.separated(
-                      scrollDirection: .horizontal,
-                      padding: const .symmetric(vertical: Style.safeSpace),
-                      separatorBuilder: (_, _) => const SizedBox(width: 12),
-                      itemBuilder: (context, index) {
-                        final item = newTags[index];
-                        final isCurr = index == tagIndex;
-                        return SearchText(
-                          height: 1,
-                          fontSize: 14,
-                          padding: const .symmetric(horizontal: 8, vertical: 5),
-                          text: item.name!,
-                          bgColor: isCurr
-                              ? colorScheme.secondaryContainer
-                              : Colors.transparent,
-                          textColor: isCurr
-                              ? colorScheme.onSecondaryContainer
-                              : null,
-                          onTap: (value) =>
-                              _controller.onSelectTag(index, item.sortType),
-                        );
-                      },
-                      itemCount: newTags.length,
-                    );
-                  }),
+                  child: SignalBuilder(
+                    builder: (_) {
+                      final tagIndex = _controller.tagIndex.value;
+                      return ListView.separated(
+                        scrollDirection: .horizontal,
+                        padding: const .symmetric(vertical: Style.safeSpace),
+                        separatorBuilder: (_, _) => const SizedBox(width: 12),
+                        itemBuilder: (context, index) {
+                          final item = newTags[index];
+                          final isCurr = index == tagIndex;
+                          return SearchText(
+                            height: 1,
+                            fontSize: 14,
+                            padding: const .symmetric(
+                              horizontal: 8,
+                              vertical: 5,
+                            ),
+                            text: item.name!,
+                            bgColor: isCurr
+                                ? colorScheme.secondaryContainer
+                                : Colors.transparent,
+                            textColor: isCurr
+                                ? colorScheme.onSecondaryContainer
+                                : null,
+                            onTap: (value) =>
+                                _controller.onSelectTag(index, item.sortType),
+                          );
+                        },
+                        itemCount: newTags.length,
+                      );
+                    },
+                  ),
                 ),
               ),
               child,

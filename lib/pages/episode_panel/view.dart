@@ -1,7 +1,11 @@
-import 'package:pilinarafuture/design/load_feedback.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-
-import 'dart:async' show StreamSubscription;
+import 'package:collection/collection.dart';
+import 'package:easy_debounce/easy_debounce.dart';
+import 'package:flutter/foundation.dart' show kDebugMode;
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+import 'package:get/get.dart';
+import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
 
 import 'package:pilinarafuture/common/assets.dart';
 import 'package:pilinarafuture/common/style.dart';
@@ -13,9 +17,13 @@ import 'package:pilinarafuture/common/widgets/keep_alive_wrapper.dart';
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show tabBarScrollPhysics;
 import 'package:pilinarafuture/common/widgets/stat/stat.dart';
-import 'package:pilinarafuture/http/fav.dart';
+import 'package:pilinarafuture/design/image_dimensions.dart';
+import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/http/fav.dart';
 import 'package:pilinarafuture/http/video.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/episode_panel_type.dart';
 import 'package:pilinarafuture/models/common/list_order.dart';
 import 'package:pilinarafuture/models/common/pgc_episode_type.dart';
@@ -32,20 +40,12 @@ import 'package:pilinarafuture/pages/common/slide/common_slide_page.dart';
 import 'package:pilinarafuture/pages/video/introduction/pgc/controller.dart';
 import 'package:pilinarafuture/pages/video/introduction/ugc/controller.dart';
 import 'package:pilinarafuture/pages/video/introduction/ugc/widgets/page.dart';
-import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/date_utils.dart';
 import 'package:pilinarafuture/utils/duration_utils.dart';
-import 'package:pilinarafuture/design/image_dimensions.dart';
 import 'package:pilinarafuture/utils/id_utils.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/utils/scroll_offset_helper.dart';
-import 'package:collection/collection.dart';
-import 'package:easy_debounce/easy_debounce.dart';
-import 'package:flutter/foundation.dart' show kDebugMode;
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
-import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
-import 'package:material_ui/material_ui.dart';
 
 class EpisodePanel extends CommonSlidePage {
   const EpisodePanel({
@@ -95,10 +95,10 @@ class EpisodePanelState extends State<EpisodePanel>
 
   // fav
   late final int _seasonId;
-  RxnBool? _favState;
+  Signal<bool?>? _favState;
 
   // reverse
-  late final _rxTabIndex = Rx(_tabIndex());
+  late final _rxTabIndex = Signal(_tabIndex());
   late bool _reverse;
   late final List<bool> _reverseList;
 
@@ -179,10 +179,10 @@ class EpisodePanelState extends State<EpisodePanel>
   void _syncEpisodes(int tabIndex) {
     switch (_type) {
       case .part:
-        _videoDetail = _ugcController.videoDetail.rawValue;
+        _videoDetail = _ugcController.videoDetail.peek();
         _episodes = _videoDetail.pages!;
       case .season:
-        _videoDetail = _ugcController.videoDetail.rawValue;
+        _videoDetail = _ugcController.videoDetail.peek();
         _sections = _videoDetail.ugcSeason!.sections!;
         _episodes = _sections[tabIndex].episodes!;
       case .pgc:
@@ -191,14 +191,14 @@ class EpisodePanelState extends State<EpisodePanel>
     }
   }
 
-  StreamSubscription? _pgcListener;
+  EffectCleanup? _pgcListener;
 
   void _addPgcListener() {
-    _pgcListener = _pgcController.cid.listen(_onCidChanged);
+    _pgcListener = _pgcController.cid.listenChanges(_onCidChanged);
   }
 
   void _removePgcListener() {
-    _pgcListener?.cancel();
+    _pgcListener?.call();
     _pgcListener = null;
   }
 
@@ -223,7 +223,7 @@ class EpisodePanelState extends State<EpisodePanel>
         _reverse = false;
         _tabIndex = () => 0;
         _itemIndex = () => _ugcController.partIndex;
-        _videoDetail = _ugcController.videoDetail.rawValue;
+        _videoDetail = _ugcController.videoDetail.peek();
         _episodes = _videoDetail.pages!;
         _addUgcListener();
 
@@ -231,7 +231,7 @@ class EpisodePanelState extends State<EpisodePanel>
         _isUgc = true;
         _tabIndex = () => _ugcController.sectionIndex;
         _itemIndex = () => _ugcController.seasonIndex;
-        _videoDetail = _ugcController.videoDetail.rawValue;
+        _videoDetail = _ugcController.videoDetail.peek();
         _sections = _videoDetail.ugcSeason!.sections!;
         if (_sections.length > 1) {
           _tabController = TabController(
@@ -252,9 +252,9 @@ class EpisodePanelState extends State<EpisodePanel>
           _seasonId = _videoDetail.seasonId!;
           final favState = _ugcController.seasonFavState[_seasonId];
           if (favState != null) {
-            _favState = RxnBool(favState);
+            _favState = Signal<bool?>(favState);
           } else {
-            _favState = RxnBool(null);
+            _favState = Signal<bool?>(null);
             VideoHttp.videoRelation(bvid: _ugcController.bvid).then((result) {
               if (!mounted) return;
               if (result case Success(:final response)) {
@@ -717,7 +717,7 @@ class EpisodePanelState extends State<EpisodePanel>
   Future<void> _onFavSeason(bool isFav) async {
     final res = await FavHttp.seasonFav(isFav: isFav, seasonId: _seasonId);
     if (res.isSuccess) {
-      _favState!.toggle();
+      _favState?.value = !isFav;
       _ugcController.seasonFavState[_seasonId] = !isFav;
       SmartDialog.showToast(
         tr('pages.episode_panel.view.showtoast_d338803c', [
@@ -743,40 +743,44 @@ class EpisodePanelState extends State<EpisodePanel>
     );
   }
 
-  Widget get _buildDataReverseBtn => Obx(() {
-    final tabIndex = _rxTabIndex.value;
-    if (tabIndex != _tabIndex()) return const SizedBox.shrink();
-    final order = switch (_type) {
-      .part => _videoDetail.listOrder,
-      .season => _sections[tabIndex].listOrder,
-      .pgc => throw UnimplementedError(),
-    };
-    return iconButton(
-      iconSize: 22,
-      tooltip: order.label,
-      icon: switch (order) {
-        ListOrder.desc => const Icon(MdiIcons.sortDescending),
-        ListOrder.shuffle => const Icon(Icons.shuffle),
-        _ => const Icon(MdiIcons.sortAscending),
-      },
-      onPressed: () => {_popIfNeeded(), widget.onReverse!()},
-    );
-  });
+  Widget get _buildDataReverseBtn => SignalBuilder(
+    builder: (_) {
+      final tabIndex = _rxTabIndex.value;
+      if (tabIndex != _tabIndex()) return const SizedBox.shrink();
+      final order = switch (_type) {
+        .part => _videoDetail.listOrder,
+        .season => _sections[tabIndex].listOrder,
+        .pgc => throw UnimplementedError(),
+      };
+      return iconButton(
+        iconSize: 22,
+        tooltip: order.label,
+        icon: switch (order) {
+          ListOrder.desc => const Icon(MdiIcons.sortDescending),
+          ListOrder.shuffle => const Icon(Icons.shuffle),
+          _ => const Icon(MdiIcons.sortAscending),
+        },
+        onPressed: () => {_popIfNeeded(), widget.onReverse!()},
+      );
+    },
+  );
 
-  Widget get _buildUiReverseBtn => Obx(() {
-    final tabIndex = _rxTabIndex.value;
-    final reversed = _isReversed(tabIndex);
-    return iconButton(
-      iconSize: 22,
-      tooltip: reversed
-          ? tr('pages.episode_panel.view.tooltip_9249ca6c')
-          : tr('pages.episode_panel.view.tooltip_7fd0cf65'),
-      icon: reversed
-          ? const Icon(MdiIcons.sortNumericDescending)
-          : const Icon(MdiIcons.sortNumericAscending),
-      onPressed: () => setState(() => _setReverse(tabIndex, !reversed)),
-    );
-  });
+  Widget get _buildUiReverseBtn => SignalBuilder(
+    builder: (_) {
+      final tabIndex = _rxTabIndex.value;
+      final reversed = _isReversed(tabIndex);
+      return iconButton(
+        iconSize: 22,
+        tooltip: reversed
+            ? tr('pages.episode_panel.view.tooltip_9249ca6c')
+            : tr('pages.episode_panel.view.tooltip_7fd0cf65'),
+        icon: reversed
+            ? const Icon(MdiIcons.sortNumericDescending)
+            : const Icon(MdiIcons.sortNumericAscending),
+        onPressed: () => setState(() => _setReverse(tabIndex, !reversed)),
+      );
+    },
+  );
 
   Widget _buildToolbar() => Container(
     height: 45,
@@ -790,7 +794,8 @@ class EpisodePanelState extends State<EpisodePanel>
       children: [
         if (!_isSidePanel)
           Text(_type.title, style: const TextStyle(fontSize: 16)),
-        if (_favState != null) Obx(() => _buildFavBtn(_favState!.value)),
+        if (_favState != null)
+          SignalBuilder(builder: (_) => _buildFavBtn(_favState!.value)),
         iconButton(
           iconSize: 22,
           tooltip: tr('pages.episode_panel.view.tooltip_f483f0b9'),

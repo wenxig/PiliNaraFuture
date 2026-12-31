@@ -1,17 +1,18 @@
-import 'package:pilinarafuture/i18n/strings.dart';
-
 import 'dart:async';
 import 'dart:math';
 
+import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
 import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart';
+import 'package:pilinarafuture/design/debounced_input.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/dynamic/dyn_topic_top/topic_item.dart';
 import 'package:pilinarafuture/pages/dynamics_select_topic/controller.dart';
 import 'package:pilinarafuture/pages/dynamics_select_topic/widgets/item.dart';
-import 'package:pilinarafuture/design/debounced_input.dart';
 import 'package:pilinarafuture/utils/extension/scroll_controller_ext.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
 
 class SelectTopicPanel extends StatefulWidget {
   const SelectTopicPanel({super.key, this.scrollController, this.onCachePos});
@@ -127,8 +128,8 @@ class _SelectTopicPanelState
                 horizontal: 16,
                 vertical: 6,
               ),
-              suffixIcon: Obx(
-                () => _controller.enableClear.value
+              suffixIcon: SignalBuilder(
+                builder: (_) => _controller.enableClear.value
                     ? Padding(
                         padding: const EdgeInsets.only(right: 12),
                         child: GestureDetector(
@@ -171,7 +172,9 @@ class _SelectTopicPanelState
               }
               return false;
             },
-            child: Obx(() => _buildBody(theme, _controller.loadingState.value)),
+            child: SignalBuilder(
+              builder: (_) => _buildBody(theme, _controller.loadingState.value),
+            ),
           ),
         ),
       ],

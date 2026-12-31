@@ -1,16 +1,18 @@
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/router/navigation.dart';
+import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:signals_flutter/signals_flutter.dart' show SignalBuilder;
+
 import 'package:pilinarafuture/common/widgets/dialog/dialog.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/follow/list.dart';
 import 'package:pilinarafuture/pages/fan/controller.dart';
 import 'package:pilinarafuture/pages/follow_type/view.dart';
 import 'package:pilinarafuture/pages/follow_type/widgets/item.dart';
 import 'package:pilinarafuture/pages/share/view.dart' show UserModel;
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/utils/parse_int.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/utils/utils.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
 
 class FansPage extends StatefulWidget {
   const FansPage({
@@ -57,13 +59,15 @@ class _FansPageState extends FollowTypePageState<FansPage> {
       ? AppBar(
           title: controller.isOwner
               ? Text(tr('pages.fan.view.text_71ad3252'))
-              : Obx(() {
-                  final name = controller.name.value;
-                  if (name != null) {
-                    return Text(tr('pages.fan.view.text_e2d674fe', [name]));
-                  }
-                  return const SizedBox.shrink();
-                }),
+              : SignalBuilder(
+                  builder: (_) {
+                    final name = controller.name.value;
+                    if (name != null) {
+                      return Text(tr('pages.fan.view.text_e2d674fe', [name]));
+                    }
+                    return const SizedBox.shrink();
+                  },
+                ),
         )
       : null;
 

@@ -1,12 +1,12 @@
-import 'package:pilinarafuture/http/follow.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/http/follow.dart';
 import 'package:pilinarafuture/http/member.dart';
 import 'package:pilinarafuture/http/user.dart';
 import 'package:pilinarafuture/models_new/follow/data.dart';
 import 'package:pilinarafuture/models_new/follow/list.dart';
 import 'package:pilinarafuture/pages/common/common_list_controller.dart';
 import 'package:pilinarafuture/pages/follow/controller.dart';
-import 'package:get/get.dart';
+import 'package:pilinarafuture/state/signals.dart';
 
 class FollowChildController
     extends CommonListController<FollowData, FollowItemModel> {
@@ -17,8 +17,9 @@ class FollowChildController
   int? total;
 
   late final loadSameFollow = controller?.isOwner == false;
-  late final Rx<LoadingState<List<FollowItemModel>?>> sameState =
-      LoadingState<List<FollowItemModel>?>.loading().obs;
+  late final Signal<LoadingState<List<FollowItemModel>?>> sameState = signal(
+    LoadingState<List<FollowItemModel>?>.loading(),
+  );
 
   @override
   void onInit() {
@@ -52,7 +53,7 @@ class FollowChildController
             controller!.followState.value.isSuccess) {
           controller!.tabs
             ..[0].count = response.response.total
-            ..refresh();
+            ..notifyMutation();
         }
       } catch (_) {}
     }

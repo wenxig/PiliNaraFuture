@@ -2,7 +2,7 @@ part of 'package:pilinarafuture/pages/live_room/controller.dart';
 
 mixin _LiveLikeMixin on GetxController, _LiveDataMixin {
   Timer? _likeClickTimer;
-  final RxInt likeClickTime = 0.obs;
+  final Signal<int> likeClickTime = signal(0);
 
   void _stopLiveLikeTimer() {
     _likeClickTimer?.cancel();
