@@ -3,10 +3,13 @@ import 'dart:async';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
-import 'package:get/get.dart';
+
 import 'package:pilinarafuture/app/network_feedback.dart';
+import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/accounts/application/actions.dart';
+import 'package:pilinarafuture/features/accounts/application/balance.dart';
+import 'package:pilinarafuture/features/accounts/application/profile.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/features/accounts/data/device_credentials.dart';
 import 'package:pilinarafuture/features/accounts/data/records.dart';
@@ -14,14 +17,12 @@ import 'package:pilinarafuture/http/client.dart';
 import 'package:pilinarafuture/http/retry_interceptor.dart';
 import 'package:pilinarafuture/http/user.dart';
 import 'package:pilinarafuture/platform/web_cookies.dart';
-import 'package:pilinarafuture/services/account_service.dart';
 import 'package:pilinarafuture/services/danmaku/session.dart';
 import 'package:pilinarafuture/services/logger.dart';
 import 'package:pilinarafuture/storage/boxes.dart';
 import 'package:pilinarafuture/utils/accounts/account.dart';
 import 'package:pilinarafuture/utils/accounts/account_manager/account_mgr.dart';
 import 'package:pilinarafuture/utils/accounts/api_type.dart';
-import 'package:pilinarafuture/features/accounts/application/balance.dart';
 import 'package:pilinarafuture/utils/request_utils.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 
@@ -57,12 +58,22 @@ void installAccountSession() {
     onMainChanged: _changeMain,
   );
   unawaited(accountActions.start());
-  Get.lazyPut(AccountService.new);
+  mainProfile = createMainProfile();
   unawaited(devices.refreshGuest());
   unawaited(_syncBrowser(activeAccounts.main, startup: true));
   unawaited(RequestUtils.syncHistoryStatus());
   unawaited(_restoreCoins(activeAccounts.main));
 }
+
+AccountProfile createMainProfile() => AccountProfile(
+  accounts: activeAccounts,
+  balances: coinBalances,
+  read: () => Pref.userInfoCache,
+  write: (info) => localBoxes.userInfo.put('userInfoCache', info),
+  fetch: (main) => UserHttp.userInfo(account: main),
+  expire: (main) => accountActions.deleteAll({main}),
+  onFailure: (error) => error.toast(),
+);
 
 Future<void> _restoreCoins(Account account) async {
   if (!account.isLogin) return;
@@ -93,7 +104,7 @@ Future<void> _syncBrowser(Account account, {bool startup = false}) async {
 }
 
 Future<void> _changeMain(Account account) async {
-  final service = Get.find<AccountService>()..syncMainAccount();
+  mainProfile.syncMainAccount();
   final browser = _syncBrowser(account);
   if (!account.isLogin) {
     await Future.wait([browser, localBoxes.userInfo.delete('userInfoCache')]);
@@ -103,7 +114,7 @@ Future<void> _changeMain(Account account) async {
   await Future.wait([
     browser,
     RequestUtils.syncHistoryStatus(),
-    service.refreshProfile(),
+    mainProfile.refreshProfile(),
   ]);
 }
 

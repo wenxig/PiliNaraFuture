@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 
 import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/accounts/presentation/profile_listener.dart';
 import 'package:pilinarafuture/http/dynamics.dart';
 import 'package:pilinarafuture/http/msg.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
@@ -12,13 +13,12 @@ import 'package:pilinarafuture/pages/common/common_controller.dart';
 import 'package:pilinarafuture/pages/common/common_list_controller.dart';
 import 'package:pilinarafuture/pages/dynamics/controller.dart';
 import 'package:pilinarafuture/pages/main/controller.dart';
-import 'package:pilinarafuture/services/account_service.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/extension/scroll_controller_ext.dart';
 
 class DynamicsTabController
     extends CommonListController<DynamicsDataModel, DynamicItemModel>
-    with AccountMixin, RefreshImplMixin {
+    with ProfileListener, RefreshImplMixin {
   DynamicsTabController({required this.dynamicsType});
   final DynamicsTabType dynamicsType;
 

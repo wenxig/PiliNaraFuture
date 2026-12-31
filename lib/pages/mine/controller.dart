@@ -5,7 +5,9 @@ import 'package:pilinarafuture/common/widgets/custom_icon.dart';
 import 'package:pilinarafuture/common/widgets/flutter/refresh_indicator.dart'
     show RefreshIndicatorState;
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/accounts/application/profile.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/features/accounts/presentation/profile_listener.dart';
 import 'package:pilinarafuture/http/fav.dart';
 import 'package:pilinarafuture/http/user.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
@@ -25,15 +27,16 @@ import 'package:pilinarafuture/pages/common/common_controller.dart'
     show ScrollOrRefreshMixin;
 import 'package:pilinarafuture/pages/common/common_list_controller.dart';
 import 'package:pilinarafuture/router/navigation.dart';
-import 'package:pilinarafuture/services/account_service.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/extension/scroll_controller_ext.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 
 class MineController extends GetxController
-    with AccountMixin, ScrollOrRefreshMixin {
+    with ProfileListener, ScrollOrRefreshMixin {
+  MineController({AccountProfile? profile}) : profile = profile ?? mainProfile;
+
   @override
-  AccountService accountService = Get.find<AccountService>();
+  final AccountProfile profile;
 
   @override
   final ScrollController scrollController = ScrollController();
@@ -52,7 +55,7 @@ class MineController extends GetxController
   }
 
   // 用户信息 头像、昵称、lv
-  Signal<UserInfoData> get userInfo => accountService.userInfo;
+  ReadonlySignal<UserInfoData> get userInfo => profile.userInfo;
   // 用户状态 动态、关注、粉丝
   final Signal<UserStat> userStat = signal(const UserStat());
 
@@ -130,13 +133,13 @@ class MineController extends GetxController
     super.onInit();
     _initTabs();
     if (isLogin) {
-      accountService.refreshProfile();
+      profile.refreshProfile();
       queryUserStatOwner();
       tabCtr().forEach((ctr) => ctr.queryData());
     }
   }
 
-  bool get isLogin => accountService.isLogin.value;
+  bool get isLogin => profile.isLogin.value;
 
   Future<void> queryUserStatOwner() async {
     final main = activeAccounts.main;
@@ -155,7 +158,7 @@ class MineController extends GetxController
   }
 
   void onLogin([bool longPress = false]) {
-    if (!accountService.isLogin.value || longPress) {
+    if (!profile.isLogin.value || longPress) {
       nav.open(RouteId.loginPage);
     } else {
       nav.space(userInfo.value.mid);
@@ -164,11 +167,11 @@ class MineController extends GetxController
 
   @override
   Future<void> onRefresh({bool isManual = true}) {
-    if (!accountService.isLogin.value) {
+    if (!profile.isLogin.value) {
       return Future.syncValue(null);
     }
     return Future.wait([
-      if (isManual) accountService.refreshProfile(),
+      if (isManual) profile.refreshProfile(),
       queryUserStatOwner(),
       ...tabCtr().map((ctr) => ctr.onRefresh(isManual: isManual)),
     ]);

@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart' show ScrollController;
 
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/domain/tuples.dart';
+import 'package:pilinarafuture/features/accounts/presentation/profile_listener.dart';
 import 'package:pilinarafuture/http/live.dart';
 import 'package:pilinarafuture/models_new/live/live_feed_index/card_data_list_item.dart';
 import 'package:pilinarafuture/models_new/live/live_feed_index/card_list.dart';
@@ -10,12 +11,11 @@ import 'package:pilinarafuture/models_new/live/live_second_list/data.dart';
 import 'package:pilinarafuture/models_new/live/live_second_list/tag.dart';
 import 'package:pilinarafuture/pages/common/common_controller.dart';
 import 'package:pilinarafuture/pages/common/common_list_controller.dart';
-import 'package:pilinarafuture/services/account_service.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/extension/scroll_controller_ext.dart';
 
 class LiveController extends CommonListController
-    with AccountMixin, RefreshImplMixin {
+    with ProfileListener, RefreshImplMixin {
   @override
   void onInit() {
     super.onInit();

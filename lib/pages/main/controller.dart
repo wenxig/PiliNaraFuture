@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pilinarafuture/common/app_motion.dart';
 import 'package:pilinarafuture/common/widgets/view_safe_area.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/accounts/presentation/profile_listener.dart';
 import 'package:pilinarafuture/grpc/dyn.dart';
 import 'package:pilinarafuture/http/msg.dart';
 import 'package:pilinarafuture/models/common/dynamic/dynamic_badge_mode.dart';
@@ -22,7 +23,6 @@ import 'package:pilinarafuture/pages/home/controller.dart';
 import 'package:pilinarafuture/pages/mine/controller.dart';
 import 'package:pilinarafuture/pages/mine/view.dart';
 import 'package:pilinarafuture/router/navigation.dart';
-import 'package:pilinarafuture/services/account_service.dart';
 import 'package:pilinarafuture/services/route_restore_service.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/state/signals.dart';
@@ -46,10 +46,7 @@ class _MainTabController extends TabController {
 }
 
 class MainController extends GetxController
-    with GetSingleTickerProviderStateMixin, AccountMixin {
-  @override
-  final AccountService accountService = Get.find<AccountService>();
-
+    with GetSingleTickerProviderStateMixin, ProfileListener {
   List<NavigationBarType> navigationBars = <NavigationBarType>[];
 
   Signal<double>? barOffset;
@@ -202,7 +199,7 @@ class MainController extends GetxController
   }
 
   Future<void> queryUnreadMsg([bool isChangeType = false]) async {
-    if (!accountService.isLogin.value ||
+    if (!profile.isLogin.value ||
         !hasHome ||
         msgUnReadTypes.isEmpty ||
         msgBadgeMode == DynamicBadgeMode.hidden) {
@@ -229,7 +226,7 @@ class MainController extends GetxController
   }
 
   void getUnreadDynamic() {
-    if (!accountService.isLogin.value || !hasDyn) {
+    if (!profile.isLogin.value || !hasDyn) {
       return;
     }
     DynGrpc.dynRed().then((res) {
@@ -246,7 +243,7 @@ class MainController extends GetxController
 
   void checkUnreadDynamic() {
     if (!hasDyn ||
-        !accountService.isLogin.value ||
+        !profile.isLogin.value ||
         dynamicBadgeMode == DynamicBadgeMode.hidden ||
         !checkDynamic) {
       return;
@@ -289,7 +286,7 @@ class MainController extends GetxController
   }
 
   void checkUnread([bool shouldCheck = false]) {
-    if (accountService.isLogin.value &&
+    if (profile.isLogin.value &&
         hasHome &&
         msgBadgeMode != DynamicBadgeMode.hidden) {
       if (shouldCheck &&

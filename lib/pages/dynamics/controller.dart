@@ -6,12 +6,12 @@ import 'package:material_ui/material_ui.dart' show TabController;
 
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/features/accounts/presentation/profile_listener.dart';
 import 'package:pilinarafuture/http/dynamics.dart';
 import 'package:pilinarafuture/models/common/dynamic/dynamics_type.dart';
 import 'package:pilinarafuture/models/dynamics/up.dart';
 import 'package:pilinarafuture/pages/common/common_data_controller.dart';
 import 'package:pilinarafuture/pages/dynamics_tab/controller.dart';
-import 'package:pilinarafuture/services/account_service.dart';
 import 'package:pilinarafuture/services/dynamic_up_read_service.dart';
 import 'package:pilinarafuture/services/logger.dart';
 import 'package:pilinarafuture/state/signals.dart';
@@ -21,7 +21,7 @@ import 'package:pilinarafuture/utils/storage_pref.dart';
 
 class DynamicsController
     extends CommonDataController<FollowUpModel, FollowUpModel>
-    with GetSingleTickerProviderStateMixin, AccountMixin {
+    with GetSingleTickerProviderStateMixin, ProfileListener {
   late final TabController tabController;
 
   final Set<int> tempBannedList = <int>{};
@@ -39,9 +39,6 @@ class DynamicsController
   late final _showAllUp = Pref.dynamicsShowAllFollowedUp;
 
   final upPanelPosition = Pref.upPanelPosition;
-
-  @override
-  final AccountService accountService = Get.find<AccountService>();
 
   DynamicsTabController? get controller {
     try {

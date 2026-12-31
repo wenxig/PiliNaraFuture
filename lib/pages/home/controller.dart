@@ -15,7 +15,6 @@ import 'package:pilinarafuture/pages/pgc/controller.dart';
 import 'package:pilinarafuture/pages/rank/controller.dart';
 import 'package:pilinarafuture/pages/rcmd/controller.dart';
 import 'package:pilinarafuture/router/navigation.dart';
-import 'package:pilinarafuture/services/account_service.dart';
 import 'package:pilinarafuture/services/route_restore_service.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/state/signals.dart';
@@ -47,8 +46,6 @@ class HomeController extends GetxController
 
   @override
   ScrollController get scrollController => controller.scrollController;
-
-  AccountService accountService = Get.find<AccountService>();
 
   @override
   void onInit() {

@@ -329,15 +329,15 @@ Widget userAvatar({
     label: tr('pages.home.view.label_7f1d9dd0'),
     child: SignalBuilder(
       builder: (_) {
-        if (mainController.accountService.isLogin.value) {
+        if (mainController.profile.isLogin.value) {
           return Stack(
             clipBehavior: .none,
             children: [
               PendantAvatar(
-                mainController.accountService.face.value,
+                mainController.profile.face.value,
                 size: 34,
                 pendantImage:
-                    mainController.accountService.userInfo.value.pendantImage,
+                    mainController.profile.userInfo.value.pendantImage,
               ),
               Positioned.fill(
                 child: Material(
@@ -402,7 +402,7 @@ Widget userAvatar({
 Widget msgBadge(MainController mainController) {
   return SignalBuilder(
     builder: (_) {
-      if (mainController.accountService.isLogin.value) {
+      if (mainController.profile.isLogin.value) {
         final count = mainController.msgUnReadCount.value;
         final isNumBadge = mainController.msgBadgeMode == .number;
         return IconButton(

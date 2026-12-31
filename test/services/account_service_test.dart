@@ -5,16 +5,17 @@ import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:hive_ce/hive.dart';
+
+import 'package:pilinarafuture/app/accounts.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/http/api.dart';
 import 'package:pilinarafuture/http/client.dart';
 import 'package:pilinarafuture/models/common/account_type.dart';
 import 'package:pilinarafuture/models/user/info.dart';
 import 'package:pilinarafuture/pages/mine/controller.dart';
-import 'package:pilinarafuture/services/account_service.dart';
-import 'package:pilinarafuture/features/accounts/application/selection.dart';
-import 'package:pilinarafuture/utils/accounts/account.dart';
 import 'package:pilinarafuture/storage/boxes.dart';
 import 'package:pilinarafuture/storage/local_storage.dart';
+import 'package:pilinarafuture/utils/accounts/account.dart';
 import 'package:pilinarafuture/utils/storage_key.dart';
 
 void main() {
@@ -82,9 +83,9 @@ void main() {
   test(
     'Mine fetches a restored main account even without cached profile data',
     () async {
-      final service = Get.put(AccountService());
+      final service = createMainProfile();
       final cached = localBoxes.userInfo.watch(key: 'userInfoCache').first;
-      final mine = Get.put(MineController());
+      final mine = Get.put(MineController(profile: service));
       expect(service.isLogin.value, isTrue);
       expect(mine.userInfo.value.mid, 123);
       await requested.future;
@@ -102,11 +103,13 @@ void main() {
         'userInfoCache',
         UserInfoData(mid: 456, uname: '旧用户'),
       );
-      final service = Get.put(AccountService());
+      final service = createMainProfile();
       expect(service.userInfo.value.uname, isNull);
       final pending = service.refreshProfile();
       await requested.future;
-      activeAccounts.apply({AccountType.main: AnonymousAccount()}, hasLogin: true);
+      activeAccounts.apply({
+        AccountType.main: AnonymousAccount(),
+      }, hasLogin: true);
       service.syncMainAccount();
       release.complete();
       await pending;

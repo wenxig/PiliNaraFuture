@@ -1,6 +1,7 @@
+import 'package:hive_ce/hive.dart';
+
 import 'package:pilinarafuture/models/model_avatar.dart';
 import 'package:pilinarafuture/utils/extension/map_ext.dart';
-import 'package:hive_ce/hive.dart';
 
 part 'info.g.dart';
 
@@ -33,6 +34,35 @@ class UserInfoData {
     this.shopUrl,
     this.isSeniorMember,
   });
+  UserInfoData withIdentity({String? name, String? avatar, num? money}) =>
+      UserInfoData(
+        isLogin: isLogin,
+        emailVerified: emailVerified,
+        face: avatar ?? face,
+        levelInfo: levelInfo,
+        mid: mid,
+        mobileVerified: mobileVerified,
+        money: money?.toDouble() ?? this.money,
+        moral: moral,
+        official: official,
+        officialVerify: officialVerify,
+        pendant: pendant,
+        scores: scores,
+        uname: name ?? uname,
+        vipDueDate: vipDueDate,
+        vipStatus: vipStatus,
+        vipType: vipType,
+        vipPayType: vipPayType,
+        vipThemeType: vipThemeType,
+        vipLabel: vipLabel,
+        vipAvatarSub: vipAvatarSub,
+        vipNicknameColor: vipNicknameColor,
+        wallet: wallet,
+        hasShop: hasShop,
+        shopUrl: shopUrl,
+        isSeniorMember: isSeniorMember,
+      );
+
   @HiveField(0)
   bool? isLogin;
   @HiveField(1)

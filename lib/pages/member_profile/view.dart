@@ -16,25 +16,20 @@ import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart
 import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/accounts/application/profile.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/http/api.dart';
 import 'package:pilinarafuture/http/client.dart';
 import 'package:pilinarafuture/http/endpoint.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/member/profile_type.dart';
-import 'package:pilinarafuture/models/user/info.dart';
 import 'package:pilinarafuture/models_new/account_myinfo/data.dart';
-import 'package:pilinarafuture/pages/mine/controller.dart';
-import 'package:pilinarafuture/services/account_service.dart';
-import 'package:pilinarafuture/state/signals.dart';
-import 'package:pilinarafuture/storage/boxes.dart';
 import 'package:pilinarafuture/utils/app_sign.dart';
 import 'package:pilinarafuture/utils/date_utils.dart';
 import 'package:pilinarafuture/utils/extension/file_ext.dart';
 import 'package:pilinarafuture/utils/extension/theme_ext.dart';
 import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 
 class EditProfilePage extends StatefulWidget {
@@ -49,7 +44,8 @@ class _EditProfilePageState extends State<EditProfilePage> {
       LoadingState<AccountMyInfoData>.loading();
   late final TextEditingController _textController;
   late final _imagePicker = ImagePicker();
-  AccountService accountService = Get.find<AccountService>();
+  late final _account = activeAccounts.main;
+  bool get _active => mounted && identical(_account, activeAccounts.main);
   late ThemeData theme;
 
   @override
@@ -97,26 +93,22 @@ class _EditProfilePageState extends State<EditProfilePage> {
           queryParameters: data,
         )
         .then((res) {
-          if (mounted) {
+          if (_active) {
             setState(() {
               if (res.data['code'] == 0) {
                 AccountMyInfoData data = AccountMyInfoData.fromJson(
                   res.data['data'],
                 );
                 _loadingState = Success(data);
-                accountService.face.value = data.face!;
-                try {
-                  UserInfoData userInfo = Pref.userInfoCache!
-                    ..uname = data.name
-                    ..face = data.face;
-                  localBoxes.userInfo.put('userInfoCache', userInfo);
-                } catch (_) {}
-                try {
-                  Get.find<MineController>().userInfo
-                    ..value.uname = data.name
-                    ..value.face = data.face
-                    ..notifyMutation();
-                } catch (_) {}
+                if (data.mid == null || data.mid == _account.mid) {
+                  unawaited(
+                    mainProfile.updateIdentity(
+                      _account,
+                      name: data.name,
+                      avatar: data.face,
+                    ),
+                  );
+                }
               } else {
                 _loadingState = Failure(res.data['message']);
               }
@@ -349,7 +341,8 @@ class _EditProfilePageState extends State<EditProfilePage> {
   }
 
   Future<void> _update({required ProfileType type, dynamic datum}) async {
-    final accessKey = activeAccounts.main.accessKey;
+    if (!_active) return;
+    final accessKey = _account.accessKey;
     if (accessKey == null || accessKey.isEmpty) {
       SmartDialog.showToast(tr('pages.member_profile.view.showtoast_4b746560'));
       return;
@@ -380,22 +373,16 @@ class _EditProfilePageState extends State<EditProfilePage> {
           options: Options(contentType: Headers.formUrlEncodedContentType),
         )
         .then((res) {
+          if (!_active) return;
           if (res.data['code'] == 0) {
             AccountMyInfoData data = _loadingState.data;
             if (type == ProfileType.uname) {
               data
                 ..name = _textController.text
                 ..coins = data.coins! - 6;
-              try {
-                UserInfoData userInfo = Pref.userInfoCache!
-                  ..uname = _textController.text;
-                localBoxes.userInfo.put('userInfoCache', userInfo);
-              } catch (_) {}
-              try {
-                Get.find<MineController>().userInfo
-                  ..value.uname = _textController.text
-                  ..notifyMutation();
-              } catch (_) {}
+              unawaited(
+                mainProfile.updateIdentity(_account, name: data.name, spent: 6),
+              );
             } else if (type == ProfileType.sign) {
               data.sign = _textController.text;
             } else if (type == ProfileType.birthday) {

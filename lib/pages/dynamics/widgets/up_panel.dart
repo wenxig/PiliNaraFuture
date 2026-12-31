@@ -130,7 +130,7 @@ class _UpPanelState extends State<UpPanel> {
                   theme,
                   UpItem(
                     uname: '我',
-                    face: controller.accountService.face.value,
+                    face: controller.profile.face.value,
                     mid: activeAccounts.main.mid,
                   ),
                 ),

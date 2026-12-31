@@ -265,7 +265,7 @@ class _PgcPageState extends State<PgcPage> with AutomaticKeepAliveClientMixin {
 
   Widget _buildFollow(ThemeData theme) => SliverToBoxAdapter(
     child: SignalBuilder(
-      builder: (_) => controller.accountService.isLogin.value
+      builder: (_) => controller.profile.isLogin.value
           ? Column(
               children: [
                 _buildFollowTitle(theme),
@@ -311,7 +311,7 @@ class _PgcPageState extends State<PgcPage> with AutomaticKeepAliveClientMixin {
           icon: const Icon(Icons.refresh, size: 20),
         ),
         SignalBuilder(
-          builder: (_) => controller.accountService.isLogin.value
+          builder: (_) => controller.profile.isLogin.value
               ? Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 10),
                   child: moreTextButton(

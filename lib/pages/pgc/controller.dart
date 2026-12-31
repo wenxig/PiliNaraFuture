@@ -1,7 +1,7 @@
 import 'package:flutter/widgets.dart' show ScrollController;
-import 'package:get/get.dart';
 
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/accounts/presentation/profile_listener.dart';
 import 'package:pilinarafuture/http/fav.dart';
 import 'package:pilinarafuture/http/pgc.dart';
 import 'package:pilinarafuture/models/common/home_tab_type.dart';
@@ -11,14 +11,13 @@ import 'package:pilinarafuture/models_new/pgc/pgc_timeline/result.dart';
 import 'package:pilinarafuture/pages/common/common_controller.dart'
     show RefreshImplMixin;
 import 'package:pilinarafuture/pages/common/common_list_controller.dart';
-import 'package:pilinarafuture/services/account_service.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/extension/scroll_controller_ext.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 
 class PgcController
     extends CommonListController<List<PgcIndexItem>?, PgcIndexItem>
-    with AccountMixin, RefreshImplMixin {
+    with ProfileListener, RefreshImplMixin {
   PgcController({required this.tabType})
     : indexType = tabType == HomeTabType.cinema ? 102 : null;
 
@@ -27,9 +26,6 @@ class PgcController
 
   late final showPgcTimeline =
       tabType == HomeTabType.bangumi && Pref.showPgcTimeline;
-
-  @override
-  final accountService = Get.find<AccountService>();
 
   @override
   void onInit() {
@@ -44,7 +40,7 @@ class PgcController
 
   @override
   Future<void> onRefresh() {
-    if (accountService.isLogin.value) {
+    if (profile.isLogin.value) {
       _refreshPgcFollow();
     }
     if (showPgcTimeline) {
@@ -94,9 +90,7 @@ class PgcController
 
   // 我的订阅
   Future<void> queryPgcFollow([bool isRefresh = true]) async {
-    if (!accountService.isLogin.value ||
-        followLoading ||
-        (!isRefresh && followEnd)) {
+    if (!profile.isLogin.value || followLoading || (!isRefresh && followEnd)) {
       return;
     }
     followLoading = true;
