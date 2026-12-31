@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
+
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/features/replies/data/archive.dart';
@@ -71,6 +72,33 @@ final class ReplyCommands {
       await _archive.save(posted);
     });
     return Success(reply);
+  }
+
+  Future<LoadingState<void>> report({
+    required Object rpid,
+    required Object oid,
+    required int reasonType,
+    bool banUid = true,
+    String? reasonDesc,
+  }) async {
+    final res = await _http.post(
+      Api.replyReport,
+      data: {
+        'add_blacklist': banUid,
+        'csrf': _csrf(),
+        'gaia_source': 'main_h5',
+        'oid': oid,
+        'platform': 'android',
+        'reason': reasonType,
+        'rpid': rpid,
+        'scene': 'main',
+        'type': 1,
+        'content': ?reasonDesc,
+      },
+      options: Options(contentType: Headers.formUrlEncodedContentType),
+    );
+
+    return res.acknowledge();
   }
 
   Future<LoadingState<void>> remove({

@@ -5,6 +5,7 @@ import 'package:dio/dio.dart';
 import 'package:fixnum/fixnum.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive.dart';
+
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/replies/data/archive.dart';
 import 'package:pilinarafuture/features/replies/data/commands.dart';
@@ -126,6 +127,39 @@ void main() {
       expect(disabled.read(), isEmpty);
     },
   );
+
+  test('举报保留原 POST 表单字段，并保留 64 位标识', () async {
+    await commands.report(
+      oid: Int64(45),
+      rpid: Int64.MAX_VALUE,
+      banUid: false,
+      reasonType: 3,
+    );
+    expect(requests.single.method, 'POST');
+    expect(requests.single.path, Api.replyReport);
+    expect(requests.single.contentType, Headers.formUrlEncodedContentType);
+    expect(requests.single.data, {
+      'add_blacklist': false,
+      'csrf': 'synthetic',
+      'gaia_source': 'main_h5',
+      'oid': Int64(45),
+      'platform': 'android',
+      'reason': 3,
+      'rpid': Int64.MAX_VALUE,
+      'scene': 'main',
+      'type': 1,
+    });
+    body = {'code': -101, 'message': 'denied'};
+    final failed = await commands.report(
+      oid: 45,
+      rpid: 3,
+      reasonType: 0,
+      reasonDesc: 'reason',
+    );
+    expect((failed as Failure).code, -101);
+    expect(requests.last.data['content'], 'reason');
+    expect(requests.last.data['add_blacklist'], isTrue);
+  });
 
   test(
     'preserves form fields and only removes a saved post after acknowledgment',

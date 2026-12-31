@@ -1,16 +1,17 @@
-import 'package:pilinarafuture/http/transport/response.dart';
+import 'package:dio/dio.dart';
+
 import 'package:pilinarafuture/common/constants.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/http/api.dart';
 import 'package:pilinarafuture/http/client.dart';
-import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/http/transport/response.dart';
 import 'package:pilinarafuture/models_new/emote/data.dart';
 import 'package:pilinarafuture/models_new/emote/package.dart';
 import 'package:pilinarafuture/models_new/reply/data.dart';
 import 'package:pilinarafuture/models_new/reply2reply/data.dart';
 import 'package:pilinarafuture/models_new/reply_interaction/data.dart';
-import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/utils/accounts/account.dart';
-import 'package:dio/dio.dart';
 
 abstract final class ReplyHttp {
   static final Options options = Options(
@@ -152,33 +153,6 @@ abstract final class ReplyHttp {
       },
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
-    return res.acknowledge();
-  }
-
-  static Future<LoadingState<void>> report({
-    required Object rpid,
-    required Object oid,
-    required int reasonType,
-    bool banUid = true,
-    String? reasonDesc,
-  }) async {
-    final res = await biliHttp.post(
-      Api.replyReport,
-      data: {
-        'add_blacklist': banUid,
-        'csrf': activeAccounts.main.csrf,
-        'gaia_source': 'main_h5',
-        'oid': oid,
-        'platform': 'android',
-        'reason': reasonType,
-        'rpid': rpid,
-        'scene': 'main',
-        'type': 1,
-        'content': ?reasonDesc,
-      },
-      options: Options(contentType: Headers.formUrlEncodedContentType),
-    );
-
     return res.acknowledge();
   }
 

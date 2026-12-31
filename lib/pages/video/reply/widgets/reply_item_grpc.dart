@@ -1,19 +1,11 @@
-import 'dart:math';
-
-import 'package:collection/collection.dart' show IterableExtension;
 import 'package:fixnum/fixnum.dart';
-import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/common/assets.dart';
 import 'package:pilinarafuture/common/constants.dart';
-import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/ai_reply_filter.dart';
 import 'package:pilinarafuture/common/widgets/badge.dart';
-import 'package:pilinarafuture/common/widgets/custom_icon.dart';
-import 'package:pilinarafuture/common/widgets/dialog/report.dart';
 import 'package:pilinarafuture/common/widgets/emote_tooltip.dart';
 import 'package:pilinarafuture/common/widgets/gesture/tap_gesture_recognizer.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
@@ -24,24 +16,17 @@ import 'package:pilinarafuture/common/widgets/press_feedback.dart';
 import 'package:pilinarafuture/common/widgets/text_ellipsis/text_ellipsis.dart';
 import 'package:pilinarafuture/common/widgets/text_more/text_more.dart';
 import 'package:pilinarafuture/common/widgets/translucent_row.dart';
-import 'package:pilinarafuture/design/confirm_dialog.dart';
 import 'package:pilinarafuture/design/image_dimensions.dart';
-import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
-import 'package:pilinarafuture/features/accounts/application/selection.dart';
-import 'package:pilinarafuture/features/people/data/directory.dart';
 import 'package:pilinarafuture/features/people/presentation/remarks.dart';
-import 'package:pilinarafuture/features/replies/data/archive.dart';
-import 'package:pilinarafuture/features/replies/data/commands.dart';
 import 'package:pilinarafuture/features/replies/domain/share.dart';
+import 'package:pilinarafuture/features/replies/presentation/menu.dart';
 import 'package:pilinarafuture/features/replies/presentation/playback.dart';
 import 'package:pilinarafuture/features/replies/presentation/poster.dart';
 import 'package:pilinarafuture/features/sharing/presentation/poster.dart';
 import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
-    show ReplyInfo, ReplyControl, Content, Url, ReplyControl_VoteOption, Emote;
+    show ReplyInfo, ReplyControl, Content, Url, ReplyControl_VoteOption;
 import 'package:pilinarafuture/grpc/reply.dart';
-import 'package:pilinarafuture/http/reply.dart';
-import 'package:pilinarafuture/http/web_theme.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/avatar_layers.dart';
 import 'package:pilinarafuture/pages/dynamics/widgets/vote.dart';
@@ -53,24 +38,18 @@ import 'package:pilinarafuture/pages/video/reply/widgets/zan_grpc.dart';
 import 'package:pilinarafuture/pages/video/reply_reply/tree.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/services/ai_reply/filter.dart';
-import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/settings/thumbnail.dart';
 import 'package:pilinarafuture/utils/bili_utils.dart';
 import 'package:pilinarafuture/utils/color_utils.dart';
 import 'package:pilinarafuture/utils/danmaku_utils.dart';
 import 'package:pilinarafuture/utils/date_utils.dart';
 import 'package:pilinarafuture/utils/duration_utils.dart';
-import 'package:pilinarafuture/utils/extension/iterable_ext.dart';
-import 'package:pilinarafuture/utils/extension/selectable_region_ext.dart';
 import 'package:pilinarafuture/utils/extension/string_ext.dart';
 import 'package:pilinarafuture/utils/extension/theme_ext.dart';
 import 'package:pilinarafuture/utils/feed_back.dart';
 import 'package:pilinarafuture/utils/id_utils.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
-import 'package:pilinarafuture/utils/utils.dart';
-
-part 'package:pilinarafuture/common/widgets/context_menu/reply_menu_helper.dart';
 
 const _replyTextButtonStyle = ButtonStyle(
   visualDensity: VisualDensity.compact,
@@ -328,41 +307,6 @@ Widget _replySubReplyListLayout({
   return const (.fromLTRB(8, 4, 8, 4), null);
 }
 
-Widget _morePanelLayout({
-  required BuildContext context,
-  required List<Widget> items,
-}) {
-  final colorScheme = ColorScheme.of(context);
-  return Padding(
-    padding: EdgeInsets.only(
-      bottom: MediaQuery.viewPaddingOf(context).bottom + 20,
-    ),
-    child: Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        InkWell(
-          onTap: Get.back,
-          borderRadius: Style.bottomSheetRadius,
-          child: SizedBox(
-            height: 35,
-            child: Center(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: colorScheme.outline,
-                  borderRadius: const .all(.circular(3)),
-                ),
-                child: const SizedBox(width: 32, height: 3),
-              ),
-            ),
-          ),
-        ),
-        ...items,
-      ],
-    ),
-  );
-}
-
-// TODO: refa
 class ReplyItemGrpc extends StatelessWidget {
   const ReplyItemGrpc({
     super.key,
@@ -425,22 +369,20 @@ class ReplyItemGrpc extends StatelessWidget {
     ),
   );
 
-  void _showMore(BuildContext context, {ReplyInfo? child}) =>
-      showModalBottomSheet(
-        context: context,
-        useSafeArea: true,
-        isScrollControlled: true,
-        constraints: BoxConstraints(
-          maxWidth: min(640, MediaQuery.sizeOf(context).shortestSide),
-        ),
-        builder: (sheet) => _morePanel(
-          context: sheet,
-          origin: context,
-          item: child ?? replyItem,
-          onDelete: onDelete == null ? null : () => onDelete!(replyItem, child),
-          isSubReply: child != null,
-        ),
-      );
+  void _showMore(BuildContext context, {ReplyInfo? child}) {
+    final item = child ?? replyItem;
+    showReplyActions(
+      context,
+      item: item,
+      author: upMid,
+      topLevel: replyLevel == 1 && child == null,
+      thread: getReplyChain != null,
+      showPoster: (thread) => _poster(item, thread: thread).show(context),
+      onDelete: onDelete == null ? null : () => onDelete!(replyItem, child),
+      onCheck: onCheckReply,
+      onToggleTop: onToggleTop,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -1280,311 +1222,5 @@ class ReplyItemGrpc extends StatelessWidget {
     }
 
     return TextSpan(children: spanChildren);
-  }
-
-  Widget _morePanel({
-    required BuildContext context,
-    required BuildContext origin,
-    required ReplyInfo item,
-    required VoidCallback? onDelete,
-    required bool isSubReply,
-  }) {
-    late final message = item.content.message;
-    final ownerMid = Int64(activeAccounts.main.mid);
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-    final errorColor = colorScheme.error;
-    final style = theme.textTheme.titleSmall!;
-
-    return _morePanelLayout(
-      context: context,
-      items: [
-        if (kDebugMode && savedReplies.enabled) ...[
-          ListTile(
-            onTap: () {
-              Get.back();
-              savedReplies.save(item, withChildren: false);
-            },
-            title: Text(
-              tr('pages.video.reply.widgets.reply_item_grpc.text_e4f0eccb'),
-              style: style.copyWith(color: colorScheme.primary),
-            ),
-          ),
-          ListTile(
-            onTap: () {
-              Get.back();
-              onDelete?.call();
-              savedReplies.remove(item.id.toString());
-            },
-            title: Text(
-              tr('pages.video.reply.widgets.reply_item_grpc.text_98a8075a'),
-              style: style.copyWith(color: colorScheme.primary),
-            ),
-          ),
-          ListTile(
-            onTap: () {
-              Get.back();
-              savedReplies.seedCopies(item, count: 1000);
-            },
-            title: Text(
-              tr('pages.video.reply.widgets.reply_item_grpc.text_8f6b88d3'),
-              style: style.copyWith(color: colorScheme.primary),
-            ),
-          ),
-        ],
-        if (ownerMid == upMid || ownerMid == item.member.mid)
-          ListTile(
-            onTap: () async {
-              Get.back();
-              bool? isDelete = await showDialog<bool>(
-                context: context,
-                builder: (context) {
-                  final colorScheme = ColorScheme.of(context);
-                  return AlertDialog(
-                    title: Text(
-                      tr(
-                        'pages.video.reply.widgets.reply_item_grpc.text_dd75eaf7',
-                      ),
-                    ),
-                    content: Text.rich(
-                      TextSpan(
-                        children: [
-                          TextSpan(
-                            text: tr(
-                              'pages.video.reply.widgets.reply_item_grpc.text_1edb9531',
-                            ),
-                          ),
-                          if (ownerMid != item.member.mid) ...[
-                            TextSpan(
-                              text: '@${item.member.name}',
-                              style: TextStyle(color: colorScheme.primary),
-                            ),
-                            const TextSpan(text: ':\n'),
-                          ],
-                          TextSpan(text: message),
-                        ],
-                      ),
-                    ),
-                    actions: [
-                      TextButton(
-                        onPressed: () => finishRoute(context, false),
-                        child: Text(
-                          tr(
-                            'pages.video.reply.widgets.reply_item_grpc.text_2cd0f3be',
-                          ),
-                          style: TextStyle(color: colorScheme.outline),
-                        ),
-                      ),
-                      TextButton(
-                        onPressed: () => finishRoute(context, true),
-                        child: Text(
-                          tr(
-                            'pages.video.reply.widgets.reply_item_grpc.text_fac2a67a',
-                          ),
-                        ),
-                      ),
-                    ],
-                  );
-                },
-              );
-              if (isDelete == null || !isDelete) {
-                return;
-              }
-              SmartDialog.showLoading(
-                msg: tr(
-                  'pages.video.reply.widgets.reply_item_grpc.msg_4669785a',
-                ),
-              );
-              final res = await replyCommands.remove(
-                type: item.type.toInt(),
-                oid: item.oid.toInt(),
-                rpid: item.id.toInt(),
-              );
-              SmartDialog.dismiss();
-              if (res.isSuccess) {
-                SmartDialog.showToast(
-                  tr(
-                    'pages.video.reply.widgets.reply_item_grpc.showtoast_5223f91b',
-                  ),
-                );
-                onDelete?.call();
-              } else {
-                SmartDialog.showToast(
-                  tr(
-                    'pages.video.reply.widgets.reply_item_grpc.showtoast_42120d52',
-                    [res],
-                  ),
-                );
-              }
-            },
-            minLeadingWidth: 0,
-            leading: Icon(Icons.delete_outlined, color: errorColor, size: 19),
-            title: Text(
-              tr('pages.video.reply.widgets.reply_item_grpc.text_2f9daa82'),
-              style: style.copyWith(color: errorColor),
-            ),
-          ),
-        if (ownerMid.isZero)
-          ListTile(
-            onTap: () {
-              Get.back();
-              people.block(item.mid.toInt());
-              onDelete?.call();
-              SmartDialog.showToast(
-                tr(
-                  'pages.video.reply.widgets.reply_item_grpc.showtoast_e04041df',
-                ),
-              );
-              return;
-            },
-            minLeadingWidth: 0,
-            leading: Icon(Icons.error_outline, color: errorColor, size: 19),
-            title: Text(
-              tr('pages.video.reply.widgets.reply_item_grpc.text_5e2a9472'),
-              style: TextStyle(fontSize: 14, color: errorColor),
-            ),
-          )
-        else
-          ListTile(
-            onTap: () {
-              Get.back();
-
-              final oid = item.oid;
-              final rpid = item.id;
-
-              autoWrapReportDialog(
-                context,
-                onRemove: onDelete,
-                mid: () => item.mid.toInt(),
-                ReportOptions.commentReport,
-                withContent: ReportOptions.withContentReply,
-                contentRequired: ReportOptions.contentRequiredReply,
-                reportUrl:
-                    'https://www.bilibili.com/h5/comment/report?oid=$oid&pageType=${item.type}&rpid=$rpid&platform=android&build=8430300&${webThemeQuery(colorScheme.isDark)}',
-                (reasonType, reasonDesc, banUid) async {
-                  final res = await ReplyHttp.report(
-                    rpid: rpid,
-                    oid: oid,
-                    reasonType: reasonType,
-                    reasonDesc: reasonDesc,
-                    banUid: banUid,
-                  );
-                  if (res.isSuccess) {
-                    onDelete?.call();
-                  }
-                  return res;
-                },
-              );
-            },
-            minLeadingWidth: 0,
-            leading: Icon(Icons.error_outline, color: errorColor, size: 19),
-            title: Text(
-              tr('pages.video.reply.widgets.reply_item_grpc.text_d2433b5a'),
-              style: style.copyWith(color: errorColor),
-            ),
-          ),
-        if (item.member.mid != Int64.ZERO)
-          ListTile(
-            onTap: () {
-              final mid = item.member.mid.toInt();
-              final rawName = item.member.name.trim();
-              final name = rawName.isEmpty ? 'UID:$mid' : rawName;
-              people.hideReplies(mid, name);
-              Get.back();
-              SmartDialog.showToast(
-                tr(
-                  'pages.video.reply.widgets.reply_item_grpc.showtoast_1affe740',
-                  [name],
-                ),
-              );
-            },
-            minLeadingWidth: 0,
-            leading: const Icon(Icons.person_off_outlined, size: 19),
-            title: Text(
-              tr('pages.video.reply.widgets.reply_item_grpc.text_50808ea5'),
-              style: style,
-            ),
-          ),
-        if (replyLevel == 1 && !isSubReply && ownerMid == upMid)
-          ListTile(
-            onTap: () {
-              Get.back();
-              onToggleTop?.call(item);
-            },
-            minLeadingWidth: 0,
-            leading: const Icon(Icons.vertical_align_top, size: 19),
-            title: Text(
-              replyItem.replyControl.isUpTop
-                  ? tr('action.unpin')
-                  : tr('action.pin'),
-              style: style,
-            ),
-          ),
-        ListTile(
-          onTap: () {
-            Get.back();
-            Utils.copyText(message);
-          },
-          minLeadingWidth: 0,
-          leading: const Icon(Icons.copy_all_outlined, size: 19),
-          title: Text(
-            tr('pages.video.reply.widgets.reply_item_grpc.text_75c39392'),
-            style: style,
-          ),
-        ),
-        ListTile(
-          onTap: () {
-            Get.back();
-            showReplyCopyDialog(context, message, item.content.emotes);
-          },
-          minLeadingWidth: 0,
-          leading: const Icon(Icons.copy_outlined, size: 19),
-          title: Text(
-            tr('pages.video.reply.widgets.reply_item_grpc.text_4b54dc16'),
-            style: style,
-          ),
-        ),
-        ListTile(
-          onTap: () {
-            if (finishRoute(context) && origin.mounted) {
-              _poster(item).show(origin);
-            }
-          },
-          minLeadingWidth: 0,
-          leading: const Icon(Icons.save_alt, size: 19),
-          title: Text(
-            tr('pages.video.reply.widgets.reply_item_grpc.text_80c50b4a'),
-            style: style,
-          ),
-        ),
-        if (getReplyChain != null && item.id != item.root)
-          ListTile(
-            onTap: () {
-              if (finishRoute(context) && origin.mounted) {
-                _poster(item, thread: true).show(origin);
-              }
-            },
-            minLeadingWidth: 0,
-            leading: const Icon(Icons.save_alt, size: 19),
-            title: Text(
-              tr('pages.video.reply.widgets.reply_item_grpc.text_6051d2ee'),
-              style: style,
-            ),
-          ),
-        if (kDebugMode || item.mid == ownerMid)
-          ListTile(
-            onTap: () {
-              Get.back();
-              onCheckReply?.call(item);
-            },
-            minLeadingWidth: 0,
-            leading: const Icon(CustomIcons.shield_reply, size: 19),
-            title: Text(
-              tr('pages.video.reply.widgets.reply_item_grpc.text_91826d40'),
-              style: style,
-            ),
-          ),
-      ],
-    );
   }
 }
