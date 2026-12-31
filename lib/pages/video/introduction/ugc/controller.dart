@@ -34,7 +34,6 @@ import 'package:pilinarafuture/models_new/video/video_detail/stat_detail.dart';
 import 'package:pilinarafuture/pages/ai_chat/controller.dart';
 import 'package:pilinarafuture/pages/common/common_intro_controller.dart';
 import 'package:pilinarafuture/pages/video/introduction/ugc/widgets/share_dialog.dart';
-import 'package:pilinarafuture/pages/video/related/controller.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/play_repeat.dart';
 import 'package:pilinarafuture/services/logger.dart';
 import 'package:pilinarafuture/services/service_locator.dart';
@@ -497,15 +496,7 @@ class UgcIntroController extends CommonIntroController with ReloadMixin {
           videoDetailCtr.cover.value = cover;
         }
 
-        // 重新请求相关视频
-        if (videoDetailCtr.plPlayerController.showRelatedVideo) {
-          try {
-            Get.find<RelatedController>(tag: heroTag)
-              ..bvid = bvid
-              ..replaceQuery();
-          } catch (_) {}
-        }
-
+        videoDetailCtr.refreshRelated(bvid);
         videoDetailCtr.replies?.switchSubject();
 
         hasLater.value = videoDetailCtr.sourceType == SourceType.watchLater;
@@ -703,39 +694,20 @@ class UgcIntroController extends CommonIntroController with ReloadMixin {
     }
   }
 
-  bool playRelated() {
-    RelatedController relatedCtr;
-    if (Get.isRegistered<RelatedController>(tag: heroTag)) {
-      relatedCtr = Get.find<RelatedController>(tag: heroTag);
-    } else {
-      relatedCtr = Get.put(
-        RelatedController(bvid: bvid, autoQuery: false),
-        tag: heroTag,
-      )..queryData().whenComplete(playRelated);
-      return false;
-    }
-
-    if (relatedCtr.loadingState.value case Success(:final response)) {
-      final firstItem = response?.firstOrNull;
-      if (firstItem == null) {
-        SmartDialog.showToast(
-          tr('pages.video.introduction.ugc.controller.showtoast_c0395b1a'),
-        );
-        return false;
-      }
-      onChangeEpisode(
-        BaseEpisodeItem(
-          aid: firstItem.aid,
-          bvid: firstItem.bvid,
-          cid: firstItem.cid,
-          cover: firstItem.cover,
-        ),
-      );
-      return true;
-    }
-
-    return false;
-  }
+  bool playRelated() => videoDetailCtr.related.playFirst(
+    active: videoDetailCtr.guardSource(),
+    empty: () => SmartDialog.showToast(
+      tr('pages.video.introduction.ugc.controller.showtoast_c0395b1a'),
+    ),
+    play: (item) => onChangeEpisode(
+      BaseEpisodeItem(
+        aid: item.aid,
+        bvid: item.bvid,
+        cid: item.cid,
+        cover: item.cover,
+      ),
+    ),
+  );
 
   // ai总结
   static Future<AiConclusionResult?> getAiConclusion(

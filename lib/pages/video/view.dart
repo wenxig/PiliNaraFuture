@@ -1886,7 +1886,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
                                   slivers: [
                                     RelatedVideoPanel(
                                       key: videoRelatedKey,
-                                      heroTag: heroTag,
+                                      related: videoDetailController.related,
                                     ),
                                   ],
                                 ),
@@ -2700,7 +2700,10 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
                 ),
               ),
             ),
-            RelatedVideoPanel(key: videoRelatedKey, heroTag: heroTag),
+            RelatedVideoPanel(
+              key: videoRelatedKey,
+              related: videoDetailController.related,
+            ),
           ],
         ] else
           PgcIntroPage(

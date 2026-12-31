@@ -30,6 +30,7 @@ import 'package:pilinarafuture/features/segments/application/drafts.dart';
 import 'package:pilinarafuture/features/segments/application/preview.dart';
 import 'package:pilinarafuture/features/subtitles/application/library.dart';
 import 'package:pilinarafuture/features/subtitles/data/source.dart';
+import 'package:pilinarafuture/features/video/presentation/related.dart';
 import 'package:pilinarafuture/features/watch_later/presentation/actions.dart';
 import 'package:pilinarafuture/grpc/bilibili/app/listener/v1.pbenum.dart'
     show PlaylistSource;
@@ -270,6 +271,14 @@ class VideoDetailController extends GetxController
 
   // The discussion follows this playback session through overlay changes.
   // Restoring a page reuses the list, offset, filters and outstanding drafts.
+  RelatedVideos? _related;
+  RelatedVideos get related {
+    assert(!_resourcesDisposed);
+    return _related ??= (RelatedVideos(bvid)..start());
+  }
+
+  void refreshRelated(String video) => _related?.switchTo(video);
+
   VideoReplyController? _replies;
   VideoReplyController? get replies => _replies;
 
@@ -2207,6 +2216,8 @@ class VideoDetailController extends GetxController
   }
 
   void _disposeOwnedResources() {
+    _related?.dispose();
+    _related = null;
     _replies?.dispose();
     _replies = null;
     firstFrame.dispose();
