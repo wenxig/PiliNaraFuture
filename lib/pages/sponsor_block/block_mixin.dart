@@ -5,14 +5,12 @@ import 'package:easy_debounce/easy_throttle.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
-import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:pilinarafuture/common/widgets/dialog/simple_dialog_option.dart';
 import 'package:pilinarafuture/common/widgets/progress_bar/segment_progress_bar.dart';
 import 'package:pilinarafuture/design/load_feedback.dart';
-import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/segments/presentation/details.dart';
 import 'package:pilinarafuture/http/sponsor_block.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/sponsor_block/segment_model.dart';
@@ -21,7 +19,6 @@ import 'package:pilinarafuture/models/common/sponsor_block/skip_type.dart';
 import 'package:pilinarafuture/models_new/sponsor_block/segment_item.dart';
 import 'package:pilinarafuture/plugin/pl_player/platform/player.dart';
 import 'package:pilinarafuture/state/signals.dart';
-import 'package:pilinarafuture/utils/duration_utils.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 
 mixin BlockConfigMixin {
@@ -440,219 +437,15 @@ mixin BlockMixin on GetxController {
     );
   }
 
-  void _showVoteDialog(SegmentModel segment) {
-    showDialog(
-      context: Get.context!,
-      builder: (context) => SimpleDialog(
-        clipBehavior: .hardEdge,
-        contentPadding: const .symmetric(vertical: 10),
-        children: [
-          DialogOption(
-            child: Text(
-              tr('pages.sponsor_block.block_mixin.text_927eae6c'),
-              style: const TextStyle(fontSize: 14),
-            ),
-            onPressed: () {
-              finishRoute(context);
-              _doVote(segment.uuid, 1);
-            },
-          ),
-          DialogOption(
-            child: Text(
-              tr('pages.sponsor_block.block_mixin.text_d5f9f38f'),
-              style: const TextStyle(fontSize: 14),
-            ),
-            onPressed: () {
-              finishRoute(context);
-              _doVote(segment.uuid, 0);
-            },
-          ),
-          DialogOption(
-            child: Text(
-              tr('pages.sponsor_block.block_mixin.text_8db0d974'),
-              style: const TextStyle(fontSize: 14),
-            ),
-            onPressed: () {
-              finishRoute(context);
-              _showCategoryDialog(segment);
-            },
-          ),
-        ],
-      ),
-    );
-  }
-
-  void _doVote(String uuid, int type) =>
-      SponsorBlock.voteOnSponsorTime(uuid: uuid, type: type).then(
-        (i) => SmartDialog.showToast(
-          i.isSuccess
-              ? tr('pages.sponsor_block.block_mixin.showtoast_f43caa55')
-              : tr('pages.sponsor_block.block_mixin.showtoast_b10b5596', [i]),
-        ),
-      );
-
-  void _showCategoryDialog(SegmentModel segment) {
-    final choices = <(SegmentType type, String wireCategory, String title)>[
-      for (final type in SegmentType.values)
-        if (type.isGroup)
-          for (final sub in type.subCategories) (type, sub.name, sub.title)
-        else
-          (type, type.name, type.title),
-    ];
-    showDialog(
-      context: Get.context!,
-      builder: (context) => SimpleDialog(
-        clipBehavior: .hardEdge,
-        contentPadding: const .symmetric(vertical: 10),
-        children: choices
-            .map(
-              (choice) => ListTile(
-                dense: true,
-                onTap: () {
-                  finishRoute(context);
-                  SponsorBlock.voteOnSponsorTime(
-                    uuid: segment.uuid,
-                    category: choice.$2,
-                  ).then((i) {
-                    SmartDialog.showToast(
-                      tr('pages.sponsor_block.block_mixin.showtoast_3a891966', [
-                        i.isSuccess
-                            ? tr(
-                                'pages.sponsor_block.block_mixin.argument_053461ce',
-                              )
-                            : tr(
-                                'pages.sponsor_block.block_mixin.argument_ad0fce57',
-                                [i],
-                              ),
-                      ]),
-                    );
-                  });
-                },
-                title: Text.rich(
-                  TextSpan(
-                    children: [
-                      WidgetSpan(
-                        alignment: PlaceholderAlignment.middle,
-                        child: Container(
-                          height: 10,
-                          width: 10,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: blockConfig._getColor(choice.$1),
-                          ),
-                        ),
-                        style: const TextStyle(fontSize: 14, height: 1),
-                      ),
-                      TextSpan(
-                        text: ' ${choice.$3}',
-                        style: const TextStyle(fontSize: 14, height: 1),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            )
-            .toList(),
-      ),
-    );
-  }
-
-  void showSBDetail() {
-    showDialog(
-      context: Get.context!,
-      builder: (context) => SimpleDialog(
-        clipBehavior: Clip.hardEdge,
-        contentPadding: const EdgeInsets.symmetric(vertical: 10),
-        children: _segmentList
-            .map(
-              (item) => ListTile(
-                onTap: () {
-                  finishRoute(context);
-                  if (_segmentSourceIsBlock) {
-                    _showVoteDialog(item);
-                  }
-                },
-                dense: true,
-                title: Text.rich(
-                  TextSpan(
-                    children: [
-                      WidgetSpan(
-                        alignment: PlaceholderAlignment.middle,
-                        child: Container(
-                          height: 10,
-                          width: 10,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: blockConfig._getColor(item.segmentType),
-                          ),
-                        ),
-                        style: const TextStyle(fontSize: 14, height: 1),
-                      ),
-                      TextSpan(
-                        text: ' ${item.displayTitle}',
-                        style: const TextStyle(fontSize: 14, height: 1),
-                      ),
-                    ],
-                  ),
-                ),
-                contentPadding: const EdgeInsets.only(left: 16, right: 8),
-                subtitle: Text(
-                  tr('pages.sponsor_block.block_mixin.text_d884d6af', [
-                    DurationUtils.formatDuration(item.segment.$1 / 1000),
-                    DurationUtils.formatDuration(item.segment.$2 / 1000),
-                  ]),
-                  style: const TextStyle(fontSize: 13),
-                ),
-                trailing: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      item.skipType.label,
-                      style: const TextStyle(fontSize: 13),
-                    ),
-                    if (item.segment.$2 != 0)
-                      SizedBox(
-                        width: 36,
-                        height: 36,
-                        child: IconButton(
-                          tooltip: item.skipType == SkipType.showOnly
-                              ? tr(
-                                  'pages.sponsor_block.block_mixin.tooltip_417c9fb4',
-                                )
-                              : tr(
-                                  'pages.sponsor_block.block_mixin.tooltip_151e0f46',
-                                ),
-                          onPressed: () {
-                            finishRoute(context);
-                            onSkip(
-                              item,
-                              isSkip: item.skipType != SkipType.showOnly,
-                            );
-                          },
-                          style: IconButton.styleFrom(
-                            padding: EdgeInsets.zero,
-                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                          ),
-                          icon: Icon(
-                            item.skipType == SkipType.showOnly
-                                ? Icons.my_location
-                                : MdiIcons.debugStepOver,
-                            size: 18,
-                            color: ColorScheme.of(context).onSurface
-                                .withValues(alpha: 0.7),
-                          ),
-                        ),
-                      )
-                    else
-                      const SizedBox(width: 10),
-                  ],
-                ),
-              ),
-            )
-            .toList(),
-      ),
-    );
-  }
+  Future<void> showSBDetail(BuildContext context) => showSegmentDetails(
+    context,
+    items: List.unmodifiable(_segmentList),
+    canVote: _segmentSourceIsBlock,
+    active: (item) => !isClosed && _segmentList.contains(item),
+    color: blockConfig._getColor,
+    jump: (item) => onSkip(item, isSkip: item.skipType != SkipType.showOnly),
+    vote: SponsorBlock.voteOnSponsorTime,
+  );
 
   void _clearPendingSkip() {
     _pendingSkipRangeStartMs = null;

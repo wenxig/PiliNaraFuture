@@ -309,7 +309,7 @@ void main() {
   });
 
   Future<void> mount(WidgetTester tester) => tester.pumpWidget(
-    GetMaterialApp(
+    MaterialApp(
       builder: FlutterSmartDialog.init(),
       home: const Scaffold(body: SizedBox()),
     ),
@@ -565,7 +565,7 @@ void main() {
           skipType: SkipType.skipManually,
         ),
       );
-      block.showSBDetail();
+      block.showSBDetail(tester.element(find.byType(Scaffold)));
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('跳过此片段'));
       await tester.pumpAndSettle();

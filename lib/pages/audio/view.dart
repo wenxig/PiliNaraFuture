@@ -165,7 +165,7 @@ class _AudioPageState extends State<AudioPage> {
                 if (_controller.segmentProgressList.isNotEmpty) {
                   return IconButton(
                     tooltip: tr('pages.audio.view.tooltip_a3c7f3f1'),
-                    onPressed: _controller.showSBDetail,
+                    onPressed: () => _controller.showSBDetail(context),
                     icon: const Icon(MdiIcons.advertisements, size: 22),
                   );
                 }

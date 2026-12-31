@@ -2441,7 +2441,7 @@ class HeaderControlState extends State<HeaderControl>
                       'pages.video.widgets.header_control.tooltip_a3c7f3f1',
                     ),
                     style: btnStyle,
-                    onPressed: videoDetailCtr.showSBDetail,
+                    onPressed: () => videoDetailCtr.showSBDetail(context),
                     icon: const Icon(
                       MdiIcons.advertisements,
                       size: 19,
