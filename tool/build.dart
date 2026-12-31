@@ -168,6 +168,8 @@ Future<void> build(String target, List<String> options) async {
     'hook',
     'packages/anti_deepseek',
     'packages/canvas_danmaku',
+    'tool/check_architecture.dart',
+    'tool/test.sh',
     'tool/grpc',
     'tool/media_kit_audio_filters.rb',
     'tool/prefetch_android.sh',
@@ -249,6 +251,9 @@ Future<void> build(String target, List<String> options) async {
     '--packages=.dart_tool/package_config.json',
     'tool/grpc/generate.dart',
   ], cwd: cwd);
+  if (target == 'android') {
+    await run(dart, ['tool/check_architecture.dart'], cwd: cwd);
+  }
   stdout.writeln('Prepared $cwd');
   if (options.contains('--prepare')) return;
   if (options.contains('--test')) {
