@@ -1,6 +1,5 @@
-import 'dart:io' show File, HttpException;
+import 'dart:io' show File;
 
-import 'package:dio/dio.dart' show CancelToken;
 import 'package:easy_debounce/easy_throttle.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/services.dart';
@@ -19,7 +18,10 @@ import 'package:pilinarafuture/common/widgets/image/platform_image.dart'
     hide CacheManager;
 import 'package:pilinarafuture/common/widgets/image_viewer/gallery_viewer.dart';
 import 'package:pilinarafuture/design/image_dimensions.dart';
-import 'package:pilinarafuture/http/msg.dart';
+import 'package:pilinarafuture/design/load_feedback.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/features/dynamics/data/images.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/image_preview_type.dart';
 import 'package:pilinarafuture/models/common/publish_panel_type.dart';
@@ -77,8 +79,10 @@ abstract class CommonRichTextPubPageState<T extends CommonRichTextPubPage>
     imageList = ListSignal<PicModel>(widget.pics ?? <PicModel>[]);
   }
 
+  PublicationImages? _pendingImages;
   @override
   void dispose() {
+    _pendingImages?.cancel();
     if (PlatformUtils.isMobile) {
       for (final img in imageList) {
         if (img is FilePicModel) {
@@ -486,43 +490,30 @@ abstract class CommonRichTextPubPageState<T extends CommonRichTextPubPage>
   @override
   Future<void> onPublish() async {
     feedBack();
-    List<Map<String, dynamic>>? pictures;
+    List<PublicationImage>? pictures;
     if (imageList.isNotEmpty) {
+      final actor = activeAccounts.main;
+      final batch = _pendingImages = PublicationImages();
       SmartDialog.showLoading(
         msg: tr('pages.common.publish.common_rich_text_pub_page.msg_86e2c1b4'),
       );
-      final cancelToken = CancelToken();
+      final LoadingState<List<PublicationImage>> result;
       try {
-        pictures = await Future.wait<Map<String, dynamic>>(
-          imageList.map((img) async {
-            switch (img) {
-              case FilePicModel e:
-                final result = await MsgHttp.uploadBfs(
-                  path: e.path,
-                  category: 'daily',
-                  biz: 'new_dyn',
-                  cancelToken: cancelToken,
-                );
-                final data = result.data;
-                return {
-                  'img_width': data.imageWidth,
-                  'img_height': data.imageHeight,
-                  'img_size': data.imgSize,
-                  'img_src': data.imageUrl,
-                };
-              case OpusPicModel e:
-                return e.toJson();
-            }
-          }),
-          eagerError: true,
-        );
-        SmartDialog.dismiss();
-      } on HttpException catch (e) {
-        cancelToken.cancel();
-        SmartDialog.dismiss();
-        SmartDialog.showToast(e.message);
+        result = await batch.prepare(imageList);
+      } finally {
+        _pendingImages = null;
+        SmartDialog.dismiss(status: SmartStatus.loading);
+      }
+      if (!mounted || !identical(actor, activeAccounts.main)) return;
+      if (result case Failure(:final errMsg, :final kind)) {
+        if (kind == FailureKind.unavailable && errMsg == null) {
+          SmartDialog.showToast(tr('publish.uploadFailed'));
+        } else {
+          result.toast();
+        }
         return;
       }
+      pictures = result.data;
     }
     return onCustomPublish(pictures: pictures);
   }

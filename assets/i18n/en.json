@@ -4934,6 +4934,8 @@
   "performance.op.pagination": "Pagination",
   "performance.op.api": "API requests",
   "performance.op.subtitle": "Subtitle loading and conversion",
+  "publish.uploadFailed": "Image upload failed. Check the images and try again.",
+  "performance.op.imageUpload": "Post image uploads",
   "performance.op.replyArchive": "Local comment archive",
   "performance.op.downloadScan": "Offline library scan",
   "performance.op.downloadTransfer": "Media download",

@@ -1,9 +1,12 @@
 import 'dart:convert';
 
-import 'package:pilinarafuture/http/transport/response.dart';
+import 'package:dio/dio.dart';
+
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/http/api.dart';
 import 'package:pilinarafuture/http/client.dart';
-import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/http/transport/response.dart';
 import 'package:pilinarafuture/models_new/msg/im_user_infos/datum.dart';
 import 'package:pilinarafuture/models_new/msg/msg_at/data.dart';
 import 'package:pilinarafuture/models_new/msg/msg_dnd/uid_setting.dart';
@@ -15,9 +18,7 @@ import 'package:pilinarafuture/models_new/msg/session_ss/data.dart';
 import 'package:pilinarafuture/models_new/msgfeed_unread/data.dart';
 import 'package:pilinarafuture/models_new/single_unread/data.dart';
 import 'package:pilinarafuture/models_new/upload_bfs/data.dart';
-import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/utils/wbi_sign.dart';
-import 'package:dio/dio.dart';
 
 abstract final class MsgHttp {
   static Future<LoadingState<MsgReplyData>> msgFeedReplyMe({
@@ -149,13 +150,20 @@ abstract final class MsgHttp {
     String? biz,
     CancelToken? cancelToken,
   }) async {
+    final actor = activeAccounts.main;
+    final file = await MultipartFile.fromFile(path);
+    if (cancelToken?.isCancelled == true ||
+        !identical(actor, activeAccounts.main)) {
+      return const Failure(null, kind: FailureKind.cancelled);
+    }
     final res = await biliHttp.post(
       Api.uploadBfs,
+      options: Options(extra: {'account': actor}),
       data: FormData.fromMap({
-        'file_up': await MultipartFile.fromFile(path),
+        'file_up': file,
         'category': ?category,
         'biz': ?biz,
-        'csrf': activeAccounts.main.csrf,
+        'csrf': actor.csrf,
       }),
       cancelToken: cancelToken,
     );
