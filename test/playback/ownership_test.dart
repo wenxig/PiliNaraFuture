@@ -96,6 +96,38 @@ void main() {
     });
   }
 
+  test(
+    'a command survives repeated attachment but not later input or handoff',
+    () {
+      final first = media.beginCommand(a)!;
+      expect(media.beginCommand(b), isNull);
+      media.activate(a);
+      expect(first(), isTrue);
+      final next = media.beginCommand(a)!;
+      expect(first(), isFalse);
+      expect(next(), isTrue);
+      media
+        ..activate(b)
+        ..activate(a);
+      expect(next(), isFalse);
+      final restarted = media.beginCommand(a)!;
+      decoder = Object();
+      expect(restarted(), isFalse);
+    },
+  );
+
+  test('an interruption invalidates pending focus and a manual pause prevents restart', () async {
+    final start = media.beginCommand(a)!;
+    final paused = media.interrupt();
+    expect(start(), isFalse);
+    final manual = media.beginCommand(a)!;
+    pause.complete();
+    await paused;
+    expect(manual(), isTrue);
+    await media.endInterruption(resume: true);
+    expect(events, ['interrupt video']);
+  });
+
   test('failure to pause never starts a new playback', () async {
     final off = media.interrupt()!;
     final result = expectLater(off, throwsStateError);

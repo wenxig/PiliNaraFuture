@@ -419,6 +419,7 @@ class ArticleListeningController extends ChangeNotifier {
 
   Future<void> play() async {
     if (_closed) return;
+    _claimSession();
     _wanted = true;
     if (loading) {
       _publish();
@@ -432,18 +433,28 @@ class ArticleListeningController extends ChangeNotifier {
 
   Future<void> _startPlayback() async {
     if (_closed || !_mediaLoaded || error != null) return;
+    final generation = _generation;
+    final system = mediaSystem;
+    bool current() =>
+        !_closed &&
+        _wanted &&
+        generation == _generation &&
+        (system == null || identical(system.controls.owner, _mediaOwner));
     if (_player.state.completed) await _player.seek(Duration.zero);
-    _claimSession();
+    if (!current()) return;
     _publish();
-    if (await _session?.setActive(true) == false) {
+    final focus = system?.focus.prepare(_mediaOwner, active: true);
+    final activated = system == null
+        ? await _session?.setActive(true)
+        : await focus?.call();
+    if (!current()) return;
+    if (activated == false || (system != null && activated == null)) {
       _wanted = false;
       _publish();
       return;
     }
-    if (!_closed) {
-      await _player.play();
-      _preloadNext();
-    }
+    await _player.play();
+    if (current()) _preloadNext();
   }
 
   void _preloadNext() {

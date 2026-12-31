@@ -124,6 +124,7 @@ void main() {
       isNot(contains(MediaAction.skipToNext)),
     );
     controls.activate(video);
+    expect(controls.playbackState.value.playing, isFalse);
     expect(controls.mediaItem.value?.title, 'first');
   });
 

@@ -43,6 +43,10 @@ class SystemControls extends BaseAudioHandler with SeekHandler {
 
   void activate(MediaOwner session) {
     if (!_media.activate(session)) return;
+    if (!playbackState.isClosed &&
+        playbackState.value.processingState != AudioProcessingState.idle) {
+      playbackState.add(PlaybackState(processingState: .idle));
+    }
     _published = null;
     _progress = null;
     _show(_items[session]);
@@ -100,10 +104,9 @@ class SystemControls extends BaseAudioHandler with SeekHandler {
 
   @override
   Future<void> stop() async {
-    final active = owner;
-    _media.forgetInterruption();
+    final current = _media.beginCommand(owner)!;
     await _media.transport.stop?.call();
-    if (identical(owner, active)) await super.stop();
+    if (current()) await super.stop();
   }
 
   @override

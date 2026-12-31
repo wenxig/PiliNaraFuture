@@ -84,6 +84,17 @@ final class ActiveMedia {
     return true;
   }
 
+  /// Take a checkpoint before awaiting a native command. An older pause must
+  /// neither revoke focus nor resume a different decoder after the await.
+  bool Function()? beginCommand(MediaOwner? caller) {
+    if (!identical(_owner, caller)) return null;
+    forgetInterruption();
+    final revision = _revision;
+    final decoder = transport.decoder?.call();
+    return () =>
+        revision == _revision && identical(decoder, transport.decoder?.call());
+  }
+
   void forgetInterruption() {
     _revision++;
     _pendingPause = null;
@@ -93,7 +104,7 @@ final class ActiveMedia {
   Future<void>? interrupt() {
     final current = transport;
     if (_pendingPause != null || !current.isPlaying()) return null;
-    final revision = _revision;
+    final revision = ++_revision;
     _pausedDecoder = current.decoder?.call();
     final pending = Future<void>.sync(current.interrupt);
     if (_revision == revision) _pendingPause = pending;

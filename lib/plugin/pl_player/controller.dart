@@ -2188,8 +2188,10 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
       timer.start();
       PlaybackDiagnostics.record('请求开始播放');
     }
+    final focus = mediaSystem?.focus.prepare(_playOwner, active: true);
     await player?.play();
-    mediaSystem?.focus.setActive(true);
+    if (!identical(player, _videoPlayerController)) return;
+    focus?.call();
     playerStatus = PlayerStatus.playing;
   }
 
@@ -2217,13 +2219,14 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
 
   /// 暂停播放
   Future<void> pause({bool notify = true, bool isInterrupt = false}) async {
-    await _videoPlayerController?.pause();
+    final player = _videoPlayerController;
+    final focus = isInterrupt
+        ? null
+        : mediaSystem?.focus.prepare(_playOwner, active: false);
+    await player?.pause();
+    if (!identical(player, _videoPlayerController)) return;
     playerStatus = .paused;
-
-    // 主动暂停时让出音频焦点
-    if (!isInterrupt) {
-      mediaSystem?.focus.setActive(false);
-    }
+    focus?.call();
   }
 
   bool tripling = false;

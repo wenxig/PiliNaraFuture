@@ -274,16 +274,22 @@ class AudioController extends GetxController
     return player?.state.playing ?? false;
   }
 
-  Future<void>? onPlay() async {
-    if (player == null) return;
-    await player?.play();
-    await mediaSystem?.focus.setActive(true);
+  Future<void> onPlay() async {
+    final current = player;
+    if (current == null) return;
+    final focus = mediaSystem?.focus.prepare(_mediaOwner, active: true);
+    await current.play();
+    if (identical(current, player)) await focus?.call();
   }
 
-  Future<void>? onPause({bool isInterrupt = false}) async {
-    if (player == null) return;
-    await player?.pause();
-    if (!isInterrupt) await mediaSystem?.focus.setActive(false);
+  Future<void> onPause({bool isInterrupt = false}) async {
+    final current = player;
+    if (current == null) return;
+    final focus = isInterrupt
+        ? null
+        : mediaSystem?.focus.prepare(_mediaOwner, active: false);
+    await current.pause();
+    if (identical(current, player)) await focus?.call();
   }
 
   Future<void>? playOrPause() {

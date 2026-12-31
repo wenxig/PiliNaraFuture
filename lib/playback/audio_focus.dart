@@ -37,12 +37,17 @@ final class AudioFocus {
     return next;
   }
 
-  Future<bool> setActive(bool active) {
-    if (!active) _media.forgetInterruption();
-    if (_closing != null) return Future.value(false);
-    return _queue(() {
-      if (active && _mixOnAndroid) return Future.value(true);
-      return _session.setActive(active);
+  /// Prepare before touching the decoder. Recheck when focus becomes
+  /// available, including time spent waiting for previous platform calls.
+  Future<bool> Function()? prepare(MediaOwner? caller, {required bool active}) {
+    if (_closing != null) return null;
+    final current = _media.beginCommand(caller);
+    if (current == null) return null;
+    return () => _queue(() async {
+      if (_closing != null || !current()) return false;
+      if (active && _mixOnAndroid) return true;
+      final applied = await _session.setActive(active);
+      return applied && current();
     });
   }
 

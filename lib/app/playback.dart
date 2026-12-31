@@ -16,7 +16,7 @@ import 'package:pilinarafuture/utils/storage_pref.dart';
 Future<void> installMediaSystem() async {
   final active = ActiveMedia(
     PlaybackTransport(
-      decoder: () => PlPlayerController.instance,
+      decoder: () => PlPlayerController.instance?.videoPlayerController,
       isPlaying: () =>
           PlPlayerController.instance?.playerStatus.isPlaying ?? false,
       play: PlPlayerController.playIfExists,
