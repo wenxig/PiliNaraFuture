@@ -10,14 +10,15 @@ import 'package:pilinarafuture/pages/log_table/controller.dart';
 import 'package:pilinarafuture/utils/extension/widget_ext.dart';
 
 class LogPage<T> extends StatefulWidget {
-  const LogPage({super.key});
+  const LogPage({super.key, required this.create});
+  final LogController<dynamic, T> Function() create;
 
   @override
   State<LogPage<T>> createState() => _LogPageState<T>();
 }
 
 class _LogPageState<T> extends State<LogPage<T>> {
-  final _controller = Get.put<LogController<dynamic, T>>(Get.arguments);
+  late final _controller = Get.put<LogController<dynamic, T>>(widget.create());
 
   @override
   Widget build(BuildContext context) {

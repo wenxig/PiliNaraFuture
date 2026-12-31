@@ -1,5 +1,4 @@
 import 'package:flutter/widgets.dart';
-import 'package:get/get.dart';
 
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/http/music.dart';
@@ -12,8 +11,11 @@ typedef MusicRecommendArgs = ({String id, MusicDetail item});
 
 class MusicRecommendController
     extends CommonListController<List<BgmRecommend>?, BgmRecommend> {
-  late final String musicId;
-  late final MusicDetail musicDetail;
+  MusicRecommendController(MusicRecommendArgs input)
+    : musicId = input.id,
+      musicDetail = input.item;
+  final String musicId;
+  final MusicDetail musicDetail;
 
   final Signal<MusicRecommendOrderType> order = signal(
     MusicRecommendOrderType.defaultOrder,
@@ -27,9 +29,6 @@ class MusicRecommendController
   @override
   void onInit() {
     super.onInit();
-    final MusicRecommendArgs args = Get.arguments;
-    musicId = args.id;
-    musicDetail = args.item;
     searchController.addListener(_onSearchChanged);
     queryData();
   }

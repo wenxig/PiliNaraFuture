@@ -38,6 +38,7 @@ import 'package:pilinarafuture/pages/video/widgets/header_control.dart'
     show HeaderControlState;
 import 'package:pilinarafuture/plugin/pl_player/models/play_repeat.dart';
 import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/routes/_session/audio/input.dart';
 import 'package:pilinarafuture/services/live_pip_overlay_service.dart';
 import 'package:pilinarafuture/services/pip_overlay_service.dart';
 import 'package:pilinarafuture/services/shutdown_timer_service.dart';
@@ -54,7 +55,9 @@ import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 
 class AudioPage extends StatefulWidget {
-  const AudioPage({super.key});
+  final AudioRequest input;
+
+  const AudioPage({required this.input, super.key});
 
   @override
   State<AudioPage> createState() => _AudioPageState();
@@ -70,20 +73,20 @@ class AudioPage extends StatefulWidget {
     String? audioUrl,
     int? extraId,
   }) {
-    heroTag ??= Utils.makeHeroTag(oid);
-    return nav.open(
-      RouteId.audio,
-      arguments: {
-        'id': ?id,
-        'oid': oid,
-        'subId': ?subId,
-        'from': from,
-        'itemType': itemType,
-        'heroTag': heroTag,
-        'start': ?start,
-        'audioUrl': ?audioUrl,
-        'extraId': ?extraId,
-      },
+    return nav.push(
+      audioTarget(
+        AudioRequest(
+          id: id,
+          oid: oid,
+          subId: subId,
+          from: from,
+          itemType: itemType,
+          heroTag: heroTag ?? Utils.makeHeroTag(oid),
+          start: start,
+          audioUrl: audioUrl,
+          extraId: extraId,
+        ),
+      ),
     );
   }
 }
@@ -99,8 +102,8 @@ extension _ListOrderExt on ListOrder {
 
 class _AudioPageState extends State<AudioPage> {
   late final _controller = Get.put(
-    AudioController(),
-    tag: Get.arguments['heroTag'] ?? Utils.generateRandomString(8),
+    AudioController(widget.input),
+    tag: widget.input.heroTag,
   );
   late bool isPortrait;
   late ColorScheme colorScheme;

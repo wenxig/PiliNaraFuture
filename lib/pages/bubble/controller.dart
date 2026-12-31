@@ -12,10 +12,10 @@ import 'package:pilinarafuture/state/signals.dart';
 
 class BubbleController extends CommonListController<BubbleData, DynList>
     with GetSingleTickerProviderStateMixin {
-  BubbleController(this.categoryId);
+  BubbleController(this.tribeId, this.categoryId);
   final Object? categoryId;
 
-  late final Object tribeId;
+  final String tribeId;
   int? sortType;
 
   final Signal<SortInfo?> sortInfo = Signal<SortInfo?>(null);
@@ -26,7 +26,6 @@ class BubbleController extends CommonListController<BubbleData, DynList>
   @override
   void onInit() {
     super.onInit();
-    tribeId = Get.arguments['id'];
     queryData();
   }
 

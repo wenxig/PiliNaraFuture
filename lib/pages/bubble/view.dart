@@ -21,7 +21,9 @@ import 'package:pilinarafuture/utils/extension/scroll_controller_ext.dart';
 import 'package:pilinarafuture/utils/grid.dart';
 
 class BubblePage extends StatefulWidget {
-  const BubblePage({super.key, this.categoryId});
+  final String input;
+
+  const BubblePage({required this.input, super.key, this.categoryId});
 
   final String? categoryId;
 
@@ -37,17 +39,18 @@ class _BubblePageState extends State<BubblePage>
   void initState() {
     super.initState();
     _controller = Get.put(
-      BubbleController(widget.categoryId),
-      tag: widget.categoryId ?? 'all',
+      BubbleController(widget.input, widget.categoryId),
+      tag: _tabKey(widget.categoryId),
     );
   }
 
+  String _tabKey(String? category) => '${widget.input}/${category ?? 'all'}';
   BubbleController currCtr([int? index]) {
     try {
       index ??= _controller.tabController!.index;
       if (index != 0) {
         return Get.find<BubbleController>(
-          tag: _controller.tabs.value![index].id.toString(),
+          tag: _tabKey(_controller.tabs.value![index].id),
         );
       }
     } catch (_) {}
@@ -173,7 +176,12 @@ class _BubblePageState extends State<BubblePage>
                       KeepAliveWrapper(child: child),
                       ...tabs
                           .skip(1)
-                          .map((item) => BubblePage(categoryId: item.id)),
+                          .map(
+                            (item) => BubblePage(
+                              input: widget.input,
+                              categoryId: item.id,
+                            ),
+                          ),
                     ],
                   ),
                 ),

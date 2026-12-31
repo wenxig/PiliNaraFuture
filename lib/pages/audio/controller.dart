@@ -42,6 +42,7 @@ import 'package:pilinarafuture/plugin/pl_player/controller.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/play_repeat.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/play_status.dart';
 import 'package:pilinarafuture/plugin/pl_player/platform/player.dart';
+import 'package:pilinarafuture/routes/_session/audio/input.dart';
 import 'package:pilinarafuture/services/service_locator.dart';
 import 'package:pilinarafuture/services/shutdown_timer_service.dart';
 import 'package:pilinarafuture/settings/settings.dart';
@@ -66,6 +67,18 @@ class AudioController extends GetxController
         BlockConfigMixin,
         BlockMixin,
         AudioNormalizationMixin {
+  AudioController(AudioRequest request)
+    : oid = Int64(request.oid),
+      id = Int64(request.id ?? request.oid),
+      subId = request.subId.map(Int64.new).toList(),
+      itemType = request.itemType,
+      from = request.from,
+      heroTag = request.heroTag,
+      _start = request.start,
+      _initialAudio = request.audioUrl,
+      extraId = request.extraId == null ? null : Int64(request.extraId!);
+  final String? _initialAudio;
+
   static final Set<AudioController> _activeInstances = <AudioController>{};
 
   static void syncAllAudioNormalization() {
@@ -94,13 +107,13 @@ class AudioController extends GetxController
     setVolumeCapped(player, factor, reapplyFilters: applyAudioNormalization);
   }
 
-  late Int64 id;
-  late Int64 oid;
-  late List<Int64> subId;
-  late int itemType;
+  Int64 id;
+  Int64 oid;
+  List<Int64> subId;
+  int itemType;
   Int64? extraId;
-  late final PlaylistSource from;
-  late final String heroTag;
+  final PlaylistSource from;
+  final String heroTag;
   @override
   late final bool isUgc = itemType == 1;
 
@@ -199,28 +212,13 @@ class AudioController extends GetxController
   void onInit() {
     super.onInit();
     _activeInstances.add(this);
-    final args = Get.arguments;
-    oid = Int64(args['oid']);
-    final id = args['id'];
-    this.id = id != null ? Int64(id) : oid;
-    subId = (args['subId'] as List<int>?)?.map(Int64.new).toList() ?? [oid];
-    itemType = args['itemType'];
-    from = args['from'];
-    heroTag = args['heroTag'];
-    _start = args['start'];
-    final int? extraId = args['extraId'];
-    if (extraId != null) {
-      this.extraId = Int64(extraId);
-    }
-    if (args['heroTag'] case String heroTag) {
-      try {
-        _videoDetailController = Get.find<VideoDetailController>(tag: heroTag);
-      } catch (_) {}
+    if (Get.isRegistered<VideoDetailController>(tag: heroTag)) {
+      _videoDetailController = Get.find<VideoDetailController>(tag: heroTag);
     }
 
     _queryPlayList(isInit: true);
 
-    final String? audioUrl = args['audioUrl'];
+    final audioUrl = _initialAudio;
     final hasAudioUrl = audioUrl != null;
     if (hasAudioUrl) {
       _querySponsorBlock();

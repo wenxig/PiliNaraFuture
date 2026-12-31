@@ -1,12 +1,17 @@
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:pilinarafuture/grpc/bilibili/app/listener/v1.pb.dart';
 import 'package:pilinarafuture/models/common/member/web_ss_type.dart';
 import 'package:pilinarafuture/pages/webview/view.dart';
 import 'package:pilinarafuture/router/location.dart';
 import 'package:pilinarafuture/router/route_id.dart';
 import 'package:pilinarafuture/router/route_input.dart';
 import 'package:pilinarafuture/router/session_route.dart';
+import 'package:pilinarafuture/routes/_session/audio/input.dart';
+import 'package:pilinarafuture/routes/_session/audio/page.dart';
 import 'package:pilinarafuture/routes/_session/bar-setting/page.dart';
+import 'package:pilinarafuture/routes/_session/bubble/input.dart';
+import 'package:pilinarafuture/routes/_session/bubble/page.dart';
 import 'package:pilinarafuture/routes/_session/dlna/page.dart';
 import 'package:pilinarafuture/routes/_session/fav-search/input.dart';
 import 'package:pilinarafuture/routes/_session/fav-search/page.dart';
@@ -36,6 +41,36 @@ import 'package:pilinarafuture/settings/bar_order.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 
 void main() {
+  test(
+    'audio captures a private playlist and never shares the source list',
+    () {
+      final parts = [1, 2];
+      final request = AudioRequest(
+        oid: 14,
+        itemType: 1,
+        subId: parts,
+        from: PlaylistSource.UP_ARCHIVE,
+        heroTag: 'audio',
+        audioUrl: 'https://example.org/media',
+      );
+      parts.clear();
+      final route = audioTarget(request);
+      expect(locationOf(route.input), isNull);
+      expect(audio(route.input).input.subId, [1, 2]);
+      expect(request.subId.clear, throwsUnsupportedError);
+      expect(
+        AudioRequest(
+          oid: 21,
+          itemType: 1,
+          from: PlaylistSource.UP_ARCHIVE,
+          heroTag: 'other',
+        ).subId,
+        [21],
+      );
+      expect(bubble(bubbleTarget('42').input).input, '42');
+    },
+  );
+
   test(
     'member destinations carry the owner and selected archive independently',
     () {

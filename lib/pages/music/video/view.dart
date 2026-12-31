@@ -16,7 +16,8 @@ import 'package:pilinarafuture/utils/extension/get_ext.dart';
 import 'package:pilinarafuture/utils/grid.dart';
 
 class MusicRecommendPage extends StatefulWidget {
-  const MusicRecommendPage({super.key});
+  const MusicRecommendPage({super.key, required this.input});
+  final MusicRecommendArgs input;
 
   @override
   State<MusicRecommendPage> createState() => _MusicRecommendPageState();
@@ -24,9 +25,9 @@ class MusicRecommendPage extends StatefulWidget {
 
 class _MusicRecommendPageState extends State<MusicRecommendPage>
     with GridMixin {
-  final MusicRecommendController _controller = Get.putOrFind(
-    MusicRecommendController.new,
-    tag: (Get.arguments as MusicRecommendArgs).id,
+  late final MusicRecommendController _controller = Get.putOrFind(
+    () => MusicRecommendController(widget.input),
+    tag: widget.input.id,
   );
 
   @override

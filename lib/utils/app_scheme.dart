@@ -1,7 +1,10 @@
-import 'package:pilinarafuture/features/video/presentation/resolve_part.dart';
-import 'package:pilinarafuture/models/video_reply_preview.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:fixnum/fixnum.dart' show Int64;
+
+import 'package:pilinarafuture/features/video/presentation/resolve_part.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/models/video_reply_preview.dart';
+import 'package:pilinarafuture/routes/_session/bubble/input.dart';
+
 // ignore_for_file: constant_identifier_names
 
 import 'package:pilinarafuture/router/navigation.dart';
@@ -10,6 +13,12 @@ import 'package:pilinarafuture/router/browser_stub.dart'
     as browser;
 
 import 'dart:async' show StreamSubscription;
+
+import 'package:app_links/app_links.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/grpc/bilibili/app/listener/v1.pbenum.dart'
     show PlaylistSource;
@@ -32,11 +41,6 @@ import 'package:pilinarafuture/utils/reply_scheme_helper.dart';
 import 'package:pilinarafuture/utils/request_utils.dart';
 import 'package:pilinarafuture/utils/url_utils.dart';
 import 'package:pilinarafuture/utils/utils.dart';
-import 'package:app_links/app_links.dart';
-import 'package:flutter/foundation.dart';
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
 
 abstract final class PiliScheme {
   static late AppLinks appLinks;
@@ -848,7 +852,7 @@ abstract final class PiliScheme {
         // https://www.bilibili.com/tribee/home/1
         final id = uriDigitRegExp.firstMatch(path)?.group(1);
         if (id != null) {
-          nav.open(RouteId.bubble, arguments: {'id': id});
+          nav.push(bubbleTarget(id));
           return true;
         }
         launchURL();

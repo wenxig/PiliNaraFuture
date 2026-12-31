@@ -20,6 +20,7 @@ import 'package:pilinarafuture/plugin/pl_player/controller.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/data_source.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/play_status.dart';
 import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/routes/_session/audio/input.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/storage/boxes.dart';
 import 'package:pilinarafuture/utils/storage_key.dart';
@@ -219,14 +220,14 @@ void main() {
         tester.element(find.byType(Scaffold)),
       ) as Navigator).pages.last;
       expect(route.name, RouteId.audio.legacy);
-      final args = route.arguments! as Map;
-      expect(args['heroTag'], heroTag);
-      expect(args['from'], PlaylistSource.UP_ARCHIVE);
-      expect(args['start'], const Duration(seconds: 15));
+      final args = route.arguments! as AudioRequest;
+      expect(args.heroTag, heroTag);
+      expect(args.from, PlaylistSource.UP_ARCHIVE);
+      expect(args.start, const Duration(seconds: 15));
 
       final audioPlayer = _FakePlayer()
         ..state.duration = const Duration(minutes: 10);
-      final audioController = AudioController()
+      final audioController = AudioController(args)
         ..attachForTesting(
           testPlayer: audioPlayer,
           videoDetailController: videoController,

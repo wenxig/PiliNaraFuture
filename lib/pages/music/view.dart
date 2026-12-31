@@ -561,8 +561,9 @@ class _MusicDetailPageState extends CommonDynPageState<MusicDetailPage> {
                     item.musicRelation,
                     tr('pages.music.view.buildrank_8221330c'),
                     () => Get.to(
-                      const MusicRecommendPage(),
-                      arguments: (id: controller.musicId, item: item),
+                      () => MusicRecommendPage(
+                        input: (id: controller.musicId, item: item),
+                      ),
                     ),
                   ),
                 ],

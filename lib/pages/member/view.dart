@@ -569,7 +569,7 @@ class _MemberPageState extends State<MemberPage> {
             ),
             PopupMenuItem(
               onTap: () =>
-                  Get.to(const LogPage(), arguments: LoginLogController()),
+                  Get.to(() => const LogPage(create: LoginLogController.new)),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -581,7 +581,7 @@ class _MemberPageState extends State<MemberPage> {
             ),
             PopupMenuItem(
               onTap: () =>
-                  Get.to(const LogPage(), arguments: CoinLogController()),
+                  Get.to(() => const LogPage(create: CoinLogController.new)),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -593,7 +593,7 @@ class _MemberPageState extends State<MemberPage> {
             ),
             PopupMenuItem(
               onTap: () =>
-                  Get.to(const LogPage(), arguments: ExpLogController()),
+                  Get.to(() => const LogPage(create: ExpLogController.new)),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
