@@ -69,7 +69,6 @@ import 'package:pilinarafuture/models_new/video/video_stein_edgeinfo/data.dart';
 import 'package:pilinarafuture/observability/performance.dart';
 import 'package:pilinarafuture/pages/ai_chat/controller.dart';
 import 'package:pilinarafuture/pages/audio/view.dart';
-import 'package:pilinarafuture/pages/common/publish/publish_route.dart';
 import 'package:pilinarafuture/pages/danmaku/mask/controller.dart';
 import 'package:pilinarafuture/pages/search/widgets/search_text.dart';
 import 'package:pilinarafuture/pages/sponsor_block/block_mixin.dart';
@@ -82,7 +81,6 @@ import 'package:pilinarafuture/pages/video/medialist/view.dart';
 import 'package:pilinarafuture/pages/video/note/view.dart';
 import 'package:pilinarafuture/pages/video/post_panel/view.dart';
 import 'package:pilinarafuture/pages/video/reply/controller.dart';
-import 'package:pilinarafuture/pages/video/send_danmaku/view.dart';
 import 'package:pilinarafuture/pages/video/widgets/header_control.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/data_source.dart';
@@ -964,43 +962,19 @@ class VideoDetailController extends GetxController
   ({int mode, int fontSize, Color color})? dmConfig;
   String? savedDanmaku;
 
-  /// 发送弹幕
-  Future<void> showShootDanmakuSheet() async {
-    if (plPlayerController.dmState.contains(cid.value)) {
-      SmartDialog.showToast(tr('pages.video.controller.showtoast_cfc8122c'));
-      return;
-    }
-    final isPlaying =
-        _autoPlay.value && plPlayerController.playerStatus.isPlaying;
-    if (isPlaying) {
-      await plPlayerController.pause();
-    }
-    await Get.key.currentState!.push(
-      PublishRoute(
-        pageBuilder: (buildContext, animation, secondaryAnimation) {
-          final child = SendDanmakuPanel(
-            cid: cid.value,
-            bvid: bvid,
-            progress: plPlayerController.positionInMilliseconds,
-            initialValue: savedDanmaku,
-            onSave: (danmaku) => savedDanmaku = danmaku,
-            onSuccess: (danmakuModel) {
-              savedDanmaku = null;
-              plPlayerController.danmakuController?.addDanmaku(danmakuModel);
-            },
-            dmConfig: dmConfig,
-            onSaveDmConfig: (dmConfig) => this.dmConfig = dmConfig,
-          );
-          if (plPlayerController.darkVideoPage) {
-            return Theme(data: appTheme.darkTheme, child: child);
-          }
-          return child;
-        },
-      ),
-    );
-    if (isPlaying) {
-      plPlayerController.play();
-    }
+  /// Keep an action bound to the exact source even after A → B → A.
+  bool Function() guardSource() {
+    final revision = _sourceRevision;
+    final id = cid.peek();
+    final video = bvid;
+    final player = plPlayerController;
+    return () =>
+        !_resourcesDisposed &&
+        revision == _sourceRevision &&
+        cid.peek() == id &&
+        bvid == video &&
+        identical(player, plPlayerController) &&
+        _ownsPlayback;
   }
 
   /// 播放器手动画质菜单使用：接口声明的画质列表中剔除用户屏蔽的档位，
@@ -1693,11 +1667,9 @@ class VideoDetailController extends GetxController
     final media = plPlayerController;
     final target = (bvid: bvid, cid: cid.value);
     final player = media.videoPlayerController;
+    final ownsSource = guardSource();
     bool current() =>
-        !_resourcesDisposed &&
-        cid.value == target.cid &&
-        bvid == target.bvid &&
-        identical(media, plPlayerController) &&
+        ownsSource() &&
         media.matchesVideoSource(bvid: target.bvid, cid: target.cid);
     double position() => media.positionInMilliseconds / 1000;
     final draft = _postDrafts.edit(target, position());

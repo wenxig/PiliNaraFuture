@@ -67,6 +67,7 @@ import 'package:pilinarafuture/pages/video/member/view.dart';
 import 'package:pilinarafuture/pages/video/related/view.dart';
 import 'package:pilinarafuture/pages/video/reply/controller.dart';
 import 'package:pilinarafuture/pages/video/reply/view.dart';
+import 'package:pilinarafuture/pages/video/send_danmaku/open.dart';
 import 'package:pilinarafuture/pages/video/view_point/view.dart';
 import 'package:pilinarafuture/pages/video/widgets/header_control.dart';
 import 'package:pilinarafuture/pages/video/widgets/intro_layout.dart';
@@ -2237,7 +2238,8 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
       child = PlayerFocus(
         plPlayerController: videoDetailController.plPlayerController,
         introController: introController,
-        onSendDanmaku: videoDetailController.showShootDanmakuSheet,
+        onSendDanmaku: () =>
+            videoDetailController.showShootDanmakuSheet(context),
         focusNode: playerFocusNode,
         canPlay: () {
           if (videoDetailController.autoPlay) {
@@ -2426,7 +2428,8 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
                 style: const ButtonStyle(
                   padding: WidgetStatePropertyAll(.zero),
                 ),
-                onPressed: videoDetailController.showShootDanmakuSheet,
+                onPressed: () =>
+                    videoDetailController.showShootDanmakuSheet(context),
                 child: Text(
                   tr('pages.video.view.text_cc6c505f'),
                   style: TextStyle(

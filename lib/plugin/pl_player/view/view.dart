@@ -59,6 +59,7 @@ import 'package:pilinarafuture/pages/video/controller.dart';
 import 'package:pilinarafuture/pages/video/introduction/pgc/controller.dart';
 import 'package:pilinarafuture/pages/video/introduction/ugc/controller.dart';
 import 'package:pilinarafuture/pages/video/related/controller.dart';
+import 'package:pilinarafuture/pages/video/send_danmaku/open.dart';
 import 'package:pilinarafuture/pages/video/widgets/header_control.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
 import 'package:pilinarafuture/plugin/pl_player/models/bottom_control_type.dart';
@@ -1121,7 +1122,8 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
                   'pages.video.widgets.header_control.tooltip_cc6c505f',
                 ),
                 style: danmakuStyle,
-                onPressed: videoDetailController.showShootDanmakuSheet,
+                onPressed: () =>
+                    videoDetailController.showShootDanmakuSheet(context),
                 icon: const Icon(
                   Icons.comment_outlined,
                   size: 19,
