@@ -1,6 +1,8 @@
 import 'dart:async';
 
+import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:get/get.dart';
 import 'package:pilinarafuture/app/network_feedback.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
@@ -8,7 +10,7 @@ import 'package:pilinarafuture/features/accounts/application/actions.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/features/accounts/data/device_credentials.dart';
 import 'package:pilinarafuture/features/accounts/data/records.dart';
-import 'package:pilinarafuture/http/init.dart';
+import 'package:pilinarafuture/http/client.dart';
 import 'package:pilinarafuture/http/retry_interceptor.dart';
 import 'package:pilinarafuture/http/user.dart';
 import 'package:pilinarafuture/platform/web_cookies.dart';
@@ -25,45 +27,20 @@ import 'package:pilinarafuture/utils/storage_pref.dart';
 
 /// Restore the selection synchronously, before any feature can issue a request.
 void installAccountSession() {
-  final client = Request();
-  final accountManager = AccountManager(
-    resolve: (path) => switch (ApiType.forPath(
-      path,
-      anonymous: activeAccounts.anonymity.value,
-    )) {
-      final type? => activeAccounts.get(type),
-      null => AnonymousAccount(),
-    },
-    persist: accountRecords.persist,
-    onCookieFailure: () => unawaited(
-      LoggerUtils.recordDiagnostic(
-        '账号 Cookie 保存失败',
-        const {},
-        enabled: Pref.enableLog,
+  _installInterceptors(biliHttp.api);
+  _installInterceptors(biliHttp.resources);
+  if (!kIsWeb) {
+    networkSession.watch(
+      Connectivity().onConnectivityChanged.skip(1),
+      (error, stack) => unawaited(
+        LoggerUtils.recordDiagnostic('网络状态监听失败', {
+          'errorType': error.runtimeType.toString(),
+        }, enabled: Pref.enableLog),
       ),
-    ),
-  );
-  client.installInterceptors([
-    accountManager,
-    RetryInterceptor(client.api, Pref.retryCount, Pref.retryDelay),
-    InterceptorsWrapper(
-      onError: (error, handler) {
-        if (error.type != DioExceptionType.cancel && Pref.enableLog) {
-          unawaited(
-            LoggerUtils.recordDiagnostic('网络请求失败', {
-              'method': error.requestOptions.method,
-              'statusCode': error.response?.statusCode,
-              'errorType': error.type.name,
-            }),
-          );
-        }
-        handler.next(error);
-        showNetworkFailure(error);
-      },
-    ),
-  ]);
+    );
+  }
   final devices = DeviceCredentials(
-    client,
+    biliHttp,
     AnonymousAccount(),
     onRejected: (status) => LoggerUtils.recordDiagnostic(
       '账号设备激活被拒绝',
@@ -125,5 +102,44 @@ Future<void> _changeMain(Account account) async {
     browser,
     RequestUtils.syncHistoryStatus(),
     service.refreshProfile(),
+  ]);
+}
+
+void _installInterceptors(Dio client) {
+  final accountManager = AccountManager(
+    resolve: (path) => switch (ApiType.forPath(
+      path,
+      anonymous: activeAccounts.anonymity.value,
+    )) {
+      final type? => activeAccounts.get(type),
+      null => AnonymousAccount(),
+    },
+    persist: accountRecords.persist,
+    onCookieFailure: () => unawaited(
+      LoggerUtils.recordDiagnostic(
+        '账号 Cookie 保存失败',
+        const {},
+        enabled: Pref.enableLog,
+      ),
+    ),
+  );
+  client.interceptors.addAll([
+    accountManager,
+    RetryInterceptor(client, Pref.retryCount, Pref.retryDelay),
+    InterceptorsWrapper(
+      onError: (error, handler) {
+        if (error.type != DioExceptionType.cancel && Pref.enableLog) {
+          unawaited(
+            LoggerUtils.recordDiagnostic('网络请求失败', {
+              'method': error.requestOptions.method,
+              'statusCode': error.response?.statusCode,
+              'errorType': error.type.name,
+            }),
+          );
+        }
+        handler.next(error);
+        showNetworkFailure(error);
+      },
+    ),
   ]);
 }

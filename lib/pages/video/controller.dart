@@ -25,7 +25,7 @@ import 'package:pilinarafuture/grpc/bilibili/community/service/dm/v1.pb.dart'
 import 'package:pilinarafuture/grpc/dm.dart';
 import 'package:pilinarafuture/http/browser_ua.dart';
 import 'package:pilinarafuture/http/fav.dart';
-import 'package:pilinarafuture/http/init.dart';
+import 'package:pilinarafuture/http/client.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/http/user.dart';
 import 'package:pilinarafuture/http/video.dart';
@@ -1973,7 +1973,7 @@ class VideoDetailController extends GetxController
   Future<void> getSteinEdgeInfo([int? edgeId]) async {
     steinEdgeInfo = null;
     try {
-      final res = await Request().get(
+      final res = await biliHttp.get(
         Api.storyEdge,
         queryParameters: {
           'bvid': bvid,
@@ -2488,7 +2488,7 @@ class VideoDetailController extends GetxController
 
   Future<List<double>?> _tryGetOfficialDmTrend() async {
     try {
-      final res = await Request().get(
+      final res = await biliHttp.get(
         'https://bvc.bilivideo.com/pbp/data',
         queryParameters: {
           'aid': aid,

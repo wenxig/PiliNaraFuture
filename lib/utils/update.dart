@@ -8,7 +8,7 @@ import 'package:collection/collection.dart';
 import 'package:pilinarafuture/build_config.dart';
 import 'package:pilinarafuture/common/constants.dart';
 import 'package:pilinarafuture/http/browser_ua.dart';
-import 'package:pilinarafuture/http/init.dart';
+import 'package:pilinarafuture/http/client.dart';
 import 'package:pilinarafuture/utils/accounts/account.dart';
 import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
@@ -95,7 +95,7 @@ abstract final class Update {
     final String? url = manifestAsset['browser_download_url']?.toString();
     if (url == null || url.isEmpty) return null;
 
-    final manifestRes = await Request().get(
+    final manifestRes = await biliHttp.get(
       url,
       options: Options(
         headers: {'user-agent': BrowserUa.mob},
@@ -131,7 +131,7 @@ abstract final class Update {
     SmartDialog.dismiss();
     try {
       final includePreRelease = prefs.read(K.preReleaseUpdate);
-      final res = await Request().get(
+      final res = await biliHttp.get(
         includePreRelease ? Constants.releasesApi : '${Constants.releasesApi}/latest',
         options: Options(
           headers: {'user-agent': BrowserUa.mob},

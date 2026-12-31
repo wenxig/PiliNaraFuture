@@ -3,7 +3,7 @@ import 'package:pilinarafuture/pages/mine/view.dart';
 import 'package:pilinarafuture/pages/main/destination_icons.dart';
 import 'package:pilinarafuture/common/app_motion.dart';
 import 'package:pilinarafuture/http/network_proxy.dart';
-import 'package:pilinarafuture/http/init.dart';
+import 'package:pilinarafuture/http/client.dart';
 import 'package:pilinarafuture/utils/write_buffer.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/utils/extension/size_ext.dart';
@@ -108,7 +108,7 @@ class _MainAppState extends PopScopeState<MainApp>
       CoalescingWriter.flushAll();
     }
     if (state == AppLifecycleState.resumed) {
-      if (NetworkProxy.current.mode == .system) Request.refreshProxy();
+      if (NetworkProxy.current.mode == .system) networkSession.refreshProxy();
       _mainController
         ..checkUnreadDynamic()
         ..checkDefaultSearch(true)

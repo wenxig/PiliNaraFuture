@@ -11,7 +11,7 @@ import 'package:hashlib/hashlib.dart' show sha3_384, sha3_512, blake2b512;
 import 'package:pilinarafuture/common/constants.dart';
 import 'package:pilinarafuture/http/api.dart';
 import 'package:pilinarafuture/http/browser_ua.dart';
-import 'package:pilinarafuture/http/init.dart';
+import 'package:pilinarafuture/http/client.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/models/common/account_type.dart';
 import 'package:pilinarafuture/models/common/live/live_contribution_rank_type.dart';
@@ -54,7 +54,7 @@ abstract final class LiveHttp {
     String replayDmid = '',
   }) async {
     String csrf = activeAccounts.main.csrf;
-    final res = await Request().post(
+    final res = await biliHttp.post(
       Api.sendLiveMsg,
       queryParameters: await WbiSign.makSign({'web_location': 444.8}),
       data: FormData.fromMap({
@@ -90,7 +90,7 @@ abstract final class LiveHttp {
     int? qn,
     bool onlyAudio = false,
   }) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.liveRoomInfo,
       queryParameters: await WbiSign.makSign({
         'room_id': roomId,
@@ -112,7 +112,7 @@ abstract final class LiveHttp {
   static Future<LoadingState<RoomInfoH5Data>> liveRoomInfoH5({
     required Object roomId,
   }) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.liveRoomInfoH5,
       queryParameters: {'room_id': roomId},
     );
@@ -123,7 +123,7 @@ abstract final class LiveHttp {
     required bool showMedal,
     required Object roomId,
   }) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.liveRoomDmPrefetch,
       queryParameters: {'roomid': roomId},
       options: Options(
@@ -143,7 +143,7 @@ abstract final class LiveHttp {
   static Future<LoadingState<LiveDmInfoData>> liveRoomGetDanmakuToken({
     required Object roomId,
   }) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.liveRoomDmToken,
       queryParameters: await WbiSign.makSign({
         'id': roomId,
@@ -156,7 +156,7 @@ abstract final class LiveHttp {
   static Future<LoadingState<List<LiveEmoteDatum>?>> getLiveEmoticons({
     required int roomId,
   }) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.getLiveEmoticons,
       queryParameters: {
         'platform': 'pc',
@@ -194,7 +194,7 @@ abstract final class LiveHttp {
       'statistics': Constants.statisticsApp,
     };
     AppSign.appSign(params);
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.liveFeedIndex,
       queryParameters: params,
       options: Options(
@@ -222,7 +222,7 @@ abstract final class LiveHttp {
   }
 
   static Future<LoadingState<LiveFollowData>> liveFollow(int page) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.liveFollow,
       queryParameters: {
         'page': page,
@@ -269,7 +269,7 @@ abstract final class LiveHttp {
       'statistics': Constants.statisticsApp,
     };
     AppSign.appSign(params);
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.liveSecondList,
       queryParameters: params,
       options: Options(
@@ -312,7 +312,7 @@ abstract final class LiveHttp {
       'statistics': Constants.statisticsApp,
     };
     AppSign.appSign(params);
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.liveAreaList,
       queryParameters: params,
     );
@@ -339,7 +339,7 @@ abstract final class LiveHttp {
       'statistics': Constants.statisticsApp,
     };
     AppSign.appSign(params);
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.getLiveFavTag,
       queryParameters: params,
     );
@@ -372,7 +372,7 @@ abstract final class LiveHttp {
       'statistics': Constants.statisticsApp,
     };
     AppSign.appSign(data);
-    final res = await Request().post(
+    final res = await biliHttp.post(
       Api.setLiveFavTag,
       data: data,
       options: Options(contentType: Headers.formUrlEncodedContentType),
@@ -402,7 +402,7 @@ abstract final class LiveHttp {
       'statistics': Constants.statisticsApp,
     };
     AppSign.appSign(params);
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.liveRoomAreaList,
       queryParameters: params,
     );
@@ -438,7 +438,7 @@ abstract final class LiveHttp {
     AppSign.appSign(params);
     // 绕过 Dio 的 queryParameters 编码（会把空格变成 +）
     // 复用 AppSign.makeQuery 保证排序、编码与签名计算完全一致（空格→%20）
-    final res = await Request().get(
+    final res = await biliHttp.get(
       '${Api.liveSearch}?${AppSign.makeQuery(params)}',
     );
     return res.payload(LiveSearchData.fromJson);
@@ -447,7 +447,7 @@ abstract final class LiveHttp {
   static Future<LoadingState<LiveInfoByUserData>> getLiveInfoByUser(
     Object roomId,
   ) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.getLiveInfoByUser,
       queryParameters: await WbiSign.makSign({
         'room_id': roomId,
@@ -464,7 +464,7 @@ abstract final class LiveHttp {
     required int level,
   }) async {
     final csrf = activeAccounts.main.csrf;
-    final res = await Request().post(
+    final res = await biliHttp.post(
       Api.liveSetSilent,
       data: {
         'type': type,
@@ -481,7 +481,7 @@ abstract final class LiveHttp {
     required String keyword,
   }) async {
     final csrf = activeAccounts.main.csrf;
-    final res = await Request().post(
+    final res = await biliHttp.post(
       Api.addShieldKeyword,
       data: {
         'keyword': keyword,
@@ -497,7 +497,7 @@ abstract final class LiveHttp {
     required String keyword,
   }) async {
     final csrf = activeAccounts.main.csrf;
-    final res = await Request().post(
+    final res = await biliHttp.post(
       Api.delShieldKeyword,
       data: {
         'keyword': keyword,
@@ -515,7 +515,7 @@ abstract final class LiveHttp {
     required int type,
   }) async {
     final csrf = activeAccounts.main.csrf;
-    final res = await Request().post(
+    final res = await biliHttp.post(
       Api.liveShieldUser,
       data: {
         'uid': uid,
@@ -535,7 +535,7 @@ abstract final class LiveHttp {
     required Object uid,
     Object? anchorId,
   }) async {
-    final res = await Request().post(
+    final res = await biliHttp.post(
       Api.liveLikeReport,
       data: await WbiSign.makSign({
         'click_time': clickTime,
@@ -554,7 +554,7 @@ abstract final class LiveHttp {
   static Future<LoadingState<SuperChatData>> superChatMsg(
     int roomId,
   ) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.superChatMsg,
       queryParameters: {
         'room_id': roomId,
@@ -597,7 +597,7 @@ abstract final class LiveHttp {
       'csrf': csrf,
       'visit_id': '',
     };
-    final res = await Request().post(
+    final res = await biliHttp.post(
       Api.liveDmReport,
       data: data,
       options: Options(contentType: Headers.formUrlEncodedContentType),
@@ -615,7 +615,7 @@ abstract final class LiveHttp {
       RoomBoard.popular => Api.livePopularRank,
       RoomBoard.views => Api.liveViews,
     };
-    final res = await Request().get(
+    final res = await biliHttp.get(
       url,
       queryParameters: {
         'ruid': ruid,
@@ -641,7 +641,7 @@ abstract final class LiveHttp {
     required int page,
     required LiveContributionRankType type,
   }) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.liveContributionRank,
       queryParameters: await WbiSign.makSign({
         'ruid': ruid,
@@ -667,7 +667,7 @@ abstract final class LiveHttp {
     required String token,
   }) async {
     final csrf = activeAccounts.main.csrf;
-    final res = await Request().post(
+    final res = await biliHttp.post(
       Api.superChatReport,
       data: {
         'id': id,
@@ -692,7 +692,7 @@ abstract final class LiveHttp {
   static Future<LoadingState<MedalWallData>> liveMedalWall({
     required Object mid,
   }) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.liveMedalWall,
       queryParameters: {'target_id': mid},
     );
@@ -830,7 +830,7 @@ abstract final class LiveHttp {
     AppSign.appSign(data);
 
     try {
-      final res = await Request().post(
+      final res = await biliHttp.post(
         Api.mobileHeartBeat,
         data: data,
         options: Options(
@@ -874,7 +874,7 @@ abstract final class LiveHttp {
       'page': page,
     };
     AppSign.appSign(params);
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.liveFeedback,
       queryParameters: params,
     );
@@ -882,7 +882,7 @@ abstract final class LiveHttp {
   }
 
   static Future<LoadingState<String?>> liveMedalName(Object uid) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.liveMasterInfo,
       queryParameters: {'uid': uid},
     );
@@ -895,7 +895,7 @@ abstract final class LiveHttp {
     Object? roomId,
     Object? targetId, // ruid
   }) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.fansMedalPanel,
       queryParameters: {
         'page': page,
@@ -911,7 +911,7 @@ abstract final class LiveHttp {
     required Object uid,
     required Object upId,
   }) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.userMedalInfo,
       queryParameters: {
         'uid': uid,
@@ -925,7 +925,7 @@ abstract final class LiveHttp {
     required Object medalId,
   }) async {
     final csrf = activeAccounts.main.csrf;
-    final res = await Request().post(
+    final res = await biliHttp.post(
       Api.wearFansMedal,
       data: {
         'medal_id': medalId,
@@ -941,7 +941,7 @@ abstract final class LiveHttp {
 
   static Future<LoadingState<void>> takeOffFansMedal() async {
     final csrf = activeAccounts.main.csrf;
-    final res = await Request().post(
+    final res = await biliHttp.post(
       Api.takeOffFansMedal,
       data: {
         'target_id': 0,
@@ -958,7 +958,7 @@ abstract final class LiveHttp {
     required Object medalId,
   }) async {
     final csrf = activeAccounts.main.csrf;
-    final res = await Request().post(
+    final res = await biliHttp.post(
       Api.delFansMedal,
       data: {
         'medal_id': medalId,
@@ -971,7 +971,7 @@ abstract final class LiveHttp {
   }
 
   static Future<LoadingState<ConfigPlusData>> liveConfigPlugs() async {
-    final res = await Request().get(Api.liveConfigPlugs);
+    final res = await biliHttp.get(Api.liveConfigPlugs);
     return res.payload(ConfigPlusData.fromJson);
   }
 
@@ -980,7 +980,7 @@ abstract final class LiveHttp {
     required int status,
   }) async {
     final csrf = activeAccounts.main.csrf;
-    final res = await Request().post(
+    final res = await biliHttp.post(
       Api.liveEditPlugs,
       data: {
         'key': key,

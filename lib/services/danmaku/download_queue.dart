@@ -10,7 +10,7 @@ import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
 import 'package:pilinarafuture/grpc/bilibili/community/service/dm/v1.pb.dart'
     hide Response;
-import 'package:pilinarafuture/http/init.dart';
+import 'package:pilinarafuture/http/client.dart';
 import 'package:pilinarafuture/http/retry_interceptor.dart';
 import 'package:pilinarafuture/services/danmaku/archive.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
@@ -196,7 +196,7 @@ class DanmakuDownloadQueue extends ChangeNotifier {
     );
     final response = cdn
         ? await _cdn.get(path, options: options)
-        : await Request().get(path, options: options, queryParameters: query);
+        : await biliHttp.get(path, options: options, queryParameters: query);
     return archivePayload(response, cdn: cdn);
   }
 

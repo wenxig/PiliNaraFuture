@@ -1,6 +1,6 @@
 import 'package:pilinarafuture/http/transport/response.dart';
 import 'package:pilinarafuture/http/api.dart';
-import 'package:pilinarafuture/http/init.dart';
+import 'package:pilinarafuture/http/client.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/models_new/music/bgm_detail.dart';
 import 'package:pilinarafuture/models_new/music/bgm_recommend_list.dart';
@@ -10,7 +10,7 @@ import 'package:dio/dio.dart';
 
 abstract final class MusicHttp {
   static Future<LoadingState<MusicDetail>> bgmDetail(String musicId) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.bgmDetail,
       queryParameters: await WbiSign.makSign({
         'music_id': musicId,
@@ -24,7 +24,7 @@ abstract final class MusicHttp {
     String musicId,
     bool hasLike,
   ) async {
-    final res = await Request().post(
+    final res = await biliHttp.post(
       Api.wishUpdate,
       data: {
         'music_id': musicId,
@@ -39,7 +39,7 @@ abstract final class MusicHttp {
   static Future<LoadingState<List<BgmRecommend>?>> bgmRecommend(
     String musicId,
   ) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.bgmRecommend,
       queryParameters: {
         'music_id': musicId,

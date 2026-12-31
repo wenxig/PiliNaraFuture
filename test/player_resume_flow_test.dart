@@ -4,7 +4,7 @@ import 'dart:typed_data';
 import 'package:pilinarafuture/http/api.dart';
 import 'package:pilinarafuture/http/endpoint.dart';
 import 'package:pilinarafuture/http/sponsor_block_api.dart';
-import 'package:pilinarafuture/http/init.dart';
+import 'package:pilinarafuture/http/client.dart';
 import 'package:pilinarafuture/models/common/account_type.dart';
 import 'package:pilinarafuture/models/common/sponsor_block/segment_model.dart';
 import 'package:pilinarafuture/models/common/sponsor_block/segment_type.dart';
@@ -200,8 +200,7 @@ void main() {
     localBoxes.video = await Hive.openBox('video', bytes: Uint8List(0));
     localBoxes.localCache = await Hive.openBox('localCache', bytes: Uint8List(0));
     await localBoxes.setting.put(SettingBoxKey.showSeekPreview, false);
-    Request();
-    Request.dio.interceptors
+    biliHttp.api.interceptors
       ..clear()
       ..add(
         InterceptorsWrapper(
@@ -248,7 +247,7 @@ void main() {
     playInfoRequested = Completer<void>();
   });
   tearDownAll(() async {
-    Request.dio.close(force: true);
+    await networkSession.close();
     await Hive.close();
   });
 

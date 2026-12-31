@@ -1,6 +1,6 @@
 import 'package:pilinarafuture/http/transport/response.dart';
 import 'package:pilinarafuture/http/api.dart';
-import 'package:pilinarafuture/http/init.dart';
+import 'package:pilinarafuture/http/client.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/models_new/danmaku/post.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
@@ -18,7 +18,7 @@ abstract final class DanmakuHttp {
       return const Failure('评分必须为 2 到 10 的偶数');
     }
 
-    final response = await Request().post(
+    final response = await biliHttp.post(
       Api.gradeDanmaku,
       data: {
         'aid': aid,
@@ -92,7 +92,7 @@ abstract final class DanmakuHttp {
       // 'access_key': access_key,
     };
 
-    final res = await Request().post(
+    final res = await biliHttp.post(
       Api.shootDanmaku,
       data: data,
       options: Options(contentType: Headers.formUrlEncodedContentType),
@@ -105,7 +105,7 @@ abstract final class DanmakuHttp {
     int cid,
     Iterable<int> ids,
   ) async {
-    final response = await Request().get(
+    final response = await biliHttp.get(
       Api.danmakuLikeStats,
       queryParameters: {'oid': cid, 'ids': ids.join(',')},
       options: Options(extra: {'account': activeAccounts.main}),
@@ -143,7 +143,7 @@ abstract final class DanmakuHttp {
       'statistics': '{"appId":100,"platform":5,"abtest":"","version":""}',
       'csrf': activeAccounts.main.csrf,
     };
-    final res = await Request().post(
+    final res = await biliHttp.post(
       Api.danmakuLike,
       data: data,
       options: Options(contentType: Headers.formUrlEncodedContentType),
@@ -172,7 +172,7 @@ abstract final class DanmakuHttp {
       'statistics': '{"appId":100,"platform":5,"abtest":"","version":""}',
       'csrf': activeAccounts.main.csrf,
     };
-    final res = await Request().post(
+    final res = await biliHttp.post(
       Api.danmakuReport,
       data: data,
       options: Options(contentType: Headers.formUrlEncodedContentType),
@@ -202,7 +202,7 @@ abstract final class DanmakuHttp {
       'type': 1,
       'csrf': activeAccounts.main.csrf,
     };
-    final res = await Request().post(
+    final res = await biliHttp.post(
       Api.danmakuRecall,
       data: data,
       options: Options(contentType: Headers.formUrlEncodedContentType),

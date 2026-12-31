@@ -4,7 +4,7 @@ import 'package:pilinarafuture/settings/settings.dart';
 import 'dart:async' show Future, unawaited;
 import 'dart:ui' as ui;
 
-import 'package:pilinarafuture/http/init.dart';
+import 'package:pilinarafuture/http/client.dart';
 import 'package:pilinarafuture/models_new/video/video_play_info/dm_mask.dart';
 import 'package:pilinarafuture/pages/danmaku/mask/parser.dart';
 import 'package:pilinarafuture/utils/accounts/account.dart';
@@ -379,7 +379,7 @@ final class DanmakuMaskController {
     int end,
     CancelToken cancelToken,
   ) async {
-    final response = await Request().get<List<int>>(
+    final response = await biliHttp.get<List<int>>(
       url,
       resource: true,
       options: Options(

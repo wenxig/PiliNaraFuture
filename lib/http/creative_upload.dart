@@ -21,7 +21,7 @@ class UploadResult {
 /// B 站 Web 投稿流程（自己的账号传自己的视频）。
 ///
 /// preupload → init(uploads) → 分片 PUT → finish(parts) → add/v3 提交。
-/// **独立 Dio**：不复用 Request.dio（避免 B 站拦截器与 WBI 签名影响
+/// **独立 Dio**：不复用 biliHttp.api（避免 B 站拦截器与 WBI 签名影响
 /// member.bilibili.com / upos CDN 的请求），只从当前账号取 Cookie 与 csrf。
 /// 不伪造任何身份、不绕过任何审核或权限。
 ///

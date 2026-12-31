@@ -6,7 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:hive_ce/hive.dart';
 import 'package:pilinarafuture/http/api.dart';
-import 'package:pilinarafuture/http/init.dart';
+import 'package:pilinarafuture/http/client.dart';
 import 'package:pilinarafuture/models/common/account_type.dart';
 import 'package:pilinarafuture/models/user/info.dart';
 import 'package:pilinarafuture/pages/mine/controller.dart';
@@ -34,8 +34,7 @@ void main() {
     localBoxes.userInfo = await Hive.openBox<UserInfoData>('userInfo');
     // Exercise only the profile header.
     await localBoxes.setting.put(SettingBoxKey.mineTabs, [-1]);
-    Request();
-    Request.dio.interceptors.add(
+    biliHttp.api.interceptors.add(
       InterceptorsWrapper(
         onRequest: (options, handler) async {
           final profile = options.path == Api.userInfo;

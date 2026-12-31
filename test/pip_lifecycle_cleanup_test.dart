@@ -2,7 +2,7 @@ import 'package:pilinarafuture/features/accounts/application/selection.dart';
 
 import 'dart:io';
 
-import 'package:pilinarafuture/http/init.dart';
+import 'package:pilinarafuture/http/client.dart';
 import 'package:pilinarafuture/models/common/video/video_type.dart';
 import 'package:pilinarafuture/models_new/download/bili_download_entry_info.dart';
 import 'package:pilinarafuture/models_new/download/download_playback.dart';
@@ -225,8 +225,7 @@ void main() {
     );
     await localBoxes.setting.put(SettingBoxKey.enableOnlineTotal, true);
     await localBoxes.setting.put(SettingBoxKey.showSeekPreview, false);
-    Request();
-    Request.dio.interceptors
+    biliHttp.api.interceptors
       ..clear()
       ..add(
         InterceptorsWrapper(
@@ -256,7 +255,7 @@ void main() {
           'dev.flutter.pigeon.wakelock_plus_platform_interface.WakelockPlusApi.toggle',
           null,
         );
-    Request.dio.close(force: true);
+    await networkSession.close();
     await Hive.close();
     await tempDir.delete(recursive: true);
   });

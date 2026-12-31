@@ -4,7 +4,7 @@ import 'package:pilinarafuture/http/constants.dart';
 import 'package:pilinarafuture/http/api.dart';
 import 'package:pilinarafuture/http/endpoint.dart';
 import 'package:pilinarafuture/http/browser_ua.dart';
-import 'package:pilinarafuture/http/init.dart';
+import 'package:pilinarafuture/http/client.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/models/common/search/search_type.dart';
 import 'package:pilinarafuture/models/search/result.dart';
@@ -25,7 +25,7 @@ abstract final class SearchHttp {
   static Future<LoadingState<SearchSuggestModel>> searchSuggest({
     required String term,
   }) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.searchSuggest,
       queryParameters: await WbiSign.makSign({
         'term': term,
@@ -101,7 +101,7 @@ abstract final class SearchHttp {
       'web_location': 1430654,
       'gaia_vtoken': ?gaiaVtoken,
     });
-    final res = await Request().get(
+    final res = await biliHttp.get(
       searchType.api,
       queryParameters: params,
       options: Options(
@@ -177,7 +177,7 @@ abstract final class SearchHttp {
       ],
     ];
     try {
-      final res = await Request().get(
+      final res = await biliHttp.get(
         Api.pgcInfo,
         queryParameters: {
           'season_id': ?seasonId,
@@ -216,7 +216,7 @@ abstract final class SearchHttp {
     dynamic seasonId,
     dynamic epId,
   }) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.pugvInfo,
       queryParameters: {
         'season_id': ?seasonId,
@@ -230,7 +230,7 @@ abstract final class SearchHttp {
     int limit = 30,
     bool needsTop = false,
   }) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.searchTrending,
       queryParameters: {
         'limit': limit,
@@ -242,7 +242,7 @@ abstract final class SearchHttp {
   }
 
   static Future<LoadingState<SearchRcmdData>> searchRecommend() async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.searchRecommend,
       queryParameters: {
         'build': 8430300,
@@ -263,7 +263,7 @@ abstract final class SearchHttp {
     String content = '',
     required int pageNum,
   }) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.topicPubSearch,
       queryParameters: {
         'keywords': keywords,

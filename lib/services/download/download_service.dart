@@ -6,7 +6,7 @@ import 'dart:io' show Directory, File;
 
 import 'package:pilinarafuture/grpc/dm.dart';
 import 'package:pilinarafuture/http/download.dart';
-import 'package:pilinarafuture/http/init.dart';
+import 'package:pilinarafuture/http/client.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/http/sponsor_block.dart';
 import 'package:pilinarafuture/http/video.dart';
@@ -458,7 +458,7 @@ class DownloadService extends GetxService {
       if (file != null) {
         await file.copy(filePath);
       } else {
-        await Request.resourceDio.download(entry.cover, filePath);
+        await biliHttp.resources.download(entry.cover, filePath);
       }
       return true;
     } catch (_) {

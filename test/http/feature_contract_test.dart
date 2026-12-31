@@ -7,7 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/http/api.dart';
-import 'package:pilinarafuture/http/init.dart';
+import 'package:pilinarafuture/http/client.dart';
 import 'package:pilinarafuture/http/member.dart';
 import 'package:pilinarafuture/http/reply.dart';
 import 'package:pilinarafuture/features/video/data/parts.dart';
@@ -24,8 +24,7 @@ void main() {
     temp = await Directory.systemTemp.createTemp('feature-contract-');
     Hive.init(temp.path);
     localBoxes.setting = await Hive.openBox('setting');
-    Request();
-    Request.dio.interceptors.add(
+    biliHttp.api.interceptors.add(
       InterceptorsWrapper(
         onRequest: (options, handler) {
           requests.add(options);
@@ -36,7 +35,7 @@ void main() {
   });
   setUp(requests.clear);
   tearDownAll(() async {
-    Request.dio.close(force: true);
+    await networkSession.close();
     await Hive.close();
     await temp.delete(recursive: true);
   });
@@ -98,7 +97,7 @@ void main() {
     'parts are one-based, with CID validation and rotated dimensions',
     () async {
       final videoParts = VideoParts(
-        Request(),
+        biliHttp,
         account: () => activeAccounts.heartbeat,
       );
       body = {

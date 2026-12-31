@@ -2,7 +2,7 @@ import 'package:pilinarafuture/http/transport/codec.dart';
 import 'dart:typed_data' show Uint8List;
 
 import 'package:pilinarafuture/common/constants.dart';
-import 'package:pilinarafuture/http/init.dart';
+import 'package:pilinarafuture/http/client.dart';
 import 'package:pilinarafuture/models/common/enum_with_label.dart';
 import 'package:pilinarafuture/utils/accounts/account.dart';
 import 'package:pilinarafuture/utils/extension/string_ext.dart';
@@ -81,7 +81,7 @@ abstract final class SubtitleUtils {
   }
 
   static Future<Uint8List?> getSubtitle(String url) async {
-    final res = await Request.resourceDio.get<Uint8List>(
+    final res = await biliHttp.resources.get<Uint8List>(
       url.http2https,
       options: Options(
         responseType: .bytes,

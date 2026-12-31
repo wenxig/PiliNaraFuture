@@ -4,7 +4,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:pilinarafuture/http/api.dart';
-import 'package:pilinarafuture/http/init.dart';
+import 'package:pilinarafuture/http/client.dart';
 import 'package:pilinarafuture/storage/boxes.dart';
 import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:pilinarafuture/utils/utils.dart';
@@ -73,7 +73,7 @@ abstract final class WbiSign {
   }
 
   static Future<String> _getWbiKeys() async {
-    final resp = await Request().get(Api.userInfo);
+    final resp = await biliHttp.get(Api.userInfo);
     try {
       final wbiUrls = resp.data['data']['wbi_img'];
 

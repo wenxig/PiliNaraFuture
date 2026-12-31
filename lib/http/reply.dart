@@ -1,7 +1,7 @@
 import 'package:pilinarafuture/http/transport/response.dart';
 import 'package:pilinarafuture/common/constants.dart';
 import 'package:pilinarafuture/http/api.dart';
-import 'package:pilinarafuture/http/init.dart';
+import 'package:pilinarafuture/http/client.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/models_new/emote/data.dart';
 import 'package:pilinarafuture/models_new/emote/package.dart';
@@ -27,7 +27,7 @@ abstract final class ReplyHttp {
     int sort = 1,
   }) async {
     final res = !isLogin
-        ? await Request().get(
+        ? await biliHttp.get(
             '${Api.replyList}/main',
             queryParameters: {
               'oid': oid,
@@ -38,7 +38,7 @@ abstract final class ReplyHttp {
             },
             options: !isLogin ? options : null,
           )
-        : await Request().get(
+        : await biliHttp.get(
             Api.replyList,
             queryParameters: {
               'oid': oid,
@@ -60,7 +60,7 @@ abstract final class ReplyHttp {
     required int type,
     bool isCheck = false,
   }) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.replyReplyList,
       queryParameters: {
         'oid': oid,
@@ -90,7 +90,7 @@ abstract final class ReplyHttp {
     required int oid,
     required int rpid,
   }) async {
-    final res = await Request().post(
+    final res = await biliHttp.post(
       Api.hateReply,
       data: {
         'type': type,
@@ -111,7 +111,7 @@ abstract final class ReplyHttp {
     required int rpid,
     required int action,
   }) async {
-    final res = await Request().post(
+    final res = await biliHttp.post(
       Api.likeReply,
       data: {
         'type': type,
@@ -128,7 +128,7 @@ abstract final class ReplyHttp {
   static Future<LoadingState<List<Package>?>> getEmoteList({
     String? business,
   }) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.myEmote,
       queryParameters: {
         'business': business ?? 'reply',
@@ -146,7 +146,7 @@ abstract final class ReplyHttp {
     required Object rpid,
     required bool isUpTop,
   }) async {
-    final res = await Request().post(
+    final res = await biliHttp.post(
       Api.replyTop,
       data: {
         'oid': oid,
@@ -167,7 +167,7 @@ abstract final class ReplyHttp {
     bool banUid = true,
     String? reasonDesc,
   }) async {
-    final res = await Request().post(
+    final res = await biliHttp.post(
       Api.replyReport,
       data: {
         'add_blacklist': banUid,
@@ -191,7 +191,7 @@ abstract final class ReplyHttp {
     required Object oid,
     required Object type,
   }) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.replyInteraction,
       queryParameters: {
         'oid': oid,
@@ -207,7 +207,7 @@ abstract final class ReplyHttp {
     required int type,
     required int action,
   }) async {
-    final res = await Request().post(
+    final res = await biliHttp.post(
       Api.replySubjectModify,
       data: {
         'oid': oid,

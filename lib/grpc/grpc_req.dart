@@ -6,7 +6,7 @@ import 'dart:typed_data';
 
 import 'package:pilinarafuture/grpc/bilibili/rpc.pb.dart';
 import 'package:pilinarafuture/http/constants.dart';
-import 'package:pilinarafuture/http/init.dart';
+import 'package:pilinarafuture/http/client.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/grpc/framing.dart';
 import 'package:pilinarafuture/http/transport/response.dart';
@@ -45,7 +45,7 @@ abstract final class GrpcReq {
     T Function(Uint8List) grpcParser,
     bool isolate,
   ) async {
-    final response = await Request().post<Uint8List>(
+    final response = await biliHttp.post<Uint8List>(
       HttpString.appBaseUrl + url,
       data: GrpcFrame.encode(request.writeToBuffer()),
       options: options,

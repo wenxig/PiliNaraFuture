@@ -1,7 +1,7 @@
 import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:pilinarafuture/http/init.dart';
+import 'package:pilinarafuture/http/client.dart';
 import 'package:pilinarafuture/http/network_proxy.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/settings/settings.dart';
@@ -65,7 +65,7 @@ class _NetworkProxyDialogState extends State<NetworkProxyDialog> {
           K.proxyBypass.to(bypass.trim()),
         ],
       ]);
-      await Request.refreshProxy();
+      await networkSession.refreshProxy();
       if (mounted) Navigator.pop(context, true);
     } catch (_) {
       error = tr('proxy.failed');

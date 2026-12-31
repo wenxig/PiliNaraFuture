@@ -6,7 +6,7 @@ import 'package:dio/dio.dart';
 
 /// 规则引擎专用 HTTP 层。
 ///
-/// **独立 Dio 实例**，不复用项目的 Request.dio —— 后者会注入 B 站
+/// **独立 Dio 实例**，不复用项目的 biliHttp.api —— 后者会注入 B 站
 /// 拦截器 / WBI 签名 / 账号 Cookie，规则请求是任意第三方域名，
 /// 必须完全隔离，也绝不把 B 站登录态发给规则站点。
 class RuleReply {

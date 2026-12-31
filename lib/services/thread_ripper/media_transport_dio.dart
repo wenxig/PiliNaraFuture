@@ -1,10 +1,10 @@
 /// The production [MediaTransport]: ranged GETs over a dedicated dio instance.
 ///
-/// Kept separate from `Request.resourceDio` on purpose (deviation note):
+/// Kept separate from `biliHttp.resources` on purpose (deviation note):
 /// - the shared instance carries a retry interceptor and the account/cookie
 ///   interceptor; media chunks need neither, and the scheduler runs its own
 ///   per-piece retry policy (MAX_TRIES), so double retries would distort it;
-/// - `Request.dio`'s `validateStatus` and `responseDecoder` assume API
+/// - `biliHttp.api`'s `validateStatus` and `responseDecoder` assume API
 ///   payloads; media must come back as untouched bytes with every status
 ///   (classification happens in classifyResponse, like the browser's
 ///   fetch()),

@@ -12,7 +12,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pilinarafuture/grpc/bilibili/community/service/dm/v1.pb.dart';
 import 'package:pilinarafuture/http/dynamics.dart';
 import 'package:pilinarafuture/http/danmaku.dart';
-import 'package:pilinarafuture/http/init.dart';
+import 'package:pilinarafuture/http/client.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/models/dynamics/vote_model.dart';
 import 'package:pilinarafuture/plugin/pl_player/controller.dart';
@@ -47,7 +47,7 @@ class _FeaturedDanmakuOverlayState extends State<FeaturedDanmakuOverlay> {
 
   Future<void> load() async {
     try {
-      final response = await Request().get(
+      final response = await biliHttp.get(
         Api.danmakuView,
         queryParameters: {'type': 1, 'pid': widget.aid, 'oid': widget.cid},
         options: Options(

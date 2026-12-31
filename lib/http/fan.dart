@@ -1,6 +1,6 @@
 import 'package:pilinarafuture/http/api.dart';
 import 'package:pilinarafuture/http/error_msg.dart';
-import 'package:pilinarafuture/http/init.dart';
+import 'package:pilinarafuture/http/client.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/models_new/follow/data.dart';
 
@@ -11,7 +11,7 @@ abstract final class FanHttp {
     int ps = 20,
     String? orderType,
   }) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.fans,
       queryParameters: {
         'vmid': vmid,

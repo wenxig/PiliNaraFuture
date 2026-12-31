@@ -5,7 +5,7 @@ import 'dart:typed_data';
 
 import 'package:pilinarafuture/grpc/bilibili/app/listener/v1.pb.dart'
     show PlaylistSource;
-import 'package:pilinarafuture/http/init.dart';
+import 'package:pilinarafuture/http/client.dart';
 import 'package:pilinarafuture/models/common/video/base_quality.dart';
 import 'package:pilinarafuture/models/common/video/video_type.dart';
 import 'package:pilinarafuture/models/video/play/url.dart';
@@ -111,8 +111,7 @@ void main() {
     localBoxes.video = await Hive.openBox('video', bytes: Uint8List(0));
     localBoxes.localCache = await Hive.openBox('localCache', bytes: Uint8List(0));
     await localBoxes.setting.put(SettingBoxKey.showSeekPreview, false);
-    Request();
-    Request.dio.interceptors
+    biliHttp.api.interceptors
       ..clear()
       ..add(
         InterceptorsWrapper(
@@ -131,7 +130,7 @@ void main() {
   });
 
   tearDownAll(() async {
-    Request.dio.close(force: true);
+    await networkSession.close();
     await Hive.close();
   });
 

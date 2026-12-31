@@ -1,7 +1,7 @@
 import 'package:pilinarafuture/http/transport/response.dart';
 import 'package:pilinarafuture/http/api.dart';
 import 'package:pilinarafuture/http/endpoint.dart';
-import 'package:pilinarafuture/http/init.dart';
+import 'package:pilinarafuture/http/client.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/models/common/pgc_review_type.dart';
 import 'package:pilinarafuture/models_new/pgc/pgc_index_condition/data.dart';
@@ -21,7 +21,7 @@ abstract final class PgcHttp {
     type,
     indexType,
   }) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.pgcIndexResult,
       queryParameters: {
         ...params,
@@ -40,7 +40,7 @@ abstract final class PgcHttp {
     required Object type,
     Object? indexType,
   }) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.pgcIndexCondition,
       queryParameters: {
         'season_type': ?seasonType,
@@ -55,7 +55,7 @@ abstract final class PgcHttp {
     int? page,
     int? indexType,
   }) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.pgcIndexResult,
       queryParameters: {
         'st': 1,
@@ -87,7 +87,7 @@ abstract final class PgcHttp {
     required int before,
     required int after,
   }) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.pgcTimeline,
       queryParameters: {
         'types': types,
@@ -104,7 +104,7 @@ abstract final class PgcHttp {
     int sort = 0,
     String? next,
   }) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       type.api,
       queryParameters: {
         'media_id': mediaId,
@@ -121,7 +121,7 @@ abstract final class PgcHttp {
     required Object mediaId,
     required Object reviewId,
   }) async {
-    final res = await Request().post(
+    final res = await biliHttp.post(
       Api.pgcReviewLike,
       data: {
         'media_id': mediaId,
@@ -138,7 +138,7 @@ abstract final class PgcHttp {
     required Object mediaId,
     required Object reviewId,
   }) async {
-    final res = await Request().post(
+    final res = await biliHttp.post(
       Api.pgcReviewDislike,
       data: {
         'media_id': mediaId,
@@ -157,7 +157,7 @@ abstract final class PgcHttp {
     required String content,
     bool shareFeed = false,
   }) async {
-    final res = await Request().post(
+    final res = await biliHttp.post(
       Api.pgcReviewPost,
       data: {
         'media_id': mediaId,
@@ -177,7 +177,7 @@ abstract final class PgcHttp {
     required String content,
     required reviewId,
   }) async {
-    final res = await Request().post(
+    final res = await biliHttp.post(
       Api.pgcReviewMod,
       data: {
         'media_id': mediaId,
@@ -195,7 +195,7 @@ abstract final class PgcHttp {
     required Object mediaId,
     required Object reviewId,
   }) async {
-    final res = await Request().post(
+    final res = await biliHttp.post(
       Api.pgcReviewDel,
       data: {
         'media_id': mediaId,
@@ -208,7 +208,7 @@ abstract final class PgcHttp {
   }
 
   static Future<LoadingState<Map>> seasonStatus(Object seasonId) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.seasonStatus,
       queryParameters: {'season_id': seasonId},
     );

@@ -11,7 +11,7 @@ import 'package:pilinarafuture/http/endpoint.dart';
 import 'package:pilinarafuture/http/browser_ua.dart';
 import 'package:pilinarafuture/http/constants.dart';
 import 'package:pilinarafuture/http/error_msg.dart';
-import 'package:pilinarafuture/http/init.dart';
+import 'package:pilinarafuture/http/client.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/models/common/member/archive_order_type_app.dart';
 import 'package:pilinarafuture/models/common/member/archive_order_type_web.dart';
@@ -49,7 +49,7 @@ abstract final class MemberHttp {
     String? reason,
     int? reasonV2,
   }) async {
-    final res = await Request().post(
+    final res = await biliHttp.post(
       Api.reportMember,
       data: {
         'mid': mid,
@@ -81,7 +81,7 @@ abstract final class MemberHttp {
       'statistics': Constants.statisticsApp,
       'vmid': mid,
     };
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.spaceArticle,
       queryParameters: params,
       options: Options(
@@ -98,7 +98,7 @@ abstract final class MemberHttp {
     required int? mid,
     required int pn,
   }) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.seasonSeries,
       queryParameters: {'mid': mid, 'page_num': pn, 'page_size': 10},
     );
@@ -140,7 +140,7 @@ abstract final class MemberHttp {
       'statistics': Constants.statisticsApp,
       'vmid': mid,
     };
-    final res = await Request().get(
+    final res = await biliHttp.get(
       type.api,
       queryParameters: params,
       options: Options(
@@ -157,7 +157,7 @@ abstract final class MemberHttp {
     required int page,
     required mid,
   }) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.spaceAudio,
       queryParameters: {
         'pn': page,
@@ -174,7 +174,7 @@ abstract final class MemberHttp {
     required int page,
     required mid,
   }) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.spaceCheese,
       queryParameters: {
         'pn': page,
@@ -192,7 +192,7 @@ abstract final class MemberHttp {
     required bool gifts,
     CollectionCursor? cursor,
   }) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.spaceCollection,
       queryParameters: {
         'vmid': mid,
@@ -227,7 +227,7 @@ abstract final class MemberHttp {
       'statistics': Constants.statisticsApp,
       'vmid': mid,
     };
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.space,
       queryParameters: params,
       options: Options(
@@ -256,7 +256,7 @@ abstract final class MemberHttp {
       'dm_cover_img_str': dmCoverImgStr,
       'dm_img_inter': '{"ds":[],"wh":[0,0,0],"of":[0,0,0]}',
     });
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.memberInfo,
       queryParameters: params,
       options: Options(
@@ -271,7 +271,7 @@ abstract final class MemberHttp {
   }
 
   static Future<LoadingState<Map>> memberStat({int? mid}) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.userStat,
       queryParameters: {'vmid': mid},
     );
@@ -281,7 +281,7 @@ abstract final class MemberHttp {
   static Future<LoadingState<MemberCardInfoData>> memberCardInfo({
     int? mid,
   }) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.memberCardInfo,
       queryParameters: {'mid': mid, 'photo': false},
     );
@@ -315,7 +315,7 @@ abstract final class MemberHttp {
       'dm_cover_img_str': dmCoverImgStr,
       'dm_img_inter': '{"ds":[],"wh":[0,0,0],"of":[0,0,0]}',
     });
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.searchArchive,
       queryParameters: params,
       options: Options(
@@ -341,7 +341,7 @@ abstract final class MemberHttp {
     required int pn,
     ArchiveSortTypeApp sort = .desc,
   }) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       type.api,
       queryParameters: switch (type) {
         .season => {
@@ -400,7 +400,7 @@ abstract final class MemberHttp {
         'x-bili-device-req-json':
             '{"platform":"web","device":"pc","spmid":"333.1387"}',
       });
-      final res = await Request().get(
+      final res = await biliHttp.get(
         Api.memberDynamic,
         queryParameters: params,
         options: Options(
@@ -433,7 +433,7 @@ abstract final class MemberHttp {
     required dynamic offset,
     required String keyword,
   }) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.dynSearch,
       queryParameters: {
         'host_mid': mid,
@@ -454,7 +454,7 @@ abstract final class MemberHttp {
 
   // 查询分组
   static Future<LoadingState<List<MemberTagItemModel>>> followUpTags() async {
-    final res = await Request().get(Api.followUpTag);
+    final res = await biliHttp.get(Api.followUpTag);
     return res.mapEnvelope(
       (body) => (body['data'] as List)
           .map((e) => MemberTagItemModel.fromJson(e))
@@ -466,7 +466,7 @@ abstract final class MemberHttp {
     int? fid,
     bool isAdd = true,
   }) async {
-    final res = await Request().post(
+    final res = await biliHttp.post(
       isAdd ? Api.addSpecial : Api.delSpecial,
       data: {'fid': fid, 'csrf': activeAccounts.main.csrf},
       options: Options(contentType: Headers.formUrlEncodedContentType),
@@ -476,7 +476,7 @@ abstract final class MemberHttp {
 
   // 设置分组
   static Future<LoadingState<void>> addUsers(String fids, String tagids) async {
-    final res = await Request().post(
+    final res = await biliHttp.post(
       Api.addUsers,
       queryParameters: {
         'x-bili-device-req-json':
@@ -501,7 +501,7 @@ abstract final class MemberHttp {
     int ps = 20,
     String orderType = '', // ''=>最近关注，'attention'=>最常访问
   }) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.followUpGroup,
       queryParameters: {
         'mid': mid,
@@ -527,7 +527,7 @@ abstract final class MemberHttp {
   }
 
   static Future<LoadingState<int>> createFollowTag(String tagName) async {
-    final res = await Request().post(
+    final res = await biliHttp.post(
       Api.createFollowTag,
       queryParameters: {
         'x-bili-device-req-json':
@@ -543,7 +543,7 @@ abstract final class MemberHttp {
     Object tagid,
     Object name,
   ) async {
-    final res = await Request().post(
+    final res = await biliHttp.post(
       Api.updateFollowTag,
       queryParameters: {
         'x-bili-device-req-json':
@@ -556,7 +556,7 @@ abstract final class MemberHttp {
   }
 
   static Future<LoadingState<void>> delFollowTag(Object tagid) async {
-    final res = await Request().post(
+    final res = await biliHttp.post(
       Api.delFollowTag,
       queryParameters: {
         'x-bili-device-req-json':
@@ -570,7 +570,7 @@ abstract final class MemberHttp {
 
   // 获取up播放数、点赞数
   static Future<LoadingState<Map>> memberView({required int mid}) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.getMemberViewApi,
       queryParameters: {'mid': mid},
     );
@@ -595,7 +595,7 @@ abstract final class MemberHttp {
       'web_location': 333.999,
     };
     Map params = await WbiSign.makSign(data);
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.followSearch,
       queryParameters: {
         ...data,
@@ -612,7 +612,7 @@ abstract final class MemberHttp {
     String offset = '',
     String type = 'all',
   }) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.spaceOpus,
       queryParameters: await WbiSign.makSign({
         'host_mid': hostMid,
@@ -630,7 +630,7 @@ abstract final class MemberHttp {
     required int page,
     int? privilegeType,
   }) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.upowerRank,
       queryParameters: {
         'up_mid': upMid,
@@ -649,7 +649,7 @@ abstract final class MemberHttp {
     required int mid,
     required int page,
   }) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.coinArc,
       queryParameters: {'pn': page, 'ps': 20, 'vmid': mid},
     );
@@ -660,7 +660,7 @@ abstract final class MemberHttp {
     required int mid,
     required int page,
   }) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.likeArc,
       queryParameters: {'pn': page, 'ps': 20, 'vmid': mid},
     );
@@ -679,7 +679,7 @@ abstract final class MemberHttp {
       'statistics': Constants.statisticsApp,
     };
     AppSign.appSign(params);
-    final res = await Request().post(
+    final res = await biliHttp.post(
       Api.spaceShop,
       queryParameters: params,
       data: {
@@ -697,7 +697,7 @@ abstract final class MemberHttp {
     required Object ruid,
     required int page,
   }) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.memberGuard,
       queryParameters: {'page': page, 'page_size': 20, 'ruid': ruid},
     );

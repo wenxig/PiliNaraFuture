@@ -91,7 +91,4 @@ final class RetryInterceptor extends Interceptor {
     });
     return ready.future;
   }
-
-  RetryInterceptor copyWith({Dio? client, int? count, int? delay}) =>
-      .new(client ?? _client, count ?? _policy.count, delay ?? _policy.delayMs);
 }

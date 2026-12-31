@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import 'package:pilinarafuture/build_config.dart';
 import 'package:pilinarafuture/common/constants.dart';
-import 'package:pilinarafuture/http/init.dart';
+import 'package:pilinarafuture/http/client.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/http/sponsor_block_api.dart';
 import 'package:pilinarafuture/models/common/sponsor_block/post_segment_model.dart';
@@ -60,7 +60,7 @@ abstract final class SponsorBlock {
     required String bvid,
     required int cid,
   }) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       _api(SponsorBlockApi.skipSegments),
       queryParameters: {
         'videoID': bvid,
@@ -83,7 +83,7 @@ abstract final class SponsorBlock {
     String? category,
   }) async {
     assert((type == null) != (category == null));
-    final res = await Request().post(
+    final res = await biliHttp.post(
       _api(SponsorBlockApi.voteOnSponsorTime),
       queryParameters: {
         'UUID': uuid,
@@ -97,7 +97,7 @@ abstract final class SponsorBlock {
   }
 
   static Future<LoadingState<void>> viewedVideoSponsorTime(String uuid) async {
-    final res = await Request().post(
+    final res = await biliHttp.post(
       _api(SponsorBlockApi.viewedVideoSponsorTime),
       data: {'UUID': uuid},
       options: options,
@@ -106,7 +106,7 @@ abstract final class SponsorBlock {
   }
 
   static Future<LoadingState<void>> uptimeStatus() async {
-    final readyRes = await Request().get(
+    final readyRes = await biliHttp.get(
       _api(SponsorBlockApi.ready),
       options: options,
     );
@@ -115,7 +115,7 @@ abstract final class SponsorBlock {
       return const Success(null);
     }
     if (readyCode == 404) {
-      final res = await Request().get(
+      final res = await biliHttp.get(
         _api(SponsorBlockApi.uptimeStatus),
         options: options,
       );
@@ -134,7 +134,7 @@ abstract final class SponsorBlock {
     List<String> query, {
     String? userId,
   }) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       _api(SponsorBlockApi.userInfo),
       queryParameters: {
         'userID': userId ?? Pref.blockUserID,
@@ -154,7 +154,7 @@ abstract final class SponsorBlock {
     required double videoDuration,
     required List<PostSegmentModel> segments,
   }) async {
-    final res = await Request().post(
+    final res = await biliHttp.post(
       _api(SponsorBlockApi.skipSegments),
       data: {
         'videoID': bvid,
@@ -198,7 +198,7 @@ abstract final class SponsorBlock {
     required String bvid,
     required int cid,
   }) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       _api(SponsorBlockApi.portVideo),
       queryParameters: {
         'videoID': bvid,
@@ -223,7 +223,7 @@ abstract final class SponsorBlock {
     required String ytbId,
     required int videoDuration,
   }) async {
-    final res = await Request().post(
+    final res = await biliHttp.post(
       _api(SponsorBlockApi.portVideo),
       data: {
         'bvID': bvid,

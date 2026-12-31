@@ -9,7 +9,7 @@ import 'package:pilinarafuture/http/api.dart';
 import 'package:pilinarafuture/http/endpoint.dart';
 import 'package:pilinarafuture/http/browser_ua.dart';
 import 'package:pilinarafuture/http/constants.dart';
-import 'package:pilinarafuture/http/init.dart';
+import 'package:pilinarafuture/http/client.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/models/common/account_type.dart';
 import 'package:pilinarafuture/models/common/video/video_type.dart';
@@ -102,7 +102,7 @@ abstract final class VideoHttp {
         'fresh_type': 4,
       };
     }
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.recommendListWeb,
       queryParameters: await WbiSign.makSign(params),
     );
@@ -191,7 +191,7 @@ abstract final class VideoHttp {
       'statistics': Constants.statisticsApp,
       'voice_balance': 0,
     };
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.recommendListApp,
       queryParameters: params,
       options: Options(
@@ -231,7 +231,7 @@ abstract final class VideoHttp {
     required int pn,
     required int ps,
   }) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.hotList,
       queryParameters: {'pn': pn, 'ps': ps},
     );
@@ -352,7 +352,7 @@ abstract final class VideoHttp {
     });
 
     try {
-      final res = await Request().get(
+      final res = await biliHttp.get(
         fallback ? videoType.fallbackApi : videoType.api,
         queryParameters: params,
       );
@@ -447,7 +447,7 @@ abstract final class VideoHttp {
   static Future<LoadingState<VideoDetailData>> videoIntro({
     required String bvid,
   }) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.videoIntro,
       queryParameters: await WbiSign.makSign({'bvid': bvid}),
     );
@@ -457,7 +457,7 @@ abstract final class VideoHttp {
   static Future<LoadingState<VideoRelation>> videoRelation({
     required String bvid,
   }) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.videoRelation,
       queryParameters: {'aid': IdUtils.bv2av(bvid), 'bvid': bvid},
     );
@@ -468,7 +468,7 @@ abstract final class VideoHttp {
   static Future<LoadingState<List<HotVideoItemModel>?>> relatedVideoList({
     required String bvid,
   }) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.relatedList,
       queryParameters: {'bvid': bvid},
     );
@@ -490,7 +490,7 @@ abstract final class VideoHttp {
   static Future<LoadingState<PgcLCF>> pgcLikeCoinFav({
     required Object epId,
   }) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.pgcLikeCoinFav,
       queryParameters: {'ep_id': epId},
     );
@@ -517,7 +517,7 @@ abstract final class VideoHttp {
               'user-agent': BrowserUa.pc,
             },
     );
-    final res = await Request().post(
+    final res = await biliHttp.post(
       hasAccessKey ? Api.coinVideo : Api.coinVideoWeb,
       data: {
         'aid': aid.toString(),
@@ -537,7 +537,7 @@ abstract final class VideoHttp {
     required Object epId,
     Object? seasonId,
   }) async {
-    final res = await Request().post(
+    final res = await biliHttp.post(
       Api.pgcTriple,
       data: {'ep_id': epId, 'csrf': activeAccounts.main.csrf},
       options: Options(
@@ -557,7 +557,7 @@ abstract final class VideoHttp {
   static Future<LoadingState<UgcTriple>> ugcTriple({
     required String bvid,
   }) async {
-    final res = await Request().post(
+    final res = await biliHttp.post(
       Api.ugcTriple,
       data: {
         'aid': IdUtils.bv2av(bvid),
@@ -597,7 +597,7 @@ abstract final class VideoHttp {
               'user-agent': BrowserUa.pc,
             },
     );
-    final res = await Request().post(
+    final res = await biliHttp.post(
       hasAccessKey ? Api.likeVideo : Api.likeVideoWeb,
       data: hasAccessKey
           ? {'aid': IdUtils.bv2av(bvid).toString(), 'like': type ? '0' : '1'}
@@ -621,7 +621,7 @@ abstract final class VideoHttp {
     if (activeAccounts.main.accessKey.isNullOrEmpty) {
       return const Failure('请退出账号后重新登录');
     }
-    final res = await Request().post(
+    final res = await biliHttp.post(
       Api.dislikeVideo,
       data: {
         'aid': IdUtils.bv2av(bvid).toString(),
@@ -647,7 +647,7 @@ abstract final class VideoHttp {
       return const Failure('请退出账号后重新登录');
     }
     assert((reasonId != null) ^ (feedbackId != null));
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.feedDislike,
       queryParameters: {
         'goto': goto,
@@ -671,7 +671,7 @@ abstract final class VideoHttp {
     if (activeAccounts.get(AccountType.recommend).accessKey.isNullOrEmpty) {
       return const Failure('请退出账号后重新登录');
     }
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.feedDislikeCancel,
       queryParameters: {
         'goto': goto,
@@ -715,7 +715,7 @@ abstract final class VideoHttp {
       if (syncToDynamic) 'sync_to_dynamic': 1,
       'csrf': activeAccounts.main.csrf,
     };
-    final res = await Request().post(
+    final res = await biliHttp.post(
       Api.replyAdd,
       data: data,
       options: Options(contentType: Headers.formUrlEncodedContentType),
@@ -745,7 +745,7 @@ abstract final class VideoHttp {
     required int oid,
     required int rpid,
   }) async {
-    final res = await Request().post(
+    final res = await biliHttp.post(
       Api.replyDel,
       data: {
         'type': type, //type.index
@@ -774,7 +774,7 @@ abstract final class VideoHttp {
       Pref.setBlackMid(mid);
       return const Success(null);
     }
-    final res = await Request().post(
+    final res = await biliHttp.post(
       Api.relationMod,
       queryParameters: {
         'statistics': '{"appId":100,"platform":5}',
@@ -818,7 +818,7 @@ abstract final class VideoHttp {
   }
 
   static Future<void> roomEntryAction({required Object roomId}) {
-    return Request().post(
+    return biliHttp.post(
       Api.roomEntryAction,
       queryParameters: {'csrf': activeAccounts.heartbeat.csrf},
       data: {'room_id': roomId, 'platform': 'pc'},
@@ -829,7 +829,7 @@ abstract final class VideoHttp {
     required Object aid,
     required Object type,
   }) {
-    return Request().post(
+    return biliHttp.post(
       Api.historyReport,
       data: {'aid': aid, 'type': type, 'csrf': activeAccounts.heartbeat.csrf},
       options: Options(contentType: Headers.formUrlEncodedContentType),
@@ -848,7 +848,7 @@ abstract final class VideoHttp {
     required VideoType videoType,
   }) {
     final isPugv = videoType == VideoType.pugv;
-    return Request().post(
+    return biliHttp.post(
       Api.heartBeat,
       data: {
         if (isPugv) 'aid': ?aid else 'bvid': ?bvid,
@@ -869,7 +869,7 @@ abstract final class VideoHttp {
     required Object oid,
     required Object upperMid,
   }) {
-    return Request().post(
+    return biliHttp.post(
       Api.mediaListHistory,
       data: {
         'desc': desc,
@@ -883,7 +883,7 @@ abstract final class VideoHttp {
 
   // 添加追番
   static Future<LoadingState<String>> pgcAdd({int? seasonId}) async {
-    final res = await Request().post(
+    final res = await biliHttp.post(
       Api.pgcAdd,
       data: {'season_id': seasonId, 'csrf': activeAccounts.main.csrf},
       options: Options(contentType: Headers.formUrlEncodedContentType),
@@ -893,7 +893,7 @@ abstract final class VideoHttp {
 
   // 取消追番
   static Future<LoadingState<String>> pgcDel({int? seasonId}) async {
-    final res = await Request().post(
+    final res = await biliHttp.post(
       Api.pgcDel,
       data: {'season_id': seasonId, 'csrf': activeAccounts.main.csrf},
       options: Options(contentType: Headers.formUrlEncodedContentType),
@@ -905,7 +905,7 @@ abstract final class VideoHttp {
     required String seasonId,
     required int status,
   }) async {
-    final res = await Request().post(
+    final res = await biliHttp.post(
       Api.pgcUpdate,
       data: {
         'season_id': seasonId,
@@ -924,7 +924,7 @@ abstract final class VideoHttp {
     required int cid,
   }) async {
     assert(aid != null || bvid != null);
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.onlineTotal,
       queryParameters: {'aid': aid, 'bvid': bvid, 'cid': cid},
     );
@@ -941,7 +941,7 @@ abstract final class VideoHttp {
       'cid': cid,
       'up_mid': ?upMid,
     });
-    final res = await Request().get(Api.aiConclusion, queryParameters: params);
+    final res = await biliHttp.get(Api.aiConclusion, queryParameters: params);
     final int? code = res.data['code'];
     if (code == 0) {
       final int? dataCode = res.data['data']?['code'];
@@ -964,7 +964,7 @@ abstract final class VideoHttp {
     CancelToken? cancelToken,
   }) async {
     assert(aid != null || bvid != null);
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.playInfo,
       queryParameters: await WbiSign.makSign({
         'aid': ?aid,
@@ -982,7 +982,7 @@ abstract final class VideoHttp {
     String subtitleUrl, {
     SubtitleFormat format = .vtt,
   }) async {
-    final res = await Request().get(subtitleUrl.http2https, resource: true);
+    final res = await biliHttp.get(subtitleUrl.http2https, resource: true);
     if (res.data?['body'] case List list) {
       switch (format) {
         case .json:
@@ -1005,7 +1005,7 @@ abstract final class VideoHttp {
     String subtitleUrl, {
     CancelToken? cancelToken,
   }) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       subtitleUrl.startsWith('//')
           ? 'https:$subtitleUrl'
           : subtitleUrl.http2https,
@@ -1061,7 +1061,7 @@ abstract final class VideoHttp {
   static Future<LoadingState<List<HotVideoItemModel>>> getRankVideoList(
     int rid,
   ) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.getRankApi,
       queryParameters: await WbiSign.makSign({'rid': rid, 'type': 'all'}),
     );
@@ -1104,7 +1104,7 @@ abstract final class VideoHttp {
     int day = 3,
     required int seasonType,
   }) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.pgcRank,
       queryParameters: await WbiSign.makSign({
         'day': day,
@@ -1135,7 +1135,7 @@ abstract final class VideoHttp {
     int day = 3,
     required int seasonType,
   }) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.pgcSeasonRank,
       queryParameters: await WbiSign.makSign({
         'day': day,
@@ -1166,7 +1166,7 @@ abstract final class VideoHttp {
     dynamic uperMid,
     required int page,
   }) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.archiveNoteList,
       queryParameters: {
         'csrf': activeAccounts.main.csrf,
@@ -1182,7 +1182,7 @@ abstract final class VideoHttp {
 
   static Future<LoadingState<List<PopularSeriesListItem>?>>
   popularSeriesList() async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.popularSeriesList,
       queryParameters: await WbiSign.makSign({'web_location': 333.934}),
       options: Options(
@@ -1205,7 +1205,7 @@ abstract final class VideoHttp {
   static Future<LoadingState<PopularSeriesOneData>> popularSeriesOne({
     required int number,
   }) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.popularSeriesOne,
       queryParameters: await WbiSign.makSign({
         'number': number,
@@ -1225,7 +1225,7 @@ abstract final class VideoHttp {
   static Future<LoadingState<PopularPreciousData>> popularPrecious({
     required int page,
   }) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.popularPrecious,
       queryParameters: await WbiSign.makSign({
         'page_size': 100,
@@ -1265,7 +1265,7 @@ abstract final class VideoHttp {
       'qn': qn ?? 80,
     };
     AppSign.appSign(params);
-    final res = await Request().get(Api.tvPlayUrl, queryParameters: params);
+    final res = await biliHttp.get(Api.tvPlayUrl, queryParameters: params);
     return res.payload(PlayUrlModel.fromJson);
   }
 
@@ -1273,7 +1273,7 @@ abstract final class VideoHttp {
     required String bvid,
     required int cid,
   }) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.videoshot,
       queryParameters: {
         // 'aid': IdUtils.bv2av(_bvid),

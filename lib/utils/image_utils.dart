@@ -8,7 +8,7 @@ import 'dart:typed_data' show Uint8List;
 import 'dart:ui' as ui;
 
 import 'package:pilinarafuture/common/constants.dart';
-import 'package:pilinarafuture/http/init.dart';
+import 'package:pilinarafuture/http/client.dart';
 import 'package:pilinarafuture/utils/cache_manager.dart';
 import 'package:pilinarafuture/utils/device_utils.dart';
 import 'package:pilinarafuture/utils/extension/file_ext.dart';
@@ -149,7 +149,7 @@ abstract final class ImageUtils {
         final name = Utils.getFileName(downloadUrl);
         final filePath = '$tmpDirPath/$name';
         tempFile = File(filePath);
-        final res = await Request().downloadFile(downloadUrl, filePath);
+        final res = await biliHttp.downloadFile(downloadUrl, filePath);
         if (res.statusCode != 200) throw '${res.statusCode}';
         rawBytes = await tempFile.readAsBytes();
       }
@@ -223,7 +223,7 @@ abstract final class ImageUtils {
       String videoName = "video_${Utils.getFileName(liveUrl)}";
       String videoPath = '$tmpDirPath/$videoName';
 
-      final res = await Request().downloadFile(liveUrl.http2https, videoPath);
+      final res = await biliHttp.downloadFile(liveUrl.http2https, videoPath);
       if (res.statusCode != 200) throw '${res.statusCode}';
 
       if (PlatformUtils.isIOS) {

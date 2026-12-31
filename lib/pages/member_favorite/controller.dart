@@ -1,6 +1,6 @@
 import 'package:pilinarafuture/http/api.dart';
 import 'package:pilinarafuture/http/fav.dart';
-import 'package:pilinarafuture/http/init.dart';
+import 'package:pilinarafuture/http/client.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/models_new/space/space_fav/data.dart';
 import 'package:pilinarafuture/models_new/space/space_fav/list.dart';
@@ -81,7 +81,7 @@ class MemberFavoriteCtr
 
   Future<void> userFavFolder() async {
     try {
-      final res = await Request().get(
+      final res = await biliHttp.get(
         Api.userFavFolder,
         queryParameters: {
           'pn': favPage,
@@ -117,7 +117,7 @@ class MemberFavoriteCtr
 
   Future<void> userSubFolder() async {
     try {
-      final res = await Request().get(
+      final res = await biliHttp.get(
         Api.userSubFolder,
         queryParameters: {
           'up_mid': mid,

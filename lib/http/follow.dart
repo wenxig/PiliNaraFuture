@@ -1,7 +1,7 @@
 import 'package:pilinarafuture/http/transport/response.dart';
 import 'package:pilinarafuture/http/api.dart';
 import 'package:pilinarafuture/http/error_msg.dart';
-import 'package:pilinarafuture/http/init.dart';
+import 'package:pilinarafuture/http/client.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/models_new/follow/data.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
@@ -14,7 +14,7 @@ abstract final class FollowHttp {
     int ps = 20,
     String orderType = '', // ''=>最近关注，'attention'=>最常访问
   }) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.followings,
       queryParameters: {
         'vmid': vmid,
@@ -34,7 +34,7 @@ abstract final class FollowHttp {
   static Future<LoadingState<void>> sortFollowTag({
     required String tagids,
   }) async {
-    final res = await Request().post(
+    final res = await biliHttp.post(
       Api.sortFollowTag,
       queryParameters: {
         'x-bili-device-req-json':

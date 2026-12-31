@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import 'package:pilinarafuture/http/transport/response.dart';
 import 'package:pilinarafuture/http/api.dart';
-import 'package:pilinarafuture/http/init.dart';
+import 'package:pilinarafuture/http/client.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/models_new/msg/im_user_infos/datum.dart';
 import 'package:pilinarafuture/models_new/msg/msg_at/data.dart';
@@ -24,7 +24,7 @@ abstract final class MsgHttp {
     int? cursor,
     int? cursorTime,
   }) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.msgFeedReply,
       queryParameters: {
         'id': ?cursor,
@@ -42,7 +42,7 @@ abstract final class MsgHttp {
     int? cursor,
     int? cursorTime,
   }) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.msgFeedAt,
       queryParameters: {
         'id': ?cursor,
@@ -60,7 +60,7 @@ abstract final class MsgHttp {
     int? cursor,
     int? cursorTime,
   }) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.msgFeedLike,
       queryParameters: {
         'id': ?cursor,
@@ -79,7 +79,7 @@ abstract final class MsgHttp {
     required int pn,
     Object lastMid = 0,
   }) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.msgLikeDetail,
       queryParameters: {
         'card_id': cardId,
@@ -98,7 +98,7 @@ abstract final class MsgHttp {
     int? cursor,
     int pageSize = 20,
   }) async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.msgSysNotify,
       queryParameters: {
         'cursor': ?cursor,
@@ -116,7 +116,7 @@ abstract final class MsgHttp {
 
   static Future<LoadingState<void>> msgSysUpdateCursor(int cursor) async {
     String csrf = activeAccounts.main.csrf;
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.msgSysUpdateCursor,
       queryParameters: {
         'csrf': csrf,
@@ -131,7 +131,7 @@ abstract final class MsgHttp {
     required String bucket,
     required String dir,
   }) async {
-    final res = await Request().post(
+    final res = await biliHttp.post(
       Api.uploadImage,
       data: FormData.fromMap({
         'bucket': bucket,
@@ -149,7 +149,7 @@ abstract final class MsgHttp {
     String? biz,
     CancelToken? cancelToken,
   }) async {
-    final res = await Request().post(
+    final res = await biliHttp.post(
       Api.uploadBfs,
       data: FormData.fromMap({
         'file_up': await MultipartFile.fromFile(path),
@@ -174,7 +174,7 @@ abstract final class MsgHttp {
       'csrf_token': csrf,
       'csrf': csrf,
     });
-    final res = await Request().post(
+    final res = await biliHttp.post(
       Api.createTextDynamic,
       data: data,
       options: Options(contentType: Headers.formUrlEncodedContentType),
@@ -187,7 +187,7 @@ abstract final class MsgHttp {
     Object? dynType,
     Object? ridStr,
   }) async {
-    final res = await Request().post(
+    final res = await biliHttp.post(
       Api.removeDynamic,
       queryParameters: {
         'platform': 'web',
@@ -214,7 +214,7 @@ abstract final class MsgHttp {
       'csrf_token': csrf,
       'csrf': csrf,
     });
-    final res = await Request().post(
+    final res = await biliHttp.post(
       Api.removeMsg,
       data: data,
       options: Options(contentType: Headers.formUrlEncodedContentType),
@@ -227,7 +227,7 @@ abstract final class MsgHttp {
     dynamic id,
   ) async {
     String csrf = activeAccounts.main.csrf;
-    final res = await Request().post(
+    final res = await biliHttp.post(
       Api.delMsgfeed,
       data: {
         'tp': tp,
@@ -246,7 +246,7 @@ abstract final class MsgHttp {
     Object id,
   ) async {
     String csrf = activeAccounts.main.csrf;
-    final res = await Request().post(
+    final res = await biliHttp.post(
       Api.delSysMsg,
       queryParameters: {
         'mobi_app': 'android',
@@ -277,7 +277,7 @@ abstract final class MsgHttp {
       'csrf_token': csrf,
       'csrf': csrf,
     });
-    final res = await Request().post(
+    final res = await biliHttp.post(
       Api.setTop,
       data: data,
       options: Options(contentType: Headers.formUrlEncodedContentType),
@@ -300,7 +300,7 @@ abstract final class MsgHttp {
       'csrf_token': csrf,
       'csrf': csrf,
     });
-    final res = await Request().get(Api.ackSessionMsg, queryParameters: params);
+    final res = await biliHttp.get(Api.ackSessionMsg, queryParameters: params);
     if (res.data['code'] == 0) {
       return const Success(null);
     } else {
@@ -317,7 +317,7 @@ abstract final class MsgHttp {
     required int noticeState,
   }) async {
     final csrf = activeAccounts.main.csrf;
-    final res = await Request().post(
+    final res = await biliHttp.post(
       Api.msgSetNotice,
       data: {
         'mobi_app': 'web',
@@ -342,7 +342,7 @@ abstract final class MsgHttp {
     required dndUid,
   }) async {
     final csrf = activeAccounts.main.csrf;
-    final res = await Request().post(
+    final res = await biliHttp.post(
       Api.setMsgDnd,
       data: {
         'uid': uid,
@@ -363,7 +363,7 @@ abstract final class MsgHttp {
     required talkerUid,
   }) async {
     final csrf = activeAccounts.main.csrf;
-    final res = await Request().post(
+    final res = await biliHttp.post(
       Api.setPushSs,
       data: {
         'setting': setting,
@@ -382,7 +382,7 @@ abstract final class MsgHttp {
     required String uids,
   }) async {
     final csrf = activeAccounts.main.csrf;
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.imUserInfos,
       queryParameters: {
         'uids': uids,
@@ -403,7 +403,7 @@ abstract final class MsgHttp {
     required Object talkerUid,
   }) async {
     final csrf = activeAccounts.main.csrf;
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.getSessionSs,
       queryParameters: {
         'talker_uid': talkerUid,
@@ -420,7 +420,7 @@ abstract final class MsgHttp {
     required Object uidsStr,
   }) async {
     final csrf = activeAccounts.main.csrf;
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.getMsgDnd,
       queryParameters: {
         'own_uid': activeAccounts.main.mid,
@@ -439,7 +439,7 @@ abstract final class MsgHttp {
   }
 
   static Future<LoadingState<SingleUnreadData>> msgUnread() async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.msgUnread,
       queryParameters: {
         'build': 0,
@@ -452,7 +452,7 @@ abstract final class MsgHttp {
   }
 
   static Future<LoadingState<MsgFeedUnreadData>> msgFeedUnread() async {
-    final res = await Request().get(
+    final res = await biliHttp.get(
       Api.msgFeedUnread,
       queryParameters: {
         'build': 0,
@@ -470,7 +470,7 @@ abstract final class MsgHttp {
     required Map comment,
     required Map extra,
   }) async {
-    final res = await Request().post(
+    final res = await biliHttp.post(
       Api.imMsgReport,
       data: {
         'biz_code': 4,

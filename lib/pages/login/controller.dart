@@ -11,7 +11,7 @@ import 'package:pilinarafuture/common/dial_prefix.dart';
 import 'package:pilinarafuture/common/widgets/button/icon_button.dart';
 import 'package:pilinarafuture/common/widgets/radio_widget.dart';
 import 'package:pilinarafuture/http/api.dart';
-import 'package:pilinarafuture/http/init.dart';
+import 'package:pilinarafuture/http/client.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/http/login.dart';
 import 'package:pilinarafuture/platform/webview.dart';
@@ -282,7 +282,7 @@ class LoginPageController extends GetxController
       return false;
     }
     try {
-      final result = await Request().get(
+      final result = await biliHttp.get(
         Api.memberWebAccount,
         options: Options(
           headers: {"cookie": _cookieHeader(cookieMap)},

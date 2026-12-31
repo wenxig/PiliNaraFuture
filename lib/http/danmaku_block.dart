@@ -1,6 +1,6 @@
 import 'package:pilinarafuture/http/transport/response.dart';
 import 'package:pilinarafuture/http/api.dart';
-import 'package:pilinarafuture/http/init.dart';
+import 'package:pilinarafuture/http/client.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/models/user/danmaku_block.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
@@ -8,12 +8,12 @@ import 'package:dio/dio.dart';
 
 abstract final class DanmakuFilterHttp {
   static Future<LoadingState<DanmakuBlockDataModel>> danmakuFilter() async {
-    final res = await Request().get(Api.danmakuFilter);
+    final res = await biliHttp.get(Api.danmakuFilter);
     return res.payload(DanmakuBlockDataModel.fromJson);
   }
 
   static Future<LoadingState<void>> danmakuFilterDel({required int ids}) async {
-    final res = await Request().post(
+    final res = await biliHttp.post(
       Api.danmakuFilterDel,
       data: {
         'ids': ids,
@@ -28,7 +28,7 @@ abstract final class DanmakuFilterHttp {
     required String filter,
     required int type,
   }) async {
-    final res = await Request().post(
+    final res = await biliHttp.post(
       Api.danmakuFilterAdd,
       data: {
         'type': type,

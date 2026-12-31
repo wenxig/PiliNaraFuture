@@ -10,7 +10,7 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:pilinarafuture/http/api.dart';
-import 'package:pilinarafuture/http/init.dart';
+import 'package:pilinarafuture/http/client.dart';
 import 'package:pilinarafuture/models/common/home_tab_type.dart';
 import 'package:pilinarafuture/pages/common/common_controller.dart';
 import 'package:pilinarafuture/pages/main/controller.dart';
@@ -120,7 +120,7 @@ class HomeController extends GetxController
 
   Future<void> querySearchDefault() async {
     try {
-      final res = await Request().get(
+      final res = await biliHttp.get(
         Api.searchDefault,
         queryParameters: await WbiSign.makSign({'web_location': 333.1365}),
       );

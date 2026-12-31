@@ -1,13 +1,13 @@
 import 'package:pilinarafuture/http/transport/response.dart';
 import 'package:pilinarafuture/http/api.dart';
-import 'package:pilinarafuture/http/init.dart';
+import 'package:pilinarafuture/http/client.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:dio/dio.dart';
 
 abstract final class ValidateHttp {
   static Future<LoadingState<Map?>> gaiaVgateRegister(String vVoucher) async {
-    final res = await Request().post(
+    final res = await biliHttp.post(
       Api.gaiaVgateRegister,
       queryParameters: {
         if (activeAccounts.main.isLogin) 'csrf': activeAccounts.main.csrf,
@@ -28,7 +28,7 @@ abstract final class ValidateHttp {
     required dynamic token,
     required dynamic validate,
   }) async {
-    final res = await Request().post(
+    final res = await biliHttp.post(
       Api.gaiaVgateValidate,
       queryParameters: {
         if (activeAccounts.main.isLogin) 'csrf': activeAccounts.main.csrf,

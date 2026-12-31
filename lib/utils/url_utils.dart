@@ -1,5 +1,5 @@
 import 'package:pilinarafuture/features/video/presentation/resolve_part.dart';
-import 'package:pilinarafuture/http/init.dart';
+import 'package:pilinarafuture/http/client.dart';
 import 'package:pilinarafuture/utils/accounts/account.dart';
 import 'package:pilinarafuture/utils/id_utils.dart';
 import 'package:pilinarafuture/utils/page_utils.dart';
@@ -12,7 +12,7 @@ abstract final class UrlUtils {
   static Future<String?> parseRedirectUrl(String url) async {
     String? redirectUrl;
     try {
-      final response = await Request.dio.head(
+      final response = await biliHttp.api.head(
         url,
         options: Options(
           followRedirects: false,

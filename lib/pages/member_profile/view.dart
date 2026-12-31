@@ -10,7 +10,7 @@ import 'package:pilinarafuture/common/constants.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/http/constants.dart';
-import 'package:pilinarafuture/http/init.dart';
+import 'package:pilinarafuture/http/client.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/models/common/member/profile_type.dart';
 import 'package:pilinarafuture/models/user/info.dart';
@@ -91,7 +91,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
       's_locale': 'zh_CN',
       'statistics': Constants.statistics,
     };
-    Request()
+    biliHttp
         .get(
           '${HttpString.appBaseUrl}/x/v2/account/myinfo',
           queryParameters: data,
@@ -373,7 +373,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
         'sex': datum.toString(),
     };
     AppSign.appSign(data);
-    Request()
+    biliHttp
         .post(
           type.updatePath,
           data: data,
@@ -517,7 +517,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
           imagePath = croppedFile?.path;
         }
         if (imagePath != null) {
-          Request()
+          biliHttp
               .post(
                 Api.updateFace,
                 queryParameters: {'csrf': activeAccounts.main.csrf},
