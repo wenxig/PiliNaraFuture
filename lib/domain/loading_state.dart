@@ -3,6 +3,12 @@ sealed class LoadingState<T> {
 
   factory LoadingState.loading() => const Loading._internal();
 
+  LoadingState<R> mapSuccess<R>(R Function(T value) project) => switch (this) {
+    Success(:final response) => Success(project(response)),
+    final Failure error => error,
+    Loading() => LoadingState<R>.loading(),
+  };
+
   bool get isSuccess => this is Success<T>;
 
   T get data => switch (this) {
