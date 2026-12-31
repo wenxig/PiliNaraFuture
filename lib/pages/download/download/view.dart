@@ -1,3 +1,4 @@
+import 'package:pilinarafuture/services/download/download_index.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
@@ -274,7 +275,7 @@ class _DownloadPageState extends State<DownloadPage>
   Future<void> _exportChecked() async {
     final entries = [
       for (final season in _controller.allChecked)
-        ..._controller.libraryService.entriesOfSeason(season),
+        ...DownloadIndex.entriesOfSeason(season),
     ];
     _controller.handleSelect();
     if (entries.isEmpty) {

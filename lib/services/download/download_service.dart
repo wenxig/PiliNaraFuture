@@ -23,6 +23,7 @@ import 'package:pilinarafuture/models_new/video/video_detail/episode.dart'
     as ugc;
 import 'package:pilinarafuture/models_new/video/video_detail/page.dart';
 import 'package:pilinarafuture/models_new/video/video_play_info/subtitle.dart';
+import 'package:pilinarafuture/services/download/download_index.dart';
 import 'package:pilinarafuture/services/download/download_manager.dart';
 import 'package:pilinarafuture/utils/accounts.dart';
 import 'package:pilinarafuture/utils/cache_manager.dart';
@@ -66,6 +67,8 @@ class DownloadService extends GetxService {
   final flagNotifier = SetNotifier();
   final waitDownloadQueue = RxList<BiliDownloadEntryInfo>();
   final downloadList = <BiliDownloadEntryInfo>[];
+  DownloadIndex? _index;
+  DownloadIndex get index => _index ??= DownloadIndex(downloadList);
 
   int? _curCid;
   int? get curCid => _curCid;
@@ -101,6 +104,7 @@ class DownloadService extends GetxService {
 
   Future<void> _readDownloadList() async {
     downloadList.clear();
+    _index = null;
     final downloadDir = Directory(await _getDownloadPath());
     await for (final dir in downloadDir.list()) {
       if (dir is Directory) {
@@ -108,6 +112,7 @@ class DownloadService extends GetxService {
       }
     }
     downloadList.sort((a, b) => b.timeUpdateStamp.compareTo(a.timeUpdateStamp));
+    _index = null;
   }
 
   @pragma('vm:notify-debugger-on-exception')
@@ -757,6 +762,7 @@ class DownloadService extends GetxService {
             for (final episode in section.episodes!) {
               if (episode.bvid == bvid) {
                 entry.seasonInfo = response.seasonInfo(indexInSeason);
+                _index = null;
                 await _updateBiliDownloadEntryJson(entry);
                 if (refresh) flagNotifier.refresh();
                 return true;
@@ -942,6 +948,7 @@ class DownloadService extends GetxService {
     await _updateBiliDownloadEntryJson(entry);
     waitDownloadQueue.remove(entry);
     downloadList.insert(0, entry);
+    _index = null;
     flagNotifier.refresh();
     _curCid = null;
     curDownload.value = null;
@@ -965,6 +972,7 @@ class DownloadService extends GetxService {
   }) async {
     if (removeList) {
       downloadList.remove(entry);
+      _index = null;
     }
     if (removeQueue) {
       waitDownloadQueue.remove(entry);
@@ -999,6 +1007,7 @@ class DownloadService extends GetxService {
     await _entryWrites.flush();
     await Directory(pageDirPath).tryDel(recursive: true);
     downloadList.removeWhere((e) => e.pageDirPath == pageDirPath);
+    _index = null;
     if (refresh) {
       flagNotifier.refresh();
     }

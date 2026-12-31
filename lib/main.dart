@@ -141,11 +141,10 @@ void main() async {
     CacheManager.ensureInitialized(),
     FontUtils.init(),
   ]);
-  Get
-    ..lazyPut(AccountService.new)
-    ..lazyPut(DownloadService.new)
-    ..put(DownloadFolderService())
-    ..put(DownloadLibraryService());
+  Get.lazyPut(AccountService.new);
+  final downloads = Get.put(DownloadService());
+  final folders = Get.put(DownloadFolderService(downloads));
+  Get.put(DownloadLibraryService(downloads, folders));
 
   if (PlatformUtils.isMobile) {
     if (PlatformUtils.isAndroid) MaxScreenSize.init();

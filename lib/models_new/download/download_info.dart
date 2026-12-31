@@ -51,6 +51,8 @@ class DownloadSeasonInfo {
   });
 
   /// 跨路由传递的稳定标识：不随成员增删变化，也不与其他分组混淆。
-  String get playlistKey =>
-      seasonInfo != null ? 'ugc-season:${seasonInfo!.id}' : 'pgc:$pageId';
+  String get playlistKey => keyFor(pageId, seasonInfo);
+
+  static String keyFor(String pageId, SeasonInfo? season) =>
+      season != null ? 'ugc-season:${season.id}' : 'pgc:$pageId';
 }
