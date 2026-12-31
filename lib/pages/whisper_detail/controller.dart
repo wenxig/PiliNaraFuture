@@ -3,7 +3,6 @@ import 'dart:convert';
 
 import 'package:fixnum/fixnum.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/design/load_feedback.dart';
@@ -16,6 +15,7 @@ import 'package:pilinarafuture/grpc/im.dart';
 import 'package:pilinarafuture/http/msg.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/pages/common/common_list_controller.dart';
+import 'package:pilinarafuture/routes/_session/whisper-detail/input.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/extension/scroll_controller_ext.dart';
 import 'package:pilinarafuture/utils/feed_back.dart';
@@ -23,11 +23,18 @@ import 'package:pilinarafuture/utils/feed_back.dart';
 class WhisperDetailController extends CommonListController<RspSessionMsg, Msg> {
   late final account = activeAccounts.main;
 
-  late final int talkerId;
-  late final String name;
-  late final String face;
-  late final int? mid;
-  late final bool isLive;
+  WhisperDetailController(Conversation input)
+    : talkerId = input.talkerId,
+      name = input.name,
+      face = input.face,
+      mid = input.mid,
+      isLive = input.isLive;
+
+  final int talkerId;
+  final String name;
+  final String? face;
+  final int? mid;
+  final bool isLive;
 
   Int64? msgSeqno;
 
@@ -37,12 +44,6 @@ class WhisperDetailController extends CommonListController<RspSessionMsg, Msg> {
   @override
   void onInit() {
     super.onInit();
-    final args = Get.arguments;
-    talkerId = args['talkerId'];
-    name = args['name'];
-    face = args['face'];
-    mid = args['mid'];
-    isLive = args['isLive'] ?? false;
     queryData();
   }
 

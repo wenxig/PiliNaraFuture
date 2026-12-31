@@ -11,12 +11,15 @@ import 'package:pilinarafuture/models_new/fav/fav_detail/media.dart';
 import 'package:pilinarafuture/pages/common/search/common_search_page.dart';
 import 'package:pilinarafuture/pages/fav_detail/widget/fav_video_card.dart';
 import 'package:pilinarafuture/pages/fav_search/controller.dart';
+import 'package:pilinarafuture/routes/_session/fav-search/input.dart';
 import 'package:pilinarafuture/utils/grid.dart';
 import 'package:pilinarafuture/utils/request_utils.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 
 class FavSearchPage extends StatefulWidget {
-  const FavSearchPage({super.key});
+  final FavoriteSearch input;
+
+  const FavSearchPage({required this.input, super.key});
 
   @override
   State<FavSearchPage> createState() => _FavSearchPageState();
@@ -27,8 +30,8 @@ class _FavSearchPageState
         CommonSearchPageState<FavSearchPage, FavDetailData, FavDetailItemModel>
     with GridMixin {
   @override
-  final FavSearchController controller = Get.put(
-    FavSearchController(),
+  late final FavSearchController controller = Get.put(
+    FavSearchController(widget.input),
     tag: Utils.generateRandomString(8),
   );
 

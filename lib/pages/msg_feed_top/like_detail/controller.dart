@@ -4,23 +4,24 @@ import 'package:pilinarafuture/models_new/msg/msg_like_detail/card.dart';
 import 'package:pilinarafuture/models_new/msg/msg_like_detail/data.dart';
 import 'package:pilinarafuture/models_new/msg/msg_like_detail/item.dart';
 import 'package:pilinarafuture/pages/common/common_list_controller.dart';
-import 'package:get/get.dart';
+import 'package:pilinarafuture/routes/_session/msg-like-detail/input.dart';
 
 class LikeDetailController
     extends CommonListController<MsgLikeDetailData, MsgLikeDetailItem> {
-  late final String cardId;
-  late final String? uri;
-  late final int counts;
+  LikeDetailController(LikeDetail input)
+    : cardId = input.cardId,
+      uri = input.uri,
+      counts = input.counts;
+
+  final String cardId;
+  final String? uri;
+  final int counts;
 
   int lastMid = 0;
 
   @override
   void onInit() {
     super.onInit();
-    final args = Get.arguments;
-    cardId = args['id'];
-    uri = args['uri'];
-    counts = args['counts'];
     queryData();
   }
 

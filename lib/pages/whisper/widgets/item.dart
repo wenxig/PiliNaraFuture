@@ -1,34 +1,35 @@
-import 'package:pilinarafuture/design/load_feedback.dart';
-import 'package:pilinarafuture/common/widgets/flutter/morph_menu.dart';
-import 'package:pilinarafuture/models/avatar_layers.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/router/navigation.dart';
-
 import 'dart:convert';
 
-import 'package:pilinarafuture/common/assets.dart';
-import 'package:pilinarafuture/common/widgets/badge.dart';
-import 'package:pilinarafuture/design/confirm_dialog.dart';
-import 'package:pilinarafuture/common/widgets/dialog/simple_dialog_option.dart';
-import 'package:pilinarafuture/common/widgets/flutter/list_tile.dart';
-import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
-import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
-import 'package:pilinarafuture/grpc/bilibili/app/im/v1.pb.dart'
-    show Session, SessionId, SessionPageType;
-import 'package:pilinarafuture/grpc/im.dart';
-import 'package:pilinarafuture/domain/loading_state.dart';
-import 'package:pilinarafuture/http/msg.dart';
-import 'package:pilinarafuture/pages/whisper_secondary/view.dart';
-import 'package:pilinarafuture/utils/date_utils.dart';
-import 'package:pilinarafuture/design/image_dimensions.dart';
-import 'package:pilinarafuture/utils/extension/theme_ext.dart';
-import 'package:pilinarafuture/utils/page_utils.dart';
-import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:fixnum/fixnum.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart' hide ListTile;
+
+import 'package:pilinarafuture/common/assets.dart';
+import 'package:pilinarafuture/common/widgets/badge.dart';
+import 'package:pilinarafuture/common/widgets/dialog/simple_dialog_option.dart';
+import 'package:pilinarafuture/common/widgets/flutter/list_tile.dart';
+import 'package:pilinarafuture/common/widgets/flutter/morph_menu.dart';
+import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
+import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
+import 'package:pilinarafuture/design/confirm_dialog.dart';
+import 'package:pilinarafuture/design/image_dimensions.dart';
+import 'package:pilinarafuture/design/load_feedback.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/grpc/bilibili/app/im/v1.pb.dart'
+    show Session, SessionId, SessionPageType;
+import 'package:pilinarafuture/grpc/im.dart';
+import 'package:pilinarafuture/http/msg.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/models/avatar_layers.dart';
+import 'package:pilinarafuture/pages/whisper_secondary/view.dart';
+import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/routes/_session/whisper-detail/input.dart';
+import 'package:pilinarafuture/utils/date_utils.dart';
+import 'package:pilinarafuture/utils/extension/theme_ext.dart';
+import 'package:pilinarafuture/utils/page_utils.dart';
+import 'package:pilinarafuture/utils/platform_utils.dart';
 
 class WhisperSessionItem extends StatelessWidget {
   const WhisperSessionItem({
@@ -225,16 +226,16 @@ class WhisperSessionItem extends StatelessWidget {
           }
         }
         if (item.id.privateId.hasTalkerUid()) {
-          nav.open(
-            RouteId.whisperDetail,
-            arguments: {
-              'talkerId': item.id.privateId.talkerUid.toInt(),
-              'name': item.sessionInfo.sessionName,
-              'face': avatar,
-              if (item.sessionInfo.avatar.hasMid())
-                'mid': item.sessionInfo.avatar.mid.toInt(),
-              'isLive': item.sessionInfo.isLive,
-            },
+          nav.push(
+            whisperDetailTarget((
+              talkerId: item.id.privateId.talkerUid.toInt(),
+              name: item.sessionInfo.sessionName,
+              face: avatar,
+              mid: item.sessionInfo.avatar.hasMid()
+                  ? item.sessionInfo.avatar.mid.toInt()
+                  : null,
+              isLive: item.sessionInfo.isLive,
+            )),
           );
           return;
         }

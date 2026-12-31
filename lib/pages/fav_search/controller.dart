@@ -1,5 +1,3 @@
-import 'package:get/get.dart';
-
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/http/fav.dart';
 import 'package:pilinarafuture/models/common/fav_order_type.dart';
@@ -9,6 +7,7 @@ import 'package:pilinarafuture/models_new/fav/fav_detail/media.dart';
 import 'package:pilinarafuture/pages/common/multi_select/base.dart';
 import 'package:pilinarafuture/pages/common/search/common_search_controller.dart';
 import 'package:pilinarafuture/pages/fav_detail/controller.dart';
+import 'package:pilinarafuture/routes/_session/fav-search/input.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/page_utils.dart';
 
@@ -18,24 +17,20 @@ class FavSearchController
         MultiSelectMixin<FavDetailItemModel>,
         DeleteItemMixin,
         BaseFavController {
-  late int type;
-  @override
-  late int mediaId;
-  @override
-  late bool isOwner;
-  late dynamic count;
-  late dynamic title;
+  FavSearchController(FavoriteSearch input)
+    : type = input.type,
+      mediaId = input.mediaId,
+      isOwner = input.isOwner,
+      count = input.count,
+      title = input.title;
 
+  final int type;
   @override
-  void onInit() {
-    final args = Get.arguments;
-    type = args['type'];
-    mediaId = args['mediaId'];
-    isOwner = args['isOwner'];
-    count = args['count'];
-    title = args['title'];
-    super.onInit();
-  }
+  final int mediaId;
+  @override
+  final bool isOwner;
+  final int count;
+  final String title;
 
   final Signal<FavOrderType> order = signal(FavOrderType.mtime);
 

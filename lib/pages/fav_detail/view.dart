@@ -27,6 +27,7 @@ import 'package:pilinarafuture/pages/dynamics_repost/view.dart';
 import 'package:pilinarafuture/pages/fav_detail/controller.dart';
 import 'package:pilinarafuture/pages/fav_detail/widget/fav_video_card.dart';
 import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/routes/_session/fav-search/input.dart';
 import 'package:pilinarafuture/utils/grid.dart';
 import 'package:pilinarafuture/utils/request_utils.dart';
 import 'package:pilinarafuture/utils/share_utils.dart';
@@ -202,15 +203,14 @@ class _FavDetailPageState extends State<FavDetailPage>
         tooltip: tr('pages.fav_detail.view.tooltip_44ce7ae9'),
         onPressed: () {
           final folderInfo = controller.folderInfo.value;
-          nav.open(
-            RouteId.favSearch,
-            arguments: {
-              'type': 0,
-              'mediaId': int.parse(mediaId),
-              'title': folderInfo.title,
-              'count': folderInfo.mediaCount,
-              'isOwner': controller.isOwner,
-            },
+          nav.push(
+            favSearchTarget((
+              type: 0,
+              mediaId: int.parse(mediaId),
+              title: folderInfo.title,
+              count: folderInfo.mediaCount,
+              isOwner: controller.isOwner,
+            )),
           );
         },
         icon: const Icon(Icons.search_outlined),

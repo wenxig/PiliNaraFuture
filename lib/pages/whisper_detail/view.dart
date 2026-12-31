@@ -31,6 +31,7 @@ import 'package:pilinarafuture/pages/whisper_detail/controller.dart';
 import 'package:pilinarafuture/pages/whisper_detail/widget/chat_item.dart';
 import 'package:pilinarafuture/pages/whisper_link_setting/view.dart';
 import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/routes/_session/whisper-detail/input.dart';
 import 'package:pilinarafuture/utils/extension/file_ext.dart';
 import 'package:pilinarafuture/utils/feed_back.dart';
 import 'package:pilinarafuture/utils/page_utils.dart';
@@ -41,7 +42,13 @@ const _kMaxExtent = 625.0;
 const _kConstraints = BoxConstraints(maxWidth: _kMaxExtent);
 
 class WhisperDetailPage extends CommonRichTextPubPage {
-  const WhisperDetailPage({super.key, super.autofocus = false});
+  final Conversation input;
+
+  const WhisperDetailPage({
+    required this.input,
+    super.key,
+    super.autofocus = false,
+  });
 
   @override
   State<WhisperDetailPage> createState() => _WhisperDetailPageState();
@@ -56,9 +63,9 @@ class _WhisperDetailPageState
     super.onChanged(value);
   }
 
-  final _whisperDetailController = Get.put(
-    WhisperDetailController(),
-    tag: Utils.makeHeroTag(Get.parameters['talkerId']),
+  late final _whisperDetailController = Get.put(
+    WhisperDetailController(widget.input),
+    tag: Utils.makeHeroTag(widget.input.talkerId),
   );
 
   @override

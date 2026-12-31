@@ -1,3 +1,6 @@
+import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
+
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/video/source_type.dart';
 import 'package:pilinarafuture/models_new/later/data.dart';
@@ -5,16 +8,17 @@ import 'package:pilinarafuture/models_new/later/list.dart';
 import 'package:pilinarafuture/pages/common/search/common_search_page.dart';
 import 'package:pilinarafuture/pages/later/widgets/video_card_h_later.dart';
 import 'package:pilinarafuture/pages/later_search/controller.dart';
+import 'package:pilinarafuture/routes/_session/later-search/input.dart';
 import 'package:pilinarafuture/utils/grid.dart';
 import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:pilinarafuture/utils/request_utils.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/utils.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
 
 class LaterSearchPage extends StatefulWidget {
-  const LaterSearchPage({super.key});
+  final LaterSearch input;
+
+  const LaterSearchPage({required this.input, super.key});
 
   @override
   State<LaterSearchPage> createState() => _LaterSearchPageState();
@@ -26,8 +30,8 @@ class _LaterSearchPageState
   late final enablePlayAll = Pref.enablePlayAll;
 
   @override
-  final LaterSearchController controller = Get.put(
-    LaterSearchController(),
+  late final LaterSearchController controller = Get.put(
+    LaterSearchController(widget.input),
     tag: Utils.generateRandomString(8),
   );
 

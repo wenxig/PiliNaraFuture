@@ -14,20 +14,23 @@ import 'package:pilinarafuture/models_new/msg/msg_like_detail/card.dart';
 import 'package:pilinarafuture/models_new/msg/msg_like_detail/item.dart';
 import 'package:pilinarafuture/pages/msg_feed_top/like_detail/controller.dart';
 import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/routes/_session/msg-like-detail/input.dart';
 import 'package:pilinarafuture/utils/app_scheme.dart';
 import 'package:pilinarafuture/utils/date_utils.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 
 class LikeDetailPage extends StatefulWidget {
-  const LikeDetailPage({super.key});
+  final LikeDetail input;
+
+  const LikeDetailPage({required this.input, super.key});
 
   @override
   State<LikeDetailPage> createState() => _LikeDetailPageState();
 }
 
 class _LikeDetailPageState extends State<LikeDetailPage> {
-  final LikeDetailController _controller = Get.put(
-    LikeDetailController(),
+  late final LikeDetailController _controller = Get.put(
+    LikeDetailController(widget.input),
     tag: Utils.generateRandomString(8),
   );
 

@@ -23,6 +23,7 @@ import 'package:pilinarafuture/pages/fav/video/view.dart';
 import 'package:pilinarafuture/pages/fav_folder_sort/view.dart';
 import 'package:pilinarafuture/router/location.dart';
 import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/routes/_session/fav-search/input.dart';
 import 'package:pilinarafuture/routes/favorites/params.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/extension/scroll_controller_ext.dart';
@@ -128,15 +129,14 @@ class _FavPageState extends State<FavPage> with SingleTickerProviderStateMixin {
                       )) {
                         try {
                           final item = response!.first;
-                          nav.open(
-                            RouteId.favSearch,
-                            arguments: {
-                              'type': 1,
-                              'mediaId': item.id,
-                              'title': item.title,
-                              'count': item.mediaCount,
-                              'isOwner': true,
-                            },
+                          nav.push(
+                            favSearchTarget((
+                              type: 1,
+                              mediaId: item.id,
+                              title: item.title,
+                              count: item.mediaCount,
+                              isOwner: true,
+                            )),
                           );
                         } catch (_) {}
                       }

@@ -6,7 +6,7 @@ import 'package:pilinarafuture/pages/common/multi_select/base.dart';
 import 'package:pilinarafuture/pages/common/search/common_search_controller.dart';
 import 'package:pilinarafuture/pages/later/controller.dart'
     show BaseLaterController;
-import 'package:get/get.dart';
+import 'package:pilinarafuture/routes/_session/later-search/input.dart';
 
 class LaterSearchController
     extends CommonSearchController<LaterData, LaterItemModel>
@@ -14,16 +14,12 @@ class LaterSearchController
         MultiSelectMixin<LaterItemModel>,
         DeleteItemMixin,
         BaseLaterController {
-  dynamic mid;
-  dynamic count;
+  LaterSearchController(LaterSearch input)
+    : mid = input.mid,
+      count = input.count;
 
-  @override
-  void onInit() {
-    final args = Get.arguments;
-    mid = args['mid'];
-    count = args['count'];
-    super.onInit();
-  }
+  final int mid;
+  final int count;
 
   @override
   Future<LoadingState<LaterData>> customGetData() => UserHttp.seeYouLater(

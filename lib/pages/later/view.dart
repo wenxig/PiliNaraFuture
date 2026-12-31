@@ -20,6 +20,7 @@ import 'package:pilinarafuture/pages/later/base_controller.dart';
 import 'package:pilinarafuture/pages/later/child_view.dart';
 import 'package:pilinarafuture/pages/later/controller.dart';
 import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/routes/_session/later-search/input.dart';
 import 'package:pilinarafuture/utils/extension/get_ext.dart';
 import 'package:pilinarafuture/utils/extension/scroll_controller_ext.dart';
 import 'package:pilinarafuture/utils/request_utils.dart';
@@ -208,15 +209,11 @@ class _LaterPageState extends State<LaterPage>
             tooltip: tr('pages.later.view.tooltip_44ce7ae9'),
             onPressed: () {
               final mid = activeAccounts.main.mid;
-              nav.open(
-                RouteId.laterSearch,
-                arguments: {
-                  'type': 0,
-                  'mediaId': mid,
-                  'mid': mid,
-                  'title': '稍后再看',
-                  'count': _baseCtr.counts[LaterViewType.all.index],
-                },
+              nav.push(
+                laterSearchTarget((
+                  mid: mid,
+                  count: _baseCtr.counts[LaterViewType.all.index],
+                )),
               );
             },
             icon: const Icon(Icons.search),

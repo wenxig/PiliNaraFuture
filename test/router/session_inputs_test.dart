@@ -1,16 +1,85 @@
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:pilinarafuture/pages/webview/view.dart';
+import 'package:pilinarafuture/router/location.dart';
 import 'package:pilinarafuture/router/route_id.dart';
 import 'package:pilinarafuture/router/route_input.dart';
+import 'package:pilinarafuture/router/session_route.dart';
 import 'package:pilinarafuture/routes/_session/bar-setting/page.dart';
 import 'package:pilinarafuture/routes/_session/dlna/page.dart';
+import 'package:pilinarafuture/routes/_session/fav-search/input.dart';
+import 'package:pilinarafuture/routes/_session/fav-search/page.dart';
 import 'package:pilinarafuture/routes/_session/follow-search/page.dart';
+import 'package:pilinarafuture/routes/_session/later-search/input.dart';
+import 'package:pilinarafuture/routes/_session/later-search/page.dart';
+import 'package:pilinarafuture/routes/_session/msg-like-detail/input.dart';
+import 'package:pilinarafuture/routes/_session/msg-like-detail/page.dart';
 import 'package:pilinarafuture/routes/_session/webview/page.dart';
+import 'package:pilinarafuture/routes/_session/whisper-detail/input.dart';
+import 'package:pilinarafuture/routes/_session/whisper-detail/page.dart';
 import 'package:pilinarafuture/settings/bar_order.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 
 void main() {
+  test('private destinations carry typed data without addressable fields', () {
+    const data = (
+      talkerId: 21,
+      name: 'private',
+      face: 'avatar',
+      mid: 4,
+      isLive: false,
+    );
+    final target = whisperDetailTarget(data);
+    expect(target.input.params, isEmpty);
+    expect(locationOf(target.input), isNull);
+    expect(whisperDetail(target.input).input, data);
+    final other = whisperDetailTarget((
+      talkerId: 22,
+      name: 'other',
+      face: null,
+      mid: null,
+      isLive: true,
+    ));
+    expect(whisperDetail(other.input).input.mid, isNull);
+    expect(whisperDetail(target.input).input.mid, 4);
+    expect(() => laterSearchTarget.read(other.input), throwsFormatException);
+    expect(
+      () => whisperDetailTarget.read(
+        const RouteInput(RouteId.whisperDetail, arguments: 'private'),
+      ),
+      throwsA(
+        isA<FormatException>().having(
+          (e) => e.toString(),
+          'description',
+          isNot(contains('private')),
+        ),
+      ),
+    );
+    expect(
+      () => const SessionRoute<int, void>(RouteId.member)(5),
+      throwsArgumentError,
+    );
+  });
+
+  test('search scope and liked card details preserve optional values', () {
+    const folder = (
+      type: 0,
+      mediaId: 989,
+      title: 'books',
+      isOwner: false,
+      count: 14,
+    );
+    final fav = favSearch(favSearchTarget(folder).input);
+    final later = laterSearch(laterSearchTarget((mid: 15, count: 0)).input);
+    final likes = msgLikeDetail(
+      msgLikeDetailTarget((cardId: '123', uri: null, counts: 2)).input,
+    );
+    expect(fav.input, folder);
+    expect(later.input, (mid: 15, count: 0));
+    expect(likes.input.uri, isNull);
+    expect(likes.input.counts, 2);
+  });
+
   test('browser sessions capture their own URL, UA and navigation choices', () {
     final params = {'url': 'https://example.org/a', 'uaType': 'pc'};
     final options = {'inApp': true, 'off': true};

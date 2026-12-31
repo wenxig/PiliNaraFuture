@@ -1,15 +1,17 @@
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/router/navigation.dart';
-import 'package:pilinarafuture/design/confirm_dialog.dart';
-import 'package:pilinarafuture/grpc/bilibili/app/im/v1.pb.dart'
-    show ThreeDotItem, ThreeDotItemType, IMSettingType;
-import 'package:pilinarafuture/pages/common/common_whisper_controller.dart';
-import 'package:pilinarafuture/pages/contact/view.dart';
-import 'package:pilinarafuture/pages/whisper_settings/view.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
 import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'package:pilinarafuture/design/confirm_dialog.dart';
+import 'package:pilinarafuture/grpc/bilibili/app/im/v1.pb.dart'
+    show ThreeDotItem, ThreeDotItemType, IMSettingType;
+import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/pages/common/common_whisper_controller.dart';
+import 'package:pilinarafuture/pages/contact/view.dart';
+import 'package:pilinarafuture/pages/whisper_settings/view.dart';
+import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/routes/_session/whisper-detail/input.dart';
 
 extension ThreeDotItemTypeExt on ThreeDotItemType {
   Icon get icon => switch (this) {
@@ -70,17 +72,18 @@ extension ThreeDotItemTypeExt on ThreeDotItemType {
         dynamic talkerId = RegExp(r'/(\d{3,})').firstMatch(item.url)?.group(1);
         if (talkerId != null) {
           talkerId = int.parse(talkerId);
-          nav.open(
-            RouteId.whisperDetail,
-            arguments: {
-              'talkerId': talkerId,
-              'name': item.title,
-              'face': switch (talkerId) {
+          nav.push(
+            whisperDetailTarget((
+              talkerId: talkerId,
+              mid: null,
+              isLive: false,
+              name: item.title,
+              face: switch (talkerId) {
                 844424930131966 => 'https://message.biliimg.com/bfs/im/489a63efadfb202366c2f88853d2217b5ddc7a13.png',
                 844424930131964 => 'https://i0.hdslb.com/bfs/im_new/58eda511672db078466e7ab8db22a95c1503684976.png',
                 _ => item.icon,
               },
-            },
+            )),
           );
         }
       case ThreeDotItemType.THREE_DOT_ITEM_TYPE_CONTACTS:
