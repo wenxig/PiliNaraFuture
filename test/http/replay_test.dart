@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pilinarafuture/http/api.dart';
 import 'package:pilinarafuture/http/retry_interceptor.dart';
 import 'package:pilinarafuture/http/transport/replay.dart';
 
@@ -28,6 +29,36 @@ ResponseBody _redirect(int status, String location) => ResponseBody.fromString(
 void main() {
   const policy = ReplayPolicy(3, 10);
   const target = 'https://api.example.test/start';
+
+  test(
+    'legacy GET commands are not retried or reached via a redirect',
+    () async {
+      for (final command in const [
+        Api.ackSessionMsg,
+        Api.msgSysUpdateCursor,
+        Api.feedDislike,
+        Api.feedDislikeCancel,
+        Api.liveFeedback,
+      ]) {
+        final broken = RecordingAdapter(
+          (options) => throw _disconnected(options),
+        );
+        await expectLater(
+          _client(broken).get<String>(command, queryParameters: {'id': 4}),
+          throwsA(isA<DioException>()),
+        );
+        expect(broken.requests, hasLength(1));
+        final redirected = RecordingAdapter(
+          (_) => _redirect(302, '$command?id=5'),
+        );
+        await expectLater(
+          _client(redirected).get<String>(target),
+          throwsA(isA<DioException>()),
+        );
+        expect(redirected.requests, hasLength(1));
+      }
+    },
+  );
 
   test(
     'only reads without a body can be replayed and the backoff is bounded',

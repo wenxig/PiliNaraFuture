@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:dio/dio.dart';
+import 'package:pilinarafuture/http/api.dart';
 import 'package:pilinarafuture/http/transport/replay.dart';
 import 'package:pilinarafuture/observability/performance.dart';
 
@@ -12,11 +13,27 @@ final class RetryInterceptor extends Interceptor {
   final Dio _client;
   final ReplayPolicy _policy;
 
+  // These legacy GETs record user actions. Treat both retries and entering one
+  // through a redirect as writes. Query parameters may already be signed.
+  static final _commands = <(String, String)>{
+    for (final uri in const [
+      Api.ackSessionMsg,
+      Api.msgSysUpdateCursor,
+      Api.feedDislike,
+      Api.feedDislikeCancel,
+      Api.liveFeedback,
+    ].map(Uri.parse))
+      (uri.host, uri.path),
+  };
+
+  static bool _command(Uri uri) => _commands.contains((uri.host, uri.path));
+
   @override
   void onError(DioException err, ErrorInterceptorHandler handler) {
+    if (_command(err.requestOptions.uri)) return handler.next(err);
     if (err.response case final response?) {
       final next = _policy.redirect(response);
-      if (next != null) {
+      if (next != null && !_command(next.uri)) {
         _send(next, handler, redirect: response.statusCode);
         return;
       }
