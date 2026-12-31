@@ -21,6 +21,7 @@ import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
 import 'package:pilinarafuture/common/widgets/view_insets_safe_area.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/accounts/application/qr_login.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/pages/login/controller.dart';
 import 'package:pilinarafuture/pages/login/web_login_view.dart';
@@ -47,7 +48,7 @@ class _LoginPageState extends State<LoginPage> {
 
   // 二维码生成时间
   bool showPassword = false;
-  GlobalKey globalKey = GlobalKey();
+  final _qrBoundary = GlobalKey();
   late bool isPortrait;
   late ThemeData theme;
   late EdgeInsets padding;
@@ -63,6 +64,35 @@ class _LoginPageState extends State<LoginPage> {
         const EdgeInsets.only(bottom: 25);
   }
 
+  Future<void> _saveCode(LoginCode code) async {
+    final boundary = _qrBoundary.currentContext?.findRenderObject();
+    if (boundary is! RenderRepaintBoundary || !boundary.attached) return;
+    SmartDialog.showLoading(msg: tr('pages.login.view.msg_0674f458'));
+    try {
+      final image = await boundary.toImage(pixelRatio: 3);
+      final ByteData? data;
+      try {
+        data = await image.toByteData(format: .png);
+      } finally {
+        image.dispose();
+      }
+      if (!mounted || _loginPageCtr.qr.code.value.dataOrNull != code) {
+        SmartDialog.dismiss();
+        return;
+      }
+      if (data == null) throw StateError('QR export failed');
+      await ImageUtils.saveByteImg(
+        bytes: data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes),
+        fileName:
+            "${Constants.appName}_loginQRCode_${DateTime.now().millisecondsSinceEpoch}",
+        showLoading: false,
+      );
+    } catch (_) {
+      SmartDialog.dismiss();
+      SmartDialog.showToast(tr('people.saveFailed'));
+    }
+  }
+
   Widget loginByQRCode() {
     return Column(
       children: [
@@ -72,7 +102,7 @@ class _LoginPageState extends State<LoginPage> {
         SignalBuilder(
           builder: (_) => Text(
             tr('pages.login.view.text_29237ff3', [
-              _loginPageCtr.qrCodeLeftTime,
+              _loginPageCtr.qr.remaining.value,
             ]),
             style: TextStyle(
               fontFeatures: const [FontFeature.tabularFigures()],
@@ -81,67 +111,73 @@ class _LoginPageState extends State<LoginPage> {
           ),
         ),
         const SizedBox(height: 5),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            TextButton.icon(
-              onPressed: _loginPageCtr.refreshQRCode,
-              icon: const Icon(Icons.refresh),
-              label: Text(tr('pages.login.view.text_20cc23f0')),
-            ),
-            TextButton.icon(
-              onPressed: () async {
-                SmartDialog.showLoading(
-                  msg: tr('pages.login.view.msg_0674f458'),
-                );
-                final boundary =
-                    globalKey.currentContext!.findRenderObject()
-                        as RenderRepaintBoundary;
-                final image = await boundary.toImage(pixelRatio: 3);
-                final byteData = await image.toByteData(format: .png);
-                final pngBytes = byteData!.buffer.asUint8List();
-                image.dispose();
-                SmartDialog.dismiss();
-                final picName =
-                    "${Constants.appName}_loginQRCode_${_loginPageCtr.codeInfo.value.data.authCode.hashCode.toUnsigned(32).toRadixString(16)}";
-                ImageUtils.saveByteImg(bytes: pngBytes, fileName: picName);
-              },
-              icon: const Icon(Icons.save),
-              label: Text(tr('pages.login.view.text_c2e9aff5')),
-            ),
-            if (kDebugMode || PlatformUtils.isMobile)
-              TextButton.icon(
-                onPressed: () => LinkOpener.open(
-                  'bilibili://browser?url=${Uri.encodeComponent(_loginPageCtr.codeInfo.value.data.url)}',
-                  mode: LaunchMode.externalNonBrowserApplication,
+        SignalBuilder(
+          builder: (_) {
+            final qr = _loginPageCtr.qr;
+            final current = qr.code.value.dataOrNull;
+            final usable =
+                current != null &&
+                qr.remaining.value > 0 &&
+                qr.state.value != ScanState.accepted;
+            return Wrap(
+              alignment: WrapAlignment.center,
+              children: [
+                TextButton.icon(
+                  onPressed: qr.refresh,
+                  icon: const Icon(Icons.refresh),
+                  label: Text(tr('pages.login.view.text_20cc23f0')),
                 ),
-                icon: const Icon(Icons.open_in_browser_outlined),
-                label: Text(tr('pages.login.view.text_f7155052')),
-              ),
-          ],
+                TextButton.icon(
+                  onPressed: usable ? () => _saveCode(current) : null,
+                  icon: const Icon(Icons.save),
+                  label: Text(tr('pages.login.view.text_c2e9aff5')),
+                ),
+                if (kDebugMode || PlatformUtils.isMobile)
+                  TextButton.icon(
+                    onPressed: usable
+                        ? () => LinkOpener.open(
+                            'bilibili://browser?url=${Uri.encodeComponent(current.url)}',
+                            mode: LaunchMode.externalNonBrowserApplication,
+                          )
+                        : null,
+                    icon: const Icon(Icons.open_in_browser_outlined),
+                    label: Text(tr('pages.login.view.text_f7155052')),
+                  ),
+              ],
+            );
+          },
         ),
         SignalBuilder(
           builder: (_) => LoginQrDisplay(
-            state: _loginPageCtr.codeInfo.value,
-            boundaryKey: globalKey,
-            onReload: _loginPageCtr.refreshQRCode,
+            state: _loginPageCtr.qr.code.value,
+            boundaryKey: _qrBoundary,
+            onReload: _loginPageCtr.qr.refresh,
           ),
         ),
         const SizedBox(height: 10),
         SignalBuilder(
           builder: (_) => Text(
-            _loginPageCtr.statusQRCode.value,
+            switch (_loginPageCtr.qr.state.value) {
+              ScanState.waiting => _loginPageCtr.qr.message.value,
+              ScanState.expired => tr('login.qrExpired'),
+              ScanState.accepted => tr('login.scanned'),
+              ScanState.failed => tr(
+                'pages.login.controller.requesterrortoast_e4343921',
+              ),
+            },
             style: TextStyle(color: theme.colorScheme.secondaryFixedDim),
           ),
         ),
         SignalBuilder(
           builder: (_) {
-            final url = _loginPageCtr.codeInfo.value.dataOrNull?.url ?? '';
+            final url = _loginPageCtr.qr.code.value.dataOrNull?.url ?? '';
             return GestureDetector(
-              onTap: () => Utils.copyText(
-                url,
-                toastText: tr('login.clipboard'),
-              ),
+              onTap: url.isEmpty
+                  ? null
+                  : () => Utils.copyText(
+                      url,
+                      toastText: tr('login.clipboard'),
+                    ),
               child: Padding(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 20,
@@ -516,7 +552,7 @@ class _LoginPageState extends State<LoginPage> {
                     label: Text(
                       _loginPageCtr.smsSendCooldown.value > 0
                           ? tr('pages.login.view.text_2d5dc52c', [
-                              _loginPageCtr.smsSendCooldown,
+                              _loginPageCtr.smsSendCooldown.value,
                             ])
                           : tr('pages.login.view.text_3b91d186'),
                     ),

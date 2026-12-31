@@ -1,11 +1,12 @@
-import 'package:pilinarafuture/settings/settings.dart';
-import 'package:pilinarafuture/common/constants.dart';
-import 'package:pilinarafuture/models/common/account_type.dart';
-import 'package:pilinarafuture/utils/accounts/grpc_headers.dart';
-import 'package:pilinarafuture/http/client_ids.dart';
-import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:cookie_jar/cookie_jar.dart';
 import 'package:hive_ce/hive.dart';
+
+import 'package:pilinarafuture/common/constants.dart';
+import 'package:pilinarafuture/http/client_ids.dart';
+import 'package:pilinarafuture/models/common/account_type.dart';
+import 'package:pilinarafuture/settings/settings.dart';
+import 'package:pilinarafuture/utils/accounts/grpc_headers.dart';
+import 'package:pilinarafuture/utils/storage_pref.dart';
 
 sealed class Account {
   Map<String, dynamic>? toJson() => null;
@@ -110,6 +111,16 @@ class LoginAccount extends Account {
   ]) : type = type ?? {} {
     if (buvid != null) _buvid = buvid;
     cookieJar.setBuvid3();
+  }
+
+  factory LoginAccount.fromSession(Map tokens, List cookies) {
+    final account = LoginAccount(
+      BiliCookieJar.fromList(cookies),
+      tokens['access_token'],
+      tokens['refresh_token'],
+    );
+    if (!account.isValid) throw const FormatException('登录信息不完整');
+    return account;
   }
 
   factory LoginAccount.fromJson(Map json) => LoginAccount(

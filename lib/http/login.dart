@@ -1,20 +1,20 @@
-import 'package:pilinarafuture/http/client_ids.dart';
-
 import 'dart:convert';
 
-import 'package:pilinarafuture/http/transport/response.dart';
-import 'package:pilinarafuture/common/constants.dart';
-import 'package:pilinarafuture/http/api.dart';
-import 'package:pilinarafuture/http/client.dart';
-import 'package:pilinarafuture/domain/loading_state.dart';
-import 'package:pilinarafuture/models/login/captcha_config.dart';
-import 'package:pilinarafuture/models_new/login_devices/data.dart';
-import 'package:pilinarafuture/features/accounts/application/selection.dart';
-import 'package:pilinarafuture/utils/accounts/account.dart';
-import 'package:pilinarafuture/utils/app_sign.dart';
 import 'package:crypto/crypto.dart';
 import 'package:dio/dio.dart';
 import 'package:encrypt/encrypt.dart';
+
+import 'package:pilinarafuture/common/constants.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/http/api.dart';
+import 'package:pilinarafuture/http/client.dart';
+import 'package:pilinarafuture/http/client_ids.dart';
+import 'package:pilinarafuture/http/transport/response.dart';
+import 'package:pilinarafuture/models/login/captcha_config.dart';
+import 'package:pilinarafuture/models_new/login_devices/data.dart';
+import 'package:pilinarafuture/utils/accounts/account.dart';
+import 'package:pilinarafuture/utils/app_sign.dart';
 
 abstract final class LoginHttp {
   static final String deviceId = ClientIds.genDeviceId();
@@ -52,19 +52,16 @@ abstract final class LoginHttp {
     });
   }
 
-  static Future codePoll(String authCode) async {
+  static Future<LoadingState<LoginAccount>> codePoll(String authCode) async {
     final params = {
       'auth_code': authCode,
       'local_id': '0',
     };
     AppSign.appSign(params);
     final res = await biliHttp.post(Api.qrcodePoll, queryParameters: params);
-    return {
-      'status': res.data['code'] == 0,
-      'code': res.data['code'],
-      'data': res.data['data'],
-      'msg': res.data['message'],
-    };
+    return res.payload<LoginAccount, Map>(
+      (body) => LoginAccount.fromSession(body, body['cookie_info']['cookies']),
+    );
   }
 
   // 获取salt与PubKey

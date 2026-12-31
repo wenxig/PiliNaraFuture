@@ -3,14 +3,13 @@ import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
+import 'package:fake_async/fake_async.dart';
+import 'package:flutter_test/flutter_test.dart';
+
 import 'package:pilinarafuture/services/thread_ripper/contracts.dart';
 import 'package:pilinarafuture/services/thread_ripper/media_transport.dart';
 import 'package:pilinarafuture/services/thread_ripper/outcome.dart';
 import 'package:pilinarafuture/services/thread_ripper/scheduler.dart';
-// flutter_test pins this virtual clock for the two-revision benchmark.
-// ignore: depend_on_referenced_packages
-import 'package:fake_async/fake_async.dart';
-import 'package:flutter_test/flutter_test.dart';
 
 const primary = 'upos-sz-mirrorali.bilivideo.com';
 const backup = 'upos-sz-mirrorcos.bilivideo.com';

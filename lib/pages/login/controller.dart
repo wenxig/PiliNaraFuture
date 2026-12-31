@@ -12,8 +12,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pilinarafuture/common/dial_prefix.dart';
 import 'package:pilinarafuture/common/widgets/button/icon_button.dart';
 import 'package:pilinarafuture/design/route_result.dart';
-import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/accounts/application/actions.dart';
+import 'package:pilinarafuture/features/accounts/application/qr_login.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/features/accounts/presentation/switcher.dart';
 import 'package:pilinarafuture/http/api.dart';
@@ -40,26 +40,27 @@ class LoginPageController extends GetxController
   final TextEditingController smsCodeTextController = TextEditingController();
   final TextEditingController cookieTextController = TextEditingController();
 
-  late final codeInfo = signal(
-    LoadingState<({String authCode, String url})>.loading(),
+  late final qr = QrLogin(
+    issue: LoginHttp.getHDcode,
+    poll: LoginHttp.codePoll,
+    accept: (account) async {
+      if (isClosed) return;
+      await _save(account);
+      if (!isClosed) onLoggedIn();
+    },
   );
 
   late final TabController tabController;
 
   late final CaptchaDataModel captchaData = CaptchaDataModel();
-  late final Signal<int> qrCodeLeftTime = signal(180);
-  late final Signal<String> statusQRCode = signal('');
-
   late var selectedCountryCodeId = Login.dialPrefix.first;
   late String captchaKey = '';
   late final Signal<int> smsSendCooldown = signal(0);
   late int smsSendTimestamp = 0;
 
   // 定时器
-  Timer? qrCodeTimer;
   Timer? smsSendCooldownTimer;
 
-  bool _isReq = false;
   bool _isImportingWebLogin = false;
 
   static const Set<String> _requiredWebLoginCookies = {
@@ -81,7 +82,7 @@ class LoginPageController extends GetxController
     tabController
       ..removeListener(_handleTabChange)
       ..dispose();
-    qrCodeTimer?.cancel();
+    qr.dispose();
     smsSendCooldownTimer?.cancel();
     telTextController.dispose();
     usernameTextController.dispose();
@@ -91,53 +92,10 @@ class LoginPageController extends GetxController
     super.onClose();
   }
 
-  Future<void> refreshQRCode() async {
-    final res = await LoginHttp.getHDcode();
-    if (res case Success(:final response)) {
-      qrCodeTimer?.cancel();
-      codeInfo.value = res;
-      qrCodeTimer = Timer.periodic(const Duration(milliseconds: 1000), (t) {
-        final left = 180 - t.tick;
-        if (left <= 0) {
-          t.cancel();
-          statusQRCode.value = tr('login.qrExpired');
-          qrCodeLeftTime.value = 0;
-          return;
-        }
-        qrCodeLeftTime.value = left;
-        if (_isReq || tabController.index != 2) return;
-
-        _isReq = true;
-        LoginHttp.codePoll(response.authCode).then((value) async {
-          _isReq = false;
-          if (value['status']) {
-            t.cancel();
-            statusQRCode.value = tr('login.scanned');
-            await setAccount(
-              value['data'],
-              value['data']['cookie_info']['cookies'],
-            );
-            onLoggedIn();
-          } else if (value['code'] == 86038) {
-            t.cancel();
-            qrCodeLeftTime.value = 0;
-          } else {
-            statusQRCode.value = value['msg'];
-          }
-        });
-      });
-    }
-  }
-
   void _handleTabChange() {
-    if (tabController.index == 2) {
-      if (qrCodeTimer == null || !qrCodeTimer!.isActive) {
-        refreshQRCode();
-      }
-    }
+    qr.setVisible(tabController.index == 2);
   }
 
-  // 申请极验验证码
   Future<void> getCaptcha(
     String geeGt,
     String geeChallenge,
@@ -805,14 +763,13 @@ class LoginPageController extends GetxController
         captchaData.token?.isNotEmpty == true;
   }
 
-  Future<void> setAccount(Map tokenInfo, List cookieInfo) async {
-    final account = LoginAccount(
-      BiliCookieJar.fromList(cookieInfo),
-      tokenInfo['access_token'],
-      tokenInfo['refresh_token'],
-    );
+  Future<void> setAccount(Map tokenInfo, List cookieInfo) =>
+      _save(LoginAccount.fromSession(tokenInfo, cookieInfo));
+
+  Future<void> _save(LoginAccount account) async {
+    if (isClosed) return;
     await accountActions.acceptLogin(account);
-    await _completeLogin();
+    if (!isClosed) await _completeLogin();
   }
 
   Future<void> _completeLogin() async {
