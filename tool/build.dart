@@ -170,6 +170,7 @@ Future<void> build(String target, List<String> options) async {
     'packages/canvas_danmaku',
     'tool/check_architecture.dart',
     'tool/performance',
+    'tool/full_danmaku_benchmark.dart',
     'tool/test.sh',
     'tool/grpc',
     'tool/media_kit_audio_filters.rb',

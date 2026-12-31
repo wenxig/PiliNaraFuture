@@ -11,6 +11,7 @@ import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/observability/performance.dart';
 
 import 'fixtures.dart';
+import 'window.dart';
 
 const _runs = int.fromEnvironment('BENCH_RUNS', defaultValue: 3);
 const _duration = Duration(milliseconds: 1600);
@@ -23,6 +24,7 @@ int _errors = 0;
 Future<void> main() async {
   if (!kProfileMode) throw StateError('Use a profile build for measurements.');
   final binding = WidgetsFlutterBinding.ensureInitialized();
+  await prepareBenchmarkWindow();
   final handler = FlutterError.onError;
   FlutterError.onError = (details) {
     _errors++;

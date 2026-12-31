@@ -128,6 +128,7 @@ final class Recording {
     if (label == null) return;
     _frames.add(
       FrameSample(
+        number: number,
         scene: label.scene,
         atUs: label.atUs,
         buildUs: buildUs,

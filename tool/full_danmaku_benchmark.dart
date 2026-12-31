@@ -7,13 +7,17 @@ import 'dart:ui';
 
 import 'package:canvas_danmaku/base_danmaku_painter.dart';
 import 'package:canvas_danmaku/canvas_danmaku.dart';
-import 'package:flutter/scheduler.dart';
+import 'package:pilinarafuture/observability/performance.dart' as perf;
+import 'package:pilinarafuture/plugin/pl_player/platform/player.dart'
+    show PlaybackCommands;
 import 'package:material_ui/material_ui.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:media_kit_video/media_kit_video.dart';
 import 'package:pilinarafuture/grpc/bilibili/community/service/dm/v1.pb.dart';
 import 'package:pilinarafuture/pages/danmaku/full_canvas.dart';
 import 'package:pilinarafuture/services/danmaku/archive.dart';
+
+import 'performance/window.dart';
 
 const options = DanmakuOption(
   fontSize: 15,
@@ -26,8 +30,9 @@ final renderer = Platform.environment['DM_RENDERER'] ?? 'full';
 final baseline = renderer == 'baseline';
 final sample = Platform.environment['DM_SAMPLE'] ?? 'real-1000';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await prepareBenchmarkWindow();
   MediaKit.ensureInitialized();
   runApp(
     const Directionality(textDirection: TextDirection.ltr, child: Bench()),
@@ -52,7 +57,7 @@ class _BenchState extends State<Bench> with SingleTickerProviderStateMixin {
   late final ticker = createTicker(_tick);
   late final List<DanmakuElem> items;
   final labels = <int, String>{};
-  final timings = <FrameTiming>[];
+
   final drawn = <String, Set<String>>{};
   final calls = <String, int>{}, paintFrames = <String, Set<int>>{};
   final rss = <String, int>{};
@@ -77,13 +82,15 @@ class _BenchState extends State<Bench> with SingleTickerProviderStateMixin {
   @override
   void initState() {
     super.initState();
-    SchedulerBinding.instance.addTimingsCallback(timings.addAll);
     BaseDanmakuPainter.benchmarkDraw = (item) =>
         observe(item.content.extra as String);
     WidgetsBinding.instance.addPostFrameCallback((_) => _start());
   }
 
   Future<void> _start() async {
+    perf.appPerformance
+      ..scene = perf.Scene.video
+      ..start();
     final pool = <String, DanmakuElem>{};
     for (final f in directory.listSync().whereType<File>().where(
       (f) => f.path.endsWith('.pb'),
@@ -122,14 +129,22 @@ class _BenchState extends State<Bench> with SingleTickerProviderStateMixin {
     video = await VideoController.create(player);
     setState(() {});
     await player.setVolume(0);
-    await player.open(Media('${directory.path}/video.mp4'), play: false);
-    await player.seek(Duration(milliseconds: start));
-    await player.play();
+    await perf.appPerformance.measure(perf.Operation.firstPicture, () async {
+      await player.openMedia(
+        Media(
+          '${directory.path}/video.mp4',
+          start: Duration(milliseconds: start - 1000),
+        ),
+      );
+      await video!.waitUntilFirstFrameRendered.timeout(
+        const Duration(seconds: 8),
+      );
+    });
     ready = true;
     ticker.start();
   }
 
-  int beginFrame = -1;
+  bool indexed = false;
   void _tick(Duration elapsed) {
     if (!ready) return;
     final ms = player.state.position.inMilliseconds;
@@ -151,10 +166,13 @@ class _BenchState extends State<Bench> with SingleTickerProviderStateMixin {
         : dt < 1200
         ? 'cold'
         : 'steady';
-    labels[frame] = phase;
+    // The engine publishes the current frame number after transient callbacks
+    // (including this ticker). Read it only once this frame has been painted.
+    final label = phase;
+    WidgetsBinding.instance.addPostFrameCallback((_) => labels[frame] = label);
     rss[phase] = math.max(rss[phase] ?? 0, ProcessInfo.currentRss);
-    if (beginFrame < 0) {
-      beginFrame = frame;
+    if (!indexed) {
+      indexed = true;
       if (!baseline) scene.replace(items);
     }
     if (baseline) {
@@ -187,7 +205,7 @@ class _BenchState extends State<Bench> with SingleTickerProviderStateMixin {
     controller?.clear();
     cursor = 0;
     leg = 1;
-    await player.seek(Duration(milliseconds: start + 1500));
+    await player.seekMedia(Duration(milliseconds: start + 1500));
     await player.stream.position
         .firstWhere((p) => (p.inMilliseconds - start - 1500).abs() < 700)
         .timeout(
@@ -199,8 +217,18 @@ class _BenchState extends State<Bench> with SingleTickerProviderStateMixin {
 
   Future<void> _finish() async {
     await player.pause();
-    await Future<void>.delayed(const Duration(milliseconds: 1400));
+    await perf.appPerformance.stop();
+    final report = perf.appPerformance.report!;
     final view = PlatformDispatcher.instance.views.first;
+    final phases = {
+      for (final label in ['cold', 'steady', 'seek'])
+        label: _stats(label, report),
+    };
+    if (view.physicalSize.isEmpty ||
+        phases.values.any((p) => p['frames'] == 0 || p['paintFrames'] == 0)) {
+      stderr.writeln('No measured frames for one or more phases: $phases');
+      exit(1);
+    }
     final result = <String, Object?>{
       'renderer': renderer,
       'atlasBytes': scene.atlasBytes,
@@ -209,46 +237,40 @@ class _BenchState extends State<Bench> with SingleTickerProviderStateMixin {
       'expected': items.length,
       'view': [view.physicalSize.width, view.physicalSize.height],
       'dpr': view.devicePixelRatio,
-      'hz': view.display.refreshRate,
+      'hz': perf.displayRefreshRate(PlatformDispatcher.instance),
       'video': player.state.width,
-      'phases': {
-        for (final label in ['cold', 'steady', 'seek'])
-          label: _stats(label, view.display.refreshRate),
-      },
+      'report': report,
+      'phases': phases,
     };
     File('${directory.path}/$renderer-$sample.json')
         .writeAsStringSync(jsonEncode(result));
     exit(0);
   }
 
-  Map<String, Object?> _stats(String p, double hz) {
-    final frames = timings.where((t) => labels[t.frameNumber] == p).toList();
-    final ui = [for (final f in frames) f.buildDuration.inMicroseconds]..sort();
-    final raster = [for (final f in frames) f.rasterDuration.inMicroseconds]
-      ..sort();
-    double percentile(List<int> a, double q) =>
-        a.isEmpty ? 0 : a[(a.length * q).ceil() - 1] / 1000;
+  Map<String, Object?> _stats(String p, perf.PerformanceReport report) {
+    final stats = perf.FrameStats([
+      for (final f in report.frames)
+        if (labels[f.number] == p) f,
+    ]);
+    double? ms(perf.Distribution values, int percentile) {
+      final us = values.percentile(percentile);
+      return us == null ? null : us / 1000;
+    }
+
     return {
-      'frames': frames.length,
+      'frames': stats.count,
+      'expectedTimings': labels.values.where((label) => label == p).length,
+      'timings': stats,
       'ids': drawn[p]?.length ?? 0,
       'draws': calls[p] ?? 0,
       'paintFrames': paintFrames[p]?.length ?? 0,
       'minPerPaint': perFrame[p]?.values.reduce(math.min) ?? 0,
       'maxPerPaint': perFrame[p]?.values.reduce(math.max) ?? 0,
-      'ui95': percentile(ui, .95),
-      'ui99': percentile(ui, .99),
-      'raster95': percentile(raster, .95),
-      'raster99': percentile(raster, .99),
-      'over': frames
-          .where(
-            (f) =>
-                math.max(
-                  f.buildDuration.inMicroseconds,
-                  f.rasterDuration.inMicroseconds,
-                ) >
-                1000000 / hz,
-          )
-          .length,
+      'ui95': ms(stats.build, 95),
+      'ui99': ms(stats.build, 99),
+      'raster95': ms(stats.raster, 95),
+      'raster99': ms(stats.raster, 99),
+      'over': stats.overBudget,
       'rssMiB': (rss[p] ?? 0) / 1048576,
     };
   }

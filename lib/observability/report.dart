@@ -78,6 +78,7 @@ final class ResourceSample {
 
 final class FrameSample {
   const FrameSample({
+    required this.number,
     required this.scene,
     required this.atUs,
     required this.buildUs,
@@ -86,6 +87,8 @@ final class FrameSample {
     required this.hz,
   });
 
+  // Only for joining local profiler samples. Not part of the export.
+  final int number;
   final Scene scene;
   final int atUs;
   final int buildUs;
