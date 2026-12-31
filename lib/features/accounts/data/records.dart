@@ -52,7 +52,7 @@ final class AccountRecords {
   Future<void> assign(Map<AccountType, Account> changes) async {
     if (changes.isEmpty) return;
     for (final account in changes.values) {
-      if (account is NoAccount || account is LoginAccount && !owns(account)) {
+      if (account is LoginAccount && !owns(account)) {
         throw StateError('账号已失效');
       }
     }

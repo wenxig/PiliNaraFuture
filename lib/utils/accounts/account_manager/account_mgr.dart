@@ -40,9 +40,9 @@ final class AccountManager extends Interceptor {
         options.extra.remove(_supplied);
         return handler.next(options);
       }
-      final account =
-          (options.extra['account'] ??= resolve(options.path)) as Account;
-      if (account is NoAccount) return handler.next(options);
+      final identity = options.extra['account'] ??= resolve(options.path);
+      if (identity is NoAccount) return handler.next(options);
+      final account = identity as Account;
       ReplayPolicy.manageRedirects(options);
       if (!account.isLogin && options.path == Api.heartBeat) {
         return handler.reject(
@@ -136,7 +136,7 @@ final class AccountManager extends Interceptor {
     if (setCookies == null || setCookies.isEmpty) return;
     final options = response.requestOptions;
     final account = options.extra['account'];
-    if (account is! Account || account is NoAccount) return;
+    if (account is! Account) return;
 
     try {
       final uri = options.uri.resolveUri(response.realUri);

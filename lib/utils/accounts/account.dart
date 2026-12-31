@@ -12,33 +12,33 @@ import 'package:hive_ce/hive.dart';
 sealed class Account {
   Map<String, dynamic>? toJson() => null;
 
-  Set<AccountType> get type => const {};
+  Set<AccountType> get type;
 
-  bool get activated => false;
+  bool get activated;
 
-  set activated(bool value) => throw UnimplementedError();
+  set activated(bool value);
 
-  String? get accessKey => throw UnimplementedError();
+  String? get accessKey;
 
-  DefaultCookieJar get cookieJar => throw UnimplementedError();
+  DefaultCookieJar get cookieJar;
 
-  String get csrf => throw UnimplementedError();
+  String get csrf;
 
-  Map<String, String> get headers => throw UnimplementedError();
+  Map<String, String> get headers;
 
-  Map<String, String> get grpcHeaders => throw UnimplementedError();
+  Map<String, String> get grpcHeaders;
 
   Map<String, String> _buildGrpcHeaders() =>
       GrpcHeaders.newHeaders(buvid: buvid, accessKey: accessKey);
 
-  bool get isLogin => throw UnimplementedError();
+  bool get isLogin;
 
-  int get mid => throw UnimplementedError();
+  int get mid;
 
-  String? get refresh => throw UnimplementedError();
+  String? get refresh;
 
-  set buvid(String value) => throw UnimplementedError();
-  String get buvid => throw UnimplementedError();
+  set buvid(String value);
+  String get buvid;
 
   const Account();
 }
@@ -283,6 +283,7 @@ extension BiliCookieJar on DefaultCookieJar {
         };
 }
 
-final class NoAccount extends Account {
+/// Opt this request out of every account and cookie store.
+final class NoAccount {
   const NoAccount();
 }
