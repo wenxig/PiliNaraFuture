@@ -1,20 +1,25 @@
 import 'dart:async';
 
-import 'package:pilinarafuture/common/widgets/back_detector.dart';
-import 'package:pilinarafuture/common/widgets/custom_icon.dart';
-import 'package:pilinarafuture/common/widgets/progress_bar/audio_video_progress_bar.dart';
-import 'package:pilinarafuture/main.dart' show onAppBack, onAppKeyEvent;
-import 'package:pilinarafuture/plugin/pl_player/models/fullscreen_layout.dart';
-import 'package:pilinarafuture/plugin/pl_player/widgets/fullscreen_layout_editor.dart';
-import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:flutter/gestures.dart' show PointerDeviceKind, kBackMouseButton;
 import 'package:flutter/services.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:get/get.dart';
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:pilinarafuture/common/widgets/back_detector.dart';
+import 'package:pilinarafuture/common/widgets/custom_icon.dart';
+import 'package:pilinarafuture/common/widgets/progress_bar/audio_video_progress_bar.dart';
+import 'package:pilinarafuture/design/motion/pages.dart';
+import 'package:pilinarafuture/main.dart' show onAppBack, onAppKeyEvent;
+import 'package:pilinarafuture/plugin/pl_player/models/fullscreen_layout.dart';
+import 'package:pilinarafuture/plugin/pl_player/widgets/fullscreen_layout_editor.dart';
+import 'package:pilinarafuture/router/navigation.dart';
+
 void main() {
+  setUpAll(() {
+    nav = AppNavigation(builder: (_) => const SizedBox())..observers = [];
+  });
   final initial = FullscreenLayout.defaults(isMobile: true);
 
   Future<void> openEditor(
@@ -125,7 +130,7 @@ void main() {
     );
     await tester.pumpWidget(
       MaterialApp(
-        navigatorKey: Get.key,
+        navigatorKey: nav.navigatorKey,
         navigatorObservers: [FlutterSmartDialog.observer],
         builder: FlutterSmartDialog.init(
           builder: (context, child) =>
@@ -134,11 +139,11 @@ void main() {
         home: const Scaffold(body: Text('首页')),
       ),
     );
-    final navigator = Get.key.currentState!;
+    final navigator = nav.navigatorKey.currentState!;
     unawaited(
       navigator.push(
-        GetPageRoute<void>(
-          page: () => Builder(
+        MotionPageRoute<void>(
+          builder: (_) => Builder(
             builder: (context) => Scaffold(
               body: Column(
                 children: [
@@ -286,8 +291,8 @@ void main() {
     await appBack(tester, 'Escape');
     unawaited(
       navigator.push(
-        GetPageRoute<void>(
-          page: () => PopScope(
+        MotionPageRoute<void>(
+          builder: (_) => PopScope(
             canPop: false,
             onPopInvokedWithResult: (didPop, result) {
               if (!didPop) blocked++;
