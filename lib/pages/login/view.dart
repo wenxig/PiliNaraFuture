@@ -138,7 +138,6 @@ class _LoginPageState extends State<LoginPage>
       final image = await boundary.toImage(pixelRatio: 3);
       final data = await encodePng(image, dispose: true);
       if (!mounted || _loginPageCtr.qr.code.value.dataOrNull != code) {
-        SmartDialog.dismiss();
         return;
       }
       if (data == null) throw StateError('QR export failed');
@@ -149,8 +148,9 @@ class _LoginPageState extends State<LoginPage>
         showLoading: false,
       );
     } catch (_) {
-      SmartDialog.dismiss();
       SmartDialog.showToast(tr('people.saveFailed'));
+    } finally {
+      SmartDialog.dismiss(status: SmartStatus.loading);
     }
   }
 

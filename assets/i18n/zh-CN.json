@@ -1,6 +1,7 @@
 {
   "coins.giveOne": "投 1 枚硬币",
   "coins.giveTwo": "投 2 枚硬币",
+  "images.saving": "正在保存",
   "segments.subcategory": "子类别",
   "order.failed": "排序保存失败，请重试",
   "order.saved": "排序完成",

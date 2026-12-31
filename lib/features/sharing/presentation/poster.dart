@@ -84,7 +84,8 @@ class _SharePosterState extends State<SharePoster> {
       try {
         final image = await boundary.toImage(pixelRatio: 3);
         final data = await encodePng(image, dispose: true);
-        if (data == null || !mounted) return;
+        if (!mounted) return;
+        if (data == null) throw StateError('Poster unavailable');
         final name =
             "${Constants.appName}_${widget.label}_${DateFormatUtils.only0_9.format(DateTime.now())}";
         if (isShare) {
@@ -102,13 +103,14 @@ class _SharePosterState extends State<SharePoster> {
             fileName: name,
             showLoading: false,
           );
-          if (mounted && result?.isSuccess == true) finishRoute(context);
+          if (mounted && result) finishRoute(context);
         }
       } finally {
         SmartDialog.dismiss(status: SmartStatus.loading);
       }
     } catch (e) {
       if (kDebugMode) debugPrint('Share failed: ${e.runtimeType}');
+      if (mounted) SmartDialog.showToast(tr('people.saveFailed'));
     } finally {
       _saving = false;
     }

@@ -1,6 +1,7 @@
 {
   "coins.giveOne": "Give 1 coin",
   "coins.giveTwo": "Give 2 coins",
+  "images.saving": "Saving…",
   "segments.subcategory": "Subcategory",
   "order.failed": "Couldn’t save the order. Try again.",
   "order.saved": "Order saved",

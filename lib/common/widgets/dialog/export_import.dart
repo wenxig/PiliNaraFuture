@@ -1,9 +1,7 @@
 import 'dart:async' show FutureOr;
 import 'dart:convert' show utf8, jsonDecode;
-import 'dart:io';
 import 'dart:typed_data' show Uint8List;
 
-import 'package:archive/archive.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/services.dart' show Clipboard;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
@@ -20,9 +18,7 @@ import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/pages/setting/import_preview.dart';
 import 'package:pilinarafuture/utils/config_archive.dart';
 import 'package:pilinarafuture/utils/date_utils.dart';
-import 'package:pilinarafuture/utils/extension/file_ext.dart';
 import 'package:pilinarafuture/utils/extension/theme_ext.dart';
-import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/utils/storage_utils.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 
@@ -240,46 +236,14 @@ Future<void> _exportAllDataToArchive() async {
   final name =
       'pilinarafuture_data_'
       '${DateFormatUtils.only0_9.format(DateTime.now())}.zip';
-  if (PlatformUtils.isDesktop) {
-    final path = await FilePicker.saveFile(fileName: name, bytes: Uint8List(0));
-    if (path == null) {
-      SmartDialog.showToast(
-        tr('common.widgets.dialog.export_import.showtoast_fa316ddb'),
-      );
-      return;
-    }
-    try {
-      final out = OutputFileStream(path.toFilePath());
-      ConfigArchive.export(out);
-      await out.close();
-    } catch (e) {
-      SmartDialog.showToast(
-        tr('common.widgets.dialog.export_import.showtoast_8a0302dd', [e]),
-      );
-      File.fromUri(path).tryDel();
-      return;
-    }
-  } else {
-    final out = OutputMemoryStream();
-    try {
-      ConfigArchive.export(out);
-    } catch (e) {
-      out.closeSync();
-      SmartDialog.showToast(
-        tr('common.widgets.dialog.export_import.showtoast_8a0302dd', [e]),
-      );
-      return;
-    }
-    final path = await FilePicker.saveFile(
-      fileName: name,
-      bytes: out.getBytes(),
-    );
-    out.closeSync();
-    if (path == null) {
+  try {
+    if (!await ConfigArchive.save(name)) {
       SmartDialog.showToast(
         tr('common.widgets.dialog.export_import.showtoast_fa316ddb'),
       );
     }
+  } catch (_) {
+    SmartDialog.showToast(tr('people.saveFailed'));
   }
 }
 

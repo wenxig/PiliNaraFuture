@@ -360,22 +360,27 @@ Future<void> _screenShot(
   SuperChatItem item, {
   required bool showTime,
 }) async {
-  final image = await Screenshot.screenshot(
-    context,
-    Material(
-      type: .transparency,
-      child: _build(item: item, showTime: showTime),
-    ),
-    constraints: const BoxConstraints(maxWidth: 400),
-    pixelRatio: 3,
-    future: Future.pause, // wait for asset async loaded
-  );
-  final bytes = await encodePng(image, dispose: true);
-  if (bytes == null) {
-    SmartDialog.showToast(tr('utils.image_utils.showtoast_6309a3bb'));
-    return;
+  try {
+    final image = await Screenshot.screenshot(
+      context,
+      Material(
+        type: .transparency,
+        child: _build(item: item, showTime: showTime),
+      ),
+      constraints: const BoxConstraints(maxWidth: 400),
+      pixelRatio: 3,
+      future: Future.pause, // wait for asset async loaded
+    );
+    final bytes = await encodePng(image, dispose: true);
+    if (!context.mounted) return;
+    if (bytes == null) {
+      SmartDialog.showToast(tr('utils.image_utils.showtoast_6309a3bb'));
+      return;
+    }
+    final picName =
+        'Bili_SuperChat_${item.roomid}_${item.userInfo.uname}_￥${item.price}_${item.id}';
+    await ImageUtils.saveByteImg(bytes: bytes, fileName: picName);
+  } catch (_) {
+    SmartDialog.showToast(tr('people.saveFailed'));
   }
-  final picName =
-      'Bili_SuperChat_${item.roomid}_${item.userInfo.uname}_￥${item.price}_${item.id}';
-  await ImageUtils.saveByteImg(bytes: bytes, fileName: picName);
 }

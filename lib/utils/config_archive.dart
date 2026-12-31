@@ -1,23 +1,24 @@
-import 'package:pilinarafuture/features/people/data/directory.dart';
-import 'package:pilinarafuture/features/accounts/data/records.dart';
-import 'package:pilinarafuture/settings/settings.dart';
-
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io' show Directory, File;
 import 'dart:typed_data';
 
+import 'package:archive/archive.dart';
+import 'package:path/path.dart' as path;
+
 import 'package:pilinarafuture/build_config.dart';
 import 'package:pilinarafuture/common/constants.dart';
-import 'package:pilinarafuture/features/replies/data/archive.dart';
 import 'package:pilinarafuture/features/accounts/application/actions.dart';
+import 'package:pilinarafuture/features/accounts/data/records.dart';
+import 'package:pilinarafuture/features/people/data/directory.dart';
+import 'package:pilinarafuture/features/replies/data/archive.dart';
+import 'package:pilinarafuture/features/search/data/history.dart';
+import 'package:pilinarafuture/platform/file_export.dart';
+import 'package:pilinarafuture/settings/settings.dart';
+import 'package:pilinarafuture/storage/local_storage.dart';
 import 'package:pilinarafuture/utils/device_utils.dart';
 import 'package:pilinarafuture/utils/font_utils.dart';
 import 'package:pilinarafuture/utils/parse_int.dart';
-import 'package:pilinarafuture/features/search/data/history.dart';
-import 'package:pilinarafuture/storage/local_storage.dart';
-import 'package:archive/archive.dart';
-import 'package:path/path.dart' as path;
 
 class ImportResult {
   const ImportResult({required this.applied, this.message});
@@ -46,10 +47,30 @@ abstract final class ConfigArchive {
   static const int _majorVersion = 0x0001;
   static const int _minorVersion = 0x0000;
 
-  /// 搜索历史的存储 key
-
   /// 解压后总大小上限
   static const int _maxTotalBytes = 64 * 1024 * 1024;
+
+  static Future<bool> save(String name) => fileExports.generate(
+    name,
+    mimeType: 'application/zip',
+    write: (file) async {
+      final out = OutputFileStream(file.path);
+      try {
+        export(out);
+      } finally {
+        await out.close();
+      }
+    },
+    encode: () async {
+      final out = OutputMemoryStream();
+      try {
+        export(out);
+        return out.getBytes();
+      } finally {
+        out.closeSync();
+      }
+    },
+  );
 
   static void export(OutputStream stream) {
     final zip = ZipEncoder()

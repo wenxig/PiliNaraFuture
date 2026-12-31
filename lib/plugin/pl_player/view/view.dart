@@ -3077,7 +3077,6 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
           await ImageUtils.saveFileImg(
             filePath: file,
             fileName: name,
-            needToast: true,
           );
         } else {
           SmartDialog.showToast(

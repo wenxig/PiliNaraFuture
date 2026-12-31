@@ -5,13 +5,28 @@ import 'dart:io';
 /// destination as an error recovery strategy.
 Future<T> replaceFile<T>(
   File destination,
-  Future<T> Function(File) produce,
-) async {
-  final scratch = await destination.parent.createTemp('.replacement-');
+  Future<T> Function(File) produce, {
+  bool allowFileOnlyAccess = false,
+}) async {
+  Directory scratch;
+  var fileOnly = false;
+  try {
+    scratch = await destination.parent.createTemp('.replacement-');
+  } on FileSystemException {
+    // A native save panel may grant sandbox access to the selected file
+    // alone. Complete the producer in private storage before copying it out.
+    if (!allowFileOnlyAccess) rethrow;
+    scratch = await Directory.systemTemp.createTemp('.export-');
+    fileOnly = true;
+  }
   try {
     final staged = File('${scratch.path}/part');
     final result = await produce(staged);
-    await staged.rename(destination.path);
+    if (fileOnly) {
+      await staged.copy(destination.path);
+    } else {
+      await staged.rename(destination.path);
+    }
     return result;
   } finally {
     await scratch.delete(recursive: true);

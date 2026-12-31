@@ -18,6 +18,7 @@ import 'package:pilinarafuture/common/constants.dart';
 import 'package:pilinarafuture/design/png.dart';
 import 'package:pilinarafuture/http/client.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:pilinarafuture/platform/file_export.dart';
 import 'package:pilinarafuture/utils/cache_manager.dart';
 import 'package:pilinarafuture/utils/device_utils.dart';
 import 'package:pilinarafuture/utils/extension/file_ext.dart';
@@ -224,7 +225,7 @@ abstract final class ImageUtils {
         final imageFile = await CacheManager.manager.getSingleFile(
           url.http2https,
         );
-        if (!silentDownImg) SmartDialog.showLoading(msg: '正在保存');
+        if (!silentDownImg) SmartDialog.showLoading(msg: tr('images.saving'));
         bool success = await LivePhotoMaker.create(
           coverImage: imageFile.path,
           imagePath: null,
@@ -239,11 +240,10 @@ abstract final class ImageUtils {
           return false;
         }
       } else {
-        if (!silentDownImg) SmartDialog.showLoading(msg: '正在保存');
-        await saveFileImg(
+        if (!silentDownImg) SmartDialog.showLoading(msg: tr('images.saving'));
+        return await saveFileImg(
           filePath: videoPath,
           fileName: videoName,
-          needToast: true,
         );
       }
       return true;
@@ -309,85 +309,80 @@ abstract final class ImageUtils {
     }
   }
 
-  static Future<SaveResult?> saveByteImg({
+  static Future<bool> saveByteImg({
     required Uint8List bytes,
     required String fileName,
     String ext = 'png',
     bool showLoading = true,
-  }) async {
-    SaveResult? res;
-    fileName += '.$ext';
-    if (PlatformUtils.isMobile) {
-      if (showLoading) SmartDialog.showLoading(msg: '正在保存');
-      res = await SaverGallery.saveImage(
+  }) {
+    final name = '$fileName.$ext';
+    return _save(
+      showLoading: showLoading && PlatformUtils.isMobile,
+      gallery: () => SaverGallery.saveImage(
         bytes,
-        fileName: fileName,
+        fileName: name,
         albumPath: _albumPath,
         skipIfExists: false,
-      );
-      SmartDialog.dismiss();
-      if (res.isSuccess) {
-        SmartDialog.showToast(tr('utils.image_utils.showtoast_653fc33f'));
-      } else {
-        SmartDialog.showToast(
-          tr('utils.image_utils.showtoast_720be8b8', [res.errorMessage]),
-        );
-      }
-    } else {
-      SmartDialog.dismiss();
-      final savePath = await FilePicker.saveFile(
-        fileName: fileName,
-        bytes: Uint8List(0),
-      );
-      if (savePath == null) {
-        SmartDialog.showToast(tr('utils.image_utils.showtoast_fa316ddb'));
-        return null;
-      }
-      await File.fromUri(savePath).writeAsBytes(bytes);
-      SmartDialog.showToast(tr('utils.image_utils.showtoast_653fc33f'));
-      res = SaveResult(true, null);
-    }
-    return res;
+      ),
+      export: () => fileExports.bytes(
+        name,
+        bytes,
+        mimeType: switch (ext.toLowerCase()) {
+          'png' => 'image/png',
+          'jpg' || 'jpeg' => 'image/jpeg',
+          'webp' => 'image/webp',
+          _ => 'application/octet-stream',
+        },
+      ),
+    );
   }
 
-  static Future<void> saveFileImg({
+  static Future<bool> saveFileImg({
     required String filePath,
     required String fileName,
-    bool needToast = false,
   }) async {
     final file = File(filePath);
     if (!file.existsSync()) {
       SmartDialog.showToast(tr('utils.image_utils.showtoast_3703e478'));
-      return;
+      return false;
     }
-    SaveResult? res;
-    if (PlatformUtils.isMobile) {
-      res = await SaverGallery.saveFile(
+    return _save(
+      gallery: () => SaverGallery.saveFile(
         filePath: filePath,
         fileName: fileName,
         albumPath: _albumPath,
         skipIfExists: false,
-      );
-    } else {
-      final savePath = await FilePicker.saveFile(
-        fileName: fileName,
-        bytes: Uint8List(0),
-      );
-      if (savePath == null) {
+      ),
+      export: () => fileExports.copy(fileName, file),
+    );
+  }
+
+  static Future<bool> _save({
+    required Future<SaveResult> Function() gallery,
+    required Future<bool> Function() export,
+    bool showLoading = false,
+  }) async {
+    if (showLoading) SmartDialog.showLoading(msg: tr('images.saving'));
+    try {
+      if (PlatformUtils.isMobile) {
+        final res = await gallery();
+        if (!res.isSuccess) {
+          SmartDialog.showToast(
+            tr('utils.image_utils.showtoast_720be8b8', [res.errorMessage]),
+          );
+          return false;
+        }
+      } else if (!await export()) {
         SmartDialog.showToast(tr('utils.image_utils.showtoast_fa316ddb'));
-        return;
+        return false;
       }
-      await file.copy(savePath.toFilePath());
-      res = SaveResult(true, null);
-    }
-    if (needToast) {
-      if (res.isSuccess) {
-        SmartDialog.showToast(tr('utils.image_utils.showtoast_653fc33f'));
-      } else {
-        SmartDialog.showToast(
-          tr('utils.image_utils.showtoast_720be8b8', [res.errorMessage]),
-        );
-      }
+      SmartDialog.showToast(tr('utils.image_utils.showtoast_653fc33f'));
+      return true;
+    } catch (_) {
+      SmartDialog.showToast(tr('utils.image_utils.showtoast_6309a3bb'));
+      return false;
+    } finally {
+      if (showLoading) SmartDialog.dismiss(status: SmartStatus.loading);
     }
   }
 }
