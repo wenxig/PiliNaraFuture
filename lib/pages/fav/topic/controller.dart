@@ -16,7 +16,7 @@ class FavTopicController
   }
 
   @override
-  List<FavTopicItem>? getDataList(FavTopicData response) {
+  List<FavTopicItem>? entries(FavTopicData response) {
     total = response.topicList?.pageInfo?.total;
     return response.topicList?.topicItems;
   }

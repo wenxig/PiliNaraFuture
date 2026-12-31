@@ -7,7 +7,7 @@ import 'package:pilinarafuture/models_new/fav/fav_article/item.dart';
 class FavArticleController
     extends FavoriteCollection<FavArticleData, FavArticleItemModel, String> {
   @override
-  List<FavArticleItemModel>? getDataList(FavArticleData response) {
+  List<FavArticleItemModel>? entries(FavArticleData response) {
     if (response.hasMore == false) {
       isEnd = true;
     }
