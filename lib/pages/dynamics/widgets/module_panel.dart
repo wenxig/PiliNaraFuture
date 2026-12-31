@@ -7,6 +7,7 @@ import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/common/widgets/image/platform_image.dart';
 import 'package:pilinarafuture/common/widgets/video_card/cover_flight.dart';
 import 'package:pilinarafuture/design/image_dimensions.dart';
+import 'package:pilinarafuture/features/video/presentation/navigation.dart';
 import 'package:pilinarafuture/grpc/bilibili/app/listener/v1.pbenum.dart'
     show PlaylistSource;
 import 'package:pilinarafuture/i18n/strings.dart';
@@ -19,7 +20,6 @@ import 'package:pilinarafuture/pages/dynamics/widgets/live_rcmd_panel.dart';
 import 'package:pilinarafuture/pages/dynamics/widgets/video_panel.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/settings/thumbnail.dart';
-import 'package:pilinarafuture/utils/page_utils.dart';
 
 Widget noneWidget(ThemeData theme, String? tips) => Row(
   spacing: 5,
@@ -121,8 +121,7 @@ Widget module(
           onTap: flight.tap(() {
             try {
               String url = common.jumpUrl!;
-              if (url.contains('bangumi/play') &&
-                  PageUtils.viewPgcFromUri(url)) {
+              if (url.contains('bangumi/play') && openSeriesLink(url)) {
                 return;
               }
               openLink(url, inApp: true);

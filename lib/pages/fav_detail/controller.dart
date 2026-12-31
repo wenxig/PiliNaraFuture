@@ -8,6 +8,7 @@ import 'package:pilinarafuture/design/confirm_dialog.dart';
 import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/features/video/presentation/navigation.dart';
 import 'package:pilinarafuture/http/fav.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/fav_order_type.dart';
@@ -23,7 +24,6 @@ import 'package:pilinarafuture/presentation/page_model.dart' show ListQuery;
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/extension/scroll_controller_ext.dart';
-import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 
 mixin BaseFavController
@@ -247,7 +247,7 @@ class FavDetailController
   void onViewFav(FavDetailItemModel item, int? index) {
     final folder = folderInfo.value;
     // TODO: dimension
-    PageUtils.toVideoPage(
+    openVideo(
       bvid: item.bvid,
       cid: item.ugc!.firstCid!,
       cover: item.cover,

@@ -67,7 +67,6 @@ import 'package:pilinarafuture/utils/extension/theme_ext.dart';
 import 'package:pilinarafuture/utils/max_screen_size.dart';
 import 'package:pilinarafuture/utils/mobile_observer.dart';
 import 'package:pilinarafuture/utils/num_utils.dart';
-import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/utils/request_utils.dart';
 import 'package:pilinarafuture/utils/share_utils.dart';
@@ -1286,7 +1285,7 @@ class _LiveRoomPageState extends State<LiveRoomPage>
         liveController.roomInfoH5.value?.roomInfo?.roomId ??
         liveController.roomId;
     if (entry.roomId == id) return false;
-    PageUtils.toLiveRoom(entry.roomId);
+    nav.live(entry.roomId);
     return true;
   }
 

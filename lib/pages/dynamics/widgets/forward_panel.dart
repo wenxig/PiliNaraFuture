@@ -1,13 +1,14 @@
-import 'package:pilinarafuture/common/widgets/video_card/cover_flight.dart';
-import 'package:pilinarafuture/router/navigation.dart';
+import 'package:material_ui/material_ui.dart';
+
 import 'package:pilinarafuture/common/widgets/image/image_save.dart';
+import 'package:pilinarafuture/common/widgets/video_card/cover_flight.dart';
+import 'package:pilinarafuture/features/dynamics/presentation/navigation.dart';
 import 'package:pilinarafuture/models/dynamics/result.dart';
 import 'package:pilinarafuture/pages/dynamics/widgets/dyn_content.dart';
 import 'package:pilinarafuture/pages/dynamics/widgets/module_panel.dart';
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/utils/date_utils.dart';
-import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
-import 'package:material_ui/material_ui.dart';
 
 Widget forwardPanel(
   BuildContext context, {
@@ -97,7 +98,7 @@ Widget forwardPanel(
 
   final flight = VideoCardFlight(context, 'dynamic/${orig.idStr}');
   return InkWell(
-    onTap: flight.tap(() => PageUtils.pushDynDetail(orig)),
+    onTap: flight.tap(() => openDynamic(orig)),
     onLongPress: showMore,
     onSecondaryTap: PlatformUtils.isMobile ? null : showMore,
     child: child,

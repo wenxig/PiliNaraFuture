@@ -9,6 +9,7 @@ import 'package:pilinarafuture/common/widgets/image_grid/image_grid_view.dart';
 import 'package:pilinarafuture/common/widgets/image_viewer/gallery_viewer.dart';
 import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/video/presentation/navigation.dart';
 import 'package:pilinarafuture/features/video/presentation/resolve_part.dart';
 import 'package:pilinarafuture/http/dynamics.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
@@ -17,7 +18,6 @@ import 'package:pilinarafuture/models/common/image_preview_type.dart'
 import 'package:pilinarafuture/models/dynamics/result.dart';
 import 'package:pilinarafuture/pages/dynamics/widgets/vote.dart';
 import 'package:pilinarafuture/router/navigation.dart';
-import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:pilinarafuture/utils/parse_string.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 
@@ -245,7 +245,7 @@ TextSpan? richNode(
                         );
                         final cid = res?.cid;
                         if (cid != null) {
-                          PageUtils.toVideoPage(
+                          openVideo(
                             bvid: i.rid,
                             cid: cid,
                             dimension: res!.dimension,

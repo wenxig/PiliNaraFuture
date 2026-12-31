@@ -47,6 +47,14 @@ abstract final class IdUtils {
     return bytes.join();
   }
 
+  static int? tryBv2av(String? value) {
+    if (value == null || !bvRegexExact.hasMatch(value)) return null;
+    for (var i = 3; i < value.length; i++) {
+      if (!invData.containsKey(value.codeUnitAt(i))) return null;
+    }
+    return bv2av(value);
+  }
+
   /// bv转av
   static int bv2av(String bvid) {
     final bvidArr = bvid.codeUnits.sublist(3)

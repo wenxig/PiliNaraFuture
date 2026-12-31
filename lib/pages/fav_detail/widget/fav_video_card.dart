@@ -10,6 +10,7 @@ import 'package:pilinarafuture/common/widgets/stat/stat.dart';
 import 'package:pilinarafuture/common/widgets/video_card/cover_flight.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/design/stat_type.dart';
+import 'package:pilinarafuture/features/video/presentation/navigation.dart';
 import 'package:pilinarafuture/grpc/bilibili/app/listener/v1.pbenum.dart'
     show PlaylistSource;
 import 'package:pilinarafuture/i18n/strings.dart';
@@ -20,7 +21,6 @@ import 'package:pilinarafuture/pages/fav_detail/controller.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/utils/date_utils.dart';
 import 'package:pilinarafuture/utils/duration_utils.dart';
-import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 
 // 收藏视频卡片 - 水平布局
@@ -50,7 +50,7 @@ class FavVideoCardH extends StatelessWidget {
         );
         break;
       case 24:
-        PageUtils.viewPgc(seasonId: item.ogv!.seasonId, epId: item.id);
+        openSeries(seasonId: item.ogv!.seasonId, epId: item.id);
         break;
       default:
         ctr!.onViewFav(item, index);

@@ -12,17 +12,18 @@ import 'package:pilinarafuture/common/widgets/video_card/cover_flight.dart';
 import 'package:pilinarafuture/common/widgets/video_popup_menu.dart';
 import 'package:pilinarafuture/design/stat_type.dart';
 import 'package:pilinarafuture/features/people/presentation/remarks.dart';
+import 'package:pilinarafuture/features/video/presentation/navigation.dart';
 import 'package:pilinarafuture/features/video/presentation/resolve_part.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/horizontal_video_model.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/dimension.dart';
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/router/route_link.dart';
 import 'package:pilinarafuture/routes/video/[bvid]/params.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/date_utils.dart';
 import 'package:pilinarafuture/utils/duration_utils.dart';
 import 'package:pilinarafuture/utils/num_utils.dart';
-import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 
 // 视频卡片 - 水平布局
@@ -361,19 +362,19 @@ Future<void> pushVideoH(
   String? coverTag,
 }) async {
   if (videoItem.isPugv ?? false) {
-    PageUtils.viewPugv(seasonId: videoItem.seasonId);
+    openSeries(course: true, seasonId: videoItem.seasonId);
     return;
   }
 
   if (videoItem.isLive ?? false) {
     if (videoItem.roomId case final roomId?) {
-      PageUtils.toLiveRoom(roomId);
+      nav.live(roomId);
     }
     return;
   }
 
   if (videoItem.redirectUrl?.isNotEmpty == true &&
-      PageUtils.viewPgcFromUri(videoItem.redirectUrl!)) {
+      openSeriesLink(videoItem.redirectUrl!)) {
     return;
   }
 
@@ -390,7 +391,7 @@ Future<void> pushVideoH(
     }
   }
   if (cid != null) {
-    PageUtils.toVideoPage(
+    openVideo(
       bvid: videoItem.bvid,
       cid: cid,
       cover: videoItem.cover,

@@ -1,19 +1,18 @@
-import 'package:pilinarafuture/router/location.dart';
-import 'package:pilinarafuture/router/navigation.dart';
-
 import 'dart:async';
 import 'dart:convert';
-
-import 'package:pilinarafuture/utils/platform_utils.dart';
 
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:get/get.dart';
+
+import 'package:pilinarafuture/features/video/presentation/navigation.dart';
 import 'package:pilinarafuture/models/common/fav_type.dart';
 import 'package:pilinarafuture/models/common/search/search_type.dart';
 import 'package:pilinarafuture/models/common/video/source_type.dart';
 import 'package:pilinarafuture/models/common/video/video_type.dart';
-import 'package:pilinarafuture/utils/page_utils.dart';
+import 'package:pilinarafuture/router/location.dart';
+import 'package:pilinarafuture/router/navigation.dart';
+import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 
@@ -226,11 +225,15 @@ class RouteRestoreService extends NavigatorObserver {
           when page['aid'] == null:
         if (page['type'] == 'pgc') {
           unawaited(
-            PageUtils.viewPgc(epId: page['epId'], seasonId: page['seasonId']),
+            openSeries(epId: page['epId'], seasonId: page['seasonId']),
           );
         } else {
           unawaited(
-            PageUtils.viewPugv(epId: page['epId'], seasonId: page['seasonId']),
+            openSeries(
+              course: true,
+              epId: page['epId'],
+              seasonId: page['seasonId'],
+            ),
           );
         }
       case {'route': '/videoV', 'aid': final int aid, 'cid': final int cid}
@@ -238,25 +241,25 @@ class RouteRestoreService extends NavigatorObserver {
         switch (page['type']) {
           case 'pgc':
             if (page['epId'] case final int epId) {
-              unawaited(PageUtils.viewPgc(epId: epId));
+              unawaited(openSeries(epId: epId));
             } else if (page['seasonId'] case final int seasonId) {
-              unawaited(PageUtils.viewPgc(seasonId: seasonId));
+              unawaited(openSeries(seasonId: seasonId));
             }
           case 'pugv':
             if (page['epId'] case final int epId) {
-              unawaited(PageUtils.viewPugv(epId: epId, aid: aid));
+              unawaited(openSeries(course: true, epId: epId, aid: aid));
             } else if (page['seasonId'] case final int seasonId) {
-              unawaited(PageUtils.viewPugv(seasonId: seasonId, aid: aid));
+              unawaited(openSeries(course: true, seasonId: seasonId, aid: aid));
             }
           case 'ugc' || null:
-            PageUtils.toVideoPage(
+            openVideo(
               aid: aid,
               cid: cid,
               isVertical: page['isVertical'] == true,
             );
         }
       case {'route': '/liveRoom', 'roomId': final int id} when id > 0:
-        PageUtils.toLiveRoom(id);
+        nav.live(id);
       case {'route': '/member', 'mid': final String mid}
           when (int.tryParse(mid) ?? 0) > 0:
         nav.space(mid);

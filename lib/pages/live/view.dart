@@ -26,7 +26,6 @@ import 'package:pilinarafuture/pages/search/widgets/search_text.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/utils/extension/theme_ext.dart';
 import 'package:pilinarafuture/utils/grid.dart';
-import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 
 class LivePage extends StatefulWidget {
@@ -364,7 +363,7 @@ class _LivePageState extends State<LivePage>
                   width: 65,
                   child: GestureDetector(
                     behavior: HitTestBehavior.opaque,
-                    onTap: () => PageUtils.toLiveRoom(item.roomid),
+                    onTap: () => nav.live(item.roomid),
                     onLongPress: () {
                       Feedback.forLongPress(context);
                       nav.space(item.uid);

@@ -10,6 +10,7 @@ import 'package:pilinarafuture/common/widgets/stat/stat.dart';
 import 'package:pilinarafuture/common/widgets/video_card/cover_flight.dart';
 import 'package:pilinarafuture/common/widgets/video_popup_menu.dart';
 import 'package:pilinarafuture/features/people/presentation/remarks.dart';
+import 'package:pilinarafuture/features/video/presentation/navigation.dart';
 import 'package:pilinarafuture/features/video/presentation/resolve_part.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/home/rcmd/result.dart';
@@ -22,7 +23,6 @@ import 'package:pilinarafuture/utils/date_utils.dart';
 import 'package:pilinarafuture/utils/duration_utils.dart';
 import 'package:pilinarafuture/utils/extension/dimension_ext.dart';
 import 'package:pilinarafuture/utils/id_utils.dart';
-import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 
@@ -41,7 +41,7 @@ class VideoCardV extends StatelessWidget {
   Future<void> onPushDetail() async {
     switch (videoItem.goto) {
       case 'bangumi':
-        PageUtils.viewPgc(epId: videoItem.param!);
+        openSeries(epId: videoItem.param!);
         break;
       case 'av':
         var bvid = videoItem.bvid ?? IdUtils.av2bv(videoItem.aid!);
@@ -61,7 +61,7 @@ class VideoCardV extends StatelessWidget {
           }
         }
         if (cid != null) {
-          PageUtils.toVideoPage(
+          openVideo(
             aid: videoItem.aid,
             bvid: bvid,
             cid: cid,

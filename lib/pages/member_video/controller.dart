@@ -14,6 +14,7 @@ import 'package:get/get.dart';
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show ReloadMixin;
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/video/presentation/navigation.dart';
 import 'package:pilinarafuture/features/video/presentation/resolve_part.dart';
 import 'package:pilinarafuture/http/member.dart';
 import 'package:pilinarafuture/models/common/member/archive_order_type_app.dart';
@@ -31,7 +32,6 @@ import 'package:pilinarafuture/utils/extension/dimension_ext.dart';
 import 'package:pilinarafuture/utils/extension/iterable_ext.dart';
 import 'package:pilinarafuture/utils/grid.dart';
 import 'package:pilinarafuture/utils/id_utils.dart';
-import 'package:pilinarafuture/utils/page_utils.dart';
 
 class MemberVideoCtr
     extends CommonListController<SpaceArchiveData, SpaceArchiveItem>
@@ -446,7 +446,7 @@ class MemberVideoCtr
         final res = await resolveVideoPart(aid: oid, bvid: bvid);
         final cid = res?.cid;
         if (cid != null) {
-          PageUtils.toVideoPage(
+          openVideo(
             aid: int.parse(oid),
             bvid: bvid,
             cid: cid,
@@ -488,7 +488,7 @@ class MemberVideoCtr
           if (element.uri case final uri?) {
             isVertical = uri.isVerticalFromUri;
           }
-          PageUtils.toVideoPage(
+          openVideo(
             bvid: element.bvid,
             cid: element.cid!,
             cover: element.cover,

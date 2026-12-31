@@ -8,6 +8,7 @@ import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/common/widgets/select_mask.dart';
 import 'package:pilinarafuture/common/widgets/video_card/cover_flight.dart';
 import 'package:pilinarafuture/common/widgets/video_card/watch_progress.dart';
+import 'package:pilinarafuture/features/video/presentation/navigation.dart';
 import 'package:pilinarafuture/features/video/presentation/resolve_part.dart';
 import 'package:pilinarafuture/features/watch_later/presentation/actions.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
@@ -17,7 +18,6 @@ import 'package:pilinarafuture/pages/common/multi_select/base.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/utils/date_utils.dart';
 import 'package:pilinarafuture/utils/id_utils.dart';
-import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 
 class HistoryItem extends StatelessWidget {
@@ -251,7 +251,7 @@ class HistoryItem extends StatelessWidget {
 Future<void> onPushHistory(HistoryItemModel item) async {
   final business = item.history.business;
   if (business?.contains('article') == true) {
-    PageUtils.toDupNamed(
+    nav.openAnother(
       RouteId.articlePage,
       parameters: {
         'id': business == 'article-list'
@@ -264,12 +264,12 @@ Future<void> onPushHistory(HistoryItemModel item) async {
     );
   } else if (business == 'live') {
     // 未开播的直播间已降级为聊天室，可直接进入
-    PageUtils.toLiveRoom(item.history.oid);
+    nav.live(item.history.oid);
   } else if (business == 'pgc') {
-    PageUtils.viewPgc(epId: item.history.epid, progress: item.playbackProgress);
+    openSeries(epId: item.history.epid, progress: item.playbackProgress);
   } else if (business == 'cheese') {
     if (item.uri?.isNotEmpty == true) {
-      PageUtils.viewPgcFromUri(
+      openSeriesLink(
         item.uri!,
         isPgc: false,
         aid: item.history.oid,
@@ -294,7 +294,7 @@ Future<void> onPushHistory(HistoryItemModel item) async {
     }
     if (cid != null) {
       // TODO: dimension
-      PageUtils.toVideoPage(
+      openVideo(
         aid: aid,
         bvid: bvid,
         cid: cid,

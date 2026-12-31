@@ -1,15 +1,16 @@
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:pilinarafuture/router/navigation.dart';
+import 'package:material_ui/material_ui.dart';
+
 import 'package:pilinarafuture/common/widgets/badge.dart';
 import 'package:pilinarafuture/common/widgets/flutter/popup_menu.dart';
+import 'package:pilinarafuture/features/video/presentation/navigation.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/video/base_quality.dart';
 import 'package:pilinarafuture/models/common/video/video_type.dart';
-import 'package:pilinarafuture/utils/page_utils.dart';
+import 'package:pilinarafuture/models_new/download/bili_download_entry_info.dart';
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/utils/path_utils.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/utils/utils.dart';
-import 'package:material_ui/material_ui.dart';
-import 'package:pilinarafuture/models_new/download/bili_download_entry_info.dart';
 
 extension DownloadEntryActions on BiliDownloadEntryInfo {
   Widget get qaBadge => PBadge(
@@ -55,16 +56,17 @@ extension DownloadEntryActions on BiliDownloadEntryInfo {
                 onTap: () {
                   if (ep case final ep?) {
                     if (ep.from == VideoType.pugv.name) {
-                      PageUtils.viewPugv(
+                      openSeries(
+                        course: true,
                         seasonId: seasonId,
                         epId: ep.episodeId,
                       );
                     } else {
-                      PageUtils.viewPgc(seasonId: seasonId, epId: ep.episodeId);
+                      openSeries(seasonId: seasonId, epId: ep.episodeId);
                     }
                     return;
                   }
-                  PageUtils.toVideoPage(
+                  openVideo(
                     aid: avid,
                     bvid: bvid,
                     cid: cid,

@@ -13,7 +13,6 @@ import 'package:pilinarafuture/pages/dynamics/controller.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/settings/settings.dart';
 import 'package:pilinarafuture/utils/feed_back.dart';
-import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/utils/storage_key.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
@@ -236,7 +235,7 @@ class _UpPanelState extends State<UpPanel> {
         onTap: () {
           feedBack();
           if (isLive) {
-            PageUtils.toLiveRoom(item.roomId);
+            nav.live(item.roomId);
           } else {
             _onSelect(item);
           }

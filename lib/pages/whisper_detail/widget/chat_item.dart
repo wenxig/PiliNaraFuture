@@ -16,6 +16,8 @@ import 'package:pilinarafuture/common/widgets/image_viewer/hero.dart';
 import 'package:pilinarafuture/common/widgets/selection_text.dart';
 import 'package:pilinarafuture/common/widgets/video_card/cover_flight.dart';
 import 'package:pilinarafuture/design/image_dimensions.dart';
+import 'package:pilinarafuture/features/dynamics/presentation/navigation.dart';
+import 'package:pilinarafuture/features/video/presentation/navigation.dart';
 import 'package:pilinarafuture/features/video/presentation/resolve_part.dart';
 import 'package:pilinarafuture/grpc/bilibili/im/interfaces/v1.pb.dart'
     show EmotionInfo;
@@ -27,7 +29,6 @@ import 'package:pilinarafuture/settings/thumbnail.dart';
 import 'package:pilinarafuture/utils/date_utils.dart';
 import 'package:pilinarafuture/utils/duration_utils.dart';
 import 'package:pilinarafuture/utils/id_utils.dart';
-import 'package:pilinarafuture/utils/page_utils.dart';
 
 class ChatItem extends StatelessWidget {
   static MsgType msgTypeFromValue(int value) {
@@ -210,7 +211,7 @@ class ChatItem extends StatelessWidget {
           if (roomId is String) {
             roomId = int.parse(roomId);
           }
-          PageUtils.toLiveRoom(roomId);
+          nav.live(roomId);
         },
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -336,7 +337,7 @@ class ChatItem extends StatelessWidget {
                           final cid = res?.cid;
                           SmartDialog.dismiss();
                           if (cid != null) {
-                            PageUtils.toVideoPage(
+                            openVideo(
                               bvid: bvid,
                               cid: cid,
                               cover: i['cover_url'],
@@ -444,7 +445,7 @@ class ChatItem extends StatelessWidget {
                   final cid = res?.cid;
                   SmartDialog.dismiss();
                   if (cid != null) {
-                    PageUtils.toVideoPage(
+                    openVideo(
                       bvid: bvid,
                       cid: cid,
                       cover: content['cover'],
@@ -535,7 +536,7 @@ class ChatItem extends StatelessWidget {
       // album
       case 2:
         type = '相簿';
-        onTap = () => PageUtils.pushDynFromId(rid: content['id']);
+        onTap = () => openDynamicById(rid: content['id']);
         break;
 
       // video
@@ -558,7 +559,7 @@ class ChatItem extends StatelessWidget {
           final cid = res?.cid;
           SmartDialog.dismiss();
           if (cid != null) {
-            PageUtils.toVideoPage(
+            openVideo(
               aid: aid,
               bvid: bvid,
               cid: cid,
@@ -582,12 +583,12 @@ class ChatItem extends StatelessWidget {
       // dynamic
       case 11:
         type = '动态';
-        onTap = () => PageUtils.pushDynFromId(id: content['id']);
+        onTap = () => openDynamicById(id: content['id']);
         break;
 
       // pgc
       case 16:
-        onTap = () => PageUtils.viewPgc(epId: content['id']);
+        onTap = () => openSeries(epId: content['id']);
         break;
 
       default:

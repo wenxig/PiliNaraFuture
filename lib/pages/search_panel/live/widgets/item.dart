@@ -1,12 +1,13 @@
-import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:material_ui/material_ui.dart';
+
 import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/image/image_save.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/search/result.dart';
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/utils/num_utils.dart';
-import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
-import 'package:material_ui/material_ui.dart';
 
 class LiveItem extends StatelessWidget {
   final SearchLiveItemModel liveItem;
@@ -22,7 +23,7 @@ class LiveItem extends StatelessWidget {
     );
     return Card(
       child: InkWell(
-        onTap: () => PageUtils.toLiveRoom(liveItem.roomid),
+        onTap: () => nav.live(liveItem.roomid),
         onLongPress: onLongPress,
         onSecondaryTap: PlatformUtils.isMobile ? null : onLongPress,
         borderRadius: const .all(.circular(12)),

@@ -431,6 +431,31 @@ class AppNavigation extends RouterDelegate<RouteInformation>
     preventDuplicates: preventDuplicates,
   );
 
+  void live(int? roomId, {bool off = false}) {
+    if (roomId == null) {
+      return;
+    }
+    open(
+      RouteId.liveRoom,
+      arguments: roomId,
+      off: off,
+      preventDuplicates: off,
+    );
+  }
+
+  Future<T?>? openAnother<T>(
+    RouteId page, {
+    Object? arguments,
+    Map<String, String>? parameters,
+    bool off = false,
+  }) => open(
+    page,
+    arguments: arguments,
+    parameters: parameters,
+    preventDuplicates: false,
+    off: off,
+  );
+
   Future<T?>? open<T>(
     RouteId id, {
     Object? arguments,

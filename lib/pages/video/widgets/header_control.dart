@@ -27,6 +27,7 @@ import 'package:pilinarafuture/domain/danmaku/metadata.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/domain/subtitles.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/features/video/presentation/navigation.dart';
 import 'package:pilinarafuture/http/danmaku.dart';
 import 'package:pilinarafuture/http/danmaku_block.dart';
 import 'package:pilinarafuture/http/live.dart';
@@ -65,7 +66,6 @@ import 'package:pilinarafuture/utils/connectivity_utils.dart';
 import 'package:pilinarafuture/utils/extension/num_ext.dart';
 import 'package:pilinarafuture/utils/image_utils.dart';
 import 'package:pilinarafuture/utils/ios/pip_helper.dart';
-import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/storage_utils.dart';
@@ -1194,7 +1194,7 @@ class HeaderControlState extends State<HeaderControl>
                     return;
                   }
                   finishRoute(context);
-                  PageUtils.reportVideo(videoDetailCtr.aid);
+                  reportVideo(videoDetailCtr.aid);
                 },
                 leading: const Icon(Icons.error_outline, size: 20),
                 title: Text(

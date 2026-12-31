@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'package:pilinarafuture/features/video/presentation/navigation.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/video/source_type.dart';
 import 'package:pilinarafuture/models_new/later/data.dart';
@@ -9,7 +10,6 @@ import 'package:pilinarafuture/pages/later/widgets/video_card_h_later.dart';
 import 'package:pilinarafuture/pages/later_search/controller.dart';
 import 'package:pilinarafuture/routes/_session/later-search/input.dart';
 import 'package:pilinarafuture/utils/grid.dart';
-import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:pilinarafuture/utils/request_utils.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 
@@ -84,7 +84,7 @@ class _LaterSearchPageState
           videoItem: item,
           ctr: controller,
           onViewLater: (cid) {
-            PageUtils.toVideoPage(
+            openVideo(
               bvid: item.bvid,
               cid: cid,
               cover: item.pic,

@@ -1,12 +1,13 @@
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
+import 'package:material_ui/material_ui.dart';
+
 import 'package:pilinarafuture/common/widgets/count_transition.dart';
+import 'package:pilinarafuture/features/dynamics/presentation/navigation.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/dynamics/result.dart';
 import 'package:pilinarafuture/pages/dynamics_repost/view.dart';
 import 'package:pilinarafuture/utils/num_utils.dart';
-import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:pilinarafuture/utils/request_utils.dart';
-import 'package:font_awesome_flutter/font_awesome_flutter.dart';
-import 'package:material_ui/material_ui.dart';
 
 class ActionPanel extends StatelessWidget {
   const ActionPanel({super.key, required this.item});
@@ -71,8 +72,7 @@ class ActionPanel extends StatelessWidget {
         ),
         Expanded(
           child: TextButton.icon(
-            onPressed: () =>
-                PageUtils.pushDynDetail(item, isPush: true, viewComment: true),
+            onPressed: () => openDynamic(item, isPush: true, viewComment: true),
             icon: Icon(
               FontAwesomeIcons.comment,
               size: 16,

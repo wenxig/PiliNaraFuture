@@ -219,7 +219,6 @@ class _BubblePageState extends State<BubblePage>
                 child: ListTile(
                   safeArea: false,
                   visualDensity: .standard,
-                  // PageUtils.pushDynFromId(id: item.dynId);
                   onTap: () => nav.open(
                     RouteId.articlePage,
                     parameters: {'id': item.dynId!, 'type': 'opus'},

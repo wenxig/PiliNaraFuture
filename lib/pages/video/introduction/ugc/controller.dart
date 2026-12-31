@@ -12,6 +12,7 @@ import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/accounts/application/balance.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/features/video/presentation/navigation.dart';
 import 'package:pilinarafuture/features/video/presentation/resolve_part.dart';
 import 'package:pilinarafuture/http/api.dart';
 import 'package:pilinarafuture/http/client.dart';
@@ -43,7 +44,6 @@ import 'package:pilinarafuture/utils/extension/size_ext.dart';
 import 'package:pilinarafuture/utils/extension/string_ext.dart';
 import 'package:pilinarafuture/utils/feed_back.dart';
 import 'package:pilinarafuture/utils/id_utils.dart';
-import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:pilinarafuture/utils/request_utils.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 
@@ -113,7 +113,7 @@ class UgcIntroController extends CommonIntroController with ReloadMixin {
       if (response.redirectUrl != null &&
           videoDetailCtr.epId == null &&
           videoDetailCtr.seasonId == null) {
-        PageUtils.viewPgcFromUri(response.redirectUrl!, off: true);
+        openSeriesLink(response.redirectUrl!, off: true);
         return;
       }
       videoPlayerServiceHandler?.onVideoDetailChange(
@@ -464,7 +464,7 @@ class UgcIntroController extends CommonIntroController with ReloadMixin {
           if (dimension == null && episode is EpisodeItem) {
             dimension = episode.page?.dimension;
           }
-          PageUtils.toVideoPage(
+          openVideo(
             bvid: bvid,
             cid: cid,
             cover: cover,

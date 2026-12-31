@@ -5,6 +5,7 @@ import 'package:pilinarafuture/common/widgets/badge.dart';
 import 'package:pilinarafuture/common/widgets/image/image_save.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/common/widgets/video_card/cover_flight.dart';
+import 'package:pilinarafuture/features/video/presentation/navigation.dart';
 import 'package:pilinarafuture/features/video/presentation/resolve_part.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/badge_type.dart';
@@ -13,7 +14,6 @@ import 'package:pilinarafuture/models_new/video/video_detail/dimension.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/utils/duration_utils.dart';
 import 'package:pilinarafuture/utils/id_utils.dart';
-import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 
 // 视频卡片 - 垂直布局
@@ -26,13 +26,13 @@ class VideoCardVMemberHome extends StatelessWidget {
     String? goto = videoItem.goto;
     switch (goto) {
       case 'bangumi':
-        PageUtils.viewPgc(epId: .parse(videoItem.param!));
+        openSeries(epId: .parse(videoItem.param!));
         break;
 
       case 'av':
         if (videoItem.isPgc == true) {
           if (videoItem.uri?.isNotEmpty == true) {
-            PageUtils.viewPgcFromUri(videoItem.uri!);
+            openSeriesLink(videoItem.uri!);
           }
           return;
         }
@@ -53,7 +53,7 @@ class VideoCardVMemberHome extends StatelessWidget {
           }
         }
         if (cid != null) {
-          PageUtils.toVideoPage(
+          openVideo(
             bvid: bvid,
             cid: cid,
             cover: videoItem.cover,

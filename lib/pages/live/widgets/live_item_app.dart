@@ -12,8 +12,8 @@ import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/live/live_feed_index/card_data_list_item.dart';
 import 'package:pilinarafuture/models_new/live/live_feed_index/feedback.dart';
 import 'package:pilinarafuture/pages/search/widgets/search_text.dart';
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/utils/extension/iterable_ext.dart';
-import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 
 // 视频卡片 - 垂直布局
@@ -38,7 +38,7 @@ class LiveCardVApp extends StatelessWidget {
       children: [
         Card(
           child: InkWell(
-            onTap: () => PageUtils.toLiveRoom(item.roomid),
+            onTap: () => nav.live(item.roomid),
             onLongPress: onLongPress,
             onSecondaryTap: PlatformUtils.isMobile ? null : onLongPress,
             borderRadius: const .all(.circular(12)),

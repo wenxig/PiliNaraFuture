@@ -1,3 +1,5 @@
+import 'package:collection/collection.dart';
+
 import 'package:pilinarafuture/models_new/pgc/pgc_info_model/area.dart';
 import 'package:pilinarafuture/models_new/pgc/pgc_info_model/brief.dart';
 import 'package:pilinarafuture/models_new/pgc/pgc_info_model/cooperator.dart';
@@ -10,7 +12,6 @@ import 'package:pilinarafuture/models_new/pgc/pgc_info_model/section.dart';
 import 'package:pilinarafuture/models_new/pgc/pgc_info_model/stat.dart';
 import 'package:pilinarafuture/models_new/pgc/pgc_info_model/up_info.dart';
 import 'package:pilinarafuture/models_new/pgc/pgc_info_model/user_status.dart';
-import 'package:collection/collection.dart';
 
 class PgcInfoModel {
   String? actors;
@@ -46,33 +47,24 @@ class PgcInfoModel {
   (EpisodeItem? episode, int? sectionIndex) findEpisode([int? epId]) {
     epId ??= userStatus?.progress?.lastEpId;
 
-    if (epId == null) {
-      var episode = episodes?.firstOrNull;
-      if (episode != null) return (episode, null);
-      episode = sections?.firstOrNull?.episodes?.firstOrNull;
-      return (episode, 0);
+    EpisodeItem? first = episodes?.firstOrNull;
+    int? firstSection;
+    if (epId != null) {
+      final match = episodes?.firstWhereOrNull((item) => item.epId == epId);
+      if (match != null) return (match, null);
     }
-
-    if (episodes != null && episodes!.isNotEmpty) {
-      final episode = episodes!.firstWhereOrNull((e) => e.epId == epId);
-      if (episode != null) return (episode, null);
-    }
-
-    if (sections != null && sections!.isNotEmpty) {
-      for (final (index, section) in sections!.indexed) {
-        for (final episode in section.episodes!) {
-          if (episode.epId == epId) {
-            return (episode, index);
-          }
-        }
+    for (final (index, section) in (sections ?? const <Section>[]).indexed) {
+      final candidates = section.episodes;
+      if (candidates == null || candidates.isEmpty) continue;
+      if (first == null) {
+        first = candidates.first;
+        firstSection = index;
       }
+      if (epId == null) break;
+      final match = candidates.firstWhereOrNull((item) => item.epId == epId);
+      if (match != null) return (match, index);
     }
-
-    var episode = episodes?.firstOrNull;
-    if (episode != null) return (episode, null);
-    episode = sections?.firstOrNull?.episodes?.firstOrNull;
-    if (episode != null) return (episode, 0);
-    return const (null, null);
+    return (first, firstSection);
   }
 
   PgcInfoModel.fromJson(Map<String, dynamic> json)

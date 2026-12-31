@@ -9,6 +9,7 @@ import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/view_sliver_safe_area.dart';
 import 'package:pilinarafuture/design/confirm_dialog.dart';
 import 'package:pilinarafuture/design/route_result.dart';
+import 'package:pilinarafuture/features/dynamics/presentation/navigation.dart';
 import 'package:pilinarafuture/features/replies/data/archive.dart';
 import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
     show ReplyInfo;
@@ -18,7 +19,6 @@ import 'package:pilinarafuture/pages/video/reply_reply/view.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/utils/bili_utils.dart';
 import 'package:pilinarafuture/utils/id_utils.dart';
-import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:pilinarafuture/utils/reply_scheme_helper.dart';
 import 'package:pilinarafuture/utils/reply_utils.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
@@ -132,16 +132,15 @@ class _MyReplyState extends State<MyReply> with DynMixin {
           secondRpId: secondRpId,
         );
       case 12:
-        PageUtils.toDupNamed(
+        nav.openAnother(
           RouteId.articlePage,
           parameters: {'id': replyInfo.oid.toString(), 'type': 'read'},
           arguments: {rootRpIdKey: rootRpId, secondRpIdKey: ?secondRpId},
         );
       case _:
         if (BiliUtils.isDynOrArticle(type)) {
-          PageUtils.pushDynFromId(
+          openDynamicById(
             rid: replyInfo.oid.toString(),
-            type: type,
             rootRpId: rootRpId,
             secondRpId: secondRpId,
           );

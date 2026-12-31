@@ -26,6 +26,7 @@ import 'package:pilinarafuture/common/widgets/selection_text.dart';
 import 'package:pilinarafuture/design/image_dimensions.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/features/people/presentation/remarks.dart';
+import 'package:pilinarafuture/features/video/presentation/navigation.dart';
 import 'package:pilinarafuture/grpc/bilibili/app/listener/v1.pb.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/image_preview_type.dart';
@@ -51,7 +52,6 @@ import 'package:pilinarafuture/utils/extension/num_ext.dart';
 import 'package:pilinarafuture/utils/extension/string_ext.dart';
 import 'package:pilinarafuture/utils/extension/theme_ext.dart';
 import 'package:pilinarafuture/utils/num_utils.dart';
-import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/utils.dart';
@@ -674,7 +674,7 @@ class _AudioPageState extends State<AudioPage> {
                 ),
                 onTap: () {
                   finishRoute(context);
-                  PageUtils.reportVideo(_controller.oid.toInt());
+                  reportVideo(_controller.oid.toInt());
                 },
               ),
               if (_controller.player case final player?) ...[
@@ -793,7 +793,7 @@ class _AudioPageState extends State<AudioPage> {
               icon: const Icon(FontAwesomeIcons.circlePlay),
               onTap: () {
                 _controller.onPause();
-                PageUtils.toVideoPage(
+                openVideo(
                   cid: audioItem.associatedItem.subId.first.toInt(),
                   aid: audioItem.associatedItem.oid.toInt(),
                 );

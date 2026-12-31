@@ -23,6 +23,7 @@ import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
 import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/dynamics/presentation/navigation.dart';
 import 'package:pilinarafuture/http/live.dart';
 import 'package:pilinarafuture/http/user.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
@@ -56,7 +57,6 @@ import 'package:pilinarafuture/utils/date_utils.dart';
 import 'package:pilinarafuture/utils/extension/string_ext.dart';
 import 'package:pilinarafuture/utils/link_opener.dart';
 import 'package:pilinarafuture/utils/num_utils.dart';
-import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/utils/utils.dart';
 
@@ -335,8 +335,7 @@ class _MemberPageState extends State<MemberPage> {
                             iconSize: 20,
                             iconColor: scheme.outline,
                             icon: const Icon(Icons.open_in_browser),
-                            onPressed: () =>
-                                PageUtils.pushDynFromId(id: e.dynamicId),
+                            onPressed: () => openDynamicById(id: e.dynamicId),
                           ),
                           trailing,
                         ],

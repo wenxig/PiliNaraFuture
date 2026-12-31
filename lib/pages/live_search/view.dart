@@ -5,8 +5,8 @@ import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/live/live_search_type.dart';
 import 'package:pilinarafuture/pages/live_search/child/controller.dart';
 import 'package:pilinarafuture/pages/live_search/child/view.dart';
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/utils/id_utils.dart';
-import 'package:pilinarafuture/utils/page_utils.dart';
 
 class LiveSearchPage extends StatelessWidget {
   const LiveSearchPage({super.key});
@@ -18,7 +18,7 @@ class LiveSearchPage extends StatelessWidget {
       if (!IdUtils.digitOnlyRegExp.hasMatch(text)) return false;
       final room = int.tryParse(text);
       if (room == null) return false;
-      PageUtils.toLiveRoom(room);
+      nav.live(room);
       return true;
     },
     create: () => [

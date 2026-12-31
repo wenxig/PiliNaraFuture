@@ -34,6 +34,7 @@ import 'package:pilinarafuture/design/motion/pages.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/features/downloads/presentation/scope.dart';
 import 'package:pilinarafuture/features/replies/application/start.dart';
+import 'package:pilinarafuture/features/video/presentation/navigation.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/episode_panel_type.dart';
 import 'package:pilinarafuture/models/common/list_order.dart';
@@ -96,7 +97,6 @@ import 'package:pilinarafuture/utils/image_utils.dart';
 import 'package:pilinarafuture/utils/max_screen_size.dart';
 import 'package:pilinarafuture/utils/mobile_observer.dart';
 import 'package:pilinarafuture/utils/num_utils.dart';
-import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 
@@ -2146,7 +2146,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
           if (!activeAccounts.main.isLogin) {
             SmartDialog.showToast(tr('pages.video.view.showtoast_14a2c5dc'));
           } else {
-            PageUtils.reportVideo(videoDetailController.aid);
+            reportVideo(videoDetailController.aid);
           }
         },
         child: Text(tr('pages.video.view.text_d2433b5a')),

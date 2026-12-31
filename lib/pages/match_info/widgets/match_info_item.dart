@@ -8,7 +8,6 @@ import 'package:pilinarafuture/models_new/match/match_info/team.dart';
 import 'package:pilinarafuture/pages/match_info/widgets/team_info_layout.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/utils/date_utils.dart';
-import 'package:pilinarafuture/utils/page_utils.dart';
 
 class MatchInfoItem extends StatelessWidget {
   const MatchInfoItem({super.key, required this.contest});
@@ -70,7 +69,7 @@ Widget? buildMatchBtn(ColorScheme colorScheme, MatchContest contest) {
           RoundedRectangleBorder(borderRadius: .all(.circular(6))),
         ),
       ),
-      onPressed: () => PageUtils.toLiveRoom(contest.liveRoom),
+      onPressed: () => nav.live(contest.liveRoom),
       child: Text(tr('pages.match_info.widgets.match_info_item.text_1d00689c')),
     );
   } else {
@@ -90,7 +89,7 @@ Widget? buildMatchBtn(ColorScheme colorScheme, MatchContest contest) {
     if (contest.liveRoom != null) {
       btn = OutlinedButton(
         style: outlinedStyle,
-        onPressed: () => PageUtils.toLiveRoom(contest.liveRoom),
+        onPressed: () => nav.live(contest.liveRoom),
         child: Text(
           tr('pages.match_info.widgets.match_info_item.text_ce7b57df'),
         ),

@@ -1,10 +1,21 @@
-import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:flutter/rendering.dart'
+    show BoxHitTestEntry, BoxHitTestResult, RenderObjectWithChildMixin;
+import 'package:flutter/services.dart'
+    show
+        MouseTrackerAnnotation,
+        PointerEnterEventListener,
+        PointerExitEventListener;
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
+
 import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/button/more_btn.dart';
 import 'package:pilinarafuture/common/widgets/loading_widget/loading_widget.dart';
 import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show platformAlwaysClampingPhysics;
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/space/space/data.dart';
 import 'package:pilinarafuture/models_new/space/space/tab2.dart';
 import 'package:pilinarafuture/models_new/space/space_archive/item.dart';
@@ -22,18 +33,8 @@ import 'package:pilinarafuture/pages/member_home/widgets/fav_item.dart';
 import 'package:pilinarafuture/pages/member_home/widgets/video_card_v_member_home.dart';
 import 'package:pilinarafuture/pages/member_opus/widgets/opus_grid.dart';
 import 'package:pilinarafuture/pages/member_pgc/widgets/pgc_card_v_member_pgc.dart';
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/utils/grid.dart';
-import 'package:pilinarafuture/utils/page_utils.dart';
-import 'package:flutter/rendering.dart'
-    show BoxHitTestEntry, BoxHitTestResult, RenderObjectWithChildMixin;
-import 'package:flutter/services.dart'
-    show
-        MouseTrackerAnnotation,
-        PointerEnterEventListener,
-        PointerExitEventListener;
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
 
 part 'package:pilinarafuture/pages/member_home/widgets/live_item.dart';
 
@@ -151,7 +152,7 @@ class _MemberHomeState extends State<MemberHome>
             color: colorScheme.surfaceContainerHigh,
             child: GestureDetector(
               behavior: .opaque,
-              onTap: () => PageUtils.toLiveRoom(live.roomid),
+              onTap: () => nav.live(live.roomid),
               child: Padding(
                 padding: const .symmetric(vertical: 11),
                 child: Text.rich(

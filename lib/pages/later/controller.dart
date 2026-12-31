@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/features/video/presentation/navigation.dart';
 import 'package:pilinarafuture/features/watch_later/presentation/actions.dart';
 import 'package:pilinarafuture/http/user.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
@@ -16,7 +17,6 @@ import 'package:pilinarafuture/pages/later/base_controller.dart';
 import 'package:pilinarafuture/presentation/page_model.dart' show ListQuery;
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/extension/scroll_controller_ext.dart';
-import 'package:pilinarafuture/utils/page_utils.dart';
 
 /// 稍后再看移除接口的 aids 参数：跳过没有 aid 的条目，避免把 null 拼成字面量
 String laterRemoveAids(Iterable<LaterItemModel> items) =>
@@ -104,7 +104,7 @@ class LaterController extends SelectionPageModel<LaterData, LaterItemModel>
         if (item.cid == null || item.pgcLabel?.isNotEmpty == true) {
           continue;
         } else {
-          PageUtils.toVideoPage(
+          openVideo(
             bvid: item.bvid,
             cid: item.cid!,
             cover: item.pic,

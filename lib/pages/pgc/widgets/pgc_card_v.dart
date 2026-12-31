@@ -1,13 +1,14 @@
-import 'package:pilinarafuture/common/widgets/video_card/cover_flight.dart';
+import 'package:material_ui/material_ui.dart';
+
 import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/badge.dart';
 import 'package:pilinarafuture/common/widgets/image/image_save.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
+import 'package:pilinarafuture/common/widgets/video_card/cover_flight.dart';
+import 'package:pilinarafuture/features/video/presentation/navigation.dart';
 import 'package:pilinarafuture/models/common/badge_type.dart';
 import 'package:pilinarafuture/models_new/fav/fav_pgc/list.dart';
-import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
-import 'package:material_ui/material_ui.dart';
 
 // 视频卡片 - 垂直布局
 class PgcCardV extends StatelessWidget {
@@ -29,7 +30,7 @@ class PgcCardV extends StatelessWidget {
         borderRadius: Style.mdRadius,
         onLongPress: onLongPress,
         onSecondaryTap: PlatformUtils.isMobile ? null : onLongPress,
-        onTap: flight.tap(() => PageUtils.viewPgc(seasonId: item.seasonId)),
+        onTap: flight.tap(() => openSeries(seasonId: item.seasonId)),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

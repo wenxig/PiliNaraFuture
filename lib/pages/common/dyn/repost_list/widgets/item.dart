@@ -5,6 +5,7 @@ import 'package:pilinarafuture/common/widgets/gesture/tap_gesture_recognizer.dar
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/common/widgets/image_grid/image_grid_view.dart';
 import 'package:pilinarafuture/common/widgets/pendant_avatar.dart';
+import 'package:pilinarafuture/features/dynamics/presentation/navigation.dart';
 import 'package:pilinarafuture/grpc/bilibili/app/dynamic/v2.pb.dart'
     show
         DynamicItem,
@@ -18,7 +19,6 @@ import 'package:pilinarafuture/pages/dynamics/widgets/vote.dart';
 import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/utils/bili_utils.dart';
 import 'package:pilinarafuture/utils/extension/theme_ext.dart';
-import 'package:pilinarafuture/utils/page_utils.dart';
 
 class DynRepostItem extends StatelessWidget {
   const DynRepostItem({super.key, required this.item});
@@ -63,7 +63,7 @@ class DynRepostItem extends StatelessWidget {
         onTap: () {
           // Utils.copyJson(item.toProto3Json());
           // return;
-          PageUtils.pushDynFromId(id: item.extend.dynIdStr);
+          openDynamicById(id: item.extend.dynIdStr);
         },
         child: Column(
           crossAxisAlignment: .start,

@@ -1,19 +1,20 @@
-import 'package:pilinarafuture/features/video/presentation/resolve_part.dart';
-import 'package:pilinarafuture/common/widgets/video_card/later_overlays.dart';
-import 'package:pilinarafuture/common/widgets/video_card/cover_flight.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+import 'package:material_ui/material_ui.dart';
+
 import 'package:pilinarafuture/common/style.dart';
 import 'package:pilinarafuture/common/widgets/button/icon_button.dart';
 import 'package:pilinarafuture/common/widgets/image/network_img_layer.dart';
 import 'package:pilinarafuture/common/widgets/select_mask.dart';
 import 'package:pilinarafuture/common/widgets/stat/stat.dart';
+import 'package:pilinarafuture/common/widgets/video_card/cover_flight.dart';
+import 'package:pilinarafuture/common/widgets/video_card/later_overlays.dart';
 import 'package:pilinarafuture/design/stat_type.dart';
+import 'package:pilinarafuture/features/video/presentation/navigation.dart';
+import 'package:pilinarafuture/features/video/presentation/resolve_part.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models_new/later/list.dart';
 import 'package:pilinarafuture/pages/later/controller.dart';
-import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:material_ui/material_ui.dart';
 
 // 视频卡片 - 水平布局
 class VideoCardHLater extends StatelessWidget {
@@ -198,14 +199,14 @@ Future<void> onPushLater(
   ValueChanged<int>? onViewLater,
 }) async {
   if (item.isPugv ?? false) {
-    PageUtils.viewPugv(seasonId: item.aid);
+    openSeries(course: true, seasonId: item.aid);
     return;
   }
   if (item.isPgc ?? false) {
     if (item.bangumi?.epId != null) {
-      PageUtils.viewPgc(epId: item.bangumi!.epId, viewLater: true);
+      openSeries(epId: item.bangumi!.epId, viewLater: true);
     } else if (item.redirectUrl?.isNotEmpty == true) {
-      PageUtils.viewPgcFromUri(item.redirectUrl!, viewLater: true);
+      openSeriesLink(item.redirectUrl!, viewLater: true);
     }
     return;
   }
@@ -216,7 +217,7 @@ Future<void> onPushLater(
       if (onViewLater != null) {
         onViewLater(cid);
       } else {
-        await PageUtils.toVideoPage(
+        await openVideo(
           bvid: item.bvid,
           cid: cid,
           cover: item.pic,

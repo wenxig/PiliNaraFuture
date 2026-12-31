@@ -13,6 +13,7 @@ import 'package:pilinarafuture/common/widgets/video_card/video_card_h.dart';
 import 'package:pilinarafuture/common/widgets/view_sliver_safe_area.dart';
 import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/video/presentation/navigation.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/video/source_type.dart';
 import 'package:pilinarafuture/models/model_hot_video_item.dart';
@@ -20,7 +21,6 @@ import 'package:pilinarafuture/models_new/popular/popular_series_one/config.dart
 import 'package:pilinarafuture/pages/popular_series/controller.dart';
 import 'package:pilinarafuture/runtime/view_model.dart';
 import 'package:pilinarafuture/utils/grid.dart';
-import 'package:pilinarafuture/utils/page_utils.dart';
 
 class PopularSeriesPage extends StatefulWidget {
   const PopularSeriesPage({super.key});
@@ -79,7 +79,7 @@ class _PopularSeriesPageState extends State<PopularSeriesPage>
                 videoItem: item,
                 onTap: () {
                   final config = _controller.config.value;
-                  PageUtils.toVideoPage(
+                  openVideo(
                     bvid: item.bvid,
                     cover: item.cover,
                     cid: item.cid!,

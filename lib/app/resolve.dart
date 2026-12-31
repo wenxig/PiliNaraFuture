@@ -1,12 +1,11 @@
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/video/data/episode.dart';
 import 'package:pilinarafuture/features/video/presentation/resolve_part.dart';
 import 'package:pilinarafuture/http/dynamics.dart';
-import 'package:pilinarafuture/domain/loading_state.dart';
-import 'package:pilinarafuture/http/search.dart';
 import 'package:pilinarafuture/models/common/video/video_type.dart';
-import 'package:pilinarafuture/utils/id_utils.dart';
-import 'package:pilinarafuture/utils/utils.dart';
 import 'package:pilinarafuture/router/route_id.dart';
 import 'package:pilinarafuture/router/route_input.dart';
+import 'package:pilinarafuture/utils/utils.dart';
 
 Future<RouteInput> resolveLocation(RouteInput input) async {
   if (input.id != RouteId.videoV && input.id != RouteId.dynamicDetail) {
@@ -24,38 +23,25 @@ Future<RouteInput> resolveLocation(RouteInput input) async {
     final int? ep = args['epId'];
     final int? season = args['seasonId'];
     switch (args['videoType']) {
-      case VideoType.pgc:
-        final result = await SearchHttp.pgcInfo(epId: ep, seasonId: season);
+      case VideoType.pgc || VideoType.pugv:
+        final request = EpisodeRequest(
+          seasonId: season,
+          epId: ep,
+          course: args['videoType'] == VideoType.pugv,
+        );
+        final result = await request.load(restoring: true);
         if (result case Success(:final response)) {
-          final (item, index) = response.findEpisode(ep);
-          if (item != null && (ep == null || ep == item.epId)) {
-            args.addAll({
-              'pgcItem': response,
-              'sectionIndex': index,
-              'seasonId': response.seasonId,
-              'epId': item.epId,
-              'cid': item.cid,
-              'bvid': item.bvid,
-              'aid': IdUtils.bv2av(item.bvid!),
-            });
-          }
-        }
-      case VideoType.pugv:
-        final result = await SearchHttp.pugvInfo(epId: ep, seasonId: season);
-        if (result case Success(:final response)) {
-          final item = response.episodes?.firstWhere(
-            (e) => ep == null || e.id == ep,
-          );
-          if (item != null) {
-            args.addAll({
-              'pgcItem': response,
-              'seasonId': response.seasonId,
-              'epId': item.id,
-              'cid': item.cid,
-              'aid': item.aid,
-              'bvid': IdUtils.av2bv(item.aid!),
-            });
-          }
+          args.addAll({
+            'pgcItem': response.info,
+            'sectionIndex': ?response.section,
+            'seasonId': response.season,
+            'epId': response.id,
+            'cid': response.cid,
+            'bvid': response.bvid,
+            'aid': response.aid,
+          });
+        } else {
+          throw const FormatException('剧集不存在');
         }
       default:
         final part = int.tryParse(input.params['p'] ?? '');

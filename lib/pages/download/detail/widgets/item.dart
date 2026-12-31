@@ -15,6 +15,7 @@ import 'package:pilinarafuture/design/image_dimensions.dart';
 import 'package:pilinarafuture/domain/media_files.dart';
 import 'package:pilinarafuture/features/downloads/presentation/progress_badge.dart';
 import 'package:pilinarafuture/features/downloads/presentation/scope.dart';
+import 'package:pilinarafuture/features/video/presentation/navigation.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/badge_type.dart';
 import 'package:pilinarafuture/models/common/sponsor_block/segment_type.dart';
@@ -31,7 +32,6 @@ import 'package:pilinarafuture/services/download/download_service.dart';
 import 'package:pilinarafuture/storage/boxes.dart';
 import 'package:pilinarafuture/utils/duration_utils.dart';
 import 'package:pilinarafuture/utils/extension/num_ext.dart';
-import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 
 class DetailItem extends StatelessWidget {
@@ -425,19 +425,20 @@ class DetailItem extends StatelessWidget {
                   onTap: () {
                     if (entry.ep case final ep?) {
                       if (ep.from == VideoType.pugv.name) {
-                        PageUtils.viewPugv(
+                        openSeries(
+                          course: true,
                           seasonId: entry.seasonId,
                           epId: ep.episodeId,
                         );
                       } else {
-                        PageUtils.viewPgc(
+                        openSeries(
                           seasonId: entry.seasonId,
                           epId: ep.episodeId,
                         );
                       }
                       return;
                     }
-                    PageUtils.toVideoPage(
+                    openVideo(
                       aid: entry.avid,
                       bvid: entry.bvid,
                       cid: entry.cid,

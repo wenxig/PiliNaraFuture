@@ -2,6 +2,8 @@ import 'package:fixnum/fixnum.dart' show Int64;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:pilinarafuture/features/dynamics/presentation/navigation.dart';
+import 'package:pilinarafuture/features/video/presentation/navigation.dart';
 import 'package:pilinarafuture/features/video/presentation/resolve_part.dart';
 import 'package:pilinarafuture/grpc/bilibili/app/listener/v1.pbenum.dart'
     show PlaylistSource;
@@ -22,7 +24,6 @@ import 'package:pilinarafuture/routes/_session/bubble/input.dart';
 import 'package:pilinarafuture/utils/bili_utils.dart';
 import 'package:pilinarafuture/utils/id_utils.dart';
 import 'package:pilinarafuture/utils/link_opener.dart';
-import 'package:pilinarafuture/utils/page_utils.dart';
 import 'package:pilinarafuture/utils/parse_string.dart';
 import 'package:pilinarafuture/utils/reply_scheme_helper.dart';
 import 'package:pilinarafuture/utils/request_utils.dart';
@@ -105,7 +106,7 @@ final class AppLinkHandler extends LinkNavigation {
             String? id = uriDigitRegExp.firstMatch(path)?.group(1);
             if (id != null) {
               bool isEp = path.contains('/ep/');
-              PageUtils.viewPgc(
+              openSeries(
                 seasonId: isEp ? null : id,
                 epId: isEp ? .parse(id) : null,
                 progress: linkVideoProgress(uri.queryParameters),
@@ -138,7 +139,7 @@ final class AppLinkHandler extends LinkNavigation {
             if (aid != null || bvid != null) {
               final cid = queryParameters['cid'];
               if (cid != null) {
-                PageUtils.toVideoPage(
+                openVideo(
                   aid: aid != null ? int.parse(aid) : null,
                   bvid: bvid,
                   cid: int.parse(cid),
@@ -164,7 +165,9 @@ final class AppLinkHandler extends LinkNavigation {
             // bilibili://live/12345678?extra_jump_from=1&from=1&is_room_feed=1&h5awaken=random
             String? roomId = uriDigitRegExp.firstMatch(path)?.group(1);
             if (roomId != null) {
-              PageUtils.toLiveRoom(int.parse(roomId), off: off);
+              final number = int.tryParse(roomId);
+              if (number == null) return false;
+              nav.live(number, off: off);
               return true;
             }
             return false;
@@ -173,7 +176,7 @@ final class AppLinkHandler extends LinkNavigation {
             if (path.startsWith('/season')) {
               String? seasonId = uriDigitRegExp.firstMatch(path)?.group(1);
               if (seasonId != null) {
-                PageUtils.viewPgc(seasonId: seasonId, epId: null);
+                openSeries(seasonId: seasonId, epId: null);
                 return true;
               }
             }
@@ -193,7 +196,7 @@ final class AppLinkHandler extends LinkNavigation {
             // bilibili://article/40679479?jump_opus=1&jump_opus_type=1&opus_type=article&h5awaken=random
             String? id = uriDigitRegExp.firstMatch(path)?.group(1);
             if (id != null) {
-              PageUtils.toDupNamed(
+              nav.openAnother(
                 RouteId.articlePage,
                 parameters: {'id': id, 'type': 'read'},
                 off: off,
@@ -225,7 +228,7 @@ final class AppLinkHandler extends LinkNavigation {
                   }
                   if (dynId == null) return false;
                 }
-                PageUtils.pushDynFromId(
+                openDynamicById(
                   id: dynId,
                   rootRpId: rootRpId,
                   secondRpId: secondRpId,
@@ -270,7 +273,7 @@ final class AppLinkHandler extends LinkNavigation {
               caseSensitive: false,
             ).matchAsPrefix(path)?.group(1);
             if (cvid != null) {
-              PageUtils.toDupNamed(
+              nav.openAnother(
                 RouteId.articlePage,
                 parameters: {'id': cvid, 'type': 'read'},
                 off: off,
@@ -283,7 +286,7 @@ final class AppLinkHandler extends LinkNavigation {
               final dynId = uriDigitRegExp.firstMatch(path)?.group(1);
               final (rootRpId, secondRpId) = parseCommentId(queryParameters);
               if (dynId != null && rootRpId != null) {
-                PageUtils.pushDynFromId(
+                openDynamicById(
                   id: dynId,
                   rootRpId: rootRpId,
                   secondRpId: secondRpId,
@@ -295,14 +298,14 @@ final class AppLinkHandler extends LinkNavigation {
           case 'album':
             String? rid = uriDigitRegExp.firstMatch(path)?.group(1);
             if (rid != null) {
-              PageUtils.pushDynFromId(rid: rid, off: off);
+              openDynamicById(rid: rid, off: off);
               return true;
             }
             return false;
           case 'medialist':
             String? mediaId = uriDigitRegExp.firstMatch(path)?.group(1);
             if (mediaId != null) {
-              PageUtils.toDupNamed(
+              nav.openAnother(
                 RouteId.favDetail,
                 parameters: {
                   'mediaId': mediaId,
@@ -326,7 +329,7 @@ final class AppLinkHandler extends LinkNavigation {
             // bilibili://m.bilibili.com/topic-detail?topic_id=1028161&frommodule=H5&h5awaken=xxx
             final id = uri.queryParameters['topic_id'];
             if (id != null) {
-              PageUtils.toDupNamed(
+              nav.openAnother(
                 RouteId.dynTopic,
                 parameters: {'id': id},
                 off: off,
@@ -338,7 +341,7 @@ final class AppLinkHandler extends LinkNavigation {
             // bilibili://cheese/season/123456
             String? seasonId = uriDigitRegExp.firstMatch(path)?.group(1);
             if (seasonId != null) {
-              PageUtils.viewPugv(seasonId: seasonId);
+              openSeries(course: true, seasonId: seasonId);
               return true;
             }
             return false;
@@ -481,7 +484,9 @@ final class AppLinkHandler extends LinkNavigation {
     } else if (matchesHost(host, bilibiliLive)) {
       String? roomId = uriDigitRegExp.firstMatch(path)?.group(1);
       if (roomId != null) {
-        PageUtils.toLiveRoom(int.parse(roomId), off: off);
+        final number = int.tryParse(roomId);
+        if (number == null) return false;
+        nav.live(number, off: off);
         return true;
       }
       launchURL();
@@ -547,7 +552,7 @@ final class AppLinkHandler extends LinkNavigation {
       if (path.contains('music-detail')) {
         final musicId = uri.queryParameters['music_id'];
         if (musicId != null && musicId.startsWith('MA')) {
-          PageUtils.toDupNamed(
+          nav.openAnother(
             RouteId.musicDetail,
             parameters: {'musicId': musicId},
           );
@@ -572,7 +577,7 @@ final class AppLinkHandler extends LinkNavigation {
       case 'note' || 'note-app':
         String? id = uri.queryParameters['cvid'];
         if (id != null) {
-          PageUtils.toDupNamed(
+          nav.openAnother(
             RouteId.articlePage,
             parameters: {'id': id, 'type': 'read'},
             off: off,
@@ -601,7 +606,7 @@ final class AppLinkHandler extends LinkNavigation {
             final res = await resolveVideoPart(bvid: bvid);
             final cid = res?.cid;
             if (cid != null) {
-              PageUtils.toVideoPage(
+              openVideo(
                 bvid: bvid,
                 cid: cid,
                 dimension: res!.dimension,
@@ -625,7 +630,7 @@ final class AppLinkHandler extends LinkNavigation {
       case 'bangumi':
         // www.bilibili.com/bangumi/play/ep{eid}?start_progress={offset}&thumb_up_dm_id={dmid}
         // if (kDebugMode) debugPrint('番剧');
-        bool hasMatch = PageUtils.viewPgcFromUri(
+        bool hasMatch = openSeriesLink(
           path,
           progress: linkVideoProgress(uri.queryParameters),
         );
@@ -661,7 +666,7 @@ final class AppLinkHandler extends LinkNavigation {
             caseSensitive: false,
           ).firstMatch(path)?.group(1);
           if (id != null) {
-            PageUtils.toDupNamed(
+            nav.openAnother(
               RouteId.articleList,
               parameters: {'id': id},
               off: off,
@@ -677,7 +682,7 @@ final class AppLinkHandler extends LinkNavigation {
           caseSensitive: false,
         ).firstMatch(path)?.group(1);
         if (id != null) {
-          PageUtils.toDupNamed(
+          nav.openAnother(
             RouteId.articlePage,
             parameters: {'id': id, 'type': 'read'},
             off: off,
@@ -698,7 +703,7 @@ final class AppLinkHandler extends LinkNavigation {
       case 'medialist':
         String? mediaId = RegExp(r'/ml(\d+)').firstMatch(path)?.group(1);
         if (mediaId != null) {
-          PageUtils.toDupNamed(
+          nav.openAnother(
             RouteId.favDetail,
             parameters: {
               'mediaId': mediaId,
@@ -713,7 +718,7 @@ final class AppLinkHandler extends LinkNavigation {
       case 'topic' || 'topic-detail':
         String? id = uri.queryParameters['topic_id'];
         if (id != null) {
-          PageUtils.toDupNamed(
+          nav.openAnother(
             RouteId.dynTopic,
             parameters: {'id': id},
             off: off,
@@ -734,7 +739,7 @@ final class AppLinkHandler extends LinkNavigation {
           final rootRpId = commentId(root);
           final secondRpId = commentId(commentSecondaryId);
           if (BiliUtils.isDynOrArticle(pageType)) {
-            PageUtils.pushDynFromId(
+            openDynamicById(
               id: oid,
               rootRpId: rootRpId,
               secondRpId: secondRpId,
@@ -756,7 +761,7 @@ final class AppLinkHandler extends LinkNavigation {
             path.contains('match/singledata')) {
           String? cid = uriDigitRegExp.firstMatch(path)?.group(1);
           if (cid != null) {
-            PageUtils.toDupNamed(
+            nav.openAnother(
               RouteId.matchInfo,
               parameters: {'cid': cid},
               off: off,
@@ -768,7 +773,7 @@ final class AppLinkHandler extends LinkNavigation {
         return false;
       case 'cheese':
         // https://www.bilibili.com/cheese/play/ss123456
-        bool hasMatch = PageUtils.viewPgcFromUri(path, isPgc: false);
+        bool hasMatch = openSeriesLink(path, isPgc: false);
         if (hasMatch) {
           return true;
         }
@@ -833,7 +838,7 @@ final class AppLinkHandler extends LinkNavigation {
     final isRid = queryParameters['type'] == '2';
     final (rootRpId, secondRpId) = parseCommentId(queryParameters);
     if (id != null) {
-      PageUtils.pushDynFromId(
+      openDynamicById(
         id: isRid ? null : id,
         rid: isRid ? id : null,
         off: off,
@@ -846,7 +851,7 @@ final class AppLinkHandler extends LinkNavigation {
   }
 
   static void _toWebview(String url, bool off, Map? parameters) {
-    PageUtils.toDupNamed(
+    nav.openAnother(
       RouteId.webview,
       parameters: {'url': url, ...?parameters},
       off: off,
@@ -882,7 +887,7 @@ final class AppLinkHandler extends LinkNavigation {
         SmartDialog.dismiss();
       }
       if (cid != null) {
-        PageUtils.toVideoPage(
+        openVideo(
           aid: aid,
           bvid: bvid,
           cid: cid,
