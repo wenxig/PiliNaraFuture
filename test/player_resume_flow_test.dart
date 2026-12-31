@@ -9,6 +9,7 @@ import 'package:hive_ce/hive.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:media_kit/media_kit.dart';
 
+import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
 import 'package:pilinarafuture/http/api.dart';
 import 'package:pilinarafuture/http/client.dart';
@@ -21,6 +22,7 @@ import 'package:pilinarafuture/models/common/sponsor_block/skip_type.dart';
 import 'package:pilinarafuture/models/common/video/video_type.dart';
 import 'package:pilinarafuture/models_new/history/history.dart';
 import 'package:pilinarafuture/models_new/history/list.dart';
+import 'package:pilinarafuture/models_new/sponsor_block/segment_item.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/episode.dart';
 import 'package:pilinarafuture/models_new/video/video_detail/page.dart';
 import 'package:pilinarafuture/models_new/video/video_play_info/data.dart';
@@ -142,6 +144,17 @@ class _Player extends Fake implements NativePlayer {
 
 class _BlockController extends GetxController with BlockMixin {
   _BlockController(this.controller, this.resume, this.player);
+  final pending = <Completer<LoadingState<List<SegmentItemModel>>>>[];
+  @override
+  Future<LoadingState<List<SegmentItemModel>>> fetchSegments(
+    String bvid,
+    int cid,
+  ) {
+    final gate = Completer<LoadingState<List<SegmentItemModel>>>();
+    pending.add(gate);
+    return gate.future;
+  }
+
   final PlPlayerController controller;
   final PlaybackResume resume;
   @override
@@ -547,6 +560,40 @@ void main() {
       await tester.pumpAndSettle();
     },
   );
+
+  test('an old part cannot append segments, repeated votes do not duplicate progress marks', () async {
+    final player = _Player();
+    final block = _BlockController(
+      PlPlayerController.forTesting(player),
+      PlaybackResume(history),
+      player,
+    );
+    addTearDown(player.positions.close);
+    addTearDown(block.resetBlock);
+    SegmentItemModel row(String id, int start) => SegmentItemModel(
+      uuid: id,
+      category: 'sponsor',
+      segment: [start, start + 5000],
+      videoDuration: 60000,
+    );
+    final old = block.querySponsorBlock(bvid: 'b', cid: 12);
+    final latest = block.querySponsorBlock(bvid: 'b', cid: 13);
+    block.pending.last.complete(Success([row('new', 8000)]));
+    await latest;
+    block.pending.first.complete(Success([row('old', 9000)]));
+    await old;
+    expect(block.segmentList.map((item) => item.uuid), ['new']);
+    await block.handleSBData([
+      row('new', 8000),
+      row('extra', 20000),
+      row('extra', 20000),
+    ]);
+    expect(block.segmentProgressList.length, 2);
+    expect(block.segmentList.map((item) => item.uuid), ['new', 'extra']);
+    await block.handleSBData([row('', 16000), row('', 32000)]);
+    expect(block.segmentList.length, 4);
+    expect(block.segmentProgressList.length, 4);
+  });
 
   testWidgets(
     'SponsorBlock detail button replaces the pending history with user target',

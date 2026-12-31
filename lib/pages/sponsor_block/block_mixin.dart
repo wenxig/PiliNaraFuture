@@ -74,16 +74,24 @@ mixin BlockMixin on GetxController {
   bool get isFileSource => false;
   late final isBlock = isUgc || !blockConfig.enablePgcSkip;
 
+  int _segmentRevision = 0;
+  Future<LoadingState<List<SegmentItemModel>>> fetchSegments(
+    String bvid,
+    int cid,
+  ) => SponsorBlock.getSkipSegments(bvid: bvid, cid: cid);
+
   Future<void> querySponsorBlock({
     required String bvid,
     required int cid,
   }) async {
+    if (isClosed) return;
     resetBlock();
-
-    final result = await SponsorBlock.getSkipSegments(bvid: bvid, cid: cid);
+    final revision = _segmentRevision;
+    final result = await fetchSegments(bvid, cid);
+    if (isClosed || revision != _segmentRevision) return;
     switch (result) {
       case Success<List<SegmentItemModel>>(:final response):
-        handleSBData(response);
+        await handleSBData(response);
       case Failure(:final code) when code != 404:
         if (kDebugMode) {
           result.toast();
@@ -271,10 +279,18 @@ mixin BlockMixin on GetxController {
       try {
         final effectiveIsBlock = isBlockSource ?? isBlock;
         final effectiveUseBlockConfig = useBlockConfig ?? effectiveIsBlock;
-        final duration = list.first.videoDuration ?? timeLength!;
+        final duration = list.first.videoDuration ?? timeLength;
+        if (duration == null || !duration.isFinite || duration <= 0) return;
         _segmentSourceIsBlock = effectiveIsBlock;
         final config = effectiveUseBlockConfig ? blockConfig : null;
         final policy = config?._policy ?? (SegmentType _) => Pref.pgcSkipType;
+        // A post response may repeat existing IDs. Anonymous course
+        // markers have no server identity and must remain distinct.
+        final seen = {
+          for (final row in _segmentList)
+            if (row.uuid.isNotEmpty) row.uuid,
+        };
+        final added = <SegmentModel>[];
         for (final item in list) {
           if (SegmentModel.tryFromItem(
                 item,
@@ -282,10 +298,14 @@ mixin BlockMixin on GetxController {
                 minimumMs: config?.blockLimit,
               )
               case final segment?) {
-            _segmentList.add(segment);
+            if (segment.uuid.isEmpty || seen.add(segment.uuid)) {
+              added.add(segment);
+            }
           }
         }
 
+        if (added.isEmpty) return;
+        _segmentList.addAll(added);
         if (videoLabel case final videoLabel?) {
           // 非组内整片标签优先于组内标签（如 AIGC）展示，与插件展示优先级一致
           final fullSegments =
@@ -301,9 +321,8 @@ mixin BlockMixin on GetxController {
           videoLabel.value = labels.join('/');
         }
 
-        // _segmentProgressList
         segmentProgressList.addAll(
-          _segmentList.map((e) {
+          added.map((e) {
             double start = (e.segment.$1 / duration).clamp(0.0, 1.0);
             double end = (e.segment.$2 / duration).clamp(0.0, 1.0);
             return Segment(
@@ -396,12 +415,14 @@ mixin BlockMixin on GetxController {
     int? targetMs,
     List<SegmentModel>? mergedItems,
   }) async {
+    final revision = _segmentRevision;
     try {
       final seekTargetMs = _clampTargetMs(targetMs ?? item.segment.$2);
       await seekTo(
         Duration(milliseconds: seekTargetMs),
         userInitiated: userInitiated,
       );
+      if (isClosed || revision != _segmentRevision) return;
       if (isSkip) {
         _skipToast(item, extraTracked: mergedItems);
       } else {
@@ -412,6 +433,7 @@ mixin BlockMixin on GetxController {
         );
       }
     } catch (e) {
+      if (isClosed || revision != _segmentRevision) return;
       if (!userInitiated) {
         _clearPendingSkip();
       }
@@ -468,6 +490,7 @@ mixin BlockMixin on GetxController {
   }
 
   void resetBlock() {
+    _segmentRevision++;
     cancelBlockListener();
     _segmentSourceIsBlock = false;
     videoLabel?.value = '';
