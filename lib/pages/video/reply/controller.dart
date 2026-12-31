@@ -8,6 +8,7 @@ import 'package:get/get.dart';
 import 'package:pilinarafuture/common/widgets/scaffold/mini_scaffold.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/replies/domain/share.dart';
+import 'package:pilinarafuture/features/replies/presentation/playback.dart';
 import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
     show MainListReply, ReplyInfo;
 import 'package:pilinarafuture/grpc/reply.dart';
@@ -135,6 +136,36 @@ class VideoReplyController extends ReplyController<MainListReply>
     }
   }
 
+  (int, int, ReplyPlayback)? _playback;
+
+  @override
+  ReplyPlayback? get playback {
+    if (standalone != null || isClosed) return null;
+    final video = videoCtr;
+    final current = video.aid;
+    final part = video.cid.peek();
+    final cached = _playback;
+    if (cached != null && cached.$1 == current && cached.$2 == part) {
+      return cached.$3;
+    }
+    final controls = ReplyPlayback(
+      active: () =>
+          !isClosed &&
+          !video.isClosed &&
+          video.aid == current &&
+          video.cid.peek() == part,
+      durationMs: () =>
+          video.timeLength ?? video.plPlayerController.durationInMilliseconds,
+      position: () =>
+          video.playedTime ??
+          Duration(milliseconds: video.currPosInMilliseconds),
+      seek: video.seekTo,
+      capture: () => video.player?.screenshot(),
+    );
+    _playback = (current, part, controls);
+    return controls;
+  }
+
   ReplyShare shareReply() {
     if (standalone != null || isClosed) return const ReplyShare(video: true);
     if (videoType == VideoType.pgc || videoType == VideoType.pugv) {
@@ -183,7 +214,7 @@ class VideoReplyController extends ReplyController<MainListReply>
           isVideoDetail: true,
           isNested:
               standalone == null && videoCtr.scrollKey.currentContext != null,
-          heroTag: heroTag,
+          playback: playback,
           share: shareReply,
           upMid: upMid,
         ),

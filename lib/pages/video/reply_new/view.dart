@@ -16,8 +16,10 @@ import 'package:pilinarafuture/common/widgets/scroll_physics.dart'
     show platformClampingPhysics;
 import 'package:pilinarafuture/common/widgets/view_safe_area.dart';
 import 'package:pilinarafuture/design/load_feedback.dart';
+import 'package:pilinarafuture/design/route_result.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/replies/data/commands.dart';
+import 'package:pilinarafuture/features/replies/presentation/playback.dart';
 import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
     show ReplyInfo;
 import 'package:pilinarafuture/i18n/strings.dart';
@@ -27,11 +29,11 @@ import 'package:pilinarafuture/pages/common/publish/common_rich_text_pub_page.da
 import 'package:pilinarafuture/pages/dynamics_mention/controller.dart';
 import 'package:pilinarafuture/pages/emote/controller.dart';
 import 'package:pilinarafuture/pages/emote/view.dart';
-import 'package:pilinarafuture/pages/video/controller.dart';
 import 'package:pilinarafuture/pages/video/reply_search_item/view.dart';
 import 'package:pilinarafuture/settings/appearance.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/duration_utils.dart';
+import 'package:pilinarafuture/utils/extension/file_ext.dart';
 import 'package:pilinarafuture/utils/grid.dart';
 import 'package:pilinarafuture/utils/image_utils.dart';
 import 'package:pilinarafuture/utils/latex_to_unicode.dart';
@@ -48,6 +50,7 @@ class ReplyPage extends CommonRichTextPubPage {
     required this.oid,
     required this.root,
     required this.parent,
+    this.playback,
     required this.replyType,
     this.replyItem,
     this.hint,
@@ -58,6 +61,7 @@ class ReplyPage extends CommonRichTextPubPage {
   final int oid;
   final int root;
   final int parent;
+  final ReplyPlayback? playback;
   final int replyType;
   final ReplyInfo? replyItem;
   final String? hint;
@@ -71,7 +75,7 @@ class ReplyPage extends CommonRichTextPubPage {
 
 class _ReplyPageState extends CommonRichTextPubPageState<ReplyPage> {
   final Signal<bool> _syncToDynamic = signal(false);
-  final heroTag = Get.arguments?['heroTag'];
+  bool _capturing = false;
 
   final Signal<bool> _latexOn = signal(false);
 
@@ -89,7 +93,7 @@ class _ReplyPageState extends CommonRichTextPubPageState<ReplyPage> {
   }
 
   late final darkVideoPage =
-      Get.currentRoute == '/videoV' && Pref.darkVideoPage;
+      widget.playback?.supportsImages == true && Pref.darkVideoPage;
 
   @override
   Widget build(BuildContext context) {
@@ -303,39 +307,20 @@ class _ReplyPageState extends CommonRichTextPubPageState<ReplyPage> {
             icon: Icon(Icons.post_add, size: 28, color: color),
             title: tr('pages.video.reply_new.view.title_9bac27ee'),
           ),
-          if (heroTag != null) ...[
-            // if (isRoot)
-            //   item(
-            //     onTap: () {
-            //       Get.back();
-            //       try {
-            //         Get.find<VideoDetailController>(tag: heroTag)
-            //             .showNoteList(context);
-            //       } catch (e) {
-            //         debugPrint(e.toString());
-            //       }
-            //     },
-            //     icon: Icon(Icons.edit_note, size: 28, color: color),
-            //     title: '笔记',
-            //   ),
+          if (widget.playback case final controls?) ...[
             item(
               onTap: () {
-                try {
-                  final plPlayerController = Get.find<VideoDetailController>(
-                    tag: heroTag,
-                  );
-                  onInsertText(
-                    ' ${DurationUtils.formatDuration((plPlayerController.playedTime ?? Duration.zero).inSeconds)} ',
-                    RichTextType.common,
-                  );
-                } catch (e) {
-                  debugPrint(e.toString());
-                }
+                final time = controls.timestamp;
+                if (time == null) return;
+                onInsertText(
+                  ' ${DurationUtils.formatDuration(time.inSeconds)} ',
+                  RichTextType.common,
+                );
               },
               icon: Icon(Icons.my_location, size: 28, color: color),
               title: tr('pages.video.reply_new.view.title_7dbd24c9'),
             ),
-            if (isRoot && widget.canUploadPic)
+            if (isRoot && widget.canUploadPic && controls.supportsImages)
               item(
                 onTap: () async {
                   if (imageList.length >= limit) {
@@ -346,28 +331,29 @@ class _ReplyPageState extends CommonRichTextPubPageState<ReplyPage> {
                     );
                     return;
                   }
+                  if (_capturing) return;
+                  _capturing = true;
                   try {
-                    final plPlayerController = Get.find<VideoDetailController>(
-                      tag: heroTag,
-                    );
-                    final res = await plPlayerController
-                        .plPlayerController
-                        .videoPlayerController
-                        ?.screenshot();
                     final bytes = await ImageUtils.uiImageToPngBytes(
-                      res,
+                      await controls.capture(),
                       dispose: true,
                     );
-                    if (bytes != null) {
-                      final path =
-                          '$tmpDirPath/${Utils.generateRandomString(8)}.png';
-                      await File(path).writeAsBytes(bytes);
-                      imageList.add(FilePicModel(path: path));
-                    } else {
-                      debugPrint('null screenshot');
+                    if (bytes == null || !mounted || !controls.active()) return;
+                    final file = File(
+                      '$tmpDirPath/${Utils.generateRandomString(8)}.png',
+                    );
+                    await file.writeAsBytes(bytes);
+                    if (!mounted ||
+                        imageList.length >= limit ||
+                        !controls.active()) {
+                      await file.tryDel();
+                      return;
                     }
+                    imageList.add(FilePicModel(path: file.path));
                   } catch (e) {
-                    debugPrint(e.toString());
+                    debugPrint('Screenshot failed: ${e.runtimeType}');
+                  } finally {
+                    _capturing = false;
                   }
                 },
                 icon: Icon(
@@ -407,12 +393,13 @@ class _ReplyPageState extends CommonRichTextPubPageState<ReplyPage> {
       pictures: pictures,
       syncToDynamic: _syncToDynamic.value,
     );
+    if (!mounted) return;
     if (res case Success(:final response)) {
       hasPub = true;
       SmartDialog.showToast(
         tr('pages.video.reply_new.view.showtoast_34c680fe'),
       );
-      Get.back(result: response);
+      finishRoute(context, response);
     } else {
       res.toast();
     }

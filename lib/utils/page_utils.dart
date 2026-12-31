@@ -1,21 +1,25 @@
-import 'package:pilinarafuture/features/video/presentation/resolve_part.dart';
-import 'package:pilinarafuture/design/load_feedback.dart';
-import 'package:pilinarafuture/common/widgets/video_card/cover_flight.dart';
-import 'package:pilinarafuture/i18n/strings.dart';
-import 'package:fixnum/fixnum.dart' show Int64;
-import 'package:pilinarafuture/router/navigation.dart';
-import 'package:pilinarafuture/utils/shorts_gate.dart';
-
 import 'dart:math';
+
+import 'package:collection/collection.dart';
+import 'package:fixnum/fixnum.dart' show Int64;
+import 'package:flutter/foundation.dart' show kDebugMode;
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import 'package:pilinarafuture/common/widgets/fractionally_sized_box.dart';
 import 'package:pilinarafuture/common/widgets/image_viewer/gallery_viewer.dart';
 import 'package:pilinarafuture/common/widgets/image_viewer/hero_dialog_route.dart';
+import 'package:pilinarafuture/common/widgets/video_card/cover_flight.dart';
+import 'package:pilinarafuture/design/load_feedback.dart';
+import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/video/presentation/resolve_part.dart';
 import 'package:pilinarafuture/grpc/im.dart';
 import 'package:pilinarafuture/http/dynamics.dart';
-import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/http/search.dart';
 import 'package:pilinarafuture/http/video.dart';
+import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/common/image_preview_type.dart';
 import 'package:pilinarafuture/models/common/video/video_type.dart';
 import 'package:pilinarafuture/models/dynamics/result.dart';
@@ -26,6 +30,7 @@ import 'package:pilinarafuture/pages/common/publish/publish_route.dart';
 import 'package:pilinarafuture/pages/contact/view.dart';
 import 'package:pilinarafuture/pages/fav_panel/view.dart';
 import 'package:pilinarafuture/pages/share/view.dart';
+import 'package:pilinarafuture/router/navigation.dart';
 import 'package:pilinarafuture/utils/android/android_helper.dart';
 import 'package:pilinarafuture/utils/app_scheme.dart';
 import 'package:pilinarafuture/utils/extension/string_ext.dart';
@@ -34,15 +39,10 @@ import 'package:pilinarafuture/utils/id_utils.dart';
 import 'package:pilinarafuture/utils/link_opener.dart';
 import 'package:pilinarafuture/utils/platform_utils.dart';
 import 'package:pilinarafuture/utils/reply_scheme_helper.dart';
+import 'package:pilinarafuture/utils/shorts_gate.dart';
 import 'package:pilinarafuture/utils/storage_pref.dart';
 import 'package:pilinarafuture/utils/url_utils.dart';
 import 'package:pilinarafuture/utils/utils.dart';
-import 'package:collection/collection.dart';
-import 'package:flutter/foundation.dart' show kDebugMode;
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 abstract final class PageUtils {
   static RelativeRect menuPosition(Offset offset) {
@@ -459,7 +459,7 @@ abstract final class PageUtils {
     if (!context.mounted) {
       return null;
     }
-    return Get.key.currentState!.push(
+    return Navigator.of(context).push(
       PublishRoute(
         pageBuilder: (context, animation, secondaryAnimation) {
           final isPortrait =
@@ -478,7 +478,6 @@ abstract final class PageUtils {
           );
         },
         motion: PublishMotion.adaptive,
-        settings: RouteSettings(arguments: Get.arguments),
       ),
     );
   }

@@ -251,7 +251,7 @@ mixin CommonDynPageMixin<T extends StatefulWidget>
       replyItem: item,
       replyLevel: 1,
       replyReply: (item, id) => throttleReplyReply(context, item, id),
-      onReply: controller.onReply,
+      onReply: (item) => controller.onReply(context, item),
       share: shareReply,
       onDelete: (item, subIndex) => controller.onRemove(index, item, subIndex),
       upMid: controller.upMid,
@@ -392,6 +392,7 @@ mixin CommonDynPageMixin<T extends StatefulWidget>
           try {
             feedBack();
             controller.onReply(
+              context,
               null,
               oid: controller.oid,
               replyType: controller.replyType,

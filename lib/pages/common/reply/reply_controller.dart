@@ -9,7 +9,9 @@ import 'package:pilinarafuture/common/widgets/colored_box_transition.dart';
 import 'package:pilinarafuture/common/widgets/flutter/text_field/controller.dart';
 import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/replies/application/drafts.dart';
 import 'package:pilinarafuture/features/replies/application/start.dart';
+import 'package:pilinarafuture/features/replies/presentation/playback.dart';
 import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
     show MainListReply, ReplyInfo, SubjectControl, Mode, CursorReply;
 import 'package:pilinarafuture/http/reply.dart';
@@ -104,6 +106,8 @@ abstract class ReplyController<R> extends CommonListController<R, ReplyInfo> {
   ReplyController({int count = -1, this.startAt = const ReplyStart()})
     : count = Signal<int>(count);
 
+  ReplyPlayback? get playback => null;
+
   int get oid;
   int get replyType;
 
@@ -114,7 +118,7 @@ abstract class ReplyController<R> extends CommonListController<R, ReplyInfo> {
   late final Signal<ReplySortType> sortType;
   late Mode mode;
 
-  final savedReplies = <Object, List<RichTextItem>?>{};
+  final _drafts = ReplyDrafts<RichTextItem>();
 
   Int64? upMid;
   String? nextOffset;
@@ -242,82 +246,79 @@ abstract class ReplyController<R> extends CommonListController<R, ReplyInfo> {
     return (inputDisable, hint);
   }
 
-  void onReply(
+  Future<ReplyInfo?> composeReply(
+    BuildContext context,
+    ReplyInfo? item, {
+    int? oid,
+    int? replyType,
+    MentionItem? mentionItem,
+  }) async {
+    if (isClosed || !context.mounted) return null;
+    if (loadingState.value case Failure(:final errMsg?, code: 12061 || 12002)) {
+      SmartDialog.showToast(errMsg);
+      return null;
+    }
+    final (disabled, hint) = replyHint;
+    if (disabled) return null;
+    final target = oid ?? item!.oid.toInt();
+    final parent = oid != null ? 0 : item!.id.toInt();
+    final type = replyType ?? item?.type.toInt() ?? this.replyType;
+    final draft = _drafts.open((oid: target, type: type, parent: parent));
+    final origin = playback;
+    final posted = await Navigator.of(context).push(
+      PublishRoute<ReplyInfo>(
+        pageBuilder: (_, _, _) => ReplyPage(
+          hint: hint,
+          oid: target,
+          root: parent,
+          parent: parent,
+          replyType: type,
+          replyItem: item,
+          mentionItem: mentionItem,
+          items: draft.content,
+          onSave: draft.save,
+          playback: origin,
+        ),
+      ),
+    );
+    if (posted == null) return null;
+    draft.discard();
+    if (isClosed || (origin != null && !origin.active())) return null;
+    count.value += 1;
+    if (enableCommAntifraud) onCheckReply(posted, isManual: false);
+    return posted;
+  }
+
+  Future<void> onReply(
+    BuildContext context,
     ReplyInfo? replyItem, {
     int? oid,
     int? replyType,
     MentionItem? mentionItem,
-  }) {
-    if (loadingState.value case Failure(:final errMsg, :final code)) {
-      if (errMsg != null && (code == 12061 || code == 12002)) {
-        SmartDialog.showToast(errMsg);
-        return;
-      }
-    }
-
-    assert(replyItem != null || (oid != null && replyType != null));
-
-    final (bool inputDisable, String? hint) = replyHint;
-    if (inputDisable) {
+  }) async {
+    final posted = await composeReply(
+      context,
+      replyItem,
+      oid: oid,
+      replyType: replyType,
+      mentionItem: mentionItem,
+    );
+    if (posted == null || isClosed) return;
+    final rows = loadingState.peek().dataOrNull;
+    if (rows == null) {
+      loadingState.value = Success([posted]);
       return;
     }
-
-    final key = oid ?? replyItem!.oid + replyItem.id;
-    Get.key.currentState!
-        .push(
-          PublishRoute(
-            pageBuilder: (buildContext, animation, secondaryAnimation) {
-              return ReplyPage(
-                hint: hint,
-                oid: oid ?? replyItem!.oid.toInt(),
-                root: oid != null ? 0 : replyItem!.id.toInt(),
-                parent: oid != null ? 0 : replyItem!.id.toInt(),
-                replyType: replyItem?.type.toInt() ?? replyType!,
-                replyItem: replyItem,
-                mentionItem: mentionItem,
-                items: savedReplies[key],
-
-                /// hd api deprecated
-                // canUploadPic: canUploadPic,
-                onSave: (reply) {
-                  if (reply.isEmpty) {
-                    savedReplies.remove(key);
-                  } else {
-                    savedReplies[key] = reply.toList();
-                  }
-                },
-              );
-            },
-            settings: RouteSettings(arguments: Get.arguments),
-          ),
-        )
-        .then((replyInfo) {
-          if (replyInfo is ReplyInfo) {
-            savedReplies.remove(key);
-            if (loadingState.value case Success(:final response)) {
-              if (response == null) {
-                loadingState.value = Success([replyInfo]);
-              } else {
-                if (oid != null) {
-                  response.insert(hasUpTop ? 1 : 0, replyInfo);
-                } else {
-                  replyItem!
-                    ..count += 1
-                    ..replies.add(replyInfo);
-                }
-                loadingState.notifyMutation();
-              }
-            } else {
-              loadingState.value = Success([replyInfo]);
-            }
-            count.value += 1;
-
-            // check reply
-            if (enableCommAntifraud) {
-              onCheckReply(replyInfo, isManual: false);
-            }
-          }
-        });
+    if (oid != null) {
+      rows.insert(hasUpTop && rows.isNotEmpty ? 1 : 0, posted);
+    } else {
+      final current = rows.firstWhereOrNull((row) => row.id == replyItem!.id);
+      if (current == null) return;
+      current
+        ..count += 1
+        ..replies.add(posted);
+    }
+    loadingState.notifyMutation();
   }
 
   void onRemove(int index, ReplyInfo item, int? subIndex) {
@@ -372,7 +373,7 @@ abstract class ReplyController<R> extends CommonListController<R, ReplyInfo> {
 
   @override
   void onClose() {
-    savedReplies.clear();
+    _drafts.close();
     super.onClose();
   }
 }

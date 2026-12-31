@@ -144,6 +144,7 @@ class _VideoReplyPanelState extends State<VideoReplyPanel>
                     onPressed: () {
                       feedBack();
                       controller.onReply(
+                        context,
                         null,
                         oid: controller.aid,
                         replyType: controller.replyType,
@@ -228,11 +229,11 @@ class _VideoReplyPanelState extends State<VideoReplyPanel>
                   replyItem: item,
                   replyLevel: widget.replyLevel,
                   replyReply: controller.replyReply,
-                  onReply: controller.onReply,
+                  onReply: (item) => controller.onReply(context, item),
                   onDelete: (item, subIndex) =>
                       controller.onRemove(index, item, subIndex),
                   upMid: controller.upMid,
-                  getTag: () => heroTag,
+                  playback: controller.playback,
                   share: controller.shareReply,
                   onCheckReply: controller.onCheckReply,
                   onToggleTop: (item) => controller.onToggleTop(

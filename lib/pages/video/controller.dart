@@ -173,7 +173,7 @@ class VideoDetailController extends GetxController
   late TabController tabCtr;
 
   // 请求返回的视频信息
-  late PlayUrlModel data;
+  PlayUrlModel data = PlayUrlModel();
   final Signal<bool> videoState = signal(false);
   final firstFrame = FirstFrame();
   late final File? initialCoverFile = isFileSource

@@ -20,6 +20,7 @@ import 'package:pilinarafuture/common/widgets/view_safe_area.dart';
 import 'package:pilinarafuture/design/confirm_dialog.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/replies/domain/share.dart';
+import 'package:pilinarafuture/features/replies/presentation/playback.dart';
 import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
     show ReplyInfo;
 import 'package:pilinarafuture/i18n/strings.dart';
@@ -47,7 +48,7 @@ class VideoReplyReplyPanel extends CommonSlidePage {
     required this.isVideoDetail,
     required this.replyType,
     this.isNested = false,
-    this.heroTag,
+    this.playback,
     this.share,
     this.upMid,
   });
@@ -59,7 +60,7 @@ class VideoReplyReplyPanel extends CommonSlidePage {
   final bool isVideoDetail;
   final int replyType;
   final bool isNested;
-  final String? heroTag;
+  final ReplyPlayback? playback;
   final ValueGetter<ReplyShare>? share;
   final Int64? upMid;
 
@@ -130,6 +131,7 @@ class _VideoReplyReplyPanelState extends State<VideoReplyReplyPanel>
     controller = Get.put(
       VideoReplyReplyController(
         hasRoot: widget.firstFloor != null,
+        playback: widget.playback,
         id: widget.id,
         oid: widget.oid,
         rpid: widget.rpid,
@@ -256,9 +258,10 @@ class _VideoReplyReplyPanelState extends State<VideoReplyReplyPanel>
             replyItem: firstFloor,
             replyLevel: 2,
             needDivider: false,
-            onReply: (replyItem) => controller.onReply(replyItem, index: -1),
+            onReply: (replyItem) =>
+                controller.onReply(context, replyItem, index: -1),
             upMid: widget.upMid ?? controller.upMid,
-            getTag: () => widget.heroTag,
+            playback: widget.playback,
             share: widget.share,
             onCheckReply: (item) =>
                 controller.onCheckReply(item, isManual: true),
@@ -459,14 +462,15 @@ class _VideoReplyReplyPanelState extends State<VideoReplyReplyPanel>
                 replyItem: node.reply,
                 replyLevel: 2,
                 upMid: controller.upMid,
-                getTag: () => widget.heroTag,
+                playback: widget.playback,
                 share: widget.share,
                 onCheckReply: (item) =>
                     controller.onCheckReply(item, isManual: true),
                 needDivider: false,
                 depth: node.depth,
                 reason: node.reason,
-                onReply: (reply) => controller.onReplyByTreeNode(index, reply),
+                onReply: (reply) =>
+                    controller.onReplyByTreeNode(context, index, reply),
                 onDelete: (reply, _) =>
                     controller.onRemoveByTreeNode(index, reply),
                 collapsed: node.collapsed,
@@ -521,14 +525,15 @@ class _VideoReplyReplyPanelState extends State<VideoReplyReplyPanel>
     return ReplyItemGrpc(
       replyItem: replyItem,
       replyLevel: isDialogue ? 3 : 2,
-      onReply: (replyItem) => controller.onReply(replyItem, index: index),
+      onReply: (replyItem) =>
+          controller.onReply(context, replyItem, index: index),
       onDelete: (item, subIndex) => controller.onRemove(index, item, subIndex),
       upMid: controller.upMid,
       dialogueCallback: isDialogue
           ? _onJumpToParent
           : (replyItem) => _showDialogue(context, replyItem),
       getReplyChain: () => controller.getParentChain(index, firstFloor),
-      getTag: () => widget.heroTag,
+      playback: widget.playback,
       share: widget.share,
       onCheckReply: (item) => controller.onCheckReply(item, isManual: true),
     );
@@ -552,7 +557,7 @@ class _VideoReplyReplyPanelState extends State<VideoReplyReplyPanel>
         replyType: widget.replyType,
         isVideoDetail: true,
         isNested: widget.isNested,
-        heroTag: widget.heroTag,
+        playback: widget.playback,
         share: widget.share,
       ),
     );

@@ -1,4 +1,5 @@
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/replies/presentation/playback.dart';
 import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
     show MainListReply;
 import 'package:pilinarafuture/grpc/reply.dart';
@@ -11,13 +12,14 @@ class MainReplyController extends ReplyController<MainListReply>
   MainReplyController(ReplySubject input)
     : oid = input.oid,
       replyType = input.replyType,
-      heroTag = input.heroTag;
+      playback = input.playback;
 
   @override
   final int oid;
   @override
   final int replyType;
-  final String? heroTag;
+  @override
+  final ReplyPlayback? playback;
 
   @override
   int get sourceId => oid;

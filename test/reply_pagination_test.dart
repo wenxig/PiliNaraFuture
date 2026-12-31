@@ -11,7 +11,7 @@ import 'package:pilinarafuture/pages/video/reply/controller.dart';
 import 'package:pilinarafuture/utils/reply_scheme_helper.dart';
 
 class _Controller extends MainReplyController {
-  _Controller() : super((oid: 1, replyType: 1, heroTag: null));
+  _Controller() : super((oid: 1, replyType: 1, playback: null));
   late MainListReply result;
 
   @override

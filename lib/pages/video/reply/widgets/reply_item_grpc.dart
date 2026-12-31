@@ -33,6 +33,7 @@ import 'package:pilinarafuture/features/people/presentation/remarks.dart';
 import 'package:pilinarafuture/features/replies/data/archive.dart';
 import 'package:pilinarafuture/features/replies/data/commands.dart';
 import 'package:pilinarafuture/features/replies/domain/share.dart';
+import 'package:pilinarafuture/features/replies/presentation/playback.dart';
 import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
     show ReplyInfo, ReplyControl, Content, Url, ReplyControl_VoteOption, Emote;
 import 'package:pilinarafuture/grpc/reply.dart';
@@ -40,11 +41,9 @@ import 'package:pilinarafuture/http/reply.dart';
 import 'package:pilinarafuture/http/web_theme.dart';
 import 'package:pilinarafuture/i18n/strings.dart';
 import 'package:pilinarafuture/models/avatar_layers.dart';
-import 'package:pilinarafuture/pages/audio/controller.dart';
 import 'package:pilinarafuture/pages/dynamics/widgets/vote.dart';
 import 'package:pilinarafuture/pages/member/widget/medal_widget.dart';
 import 'package:pilinarafuture/pages/save_panel/view.dart';
-import 'package:pilinarafuture/pages/video/controller.dart';
 import 'package:pilinarafuture/pages/video/reply/preview_order.dart';
 import 'package:pilinarafuture/pages/video/reply/widgets/reply_action_bar.dart';
 import 'package:pilinarafuture/pages/video/reply/widgets/reply_threaded_indent_box.dart';
@@ -376,7 +375,7 @@ class ReplyItemGrpc extends StatelessWidget {
     this.upMid,
     this.dialogueCallback,
     this.getReplyChain,
-    this.getTag,
+    this.playback,
     this.share,
     this.onViewImage,
     this.onCheckReply,
@@ -397,7 +396,7 @@ class ReplyItemGrpc extends StatelessWidget {
   final Int64? upMid;
   final ValueChanged<ReplyInfo>? dialogueCallback;
   final ValueGetter<Iterable<ReplyInfo>>? getReplyChain;
-  final ValueGetter<String?>? getTag;
+  final ReplyPlayback? playback;
   final ValueGetter<ReplyShare>? share;
   final VoidCallback? onViewImage;
   final ValueChanged<ReplyInfo>? onCheckReply;
@@ -1170,23 +1169,9 @@ class ReplyItemGrpc extends StatelessWidget {
           );
         } else if (_timeRegExp.hasMatch(matchStr)) {
           matchStr = matchStr.replaceAll('：', ':');
-          bool isValid = false;
-          try {
-            final tag = getTag?.call() ?? Get.arguments?['heroTag'];
-            if (tag != null) {
-              final seconds = DurationUtils.parseDuration(matchStr);
-              if (Get.isRegistered<AudioController>(tag: tag)) {
-                isValid =
-                    seconds <=
-                    Get.find<AudioController>(tag: tag).duration.value;
-              } else {
-                final ctr = Get.find<VideoDetailController>(tag: tag);
-                isValid = seconds * 1000 <= (ctr.data.timeLength ?? 0);
-              }
-            }
-          } catch (e) {
-            if (kDebugMode) debugPrint('failed to validate: $e');
-          }
+          final seconds = DurationUtils.parseDuration(matchStr);
+          final player = playback;
+          final isValid = player != null && player.accepts(seconds);
           spanChildren.add(
             TextSpan(
               text: isValid ? ' $matchStr ' : matchStr,
@@ -1195,25 +1180,13 @@ class ReplyItemGrpc extends StatelessWidget {
                   ? (NoDeadlineTapGestureRecognizer()
                       ..onTap = () {
                         try {
+                          if (!player.jump(seconds)) return;
                           SmartDialog.showToast(
                             tr(
                               'pages.video.reply.widgets.reply_item_grpc.showtoast_2b5cb06a',
                               [matchStr],
                             ),
                           );
-                          final tag =
-                              getTag?.call() ?? Get.arguments?['heroTag'];
-                          final duration = Duration(
-                            seconds: DurationUtils.parseDuration(matchStr),
-                          );
-                          if (Get.isRegistered<AudioController>(tag: tag)) {
-                            Get.find<AudioController>(tag: tag)
-                                .seekTo(duration);
-                          } else {
-                            Get.find<VideoDetailController>(tag: tag)
-                                .plPlayerController
-                                .seekTo(duration);
-                          }
                         } catch (e) {
                           SmartDialog.showToast(
                             tr(

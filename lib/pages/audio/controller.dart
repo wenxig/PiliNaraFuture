@@ -12,6 +12,7 @@ import 'package:pilinarafuture/design/load_feedback.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
 import 'package:pilinarafuture/features/accounts/application/balance.dart';
 import 'package:pilinarafuture/features/accounts/application/selection.dart';
+import 'package:pilinarafuture/features/replies/presentation/playback.dart';
 import 'package:pilinarafuture/grpc/audio.dart';
 import 'package:pilinarafuture/grpc/bilibili/app/listener/v1.pb.dart'
     show
@@ -687,10 +688,16 @@ class AudioController extends GetxController
   }
 
   void showReply() {
+    final item = oid;
     MainReplyPage.toMainReplyPage(
-      oid: oid.toInt(),
+      oid: item.toInt(),
       replyType: isUgc ? 1 : 14,
-      heroTag: heroTag,
+      playback: ReplyPlayback(
+        active: () => !isClosed && oid == item,
+        durationMs: () => timeLength ?? 0,
+        position: () => Duration(milliseconds: currPosInMilliseconds),
+        seek: seekTo,
+      ),
     );
   }
 

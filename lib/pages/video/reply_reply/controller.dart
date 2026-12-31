@@ -4,19 +4,19 @@ import 'dart:collection';
 import 'package:extended_nested_scroll_view/extended_nested_scroll_view.dart';
 import 'package:fixnum/fixnum.dart';
 import 'package:flutter/scheduler.dart';
+import 'package:flutter/widgets.dart';
 import 'package:get/get.dart';
 import 'package:super_sliver_list/super_sliver_list.dart';
 
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/replies/presentation/playback.dart';
 import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
     show ReplyInfo, DetailListReply;
 import 'package:pilinarafuture/grpc/reply.dart';
 import 'package:pilinarafuture/models/common/reply/reply_sort_type.dart';
 import 'package:pilinarafuture/models_new/dynamic/dyn_mention/item.dart';
-import 'package:pilinarafuture/pages/common/publish/publish_route.dart';
 import 'package:pilinarafuture/pages/common/reply/fold/reply_fold_mixin.dart';
 import 'package:pilinarafuture/pages/common/reply/reply_controller.dart';
-import 'package:pilinarafuture/pages/video/reply_new/view.dart';
 import 'package:pilinarafuture/pages/video/reply_reply/tree.dart';
 import 'package:pilinarafuture/state/signals.dart';
 import 'package:pilinarafuture/utils/id_utils.dart';
@@ -29,12 +29,15 @@ class VideoReplyReplyController extends ReplyController
         BaseReplyFoldMixin {
   VideoReplyReplyController({
     required this.hasRoot,
+    this.playback,
     required this.id,
     required this.oid,
     required this.rpid,
     required this.dialog,
     required this.replyType,
   });
+  @override
+  final ReplyPlayback? playback;
   final int? dialog;
   Int64? id;
   // 视频aid 请求时使用的oid
@@ -181,49 +184,9 @@ class VideoReplyReplyController extends ReplyController
     return super.onReload();
   }
 
-  Future<ReplyInfo?> _sendReply(ReplyInfo replyItem) async {
-    final (bool inputDisable, String? hint) = replyHint;
-    if (inputDisable) return null;
-
-    final oid = replyItem.oid.toInt();
-    final root = replyItem.id.toInt();
-    final key = oid + root;
-
-    final replyInfo = await Get.key.currentState!.push(
-      PublishRoute<ReplyInfo>(
-        pageBuilder: (context, _, _) {
-          return ReplyPage(
-            hint: hint,
-            oid: oid,
-            root: root,
-            parent: root,
-            replyType: replyType,
-            replyItem: replyItem,
-            items: savedReplies[key],
-            onSave: (reply) {
-              if (reply.isEmpty) {
-                savedReplies.remove(key);
-              } else {
-                savedReplies[key] = reply.toList();
-              }
-            },
-          );
-        },
-      ),
-    );
-
-    if (replyInfo != null) {
-      savedReplies.remove(key);
-      count.value += 1;
-      if (enableCommAntifraud) {
-        onCheckReply(replyInfo, isManual: false);
-      }
-    }
-    return replyInfo;
-  }
-
   @override
   Future<void> onReply(
+    BuildContext context,
     covariant ReplyInfo replyItem, {
     int? oid,
     int? replyType,
@@ -232,10 +195,16 @@ class VideoReplyReplyController extends ReplyController
   }) async {
     assert(index != -1 || replyItem.root == replyItem.id);
 
-    if (await _sendReply(replyItem) case final replyInfo?) {
-      loadingState
-        ..value.dataOrNull?.insert(index + 1, replyInfo)
-        ..notifyMutation();
+    if (await composeReply(context, replyItem, replyType: this.replyType)
+        case final replyInfo?) {
+      final rows = loadingState.peek().dataOrNull;
+      if (rows == null || isClosed) return;
+      final current = index == -1
+          ? -1
+          : rows.indexWhere((row) => row.id == replyItem.id);
+      if (index != -1 && current < 0) return;
+      rows.insert(current + 1, replyInfo);
+      loadingState.notifyMutation();
     }
   }
 
@@ -357,17 +326,25 @@ class VideoReplyReplyController extends ReplyController
     return false;
   }
 
-  Future<void> onReplyByTreeNode(int index, ReplyInfo replyItem) async {
-    if (await _sendReply(replyItem) case final replyInfo?) {
-      replyTree
-        ..peek()!.appendLeaf(replyInfo, index)
-        ..notifyMutation();
-
+  Future<void> onReplyByTreeNode(
+    BuildContext context,
+    int index,
+    ReplyInfo replyItem,
+  ) async {
+    final tree = replyTree.peek();
+    if (tree == null || index < 0 || index >= tree.length) return;
+    final node = tree[index];
+    if (!identical(node.reply, replyItem)) return;
+    if (await composeReply(context, replyItem, replyType: replyType)
+        case final replyInfo?) {
+      if (isClosed || !identical(tree, replyTree.peek())) return;
       final data = loadingState.peek().dataOrNull;
-      if (data != null) {
-        final index = data.reverseIdentityIndexOf(replyItem);
-        data.insert(index + 1, replyInfo);
-      }
+      final sourceIndex = data?.reverseIdentityIndexOf(replyItem) ?? -1;
+      final current = tree.reverseIdentityIndexOf(node);
+      if (sourceIndex < 0 || current < 0) return;
+      tree.appendLeaf(replyInfo, current);
+      data!.insert(sourceIndex + 1, replyInfo);
+      replyTree.notifyMutation();
     }
   }
 

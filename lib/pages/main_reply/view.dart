@@ -14,6 +14,7 @@ import 'package:pilinarafuture/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:pilinarafuture/common/widgets/sliver/sliver_floating_header.dart';
 import 'package:pilinarafuture/common/widgets/view_safe_area.dart';
 import 'package:pilinarafuture/domain/loading_state.dart';
+import 'package:pilinarafuture/features/replies/presentation/playback.dart';
 import 'package:pilinarafuture/grpc/bilibili/main/community/reply/v1.pb.dart'
     show ReplyInfo, MainListReply;
 import 'package:pilinarafuture/i18n/strings.dart';
@@ -40,10 +41,10 @@ class MainReplyPage extends StatefulWidget {
   static void toMainReplyPage({
     required int oid,
     required int replyType,
-    String? heroTag,
+    ReplyPlayback? playback,
   }) {
     nav.push(
-      mainReplyTarget((oid: oid, replyType: replyType, heroTag: heroTag)),
+      mainReplyTarget((oid: oid, replyType: replyType, playback: playback)),
     );
   }
 }
@@ -111,6 +112,7 @@ class _MainReplyPageState extends State<MainReplyPage>
                   try {
                     feedBack();
                     controller.onReply(
+                      context,
                       null,
                       oid: controller.oid,
                       replyType: controller.replyType,
@@ -147,9 +149,10 @@ class _MainReplyPageState extends State<MainReplyPage>
 
                   return ReplyItemGrpc(
                     replyItem: response[index],
+                    playback: controller.playback,
                     replyLevel: 1,
                     replyReply: throttleReplyReply,
-                    onReply: controller.onReply,
+                    onReply: (item) => controller.onReply(context, item),
                     onDelete: (item, subIndex) =>
                         controller.onRemove(index, item, subIndex),
                     upMid: controller.upMid,
@@ -235,7 +238,7 @@ class _MainReplyPageState extends State<MainReplyPage>
             isVideoDetail: false,
             replyType: controller.replyType,
             firstFloor: replyItem,
-            heroTag: controller.heroTag,
+            playback: controller.playback,
             upMid: controller.upMid,
           ),
         ).constraintWidth(),
