@@ -198,16 +198,16 @@ class AnonymousAccount extends Account {
   @override
   Future<void> delete() {
     grpcHeaders['x-bili-fawkes-req-bin'] = GrpcHeaders.fawkes;
-    return cookieJar.deleteAll().whenComplete(_getBuvid);
+    return cookieJar.deleteAll().whenComplete(refreshCookies);
   }
 
   static final _instance = AnonymousAccount._();
 
-  AnonymousAccount._() {
-    _getBuvid();
-  }
+  AnonymousAccount._();
 
-  Future<void> _getBuvid() async {
+  // Reading account state (including building a logged-out reply) is passive.
+  // Initialize cookies explicitly once the transport is ready.
+  Future<void> refreshCookies() async {
     try {
       final res = await Request().get(
         '/x/frontend/finger/spi',

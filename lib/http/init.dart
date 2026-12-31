@@ -46,6 +46,7 @@ class Request {
   static void setCookie() {
     accountManager = AccountManager();
     dio.interceptors.add(accountManager);
+    unawaited(AnonymousAccount().refreshCookies());
     Accounts.refresh();
     LoginUtils.setWebCookie();
 
